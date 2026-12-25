@@ -6,11 +6,11 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Check, Download, Printer } from 'lucide-react'
+import { ChartColumn, Check, Download, Printer } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useFinanceFlag } from '@edforge/abac'
 import { isoDateInTimeZone } from '@edforge/date-utils'
-import { Button, cn, focusRing, focusRingInset, InlineAlert, PillSelect, Skeleton, useIsPhone, useMediaQuery, usePageActions } from '@edforge/ui'
+import { Button, cn, EmptyState, focusRing, focusRingInset, InlineAlert, OfflineBanner, PillSelect, Skeleton, useIsPhone, useMediaQuery, useOnlineStatus, usePageActions } from '@edforge/ui'
 import { useAcademicYears, useDashboardSummary, useGradingPeriods } from '@edforge/finance-services'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
@@ -58,6 +58,7 @@ export function CollectionsPage() {
   const c = (key: string, o?: Record<string, unknown>) => t(`collectionsPage.${key}`, o)
   const phone = useIsPhone()
   const touch = useMediaQuery(TOUCH)
+  const online = useOnlineStatus()
   const navigate = useNavigate()
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const settings = useFinanceSettings()
@@ -115,13 +116,16 @@ export function CollectionsPage() {
     (shownMonths && shownMonths.length > 1
       ? c('subMonths', { year: label(year), from: monthLong(shownMonths[0]!.startDate), to: monthLong(shownMonths[shownMonths.length - 1]!.startDate) })
       : c('sub', { year: label(year) }))
+  const asOfTime = all.dataUpdatedAt
+    ? new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: settings.timezone || undefined }).format(all.dataUpdatedAt)
+    : ''
   const title = (actions?: ReactNode) => (
     <header className={cn('flex flex-wrap items-start justify-between gap-3', phone ? 'mb-3' : 'pt-2 pb-5 touch:pt-0 touch:pb-3.5')}>
       <div className="min-w-0 flex-1">
         <h1 className={/* allow-arbitrary-spacing: the page title, kit .f-lt and .f-hd h1 (30/36) */ 'ef-display m-0 text-[30px] leading-9 tracking-[-0.01em] touch:mt-1 touch:tracking-[-0.02em]'}>{c('title')}</h1>
         {subLine && <p className={cn(SUB, 'm-0 mt-0.5 touch:text-phone-subhead')}>{subLine}</p>}
         {schoolName && <p className={cn(SUB, 'm-0', !phone && 'hidden touch:block', 'touch:text-phone-subhead')}>{schoolName}</p>}
-        {!!all.dataUpdatedAt && <p className={cn(SUB, 'm-0 tabular-nums touch:text-phone-footnote touch:leading-4.5')}>{c('asOf', { date: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: settings.timezone || undefined }).format(all.dataUpdatedAt) })}</p>}
+        {!!all.dataUpdatedAt && <p className={cn(SUB, 'm-0 tabular-nums touch:text-phone-footnote touch:leading-4.5')}>{c('asOf', { date: asOfTime })}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2 touch:hidden">
         {yearChoice}
@@ -161,7 +165,23 @@ export function CollectionsPage() {
   if (!Number.isFinite(billed) || !Number.isFinite(out)) return page(<InlineAlert variant="danger">{c('failed')}</InlineAlert>)
   // A read that stopped short states no total and no "paid": part of a sum is not the sum.
   if (summary.truncated) return page(<InlineAlert variant="warning">{c('partial')}</InlineAlert>)
-  if (billed <= 0) return page(<p className={SUB}>{c('empty')}</p>)
+  if (billed <= 0) {
+    const earlier = years[years.findIndex((y) => y.yearId === year?.yearId) + 1]
+    return page(
+      <EmptyState
+        icon={<ChartColumn />}
+        title={c('empty')}
+        description={c('emptyBody')}
+        action={
+          earlier && (
+            <Button variant="plain" onClick={() => setYearId(earlier.yearId)}>
+              {c('seeEarlier', { year: label(earlier) })}
+            </Button>
+          )
+        }
+      />,
+    )
+  }
 
   const months = monthsOut(summary)
   // A phone draws the months already paid as one column, so the ones still out have room.
@@ -225,16 +245,16 @@ export function CollectionsPage() {
   // A fee still being read, or one that failed, must not go on paper as if it were the whole table.
   const settled = !narrowing || (!!narrowed.data && !narrowed.isError && !tablePartial)
   const barActions = [
-    { label: c('export'), icon: Download, kind: 'circle' as const, onPress: download, enabled: settled },
-    { label: c('print'), icon: Printer, kind: 'circle' as const, onPress: () => window.print(), enabled: settled },
+    { label: c('export'), icon: Download, kind: 'circle' as const, onPress: download, enabled: settled && online },
+    { label: c('print'), icon: Printer, kind: 'circle' as const, onPress: () => window.print(), enabled: settled && online },
   ]
   const actions = (
     <div className="flex gap-2">
-      <Button variant="plain" className="leading-5.5" onClick={download} disabled={!settled}>
+      <Button variant="plain" className="leading-5.5" onClick={download} disabled={!settled || !online}>
         <Download aria-hidden="true" className="mr-1.5 h-4 w-4" />
         {c('export')}
       </Button>
-      <Button variant="plain" className="leading-5.5" onClick={() => window.print()} disabled={!settled}>
+      <Button variant="plain" className="leading-5.5" onClick={() => window.print()} disabled={!settled || !online}>
         <Printer aria-hidden="true" className="mr-1.5 h-4 w-4" />
         {c('print')}
       </Button>
@@ -352,6 +372,7 @@ export function CollectionsPage() {
     <>
       {settled && <PrintSheet blocks={blocks} />}
       <TopBarActions actions={barActions} />
+      {!!all.dataUpdatedAt && <OfflineBanner className="mb-5" message={c('offlineSince', { time: asOfTime })} />}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
         <section className={CARD} aria-label={c('chart')}>
           <p className="m-0 text-lg leading-6.5 font-medium text-[rgb(var(--text-primary))]">
