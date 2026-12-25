@@ -1664,6 +1664,7 @@
       "all_other": "{{count}} invoices"
     },
     "empty": {
+      "soFar": "None found yet. Load more to keep looking.",
       "month": "No invoices fall in {{month}}",
       "filters": "No invoices match these filters",
       "clear": "Clear filters"

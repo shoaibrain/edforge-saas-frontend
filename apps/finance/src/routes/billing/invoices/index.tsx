@@ -197,14 +197,15 @@ function DesktopInvoices() {
         ? k(by === 'due' ? 'showing.due' : 'showing.issued', { month: pickedName ?? search.month })
         : k('showing.year', { year: yearLabel })
   const filtered = !!(search.q || search.grade || search.term || search.chip || search.late || search.flag || search.status)
-  const emptyText = filtered ? k('empty.filters') : k('empty.month', { month: (range && pickedName) || yearLabel })
+  // With pages still to read, nothing is known to be missing yet.
+  const emptyText = invoicesQuery.hasMore ? k('empty.soFar') : filtered ? k('empty.filters') : k('empty.month', { month: (range && pickedName) || yearLabel })
   const loadMore = (
     <Button variant="secondary" size="sm" disabled={invoicesQuery.isFetchingNextPage} onClick={() => invoicesQuery.loadMore()}>
       {k('phone.loadMore', { count: PAGE })}
     </Button>
   )
   const footer =
-    allInvoices.length === 0 || settling ? null : more ? (
+    settling || (allInvoices.length === 0 && !more) ? null : more ? (
       <span className="flex flex-wrap items-center justify-between gap-3">
         <span>{narrowedHere ? k('phone.filteredLoaded', { loaded: allInvoices.length }) : k('footer.loaded', { count: allInvoices.length })}</span>
         {loadMore}
