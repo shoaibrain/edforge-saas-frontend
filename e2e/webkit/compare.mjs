@@ -33,3 +33,10 @@ for (const dir of readdirSync(OUT).filter((d) => d.endsWith('-webkit'))) {
 }
 writeFileSync(join(OUT, 'report.md'), `# WebKit against Chromium, student and parent pages\n\n${visits} visits compared, ${lines.length} with differences.\n\n${lines.join('\n\n')}\n`)
 console.log(`${visits} visits compared, ${lines.length} with differences`)
+// The run log is what a sandbox can read back; the artifact host is often blocked. Our own app on mocked data only.
+console.log(lines.join('\n\n'))
+const list = join(process.cwd(), 'e2e/webkit/shots.txt')
+for (const name of existsSync(list) ? readFileSync(list, 'utf8').split('\n').filter(Boolean) : []) {
+  const file = join(OUT, name)
+  if (existsSync(file)) console.log(`SHOT ${name} ${readFileSync(file).toString('base64')}`)
+}
