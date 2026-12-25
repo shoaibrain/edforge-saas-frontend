@@ -44,6 +44,8 @@ interface BsDatePickerProps {
   className?: string
 }
 
+// The calendar header's year and month menus: compact, inside the picker, where a labelled Select does not fit.
+// eslint-disable-next-line edforge-design-system/no-local-form-style-constants
 const SELECT_CLASS =
   'min-w-0 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-1.5 py-1 text-xs font-medium text-[rgb(var(--text-primary))] disabled:opacity-50 phone:min-h-11 phone:text-sm'
 
@@ -207,6 +209,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
           {tr('typedLabel', 'Type the date (BS)')}
         </label>
         <input
+          // allow-native-form-control: the date picker's own control, built into the shared calendar
           id={typedId}
           ref={typedRef}
           type="text"
@@ -252,6 +255,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
           &laquo;
         </button>
         <select
+          // allow-native-form-control: the date picker's own control, built into the shared calendar
           aria-label={tr('year', 'Year')}
           value={viewYear}
           disabled={disabled}
@@ -284,6 +288,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
         </button>
         <div className="flex flex-col items-center">
           <select
+            // allow-native-form-control: the date picker's own control, built into the shared calendar
             aria-label={tr('month', 'Month')}
             value={viewMonth}
             disabled={disabled}
@@ -311,7 +316,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
       {/* Day headers */}
       <div className="grid grid-cols-7 mb-1">
         {dayNames.map(d => (
-          <div key={d} className="text-center text-xs font-semibold text-[rgb(var(--text-tertiary))] py-1 uppercase tracking-wide">
+          <div key={d} className="text-center text-xs font-semibold text-[rgb(var(--text-tertiary))] py-1">
             {d}
           </div>
         ))}
@@ -544,6 +549,7 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
         <label className={`flex h-8 items-center gap-1.5 rounded-lg phone:h-11 border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] pl-2.5 pr-1.5 text-sm focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]`}>
           {label && <span className="whitespace-nowrap text-xs font-medium text-[rgb(var(--text-tertiary))]">{label}</span>}
           <input
+            // allow-native-form-control: the date picker's own control, built into the shared calendar
             id={id}
             type="date"
             value={value || ''}
@@ -561,6 +567,7 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
     <div className={className}>
       {label && <label htmlFor={fieldId} className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
       <input
+        // allow-native-form-control: the date picker's own control, built into the shared calendar
         id={fieldId}
         type="date"
         value={value || ''}
