@@ -218,6 +218,8 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
     year,
     yearLabel,
     yearsLoading: yearsQuery.isLoading,
+    yearsFailed: yearsQuery.isError,
+    readYears: () => void yearsQuery.refetch(),
     terms,
     months,
     invoices,

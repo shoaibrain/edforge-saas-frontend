@@ -2017,7 +2017,9 @@
         "year": "Annual fees for the year. Shorter cycles can join this invoice.",
         "months": "One invoice per month: {{count}} invoices for each student."
       },
-      "yearNote": "annual fees · months to go: {{count}}"
+      "yearNote": "annual fees · months to go: {{count}}",
+      "readFailed": "The school year could not be read.",
+      "retry": "Try again"
     },
     "fees": {
       "title": "Fees",

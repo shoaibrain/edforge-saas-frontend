@@ -187,7 +187,16 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
 
           <TaskStep id="bill-for" n={2} title={k('period.title')} done={!!firstLabel} value={firstLabel ? (p.labels.length > 1 ? k('labelsCount', { count: p.labels.length }) : firstLabel) : undefined}>
             <div className="flex flex-col gap-3">
-            <BillingCalendar year={slots.year} terms={slots.terms} months={slots.months} pick={p.pick} onPick={p.setPick} />
+            {p.year ? (
+              <BillingCalendar year={slots.year} terms={slots.terms} months={slots.months} pick={p.pick} onPick={p.setPick} />
+            ) : p.yearsFailed ? (
+              <p role="alert" className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-[rgb(var(--text-secondary))]">
+                {k('period.readFailed')}
+                <button type="button" className="min-h-11 font-semibold text-[rgb(var(--text-primary))] underline" onClick={p.readYears}>{k('period.retry')}</button>
+              </p>
+            ) : (
+              p.yearsLoading && <p role="status" className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('blocked.loading')}</p>
+            )}
             {firstLabel && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k(`period.note.${p.labels.length > 1 ? 'months' : p.periodKind}`, { count: p.labels.length })}</p>}
             <DueChoice
               due={dayLabel(p.dueDate, p.calendar, lang)}
