@@ -10,7 +10,7 @@ const FROM = { id: 'aaaaaaaa-0000-0000-0000-000000000001', name: '2083', status:
 const NEXT = { id: 'aaaaaaaa-0000-0000-0000-000000000002', name: '2084', status: 'planning' }
 
 vi.mock('@edforge/i18n', async () => {
-  const en = (await import('../../../../../../packages/i18n/src/locales/en/settings.json')).default as Record<string, unknown>
+  const en = (await import('../../../../../../packages/i18n/src/locales/en/settings-pages.json')).default as Record<string, unknown>
   const resolve = (key: string): unknown => key.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), en)
   const t = (key: string, p?: Record<string, unknown>) => {
     const plural = typeof p?.count === 'number' && p.count !== 1 ? resolve(`${key}_other`) : undefined
