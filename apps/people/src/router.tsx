@@ -25,7 +25,6 @@ const StaffNewPage = lazyRouteComponent(() => import(/* webpackChunkName: "peopl
 const StaffEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/edit'))
 const AttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/attendance'))
 const LeavePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/leave'))
-const DrivePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/drive'))
 
 // ============================================================================
 // ROOT ROUTE
@@ -93,13 +92,6 @@ const attendanceRoute = createRoute({
     validateSearch: validateAttendanceSearch,
 })
 
-// Drive mode: the driver's trip
-const driveRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/transport/drive',
-    component: DrivePage,
-})
-
 const routeTree = rootRoute.addChildren([
     indexRoute,
     staffRoute,
@@ -108,7 +100,6 @@ const routeTree = rootRoute.addChildren([
     staffEditRoute,
     leaveRoute,
     attendanceRoute,
-    driveRoute,
 ])
 
 export const router = createRemoteRouter({
