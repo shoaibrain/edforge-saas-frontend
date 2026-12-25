@@ -46,7 +46,7 @@ vi.mock('@edforge/ui', async (original) => ({
   ...(await original<typeof UiModule>()),
   useIsPhone: () => h.phone,
 }))
-vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePermission: (action: string) => action !== 'manage' || h.manages }))
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePersonas: () => ['accountant'], usePermission: (action: string) => action !== 'manage' || h.manages }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22', useSchoolTimeZone: () => 'Asia/Kathmandu' }))
 vi.mock('../../layouts/FinanceLayout', () => ({
