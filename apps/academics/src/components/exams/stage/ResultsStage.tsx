@@ -65,7 +65,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
     <PageHead title={title} sub={sub} back={{ label: k('back'), onPress: toList }} actions={publish} />
   )
 
-  if (read.denied || !ctx.perms.viewCards) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/today' }} />
+  if (read.denied || !ctx.perms.viewCards) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />
   const failed = read.error || cards.isError
   if (failed || read.loading || !exam || (ready && cards.isLoading))
     return (
