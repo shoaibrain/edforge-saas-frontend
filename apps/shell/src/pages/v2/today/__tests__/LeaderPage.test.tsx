@@ -23,7 +23,7 @@ vi.mock('@edforge/finance-services', async () => {
     usePaymentsSummary: (_s: string, p: { from: string; to: string }) =>
       p.from === p.to && counterRead.failed
         ? { data: undefined, isError: true, refetch: counterRead.refetch }
-        : { data: p.from === p.to ? { totalCount: 14, netCollected: 38400 } : { totalCount: 60, netCollected: 273200 } },
+        : { data: p.from === p.to ? { totalCount: 16, netCollected: 38400, completed: { count: 14 }, partiallyRefunded: { count: 0 } } : { totalCount: 60, netCollected: 273200 } },
     useLateBills: () => ({ count: known(24), amount: known(143280) }),
   }
 })
@@ -33,6 +33,7 @@ vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone
 const screenIs = vi.hoisted(() => ({ phone: false }))
 vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<object>()), useIsPhone: () => screenIs.phone }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
+vi.mock('../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [{ id: 's' }, { id: 't' }], isLoading: false }) }))
 vi.mock('../../../../components/home/phone/hooks', () => ({ useWholeMoney: () => (n: number) => `$${n.toLocaleString('en-US')}` }))
 vi.mock('../useLeaderDay', () => ({
   useLeaderDay: () => ({
@@ -72,6 +73,16 @@ vi.mock('../useStaffAway', () => ({
 import { LeaderPage } from '../LeaderPage'
 
 describe('LeaderPage (admin)', () => {
+  it.each(['admin', 'principal'] as const)('opens today’s absent students from the attendance sentence, for the %s', (persona) => {
+    render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('link', { name: '412 of 438 students are in' })).toHaveAttribute('href', '/students?show=today')
+  })
+
+  it('keeps the attendance sentence plain for the vice principal, whose list has no such preset', () => {
+    render(<LeaderPage persona="vice-principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.queryByRole('link', { name: '412 of 438 students are in' })).not.toBeInTheDocument()
+  })
+
   it('draws the title, the lead, the figures, the day, the jobs, late invoices and the counter', () => {
     render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()

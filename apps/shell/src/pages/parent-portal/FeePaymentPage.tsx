@@ -26,6 +26,7 @@ import { useAppStore } from '../../stores/app.store'
 import { useParentPortal } from './ParentPortalLayout'
 import { useAllStudentInvoices } from '../../hooks/useAllStudentInvoices'
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
+import { SiblingBills } from './SiblingBills'
 
 import { InvoiceDetail } from '../../components/payments/InvoiceDetail'
 
@@ -47,7 +48,7 @@ export default function FeePaymentPage() {
   const settings = useSettings()
   const { format } = useCurrency(settings, { bareWhenUnknown: true })
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const { activeChild } = useParentPortal()
+  const { activeChild, children = [] } = useParentPortal()
 
   const [view, setView] = useState<PageView>('list')
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null)
@@ -133,6 +134,8 @@ export default function FeePaymentPage() {
 
   return (
     <div className="px-7 py-8 space-y-10 max-w-5xl mx-auto">
+      <SiblingBills schoolId={schoolId} studentIds={children.map((c) => c.studentId).filter((id) => id !== activeChild.studentId)} />
+
       <ContentSection
         heading={t('title')}
         subheading={`${activeChild.firstName} — ${t('description')}`}

@@ -14,6 +14,7 @@ export interface ItemAction {
   look: ActionLook
   /** Where it opens (TD-1: exactly what it names, narrowed). */
   to: string
+  params?: Readonly<Record<string, string>>
 }
 
 export interface LeaderItem extends DayItem {

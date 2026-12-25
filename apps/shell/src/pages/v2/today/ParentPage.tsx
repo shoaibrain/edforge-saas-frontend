@@ -7,7 +7,7 @@
 import { useId, type ReactNode } from 'react'
 import { BookOpen, CircleCheck, CircleX, Clock, FileText, Wallet, type LucideIcon } from 'lucide-react'
 import { isSampleCapture, useFinanceFlag } from '@edforge/abac'
-import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, SkeletonRow, buttonVariants, cn } from '@edforge/ui'
+import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, SkeletonRow, buttonVariants, cn, focusRing } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useStudentBus } from '@edforge/api-client/hooks'
 import { formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
@@ -91,6 +91,35 @@ function CardSkeleton() {
   )
 }
 
+/** A child's three pages: today's parent pages until the child's record is built for families. */
+const KID_PAGES = [
+  { key: 'attendance', to: '/parent-portal/attendance' },
+  { key: 'grades', to: '/parent-portal/grades' },
+  { key: 'timetable', to: '/parent-portal/schedule' },
+] as const
+
+const ofChild = (to: string, child: ChildOfMine) => `${to}?child=${encodeURIComponent(child.studentId)}`
+
+/** `bare`: under a child's load error there's no card, so no hairline, and the row lines up with the cards' text. */
+function KidPages({ child, bare }: { child: ChildOfMine; bare?: boolean }) {
+  const { t } = useTranslation('portal')
+  const name = child.firstName
+  return (
+    <nav aria-label={t('parentToday.pages', { name })} className={cn('flex flex-wrap gap-x-6', bare ? 'px-5' : '-mb-2.5 mt-auto border-t-[0.5px] border-separator pt-1.5')}>
+      {KID_PAGES.map(({ key, to }) => (
+        <a
+          key={key}
+          href={ofChild(to, child)}
+          aria-label={t(`parentToday.pageOf.${key}`, { name })}
+          className={cn('inline-flex min-h-9 items-center rounded text-phone-subhead font-medium leading-5 text-tint no-underline hover:underline phone:min-h-11 touch:min-h-11', focusRing)}
+        >
+          {t(`parentToday.page.${key}`)}
+        </a>
+      ))}
+    </nav>
+  )
+}
+
 function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolId: string; child: ChildOfMine; days: FamilyDays; term?: string; feesHref: string | null; primary: boolean }) {
   const w = useWords()
   const { t } = w
@@ -106,7 +135,12 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const payHere = useFinanceFlag('finFamilyPay')
 
   if (attendance.isError || invoices.error || invoices.isPartialError) {
-    return <ErrorState size="inline" title={t('parentToday.childFailed', { name: child.firstName })} onRetry={() => { void attendance.refetch(); void invoices.refetch?.() }} />
+    return (
+      <div className="min-w-0">
+        <ErrorState size="inline" title={t('parentToday.childFailed', { name: child.firstName })} onRetry={() => { void attendance.refetch(); void invoices.refetch?.() }} />
+        <KidPages child={child} bare />
+      </div>
+    )
   }
   if (attendance.isLoading || invoices.isLoading || days.isLoading) return <CardSkeleton />
 
@@ -160,12 +194,13 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
           </div>
           {(payHere || feesHref) && (
             // The drawn Pay has no sheet yet: it is on in the capture build alone, and the live button opens Fees.
-            <a href={payHere ? '#' : feesHref!} className={cn(buttonVariants({ variant: primary ? 'filled' : 'gray', size: 'md' }), 'no-underline touch:text-base phone:h-12 phone:w-full phone:text-base')}>
+            <a href={payHere ? '#' : ofChild(feesHref!, child)} className={cn(buttonVariants({ variant: primary ? 'filled' : 'gray', size: 'md' }), 'no-underline touch:text-base phone:h-12 phone:w-full phone:text-base')}>
               {payHere ? t('parentToday.payAmount', { amount: money(owed.amount) }) : t('familyToday.pay')}
             </a>
           )}
         </div>
       )}
+      <KidPages child={child} />
     </section>
   )
 }
