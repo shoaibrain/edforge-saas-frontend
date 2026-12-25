@@ -4,6 +4,7 @@
  * source in words, exam, closed and out-of-year days, the shift cards with
  * one Default badge, the day-type preview and the phone dock.
  */
+import { useAuthStore } from '@/stores/auth.store'
 import type { ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -221,6 +222,14 @@ describe('phone (PhoneDay)', () => {
 describe('settings page (drawn)', () => {
   beforeEach(() => {
     route.search = {}
+    useAuthStore.setState({ user: { globalRole: 'TenantAdmin' } as never })
+  })
+
+  it('leaves the school week and hours to an admin, who alone can save them', async () => {
+    useAuthStore.setState({ user: { globalRole: 'SchoolUser' } as never })
+    renderPage()
+    expect(await screen.findByText('Monday to Friday')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Monday to Friday' })).toBeNull()
   })
 
   it('writes the bell as sentences and opens a shift in the shift form', async () => {

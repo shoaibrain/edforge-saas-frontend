@@ -20,6 +20,7 @@ import { readApiError } from '@edforge/api-client'
 import { Button, GroupedList, InlineAlert, ListRow, Sheet, cn } from '@edforge/ui'
 import { tenantService } from '@/services/tenant.service'
 import { useActiveSchool } from '@/lib/shell-context'
+import { useAuthStore } from '@/stores/auth.store'
 import { useBellSchedules } from '@/hooks/useBellSchedules'
 import { schoolToday } from '@edforge/date-utils'
 import { useSettings } from '@/lib/shell-context'
@@ -74,7 +75,8 @@ function useSchoolHours(schoolId: string) {
  * Phone: one quiet row at the foot of the page, iOS Settings style. It opens
  * the hours sheet only for someone who may change them; anyone else reads it.
  */
-export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
+export function SchoolHoursRow({ canEdit: mayEditDay }: { canEdit: boolean }) {
+  const canEdit = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin') && mayEditDay
   const { t, i18n } = useTranslation('scheduling')
   const { activeSchoolId } = useActiveSchool()
   const schoolId = activeSchoolId ?? ''
@@ -104,7 +106,8 @@ export function SchoolHoursRow({ canEdit }: { canEdit: boolean }) {
   )
 }
 
-export function SchoolHoursCard({ canEdit, className }: { canEdit: boolean; className?: string }) {
+export function SchoolHoursCard({ canEdit: mayEditDay, className }: { canEdit: boolean; className?: string }) {
+  const canEdit = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin') && mayEditDay
   const { t, i18n } = useTranslation('scheduling')
   const { activeSchoolId } = useActiveSchool()
   const schoolId = activeSchoolId ?? ''
