@@ -33,6 +33,8 @@ beforeEach(() => {
   reads.classes = { state: 'ready', data: { items: [
     { sectionId: '9b', sectionName: 'Grade 9 B', primaryTeacherName: 'Richard Brennan', studentCount: 18, attendance: { state: 'not_started' } },
     { sectionId: '7a', sectionName: 'Grade 7 A', primaryTeacherName: 'Bella Rivera', studentCount: 20, attendance: { state: 'not_started' } },
+    // One class has taken attendance, so the morning isn't an unmarked one.
+    { sectionId: '6a', sectionName: 'Grade 6 A', primaryTeacherName: 'Paige Lawson', studentCount: 17, attendance: { state: 'complete' } },
   ] } }
   reads.marks = { state: 'ready', data: { enabled: true, days: [] } }
   reads.away = { state: 'ready', data: { items: [] } }
@@ -46,6 +48,12 @@ describe('useLeaderDay', () => {
     const p1 = result.current.rows.find((r) => r.name === 'Period 1')
     expect(p1?.items.map((i) => i.title)).toEqual(['Grade 9 B and Grade 7 A didn’t take attendance'])
     expect(result.current.inSession).toBe(1)
+  })
+
+  it('says once that no class took attendance when nothing is marked anywhere', () => {
+    reads.classes = { state: 'ready', data: { items: (reads.classes.data as { items: { sectionId: string }[] }).items.filter((c) => c.sectionId !== '6a') } }
+    const { result } = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48'))
+    expect(result.current.rows.find((r) => r.name === 'Period 1')?.items.map((i) => i.title)).toEqual(['No class took attendance'])
   })
 
   it('counts no classes in session when there is no clock to go by', () => {
