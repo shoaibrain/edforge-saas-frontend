@@ -552,6 +552,41 @@
         "asofFuture": "The as-of date can't be after the school's today."
       }
     },
+    "notSaved": {
+      "title": "Some details weren't saved",
+      "fields": {
+        "firstName": "First name",
+        "middleName": "Middle name",
+        "lastName": "Last name",
+        "dateOfBirth": "Date of birth",
+        "gender": "Gender",
+        "sexDescriptor": "Sex",
+        "currentGradeLevel": "Grade",
+        "contactInfo": "Contact details",
+        "address": "Address",
+        "guardians": "Guardians",
+        "emergencyContacts": "Emergency contacts",
+        "medicalInfo": "Medical information",
+        "disabilities": "Disabilities",
+        "accommodations": "Accommodations",
+        "specialPrograms": "Programs",
+        "notes": "Notes",
+        "demographics": "Demographics",
+        "ethnicity": "Ethnicity",
+        "ethnicityDescriptor": "Ethnicity",
+        "primaryLanguage": "Primary language",
+        "homeLanguage": "Home language",
+        "languageDescriptor": "Primary language",
+        "motherTongueDescriptor": "Mother tongue",
+        "countryOfBirth": "Country of birth",
+        "isTransferred": "Transfer status",
+        "belowPovertyLine": "Poverty status",
+        "povertyStatus": "Poverty status",
+        "scholarship": "Scholarship",
+        "scholarshipCategory": "Scholarship",
+        "other": "Other details"
+      }
+    },
     "editStudent": {
       "unsavedTitle": "Discard changes?",
       "unsavedMessage": "You have unsaved changes. Close without saving?",

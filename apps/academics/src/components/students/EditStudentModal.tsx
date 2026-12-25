@@ -33,6 +33,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
 import { useUpdateStudent } from '../../hooks'
+import { leftOutOf } from '../../lib/school/not-saved'
 import { parseApiError } from '../../services/academics.service'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
@@ -337,9 +338,10 @@ export function EditStudentModal({
 
     const profileChanged = PROFILE_FIELDS.some((f) => dirtyFields[f])
     let profileSaved = false
+    let leftOut = false
     try {
       if (profileChanged) {
-        await updateMutation.mutateAsync({
+        const reply = await updateMutation.mutateAsync({
           studentId: student.studentId,
           silent: true,
           data: {
@@ -358,6 +360,7 @@ export function EditStudentModal({
               : undefined,
         },
         })
+        leftOut = leftOutOf(reply).length > 0
         profileSaved = true
       }
 
@@ -419,7 +422,7 @@ export function EditStudentModal({
         }
         openingKeyRef.current = null
       }
-      if (profileSaved || financialChanged) toast.success(t('studentsModule.editStudent.saved'))
+      if (!leftOut && (profileSaved || financialChanged)) toast.success(t('studentsModule.editStudent.saved'))
       onClose()
     } catch (error) {
       const parsed = parseApiError(error as Error)

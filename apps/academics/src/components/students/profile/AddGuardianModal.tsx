@@ -19,6 +19,7 @@ import { useDiscardConfirm } from '../../common/useDiscardConfirm'
 import { useTenantContext } from '@edforge/forms'
 import { phoneFormatForArchetype } from '@aibrains/shared-types'
 import { useUpdateStudent } from '../../../hooks'
+import { leftOutOf } from '../../../lib/school/not-saved'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -137,14 +138,15 @@ export function AddGuardianModal({
     }
 
     try {
-      await updateMutation.mutateAsync({
+      const reply = await updateMutation.mutateAsync({
         studentId: student.studentId,
         data: {
           guardians: [...existingGuardians, newGuardian],
         },
         silent: true,
       })
-      toast.success(t('studentProfile.guardian.added'))
+      // The hook has already said what was left out.
+      if (leftOutOf(reply).length === 0) toast.success(t('studentProfile.guardian.added'))
       onClose()
     } catch (error) {
       const parsed = parseApiError(error as Error)
