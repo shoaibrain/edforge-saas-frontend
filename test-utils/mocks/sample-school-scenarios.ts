@@ -255,6 +255,12 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STUDENTS}:loading`]: [students(held)],
   [`${STUDENTS}:offline`]: [savedThenOffline],
 
+  'academics-classes-marks:check': [],
+  'academics-exams-scoring-teacher:default': [],
+  'academics-exams-check-marks:default': [],
+  'academics-exams-results:offline': [],
+  'academics-exams-results:ready': [],
+  'academics-exams-results:scoring': [],
   [`${SCORES}:default`]: [],
   [`${SCORES}:empty`]: [scores(() => HttpResponse.json({ items: [], hasMore: false }))],
   [`${SCORES}:done`]: [scores(({ request }) => HttpResponse.json(scoresAsked(SCIENCE_SCORES_ALL, new URL(request.url))))],

@@ -458,7 +458,7 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
   )
 
   if (s.denied)
-    return frame(<NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/today' }} />)
+    return frame(<NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />)
   if (s.error)
     return frame(<ErrorState title={k('errorTitle')} description={k('errorBody')} onRetry={s.reload} size="card" />)
   if (s.loading || s.missing || !s.exam)
