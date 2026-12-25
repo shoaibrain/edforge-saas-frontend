@@ -58,6 +58,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /analytics/$  → /home
 /auth/callback
 /calendar
+/fees
 /finance
 /finance/$
 /finance/accounts
@@ -106,6 +107,9 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /people/attendance
 /people/leave
 /people/new  → /academics/students/new
+/people/residence
+/people/residence/night-attendance
+/people/residence/rooms
 /people/roles  → /settings/organization/access?tab=roles
 /people/staff
 /people/staff/$staffId

@@ -11,6 +11,9 @@ import type {
   ConversationAttachmentThumbnailDto,
   ConversationAttachmentUploadDto,
   ConversationMessageDto,
+  ConversationMessagesDto,
+  ConversationRecipientDto,
+  ConversationSummaryDto,
   MarkSystemMessageReadDto,
   MarkWhatsappDto,
   MessageAttachmentDto,
@@ -20,6 +23,7 @@ import type {
   SendConversationMessageDto,
   StartConversationDto,
   StartConversationResultDto,
+  SystemInboxItemDto,
   UpdateAbsenceTemplateDto,
   WhatsappQueueDto,
 } from '@aibrains/shared-types'
@@ -28,7 +32,14 @@ import { apiGet, apiPost, apiPut } from '../../index'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { asStaff, given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id, type ListPage } from './read'
 import { store } from './store'
-import type { AbsenceAutoNotice, Conversation, ConversationPage, Recipient, SchoolMessage } from './unpublished'
+import type { AbsenceAutoNotice } from './unpublished'
+
+export type Conversation = ConversationSummaryDto
+export type ConversationPage = ConversationMessagesDto
+/** Someone the person may write to. */
+export type Recipient = ConversationRecipientDto
+/** A message from the school itself. */
+export type SchoolMessage = SystemInboxItemDto
 
 const BASE = '/messages/conversations'
 const ABSENCE = '/messages/guardians/absence'
