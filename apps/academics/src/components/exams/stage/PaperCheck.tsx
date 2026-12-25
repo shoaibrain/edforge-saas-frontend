@@ -21,17 +21,19 @@ export function PaperCheck({ read, examId, paper, onDone }: { read: ExamStageRea
   const timeZone = useSchoolSettings()?.timezone
   const move = useMoveScoreSheet(read.ctx.schoolId, examId)
   const [returning, setReturning] = useState(false)
+  const [locking, setLocking] = useState(false)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
 
-  const can = (action: 'check' | 'return') => paper.parts.filter((s) => s.allowed.includes(action))
-  const run = async (action: 'check' | 'return') => {
+  const can = (action: 'check' | 'return' | 'lock') => paper.parts.filter((s) => s.allowed.includes(action))
+  const run = async (action: 'check' | 'return' | 'lock') => {
     setBusy(true)
     setFailed(false)
     try {
       for (const s of can(action)) await move.mutateAsync({ action, examCourseId: s.examCourseId, sectionId: s.sectionId, part: s.part, expectedVersion: s.version, ...(action === 'return' && { note: note.trim() }) })
       setReturning(false)
+      setLocking(false)
       onDone()
     } catch {
       setFailed(true)
@@ -62,8 +64,16 @@ export function PaperCheck({ read, examId, paper, onDone }: { read: ExamStageRea
       <div className="flex flex-wrap items-center gap-2">
         {can('check').length ? <Button variant="filled" disabled={busy} onClick={() => void run('check')}>{k('approve', { count: scores })}</Button> : null}
         {can('return').length ? <Button variant="gray" disabled={busy} onClick={() => setReturning(true)}>{k('sendBack')}</Button> : null}
+        {can('lock').length ? <Button variant="gray" disabled={busy} onClick={() => setLocking(true)}>{k('lock')}</Button> : null}
         <Button variant="plain" onClick={() => void navigate({ to: '/classrooms/$sectionId/marks', params: { sectionId: paper.sectionId }, search: { exam: examId } })}>{k('openSheet')}</Button>
       </div>
+      <Modal open={locking} onClose={() => setLocking(false)} title={k('lockTitle')} description={k('lockHelp')} presentation="dialog" size="sm" question showCloseButton={false} closeDisabled={busy}>
+        {failed ? <p role="alert" className="text-phone-footnote text-state-danger-fg">{k('moveFailed')}</p> : null}
+        <div className="mt-1 flex justify-end gap-2">
+          <Button variant="gray" disabled={busy} onClick={() => setLocking(false)}>{k('cancel')}</Button>
+          <Button variant="filled" disabled={busy} onClick={() => void run('lock')}>{k('lock')}</Button>
+        </div>
+      </Modal>
       <Modal open={returning} onClose={() => setReturning(false)} title={k('sendBack')} presentation="panel" closeDisabled={busy}>
         <p className="mt-0 text-phone-footnote text-text-secondary">{k('returnHelp')}</p>
         <label className="mb-3 block text-phone-footnote font-semibold">

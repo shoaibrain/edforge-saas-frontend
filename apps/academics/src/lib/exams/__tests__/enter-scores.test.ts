@@ -68,21 +68,21 @@ describe('enter scores', () => {
 })
 
 describe('scores kept on the device', () => {
-  it('never lie over a newer save: a row saved after it was typed here is dropped', async () => {
-    const { keptOverSaved } = await import('../score-draft')
-    const at = Date.parse('2027-02-10T15:00:00Z')
-    const kept = { en1: { edit: { text: '12' }, at }, en2: { edit: { text: '14' }, at } }
-    const saved = new Map([
-      ['en1', { examScoreId: 's1', examCourseId: 'p', enrollmentId: 'en1', rawScore: 18, updatedAt: '2027-02-10T15:05:00Z' }],
-      ['en2', { examScoreId: 's2', examCourseId: 'p', enrollmentId: 'en2', rawScore: 9, updatedAt: '2027-02-10T14:55:00Z' }],
-    ])
-    expect(Object.keys(keptOverSaved(kept, saved))).toEqual(['en2'])
+  it('compare versions, not clocks: held rows drop, rows typed over a row that changed clash', async () => {
+    const { sortKept } = await import('../score-draft')
+    const row = (text: string, version: number | null) => ({ edit: { text }, version, at: 0 })
+    const score = (id: string, rawScore: number, version: number) => [id, { examScoreId: `s-${id}`, examCourseId: 'p', enrollmentId: id, rawScore, version }] as const
+    const kept = { en1: row('12', 1), en2: row('14', 1), en3: row('9', null), en4: row('7', null) }
+    const saved = new Map([score('en1', 18, 2), score('en2', 9, 1), score('en3', 9, 1)])
+    const { unsent, clashed } = sortKept(kept, saved, (s, edit) => String(s.rawScore) === edit.text)
+    expect(Object.keys(unsent)).toEqual(['en2', 'en4'])
+    expect(Object.keys(clashed)).toEqual(['en1'])
   })
 
   it('come back after a reload for the same person', async () => {
     const { readKept, scoreDraftKey, writeKept } = await import('../score-draft')
     const key = scoreDraftKey('e1', 'p1', 's10a')
-    writeKept(key, { en1: { edit: { components: { theory: '50', practical: '' } }, at: Date.now() } })
+    writeKept(key, { en1: { edit: { components: { theory: '50', practical: '' } }, version: null, at: Date.now() } })
     expect(readKept(key).en1?.edit.components?.theory).toBe('50')
     writeKept(key, {})
     expect(localStorage.getItem(key)).toBeNull()

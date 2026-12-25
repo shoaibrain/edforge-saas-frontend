@@ -215,7 +215,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
       )}
       {online ? null : <OfflineBanner offline message={k('offline')} className="mb-3.5" />}
       {printFailed ? <p role="alert" className="mb-3 text-phone-footnote text-state-danger-fg">{k('printFailed')}</p> : null}
-      {staff ? <Stages at="schedule" words={k} note={exam.endDate ? k('note', { date: day(exam.endDate, 'monthDay') }) : undefined} /> : null}
+      {staff ? <Stages at="schedule" words={k} note={exam.endDate ? k('note', { date: day(exam.endDate, 'monthDay') }) : undefined} onScoring={exam.status === 'in_progress' ? () => void navigate({ to: '/exams/$examId', params: { examId } }) : undefined} /> : null}
       {body}
       <ConfirmSheet
         open={ask === 'next' || ask === 'back'}

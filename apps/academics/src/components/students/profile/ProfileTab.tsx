@@ -24,6 +24,8 @@ import {
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate } from '@edforge/date-utils'
 import { ageOn } from '../../../lib/school/students'
+import { isOmitted } from '../../../lib/school/optional-fields'
+import { StaffMustKnow } from './StaffMustKnow'
 import { EntityIdDisplay } from '@edforge/archetype'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 
@@ -60,13 +62,15 @@ interface DisplayableAddress {
   province?: string
 }
 
+/** How an address record may spell the country; keyed on the address, never on the tenant. */
+const NEPAL_AS_WRITTEN = new Set(['NPL', 'Nepal'])
+
 function isNepalAddress(address: DisplayableAddress): boolean {
   // Treat as Nepal-shape if country is NPL OR any Nepal extension field is
   // populated. This handles both PABSON tenants on edforge.app AND legacy
   // imported records that landed via the IEMIS xlsx import.
   return (
-    address.country === 'NPL' ||
-    address.country === 'Nepal' ||
+    NEPAL_AS_WRITTEN.has(address.country ?? '') ||
     Boolean(address.wardNumber || address.municipality || address.district || address.province)
   )
 }
@@ -90,11 +94,7 @@ function formatAddress(address?: DisplayableAddress): string | null {
     const districtProvince = [address.district, address.province].filter(Boolean).join(', ')
     if (districtProvince) parts.push(districtProvince)
     if (address.postalCode) parts.push(address.postalCode)
-    parts.push(
-      address.country === 'NPL' || address.country === 'Nepal'
-        ? 'Nepal'
-        : address.country || 'Nepal',
-    )
+    parts.push(NEPAL_AS_WRITTEN.has(address.country ?? '') ? 'Nepal' : address.country || 'Nepal')
     return parts.length > 0 ? parts.join('\n') : null
   }
 
@@ -125,7 +125,7 @@ interface DataFieldProps {
 function DataField({ label, value, icon }: DataFieldProps) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-medium text-text-tertiary uppercase tracking-wide mb-1">
+      <dt className="text-xs font-medium text-text-tertiary mb-1">
         {label}
       </dt>
       <dd className="text-sm text-text-primary flex items-start gap-1.5">
@@ -164,6 +164,7 @@ function SectionHeader({ icon, title, iconColor = 'text-text-tertiary' }: Sectio
 export function ProfileTab({ student }: ProfileTabProps) {
   const [showSensitive, setShowSensitive] = useState(false)
   const { t } = useTranslation('academics')
+  const notShown = (field: string) => (isOmitted(student, field) ? t('studentProfile.notShown') : undefined)
 
   const mask = (value: string | undefined | null): string =>
     !showSensitive && value ? '••••••••' : (value || '—')
@@ -231,16 +232,16 @@ export function ProfileTab({ student }: ProfileTabProps) {
             }
           />
           <DataField label={t('fields.gender')} value={mask(formatGender(student.gender))} />
-          <DataField label={t('fields.ethnicity')} value={mask(student.ethnicity)} />
+          <DataField label={t('fields.ethnicity')} value={notShown('ethnicity') ?? mask(student.ethnicity)} />
           <DataField
             label={t('fields.primaryLanguage')}
-            value={mask(student.primaryLanguage)}
+            value={notShown('primaryLanguage') ?? mask(student.primaryLanguage)}
             icon={student.primaryLanguage && showSensitive ? <Globe className="w-3.5 h-3.5" /> : undefined}
           />
           {student.homeLanguage && student.homeLanguage !== student.primaryLanguage && (
             <DataField label={t('fields.homeLanguage')} value={mask(student.homeLanguage)} />
           )}
-          <DataField label={t('fields.countryOfBirth')} value={mask(student.countryOfBirth)} />
+          <DataField label={t('fields.countryOfBirth')} value={notShown('countryOfBirth') ?? mask(student.countryOfBirth)} />
         </div>
       </section>
 
@@ -350,18 +351,18 @@ export function ProfileTab({ student }: ProfileTabProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5">
           <DataField
             label={t('programs.iep')}
-            value={student.medicalInfo?.hasIEP ? t('yesNo.yes') : t('yesNo.no')}
+            value={notShown('medicalInfo') ?? (student.medicalInfo?.hasIEP ? t('yesNo.yes') : t('yesNo.no'))}
           />
           <DataField
             label={t('programs.plan504')}
-            value={student.medicalInfo?.has504Plan ? t('yesNo.yes') : t('yesNo.no')}
+            value={notShown('medicalInfo') ?? (student.medicalInfo?.has504Plan ? t('yesNo.yes') : t('yesNo.no'))}
           />
           <DataField
             label={t('programs.specialPrograms')}
             value={
               student.specialPrograms && student.specialPrograms.length > 0
                 ? student.specialPrograms.join(', ')
-                : undefined
+                : notShown('specialPrograms')
             }
           />
           <DataField
@@ -369,11 +370,15 @@ export function ProfileTab({ student }: ProfileTabProps) {
             value={
               student.accommodations && student.accommodations.length > 0
                 ? student.accommodations.join(', ')
-                : undefined
+                : notShown('accommodations')
             }
           />
         </div>
       </section>
+
+      {isOmitted(student, 'medicalInfo') && (
+        <StaffMustKnow schoolId={student.schoolId} studentId={student.studentId} />
+      )}
 
       {/* Medical Information — masked */}
       {student.medicalInfo && (

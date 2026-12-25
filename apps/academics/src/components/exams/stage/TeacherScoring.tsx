@@ -52,9 +52,9 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
       <Segmented
         aria-label={k('stage')}
         value="scoring"
-        onChange={() => undefined}
+        onChange={(to) => { if (to === 'schedule') void navigate({ to: '/exams/$examId', params: { examId }, search: { stage: 'schedule' } }) }}
         options={[
-          { value: 'schedule', label: k('schedule'), disabled: true },
+          { value: 'schedule', label: k('schedule') },
           { value: 'scoring', label: k('scoring') },
           { value: 'results', label: k('results'), disabled: true },
         ]}
