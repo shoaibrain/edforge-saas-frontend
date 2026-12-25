@@ -96,7 +96,7 @@ describe('rolePlaces: each role dock as the design lists it, Calendar last where
     expect(ids(rolePlaces('admin').more)).toEqual([])
     expect(ids(rolePlaces('admin').last)).toEqual(['calendar', 'settings'])
     expect(ids(rolePlaces('student').last)).toEqual(['settings'])
-    expect(ids(rolePlaces('accountant').more)).toEqual(['payments', 'bill-students', 'fee-setup'])
+    expect(ids(rolePlaces('accountant').more)).toEqual(['payments', 'bill-students', 'fee-setup', 'collections'])
     expect(ids(rolePlaces('accountant').last)).toEqual(['settings'])
   })
 
