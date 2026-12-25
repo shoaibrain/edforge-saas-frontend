@@ -114,8 +114,8 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const loaded = useMemo(() => loadedAccountsView(all.items, view.grade, compareGrades, { ranked: searching }), [all.items, view.grade, searching])
   const rows = onLate ? lateRows.filter((r) => inPreset(r, view.chip as 'late' | 'promised')) : loaded.rows
   const grades = useMemo(() => [...new Set([...all.items, ...late.items].flatMap((a) => (a.gradeLevel ? [a.gradeLevel] : [])))].sort(compareGrades), [all.items, late.items])
-  // A page can hold nobody late enough for the preset while later pages do.
-  const readOn = onLate && rows.length === 0 && late.hasMore && !late.isLoading && !late.isFetchingNextPage && !late.error
+  // A page can hold nobody late enough for the preset while later pages do. Only the contract list comes in pages; the ranked read is whole.
+  const readOn = contract && onLate && rows.length === 0 && late.hasMore && !late.isLoading && !late.isFetchingNextPage && !late.error
   const loadMoreLate = late.loadMore
   useEffect(() => {
     if (readOn) void loadMoreLate()
