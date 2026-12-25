@@ -33,6 +33,7 @@ import { RollCall } from '@edforge/ui/components/attendance/RollCall'
 import { useSection } from '../../../hooks/useSections'
 import { useStaffNames } from '../../../hooks/useStaff'
 import { DayPicker } from './DayPicker'
+import { HealthAlertLine, useHealthAlerts } from './health-alerts'
 import { useDayWords } from './day-words'
 import { ABSENT_REASONS, LATE_REASONS, ReasonSheet, type ReasonAnswer } from './ReasonSheet'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -354,14 +355,17 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
     },
     [roll.entries, t],
   )
+  const alerts = useHealthAlerts(schoolId)
   const entries = useMemo(
     () =>
       rollEntries(roll.students, roll.entries, arrivals, leaveIds).map((e) => ({
         ...e,
         reason: reasonLine(e.personId),
-        note: !past && absentBefore.has(e.personId) ? t('takeAttendance.absentYesterday') : undefined,
+        note: alerts.byStudent.has(e.personId)
+          ? t('takeAttendance.alerts.seat')
+          : !past && absentBefore.has(e.personId) ? t('takeAttendance.absentYesterday') : undefined,
       })),
-    [roll.students, roll.entries, arrivals, leaveIds, reasonLine, past, absentBefore, t],
+    [roll.students, roll.entries, arrivals, leaveIds, reasonLine, past, absentBefore, alerts.byStudent, t],
   )
 
   // Add reason: the answer goes on the student's mark and saves at once, the saved page stays.
@@ -529,6 +533,14 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
       : savedAt
         ? t('takeAttendance.changing', { time: timeOf(savedAt) })
         : undefined
+  const alertLines = entries.flatMap((e) => {
+    const alert = alerts.byStudent.get(e.personId)
+    return alert ? [{ id: e.personId, name: e.name, alert }] : []
+  })
+  const notes = [
+    !past && absentLine,
+    (alerts.state !== 'ready' || alertLines.length > 0) && <HealthAlertLine key="alerts" state={alerts.state} lines={alertLines} onRetry={alerts.retry} />,
+  ].filter(Boolean)
   const clearName = roll.students.find((x) => x.studentId === clearAsk)?.name ?? ''
   const empty = roll.students.length === 0
   const body = empty ? (
@@ -571,7 +583,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         label={name}
         saveLabel={t(changing ? 'takeAttendance.saveChanges' : 'takeAttendance.save')}
         changeNote={changeNote}
-        notes={!past && absentLine ? [absentLine] : undefined}
+        notes={notes.length ? notes : undefined}
         hint={blank ? t('takeAttendance.hintBlank') : changing && canEdit ? t(desktop ? 'takeAttendance.hintClearDesktop' : 'takeAttendance.hintClearTouch') : undefined}
         saveBlocked={blank && roll.changedIds.length === 0}
         // A first tap here records Here, so the tray does not ask for the missing.
