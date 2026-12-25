@@ -763,6 +763,19 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     expect(screen.getByRole('button', { name: 'Your account, Grace Principal' })).toHaveAttribute('data-dock-roomy')
   })
 
+  it('a phone pill carries the job\'s glyph only where the page\'s phone button is drawn with one', () => {
+    v2('/academics/students', PRINCIPAL)
+    says({ shape: 'list', kind: 'Student', jobs: { 'Admit a student': { onPress: () => {}, icon: Check } } })
+    renderDock()
+    expect(screen.getByRole('button', { name: 'Admit a student' }).querySelector('svg')).toBeNull()
+    cleanup()
+    place?.release()
+    v2('/academics/students', PRINCIPAL)
+    says({ shape: 'list', kind: 'Conversation', places: false, back: { label: 'Today' }, jobs: { 'New conversation': { onPress: () => {}, icon: Check, phoneGlyph: true } } })
+    renderDock()
+    expect(screen.getByRole('button', { name: 'New conversation' }).querySelector('svg')).not.toBeNull()
+  })
+
   it('a record: Back named with where it goes, the page\'s pair with its values, More; Back goes where the page says', () => {
     const take = vi.fn()
     v2('/finance/accounts/inv-1', ACCOUNTANT)
