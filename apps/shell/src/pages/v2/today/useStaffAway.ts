@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useLeaveForToday, useStaffAttendance, useStaffList, useStaffSummary, type LeaveReturnTime } from '@edforge/api-client/hooks'
 import { useFeature } from '@edforge/api-client/features'
 import { getCalendarDates } from '@/services/calendar.service'
+import { useAllRows } from './useAllRows'
 import { staffAwayView, type StaffAwayView, type StaffName } from './model/staff-away'
 
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
@@ -18,7 +19,7 @@ export type StaffAway = { state: 'off' | 'loading' } | { state: 'failed'; retry:
 export function useStaffAway(schoolId: string, today: string, { canRead }: { canRead: boolean }): StaffAway {
   const { away } = useLeaveForToday(schoolId, today, { canRead })
   const marks = useStaffAttendance(schoolId, { from: today, to: today }, { canRead })
-  const staff = useStaffList(schoolId, {}, { canRead })
+  const staff = useAllRows(useStaffList(schoolId, { limit: 100 }, { canRead }))
   const summary = useStaffSummary(schoolId, { canRead })
   const returnTimes = useFeature('acadLeaveReturnTime')
   const last = away.data?.items.reduce((m, l) => (l.endDate > m ? l.endDate : m), today) ?? today
@@ -54,5 +55,5 @@ export function useStaffAway(schoolId: string, today: string, { canRead }: { can
       inToday: s && s.notSignedInToday !== undefined ? { in: s.total - s.notSignedInToday, of: s.total } : undefined,
     })
     return { state: 'ready', view }
-  }, [canRead, away, marks, staff, summary, days.data, today, returnTimes])
+  }, [canRead, away, marks, staff.state, staff.rows, staff.refetch, summary, days.data, today, returnTimes])
 }

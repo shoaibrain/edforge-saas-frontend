@@ -6,11 +6,11 @@ const reads: Record<string, { state: string; data?: unknown } | undefined> & Rec
 vi.mock('@edforge/api-client/hooks', () => ({
   useSchoolTimetable: () => reads.timetable,
   useSectionsSummary: () => reads.classes,
-  useSchoolDay: () => reads.register ?? { state: 'loading' },
+  useSchoolDay: () => reads.register,
   useStaffAttendance: () => reads.marks,
   useLeaveForToday: () => ({ away: reads.away, waiting: reads.waiting }),
   useRangeEvents: () => reads.events?.data ? { ...reads.events, byDate: new Map([['2027-02-10', reads.events.data.items]]) } : reads.events ?? { state: 'off', byDate: new Map() },
-  useStaffList: () => ({ rows: [] }),
+  useStaffList: () => ({ state: 'ready', rows: [], hasMore: false, moreFailed: false }),
   useBusAideGaps: () => (switches.has('acadBusAideGaps') ? [{ routeId: 'r3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] : []),
   useNoticesNotRead: () => (switches.has('acadNoticeReaders') ? new Map([['n1', 3]]) : new Map()),
 }))
@@ -25,6 +25,7 @@ const P2 = { classPeriodId: 'p2', periodName: 'Period 2', startTime: '10:30', en
 const meet = (p: typeof P1, sectionId: string, sectionName: string) => ({ ...p, sectionId, sectionName, courseName: 'English', room: 'Room 101', staff: [], cover: null })
 
 beforeEach(() => {
+  reads.register = { state: 'ready', data: {} }
   reads.timetable = { state: 'ready', data: { isSchoolDay: true, periods: [meet(P1, '9b', 'Grade 9 B'), meet(P1, '7a', 'Grade 7 A'), meet(P2, '9b', 'Grade 9 B')] } }
   reads.bell = { isLoading: false, data: { items: [
     { periodId: 'p1', classPeriodName: 'Period 1', startTime: '09:30', endTime: '10:15', periodType: 'instructional' },
@@ -57,7 +58,6 @@ describe('useLeaderDay', () => {
     reads.register = { state: 'ready', data: { sectionCompletion: { sections: [{ sectionId: '9b', expected: true }, { sectionId: '7a', expected: true }, { sectionId: '8b-math', expected: false, keepsDailyRegister: false }] } } }
     const { result } = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { yearId: 'y' }))
     expect(result.current.rows.find((r) => r.name === 'Period 1')?.items.map((i) => i.title)).toEqual(['Grade 9 B and Grade 7 A didn’t take attendance'])
-    reads.register = undefined
   })
 
   it('says what each quiet row found, only from the reads behind it (2.0.2 Today, empty)', () => {
@@ -71,6 +71,14 @@ describe('useLeaderDay', () => {
   it('says the day failed, never that nothing needs you, when the timetable can’t be read', () => {
     reads.timetable = { state: 'failed' }
     expect(renderHook(() => useLeaderDay('s', '2027-02-10', '10:48')).result.current).toMatchObject({ state: 'failed', rows: [] })
+  })
+
+  it.each(['failed', 'loading', 'refused'])('names no class while the overview, which says who takes attendance, is %s', (state) => {
+    reads.register = { state }
+    const day = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { yearId: 'y' })).result.current
+    expect(day.rows.flatMap((r) => r.items)).toEqual([])
+    expect(day.rows.map((r) => r.quiet ?? '').join()).not.toContain('took attendance')
+    expect(!!day.attendanceFailed).toBe(state === 'failed')
   })
 
   it('leaves the attendance items off when the class read fails, and keeps the day', () => {
