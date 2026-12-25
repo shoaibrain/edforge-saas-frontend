@@ -242,7 +242,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     : data.loading && total === 0
       ? undefined
       : teacher
-        ? t('studentsList.teacherSub', { count: myClasses, n: formatNumber(count), classes: formatNumber(myClasses) })
+        ? t('studentsList.teacherSub', { count: myClasses, students: t('studentsList.studentCount', { count, n: formatNumber(count) }), classes: formatNumber(myClasses) })
         : enrolled === null
           ? // Pages still on their way: say how far it is, so a search that misses is not read as "not here".
             t('studentsList.subLoading', { count: data.total ?? total, n: formatNumber(total), total: formatNumber(data.total ?? total) })

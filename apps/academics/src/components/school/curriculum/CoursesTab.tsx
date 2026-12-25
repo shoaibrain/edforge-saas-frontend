@@ -243,7 +243,7 @@ export function CoursesTab() {
           tone="violet"
           label={t('school.curriculum.hero.catalog')}
           value={data.isLoading && activeTotal.data === undefined ? '…' : String(activeCount)}
-          unit={t('school.curriculum.hero.catalogUnit', { count: subjects })}
+          unit={t('school.curriculum.hero.catalogUnit', { count: activeCount, subjects: t('school.curriculum.hero.catalogSubjects', { count: subjects }) })}
           caption={inactive > 0 ? t('school.curriculum.hero.inactive', { count: inactive }) : undefined}
           action={
             inactive > 0 && status !== 'inactive' ? (

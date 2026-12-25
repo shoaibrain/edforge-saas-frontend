@@ -1923,7 +1923,7 @@
     },
     "card": {
       "label": "Who is here today",
-      "allIn_one": "All {{n}} is in today.",
+      "allIn_one": "Everyone is in today.",
       "allIn_other": "All {{n}} are in today.",
       "lead": "{{in}} of {{total}} are in.",
       "leadAsOf": "{{in}} of {{total}} were in at {{time}}.",

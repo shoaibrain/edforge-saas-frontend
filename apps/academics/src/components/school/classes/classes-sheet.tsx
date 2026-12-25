@@ -11,7 +11,7 @@
 import type { ReactNode } from 'react'
 import { Bell, Check, Download, Printer } from 'lucide-react'
 import { Avatar, Who, cn, focusRing, type SheetBulkAction, type TableSheet } from '@edforge/ui'
-import { nearlyFull, type ClassRow } from './classes-model'
+import { nearlyFull, overCapacity, type ClassRow } from './classes-model'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -80,6 +80,7 @@ function SizeText({ row, t, num }: { row: ClassRow; t: Translate; num: (n: numbe
     <span className="whitespace-nowrap tabular-nums">
       {num(row.students)} <span className="text-text-secondary">{t('classes.ofCapacity', { capacity: num(row.capacity) })}</span>
       {nearlyFull(row.students, row.capacity) && <span className="ms-1 text-state-warning-fg">{t('classes.nearlyFull')}</span>}
+      {overCapacity(row.students, row.capacity) && <span className="ms-1 text-state-warning-fg">{t('classes.overCapacity')}</span>}
     </span>
   )
 }
