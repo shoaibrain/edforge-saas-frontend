@@ -10,7 +10,7 @@
  * side it is still the page at /people/attendance, back to People.
  */
 import type { StaffAttendanceStatus } from '@aibrains/shared-types'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronDown, Lock } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -38,6 +38,7 @@ import {
 } from '../../lib/people'
 import { usePush } from './push'
 import { useSaveStaffDay } from '../../hooks/useSaveStaffDay'
+import { useRegisterLines } from '../../hooks/useRegisterLines'
 
 const CHOICES: Array<Exclude<StaffAttendanceStatus, 'on_leave'>> = ['present', 'late', 'half_day', 'absent']
 
@@ -67,16 +68,14 @@ export function PhoneAttendance() {
   const savedDay = att.data?.days.find((d) => d.date === date)
   const { save: saveDay, saving } = useSaveStaffDay(schoolId, date, savedDay, att.refetch)
   const base = useMemo(() => buildRegister(roster.rows, leave.data?.items ?? [], savedDay, date), [roster.rows, leave.data, savedDay, date])
-  const [lines, setLines] = useState<RegisterLine[]>(base)
+  const { lines, change, saved } = useRegisterLines(base, `${schoolId}:${date}`)
   const [lateFor, setLateFor] = useState<RegisterLine | null>(null)
   const [lateTime, setLateTime] = useState('')
   const [notesOpen, setNotesOpen] = useState(false)
   const [daysOpen, setDaysOpen] = useState(false)
   const timeId = useId()
-  useEffect(() => setLines(base), [base])
   const n = (v: number) => localDigits(v, i18n.language)
 
-  const change = (id: string, patch: Partial<RegisterLine>) => setLines((prev) => prev.map((l) => (l.row.id === id ? { ...l, ...patch } : l)))
   const counts = registerCounts(lines)
   const absentNoLeave = lines.filter((l) => l.status === 'absent' && !l.leave)
   const openDays = useMemo(() => month.days.filter((d) => d <= today && schoolDays.includes(weekdayOf(d))).reverse(), [month.days, today, schoolDays])
@@ -89,6 +88,7 @@ export function PhoneAttendance() {
 
   const save = async () => {
     if ((await saveDay(lines)) !== 'saved') return
+    saved()
     setNotesOpen(false)
     // The task is done: back to the day list, which now shows the day as saved.
     if (marking) void navigate({ to: '/attendance', search: dayList })

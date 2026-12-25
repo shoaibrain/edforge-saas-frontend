@@ -164,9 +164,9 @@ export function DayPicker({ schoolId, day, today, last, note, onChoose }: DayPic
           if (bs) setBsMonth(bsOf(day))
           setOpen((o) => !o)
         }}
-        className="inline-flex min-h-9 items-center gap-2 rounded-full bg-[rgb(var(--background-tertiary))] px-3.5 text-sm font-medium text-[rgb(var(--text-primary))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]"
+        className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[rgb(var(--background-tertiary))] pl-3.5 pr-3 text-sm font-medium leading-5.5 text-[rgb(var(--text-primary))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]"
       >
-        <Calendar aria-hidden="true" className="h-4.5 w-4.5" />
+        <Calendar aria-hidden="true" className="h-4 w-4" />
         {words.pill(day)}
         <ChevronDown aria-hidden="true" className="h-4 w-4" />
       </button>
