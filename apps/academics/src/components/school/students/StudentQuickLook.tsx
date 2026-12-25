@@ -12,6 +12,7 @@ import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/schoo
 import type { Absence } from '../../../lib/school/absent-today'
 import { wordText } from './students-sheet'
 import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
+import { rowPhone } from './students-sheet'
 import type { StudentPair, StudentRow } from './useStudentsList'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -38,9 +39,20 @@ export function StudentQuickLook({ row, persona, absence, t, formatNumber, class
   const left = statusGroup(row.student.status) === 'left'
   const review = row.review.filter((r) => r !== 'duplicate')
   const guardian = guardianToShow(s.guardians)
-  const phone = callablePhone(guardian)
+  // The detail's number, else the row's when the row says whose it is (a teacher's detail read is refused).
+  // None while under duplicate review.
+  const own = row.pair ? undefined : callablePhone(guardian)
+  const fromRow = own || guardian?.contactRestricted ? undefined : rowPhone(row)
+  const listed = fromRow?.name ? fromRow : undefined
+  // A number the server masked can't be dialled.
+  const dial = own || (listed?.masked ? undefined : listed?.number)
+  const call = sees.fullPhone ? dial : undefined
+  const masked = call ? null : own ? maskPhone(own) : listed?.shown
+  const who = listed
+    ? { name: listed.name, relationship: listed.relationship }
+    : guardian && { name: [guardian.firstName, guardian.lastName].filter(Boolean).join(' '), relationship: guardian.relationship }
   const rate = row.attendance?.rate
-  const relation = guardian?.relationship ? t(`studentsList.ql.relation.${guardian.relationship}`) : null
+  const relation = who?.relationship ? t(`studentsList.ql.relation.${who.relationship}`) : null
   return (
     <QuickLookCard
       recordId={row.id}
@@ -64,22 +76,22 @@ export function StudentQuickLook({ row, persona, absence, t, formatNumber, class
             <b className="font-semibold text-text-primary">{t('studentsList.pct', { pct: formatNumber(Math.round(rate)) })}</b> {t('studentsList.ql.presentTerm')}
           </p>
         )}
-        {guardian && (
+        {who && (
           <div className="flex flex-col gap-1">
             <h3 className={H3}>{t('studentsList.col.parent')}</h3>
             <div className="flex items-center gap-2">
               <span className="min-w-0 flex-1 text-phone-footnote leading-4.5">
-                <b className="font-semibold text-text-primary">{[guardian.firstName, guardian.lastName].filter(Boolean).join(' ')}</b>
-                {(relation || phone) && (
+                <b className="font-semibold text-text-primary">{who.name}</b>
+                {(relation || dial || masked) && (
                   <>
                     <br />
-                    <span className="text-text-secondary">{[relation, phone && !sees.fullPhone ? maskPhone(phone) : null].filter(Boolean).join(' · ')}</span>
+                    <span className="text-text-secondary">{[relation, masked].filter(Boolean).join(' · ')}</span>
                   </>
                 )}
-                {guardian.contactRestricted && <GuardianContactMarker guardian={guardian} className="ml-1.5" />}
+                {guardian?.contactRestricted && <GuardianContactMarker guardian={guardian} className="ml-1.5" />}
               </span>
-              {phone && sees.fullPhone && (
-                <SideAction icon={<Phone className="h-4 w-4" aria-hidden="true" />} href={`tel:${phone.replace(/[^\d+]/g, '')}`}>
+              {call && (
+                <SideAction icon={<Phone className="h-4 w-4" aria-hidden="true" />} href={`tel:${call.replace(/[^\d+]/g, '')}`}>
                   {t('studentsList.ql.call')}
                 </SideAction>
               )}
