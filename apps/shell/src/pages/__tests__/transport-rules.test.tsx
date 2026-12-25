@@ -10,8 +10,11 @@ import TransportRulesPage from '../TransportRulesPage'
 
 const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPatch: vi.fn() }))
 const handovers = vi.hoisted(() => ({ on: true }))
+const rules = vi.hoisted(() => ({ on: true }))
+vi.mock('@edforge/api-client/features', async (original) => ({ ...(await original<object>()), useFeatureSwitches: () => ({ status: 'ready' }) }))
+vi.mock('@tanstack/react-router', async (original) => ({ ...(await original<object>()), Navigate: ({ to }: { to: string }) => <p>went to {to}</p> }))
 vi.mock('@edforge/api-client', async (original) => ({ ...(await original<object>()), ...api }))
-vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), useAcadFlag: () => handovers.on }))
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), useAcadFlag: (flag: string) => (flag === 'acadTransportRules' ? rules.on : handovers.on) }))
 vi.mock('@/hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ activeSchool: { name: 'Alder Ridge School' } }) }))
 vi.mock('@/components/scheduling/useSchoolGradeChips', () => ({ useSchoolGradeChips: () => ({ grades: [{ code: '6', label: 'Grade 6' }] }) }))
 
@@ -37,6 +40,7 @@ describe('transport rules', () => {
   })
   beforeEach(() => {
     handovers.on = true
+    rules.on = true
     api.apiGet.mockReset().mockResolvedValue({ schoolId: SCHOOLS.scoggins.id, rules: RULES })
     api.apiPatch.mockReset().mockResolvedValue({ schoolId: SCHOOLS.scoggins.id, rules: { ...RULES, stopWaitMinutes: 3 } })
   })
@@ -57,6 +61,13 @@ describe('transport rules', () => {
     expect(screen.queryByText(/may walk home/)).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '2 minutes' })).not.toBeInTheDocument()
     expect(screen.getByText('An organization admin changes these rules.')).toBeInTheDocument()
+  })
+
+  it('switched off, a typed address goes to Settings and nothing is read', () => {
+    rules.on = false
+    show(PERSONAS.orgAdmin)
+    expect(screen.getByText('went to /settings')).toBeInTheDocument()
+    expect(api.apiGet).not.toHaveBeenCalled()
   })
 
   it('a teacher does not open it, and nothing is read', () => {

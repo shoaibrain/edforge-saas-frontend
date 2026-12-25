@@ -18,6 +18,7 @@ import {
 import { Checkbox, NativeSelect, PlainInput, RadioGroup } from '@edforge/ui/forms'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { useAcadFlag } from '@edforge/abac'
+import { useFeatureSwitches } from '@edforge/api-client/features'
 import { apiGet, apiPatch } from '@edforge/api-client'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolGradeChips } from '@/components/scheduling/useSchoolGradeChips'
@@ -34,6 +35,10 @@ export default function TransportRulesPage() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const isAdmin = user?.globalRole === 'TenantAdmin'
+  const on = useAcadFlag('acadTransportRules')
+  const { status } = useFeatureSwitches()
+  // Switched off, a typed address is no way in; wait for the school's switches before deciding.
+  if (!on) return status === 'loading' ? <SettingsSkeleton /> : <Navigate to="/settings" replace />
   if (!schoolId) return null
   if (!isAdmin && !(user && rolesAt(user, schoolId).includes('Principal'))) {
     return <NoAccess page={t('transportRules.title')} title={t('transportRules.noAccessTitle')} who={t('transportRules.noAccessWho')} />
