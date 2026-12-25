@@ -65,6 +65,7 @@ case "$step" in
     pnpm turbo lint --concurrency=4
     pnpm lint:scripts --quiet
     pnpm lint:test-collection
+    pnpm check:path-case
     pnpm check:tokens
     node scripts/ci/pins.mjs
     env_self_test
@@ -95,8 +96,16 @@ case "$step" in
   e2e)
     if [[ "$tier" == "pr" ]]; then echo "gate: e2e runs in the uat build and the production gate"; exit 0; fi
     e2e_env
+    # The budget is held on what ships. The mocked build below also carries the /dev/golden pages
+    # (router.tsx: only where VITE_COGNITO_DOMAIN is the e2e pool), which no user can reach, so the
+    # budget is measured first on a build with a real-looking sign-in domain and API address.
+    (
+      # TURBO_FORCE: the VITE_* values are not in turbo's cache key, so a cached build of another sign-in pool must not be replayed.
+      export VITE_COGNITO_DOMAIN=auth.budget.invalid VITE_API_URL=https://api.budget.invalid TURBO_FORCE=true
+      bash scripts/build-deploy.sh
+      pnpm bundle:budget
+    )
     bash scripts/build-deploy.sh
-    pnpm bundle:budget
     node scripts/e2e/serve-output.mjs output 3000 &
     trap 'kill $! 2>/dev/null || true' EXIT
     npx wait-on http://localhost:3000 --timeout 120000
@@ -105,6 +114,9 @@ case "$step" in
     rc=0
     npx playwright test --project=smoke --workers=4 --grep-invert "@seed${held:+|$held}" || rc=1
     npx playwright test e2e/tests/shell/rbac-sidebar.spec.ts --project=full --workers=4 --grep-invert "@seed|@phone${held:+|$held}" || rc=1
+    # Calendar is a shell page with no rollout flag (S2-11): its desktop and phone specs always block.
+    npx playwright test e2e/tests/shell/calendar-keyboard.spec.ts --project=full --workers=4 --grep-invert "@seed|@phone${held:+|$held}" || rc=1
+    npx playwright test e2e/tests/shell/calendar-phone.spec.ts e2e/tests/shell/calendar-phone-edge.spec.ts --project=phone-portrait --project=phone-landscape --workers=4 --grep-invert "@seed${held:+|$held}" || rc=1
     if [[ -n "$held" ]]; then
       npx playwright test --project=smoke --workers=4 --retries=0 --grep "$held" || echo "gate: quarantined e2e tests still fail (not blocking; scripts/ci/quarantine.json)"
     fi

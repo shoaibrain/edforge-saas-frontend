@@ -111,6 +111,8 @@ export interface DataTableProps<Row> {
   sortOnDevice?: boolean;
   /** Words under the list. */
   foot?: ReactNode;
+  /** A line under the toolbar, where the screen draws one; it takes the place of the spoken count. */
+  note?: ReactNode;
   /** A list the server pages: called as the end of the drawn rows comes near, to load the next page (FS-15). */
   onEndReached?: () => void;
   /** Words while the next page loads ("Loading more students…"); leave out when nothing is loading. */
@@ -121,14 +123,27 @@ export interface DataTableProps<Row> {
 }
 
 const CONTROLS = "button, a[href], input, select, textarea";
+/** The grid width (px) from which a wideOnly fifth column fits without cutting a word. */
+const WIDE_GRID = 1100;
+
+// On a selected or open row, faint text takes the secondary colour: tertiary falls below 4.5:1 on those fills.
+const LIFT_FAINT = "[--text-tertiary:var(--text-secondary)]";
+
+/** The grid's nearest box: its wrappers may be `display: contents`, which have no width. */
+function boxOf(el: HTMLElement | null) {
+  let box = el?.parentElement ?? null;
+  while (box && getComputedStyle(box).display === "contents") box = box.parentElement;
+  return box;
+}
 
 function columnsOf<Row>(
   sheet: TableSheet<Row>,
   beside: boolean,
   wide: boolean,
+  touch = beside,
 ): SheetColumn<Row>[] {
   return [sheet.lead, ...sheet.columns].filter(
-    (c) => !(beside && c.besideHidden) && !(c.wideOnly && (beside || !wide)),
+    (c) => !(touch && c.besideHidden) && !(c.wideOnly && (beside || !wide)),
   );
 }
 
@@ -157,12 +172,17 @@ export function DataTable<Row>({
   bulkNote,
   sortOnDevice = true,
   foot,
+  note,
   onEndReached,
   loadingMoreLabel,
   searchDebounceMs = 300,
   className,
 }: DataTableProps<Row>) {
-  const labels = useTableLabels();
+  const kitLabels = useTableLabels();
+  const labels = useMemo(
+    () => (sheet.picked ? { ...kitLabels, selected: sheet.picked } : kitLabels),
+    [kitLabels, sheet.picked],
+  );
   const breakpoint = useBreakpoint();
   const phone = breakpoint === "phone";
   const besideFrame = useBeside();
@@ -170,13 +190,27 @@ export function DataTable<Row>({
   const inFrame = besideFrame;
   const beside = besideProp ?? besideFrame;
   const narrow = beside || breakpoint === "tablet";
-  // The approved Staff attendance month draws its fifth column on the 1180px iPad and the 1440px desktop;
-  // below 1180 a table ranks columns away (layout grid, iPad landscape and laptop).
-  const wide = useMediaQuery("(min-width: 1180px)");
-  const fitting = useMemo(() => columnsOf(sheet, narrow, wide), [sheet, narrow, wide]);
+  // The approved Staff attendance month draws its fifth column on the 1180px iPad and the 1440px desktop,
+  // where the grid is about 1,130px wide. A 1180-1439px laptop with the sidebar leaves the grid near 940px,
+  // too narrow for five, so the fifth column follows the grid's own width there, not only the window's.
+  const grid = useRef<HTMLTableElement>(null);
+  const hasWide = sheet.columns.some((c) => c.wideOnly);
+  const [gridWidth, setGridWidth] = useState(0);
+  useLayoutEffect(() => {
+    const box = boxOf(grid.current);
+    if (!hasWide || !box || typeof ResizeObserver === "undefined") return;
+    setGridWidth(box.clientWidth);
+    const ro = new ResizeObserver(() => setGridWidth(box.clientWidth));
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [hasWide]);
+  const wide = useMediaQuery("(min-width: 1180px)") && (!gridWidth || gridWidth >= WIDE_GRID);
+  // An iPad (a coarse pointer at any width) drops the besideHidden column too: the locked student list draws
+  // Parent on the desktop only. The wideOnly column still follows the width (Staff attendance month on iPad).
+  const coarse = useMediaQuery("(pointer: coarse)");
+  const fitting = useMemo(() => columnsOf(sheet, narrow, wide, narrow || coarse), [sheet, narrow, wide, coarse]);
   // Beside a quick look or record pane the grid never runs under the side: the last columns fold away
   // until it fits (the side shows what they said), and come back when the room grows.
-  const grid = useRef<HTMLTableElement>(null);
   const [room, setRoom] = useState(0);
   const [fold, setFold] = useState(0);
   const columns = useMemo(
@@ -199,7 +233,8 @@ export function DataTable<Row>({
   useLayoutEffect(() => {
     const t = grid.current;
     if (!beside || !t?.parentElement || columns.length < 2) return;
-    if (t.scrollWidth > t.parentElement.clientWidth + 1) setFold((f) => f + 1);
+    if (t.scrollWidth > t.parentElement.clientWidth + FOLD_SLACK)
+      setFold((f) => f + 1);
   }, [beside, room, fold, columns.length]);
   const sort = url.query.sort;
 
@@ -288,6 +323,47 @@ export function DataTable<Row>({
     });
     ro.observe(el);
     return () => ro.disconnect();
+  }, [phone]);
+
+  // Phones: going down, the line slides away under the bar; going up, it comes back. Once it sticks, rows pass
+  // under a material, never through bare words. Set from the scroll position itself.
+  useEffect(() => {
+    const el = bar.current;
+    if (!phone || !el) return;
+    let sc: HTMLElement | Window = window;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowY;
+      if (o === "auto" || o === "scroll") {
+        sc = p;
+        break;
+      }
+    }
+    const top = () => (sc === window ? window.scrollY : (sc as HTMLElement).scrollTop);
+    const edge = () => (sc === window ? 0 : (sc as HTMLElement).getBoundingClientRect().top);
+    let last = top();
+    let frame = 0;
+    const step = () => {
+      frame = 0;
+      const y = top();
+      const dy = y - last;
+      const stuck = el.getBoundingClientRect().top - edge() <= parseFloat(getComputedStyle(el).top || "0") + 1;
+      if (y < 8 || dy < -6) delete el.dataset.away;
+      else if (dy > 4 && stuck && y > 80 && !el.contains(document.activeElement)) el.dataset.away = "";
+      if (stuck && y > 2) el.dataset.stuck = "";
+      else delete el.dataset.stuck;
+      last = y;
+    };
+    const on = () => {
+      if (!frame) frame = requestAnimationFrame(step);
+    };
+    sc.addEventListener("scroll", on, { passive: true });
+    step();
+    return () => {
+      sc.removeEventListener("scroll", on);
+      if (frame) cancelAnimationFrame(frame);
+      delete el.dataset.away;
+      delete el.dataset.stuck;
+    };
   }, [phone]);
 
   // The grid is one tab stop: the row in focus, and the rows' own controls are reached with →.
@@ -436,23 +512,16 @@ export function DataTable<Row>({
   const fresh = useRef({ onRowKey, onRowClick, tick, open });
   fresh.current = { onRowKey, onRowClick, tick, open };
 
-  // The count line: only while a preset, a filter or a search narrows the list (DT-3).
+  // The count while a preset, a filter or a search narrows the list (DT-3) is spoken, not drawn: the locked
+  // lists draw no count line (RULINGS 22:22), and the pressed preset, filter or search text is the way back.
   const shown = matching ?? rows.length;
-  const countLine =
-    url.narrowed && total !== undefined && !state ? (
-      <p
-        className="mx-1 -mt-1 mb-2 text-phone-footnote leading-4.5 text-text-secondary"
-        data-table-count=""
-      >
+  const countLine = note ? (
+    <p className="mx-1 -mt-1 mb-2 text-phone-footnote leading-5.5 text-text-secondary" aria-live="polite" data-table-note="">
+      {note}
+    </p>
+  ) : url.narrowed && total !== undefined && !state ? (
+      <p className="sr-only" aria-live="polite" data-table-count="">
         {labels.countLine(shown, total, sheet.noun)}
-        {" · "}
-        <button
-          type="button"
-          onClick={url.clear}
-          className={cn("rounded font-medium text-tint-ink", focusRing)}
-        >
-          {labels.showAll}
-        </button>
       </p>
     ) : null;
 
@@ -511,9 +580,13 @@ export function DataTable<Row>({
       <div
         ref={bar}
         data-table-toolbar=""
+        role={phone ? "toolbar" : undefined}
+        aria-label={phone ? sheet.label : undefined}
         className={cn(
-          "sticky top-[var(--ef-table-top,var(--ef-bar-h,0px))] z-[4] mb-3 flex min-h-15 items-center gap-2 py-2.5",
-          phone ? "-mx-4 flex-wrap px-4 py-2" : "@container/tb flex-wrap",
+          "sticky top-[var(--ef-table-top,var(--ef-bar-h,0px))] z-[4] flex items-center gap-2",
+          phone
+            ? "isolate -mx-4 mb-2 min-h-12 flex-nowrap px-4 py-1.5 opacity-100 transition-[transform,opacity] duration-[var(--duration-base),var(--duration-fast)] ease-out motion-reduce:transition-none data-[away]:pointer-events-none data-[away]:-translate-y-[calc(100%+4px)] data-[away]:opacity-0 data-[stuck]:before:pointer-events-none data-[stuck]:before:absolute data-[stuck]:before:inset-x-0 data-[stuck]:before:-bottom-4 data-[stuck]:before:top-0 data-[stuck]:before:-z-10 data-[stuck]:before:bg-[color-mix(in_srgb,rgb(var(--background-primary))_74%,transparent)] data-[stuck]:before:backdrop-blur-[18px] data-[stuck]:before:backdrop-saturate-[1.7] data-[stuck]:before:content-[''] data-[stuck]:before:[mask-image:linear-gradient(to_bottom,rgb(var(--text-primary))_calc(100%-16px),transparent)] [@media(prefers-reduced-transparency:reduce)]:data-[stuck]:before:bg-background-primary [@media(prefers-reduced-transparency:reduce)]:data-[stuck]:before:backdrop-blur-none"
+            : "@container/tb mb-3 min-h-15 flex-wrap py-2.5",
           inFrame && "col-span-full",
         )}
       >
@@ -551,6 +624,8 @@ export function DataTable<Row>({
             onView={onView}
             more={more}
             debounceMs={searchDebounceMs}
+            matching={matching}
+            shown={shown}
           />
         )}
       </div>
@@ -622,9 +697,10 @@ export function DataTable<Row>({
   const end = useRef<HTMLDivElement>(null);
   const reachEnd = useRef(onEndReached);
   reachEnd.current = onEndReached;
+  const pagesOnEnd = !!onEndReached;
   useEffect(() => {
     const el = end.current;
-    if (!el || !onEndReached || typeof IntersectionObserver === "undefined")
+    if (!el || !pagesOnEnd || typeof IntersectionObserver === "undefined")
       return;
     const io = new IntersectionObserver(
       (seen) => {
@@ -634,7 +710,7 @@ export function DataTable<Row>({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [!!onEndReached, rows.length]);
+  }, [pagesOnEnd, rows.length]);
   const endMark = onEndReached ? (
     <div ref={end} aria-hidden="true" className="h-px" data-table-end="" />
   ) : null;
@@ -827,6 +903,7 @@ export function DataTable<Row>({
                                   }
                                   className={cn(
                                     "group relative flex min-h-28 cursor-pointer flex-col gap-3 rounded-xl px-4 py-3.5 shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]",
+                                    (on || openId === id) && LIFT_FAINT,
                                     on
                                       ? "bg-tint-soft"
                                       : openId === id
@@ -997,7 +1074,10 @@ export function DataTable<Row>({
                         <th
                           colSpan={ncol}
                           scope="rowgroup"
-                          className="sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 pt-4 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary"
+                          className={cn(
+                            "sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary",
+                            e.g.at === 0 ? "pt-2.5" : "pt-4",
+                          )}
                         >
                           <GroupLabel g={e.g} />
                         </th>
@@ -1043,6 +1123,7 @@ export function DataTable<Row>({
                           className={cn(
                             "outline-none transition-colors duration-100 focus-visible:shadow-[inset_0_0_0_2px_rgb(var(--border-focus))]",
                             canOpen && "cursor-pointer",
+                            (on || current) && LIFT_FAINT,
                             on
                               ? "bg-tint-soft"
                               : current
@@ -1268,6 +1349,9 @@ function Rows({ wrap, children }: { wrap: boolean; children: ReactNode }) {
 
 const HOLD_MS = 500;
 
+// The drawn grid runs a few px into the 16px gap beside it before a column is given up (Staff: 734 in 728).
+const FOLD_SLACK = 8;
+
 function PhoneRows<Row>({
   sheet,
   rows,
@@ -1318,6 +1402,8 @@ function PhoneRows<Row>({
   const live = useRef({ onPick, onOpen });
   live.current = { onPick, onOpen };
   const press = (id: string) => {
+    // A new press forgets the last hold: its own click may never have landed (the row redrew as a checkbox).
+    hold.current = null;
     if (!canPick || picking) return;
     const h = {
       fired: false,
@@ -1359,20 +1445,20 @@ function PhoneRows<Row>({
           <span className="min-w-0" data-clarity-mask="true">
             <span
               className={cn(
-                "block truncate text-base font-medium leading-5.5",
+                "block break-words text-base font-medium leading-5.5",
                 on ? "text-tint-ink" : "text-text-primary",
               )}
             >
               {p.title(row)}
             </span>
             {p.sub && (
-              <span className="block truncate text-phone-footnote leading-4.5 text-text-secondary">
+              <span className="block break-words text-phone-footnote leading-4.5 text-text-secondary">
                 {p.sub(row)}
               </span>
             )}
           </span>
           {p.value && (
-            <span className="flex min-w-0 justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate">
+            <span className="flex min-w-0 justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate [&>[data-tone]]:leading-5.5">
               {p.value(row)}
             </span>
           )}
@@ -1381,7 +1467,8 @@ function PhoneRows<Row>({
     );
     const cls = cn(
       "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start transition-colors duration-100",
-      on ? "bg-tint-soft" : openId === id && "bg-background-tertiary",
+      on && "bg-tint-soft",
+      on && LIFT_FAINT,
     );
     const pressable = canPick
       ? {
@@ -1402,6 +1489,12 @@ function PhoneRows<Row>({
       if (picking) live.current.onPick(id);
       else live.current.onOpen?.(row);
     };
+    const rowClass = cn(
+      cls,
+      "select-none [-webkit-touch-callout:none] active:bg-background-tertiary",
+      focusRingInset,
+    );
+    const href = onOpen ? p.href?.(row) : undefined;
     return (
       <Item key={id} data-row-id={id} {...item}>
         {picking ? (
@@ -1410,22 +1503,29 @@ function PhoneRows<Row>({
             role="checkbox"
             aria-checked={on}
             aria-label={selectLabel(sheet.lead.name(row))}
+            onPointerDown={() => press(id)}
             onClick={tap}
             className={cn(cls, "select-none", focusRingInset)}
           >
             {inner}
           </button>
-        ) : onOpen || canPick ? (
-          <button
-            type="button"
-            onClick={tap}
+        ) : href ? (
+          <a
+            href={href}
+            draggable={false}
+            onClick={(e) => {
+              // A new tab or window is the browser's; the tap that ends a hold opens nothing.
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              tap();
+            }}
             {...pressable}
-            className={cn(
-              cls,
-              "select-none [-webkit-touch-callout:none] active:bg-background-tertiary",
-              focusRingInset,
-            )}
+            className={cn(rowClass, "no-underline")}
           >
+            {inner}
+          </a>
+        ) : onOpen || canPick ? (
+          <button type="button" onClick={tap} {...pressable} className={rowClass}>
             {inner}
           </button>
         ) : (
@@ -1451,7 +1551,12 @@ function PhoneRows<Row>({
                 data-index={k}
                 ref={measure}
               >
-                <h3 className="mx-1 mb-1.5 mt-3.5 text-phone-footnote font-semibold leading-4.5 text-text-primary">
+                <h3
+                  className={cn(
+                    "mx-1 mb-1.5 text-phone-footnote font-semibold leading-4.5 text-text-primary",
+                    k === 0 ? "mt-1.5" : "mt-3.5",
+                  )}
+                >
                   <GroupLabel g={e.g} />
                 </h3>
               </div>
@@ -1508,7 +1613,13 @@ function PhoneRows<Row>({
             className="mb-3"
           >
             {g.label && (
-              <h3 className="mx-1 mb-1.5 mt-3.5 text-phone-footnote font-semibold leading-4.5 text-text-primary">
+              <h3
+                className={cn(
+                  "mx-1 mb-1.5 text-phone-footnote font-semibold leading-4.5 text-text-primary",
+                  // The frame's 14px top margin collapses with the line's 8px; here they add, so the first label takes 6.
+                  k === 0 ? "mt-1.5" : "mt-3.5",
+                )}
+              >
                 <GroupLabel g={g} />
               </h3>
             )}

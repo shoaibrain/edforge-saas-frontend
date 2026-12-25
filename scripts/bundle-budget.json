@@ -1,12 +1,20 @@
 {
-  "totalGzipKB": 2169.6,
+  "totalGzipKB": 2275,
   "largestGzipKB": 246.9,
   "over150": 2,
+  "named": {
+    "sheetjs": {
+      "maxGzipKB": 160,
+      "why": "SheetJS 0.20.3 (security fixes GHSA-4r6h-8v6p-xvw6, GHSA-5pgg-2g8v-p4x9), fetched only when a file is picked on Import students; its mini build cannot read .xls. e2e/tests/academics/import-sheetjs-lazy.spec.ts holds that it never loads before then."
+    }
+  },
   "notes": [
     "Measured 2026-12-17 on claude/project-thread-wti1uq (mocked e2e build, scripts/build-deploy.sh). origin/main 3bf93a6 was over budget: total 2395.6 KB, largest 382.7 KB, 5 chunks over 150 KB.",
     "Trimmed for slow mobile networks: @aibrains/shared-types through a generated ESM facade so it tree-shakes, one copy of zod, module pages split into one chunk per area, the student attendance chart drawn in SVG instead of recharts, SheetJS fetched when a file is picked, the Nepali core text fetched only for Nepali users, @react-spring/web replaced by framer-motion (already shipped), and the large PWA icons out of the service-worker precache.",
     "The two chunks over 150 KB gzipped: the shell vendor chunk with Amplify and i18n (263 KB) and shell app code (200 KB). Login first load fell from 707 KB to 556 KB gzipped (English).",
     "Trimmed 2026-12-18 on uat (2242.6 KB after Wave 2-3 merges) to 2200.1 KB (2195.6 after merging uat c45faae): about 1,500 unused translation keys out of en and ne, one tailwind-merge (forms and wizard were on 2.x), shared chunks from 1 KB (minSize 1000), the search panel fetched when the shell is idle instead of with the first paint, and three unused ui components (GpaRing, CategoryBar, CourseCard) deleted. The largest chunk stays 263.5 KB, inside the 1% allowance over 263.2.",
-    "18 Dec 2026, PR #1374: People's leave moved off the old table, the old data-table family and @tanstack/react-table deleted. Measured 2169.6 KB total, largest 246.9 KB (shell vendor), 2 over 150 KB."
+    "18 Dec 2026, PR #1374: People's leave moved off the old table, the old data-table family and @tanstack/react-table deleted. Measured 2169.6 KB total, largest 246.9 KB (shell vendor), 2 over 150 KB.",
+    "23 Dec 2026: the SheetJS chunk (about 156 KB after 0.20.3) has its own named entry, capped at 160 KB; it stays out of over150 and largestGzipKB, which are unchanged (coordinator ruling).",
+    "24 Dec 2026, TEMPORARY raise of totalGzipKB only, 2169.6 to 2275 (owner's decision, keeps .xls import). Measured 2247.2 KB on uat 8524faf1 on the build that ships; the rest is room for the design 2.0 pages still open, which sit beside the old ones until each replaces them. Bring it back down as these go: old Students tabs (about 20 KB), Exams list (8), Today (14), Calendar (13), then the old Classroom (65) and Finance (157) pages. Then lower it again with --write."
   ]
 }

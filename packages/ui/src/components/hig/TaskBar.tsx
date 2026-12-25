@@ -62,7 +62,7 @@ export function TaskBar({ title, onCancel, cancelLabel, done, variant = 'phone',
     >
       <button type="button" onClick={onCancel} data-task-cancel="" className={PILL}>
         {/* The kit's ✕: the glyph in tint, the word in text-primary (DK-7). */}
-        <X aria-hidden="true" className="h-6 w-6 text-[rgb(var(--tint))]" strokeWidth={2} />
+        <X aria-hidden="true" className="h-6 w-6 stroke-2 text-[rgb(var(--tint))]" strokeWidth={2} />
         {cancelLabel ?? labels.cancel}
       </button>
       <h1

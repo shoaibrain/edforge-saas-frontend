@@ -629,7 +629,14 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
               }
               actions={
                 <>
-                  <Button type="submit" isLoading={saving} disabled={saving}>
+                  <Button
+                    type="submit"
+                    variant={!wizard || active === STEPS ? 'primary' : 'outline'}
+                    // On a narrow screen the step bar holds Save at the last step.
+                    className={wizard && active === STEPS ? 'max-lg:hidden' : undefined}
+                    isLoading={saving}
+                    disabled={saving}
+                  >
                     {isEdit ? k('rail.saveChanges') : k('rail.saveDraft')}
                   </Button>
                   {!isEdit && ctx.perms.transition && (
@@ -942,7 +949,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
                 <h3 className="text-base font-semibold text-[rgb(var(--text-primary))]">{k('danger.title')}</h3>
                 <p className="text-sm text-[rgb(var(--text-secondary))]">{k('danger.body')}</p>
               </div>
-              <Button type="button" variant="danger" onClick={() => setAskDelete(true)}>
+              <Button type="button" variant="danger-text" onClick={() => setAskDelete(true)}>
                 {t('examModule.confirm.delete.cta')}
               </Button>
             </section>
@@ -957,11 +964,12 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
               </Button>
             )}
             {active < STEPS ? (
-              <Button type="button" className="min-h-11 rounded-full px-6" onClick={() => setActive(active + 1)}>
+              // Its own node: reused as Save, the click that reached the last step would submit the form.
+              <Button key="next" type="button" className="min-h-11 rounded-full px-6" onClick={() => setActive(active + 1)}>
                 {k('wizard.next')}
               </Button>
             ) : (
-              <Button type="submit" className="min-h-11 rounded-full px-6 lg:hidden" isLoading={saving} disabled={saving}>
+              <Button key="save" type="submit" className="min-h-11 rounded-full px-6 lg:hidden" isLoading={saving} disabled={saving}>
                 {k('rail.saveDraft')}
               </Button>
             )}

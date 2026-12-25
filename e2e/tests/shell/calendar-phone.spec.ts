@@ -8,9 +8,7 @@
 // Back; parents go to their portal's calendar. /academics/calendar redirects
 // to /calendar (QA-01).
 //
-// The page ships behind `calendarHomes` (FL-01). These tests need the dev
-// server built with VITE_CALENDAR_UI_FLAG_OVERRIDES='{"calendarHomes":"all"}'
-// and skip themselves while the flag is off. Written, not yet run (CI refused).
+// The page has no rollout flag (S2-11), so every test here always runs.
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -19,9 +17,7 @@ import { expectNoHorizontalOverflow, expectTapTargets } from '../../fixtures/hig
 
 async function openCalendar(page: Page, query = '') {
   await page.goto(`/calendar${query}`)
-  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
-  const off = (await page.getByRole('heading', { level: 1, name: 'Calendar' }).count()) === 0
-  test.skip(off, 'calendarHomes is off for this build')
+  await expect(page.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible()
 }
 
 test.describe('Calendar on a phone — principal', () => {
@@ -30,7 +26,7 @@ test.describe('Calendar on a phone — principal', () => {
   test('opens in Term as a pushed screen @phone', async ({ page }) => {
     await openCalendar(page)
     await expect(page.getByRole('link', { name: 'Today' }).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('radio', { name: 'Term' })).toHaveAttribute('aria-checked', 'true')
     // Kit `dock()`: a pushed screen's way back is its bar's "‹ Today"; the dock keeps no Back circle.
     await expect(page.locator('[data-dock] button[aria-label="Back"]')).toHaveCount(0)
     await expect(page.getByRole('searchbox')).toBeVisible()
@@ -40,7 +36,7 @@ test.describe('Calendar on a phone — principal', () => {
   test('Month fits 360 px without sideways scroll, and Back restores the view and date @phone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 })
     await openCalendar(page)
-    await page.getByRole('button', { name: 'Month' }).click()
+    await page.getByRole('radio', { name: 'Month' }).click()
     await expect(page).toHaveURL(/view=month/)
     await expect(page.getByRole('grid').first()).toBeVisible()
     await expectNoHorizontalOverflow(page)
@@ -74,11 +70,18 @@ test.describe('Calendar on a phone — Day and Year', () => {
 
   test('Term | Day | Week | Month; Day shows the day with its status @phone', async ({ page }) => {
     await openCalendar(page, '?view=month')
-    const views = page.getByRole('group', { name: 'View' })
-    await expect(views.getByRole('button')).toHaveText(['Term', 'Day', 'Week', 'Month'])
-    await views.getByRole('button', { name: 'Day' }).click()
+    const views = page.getByRole('radiogroup', { name: 'View' })
+    await expect(views.getByRole('radio')).toHaveText(['Term', 'Day', 'Week', 'Month'])
+    await views.getByRole('radio', { name: 'Day' }).click()
     await expect(page).toHaveURL(/view=day/)
     await expect(page.getByRole('region', { name: /^\w+day \d+ \w+ \d{4}$/ })).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+    // Scrolled, the view switch sticks under the bar and takes the scroll edge (data-ef-band); the pane still never scrolls sideways.
+    const scrolls = await page.locator('#main-content').evaluate((el) => {
+      el.scrollTo(0, el.scrollHeight)
+      return el.scrollHeight - el.clientHeight > 120
+    })
+    if (scrolls) await expect(page.locator('[data-ef-band]')).toHaveCount(1)
     await expectNoHorizontalOverflow(page)
   })
 
@@ -113,8 +116,6 @@ test.describe('Calendar — parent', () => {
 
   test('goes to the portal calendar @phone', async ({ page }) => {
     await page.goto('/calendar')
-    await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/(calendar|parent-portal\/attendance)$/)
-    test.skip(new URL(page.url()).pathname === '/calendar', 'calendarHomes is off for this build')
     await expect(page).toHaveURL(/\/parent-portal\/attendance$/)
   })
 })
@@ -124,8 +125,7 @@ test.describe('Old calendar link (QA-01)', () => {
 
   test('/academics/calendar lands on /calendar @phone', async ({ page }) => {
     await page.goto('/academics/calendar')
-    await expect.poll(() => new URL(page.url()).pathname).toMatch(/^\/(calendar|academics\/calendar)$/)
-    test.skip(new URL(page.url()).pathname === '/academics/calendar', 'calendarHomes is off for this build')
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/calendar')
     await expect(page.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible()
   })
 })

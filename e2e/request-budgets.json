@@ -1,8 +1,37 @@
 {
+  "_exceptions": {
+    "/home, /home#principal-teacher": {
+      "ends": "2027-01-31",
+      "was": {
+        "/home": [
+          19,
+          19,
+          19
+        ],
+        "/home#principal-teacher": [
+          21,
+          22,
+          22
+        ]
+      },
+      "reason": "Ruled 24 Dec 2026 for /home only: the approved Today has parts the old one did not, and they are not dropped or held for a new server read. At most 19 requests start before the first screen is usable (request-budget.spec.ts). The combined Today read asked for on edforge#2200, after launch, takes this back.",
+      "reads": [
+        "app frame: session, presence, preferences, me, permissions, tenant, schools, current year, tenant settings, school configuration, own user, switches",
+        "headline: enrolment, attendance overview, staff summary",
+        "the day: timetable, class periods, class summaries, the week's events",
+        "after the first screen: staff marks, leave, term; admin: payments this week and today, latest two payments, finance summary, latest-due account, exams (phone); principal and teacher-principal: staff list, school calendar days, exams"
+      ]
+    }
+  },
   "/home": {
-    "phone": 19,
-    "tablet": 19,
-    "desktop": 19
+    "phone": 28,
+    "tablet": 27,
+    "desktop": 27
+  },
+  "/home#principal-teacher": {
+    "phone": 25,
+    "tablet": 25,
+    "desktop": 25
   },
   "/academics": {
     "phone": 20,

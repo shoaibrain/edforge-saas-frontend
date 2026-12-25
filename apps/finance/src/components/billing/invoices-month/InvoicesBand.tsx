@@ -208,6 +208,8 @@ export function InvoicesBand(p: InvoicesBandProps) {
       lead={
         m ? (
           <MonthStrip
+            // Tighter than the kit's own padding, so the first row of the list stays above the fold at 1280×800.
+            className="pb-1 pt-0"
             months={strip}
             value={picked?.key ?? null}
             onChange={p.onMonth}

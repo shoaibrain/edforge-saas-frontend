@@ -114,10 +114,69 @@
   --scroll-edge-bg: color-mix(in srgb, rgb(var(--background-primary)) 86%, transparent);
 }
 
+/* Glass levels (A-15), one class on the root (kit shell.css 532-538, Display
+   settings). Clear is the default. Tinted raises every pane to near-regular glass,
+   so the words on it only ever gain contrast. Solid is fully opaque
+   (background-elevated). The device's Reduce Transparency still wins. */
+.ef-glass-tinted,
+.ef-glass-tinted .ef-look-light,
+.ef-glass-tinted .ef-look-dark {
+  --glass-clear-bg: color-mix(in srgb, rgb(var(--background-secondary)) 78%, transparent);
+  --glass-clear-filter: blur(20px) saturate(140%);
+  --glass-bg: color-mix(in srgb, rgb(var(--background-elevated)) 90%, transparent);
+  --scroll-edge-bg: color-mix(in srgb, rgb(var(--background-primary)) 90%, transparent);
+}
+.ef-glass-tinted .ef-frost {
+  --glass-clear-bg: color-mix(in srgb, rgb(var(--background-secondary)) 92%, transparent);
+}
+/* Reduce Transparency over Tinted: the same fallback as tokens.css. (Not written as
+   `@media not (...)`: browsers that don't know the feature would drop Tinted.) */
+@media (prefers-reduced-transparency: reduce) {
+  .ef-glass-tinted,
+  .ef-glass-tinted .ef-look-light,
+  .ef-glass-tinted .ef-look-dark,
+  .ef-glass-tinted .ef-frost {
+    --glass-clear-bg: var(--glass-fallback);
+    --glass-clear-filter: none;
+    --scroll-edge-bg: rgb(var(--background-primary));
+    --scroll-edge-filter: none;
+  }
+}
+.ef-glass-solid,
+.ef-glass-solid .ef-look-light,
+.ef-glass-solid .ef-look-dark {
+  --glass-clear-bg: rgb(var(--background-elevated));
+  --glass-clear-filter: none;
+  --glass-bg: rgb(var(--background-elevated));
+  --scroll-edge-bg: rgb(var(--background-primary));
+  --scroll-edge-filter: none;
+}
+.ef-glass-solid .ef-glass {
+  background: rgb(var(--background-elevated));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* Place glyphs (DK-14): drawn in line at rest; where you are, the glyph
    fills with ink and its details are cut from the fill. The two forms
    crossfade as the lens arrives. */
+/* A key cap (kit `.ef-kbd`): the shortcut beside a search field, in the browser's key face, on the field's line. */
+.ef-kbd {
+  padding: 2px 6px;
+  border: 1px solid rgb(var(--separator));
+  border-radius: var(--radius-xs);
+  background: rgb(var(--background-secondary));
+  color: rgb(var(--text-tertiary));
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
 .ef-dg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -156,6 +215,16 @@
   letter-spacing: -0.005em;
   color: rgb(var(--text-primary));
   overflow-wrap: break-word;
+}
+
+/* Saving (M-11): where there is a leading icon the spinner takes its place,
+   so the label and the width stay. */
+button[aria-busy='true'] {
+  cursor: progress;
+}
+.ef-btn-spinner--slot + svg,
+.ef-btn-spinner--slot + .nav-ico {
+  display: none;
 }
 
 /* Bar and dock controls press to 0.92. Reduce Motion drops the scale. */
@@ -211,9 +280,11 @@
   background: transparent !important;
   isolation: isolate;
 }
+/* Edge to edge of the content pane and no wider, so the pane never scrolls sideways. */
 [data-ef-band]::before {
-  left: -100vw;
-  right: -100vw;
+  left: calc(-1 * var(--band-left, 0px));
+  right: auto;
+  width: var(--band-w, 100%);
   top: calc(-1 * var(--band-top, 56px));
   transition: none;
 }
@@ -313,10 +384,14 @@ html[lang='ne'] .ef-dock-tab {
   gap: 8px;
   padding: 0 16px;
   font-size: 14px;
-  line-height: 18px;
+  line-height: 14px;
 }
 .ef-dock-tab[aria-current='page'] {
   color: rgb(var(--tint-ink));
+}
+/* Where you are draws a firmer line (kit `.cap .tab.on .ef-ico`). */
+.ef-dock-tab[aria-current='page'] > svg {
+  stroke-width: 2.1;
 }
 /* The lens: a glass pill inset in the tab, so it can shrink without shrinking the target. */
 .ef-dock-tab::before {
@@ -466,6 +541,7 @@ html[lang='ne'] .ef-dock-tab {
 .ef-dock[data-device='ipad'][data-condensed] .ef-dock-av {
   width: 44px;
   height: 44px;
+  font-size: 14px;
 }
 .ef-dock[data-device='ipad'][data-condensed] .ef-dock-tab::before {
   inset: 4px 0;
@@ -701,20 +777,19 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 
-  --sheet-radius: 20px;
+  /* The phone sheet is the kit's K.panel on a phone (shell.css .d-phone .panel, .grab, .panel-h, .xbtn, .panel-b, .panel-f). */
+  --sheet-radius: var(--radius-sheet);
   --sheet-max-h: 92dvh;
   --sheet-full-gap: 12px; /* breathing room above a full-height sheet */
-  --sheet-motion: 240ms cubic-bezier(0.32, 0.72, 0, 1);
-  --sheet-scrim-bg: rgba(24, 22, 14, 0.34);
-  --sheet-shadow: 0 -16px 48px rgba(55, 45, 20, 0.2);
+  --sheet-scrim-bg: rgb(var(--background-overlay) / .32);
+  --sheet-shadow: var(--shadow-modal);
 }
 
 .dark,
 [data-theme="dark"],
 [data-theme="dark-more-contrast"],
 .ef-look-dark {
-  --sheet-scrim-bg: rgba(0, 0, 0, 0.58);
-  --sheet-shadow: 0 -16px 48px rgba(0, 0, 0, 0.6);
+  --sheet-scrim-bg: rgb(var(--background-overlay) / .56);
 }
 
 .ef-sheet-scrim {
@@ -737,6 +812,8 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   background: rgb(var(--background-secondary));
   box-shadow: var(--sheet-shadow);
   overscroll-behavior: contain;
+  font-size: 14px;
+  line-height: 22px;
 }
 
 .ef-sheet[data-height='full'] {
@@ -744,18 +821,19 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   max-height: none;
 }
 
-/* appearance="grouped" (phone spec 6.5, 6.6): the grouped page background
-   under inset cards, a 28px radius and the slim 36 x 5 grabber. */
-.ef-sheet[data-appearance='grouped'] {
-  --sheet-radius: 28px;
-  background: rgb(var(--background-primary));
+/* The soft keyboard is up: the sheet rides on it, so the commit button in its foot stays in sight
+   (S1 forms brief, step 4). --sheet-kb is the covered height, set by Sheet from visualViewport. */
+.ef-sheet[data-keyboard] {
+  bottom: var(--sheet-kb);
+  max-height: min(var(--sheet-max-h), calc(100dvh - var(--sheet-kb) - var(--safe-top) - var(--sheet-full-gap)));
+}
+.ef-sheet[data-keyboard][data-height='full'] {
+  height: calc(100dvh - var(--sheet-kb) - var(--safe-top) - var(--sheet-full-gap));
 }
 
-.ef-sheet[data-appearance='grouped'] .ef-sheet-handle {
-  width: 36px;
-  height: 5px;
-  margin-bottom: 2px;
-  background: rgb(var(--separator));
+/* appearance="grouped" (phone spec 6.5, 6.6): the grouped page background under inset cards. */
+.ef-sheet[data-appearance='grouped'] {
+  background: rgb(var(--background-primary));
 }
 
 /* Grab zone: the handle (and the header when present) start a swipe. */
@@ -766,12 +844,57 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 }
 
 .ef-sheet-handle {
-  width: 40px;
-  height: 4.5px;
-  border-radius: 999px;
-  background: rgb(var(--text-disabled));
-  margin: 8px auto 4px;
+  flex: none;
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(var(--separator));
+  margin: 8px auto 0;
 }
+
+/* The title row: display type, a round filled close, no line under it. */
+.ef-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px 8px 20px;
+}
+.ef-sheet-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 88;
+  font-feature-settings: normal;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: normal;
+  color: rgb(var(--text-primary));
+}
+.ef-sheet-sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: rgb(var(--text-secondary));
+}
+/* A question sheet: 12px between the title and its text, as the drawn confirm sheets. */
+.ef-sheet--ask .ef-sheet-sub { margin-top: 12px; }
+.ef-sheet-close {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  background: rgb(var(--background-tertiary));
+  color: rgb(var(--text-secondary));
+}
+.ef-sheet-close::after { content: ""; position: absolute; inset: -6px; }
+.ef-sheet-close svg { width: 16px; height: 16px; stroke-width: 2.25; }
+.ef-sheet-close:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Scrollable body; the last thing in the sheet clears the home indicator. */
 .ef-sheet-body {
@@ -783,7 +906,7 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 }
 
 .ef-sheet-body--padded {
-  padding: 1rem 1rem calc(1rem + var(--safe-bottom));
+  padding: 4px 20px calc(20px + var(--safe-bottom));
 }
 
 /* bodyLayout="fill": children own scrolling + their pinned footer. */
@@ -799,31 +922,44 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   padding-bottom: 0;
 }
 .ef-sheet-body--padded.ef-sheet-body--with-footer {
-  padding-bottom: 1rem;
+  padding-bottom: 20px;
 }
 
 /* Pinned footer (Sheet `footer` prop, Drawer `footer` prop). */
-/* Layout (flex/justify/gap) is applied as utilities by the component so a
-   caller's className can still override it. */
 .ef-sheet-footer {
   flex-shrink: 0;
-  padding: 0.75rem 1rem calc(0.75rem + var(--safe-bottom));
-  border-top: 1px solid rgb(var(--border-secondary) / 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 12px 20px max(34px, var(--safe-bottom));
+  border-top: .5px solid rgb(var(--separator));
   background: rgb(var(--background-secondary));
 }
 
 /* ModalFooter / DrawerFooter rendered inside a sheet body: stick to the
    bottom of the scroll area so the primary action is always reachable.
    Negative margins cancel .ef-sheet-body--padded. */
-.ef-sheet-footer--inline {
-  position: sticky;
-  bottom: calc(-1rem - var(--safe-bottom));
-  margin: 1rem -1rem calc(-1rem - var(--safe-bottom));
+/* The footer's buttons, as the kit's .panel-f .ef-btn. */
+.ef-sheet-footer > :is(button, a) {
+  min-height: 48px;
+  font-size: 16px;
 }
 
-/* Headless UI Transition classes */
-.ef-sheet-fade {
-  transition: opacity 200ms ease;
+.ef-sheet-footer--inline {
+  position: sticky;
+  bottom: calc(-20px - var(--safe-bottom));
+  margin: 20px -20px calc(-20px - var(--safe-bottom));
+}
+
+/* Headless UI Transition classes: the kit's sheet-in / .out (shell.css 96-102, 673-681).
+   In: the sheet rises over duration-slow with ease-sheet and the scrim fades in with ease-out.
+   Out: the sheet drops to 105% in 220ms with ease-in and the scrim fades over duration-fast. */
+.ef-sheet-fade-in {
+  transition: opacity var(--duration-slow) var(--ease-out);
+}
+.ef-sheet-fade-out {
+  transition: opacity var(--duration-fast);
 }
 .ef-sheet-fade-hidden {
   opacity: 0;
@@ -831,19 +967,78 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 .ef-sheet-fade-shown {
   opacity: 1;
 }
-.ef-sheet-slide {
-  transition: transform var(--sheet-motion);
+.ef-sheet-slide-in {
+  transition: transform var(--duration-slow) var(--ease-sheet);
+}
+.ef-sheet-slide-out {
+  transition: transform 220ms var(--ease-in);
 }
 .ef-sheet-slide-hidden {
   transform: translateY(100%);
+}
+.ef-sheet-slide-gone {
+  transform: translateY(105%);
 }
 .ef-sheet-slide-shown {
   transform: translateY(0);
 }
 
+/* The desktop and iPad panel: the kit's K.panel (shell.css .panel, .panel-h, .xbtn, .panel-b, .panel-f).
+   It shares the sheet's head, body and foot, and slides in from the right over duration-slow with ease-sheet. */
+.ef-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 400px;
+  max-width: 100vw;
+  display: flex;
+  flex-direction: column;
+  background: rgb(var(--background-secondary));
+  box-shadow: var(--shadow-modal);
+  font-size: 14px;
+  line-height: 22px;
+}
+.ef-panel .ef-sheet-footer {
+  padding: 12px 20px 16px;
+}
+.ef-panel .ef-sheet-footer--inline {
+  bottom: -20px;
+  margin: 20px -20px -20px;
+}
+.ef-panel--left {
+  left: 0;
+  right: auto;
+}
+/* ModalFooter in a panel: the foot of the panel, under a body that fills it. */
+.ef-panel [data-modal-footer="panel"] {
+  margin-top: auto;
+}
+.ef-panel-slide-in {
+  transition: transform var(--duration-slow) var(--ease-sheet), opacity var(--duration-slow) var(--ease-sheet);
+}
+.ef-panel-slide-out {
+  transition: transform 220ms var(--ease-in), opacity 220ms var(--ease-in);
+}
+.ef-panel-slide-hidden {
+  transform: translateX(100%);
+}
+.ef-panel-left-hidden {
+  transform: translateX(-24px);
+  opacity: 0;
+}
+.ef-panel-slide-shown {
+  transform: translateX(0);
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ef-sheet-fade,
-  .ef-sheet-slide {
+  .ef-sheet-fade-in,
+  .ef-sheet-fade-out,
+  .ef-sheet-slide-in,
+  .ef-sheet-slide-out,
+  .ef-panel-slide-in,
+  .ef-panel-slide-out {
     transition-duration: 0.01ms;
   }
 }
@@ -913,4 +1108,39 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   --cal-surface: var(--background-secondary);
   --cal-break: var(--background-tertiary);
   --cal-clash: var(--state-danger-mark);
+}
+
+/* The summary line over the panel's button (kit .panel-f .sum). */
+.ef-sheet-footer .ef-foot-sum {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: rgb(var(--text-secondary));
+}
+.ef-sheet-footer .ef-foot-sum b {
+  font-weight: 600;
+  color: rgb(var(--text-primary));
+}
+
+@layer components {
+  /* The kit's segmented control (kit bundle.css .ef-seg, shell.css .ef-seg.sm): a tertiary track 2px round its
+     segments; the chosen one lifts onto the elevated ground. Radios (aria-checked), toggles (aria-pressed) or tabs. */
+  .ef-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; background: rgb(var(--background-tertiary)); position: relative; }
+  .ef-seg button {
+    appearance: none; border: 0; background: transparent; font: inherit; font-size: 14px; line-height: 22px; font-weight: 600; color: rgb(var(--text-secondary));
+    min-width: 44px; height: 36px; padding: 0 10px; border-radius: var(--radius-sm); cursor: pointer; position: relative; z-index: 1;
+    transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast);
+  }
+  .ef-seg button[aria-checked="true"], .ef-seg button[aria-pressed="true"], .ef-seg [role="tab"][aria-selected="true"] {
+    background: rgb(var(--background-elevated)); color: rgb(var(--text-primary)); box-shadow: var(--shadow-raised), 0 1px 2px rgba(0, 0, 0, .08);
+  }
+  .ef-seg [data-tone="danger"][aria-checked="true"] { background: rgb(var(--state-danger-mark)); color: rgb(var(--on-state-danger-mark)); box-shadow: none; }
+  .ef-seg [data-tone="warning"][aria-checked="true"] { background: rgb(var(--state-warning-mark)); color: rgb(var(--on-state-warning-mark)); box-shadow: none; }
+  .ef-seg.unmarked { box-shadow: inset 0 0 0 1px rgb(var(--separator)); }
+  .ef-seg.sm button { height: 28px; min-width: 0; padding: 0 9px; font-size: 12px; }
+  @media (max-width: 1023px), (pointer: coarse) {
+    .ef-seg.sm button { height: 34px; padding: 0 12px; font-size: 14px; }
+    /* The segment keeps the kit's height; the finger gets 44px. */
+    .ef-seg button::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+  }
 }

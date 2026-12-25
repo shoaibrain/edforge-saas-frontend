@@ -1,0 +1,193 @@
+import { useMemo } from 'react'
+/**
+ * Leave, for staff and for students. A staff request is decided by a leader;
+ * a student's by a leader or the class teacher. Own staff leave (ask for it,
+ * see it, cancel it) waits on edforge #2374.
+ */
+import type {
+  ApproveLeaveDto,
+  CancelLeaveDto,
+  CreateLeaveRequestDto,
+  CreateStudentLeaveDto,
+  LeaveListResponseDto,
+  LeaveRequestResponseDto,
+  LeaveStatus,
+  RejectLeaveDto,
+  SchoolLeaveInvolvingMeResponse,
+  SchoolLeaveListResponse,
+  StaffSummaryDto,
+  UpdateStudentLeaveDto,
+} from '@aibrains/shared-types'
+import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import type { RoleContext } from '../../index'
+import { apiGet, apiPatch, apiPost } from '../../index'
+import { askStudentLeave, decideStudentLeave, listLeaveQueue, listStudentLeave, studentLeaveKeys, type StudentLeaveQueueQuery } from '../../school-life/student-leave'
+import { metaFor, seg, useKindRead, useKindWrite, type Access, type Id } from './read'
+import { timetableKeys } from './timetable'
+import type { WaitingLeave } from './unpublished'
+import { countKeys } from '../useCounts'
+
+const quiet = metaFor()
+export interface LeaveRange {
+  from: string
+  to: string
+  status?: LeaveStatus
+}
+
+export const leaveKeys = {
+  school: (schoolId: Id, { from, to, status }: LeaveRange) => ['staff', 'school-leave', schoolId, from, to, status ?? 'any'] as const,
+  mine: (schoolId: Id, { from, to }: LeaveRange) => ['staff', 'school-leave', schoolId, from, to, 'involving-me'] as const,
+  person: (staffId: Id) => ['staff', 'leave', staffId, 'page'] as const,
+  record: (staffId: Id, leaveId: Id) => ['staff', 'leave', staffId, 'request', leaveId] as const,
+}
+
+const staffTouched = [['staff', 'school-leave'], ['staff', 'leave'], ['staff', 'summary'], ['approvals-inbox'], timetableKeys.all]
+const studentTouched = [studentLeaveKeys.all, ['approvals-inbox']]
+
+const readSchoolLeave = (schoolId: Id, { from, to, status }: LeaveRange) =>
+  apiGet<SchoolLeaveListResponse>(`/schools/${seg(schoolId ?? '')}/leave`, { from, to, ...(status ? { status } : {}) }, quiet)
+
+/** Staff leave across the school between two days. `truncated` means there is more than the server returned. */
+export function useStaffLeave(schoolId: Id, range: LeaveRange, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: leaveKeys.school(schoolId, range),
+    fetch: () => readSchoolLeave(schoolId, range),
+    ready: !!schoolId, canRead,
+  })
+}
+
+/** The requests a leader's Today lists as waiting: pending, from today on. */
+export const waitingLeaveRange = (today: string): LeaveRange => ({
+  from: today,
+  to: new Date(Date.parse(`${today}T00:00:00Z`) + 90 * 86_400_000).toISOString().slice(0, 10),
+  status: 'pending',
+})
+
+/**
+ * A leader's Today needs who is away today and what waits from today on. One
+ * unfiltered read of those 90 days holds both. When the server cut it short the
+ * two filtered reads are asked instead: a part list would count wrong.
+ */
+export function useLeaveForToday(schoolId: Id, today: string, { canRead = true }: Access = {}) {
+  const waitingRange = waitingLeaveRange(today)
+  const all = useStaffLeave(schoolId, { from: waitingRange.from, to: waitingRange.to }, { canRead })
+  const cut = all.data?.truncated === true
+  const awayAlone = useStaffLeave(schoolId, { from: today, to: today, status: 'approved' }, { canRead: canRead && cut })
+  const waitingAlone = useStaffLeave(schoolId, waitingRange, { canRead: canRead && cut })
+  return useMemo(() => {
+    if (cut) return { away: awayAlone, waiting: waitingAlone }
+    const only = (keep: (leave: SchoolLeaveListResponse['items'][number]) => boolean) =>
+      ({ ...all, data: all.data && { ...all.data, items: all.data.items.filter(keep) } })
+    return {
+      away: only((l) => l.status === 'approved' && l.startDate.slice(0, 10) <= today && l.endDate.slice(0, 10) >= today),
+      waiting: only((l) => l.status === 'pending'),
+    }
+  }, [cut, all, awayAlone, waitingAlone, today])
+}
+
+/** A read some page already made, asked again only once a write makes it stale. */
+function useHeld<T>(queryKey: QueryKey, queryFn: () => Promise<T>, canRead: boolean): T | undefined {
+  const client = useQueryClient()
+  const { data } = useQuery({ queryKey, queryFn, enabled: canRead && client.getQueryData(queryKey) !== undefined, staleTime: Infinity, gcTime: Infinity })
+  return canRead ? data : undefined
+}
+
+/**
+ * How many of those wait, for a figure in the frame. It costs no request of its
+ * own: it comes from the staff summary a leader's Today reads, or from the list
+ * above where a page has read that. Undefined until then. A decision makes both
+ * stale, so the figure follows it from whichever page it is made on.
+ */
+export function useStaffLeaveWaitingHeld(schoolId: Id, today: string, { canRead = true }: Access = {}): number | undefined {
+  const range = waitingLeaveRange(today)
+  const may = canRead && !!schoolId
+  const summary = useHeld(countKeys.staffSummary(schoolId), () => apiGet<StaffSummaryDto & WaitingLeave>('/staff/summary', { schoolId }, quiet), may)
+  const list = useHeld(leaveKeys.school(schoolId, range), () => readSchoolLeave(schoolId, range), may)
+  const unfiltered = { from: range.from, to: range.to }
+  const all = useHeld(leaveKeys.school(schoolId, unfiltered), () => readSchoolLeave(schoolId, unfiltered), may)
+  const rows = list ?? (all?.truncated ? undefined : all)
+  return summary?.leaveWaiting ?? rows?.items.filter((leave) => leave.status === 'pending').length
+}
+
+/** Leave the signed-in person takes or covers. No reasons, for any staff member. */
+export function useLeaveInvolvingMe(schoolId: Id, range: LeaveRange, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: leaveKeys.mine(schoolId, range),
+    fetch: () => apiGet<SchoolLeaveInvolvingMeResponse>(`/schools/${seg(schoolId ?? '')}/leave`, { from: range.from, to: range.to, involving: 'me' }, quiet),
+    ready: !!schoolId, canRead,
+  })
+}
+
+/** One staff member's requests, every page. A person reads their own; the school's leaders read anyone's. */
+export function useStaffMemberLeave(staffId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: leaveKeys.person(staffId),
+    fetch: async () => {
+      const items: LeaveRequestResponseDto[] = []
+      let cursor: string | undefined
+      do {
+        const page = await apiGet<LeaveListResponseDto>(`/staff/${seg(staffId ?? '')}/leave`, { limit: 100, ...(cursor ? { cursor } : {}) }, quiet)
+        items.push(...(page.items ?? []))
+        cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+      } while (cursor)
+      return items
+    },
+    ready: !!staffId, canRead,
+  })
+}
+
+export function useStaffLeaveRequest(staffId: Id, leaveId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: leaveKeys.record(staffId, leaveId),
+    fetch: () => apiGet<LeaveRequestResponseDto>(`/staff/${seg(staffId ?? '')}/leave/${seg(leaveId ?? '')}`, undefined, quiet),
+    ready: !!staffId && !!leaveId, canRead,
+  })
+}
+
+type StaffLeaveRef = { staffId: string; leaveId: string }
+const leavePath = ({ staffId, leaveId }: StaffLeaveRef, action: 'approve' | 'reject' | 'cancel') => `/staff/${seg(staffId)}/leave/${seg(leaveId)}/${action}`
+
+/** The office records leave for a staff member. It starts out waiting for a decision. */
+export function useRecordStaffLeave() {
+  return useKindWrite(({ staffId, ...body }: CreateLeaveRequestDto & { staffId: string }) => apiPost<LeaveRequestResponseDto>(`/staff/${seg(staffId)}/leave`, body, quiet), staffTouched)
+}
+
+export function useApproveStaffLeave() {
+  return useKindWrite(({ staffId, leaveId, ...body }: ApproveLeaveDto & StaffLeaveRef) => apiPatch<LeaveRequestResponseDto>(leavePath({ staffId, leaveId }, 'approve'), body, quiet), staffTouched)
+}
+
+export function useDeclineStaffLeave() {
+  return useKindWrite(({ staffId, leaveId, ...body }: RejectLeaveDto & StaffLeaveRef) => apiPatch<LeaveRequestResponseDto>(leavePath({ staffId, leaveId }, 'reject'), body, quiet), staffTouched)
+}
+
+export function useCancelStaffLeave() {
+  return useKindWrite(({ staffId, leaveId, ...body }: CancelLeaveDto & StaffLeaveRef) => apiPatch<LeaveRequestResponseDto>(leavePath({ staffId, leaveId }, 'cancel'), body, quiet), staffTouched)
+}
+
+// ── Students ────────────────────────────────────────────────────────────────
+
+/** Student leave for the school: a leader sees all, a class teacher their class. */
+export function useStudentLeaveQueue(schoolId: Id, query: Omit<StudentLeaveQueueQuery, 'schoolId'> = {}, { canRead }: Access = {}) {
+  const q = { ...query, schoolId: schoolId ?? '' }
+  return useKindRead({ queryKey: studentLeaveKeys.queue(q), fetch: () => listLeaveQueue(q), ready: !!schoolId, feature: 'acadStudentLeave', canRead })
+}
+
+export function useStudentLeave(schoolId: Id, studentId: Id, { canRead, role }: Access = {}) {
+  return useKindRead({
+    queryKey: [...studentLeaveKeys.forStudent(schoolId ?? '', studentId ?? ''), role ?? null],
+    fetch: () => listStudentLeave(schoolId ?? '', studentId ?? '', role),
+    ready: !!schoolId && !!studentId, feature: 'acadStudentLeave', canRead,
+  })
+}
+
+export function useAskStudentLeave(schoolId: Id, studentId: Id, role?: RoleContext) {
+  return useKindWrite((body: CreateStudentLeaveDto) => askStudentLeave(schoolId ?? '', studentId ?? '', body, role), studentTouched)
+}
+
+/** Approve, decline or cancel; `version` is the request's as it was read. */
+export function useDecideStudentLeave(schoolId: Id, role?: RoleContext) {
+  return useKindWrite(
+    ({ studentId, leaveId, ...body }: UpdateStudentLeaveDto & { studentId: string; leaveId: string }) => decideStudentLeave(schoolId ?? '', studentId, leaveId, body, role),
+    studentTouched,
+  )
+}

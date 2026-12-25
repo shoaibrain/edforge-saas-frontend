@@ -13,7 +13,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import { Sheet } from '../Sheet'
 import { Modal, ModalFooter } from '../Modal'
 import { Drawer, DrawerFooter } from '../Drawer'
@@ -65,6 +65,21 @@ describe('Sheet', () => {
       </Sheet>,
     )
     expect(document.querySelector('[role="dialog"]')).toHaveClass('pointer-events-none')
+  })
+
+  it('draws the approved phone sheet head: a display-type h2, a round filled close, no line under the title', () => {
+    render(
+      <Sheet open onClose={() => {}} title="Wed, Feb 10" description="Decided here">
+        <p>body</p>
+      </Sheet>,
+    )
+    const title = screen.getByRole('heading', { level: 2, name: 'Wed, Feb 10' })
+    expect(title).toHaveClass('ef-sheet-title')
+    const head = title.closest('.ef-sheet-head') as HTMLElement
+    expect(head).not.toBeNull()
+    expect(head.className).not.toMatch(/border-b/)
+    expect(screen.getByText('Decided here')).toHaveClass('ef-sheet-sub')
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('ef-sheet-close')
   })
 
   it('names the dialog from the title and renders the close button + pinned footer', () => {
@@ -131,14 +146,17 @@ describe('Sheet', () => {
 })
 
 describe('swipe-to-dismiss', () => {
-  it('shouldDismissSwipe: distance (capped by sheet height) or fling velocity', () => {
+  it('shouldDismissSwipe: the kit rule, past a third of the height or faster than 0.6 px/ms on average', () => {
     expect(shouldDismissSwipe(0, 5, 600)).toBe(false) // no downward travel
     expect(shouldDismissSwipe(-50, 5, 600)).toBe(false) // upward drag
-    expect(shouldDismissSwipe(119, 0, 600)).toBe(false)
-    expect(shouldDismissSwipe(120, 0, 600)).toBe(true) // 120px cap
-    expect(shouldDismissSwipe(60, 0, 200)).toBe(true) // 25% of a short sheet
-    expect(shouldDismissSwipe(10, 0, 0)).toBe(false) // unmeasured → 120px rule
-    expect(shouldDismissSwipe(20, 0.6, 600)).toBe(true) // fast fling
+    expect(shouldDismissSwipe(200, 0, 600)).toBe(false) // exactly a third stays
+    expect(shouldDismissSwipe(201, 0, 600)).toBe(true) // past a third closes
+    expect(shouldDismissSwipe(150, 0, 600)).toBe(false) // 25% no longer closes
+    expect(shouldDismissSwipe(68, 0, 200)).toBe(true) // a third of a short sheet
+    expect(shouldDismissSwipe(10, 0, 0)).toBe(false) // unmeasured: 120px
+    expect(shouldDismissSwipe(121, 0, 0)).toBe(true)
+    expect(shouldDismissSwipe(20, 0.6, 600)).toBe(false) // 0.6 itself is not a flick
+    expect(shouldDismissSwipe(20, 0.61, 600)).toBe(true) // a flick
   })
 
   function drag(from: number, to: number) {
@@ -161,7 +179,7 @@ describe('swipe-to-dismiss', () => {
     })
   }
 
-  it('a long drag on the grab zone dismisses', () => {
+  it('a long drag on the grab zone dismisses', async () => {
     installMatchMedia(PHONE)
     const onClose = vi.fn()
     render(
@@ -170,10 +188,27 @@ describe('swipe-to-dismiss', () => {
       </Sheet>,
     )
     act(() => drag(100, 400))
-    expect(onClose).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
 
-  it('a short drag snaps back without closing', () => {
+  // Drag on a 600px sheet with the event clock under the test's control.
+  function timedDrag(from: number, to: number, ms: number) {
+    Object.defineProperty(sheetPanel()!, 'offsetHeight', { configurable: true, value: 600 })
+    const stamp = vi.spyOn(Event.prototype, 'timeStamp', 'get')
+    const grab = document.querySelector('[data-sheet-grab]') as HTMLElement
+    // Not 0: React reads a 0 timeStamp as missing and uses Date.now().
+    stamp.mockReturnValue(1000)
+    fireEvent.pointerDown(grab, { pointerId: 1, clientY: from, button: 0 })
+    stamp.mockReturnValue(1000 + ms / 2)
+    fireEvent.pointerMove(grab, { pointerId: 1, clientY: to })
+    const scrimMid = (document.querySelector('.ef-sheet-scrim') as HTMLElement).style.opacity
+    stamp.mockReturnValue(1000 + ms)
+    fireEvent.pointerUp(grab, { pointerId: 1, clientY: to })
+    stamp.mockRestore()
+    return scrimMid
+  }
+
+  it('a slow drag under a third of the height springs back, and the scrim follows the finger and fades back', () => {
     installMatchMedia(PHONE)
     const onClose = vi.fn()
     render(
@@ -181,20 +216,43 @@ describe('swipe-to-dismiss', () => {
         <p>body</p>
       </Sheet>,
     )
-    // A slow 10px drag on a 600px sheet: under both distance and velocity.
-    vi.spyOn(sheetPanel()!, 'getBoundingClientRect').mockReturnValue({
-      height: 600,
-    } as DOMRect)
-    const now = vi.spyOn(performance, 'now')
-    const grab = document.querySelector('[data-sheet-grab]') as HTMLElement
-    now.mockReturnValue(0)
-    fireEvent.pointerDown(grab, { pointerId: 1, clientY: 100, button: 0 })
-    now.mockReturnValue(1000)
-    fireEvent.pointerMove(grab, { pointerId: 1, clientY: 110 })
-    fireEvent.pointerUp(grab, { pointerId: 1, clientY: 110 })
-    now.mockRestore()
+    // 150px of 600 in 1s: 0.15 px/ms, a quarter of the height.
+    const scrimMid = timedDrag(100, 250, 1000)
+    expect(scrimMid).toBe(String(1 - 150 / 600))
     expect(onClose).not.toHaveBeenCalled()
     expect(sheetPanel()!.style.transform).toBe('')
+    expect(sheetPanel()!.style.transition).toBe('transform var(--duration-slow) var(--ease-sheet)')
+    const scrim = document.querySelector('.ef-sheet-scrim') as HTMLElement
+    expect(scrim.style.opacity).toBe('')
+    expect(scrim.style.transition).toBe('opacity var(--duration-fast)')
+  })
+
+  it('a flick closes at any distance: the sheet slides on to 110% with ease-in, then leaves', async () => {
+    installMatchMedia(PHONE)
+    const onClose = vi.fn()
+    render(
+      <Sheet open onClose={onClose} title="T">
+        <p>body</p>
+      </Sheet>,
+    )
+    // 60px in 80ms: 0.75 px/ms.
+    timedDrag(100, 160, 80)
+    expect(onClose).not.toHaveBeenCalled()
+    expect(sheetPanel()!.style.transform).toBe('translateY(110%)')
+    expect(sheetPanel()!.style.transition).toBe('transform 220ms var(--ease-in)')
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+
+  it('past a third of the height closes even when slow', async () => {
+    installMatchMedia(PHONE)
+    const onClose = vi.fn()
+    render(
+      <Sheet open onClose={onClose} title="T">
+        <p>body</p>
+      </Sheet>,
+    )
+    timedDrag(100, 310, 2000)
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
 
   it('is off when closeDisabled', () => {
@@ -332,7 +390,7 @@ describe('Drawer presentation', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
-  it('auto: unchanged side drawer off phones; DrawerFooter keeps its desktop styling', () => {
+  it('auto: the side panel off phones; DrawerFooter is the panel\'s own foot', () => {
     installMatchMedia(DESKTOP)
     render(
       <Drawer open onClose={() => {}} title="Record payment" presentation="auto">
@@ -346,6 +404,6 @@ describe('Drawer presentation', () => {
       screen
         .getByRole('button', { name: 'Post' })
         .parentElement!.classList.contains('ef-sheet-footer'),
-    ).toBe(false)
+    ).toBe(true)
   })
 })
