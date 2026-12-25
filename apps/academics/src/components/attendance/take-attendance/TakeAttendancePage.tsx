@@ -27,22 +27,8 @@ import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { Lock, PenLine, RefreshCw, UserCheck, Users, WifiOff, X } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
 import { periodClockLabel, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
-import {
-  Button,
-  EmptyState,
-  LoadingState,
-  Modal,
-  NoAccess, ErrorState,
-  PageHero,
-  RollCall,
-  cn,
-  useIsPhone,
-  useMediaQuery,
-  useShellTaskBarShown,
-  useTaskFrame,
-  PageSchoolLine,
-  type AttendanceMarkChange,
-} from '@edforge/ui'
+import { Button, EmptyState, LoadingState, Modal, NoAccess, ErrorState, PageHero, cn, useIsPhone, useMediaQuery, useShellTaskBarShown, useTaskFrame, PageSchoolLine, type AttendanceMarkChange } from '@edforge/ui'
+import { RollCall } from '@edforge/ui/components/attendance/RollCall'
 import { useSection } from '../../../hooks/useSections'
 import { useStaffNames } from '../../../hooks/useStaff'
 import { DayPicker } from './DayPicker'
@@ -89,7 +75,8 @@ export function TakeAttendancePage() {
   if (!canTake) {
     return <NoAccess page={title} title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
   }
-  if (section.isError) {
+  // Offline with nothing kept the read only waits: say so rather than load for ever.
+  if (section.isError || (!section.data && section.fetchStatus === 'paused')) {
     return (
       <Frame title={title} sectionId={sectionId} retry={readApiError(section.error).status === 403 ? undefined : () => void section.refetch()}>
         {readApiError(section.error).status === 403 ? (
