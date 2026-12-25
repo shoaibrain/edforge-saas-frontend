@@ -95,6 +95,7 @@ function DesktopWorkspace() {
     timeZone: regional.defaultTimezone,
     language: i18n.language,
     secondary: regional.defaultCalendarSystem === 'bikram_sambat' && regional.enableDualDateDisplay,
+    dualDisplay: regional.enableDualDateDisplay,
   })
 
   const tz = constrainOptionsByArchetype(
