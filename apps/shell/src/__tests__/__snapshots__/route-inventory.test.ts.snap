@@ -95,6 +95,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /parent-portal/fees
 /parent-portal/grades
 /parent-portal/schedule
+/parent-portal/scores
 /payments/callback
 /people
 /people/$
@@ -140,5 +141,6 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /student-portal/attendance  → /student-portal
 /student-portal/grades  → /student-portal
 /student-portal/schedule  → /student-portal
+/student-portal/scores
 /terms"
 `;
