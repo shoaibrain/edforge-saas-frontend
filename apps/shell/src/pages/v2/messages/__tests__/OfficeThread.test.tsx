@@ -100,6 +100,11 @@ describe('an office conversation', () => {
     expect(screen.queryByText(/marked no contact/)).toBeNull()
   })
 
+  it('warns from the mark on the list row too, before the messages carry it', () => {
+    render(<ThreadPane schoolId="sc" conversation={{ ...conversation, guardianContactRestricted: true } as Conversation} segment="office" role="Staff" me="staff:s14" staff when={when} onBack={() => {}} />)
+    expect(screen.getByText('This guardian is marked no contact. Check with a leader before you reply.')).toBeTruthy()
+  })
+
   it('says nothing about contact when the server sends no mark', () => {
     open(true, 'staff:s14')
     expect(screen.queryByText(/marked no contact/)).toBeNull()
