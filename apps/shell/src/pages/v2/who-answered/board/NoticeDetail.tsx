@@ -9,14 +9,14 @@ import type { NoticeReceiptsDto, NoticeResponseDto } from '@aibrains/shared-type
 import { useNoticeReceipts, useUpdateNotice } from '@edforge/api-client/hooks'
 import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { Button, NoticeCircular, Skeleton, useConfirm, useHigToast, useOnlineStatus, cn } from '@edforge/ui'
-import { audienceLabel, byRole, forLine, getsLine, groupOf, halfWithin, ribbon, when } from './model'
+import { audienceLabel, byRole, forLine, getsLine, groupOf, halfWithin, ribbon, when, type GroupNames } from './model'
 import { useBrand } from './useBrand'
 
-const card = 'rounded-2xl border-[0.5px] border-separator bg-background-secondary'
+const card = 'rounded-2xl bg-background-secondary shadow-raised dark:border-[0.5px] dark:border-separator dark:shadow-none'
 const heading = 'ef-display m-0 mb-0.5 text-lg leading-6.5 font-semibold'
 const quiet = 'm-0 mb-1 text-phone-footnote leading-4.5 font-semibold text-text-secondary'
 
-export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed }: {
+export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed, groups }: {
   schoolId: string
   notice: NoticeResponseDto
   now: number
@@ -25,6 +25,7 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed }
   compose: string | null
   /** The phone's own screen for one notice. */
   pushed?: boolean
+  groups?: GroupNames
 }) {
   const group = groupOf(n, now)
   const sent = group === 'live' || (group === 'down' && !!n.publishAt)
@@ -70,19 +71,19 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed }
   return (
     <section aria-label={n.title} data-clarity-mask="true" className={cn('min-w-0', !pushed && cn(card, 'px-5.5 pt-4.5 pb-5.5'))}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-55 flex-1">
           <Title className={cn('ef-display m-0 font-[650]', pushed ? 'text-2xl leading-7.5' : 'text-lg leading-6.5 font-semibold')}>{n.title}</Title>
-          <p className="m-0 mt-0.5 text-phone-footnote leading-4.5 text-text-secondary">{`${line} · ${audienceLabel(n)}`}</p>
+          <p className="m-0 mt-0.5 text-phone-footnote leading-4.5 text-text-secondary">{`${line} · ${audienceLabel(n, groups)}`}</p>
         </div>
         <div className="flex flex-none items-center gap-1">
           {editable && (
-            <Button variant="plain" onClick={() => history.push(`${compose}${compose.includes('?') ? '&' : '?'}notice=${encodeURIComponent(n.noticeId)}`)}>
-              <Pencil aria-hidden="true" className="h-4 w-4" />
+            <Button variant="plain" className="[&_svg]:size-5 touch:text-base touch:leading-5.5" onClick={() => history.push(`${compose}${compose.includes('?') ? '&' : '?'}notice=${encodeURIComponent(n.noticeId)}`)}>
+              <Pencil aria-hidden="true" className="h-5 w-5" />
               Edit
             </Button>
           )}
           {onBoard && (
-            <Button variant="danger-text" onClick={() => void takeDown()} disabled={!online || update.isPending}>
+            <Button variant="danger-text" className="touch:text-base touch:leading-5.5" onClick={() => void takeDown()} disabled={!online || update.isPending}>
               Take down
             </Button>
           )}
@@ -90,7 +91,7 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed }
       </div>
       {sheet}
       {sent && <Receipts notice={n} receipts={receipts} now={now} zone={zone} />}
-      <div className="mt-5.5 grid items-start gap-7 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
+      <div className="mt-5.5 grid items-start gap-7 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:gap-5 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)] xl:gap-7">
         {brand ? (
           <NoticeCircular
             brand={brand.brand}
@@ -98,7 +99,7 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed }
             date={formatSchoolDate(group === 'draft' ? n.updatedAt : published, 'long', { timeZone: zone })}
             title={n.title}
             body={n.body}
-            forLine={forLine(n, school)}
+            forLine={forLine(n, school, groups)}
             label="The notice as readers see it"
             crestLabel={`${school} logo`}
           />
@@ -108,10 +109,10 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed }
         {group === 'scheduled' && (
           <div>
             <h3 className={quiet}>Receipts</h3>
-            <div className="flex items-start gap-2.5 rounded-lg bg-background-tertiary px-3.5 py-3 text-sm leading-5">
+            <div className="flex items-start gap-3 rounded-[var(--radius-md)] bg-background-tertiary px-4 py-3.5 text-sm leading-5">
               <Clock aria-hidden="true" className="h-5 w-5 flex-none text-text-secondary" />
               <span>
-                Goes live <b className="font-semibold">{when(published, now, zone)}</b>. {getsLine(n)} No one can read it before.
+                Goes live <b className="font-semibold">{when(published, now, zone)}</b>. {getsLine(n, groups)} No one can read it before.
               </span>
             </div>
           </div>
@@ -121,7 +122,7 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed }
             <h3 className={quiet}>Who read it</h3>
             <ul className="m-0 list-none border-t-[0.5px] border-separator p-0">
               {byRole(n.audience, receipts.data.items).map((r) => (
-                <li key={r.label} className="flex items-baseline gap-3 border-t-[0.5px] border-separator py-2.5 text-sm first:border-t-0">
+                <li key={r.label} className="flex items-baseline gap-3 border-b-[0.5px] border-separator py-2.5 text-sm leading-5">
                   <span className="flex-1">{r.label}</span>
                   <span className="text-text-secondary tabular-nums">{n.requiresAck ? `${r.read} read · ${r.acknowledged} acknowledged` : `${r.read} read`}</span>
                 </li>
@@ -157,8 +158,8 @@ function Receipts({ notice: n, receipts, now, zone }: { notice: NoticeResponseDt
     const within = n.publishAt ? halfWithin(n.publishAt, data.items) : null
     body = (
       <>
-        <p className="m-0 mb-3.5 text-phone-body leading-5.5">
-          <b className="font-semibold">
+        <p className="m-0 mb-3.5 text-phone-subhead leading-5.5">
+          <b className="font-semibold text-text-primary">
             {n.requiresAck ? `${data.readCount} read it, ${data.acknowledgedCount} acknowledged.` : `${data.readCount} ${data.readCount === 1 ? 'has' : 'have'} read it.`}
           </b>{' '}
           {!n.requiresAck && 'It doesn’t ask for acknowledgement.'}
