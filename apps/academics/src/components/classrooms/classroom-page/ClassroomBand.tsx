@@ -13,7 +13,6 @@
  * reads share their caches with the classroom's tabs; a figure that is still
  * loading or could not be read is left out, never drawn as 0.
  */
-import { roomText } from '../../../lib/room-text'
 import { useMemo } from 'react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { AvatarStack, OverviewPanel, PulseBand, PulseSection, WeekTimetable, cn, weekFromMeetings, type CrayonHue } from '@edforge/ui'
@@ -195,7 +194,7 @@ export function ClassroomBand({ section, schoolId, glance, go, canTake, canMark,
               </span>
             ) : null}
             <span className="text-phone-footnote tabular-nums text-[rgb(var(--text-secondary))]">
-              {[count('students', enrolled), room ? roomText(room, (number) => k('room', { room: number })) : null].filter(Boolean).join(' · ')}
+              {[count('students', enrolled), room ? k('room', { room }) : null].filter(Boolean).join(' · ')}
             </span>
           </div>
         }

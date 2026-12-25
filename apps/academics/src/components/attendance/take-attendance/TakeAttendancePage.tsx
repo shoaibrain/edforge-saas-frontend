@@ -15,7 +15,6 @@
  * can be changed, and a saved mark cleared, which leaves the student not
  * marked. A closed classroom is read only.
  */
-import { roomText } from '../../../lib/room-text'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -275,7 +274,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         section.courseName,
         period.periodName,
         period.startTime && periodClockLabel(period.startTime, locale),
-        room && roomText(room, (number) => t('takeAttendance.room', { room: number })),
+        room && (/^\D/.test(room) ? room : t('takeAttendance.room', { room })),
         t('takeAttendance.students', { count: roll.students.length }),
       ].filter(Boolean).join(' · ')
     : roll.students.length
