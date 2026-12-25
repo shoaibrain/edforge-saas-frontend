@@ -607,7 +607,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/finance/schools/:schoolId/payments', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
-      return ['studentId', 'familyId', 'search'].some((k) => url.searchParams.has(k)) ? undefined : HttpResponse.json(page(PAYMENTS_TODAY, url))
+      return ['studentId', 'familyId', 'search'].some((k) => url.searchParams.has(k)) ? undefined : HttpResponse.json(page(PAYMENTS_TODAY.filter((p) => !url.searchParams.get('status') || p.status === url.searchParams.get('status')), url))
     }),
     // The two receipts the receipt screen draws, and the money decisions about them.
     http.get('/api/finance/payments/:paymentId', ({ params }) => {
