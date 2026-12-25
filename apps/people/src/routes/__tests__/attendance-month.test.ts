@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { monthLines, schoolDaysIn, type PersonRow } from '../../lib/people'
 
-const row = (id: string, name: string, over: Partial<{ hireDate: string; onStaff: boolean; suspended: boolean }> = {}) =>
-  ({ id, name, onStaff: over.onStaff ?? true, today: { kind: over.suspended ? 'suspended' : 'working' }, staff: { hireDate: over.hireDate } }) as unknown as PersonRow
+const row = (id: string, name: string, over: Partial<{ hireDate: string; leftOn: string; suspended: boolean }> = {}) =>
+  ({
+    id,
+    name,
+    onStaff: over.leftOn === undefined,
+    today: over.leftOn === undefined ? { kind: over.suspended ? 'suspended' : 'working' } : { kind: 'left', status: 'resigned', on: over.leftOn },
+    staff: { hireDate: over.hireDate },
+  }) as unknown as PersonRow
 
 const day = (date: string, entries: Array<[string, string]>) =>
   ({ schoolId: 's', date, markedBy: 'u', markedAt: '', version: 1, entries: entries.map(([staffId, status]) => ({ staffId, status })) }) as never
@@ -41,10 +47,29 @@ describe('a month of staff attendance', () => {
     expect(a!.marks.map((m) => m.mark)).toEqual(['none', 'unmarked', 'closed', 'in', 'none', 'none', 'none'])
   })
 
+  it('keeps whoever worked part of the month and has since left or been suspended, for pay', () => {
+    const lines = monthLines({
+      ...base,
+      rows: [
+        row('left', 'Lee', { leftOn: '2027-02-02' }),
+        row('unmarked', 'Uma', { leftOn: '2027-02-04' }),
+        row('out', 'Sam', { suspended: true }),
+        row('gone', 'Gil', { leftOn: '2027-01-15' }),
+      ],
+      days: [day('2027-02-01', [['left', 'present'], ['out', 'present']])],
+      leaves: [],
+    })
+    expect(lines.map((l) => l.row.name).sort()).toEqual(['Lee', 'Sam', 'Uma'])
+    const lee = lines.find((l) => l.row.name === 'Lee')!
+    expect(lee.in).toBe(1)
+    // Nothing is expected of them after the day they left.
+    expect(lee.marks.map((m) => m.mark)).toEqual(['in', 'unmarked', 'none', 'none', 'none', 'none', 'none'])
+  })
+
   it('puts the most absent first, then the most late, and leaves out people not on the roll', () => {
     const lines = monthLines({
       ...base,
-      rows: [row('a', 'Ann'), row('b', 'Bo'), row('c', 'Cy'), row('d', 'Di', { suspended: true }), row('e', 'Ed', { onStaff: false })],
+      rows: [row('a', 'Ann'), row('b', 'Bo'), row('c', 'Cy'), row('d', 'Di', { suspended: true }), row('e', 'Ed', { leftOn: '2027-01-15' })],
       days: [day('2027-02-01', [['a', 'present'], ['b', 'late'], ['c', 'absent']])],
       leaves: [],
     })

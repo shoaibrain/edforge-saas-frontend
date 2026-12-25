@@ -41,15 +41,19 @@ export function monthLines(input: MonthInput): MonthLine[] {
   const { rows, days, leaves, dates, today } = input
   const school = new Set(schoolDaysIn(input))
   const byDate = new Map(days.map((d) => [d.date, new Map(d.entries.map((e) => [e.staffId, e]))]))
+  // The list goes to pay: today's status never removes someone who was marked this month, or who left during it.
+  const marked = new Set(days.flatMap((d) => d.entries.map((e) => e.staffId)))
+  const leftOn = (r: PersonRow) => (r.today.kind === 'left' ? r.today.on?.slice(0, 10) : undefined)
   return rows
-    .filter((r) => r.onStaff && r.today.kind !== 'suspended')
+    .filter((r) => (r.onStaff && r.today.kind !== 'suspended') || marked.has(r.id) || (leftOn(r) ?? '') >= (dates[0] ?? today))
     .map((row) => {
       const hired = row.staff.hireDate?.slice(0, 10)
+      const left = leftOn(row)
       const taken = leaves.filter((l) => l.staffId === row.id && isTaken(l.status))
       const marks = dates.map((date): { date: string; mark: MonthMark } => {
-        if (date > today || (hired && date < hired)) return { date, mark: 'none' }
-        if (!school.has(date)) return { date, mark: 'closed' }
         const status = byDate.get(date)?.get(row.id)?.status
+        if (date > today || (hired && date < hired) || (left && date > left && !status)) return { date, mark: 'none' }
+        if (!school.has(date)) return { date, mark: 'closed' }
         if (status) return { date, mark: status === 'present' || status === 'half_day' ? 'in' : status === 'on_leave' ? 'leave' : status }
         const leave = taken.find((l) => covers(l, date))
         return { date, mark: leave && !isHalfDay(leave.durationType) ? 'leave' : 'unmarked' }
