@@ -7,7 +7,7 @@
  */
 
 import { namedGrade } from '../../lib/grade-sections'
-import { useState, useMemo, useCallback, useEffect } from 'react'
+import { lazy, Suspense, useState, useMemo, useCallback, useEffect } from 'react'
 import { useParams, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -31,7 +31,6 @@ import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/
 import { courseKeys, useCourse } from '../../hooks/useCourses'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useClassroomStaffWrite } from '../../hooks/useClassroomStaffWrite'
-import { PeopleTab } from '../../components/classrooms/people/PeopleTab'
 import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActionsMenu'
 import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
@@ -40,14 +39,13 @@ import { sortGradeCodes } from '../../schemas/course.form'
 import { gradeName } from '../../components/school/curriculum/labels'
 import type { CourseResponseDto } from '@aibrains/shared-types'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
-import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
 import type { ClassroomSearch } from '../../lib/classroom-search'
 
 // --- Overview ---
 import { OverviewTab } from '../../components/classrooms/overview/OverviewTab'
 
 // --- Classwork ---
-import { ClassworkTab } from '../../components/classrooms/classwork/ClassworkTab'
+import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { PhoneClassroom, type PhoneClassroomTab } from '../../components/classrooms/classroom-page/PhoneClassroom'
 import { PushedClassroomLoading } from '../../components/classrooms/classroom-page/PushedClassroom'
@@ -60,6 +58,14 @@ import type { SectionWave1 } from '../../types/wave1'
 // ============================================================================
 
 type ClassroomDetailTab = 'overview' | 'classwork' | 'people' | 'progress'
+
+/** Classwork and People arrive when first opened; Progress is where the roll is taken, so it comes with the page. */
+const TAB_CODE = {
+  classwork: () => import('../../components/classrooms/classwork/ClassworkTab'),
+  people: () => import('../../components/classrooms/people/PeopleTab'),
+}
+const ClassworkTab = lazy(() => TAB_CODE.classwork().then((m) => ({ default: m.ClassworkTab })))
+const PeopleTab = lazy(() => TAB_CODE.people().then((m) => ({ default: m.PeopleTab })))
 
 const TABS: { id: ClassroomDetailTab; labelKey: string; icon: LucideIcon }[] = [
   { id: 'overview', labelKey: 'classrooms.tabs.overview', icon: LayoutDashboard },
@@ -101,6 +107,14 @@ function SectionSkeleton() {
 // SECTION DETAIL PAGE (main export)
 // ============================================================================
 
+const TabLoading = () => (
+  <div className="space-y-3" aria-busy="true">
+    <Skeleton className="h-11 w-full" />
+    <Skeleton className="h-11 w-full" />
+    <Skeleton className="h-11 w-full" />
+  </div>
+)
+
 export function ClassroomDetailPage() {
   const params = useParams({ strict: false }) as { sectionId?: string }
   const sectionId = params.sectionId || ''
@@ -139,7 +153,10 @@ export function ClassroomDetailPage() {
 
   const setActiveTab = useCallback(
     (tab: ClassroomDetailTab) => {
-      navigate({ search: { tab } as any, replace: true })
+      const open = () => navigate({ search: { tab } as any, replace: true })
+      // Fetch first, so the tab before stays on screen instead of a flash of loading.
+      if (tab === 'classwork' || tab === 'people') void TAB_CODE[tab]().then(open, open)
+      else open()
     },
     [navigate]
   )
@@ -286,9 +303,11 @@ export function ClassroomDetailPage() {
       />
     ) : (
       <TabErrorBoundary tabName={t(`classrooms.tabs.${activeTab}`)}>
-        {activeTab === 'people' && <PeopleTab section={section} closed={closed} />}
-        {activeTab === 'progress' && <ProgressTab section={section} closed={closed} />}
-        {activeTab === 'classwork' && <ClassworkTab section={section} />}
+        <Suspense fallback={<TabLoading />}>
+          {activeTab === 'people' && <PeopleTab section={section} closed={closed} />}
+          {activeTab === 'progress' && <ProgressTab section={section} closed={closed} />}
+          {activeTab === 'classwork' && <ClassworkTab section={section} />}
+        </Suspense>
       </TabErrorBoundary>
     )
     return (
@@ -386,6 +405,7 @@ export function ClassroomDetailPage() {
         </div>
       ) : (
         <div className="min-h-128" role="tabpanel">
+          <Suspense fallback={<TabLoading />}>
           <div key={activeTab}>
               {activeTab === 'overview' && (
                 <TabErrorBoundary tabName={t('classrooms.tabs.overview')}>
@@ -411,6 +431,7 @@ export function ClassroomDetailPage() {
                 </TabErrorBoundary>
               )}
           </div>
+          </Suspense>
         </div>
       )}
 
