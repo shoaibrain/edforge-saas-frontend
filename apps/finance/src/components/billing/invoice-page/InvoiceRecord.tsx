@@ -71,6 +71,11 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     if (calendar === 'bs') return dayLabel(plain, calendar, lang)
     return new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${plain}T00:00:00Z`))
   }
+  /* The record drops the year inside the school's current one, as drawn. */
+  const shortDay = (iso: string | undefined) =>
+    calendar !== 'bs' && iso?.slice(0, 4) === today.slice(0, 4)
+      ? new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`))
+      : day(iso)
   const weekday = (iso: string) => new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`))
   const clock = (iso: string) => new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: settings.timezone }).format(new Date(iso))
   useFramePage()
@@ -95,7 +100,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       return { key: m.messageId, at: m.sentAt, title: k(i === 0 ? word : `${word}Again`, { name: who ?? k('theFamily') }), sub: null, time: clock(m.sentAt), strong: false }
     }),
     ...(request
-      ? [{ key: request.id, at: request.requestedAt, title: k('voidAsked'), sub: k('voidAskedSub', { date: day(request.requestedAt), asker, name: approver }), time: '', strong: true }]
+      ? [{ key: request.id, at: request.requestedAt, title: k('voidAsked'), sub: k('voidAskedSub', { asker, name: approver }), time: '', strong: true }]
       : []),
   ].sort((a, b) => (a.at ?? '').slice(0, 10).localeCompare((b.at ?? '').slice(0, 10)))
   const undelivered = delivery.data?.some((d) => d.deliveryKnown && d.state === 'failed')
@@ -131,9 +136,12 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       (err) => fail(err, k('voidApproveFailed')),
     )
   const withdrawVoid = () => void voidRequest.withdraw.mutateAsync({ requestId: request!.id }).then(() => toast.success(t('receiptPage.withdrawn')), (err) => fail(err, t('receiptPage.withdrawFailed')))
-  const askedWhen = request
-    ? t('receiptPage.askedWhen', { date: day(request.requestedAt), time: clock(request.requestedAt) })
-    : ''
+  const schoolDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: settings.timezone }).format(d)
+  const askedWhen = !request
+    ? ''
+    : schoolDate(new Date(request.requestedAt)) === today
+      ? k('askedToday', { time: clock(request.requestedAt) })
+      : t('receiptPage.askedWhen', { date: day(request.requestedAt), time: clock(request.requestedAt) })
 
   const takeLabel = k('take', { amount: money(left) })
   const figure = money(!voided && left > 0 ? left : charged)
@@ -202,8 +210,8 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
           {paid && <Check aria-hidden="true" size={14} strokeWidth={2.25} />}
           {badge}
         </span>
-        {/* Beside the badge on touch only: with a pointer the number is the page title above. */}
-        <span className="hidden pointer-coarse:inline">
+        {/* Beside the badge on a phone and on touch: elsewhere the number is the page title above. */}
+        <span className={isPhone ? undefined : 'hidden pointer-coarse:inline'}>
           <span className="rcp-sub">{invoice.invoiceNumber}</span>
         </span>
       </div>
@@ -313,7 +321,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
                 <span aria-hidden="true" className="rcp-dot" data-on={event.strong || undefined} />
                 <span>
                   <b>{event.title}</b>
-                  <small>{[day(event.at), event.time, event.sub].filter(Boolean).join(' · ')}</small>
+                  <small>{[shortDay(event.at), event.time, event.sub].filter(Boolean).join(' · ')}</small>
                 </span>
               </div>
             ))}
