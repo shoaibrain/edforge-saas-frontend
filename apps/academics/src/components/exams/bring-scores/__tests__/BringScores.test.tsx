@@ -14,7 +14,9 @@ const state = {
     { enrollmentId: 'e1', studentId: 's1', name: 'Ava Brooks', studentNumber: '1001' },
     { enrollmentId: 'e2', studentId: 's2', name: 'Liam Carter', studentNumber: '1002' },
   ],
-  saved: new Map(),
+  saved: new Map<string, unknown>(),
+  edits: {} as Record<string, unknown>,
+  unsaved: {} as Record<string, string>,
 }
 vi.mock('../../../../hooks/useEnterScores', () => ({ useEnterScores: () => state }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
@@ -28,7 +30,10 @@ const bring = (csv: string) => {
 
 describe('Bring scores in', () => {
   beforeEach(() => {
-    addMany.mockReset().mockResolvedValue(true)
+    addMany.mockReset().mockResolvedValue('added')
+    state.saved = new Map()
+    state.edits = {}
+    state.unsaved = {}
     state.writes = undefined
     state.parts = [{ code: 'whole', label: 'Score', full: 100, pass: 60 }]
   })
@@ -59,5 +64,36 @@ describe('Bring scores in', () => {
     render(<BringScores sectionId="sec1" />)
     bring('Student,Notes\nAva Brooks,good\n')
     expect(await screen.findByRole('alert')).toHaveTextContent(/Score/)
+  })
+
+  it('adds nothing when the file holds what is saved already, and says so', async () => {
+    state.saved = new Map([['e1', { rawScore: 80 }]])
+    render(<BringScores sectionId="sec1" />)
+    bring('Name,Score\nAva Brooks,80\n')
+    expect(await screen.findByText('1 score is already saved as the sheet has it.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /add/i })).toBeDisabled()
+  })
+
+  it('shows a score typed on this device and not sent yet before the sheet replaces it', async () => {
+    state.edits = { e1: { text: '70' } }
+    state.unsaved = { e1: 'unsent' }
+    render(<BringScores sectionId="sec1" />)
+    bring('Name,Score\nAva Brooks,80\n')
+    expect(await screen.findByText('Ava Brooks: saved 70, sheet 80')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /add/i })).toBeDisabled()
+  })
+
+  it('says to check again when a score changed since the check', async () => {
+    addMany.mockResolvedValue('changed')
+    render(<BringScores sectionId="sec1" />)
+    bring('Name,Score\nAva Brooks,80\n')
+    fireEvent.click(await screen.findByRole('button', { name: /add/i }))
+    expect(await screen.findByText(/changed after you checked/)).toBeInTheDocument()
+  })
+
+  it('refuses two columns that could be the score', async () => {
+    render(<BringScores sectionId="sec1" />)
+    bring('Name,Marks,Total\nAva Brooks,80,100\n')
+    expect(await screen.findByText('Two columns could be Score: Marks, Total. Keep one and bring the sheet again.')).toBeInTheDocument()
   })
 })
