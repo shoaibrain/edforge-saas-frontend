@@ -20,15 +20,17 @@ function hasSession(tenantId: string): boolean {
 }
 
 export default function OnboardingPage() {
-  const { user, isLoading, workspaceSettings, workspaceSettingsError, onboardingCompletedAt, workspaceConfirmedAt } = useShell()
+  const { user, isLoading, workspaceSettings, workspaceSettingsError, onboardingCompletedAt, workspaceConfirmedAt, availableSchools, schoolsLoaded } = useShell()
   const navigate = useNavigate()
   const [started, setStarted] = useState(false)
 
   const ready = !isLoading && (workspaceSettings !== null || Boolean(workspaceSettingsError))
   const isAdmin = user?.globalRole === 'TenantAdmin'
-  // A confirmed workspace with no completion is a school set up before this wizard,
+  // A confirmed workspace with a school and no completion was set up before this wizard,
   // unless this tab is part-way through it.
-  const done = Boolean(onboardingCompletedAt) || (Boolean(workspaceConfirmedAt) && !hasSession(user?.tenantId ?? ''))
+  const noSchool = schoolsLoaded && availableSchools.length === 0
+  const done =
+    Boolean(onboardingCompletedAt) || (Boolean(workspaceConfirmedAt) && !noSchool && !hasSession(user?.tenantId ?? ''))
 
   // Decided once, on arrival: the wizard's own saves set both timestamps.
   if (!started && ready && isAdmin && !done) setStarted(true)
