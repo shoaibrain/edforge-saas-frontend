@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { ChevronLeft, Eye } from 'lucide-react'
+import { ChevronLeft, Eye, SquarePen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
