@@ -18,7 +18,6 @@ import {
   createGradingPolicy,
   updateGradingPolicy,
   getSectionGrades,
-  getStudentGrades,
   bulkUnfinalizeGrades,
   updateAssessment,
   deleteAssessment,
@@ -26,7 +25,6 @@ import {
   type CreateGradingPolicyParams,
   type UpdateGradingPolicyParams,
   type SectionGradebookResponse,
-  type StudentGradesResponse,
 } from '../services/academics.service'
 import type { AssessmentChangeResult, AssessmentRef, BulkUnfinalizeBody, BulkUnfinalizeResult, UpdateAssessmentBody } from '../types/wave1'
 import { perClassroomGate } from '@edforge/api-client/request-gate'
@@ -159,23 +157,6 @@ export function useBulkSectionGrades(
       enabled: enabled && !!sectionId && !!params.schoolId,
       staleTime: 60 * 1000,
     })),
-  })
-}
-
-// ============================================================================
-// STUDENT GRADES
-// ============================================================================
-
-export function useStudentGrades(
-  studentId: string,
-  params?: { schoolId?: string; academicYearId?: string; termId?: string },
-  enabled = true
-) {
-  return useQuery<StudentGradesResponse, Error>({
-    queryKey: gradeKeys.studentGrade(studentId, params),
-    queryFn: () => getStudentGrades(studentId, params),
-    enabled: enabled && !!studentId,
-    staleTime: 2 * 60 * 1000,
   })
 }
 
