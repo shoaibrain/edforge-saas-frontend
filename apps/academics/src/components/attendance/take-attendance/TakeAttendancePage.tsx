@@ -219,7 +219,8 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const roll = useRollCall({ section, schoolId, day, today, canTake: true, closed, defaultPresent: !past, checkInTimes, quiet: true, t })
   // A closed classroom, or a day with no school, is only read: it is always the saved page.
   const readOnly = roll.readOnly
-  const saved = search.saved === 1 || readOnly
+  // Never the saved page over a mark the server does not have: one still waiting, refused or only tapped.
+  const saved = readOnly || (search.saved === 1 && !roll.dirty && !roll.offline.pending?.length)
   const leaveOn = useFeature('acadStudentLeave')
   const leaveQuery = useQuery({
     queryKey: studentLeaveKeys.queue({ schoolId }),
@@ -366,11 +367,6 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   // Add reason: the answer goes on the student's mark and saves at once, the saved page stays.
   const [why, setWhy] = useState<string | null>(null)
   const [reasonSave, setReasonSave] = useState(false)
-  useEffect(() => {
-    if (!reasonSave || roll.changedIds.length === 0) return
-    setReasonSave(false)
-    roll.saveMarks()
-  }, [reasonSave, roll])
   const whyEntry = why ? roll.entries[why] : undefined
   const whyLate = whyEntry?.status === 'late'
   const whyInitial = useMemo<ReasonAnswer>(
@@ -463,6 +459,13 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
       }
     })
   }, [roll, setSaved])
+
+  // A reason saves as any mark does: Saving…, then the saved page, or what went wrong.
+  useEffect(() => {
+    if (!reasonSave || roll.changedIds.length === 0) return
+    setReasonSave(false)
+    save()
+  }, [reasonSave, roll.changedIds, save])
 
   const latest = useMemo(
     () =>
