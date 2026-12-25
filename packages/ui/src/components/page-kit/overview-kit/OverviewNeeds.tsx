@@ -8,7 +8,10 @@
 import { useId, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useIsPhone } from '../../../hooks/useBreakpoint'
-import { cn, focusRing } from '../../../utils'
+import { cn, focusRingInset } from '../../../utils'
+
+/** A row's ring is drawn inside it: the card clips anything past a row's edge. */
+const ROW_RING = cn(focusRingInset, 'focus-visible:-outline-offset-2!')
 
 export interface NeedRow {
   key: string
@@ -56,7 +59,7 @@ export function OverviewNeeds({ title, rows, error, beside = false, className }:
                   'flex items-center gap-3.5 px-4 py-3',
                   beside && 'flex-wrap phone:flex-nowrap',
                   i > 0 && 'border-t-[0.5px] border-separator',
-                  link && cn('text-inherit no-underline', focusRing),
+                  link && cn('text-inherit no-underline', ROW_RING),
                 )}
               >
                 <span aria-hidden="true" className="grid h-9 w-9 flex-none place-items-center rounded-[10px] [&_svg]:h-5 [&_svg]:w-5">

@@ -5,7 +5,7 @@
  * Uses proper layout routes with Outlet for nested routing.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useState, useCallback, useEffect } from 'react'
 import {
   createRootRoute,
   createRoute,
@@ -14,7 +14,7 @@ import {
   Outlet,
   Navigate,
   redirect,
-  useNavigate,
+  useNavigate, useRouter,
   useRouterState,
   type AnyRoute,
 } from '@tanstack/react-router'
@@ -42,6 +42,7 @@ import { phonePersona, phoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
 import { loadNamespaces, useLocaleEffect } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
+import { useInAppLinks } from './hooks/useInAppLinks'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
 import { usePresenceHeartbeat } from './hooks/usePresence'
 import { toasterPlacement } from './lib/toaster'
@@ -213,6 +214,8 @@ function ProtectedLayout() {
   const isAuthLoading = useAuthStore((s) => s.isLoading)
   const { onboardingRequired, isLoading: onboardingLoading } = useOnboardingRequired()
   const navigate = useNavigate()
+  const router = useRouter()
+  useInAppLinks(useCallback((href: string) => router.history.push(href), [router]))
 
   // Register + heartbeat the caller's session (SR.1/SR.3) while authenticated.
   useSessionLifecycle()
