@@ -195,6 +195,12 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.getByText(/Mother · \(970\) •••-0110/)).toBeInTheDocument()
   })
 
+  it('the quick look says a student is out today, and what home said', async () => {
+    search.value = { sel: '0412' }
+    await show()
+    expect(screen.getByText(/^Absent today ·/)).toHaveTextContent('Absent today · Fever')
+  })
+
   it('the quick look never calls a restricted parent: it names and calls another, or nobody', async () => {
     const mother = { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', phone: '(970) 555-0110', contactRestricted: true }
     const father = { isPrimary: false, relationship: 'father', firstName: 'Owen', lastName: 'Carter', phone: '(970) 555-0199' }

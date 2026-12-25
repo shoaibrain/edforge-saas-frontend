@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getSchoolPayments, getStudentAccounts, useDashboardSummary, useFinanceSwitches, useLateBills, usePayment, usePaperDelivery, usePaymentsSummary, useRefundRequests, useSendPapers } from '@edforge/finance-services'
 import type { ReadState } from '@edforge/api-client/hooks'
 import { needsOf, takenToday, unsentOf, type NeedCheck } from './model/accountant-today'
+import { paymentsTaken } from './model/leader-page'
 
 /** One page is a busy morning; past it, the ways paid aren't counted. */
 const PAGE = 100
@@ -27,11 +28,13 @@ export function useAccountantToday(schoolId: string, today: string, dayOf: (iso:
   })
   const payments = useQuery({
     queryKey: ['today', 'payments-today', schoolId],
-    queryFn: () => getSchoolPayments(schoolId, { limit: PAGE }),
+    // The list comes ordered by status, then date, so money taken is read status by status:
+    // one unfiltered page can hold only old refunds and waiting payments.
+    queryFn: async () => (await Promise.all((['completed', 'partially_refunded'] as const).map((status) => getSchoolPayments(schoolId, { status, limit: PAGE })))).flatMap((r) => r.items),
     enabled: canMoney,
     staleTime: 60_000,
   })
-  const taken = takenToday(payments.data?.items ?? [], today, dayOf)
+  const taken = takenToday(payments.data ?? [], today, dayOf)
 
   const switches = useFinanceSwitches(schoolId, { canRead: canMoney })
   const delivers = switches.state === 'ready' && !!switches.data?.finDeliveryStatus
@@ -74,7 +77,7 @@ export function useAccountantToday(schoolId: string, today: string, dayOf: (iso:
     payments,
     taken,
     /** Every payment of the day is in the page read. */
-    complete: !!payments.data && (till.data?.totalCount ?? 0) <= PAGE,
+    complete: !!payments.data && !!till.data && paymentsTaken(till.data) <= PAGE,
     unsent,
     send,
     waiting,
