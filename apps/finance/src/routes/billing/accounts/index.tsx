@@ -23,6 +23,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import BillsView from './bills'
 import { calendarKind, dayLabel, type AccountsSearch } from '../../../lib/finance'
 import { accountsLens } from '../../../lib/money/accounts'
 import { isFinancePersona } from '../../../lib/money/rights'
@@ -37,6 +38,11 @@ import { PromiseDialog } from '../../../components/billing/follow-up/PromiseDial
 import { RemindDialog } from '../../../components/billing/follow-up/RemindDialog'
 
 export default function StudentAccountsPage() {
+  const view = (useSearch({ strict: false }) as { view?: string }).view
+  return view === 'bills' ? <BillsView /> : <ByFamily />
+}
+
+function ByFamily() {
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const { t } = useTranslation('payments')
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('studentAccount.selectSchool')}</div>

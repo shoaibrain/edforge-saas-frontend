@@ -92,6 +92,24 @@ export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
   }
 }
 
+/** /finance/accounts?view=bills. No preset is the viewer's opening one. */
+export interface BillsSearch {
+  view: 'bills'
+  preset?: (typeof BILL_PRESETS)[number]
+  year?: string
+  grade?: string
+  month?: string
+  q?: string
+  sel?: string
+  /** The phone's Show sheet. */
+  filters?: string
+}
+const BILL_PRESETS = ['late', 'old', 'due', 'part', 'all', 'void'] as const
+
+export function validateBillsSearch(raw: Raw): BillsSearch {
+  return { view: 'bills', preset: oneOf(raw.preset, BILL_PRESETS), year: str(raw.year), grade: str(raw.grade), month: month(raw.month), q: typed(raw.q), sel: str(raw.sel), filters: filterParam(raw.filters) }
+}
+
 export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'cheque', 'online'] as const
 export const PAYMENT_FLAGS = ['twice', 'refunded', 'voided'] as const
 
