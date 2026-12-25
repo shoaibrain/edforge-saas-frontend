@@ -6791,5 +6791,39 @@
     "missingBody": "A student with no score reads as absent on this paper, never as zero.",
     "sendAnyway": "Send",
     "keepEntering": "Keep entering"
+  },
+  "examScoring": {
+    "title": "Exam",
+    "back": "Exams",
+    "stage": "Stage",
+    "schedule": "Schedule",
+    "scoring": "Scoring",
+    "results": "Results",
+    "note": "Each paper you send is checked.",
+    "summary": "Your papers",
+    "facts": {
+      "papers_one": "paper",
+      "papers_other": "papers",
+      "toFinish": "to finish",
+      "sent": "sent",
+      "checked": "checked"
+    },
+    "toFinish": "To finish",
+    "sentGroup": "Sent for checking",
+    "checkedGroup": "Checked",
+    "enter": "Enter scores",
+    "entered": "{{n}} of {{all}} entered",
+    "partIn": "{{part}} {{n}} of {{all}}",
+    "returned": "Sent back: \"{{note}}\"",
+    "sentOn": "Sent {{date}}",
+    "checkedOn": "Checked {{date}}",
+    "nothingLeft": "Nothing left to enter. Results open once every paper is checked.",
+    "emptyTitle": "You have no papers in {{exam}}",
+    "emptyBody": "Your classes don't sit this exam. Papers you teach show here once an exam you're part of is sat.",
+    "errorTitle": "Your papers couldn't load",
+    "denyTitle": "This is a teacher's own list of papers",
+    "denyWho": "Leaders check every paper under Check scores.",
+    "loading": "Loading",
+    "offline": "You're offline. This is what was last loaded."
   }
 }

@@ -70,6 +70,7 @@ import {
   TaskPage,
   useIsPhone,
   useMediaQuery,
+  useOnlineStatus,
   useTaskFrame,
   type ChoiceMenuItem,
 } from '@edforge/ui'
@@ -82,21 +83,6 @@ import { blankEdit, editFromSaved } from '../../../lib/exams/marks'
 
 const TOUCH = '(hover: none) and (pointer: coarse)'
 
-function useOnline(): boolean {
-  const [on, setOn] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine))
-  useEffect(() => {
-    const up = () => setOn(true)
-    const down = () => setOn(false)
-    window.addEventListener('online', up)
-    window.addEventListener('offline', down)
-    return () => {
-      window.removeEventListener('online', up)
-      window.removeEventListener('offline', down)
-    }
-  }, [])
-  return on
-}
-
 export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string; exam?: string }) {
   const { t } = useAcademicsI18n()
   const k = (key: string, o?: Record<string, unknown>) => t(`enterScores.${key}`, o)
@@ -105,7 +91,7 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
   const touch = useMediaQuery(TOUCH)
   const dev: 'phone' | 'ipad' | 'desktop' = phone ? 'phone' : touch ? 'ipad' : 'desktop'
   const timeZone = useSchoolSettings()?.timezone
-  const online = useOnline()
+  const online = useOnlineStatus()
   const s = useEnterScores(sectionId, askedExam, k('single'))
   const { parts, rows, order, edits, conflicts, canEdit } = s
   const title = s.section ? paperTitle(s.section) : ''
