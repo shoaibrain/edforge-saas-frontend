@@ -1057,7 +1057,21 @@
     },
     "back": "शैक्षिक",
     "count_one": "{{n}} पाठ्यक्रम",
-    "count_other": "{{n}} पाठ्यक्रम"
+    "count_other": "{{n}} पाठ्यक्रम",
+    "grid": {
+      "allCourses": "सबै विषय",
+      "course": "विषय",
+      "grade": "कक्षाहरू",
+      "range": "{{from}} देखि {{to}}",
+      "label": "कक्षा अनुसार विषय",
+      "vacant": "अझै शिक्षक छैन",
+      "periods_one": "हप्तामा {{n}} घण्टी",
+      "periods_other": "हप्तामा {{n}} घण्टी",
+      "grades_one": "{{n}} कक्षा",
+      "grades_other": "{{n}} कक्षा",
+      "without_one": "{{n}} मा शिक्षक छैन",
+      "without_other": "{{n}} मा शिक्षक छैन"
+    }
   },
   "moduleOverview": {
     "band": {

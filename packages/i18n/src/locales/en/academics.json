@@ -1057,7 +1057,21 @@
     },
     "back": "Academics",
     "count_one": "{{n}} course",
-    "count_other": "{{n}} courses"
+    "count_other": "{{n}} courses",
+    "grid": {
+      "allCourses": "All courses",
+      "course": "Course",
+      "grade": "Grades",
+      "range": "{{from}} to {{to}}",
+      "label": "Courses by grade",
+      "vacant": "No teacher yet",
+      "periods_one": "{{n}} period a week",
+      "periods_other": "{{n}} periods a week",
+      "grades_one": "{{n}} grade",
+      "grades_other": "{{n}} grades",
+      "without_one": "{{n}} without a teacher",
+      "without_other": "{{n}} without a teacher"
+    }
   },
   "moduleOverview": {
     "band": {

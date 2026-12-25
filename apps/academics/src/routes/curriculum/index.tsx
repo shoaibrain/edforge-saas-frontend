@@ -1,14 +1,8 @@
 /**
- * Curriculum module (/curriculum): the school's courses and their grades.
- *
- * - Courses: every course grouped by subject under one hero band
- *   (components/school/curriculum).
- * - Grade levels: the grade map, grades down and subjects across.
- * - Standards: the school's learning standards by subject and grade, and the
- *   standards each course covers (components/school/curriculum/StandardsTab).
- *
- * The `?tab=` URL is the source of truth. On a phone the Courses
- * tab is a plain list (CU-1, `PhoneCurriculum`).
+ * Curriculum module (/curriculum): the course grid (components/school/
+ * curriculum/CourseGrid). Behind `?tab=`: the full course list with its checks,
+ * export and status changes (courses), the grade map (grade-levels) and the
+ * learning standards (standards).
  *
  * Curriculum is a linked page, not a place (P-3 `curriculum`, S10-04): it
  * opens from the Academics overview's head, its own head leads back with
@@ -21,6 +15,7 @@ import { useResourcePermissions } from '@edforge/abac'
 import { BookOpen, Layers, Plus, ShieldCheck } from 'lucide-react'
 import { localDigits } from '@edforge/date-utils'
 import { PageHero, Tabs, useIsPhone } from '@edforge/ui'
+import { CourseGrid } from '../../components/school/curriculum/CourseGrid'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useCourseTotal } from '../../hooks/useCourses'
 import { CoursesTab } from '../../components/school/curriculum/CoursesTab'
@@ -42,7 +37,8 @@ const TABS: { id: CurriculumTab; labelKey: string; icon: typeof BookOpen }[] = [
 export function CurriculumModule() {
   const phone = useIsPhone()
   const search = useSearch({ strict: false }) as CurriculumModuleSearch
-  return phone && (search.tab ?? 'courses') === 'courses' ? <PhoneCurriculum /> : <CurriculumTabs />
+  if (!search.tab) return <CourseGrid />
+  return phone && search.tab === 'courses' ? <PhoneCurriculum /> : <CurriculumTabs />
 }
 
 function CurriculumTabs() {
@@ -54,7 +50,7 @@ function CurriculumTabs() {
   const search = useSearch({ strict: false }) as CurriculumModuleSearch
   const activeTab: CurriculumTab = search.tab ?? 'courses'
   const setActiveTab = useCallback(
-    (tab: CurriculumTab) => navigate({ search: { tab: tab === 'courses' ? undefined : tab } as never, replace: true }),
+    (tab: CurriculumTab) => navigate({ search: { tab } as never, replace: true }),
     [navigate],
   )
 
