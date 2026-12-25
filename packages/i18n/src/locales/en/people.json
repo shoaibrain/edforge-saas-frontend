@@ -2163,5 +2163,29 @@
     "save": "Add bus",
     "cancel": "Cancel",
     "saveFailed": "That didn't save. Try again."
+  },
+  "route": {
+    "page": "Route",
+    "noAccess": "Routes aren't yours to open",
+    "error": "The route couldn't load",
+    "ridersError": "The riders couldn't load",
+    "stops_one": "{{count}} stop",
+    "stops_other": "{{count}} stops",
+    "noBus": "No bus chosen",
+    "free_one": "{{count}} seat free",
+    "free_other": "{{count}} seats free",
+    "over_one": "{{count}} rider more than seats",
+    "over_other": "{{count}} riders more than seats",
+    "empty": "No stops yet",
+    "emptyLine": "The transport office adds them in order.",
+    "direction": "Direction",
+    "morning_one": "Morning · {{count}} rides",
+    "morning_other": "Morning · {{count}} ride",
+    "afternoon_one": "Afternoon · {{count}} rides",
+    "afternoon_other": "Afternoon · {{count}} ride",
+    "getOn_one": "{{count}} gets on",
+    "getOn_other": "{{count}} get on",
+    "getOff_one": "{{count}} gets off",
+    "getOff_other": "{{count}} get off"
   }
 }

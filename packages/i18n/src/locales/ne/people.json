@@ -2163,5 +2163,29 @@
     "save": "बस थप्नुहोस्",
     "cancel": "रद्द गर्नुहोस्",
     "saveFailed": "सुरक्षित भएन। फेरि प्रयास गर्नुहोस्।"
+  },
+  "route": {
+    "page": "रुट",
+    "noAccess": "रुटहरू तपाईंले खोल्न मिल्दैन",
+    "error": "रुट लोड गर्न सकिएन",
+    "ridersError": "यात्रुहरू लोड गर्न सकिएन",
+    "stops_one": "{{count}} बिसौनी",
+    "stops_other": "{{count}} बिसौनी",
+    "noBus": "बस छानिएको छैन",
+    "free_one": "{{count}} सिट खाली",
+    "free_other": "{{count}} सिट खाली",
+    "over_one": "सिटभन्दा {{count}} यात्रु बढी",
+    "over_other": "सिटभन्दा {{count}} यात्रु बढी",
+    "empty": "अहिलेसम्म कुनै बिसौनी छैन",
+    "emptyLine": "यातायात कार्यालयले क्रमअनुसार थप्छ।",
+    "direction": "दिशा",
+    "morning_one": "बिहान · {{count}} जना",
+    "morning_other": "बिहान · {{count}} जना",
+    "afternoon_one": "दिउँसो · {{count}} जना",
+    "afternoon_other": "दिउँसो · {{count}} जना",
+    "getOn_one": "{{count}} जना चढ्छन्",
+    "getOn_other": "{{count}} जना चढ्छन्",
+    "getOff_one": "{{count}} जना ओर्लन्छन्",
+    "getOff_other": "{{count}} जना ओर्लन्छन्"
   }
 }

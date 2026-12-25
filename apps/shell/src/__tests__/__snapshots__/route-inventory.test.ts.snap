@@ -111,6 +111,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /people/transport/buses
 /people/transport/drive
 /people/transport/gate
+/people/transport/routes/$routeId
 /people/transport/trip
 /privacy
 /schools

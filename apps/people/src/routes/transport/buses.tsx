@@ -70,7 +70,16 @@ function BusCard({ schoolId, bus, route, trip, manage, back }: CardProps) {
           {t('buses.title')}
         </button>
         <h1 className="m-0">{bus.label}</h1>
-        <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{[bus.registrationNumber, route?.name].filter(Boolean).join(' · ')}</p>
+        <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{bus.registrationNumber}
+          {route && (
+            <>
+              {' · '}
+              <Link to={'/transport/routes/$routeId' as never} params={{ routeId: route.routeId } as never} className="underline">
+                {route.name}
+              </Link>
+            </>
+          )}
+        </p>
       </header>
       {group(t('buses.today'), [trip ? t(trip.direction === 'to_school' ? 'buses.morningOn' : 'buses.afternoonOn') : t('buses.notOut')])}
       {group(t('buses.crew'), [
