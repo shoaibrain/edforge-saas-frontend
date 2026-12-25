@@ -94,6 +94,24 @@ export function useAdmitDraft({
     })
   }
 
+  /** The number changed, or this is a different family: nothing carried from the other family may stay. */
+  const unlink = () => {
+    if (!draft.siblingId) return
+    set({ siblingId: null, familyMode: 'new', guardians: emptyDraft(today).guardians, fatherName: '', motherName: '' })
+  }
+
+  /** A carried guardian left out takes their name field with them, so they are not added back by name. */
+  const setIncluded = (index: number, include: boolean) => {
+    const g = draft.guardians[index]
+    if (!g) return
+    const name = `${g.firstName} ${g.lastName}`.trim()
+    const field = g.relationship === 'father' ? 'fatherName' : g.relationship === 'mother' ? 'motherName' : null
+    set({
+      guardians: draft.guardians.map((x, i) => (i === index ? { ...x, include } : x)),
+      ...(field && { [field]: include ? name : '' }),
+    })
+  }
+
   const finishing = useStudent({ studentId: finishId ?? '', enabled: !!finishId })
   const finishStudent = finishing.data
   useEffect(() => {
@@ -122,8 +140,8 @@ export function useAdmitDraft({
       familyMode: 'join',
       guardians: guardiansFromSibling(siblingData.guardians ?? []),
       lastName: d.lastName || siblingData.lastName,
-      fatherName: d.fatherName || parents.fatherName,
-      motherName: d.motherName || parents.motherName,
+      fatherName: parents.fatherName || d.fatherName,
+      motherName: parents.motherName || d.motherName,
     }))
   }, [siblingData])
 
@@ -315,6 +333,8 @@ export function useAdmitDraft({
   return {
     draft: full,
     set,
+    unlink,
+    setIncluded,
     preferredName,
     setPreferredName,
     phone,

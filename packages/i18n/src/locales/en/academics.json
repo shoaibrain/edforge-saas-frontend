@@ -6199,6 +6199,8 @@
           "health": "Health"
         },
         "mobile": "Parent's mobile",
+        "carried": "Guardians who come with the family",
+        "noPickup": "No pickup",
         "mobileHint": "A family already at school is found by this number.",
         "lookupFailed": "Families couldn't be searched. Carry on with the parents' names.",
         "many": "Adding many?",
