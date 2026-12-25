@@ -101,6 +101,15 @@ export function useAdmitDraft({
     set({ siblingId: null, familyMode: 'new', guardians: emptyDraft(today).guardians, fatherName: '', motherName: '' })
   }
 
+  /** The page was opened from this brother's or sister's record: typing a number does not undo that. */
+  const openedWithSibling = !!siblingId && draft.siblingId === siblingId
+  const typeNumber = (value: string) => {
+    setPhone(value)
+    if (openedWithSibling) return
+    setLinked(null)
+    unlink()
+  }
+
   /** A carried guardian left out takes their name field with them, so they are not added back by name. */
   const setIncluded = (index: number, include: boolean) => {
     const g = draft.guardians[index]
@@ -364,6 +373,8 @@ export function useAdmitDraft({
     setPreferredName,
     phone,
     setPhone,
+    typeNumber,
+    openedWithSibling,
     owner,
     setOwner,
     linked,
