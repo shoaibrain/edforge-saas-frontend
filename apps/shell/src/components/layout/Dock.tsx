@@ -697,8 +697,8 @@ function V2PushedDock({ today, device }: { today: string | null; device: DockDev
 
 function JobGlyph({ action, device }: { action: DockJobAction; device: DockDevice }) {
   const Icon = action.icon
-  // The phone shows the words alone; the iPad puts the job's glyph beside them.
-  return device === 'ipad' && Icon ? <Icon aria-hidden="true" /> : null
+  // The pill keeps the glyph of the page's own button (kit `pill`): an iPad's always has one, a phone's only where it is drawn.
+  return Icon && (device === 'ipad' || action.phoneGlyph) ? <Icon aria-hidden="true" /> : null
 }
 
 /** The pieces a list or a record lays in the dock (lib/phone-context-dock), drawn in order. */
