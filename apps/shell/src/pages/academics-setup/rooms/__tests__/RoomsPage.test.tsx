@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within, act } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import type { LocationResponseDto } from '@aibrains/shared-types'
 import { initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
@@ -24,6 +24,7 @@ const svc = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
   move: vi.fn(),
+  classesFail: false,
 }))
 
 vi.mock('@edforge/abac', () => ({
@@ -67,7 +68,7 @@ vi.mock('@/lib/scheduling/shifts', () => {
 vi.mock('@/services/section-rooms.service', async (importOriginal) => ({
   ...(await importOriginal<typeof SectionRooms>()),
   getYearSections: () =>
-    Promise.resolve([
+    svc.classesFail ? Promise.reject(new Error('down')) : Promise.resolve([
       { sectionId: 's-1a', sectionName: 'Class 1 A', courseId: 'c-1', locationId: 'r-101', isActive: true },
       { sectionId: 's-2a', sectionName: 'Class 2 A', courseId: 'c-2', locationId: 'r-101', isActive: true },
       { sectionId: 's-1b', sectionName: 'Class 1 B', courseId: 'c-1', isActive: true },
@@ -132,6 +133,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   svc.calls = []
   svc.rooms = ROOMS
+  svc.classesFail = false
   svc.remove.mockResolvedValue(undefined)
   svc.move.mockResolvedValue(undefined)
   svc.create.mockResolvedValue({})
@@ -143,6 +145,22 @@ beforeEach(() => {
 afterEach(() => resetViewport())
 
 describe('desktop (DeskRooms)', () => {
+  it('offers no add or delete when the classes could not be read', async () => {
+    svc.classesFail = true
+    renderPage()
+    expect(await screen.findByRole('button', { name: /try again|retry/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /add/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /delete|remove/i })).not.toBeInTheDocument()
+  })
+
+  it('does not treat classes still waiting for a connection as none', async () => {
+    onlineManager.setOnline(false)
+    renderPage()
+    expect(await screen.findByRole('button', { name: /try again|retry/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /delete|remove/i })).not.toBeInTheDocument()
+    onlineManager.setOnline(true)
+  })
+
   it('lists rooms by building and floor with each shift class, and the classes with no room', async () => {
     renderPage()
     expect(await screen.findByRole('heading', { name: 'Main', level: 2 })).toBeInTheDocument()
