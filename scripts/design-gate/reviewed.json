@@ -72,5 +72,15 @@
     "pages": [
       "academics-classes-rollcall"
     ]
+  },
+  {
+    "pr": 1970,
+    "head": "93fc76a453986b278e5479278d3b59363e513b5d",
+    "verdict": "PR-1970-93fc76a.md",
+    "pages": [
+      "academics-classes-add-section",
+      "academics-classes-list",
+      "academics-classes-rollcall"
+    ]
   }
 ]
