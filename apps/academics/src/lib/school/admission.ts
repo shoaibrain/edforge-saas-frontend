@@ -169,11 +169,14 @@ export interface CheckContext {
 }
 
 function hasGuardianWithPhone(d: AdmissionDraft): boolean {
-  return d.guardians.some((g) => g.include && g.firstName.trim() && g.lastName.trim() && g.phone.replace(/\D/g, '').length >= 7)
+  return d.guardians.some((g) => g.include && g.firstName.trim() && g.lastName.trim() && (g.contactRestricted || g.phone.replace(/\D/g, '').length >= 7))
 }
 
 function primaryChosen(d: AdmissionDraft): boolean {
-  return d.guardians.filter((g) => g.include && g.firstName.trim()).filter((g) => g.isPrimary).length === 1
+  const named = d.guardians.filter((g) => g.include && g.firstName.trim())
+  // Nobody is primary only when every guardian is marked no contact: there is no one to choose.
+  if (named.length > 0 && named.every((g) => g.contactRestricted)) return !named.some((g) => g.isPrimary)
+  return named.filter((g) => g.isPrimary).length === 1
 }
 
 export function admissionChecks(d: AdmissionDraft, ctx: CheckContext): AdmissionCheck[] {
@@ -278,9 +281,18 @@ function guardianRights(g: SiblingGuardian) {
   }
 }
 
+/** Who a new family is reached through: the primary contact, else the first guardian who may be contacted. */
+export function familyContactGuardian(guardians: readonly GuardianDraft[]): GuardianDraft | undefined {
+  const allowed = guardians.filter((g) => !g.contactRestricted)
+  return allowed.find((g) => g.isPrimary) ?? allowed[0]
+}
+
 /** Guardians to carry onto the new child from a sibling's full record, primary first. */
 export function guardiansFromSibling(guardians: readonly SiblingGuardian[]): GuardianDraft[] {
-  const primaryIndex = Math.max(0, guardians.findIndex((g) => g.isPrimary))
+  // A guardian marked no contact is never the primary contact.
+  const allowed = guardians.map((g) => !guardianRights(g).contactRestricted)
+  const own = guardians.findIndex((g, i) => g.isPrimary && allowed[i])
+  const primaryIndex = own >= 0 ? own : allowed.indexOf(true)
   return guardians.map((g, i) => ({
     firstName: g.firstName,
     lastName: g.lastName,

@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, Camera, Check, Clock, Droplet, FileText, HeartPulse, Home, Pill, Plus, Search, ShieldCheck, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
 import { Button, Checkbox, DateInput, InlineAlert, Input, Modal, ModalFooter, RadioGroup, Select, Textarea, bsYearsBefore, cn, Avatar } from '@edforge/ui'
 import { useFeeStructures } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -53,6 +54,7 @@ import {
   emptyGuardian,
   enrollmentPayload,
   findFamilies,
+  familyContactGuardian,
   guardiansFromSibling,
   parentsFromGuardians,
   openDuplicates,
@@ -265,7 +267,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
   const admissionFamily = (): AdmissionFamily | undefined => {
     if (draft.familyMode !== 'join' || !draft.siblingId || !data.familiesOn) return undefined
     if (chosenFamily) return { familyId: chosenFamily.familyId }
-    const p = draft.guardians.find((g) => g.isPrimary) ?? draft.guardians[0]
+    const p = familyContactGuardian(draft.guardians)
     return { create: { name: t('school.students.add.familyOf', { name: draft.lastName.trim() }), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } } }
   }
 
@@ -275,7 +277,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
     try {
       let familyId = chosenFamily?.familyId
       if (!familyId) {
-        const p = draft.guardians.find((g) => g.isPrimary) ?? draft.guardians[0]
+        const p = familyContactGuardian(draft.guardians)
         const fam = await createFamily.mutateAsync({ schoolId, name: t('school.students.add.familyOf', { name: draft.lastName.trim() }), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } })
         familyId = fam.id
         await addMember.mutateAsync({ familyId, data: { studentId: draft.siblingId } })
@@ -908,9 +910,12 @@ function GuardianRows({ guardians, t, onChange, carried = false }: { guardians: 
             <Avatar decorative personKind="user" name={`${g.firstName} ${g.lastName}`} size="sm" className="text-xs" />
             <span className="flex min-w-0 flex-1 flex-col">
               <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{g.firstName} {g.lastName}</b>
-              <span className="text-xs text-[rgb(var(--text-secondary))]">{relationship(g.relationship, t)}{!g.askPhone && ` · ${g.phone}`}</span>
+              <span className="flex flex-wrap items-center gap-1.5 text-xs text-[rgb(var(--text-secondary))]">
+                {relationship(g.relationship, t)}{!g.askPhone && !g.contactRestricted && ` · ${g.phone}`}
+                {g.contactRestricted && <GuardianContactMarker guardian={{ contactRestricted: true, phone: g.phone }} />}
+              </span>
             </span>
-            {g.askPhone && g.include && (
+            {g.askPhone && g.include && !g.contactRestricted && (
               <Input className="w-44" value={g.phone} inputMode="tel" onChange={(e) => onChange(i, { phone: e.target.value })} placeholder={t('school.students.add.addPhone')} aria-label={t('school.students.add.guardianPhoneFor', { name: `${g.firstName} ${g.lastName}` })} />
             )}
 <GuardianToggles g={g} i={i} t={t} onChange={onChange} />
@@ -920,7 +925,11 @@ function GuardianRows({ guardians, t, onChange, carried = false }: { guardians: 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
               <Input value={g.firstName} onChange={(e) => onChange(i, { firstName: e.target.value })} placeholder={t('school.students.add.firstName')} aria-label={t('school.students.add.guardianFirst', { n: i + 1 })} />
               <Input value={g.lastName} onChange={(e) => onChange(i, { lastName: e.target.value })} placeholder={t('school.students.add.lastName')} aria-label={t('school.students.add.guardianLast', { n: i + 1 })} />
-              <Input value={g.phone} inputMode="tel" onChange={(e) => onChange(i, { phone: e.target.value })} placeholder="+977" aria-label={t('school.students.add.guardianPhone', { n: i + 1 })} />
+              {g.contactRestricted ? (
+                <GuardianContactMarker guardian={{ contactRestricted: true, phone: g.phone }} className="w-fit self-center" />
+              ) : (
+                <Input value={g.phone} inputMode="tel" onChange={(e) => onChange(i, { phone: e.target.value })} placeholder="+977" aria-label={t('school.students.add.guardianPhone', { n: i + 1 })} />
+              )}
               <Select value={g.relationship} onChange={(v) => v && onChange(i, { relationship: v })} aria-label={t('school.students.add.guardianRel', { n: i + 1 })} options={RELATIONSHIPS.map((r) => ({ value: r, label: relationship(r, t) }))} />
             </div>
             <span className="flex flex-wrap gap-4 text-xs font-semibold text-[rgb(var(--text-secondary))]">
@@ -936,7 +945,7 @@ function GuardianRows({ guardians, t, onChange, carried = false }: { guardians: 
 function GuardianToggles({ g, i, t, onChange }: { g: GuardianDraft; i: number; t: Translate; onChange: (i: number, patch: Partial<GuardianDraft>) => void }) {
   return (
     <span className="flex flex-wrap gap-4 text-xs font-semibold">
-      <Checkbox size="sm" checked={g.isPrimary} onChange={() => onChange(i, { isPrimary: true })} label={t('school.students.add.primary')} />
+      <Checkbox size="sm" checked={g.isPrimary} disabled={g.contactRestricted} onChange={() => onChange(i, { isPrimary: true })} label={t('school.students.add.primary')} />
       <Checkbox size="sm" checked={g.canPickup} onChange={(e) => onChange(i, { canPickup: e.target.checked })} label={t('school.students.ql.pickup')} />
     </span>
   )
