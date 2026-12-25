@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   personas: ['admin'] as string[],
   admin: true,
   staffId: 'st-head' as string,
+  headTakes: false,
 }))
 
 const bed = (n: string, studentId?: string) => (studentId ? { bed: n, studentId, studentName: 'Katherine Miller', residencyId: `res-${n}` } : { bed: n })
@@ -29,6 +30,8 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useStaffList: () => ({ state: 'ready', rows: [] }),
   useGiveBed: () => ({ mutate: vi.fn(), isPending: false }),
 }))
+vi.mock('../residence/useHeadTakes', () => ({ useHeadTakes: () => state.headTakes }))
+vi.mock('../residence/HostelFeeLine', () => ({ HostelFeeLine: () => null }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10', useSchoolDate: () => ({ format: (d: string) => d }) }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => ({}) }))
@@ -39,7 +42,7 @@ describe('Rooms and beds: who sees what', () => {
     await initI18n().changeLanguage('en')
   })
   beforeEach(() => {
-    Object.assign(state, { personas: ['admin'], admin: true, staffId: 'st-head' })
+    Object.assign(state, { personas: ['admin'], admin: true, staffId: 'st-head', headTakes: false })
   })
 
   it('lets the organization admin give the free bed', () => {
@@ -54,6 +57,12 @@ describe('Rooms and beds: who sees what', () => {
     render(<RoomsRoute />)
     expect(screen.getByText('Katherine')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /give a bed/i })).not.toBeInTheDocument()
+  })
+
+  it('lets the residence head give beds once the school has that switched on', () => {
+    Object.assign(state, { personas: ['teacher', 'warden'], admin: false, headTakes: true })
+    render(<RoomsRoute />)
+    expect(screen.getAllByRole('button', { name: /give/i }).length).toBeGreaterThan(0)
   })
 
   it('lets a principal who is also the residence head give beds', () => {

@@ -105,9 +105,9 @@ export function routeAccess(
 
 /**
  * Whether the server will take a new stay or a pass decision from them. It
- * admits the administration only, so a residence head who is nothing else is
- * not offered either until it admits them too.
+ * admits the administration, and a residence head only where the school has
+ * that switched on (`headTakes`).
  */
-export function officeTakesIt(admin: boolean, personas: readonly Persona[]): boolean {
-  return admin || personas.some((p) => (LEADERS as readonly Persona[]).includes(p))
+export function serverTakesIt(admin: boolean, personas: readonly Persona[], headTakes: boolean): boolean {
+  return admin || personas.some((p) => (LEADERS as readonly Persona[]).includes(p) || (headTakes && p === 'warden'))
 }

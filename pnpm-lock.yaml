@@ -309,6 +309,9 @@ importers:
       '@edforge/date-utils':
         specifier: workspace:*
         version: link:../../packages/date-utils
+      '@edforge/finance-services':
+        specifier: workspace:*
+        version: link:../../packages/finance-services
       '@edforge/forms':
         specifier: workspace:*
         version: link:../../packages/forms

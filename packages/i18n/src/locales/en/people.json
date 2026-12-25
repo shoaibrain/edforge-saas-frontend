@@ -2035,6 +2035,15 @@
     "freeBed": "Free",
     "grade": "Grade {{grade}}",
     "leaves": "Leaves in {{month}}",
+    "feeAdded": "This adds the hostel fee to the family’s account.",
+    "feeAmount": "This adds the hostel fee to the family’s account: {{amount}} {{frequency}}.",
+    "every": {
+      "monthly": "a month",
+      "quarterly": "a quarter",
+      "annual": "a year",
+      "term": "a term",
+      "one_time": "once"
+    },
     "headsGive": "Residence heads give beds.",
     "officeGives": "The school office gives beds for now.",
     "rule": {
