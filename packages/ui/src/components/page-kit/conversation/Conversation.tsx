@@ -634,7 +634,7 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
         </div>
       )}
       {tray}
-      <div className="flex items-end gap-2">
+      <div className="flex flex-wrap items-end justify-end gap-2">
         {attach && (
           <>
             <button
@@ -672,7 +672,7 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
           aria-label={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
           placeholder={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
           className={cn(
-            'min-w-0 flex-1 rounded-[22px] px-3.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] [caret-color:rgb(var(--tint))]',
+            'min-w-24 flex-1 rounded-[22px] px-3.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] [caret-color:rgb(var(--tint))]',
             desktopField(device),
             phone ? 'bg-transparent' : 'bg-[rgb(var(--background-tertiary))]',
             focusRing,
