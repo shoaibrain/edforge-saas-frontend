@@ -54,7 +54,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
 
   const toList = () => void navigate({ to: '/exams' })
   const back = docked ? undefined : { label: k('back'), onPress: toList }
-  if (read.denied) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/today' }} />
+  if (read.denied) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />
   if (read.error || schedule.failed)
     return (
       <>
