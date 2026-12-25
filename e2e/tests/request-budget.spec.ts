@@ -126,6 +126,34 @@ test.describe('request budget @smoke', () => {
 })
 
 /**
+ * A teacher's Today has its own row, `/home#teacher`: the lens reads their
+ * timetable, classes and week, so the admin's row says nothing about it.
+ */
+test.describe('request budget: a teacher\'s Today', () => {
+  test.use({ role: 'Teacher' })
+  const ROW = '/home#teacher'
+  for (const size of ['parity', 'large'] as const) {
+    test(`/home stays within ${ROW} (${size})`, async ({ page, captured }) => {
+      await freezeSchoolDay(page)
+      await mockSchoolAtScale(page, 'Teacher', { today: SCHOOL_DAY, size })
+      const row = {} as Record<Size, number>
+      const over: string[] = []
+      for (const vp of Object.keys(VIEWPORTS) as Size[]) {
+        await page.setViewportSize(VIEWPORTS[vp])
+        await page.goto('about:blank')
+        const { count, paths } = await countRequests(page, '/home')
+        row[vp] = count
+        const budget = budgets[ROW]?.[vp]
+        if (budget === undefined || count > budget) over.push(`${vp}: ${count} requests, budget ${budget ?? 'none'}\n  ${paths.join('\n  ')}`)
+      }
+      console.log(`budget ${ROW} (${size}): phone ${row.phone}, tablet ${row.tablet}, desktop ${row.desktop}`)
+      expect([...new Set(captured.unmocked)], 'API calls only the catch-all answered (add them to e2e/fixtures/scale.ts)').toEqual([])
+      expect(over, `Over budget on ${ROW} (e2e/request-budgets.json only goes down)`).toEqual([])
+    })
+  }
+})
+
+/**
  * The same budgets at real scale (Round 4): 13 grades, 116 classrooms, 610
  * students. A page that reads per classroom or drains more pages as the school
  * grows fails here first. Same budget file; it never gets a row of its own.

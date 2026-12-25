@@ -225,7 +225,7 @@ describe('active-school resolution at bootstrap', () => {
       </QueryClientProvider>
     )
     await waitForResolution()
-    screen.getByText('switch').click()
+    act(() => screen.getByText('switch').click())
     await waitFor(() => {
       expect(localStorage.getItem(`edforge-active-school-${USER_ID}`)).toBe('s-gamma')
     })
@@ -394,7 +394,7 @@ describe('server permissions in the ABAC context', () => {
     await waitForResolution()
     expect(tenantService.getMyPermissions).toHaveBeenCalledTimes(1)
 
-    screen.getByText('switch').click()
+    act(() => screen.getByText('switch').click())
     await waitFor(() => expect(tenantService.getMyPermissions).toHaveBeenCalledTimes(2))
     expect(screen.getByTestId('students').textContent).toBe('false')
   })
@@ -430,7 +430,7 @@ describe("the server's switches reach the flag hooks", () => {
         </ShellProvider>
       </QueryClientProvider>
     )
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
     expect(serverAnswer).not.toHaveBeenCalled()
     expect(shown()).toBe('unknown')
   })
@@ -450,7 +450,7 @@ describe("the server's switches reach the flag hooks", () => {
   it('knows nothing when the request fails', async () => {
     serverAnswer.mockRejectedValue(new Error('down'))
     await renderSwitches()
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
     expect(shown()).toBe('unknown')
   })
 })
