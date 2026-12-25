@@ -250,8 +250,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
             : t(allEnrolled ? 'studentsList.subNoTerm' : 'studentsList.subEnrolledNoTerm', { count: enrolled, n: formatNumber(enrolled) })
 
   // The approved frame's error card stands alone: no head actions while the list couldn't load.
-  // Admit a student is the admin's and the principal's; Import students sits beside it on a desktop.
-  const admit = perms.create && (persona === 'admin' || persona === 'principal') && !empty && !denied && !failed
+  // Admit a student is for whoever holds students:create (each school decides who); Import students sits beside it on a desktop.
+  const admit = perms.create && !empty && !denied && !failed
   const toImport = () => void navigate({ to: '/students/import' })
   const toAdmit = () => void navigate({ to: '/students/new', search: {} as never })
   const barActions: BarAction[] | null = admit && !docked
