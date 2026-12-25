@@ -150,6 +150,11 @@ test.describe('Calendar — parent', () => {
   test.use({ role: 'Parent' })
 
   test('opens what is coming, with no other view @phone', async ({ page }) => {
+    // The shared mock answers an unnamed read with {}, which no server sends and the page cannot draw.
+    await page.route('**/api/academics/attendance/school-calendar**', (route) =>
+      route.fulfill({ json: { schoolWeek: [0, 1, 2, 3, 4, 5], startDate: '2026-04-14', endDate: '2027-04-13', days: [], months: [], blocks: [], terms: [], exams: [], fees: [] } }),
+    )
+    await page.route('**/api/finance/schools/*/invoices**', (route) => route.fulfill({ json: { items: [] } }))
     await page.goto('/calendar?view=month')
     await expect(page.locator('[data-unit="shell-calendar-schedule"]')).toBeVisible()
     await expect(page.getByRole('radio', { name: 'Month' })).toHaveCount(0)
