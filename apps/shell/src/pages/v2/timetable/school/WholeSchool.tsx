@@ -18,6 +18,7 @@ import {
   useIsPhone,
   useOnlineStatus,
   MobilePageFrame,
+  NoAccess,
 } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useAcadFlag } from '@edforge/abac'
@@ -64,7 +65,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
     schoolId,
     useMemo(() => [date], [date]),
   )
-  const { plan, loading, failed, retry } = useDayPlan(schoolId, date, sittings)
+  const { plan, loading, failed, refused, retry } = useDayPlan(schoolId, date, sittings)
   const [lens, setLens] = useState<Lens>(teacher && ranged ? 'me' : 'school')
   const [find, setFind] = useState('')
   const [picked, setPicked] = useState<Picked | null>(null)
@@ -109,6 +110,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
   })
 
   const body = () => {
+    if (refused) return <NoAccess title="The timetable is for staff" who="Families see their child's day on Today." />
     if (failed) return <ErrorState title="The timetable couldn’t load" onRetry={retry} />
     if (loading) {
       return (

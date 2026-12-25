@@ -1,5 +1,6 @@
 /** The day's plan: every page of the school's timetable, with lunch from the class periods. */
 import { useEffect, useMemo } from 'react'
+import { readApiError } from '@edforge/api-client'
 import { useClassPeriods } from '../../../../hooks/useClassPeriods'
 import { useSchoolTimetable } from '../../../../hooks/useSchoolTimetable'
 import { dayPlan, type Sitting } from './model'
@@ -20,6 +21,7 @@ export function useDayPlan(schoolId: string, date: string, sittings: readonly Si
   return {
     plan,
     loading,
+    refused: isError && readApiError(day.error).status === 403,
     failed: isError && !day.data,
     stale: isError && !!day.data,
     retry: () => void day.refetch(),

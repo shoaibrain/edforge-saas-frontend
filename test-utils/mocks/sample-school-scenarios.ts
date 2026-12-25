@@ -263,8 +263,9 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${SCORES}:loading`]: [scores(held)],
 
   // The whole school's week as the design draws it.
-  ...Object.fromEntries(['default', 'quicklook', 'find', 'week', 'school', 'offline', 'no-access'].map((state) => [`academics-timetable-whole-school:${state}`, timetableHandlers()])),
+  ...Object.fromEntries(['default', 'quicklook', 'find', 'week', 'school', 'offline'].map((state) => [`academics-timetable-whole-school:${state}`, timetableHandlers()])),
   'academics-timetable-whole-school:friday': [...timetableHandlers(), ...winterPaperHandlers()],
+  'academics-timetable-whole-school:no-access': [http.get('/api/academics/sections', ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? HttpResponse.json({ message: 'Forbidden' }, { status: 403 }) : undefined))],
   'academics-timetable-whole-school:big': timetableHandlers({ big: true }),
   'academics-timetable-whole-school:empty': [http.get('/api/academics/sections', ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? HttpResponse.json({ date: '2027-02-10', schoolId: SAMPLE.school.id, isSchoolDay: true, bell: null, periods: [] }) : undefined))],
   'academics-timetable-whole-school:error': [http.get('/api/academics/sections', ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? HttpResponse.json({ message: 'The timetable could not be read' }, { status: 500 }) : undefined))],
