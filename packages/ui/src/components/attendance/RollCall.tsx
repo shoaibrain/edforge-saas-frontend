@@ -512,7 +512,7 @@ export function RollCall({
             }
           >
             {t('attendanceRoll.headcount', { counted: n(count.here + count.late), total: n(count.total) })}
-            <span className="mt-1 block font-sans text-[17px] tracking-normal sm:ml-1.5 sm:mt-0 font-medium leading-6 sm:leading-11 text-[rgb(var(--text-secondary))] sm:inline">
+            <span className="mt-1 block font-sans text-phone-body tracking-normal sm:ml-1.5 sm:mt-0 font-medium leading-6 sm:leading-11 text-[rgb(var(--text-secondary))] sm:inline">
               {hint ?? t('attendanceRoll.counted')}
             </span>
           </p>
@@ -546,7 +546,7 @@ export function RollCall({
       <div className={groupColumns ? 'lg:mt-4 lg:grid lg:grid-cols-3 lg:gap-x-6 lg:gap-y-1' : 'contents'}>
       {groups.map((group) => (
         <section key={group.key} aria-label={group.heading} inert={saving || undefined} aria-busy={saving || undefined}>
-          {group.heading && <h2 className={cn(groupColumns ? 'text-[15px] leading-[1.45] tracking-normal' : 'text-phone-subhead', 'mb-1.5 mt-4 font-semibold text-[rgb(var(--text-secondary))]')}>{group.heading}</h2>}
+          {group.heading && <h2 className={cn('text-phone-subhead', groupColumns && 'leading-normal tracking-normal', 'mb-1.5 mt-4 font-semibold text-[rgb(var(--text-secondary))]')}>{group.heading}</h2>}
           {view === 'faces' ? (
             <ul
               role="list"
