@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import { AsPersona } from '../../../__tests__/as-persona'
 
+const flags = vi.hoisted(() => ({ riders: 'ready' }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useRoute: () => ({
     state: 'ready',
@@ -20,7 +21,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
       ],
     },
   }),
-  useRouteRiders: () => ({ state: 'ready', data: { items: [{ studentId: 's1', pickupStopId: 'po', dropStopId: 'plaza' }] } }),
+  useRouteRiders: () => (flags.riders === 'ready' ? { state: 'ready', data: { items: [{ studentId: 's1', pickupStopId: 'po', dropStopId: 'plaza' }] } } : { state: flags.riders, refetch: vi.fn() }),
   useBuses: () => ({ data: { items: [{ vehicleId: 'v2', label: 'Bus 2', seats: 32 }] } }),
   useStudentList: () => ({ rows: [{ studentId: 's1', firstName: 'Dylan', lastName: 'Reed' }], hasMore: false, loadingMore: false, loadMore: vi.fn() }),
 }))
@@ -59,6 +60,14 @@ describe('A route', () => {
     await userEvent.click(screen.getByRole('radio', { name: /Afternoon/ }))
     expect(stops()).toEqual(['Plaza', 'Post office'])
     expect(screen.getByText('1 gets off')).toBeInTheDocument()
+  })
+
+  it('counts no riders until they are read', () => {
+    flags.riders = 'failed'
+    open()
+    expect(screen.getByRole('radio', { name: 'Morning' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Afternoon' })).toBeInTheDocument()
+    flags.riders = 'ready'
   })
 
   it('is not a teacher’s to open', () => {
