@@ -4616,6 +4616,7 @@
     "searchLabel": "Find a student by name or a parent’s phone",
     "noMatch": "No student called “{{query}}”.",
     "searchFailed": "The search didn’t load.",
+    "notAllRecorded": "{{amount}} was not recorded and is still owed. Give it back or take it again.",
     "phoneSearchFailed": "Parents’ phone numbers couldn’t be searched.",
     "owingFailed": "Who owes didn’t load.",
     "drawerFailed": "Today’s takings didn’t load.",

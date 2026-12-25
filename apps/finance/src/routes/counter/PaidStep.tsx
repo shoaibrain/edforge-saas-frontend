@@ -42,6 +42,11 @@ export function PaidStep({ c, schoolId, onOpenAccount }: { c: Counter; schoolId:
         {' '}
         {k('receiptNumber', { number: taken.map((p) => p.receiptNumber).filter(Boolean).join(', ') })}
       </p>
+      {settled.notRecorded > 0 && (
+        <p role="alert" className="mt-4 mb-0 rounded-[var(--radius-md)] bg-[rgb(var(--state-danger-bg))] px-3.5 py-3 text-left text-sm text-[rgb(var(--state-danger-fg))]">
+          {k('notAllRecorded', { amount: money(settled.notRecorded) })} {c.refusal}
+        </p>
+      )}
     </div>
   )
 

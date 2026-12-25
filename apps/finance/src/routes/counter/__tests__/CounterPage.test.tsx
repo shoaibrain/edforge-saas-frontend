@@ -138,6 +138,26 @@ describe('taking the money', () => {
     expect(screen.getByText('Dana Morris · Coming in today')).toBeInTheDocument()
   })
 
+  it('says only what was recorded when a later request is refused', async () => {
+    h.payables = { openInvoices: Array.from({ length: 21 }, (_, i) => bill(`b${String(i).padStart(2, '0')}`, '2027-01-01', 10)), previousBalanceRemaining: 0 }
+    h.record.mockReset().mockResolvedValueOnce({ id: 'pay-1', amount: 200, receiptNumber: 'R-1' }).mockRejectedValueOnce({ response: { status: 400 } })
+    show()
+    fireEvent.click(take())
+    expect(await screen.findByText(/\$10 was not recorded and is still owed/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '$200' })).toBeInTheDocument()
+    expect(screen.queryByText('Paid up')).toBeNull()
+    expect(screen.queryByText('Fee b20')).toBeNull()
+  })
+
+  it('shows on the receipt what each bill gets of a part payment', () => {
+    show()
+    type('50')
+    const paper = screen.getByLabelText('Receipt preview')
+    expect(paper.textContent).toContain('Fee a')
+    expect(paper.textContent).not.toContain('Fee b')
+    expect(paper.textContent).not.toContain('$200')
+  })
+
   it('records both ticked bills, oldest first, with a key', async () => {
     show()
     type('300')

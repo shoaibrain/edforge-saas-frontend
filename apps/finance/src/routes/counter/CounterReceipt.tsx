@@ -28,6 +28,7 @@ export function CounterReceipt({ c, studentName }: { c: Counter; studentName: st
   const sums = paid?.sums ?? c.sums
   const lines = paid?.lines ?? c.lines.filter((l) => c.ticked.has(l.key))
   const taken = c.taken
+  const got = paid?.paid ?? c.preview
   const words = currency === 'USD' ? dollarsInWords(sums.taken) : amountInWords(sums.taken)
   const s = school.data
 
@@ -49,9 +50,9 @@ export function CounterReceipt({ c, studentName }: { c: Counter; studentName: st
           <b>{studentName}</b>
         </>
       }
-      lines={[
-        ...lines.map((l) => ({ label: l.kind === 'opening' ? k('opening') : l.title, amount: money(l.owed) })),
-      ]}
+      lines={lines
+        .filter((l) => (got.get(l.key) ?? 0) > 0)
+        .map((l) => ({ label: l.kind === 'opening' ? k('opening') : l.title, amount: money(got.get(l.key)!) }))}
       totalLabel={k('totalReceived')}
       total={money(sums.taken)}
       words={`${words} · ${method(paid?.method ?? c.method)}`}

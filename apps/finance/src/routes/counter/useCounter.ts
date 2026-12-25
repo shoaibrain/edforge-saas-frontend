@@ -27,7 +27,7 @@ import { financeErrorMessage, paidDateRefusal } from '../../lib/finance-error-me
 import { manualMethodsFor, referenceRequired, spreadOldestFirst, type ManualMethod } from '../../lib/finance'
 import { counterSums, readAmount, type CounterMethod } from '../../lib/money/counter'
 import { extraMoneyChoices, isFinancePersona, moneyRight, type ExtraMoneyChoice } from '../../lib/money/rights'
-import { owedLines, requestsFor, type Child } from '../../components/billing/take-payment/pay-model'
+import { owedLines, paidByLine, requestsFor, type Child } from '../../components/billing/take-payment/pay-model'
 import { discountProblem, discountRefusal, withDiscounts, type InvoiceDiscount } from '../../components/billing/take-payment/counter-discount'
 import { roundMoney } from '../../utils/amount'
 import { justPaid, tickedByDefault, type TickedLine } from './model'
@@ -145,6 +145,11 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const history = usePayerPayments(schoolId, family.data?.family ? { familyId: family.data.family.id } : studentId ? { studentId } : null, {
     enabled: !!studentId && !family.isLoading,
   })
+  /** What each ticked bill gets of the money as it stands, oldest first. */
+  const preview = spreadOldestFirst(
+    tickedLines.map((l) => ({ key: l.key, owed: l.owed, dueDate: l.dueDate, order: l.invoiceNumber ?? '' })),
+    sums.taken,
+  )
   const recent = justPaid(history.data ?? [], new Set(tickedLines.map((l) => l.invoiceId ?? '')), Date.now())
 
   const record = useRecordManualPayment(schoolId)
@@ -155,7 +160,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const [partRecorded, setPartRecorded] = useState(0)
   const [taken, setTaken] = useState<Payment[] | null>(null)
   /** What was on screen when the money was taken: the paid view must not move when the bills re-read. */
-  const [settled, setSettled] = useState<{ lines: typeof lines; sums: typeof sums; method: ManualMethod; date: string } | null>(null)
+  const [settled, setSettled] = useState<{ lines: typeof lines; sums: typeof sums; method: ManualMethod; date: string; paid: ReadonlyMap<string, number>; notRecorded: number } | null>(null)
   const sentAt = useRef(0)
 
   const loading = !!studentId && (family.isLoading || payables.some((q) => q.isLoading))
@@ -179,11 +184,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     setNotRecorded(false)
     setPartRecorded(0)
     sentAt.current = Date.now()
-    const paying = spreadOldestFirst(
-      tickedLines.map((l) => ({ key: l.key, owed: l.owed, dueDate: l.dueDate, order: l.invoiceNumber ?? '' })),
-      sums.taken,
-    )
-    const requests = requestsFor(lines, paying, active, multiLeg)
+    const requests = requestsFor(lines, preview, active, multiLeg)
     const recorded: Payment[] = []
     for (const req of requests) {
       const dto: RecordManualPaymentDto = {
@@ -214,7 +215,18 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     }
     setState('idle')
     if (recorded.length) {
-      setSettled({ lines: tickedLines, sums, method, date })
+      // The paper and the drawer say only what was recorded: a later request may have been refused.
+      const done = paidByLine(requests.slice(0, recorded.length))
+      const got = roundMoney([...done.values()].reduce((n, a) => n + a, 0))
+      const missed = roundMoney(sums.taken - got)
+      setSettled({
+        lines: tickedLines,
+        sums: { ...sums, taken: got, left: roundMoney(sums.left + missed), drawerCash: sums.drawerCash > 0 ? got : 0 },
+        method,
+        date,
+        paid: done,
+        notRecorded: missed,
+      })
       setTaken(recorded)
     }
   }
@@ -233,7 +245,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     const total = roundMoney(found.reduce((n, p) => n + p.amount, 0))
     setState('idle')
     if (total === sums.taken) {
-      setSettled({ lines: tickedLines, sums, method, date })
+      setSettled({ lines: tickedLines, sums, method, date, paid: preview, notRecorded: 0 })
       setTaken(found)
     } else {
       if (total > 0) {
@@ -325,6 +337,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
       setPlaced(null)
     },
     sums,
+    preview,
     hold,
     recent,
     state,
