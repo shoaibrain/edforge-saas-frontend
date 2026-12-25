@@ -1,11 +1,11 @@
 /**
  * The v2 frame's Needs you figures, by place id (app/host.js `NEEDS`): leave
  * waiting on People for whoever decides it, classes not marked on a teacher's
- * Classes, and nothing anywhere else. The frame asks the server for neither:
- * each is drawn once a page has read what it counts (the leader's Today reads
- * the waiting leave; today's attendance and classes) and the place stands
- * without a figure until then. The design also badges a parent's Fees, which
- * has no read yet, so it draws none.
+ * Classes, bills waiting on a parent's Fees, and nothing anywhere else. The
+ * frame asks the server for none of them: each is drawn once a page has read
+ * what it counts (the leader's Today reads the waiting leave; today's
+ * attendance and classes; a parent's Today or Fees reads the bills) and the
+ * place stands without a figure until then.
  */
 import { useMemo } from 'react'
 import { useRouterState } from '@tanstack/react-router'
@@ -16,6 +16,7 @@ import { useAppStore } from '../stores/app.store'
 import { useAttendanceMode } from './useAttendanceMode'
 import { useClassesNotMarkedCount } from './useHomeData'
 import { isSchoolsHub } from '../components/schools/hub'
+import { useBillsDueHeld } from '../pages/v2/today/useParentToday'
 import type { V2Role } from '../config/nav-v2'
 
 /** The design badges People only for who decides leave (kit `decideLeave`): not a vice principal. */
@@ -30,11 +31,13 @@ export function useV2Needs(role: V2Role | null, peopleOpen: boolean): ReadonlyMa
   const today = schoolToday(useSettings().timezone)
   const waiting = useStaffLeaveWaitingHeld(schoolId, today, { canRead: decides && peopleOpen && !hub })
   const notMarked = useClassesNotMarkedCount(schoolId, role === 'teacher' && !hub ? 'mine' : null, useAttendanceMode())
+  const bills = useBillsDueHeld(schoolId ?? '', role === 'parent' && !hub)
   return useMemo(() => {
     const needs = new Map<string, number>()
     if (hub) return needs
     if (waiting) needs.set('people', waiting)
     if (notMarked) needs.set('classes', notMarked)
+    if (bills) needs.set('family-fees', bills)
     return needs
-  }, [hub, waiting, notMarked])
+  }, [hub, waiting, notMarked, bills])
 }

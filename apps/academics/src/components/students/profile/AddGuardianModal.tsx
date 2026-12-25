@@ -14,7 +14,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, Checkbox } from '@edforge/ui'
 import { useDiscardConfirm } from '../../common/useDiscardConfirm'
 import { useTenantContext } from '@edforge/forms'
 import { phoneFormatForArchetype } from '@aibrains/shared-types'
@@ -22,6 +22,7 @@ import { useUpdateStudent } from '../../../hooks'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
+import { isOmitted } from '../../../lib/school/optional-fields'
 
 // ============================================================================
 // TYPES
@@ -155,6 +156,9 @@ export function AddGuardianModal({
     }
   })
 
+  // Saving sends the whole list, so never save one the page did not receive.
+  if (isOmitted(student, 'guardians')) return null
+
   return (
     <Modal presentation="panel"
       open={open}
@@ -191,11 +195,11 @@ export function AddGuardianModal({
           name="relationship"
           control={control}
           render={({ field, fieldState }) => (
-            <Select
+            <NativeSelect
               label={t('studentProfile.guardian.relationship')}
               required
               value={field.value}
-              onChange={field.onChange}
+              onChange={(v) => field.onChange(v ?? '')}
               disabled={isSubmitting}
               error={fieldState.error?.message}
               options={RELATIONSHIP_VALUES.map((value) => ({
