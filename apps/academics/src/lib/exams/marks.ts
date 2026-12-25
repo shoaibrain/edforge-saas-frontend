@@ -86,7 +86,7 @@ export interface EvaluatedRow {
   state: MarkRowState
   /** Σ parts, or the single mark; null when nothing valid is typed. */
   total: number | null
-  /** Part code → mark, for a complete split row. */
+  /** Part code → mark: the parts of a split row that are filled. */
   parts?: Record<string, number>
   /** Codes of parts whose value is out of range. */
   badParts: string[]
@@ -117,7 +117,7 @@ export function markRowState(edit: MarkEdit | undefined, paper: MarkPaper): Eval
     }
     if (badParts.length > 0) return { state: 'invalid', total: null, badParts }
     if (filled === 0) return { state: 'notMarked', total: null, badParts }
-    if (filled < parts.length) return { state: 'incomplete', total: sum, badParts }
+    if (filled < parts.length) return { state: 'incomplete', total: sum, parts: values, badParts }
     return { state: below ? 'belowPart' : 'passed', total: sum, parts: values, badParts }
   }
   const { value, ok } = parseMark(edit?.text, paper.maxMarks)
@@ -167,12 +167,15 @@ function sameParts(a: Record<string, number> | undefined, b: Record<string, numb
  * New marks go to bulk POST; a changed saved mark goes to PATCH (bulk would
  * write a duplicate row, R3), a split one with its parts and their total; an
  * emptied saved mark or Not taking goes to DELETE. A half-filled split row is
- * invalid, so a save waits until every part is in (Σ parts = total).
+ * invalid, so a save waits until every part is in (Σ parts = total). With
+ * `partial`, for a writer who scores only some of the parts, a half-filled row
+ * is sent with the parts it has: the server reads a missing part as not in yet.
  */
 export function markSheetDiff(
   edits: Readonly<Record<string, MarkEdit>>,
   saved: ReadonlyMap<string, SavedScore>,
   paper: MarkPaper,
+  partial = false,
 ): MarkSheetDiff {
   const out: MarkSheetDiff = { creates: [], patches: [], deletes: [], invalid: [] }
   const split = (paper.components ?? []).length > 0
@@ -184,7 +187,7 @@ export function markSheetDiff(
       else if (!existing.notTaking) out.patches.push({ scoreId: existing.examScoreId, enrollmentId, notTaking: true })
       continue
     }
-    if (row.state === 'invalid' || row.state === 'incomplete') {
+    if (row.state === 'invalid' || (row.state === 'incomplete' && !partial)) {
       out.invalid.push(enrollmentId)
       continue
     }

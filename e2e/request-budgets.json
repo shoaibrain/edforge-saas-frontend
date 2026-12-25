@@ -33,6 +33,11 @@
     "tablet": 25,
     "desktop": 25
   },
+  "/home#teacher": {
+    "phone": 18,
+    "tablet": 18,
+    "desktop": 18
+  },
   "/academics": {
     "phone": 20,
     "tablet": 19,
@@ -114,7 +119,7 @@
     "desktop": 16
   },
   "/calendar": {
-    "phone": 17,
+    "phone": 16,
     "tablet": 15,
     "desktop": 15
   }

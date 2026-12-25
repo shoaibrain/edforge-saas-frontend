@@ -22,7 +22,7 @@ describe('formatDate', () => {
   })
 
   it('writes a staff date in Bikram Sambat first, with the Gregorian date after it, on a Bikram Sambat school', () => {
-    broadcastSchoolChange('school-1', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat' })
+    broadcastSchoolChange('school-1', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat', enableDualDateDisplay: true })
     expect(formatDate('2024-08-01')).toBe('17 Shrawan 2081 · Aug 1, 2024')
   })
 })

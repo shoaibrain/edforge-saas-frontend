@@ -6,7 +6,7 @@
  * pill from 768 to 1023 px while the primary keeps its place.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, renderHook, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { Download, Upload } from 'lucide-react'
 import { resetViewport, setTablet } from '../../../../../../test-utils/phone'
@@ -22,6 +22,7 @@ beforeAll(async () => {
 beforeEach(() => setTablet())
 
 afterEach(async () => {
+  cleanup()
   resetViewport()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })

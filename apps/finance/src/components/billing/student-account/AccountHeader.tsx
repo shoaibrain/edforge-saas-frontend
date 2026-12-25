@@ -34,6 +34,7 @@ export interface AccountHeaderProps {
   accountId?: string
   /** Show Record payment: there is something to collect. */
   canCollect: boolean
+  canBill: boolean
   statementPeriod?: { key: PeriodKey; from: string; to: string }
   settings: ResolvedSettings
   family?: FamilySummaryResponse | null
@@ -49,6 +50,7 @@ export function AccountHeader({
   schoolId,
   accountId,
   canCollect,
+  canBill,
   statementPeriod,
   settings,
   family,
@@ -136,10 +138,12 @@ export function AccountHeader({
             {t('accountPage.pay')}
           </Link>
         )}
-        <Link to="/invoices/generate" search={{ studentId }} state={carryName(name)} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
-          <Receipt className="h-4 w-4" aria-hidden="true" />
-          {t('accountPage.bill')}
-        </Link>
+        {canBill && (
+          <Link to="/invoices/generate" search={{ studentId }} state={carryName(name)} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
+            <Receipt className="h-4 w-4" aria-hidden="true" />
+            {t('accountPage.bill')}
+          </Link>
+        )}
         <ActionsMenu items={menu} label={t('studentAccount.page.moreActions')} />
       </div>
     </div>

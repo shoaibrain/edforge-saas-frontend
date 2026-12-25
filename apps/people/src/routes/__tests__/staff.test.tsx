@@ -8,7 +8,7 @@
  * (R-64). Nobody gets a count of who is online (PC-6).
  */
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, within, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, within, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
@@ -147,7 +147,7 @@ describe('People › Staff directory', () => {
     expect(within(alert).getByRole('heading', { name: "Couldn't load the staff list" })).toBeTruthy()
     const before = calls('/staff').length
     fireEvent.click(within(alert).getByRole('button', { name: /try again/i }))
-    await vi.waitFor(() => expect(calls('/staff').length).toBeGreaterThan(before))
+    await waitFor(() => expect(calls('/staff').length).toBeGreaterThan(before))
   })
 
   it('heads the page with the count and one filled Add staff for whoever adds staff', async () => {
@@ -162,7 +162,7 @@ describe('People › Staff directory', () => {
       renderPage()
       await screen.findByText('sita Rai')
       expect(heads()).toEqual(['Person', 'Classes', 'Today', 'Last seen'])
-      await vi.waitFor(() => expect(within(row(/sita Rai/)).getByText('9 A, 10 B')).toBeTruthy())
+      await waitFor(() => expect(within(row(/sita Rai/)).getByText('9 A, 10 B')).toBeTruthy())
       expect(within(row(/gita Rai/)).getByText('None')).toBeTruthy()
     })
 
@@ -188,7 +188,7 @@ describe('People › Staff directory', () => {
       attendanceDay = { date: TODAY, entries: [{ staffId: 'sita', status: 'present' }, { staffId: 'gita', status: 'late', checkIn: '10:25' }] }
       renderPage()
       await screen.findByText('sita Rai')
-      await vi.waitFor(() => expect(within(row(/sita Rai/)).getByText('In')).toBeTruthy())
+      await waitFor(() => expect(within(row(/sita Rai/)).getByText('In')).toBeTruthy())
       expect(within(row(/gita Rai/)).getByText('Late, 10:25 AM')).toBeTruthy()
       expect(within(row(/prakash Rai/)).getByText('Not marked')).toBeTruthy()
       expect(within(row(/ramesh Rai/)).getByText('Away')).toBeTruthy()
@@ -321,7 +321,7 @@ describe('People › Staff directory', () => {
     cleanup()
     search.value = { dept: 'd-arts' }
     renderPage()
-    await vi.waitFor(() => expect(row(/ramesh Rai/)).toBeTruthy())
+    await waitFor(() => expect(row(/ramesh Rai/)).toBeTruthy())
     expect(screen.queryByText('sita Rai')).toBeNull()
   })
 
@@ -366,7 +366,7 @@ describe('People › Staff directory', () => {
     it('a leader’s row: name, job and classes with last seen, Today trailing; a tap pushes the profile', async () => {
       renderPage()
       await screen.findByText('sita Rai')
-      await vi.waitFor(() => expect(screen.getByText('sita Rai').closest('a')!.textContent).toContain('Teacher · Mathematics · 9 A, 10 B'))
+      await waitFor(() => expect(screen.getByText('sita Rai').closest('a')!.textContent).toContain('Teacher · Mathematics · 9 A, 10 B'))
       const sita = screen.getByText('sita Rai').closest('a')!
       expect(sita.textContent).toContain('On now')
       expect(sita.textContent).toContain('In')
@@ -380,7 +380,7 @@ describe('People › Staff directory', () => {
       Object.assign(roles, { admin: false, lead: false, adds: false, decides: false })
       renderPage()
       await screen.findByText('sita Rai')
-      await vi.waitFor(() => expect(screen.getByText('sita Rai').closest('a')!.textContent).toContain('Teacher · Mathematics · 9 A, 10 B'))
+      await waitFor(() => expect(screen.getByText('sita Rai').closest('a')!.textContent).toContain('Teacher · Mathematics · 9 A, 10 B'))
       const sita = screen.getByText('sita Rai').closest('a')!
       expect(sita.textContent).toContain('On now')
       expect(sita.textContent).not.toContain('In ')

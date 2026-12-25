@@ -19,6 +19,7 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Download, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { useCanMoney } from '../lib/money/useCanMoney'
 import { BandAction, Button, InlineAlert, MobilePageFrame, OfflineBanner, PageHero, SearchBar, YearChip, encodeFilters, useIsPhone } from '@edforge/ui'
 import { useLocalNumbers } from '../hooks/useLocalNumbers'
 import { OverviewBand } from '../components/overview/OverviewBand'
@@ -35,6 +36,7 @@ export function Overview() {
   const navigate = useNavigate()
   const data = useFinanceOverview()
   const [auditOpen, setAuditOpen] = useState(false)
+  const can = useCanMoney(data.schoolId)
   const p = (key: string) => t(`overviewPage.phone.${key}`)
 
   if (!data.schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('overview.selectSchoolDescription')}</div>
@@ -70,7 +72,9 @@ export function Overview() {
         menu={
           <>
             <BandAction tone="blue" icon={<Download className="h-4 w-4" aria-hidden="true" />} onClick={() => setAuditOpen(true)}>{k('audit.action')}</BandAction>
-            <BandAction tone="primary" icon={<Plus className="h-4 w-4" aria-hidden="true" />} href="/finance/invoices/generate" onClick={() => void navigate({ to: '/invoices/generate' })}>{k('bill')}</BandAction>
+            {can('bill-students') && (
+              <BandAction tone="primary" icon={<Plus className="h-4 w-4" aria-hidden="true" />} href="/finance/invoices/generate" onClick={() => void navigate({ to: '/invoices/generate' })}>{k('bill')}</BandAction>
+            )}
           </>
         }
       />

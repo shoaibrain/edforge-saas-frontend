@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { act, render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Modal } from '../Modal'
 
@@ -12,11 +12,13 @@ const sheet = (props: Partial<Parameters<typeof Modal>[0]>) => {
 }
 
 describe('Modal question sheet spacing', () => {
-  it('marks a sheet that says it is a question', () => {
+  it('marks a sheet that says it is a question', async () => {
     expect(sheet({ question: true, showCloseButton: false }).classList).toContain('ef-sheet--ask')
+    await act(async () => {})
   })
 
-  it('leaves a busy form sheet alone when its close button hides', () => {
+  it('leaves a busy form sheet alone when its close button hides', async () => {
     expect(sheet({ showCloseButton: false }).classList).not.toContain('ef-sheet--ask')
+    await act(async () => {})
   })
 })

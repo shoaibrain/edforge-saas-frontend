@@ -92,6 +92,9 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
     }
   }, [query])
 
+  // Offline, a first read waits instead of failing: without this it looks like an empty list, and money owed reads as nothing owed.
+  const unread = query.data === undefined && query.fetchStatus === 'paused'
+
   return {
     items,
     isLoading: query.isLoading,
@@ -100,7 +103,7 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
     hasMore: !query.isPlaceholderData && (query.hasNextPage ?? false),
     isSettling: query.isPlaceholderData,
     loadMore,
-    error: query.error ?? null,
+    error: query.error ?? (unread ? new Error(i18n.t('common:states.load.body')) : null),
     refetch: query.refetch,
     totalLoaded: items.length,
     partial: query.data?.pages.at(-1)?.partial === true,

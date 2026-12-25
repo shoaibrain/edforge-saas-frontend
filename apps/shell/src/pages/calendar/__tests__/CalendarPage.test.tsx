@@ -4,7 +4,7 @@
  * keyboard, and the layout by width (§10.4), at 360 px, 900 px and on desktop.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n, initI18n } from '@edforge/i18n'
 import { can } from '@edforge/abac'
@@ -467,6 +467,7 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'शैक्षिक वर्ष २०८३' })).toBeInTheDocument()
       expect(await screen.findByRole('region', { name: 'असार २०८३' })).toBeInTheDocument()
     } finally {
+      cleanup()
       await i18n.changeLanguage('en')
     }
   })
@@ -564,6 +565,7 @@ describe('layout by width (§10.4)', () => {
     act(() => setPhone({ width: 600 }))
     expect(screen.getByRole('listitem', { name: 'Wednesday 23 Mangsir 2083' })).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Staff training' })).toBeInTheDocument()
+    await act(async () => {})
   })
 
   it('without a view in the URL, a resize keeps the view on screen', () => {

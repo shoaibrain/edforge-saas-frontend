@@ -2,7 +2,7 @@
  * #701: a student's opt-in fees on the account page, with End, Change and Add.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 const h = vi.hoisted(() => ({
   bulk: vi.fn(),
@@ -41,6 +41,9 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+// A click that starts a mutation or opens the list: let what follows settle inside act.
+const press = (el: HTMLElement) => act(async () => { fireEvent.click(el) })
+
 const render1 = () => render(<AccountOptionalFees schoolId="s-1" studentId="stu-1" settings={settings} format={format} />)
 
 describe('AccountOptionalFees', () => {
@@ -52,7 +55,7 @@ describe('AccountOptionalFees', () => {
   it('ends an assignment after a confirm', async () => {
     render1()
     fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.end' }))
-    fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.endYes' }))
+    await press(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.endYes' }))
     await vi.waitFor(() => expect(h.end).toHaveBeenCalledWith({ feeStructureId: 'bus-a', studentId: 'stu-1' }))
     expect(h.bulk).not.toHaveBeenCalled()
   })
@@ -60,9 +63,9 @@ describe('AccountOptionalFees', () => {
   it('changes to another route: ends the current one, then assigns the new one from today', async () => {
     render1()
     fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.change' }))
-    fireEvent.click(screen.getByRole('button', { name: /studentAccount\.aside\.optionalFees\.changeTo/ }))
-    fireEvent.click(await screen.findByRole('option', { name: /Bus · Route B/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.changeYes' }))
+    await press(screen.getByRole('button', { name: /studentAccount\.aside\.optionalFees\.changeTo/ }))
+    await press(await screen.findByRole('option', { name: /Bus · Route B/ }))
+    await press(screen.getByRole('button', { name: 'studentAccount.aside.optionalFees.changeYes' }))
     await vi.waitFor(() => expect(h.bulk).toHaveBeenCalled())
     expect(h.end).toHaveBeenCalledWith({ feeStructureId: 'bus-a', studentId: 'stu-1' })
     expect(h.bulk).toHaveBeenCalledWith({ feeStructureId: 'bus-b', dto: { studentIds: ['stu-1'], action: 'assign', effectiveFrom: '2026-11-29' } })

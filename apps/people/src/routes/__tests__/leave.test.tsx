@@ -5,7 +5,7 @@
  */
 import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -94,6 +94,14 @@ describe('who sees staff leave', () => {
     expect(screen.getByRole('button', { name: 'Record leave' })).toHaveClass('filled')
     expect(screen.queryByText(/The principal decides/)).toBeNull()
     expect(getDockPlace()?.jobs).toHaveProperty('Record leave')
+  })
+
+  it('in Nepali the dock’s job is named in Nepali, under the design’s key', async () => {
+    open('Principal')
+    await section(/^Waiting for you/)
+    await act(() => initI18n().changeLanguage('ne'))
+    await waitFor(() => expect(getDockPlace()?.jobs?.['Record leave']?.label).toBe('बिदा राख्नुहोस्'))
+    await act(() => initI18n().changeLanguage('en'))
   })
 
   it('a vice principal reads: the principal decides, and no button writes', async () => {

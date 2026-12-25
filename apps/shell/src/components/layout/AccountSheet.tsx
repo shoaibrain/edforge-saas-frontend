@@ -42,7 +42,14 @@ function useRequestedOpen(): [boolean, () => void] {
 
 function Head({ view, back, close }: { view: AccountView; back: () => void; close: () => void }) {
   const { t } = useTranslation('nav')
-  const title = view === 'language' ? t('language') : view === 'schools' ? t('account.school') : view === 'display' ? t('account.display.title') : t('account.title')
+  const titles: Record<AccountView, string> = {
+    account: t('account.title'),
+    language: t('language'),
+    schools: t('account.school'),
+    display: t('account.display.title'),
+    install: t('accountSheet.install.row'),
+  }
+  const title = titles[view]
   return (
     <div className={view === 'display' || view === 'language' ? 'am-sh am-disp' : 'am-sh'}>
       {view !== 'account' && (

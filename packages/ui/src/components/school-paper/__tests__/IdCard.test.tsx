@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { I18N_RESOURCES } from '@edforge/i18n/resources'
 import { axeViolations } from '../../../__tests__/axe'
@@ -31,6 +31,7 @@ beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
 afterEach(async () => {
+  cleanup()
   await i18n.changeLanguage('en')
 })
 

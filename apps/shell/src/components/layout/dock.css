@@ -119,7 +119,7 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
 .ef-dk-pill {
   flex: 1;
   min-width: 0;
-  height: var(--dkh);
+  min-height: var(--dkh);
   border-radius: 999px;
   display: flex;
 }
@@ -130,7 +130,6 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
 .ef-dk-job {
   flex: 1;
   min-width: 0;
-  height: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -139,7 +138,6 @@ body:has(.ef-savebar, .ef-commit) [data-dock-edge] {
   border: 0;
   border-radius: 999px;
   cursor: pointer;
-  white-space: nowrap;
   background: rgb(var(--tint));
   color: rgb(var(--on-tint));
   font: 600 17px/22px var(--font-sans);

@@ -39,6 +39,7 @@
     "childGrades": "{{name}}'s Progress"
   },
   "stats": {
+    "title": "Your record",
     "gpa": "GPA",
     "attendanceRate": "Attendance",
     "activeCourses": "Courses",
@@ -157,6 +158,17 @@
     "calendarError": "The calendar couldn’t load just now."
   },
   "parentToday": {
+    "pages": "{{name}}'s pages",
+    "page": {
+      "attendance": "Attendance",
+      "grades": "Grades",
+      "timetable": "Timetable"
+    },
+    "pageOf": {
+      "attendance": "{{name}}'s attendance",
+      "grades": "{{name}}'s grades",
+      "timetable": "{{name}}'s timetable"
+    },
     "today": "today",
     "atSchool": "At school today",
     "atSchoolSince": "At school since {{time}}",
@@ -182,5 +194,92 @@
     "childFailed": "Couldn't load {{name}}’s day. The rest of Today is up to date.",
     "loading": "Loading today…",
     "payAmount": "Pay {{amount}}"
+  },
+  "classroom": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier posts",
+    "failed": "The class couldn't open",
+    "first": "Homework and notices from this class's teachers show here, newest first.",
+    "notice": "Notice",
+    "school": "School",
+    "homework": "{{course}} · homework",
+    "material": "{{course}} · material",
+    "diary": "{{course}} · class diary",
+    "due": "Due {{date}}",
+    "someone": "Someone",
+    "moreComments": "More comments",
+    "comment": "Write a comment",
+    "send": "Send",
+    "sendFailed": "Couldn't send it. Try again.",
+    "notYours": "Class pages are for the class's teachers, students and families",
+    "notYoursHint": "Your school admin can give you access if you need it.",
+    "back": "Back to Today",
+    "childClass": "{{name}}'s class",
+    "yourClass": "Your class",
+    "room": "Room {{room}}"
+  },
+  "accountantToday": {
+    "counter": "Counter",
+    "find": "Find a student to take a payment",
+    "findHint": "Name, class or a parent’s phone",
+    "takePayment": "Take a payment",
+    "collected_one": "Collected <b>{{amount}}</b> today, <b>{{n}}</b> payment, as of {{time}}",
+    "collected_other": "Collected <b>{{amount}}</b> today, <b>{{n}}</b> payments, as of {{time}}",
+    "stillLate": "<b>{{amount}}</b> late",
+    "needsYou": "Needs you",
+    "nothing": "Nothing needs you. Receipts, refunds and late fees show up here.",
+    "needReceipt_one": "{{n}} payment needs a receipt",
+    "needReceipt_other": "{{n}} payments need a receipt",
+    "needReceiptSub": "{{names}} · {{amount}} this morning",
+    "sendReceipts_one": "Send {{n}} receipt",
+    "sendReceipts_other": "Send {{n}} receipts",
+    "receiptBody": "{{names}} · {{amount}}. The receipt goes to the family in the app.",
+    "sendFailed": "Not every receipt was sent. Try again.",
+    "lateTitle_one": "{{n}} invoice is late",
+    "lateTitle_other": "{{n}} invoices are late",
+    "lateUpTo": "{{amount}} · up to {{n}} days late",
+    "seeLate_one": "See {{n}} late invoice",
+    "seeLate_other": "See {{n}} late invoices",
+    "refundWaits_one": "{{n}} refund waits for the principal",
+    "refundWaits_other": "{{n}} refunds wait for the principal",
+    "refundWhy": "{{reason}}, {{amount}}",
+    "youAsked": "you asked on {{day}}",
+    "seeRefund_one": "See the refund",
+    "seeRefund_other": "See the refunds",
+    "drawer": "Your drawer",
+    "inPayments_one": "In {{n}} payment",
+    "inPayments_other": "In {{n}} payments",
+    "by": {
+      "cash": "{{n}} in cash",
+      "card": "{{n}} by card or Apple Pay",
+      "online": "{{n}} online",
+      "cheque": "{{n}} by check",
+      "bank": "{{n}} by bank"
+    },
+    "method": {
+      "cash": "Cash",
+      "card": "Card",
+      "online": "Online",
+      "cheque": "Check",
+      "bank": "Bank"
+    },
+    "since": "since {{time}}",
+    "closeDrawer": "Close the cash drawer",
+    "notSent": "receipt not sent",
+    "payments": "Payments this morning",
+    "latest_one": "Latest {{n}} of {{total}}, as of {{time}}.",
+    "latest_other": "Latest {{n}} of {{total}}, as of {{time}}.",
+    "morning_one": "{{n}} payment this morning · {{amount}}",
+    "morning_other": "{{n}} payments this morning · {{amount}}",
+    "seeAll": "See all",
+    "paymentsFailed": "Couldn't load payments. The rest of Today is up to date.",
+    "needsFailed": "Couldn't load {{parts}}. This list may be incomplete.",
+    "part": {
+      "receipts": "receipts",
+      "late": "late invoices",
+      "refunds": "refunds"
+    },
+    "loading": "Loading today…"
   }
 }

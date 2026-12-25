@@ -134,6 +134,8 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
         const status = (err as { response?: { status?: number } })?.response?.status
         if (status === 403) return t('bill.done.refused')
         if (status === undefined && !(err instanceof Error && !(err as { isAxiosError?: boolean }).isAxiosError)) return t('bill.done.network')
+        // A server's own words are never shown; our own messages for a job that failed are.
+        if (status !== undefined || (err as { isAxiosError?: boolean }).isAxiosError) return t('bill.done.failed')
         return (err as Error)?.message || t('bill.done.failed')
       },
     })

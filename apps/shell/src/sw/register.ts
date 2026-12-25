@@ -9,6 +9,7 @@
 import { toast } from 'sonner'
 import { i18n } from '@edforge/i18n'
 import { buildId } from '../lib/build-id'
+import { OPEN_NOTICE } from './push'
 import { cachesToPurgeOnSignOut } from './strategy'
 
 export const UPDATE_TOAST_ID = 'edforge-sw-update'
@@ -18,6 +19,8 @@ interface Container {
   controller: ServiceWorker | null
   register(url: string, opts?: RegistrationOptions): Promise<Registration>
   addEventListener(type: 'controllerchange', fn: () => void, opts?: AddEventListenerOptions): void
+  addEventListener(type: 'message', fn: (e: { data: unknown }) => void): void
+  startMessages?(): void
 }
 
 let current: Registration | null = null
@@ -59,12 +62,29 @@ export function showUpdateToast(): void {
  * worker controls the page. The first install (no controller yet) is not an
  * update.
  */
+/** The in-app path a tapped notification asks an open window for, or nothing. */
+function noticePath(data: unknown): string | null {
+  const { type, url } = (data ?? {}) as { type?: unknown; url?: unknown }
+  return type === OPEN_NOTICE && typeof url === 'string' && /^\/messages(\?|$)/.test(url) ? url : null
+}
+
 export async function registerServiceWorker({
   enabled = import.meta.env.PROD,
   onUpdate = showUpdateToast,
-}: { enabled?: boolean; onUpdate?: () => void } = {}): Promise<Registration | null> {
+  onOpenNotice,
+}: {
+  enabled?: boolean
+  onUpdate?: () => void
+  /** Must go through the app router, whose unsaved-work guard has to be asked. */
+  onOpenNotice?: (path: string) => void
+} = {}): Promise<Registration | null> {
   const sw = container()
   if (!enabled || !sw) return null
+  sw.addEventListener('message', (e) => {
+    const path = noticePath(e.data)
+    if (path) onOpenNotice?.(path)
+  })
+  sw.startMessages?.()
   try {
     const reg = await sw.register('/sw.js', { scope: '/' })
     current = reg

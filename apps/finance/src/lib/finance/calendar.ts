@@ -7,7 +7,7 @@
  * the archetype. BS conversion is the shared converter; there is no second one.
  */
 import { getBsMonthNames } from '@aibrains/shared-types'
-import { adMonthShort, bsMonthName, bsOf, localDigits } from '@edforge/date-utils'
+import { adMonthName, adMonthShort, bsMonthName, bsOf, formatSchoolDate, localDigits } from '@edforge/date-utils'
 
 export type CalendarKind = 'bs' | 'ad'
 
@@ -47,7 +47,7 @@ export function parseMonthKey(key: string): CalendarMonth | null {
 
 export function monthName(m: CalendarMonth, kind: CalendarKind, locale: 'en' | 'ne' = 'en'): string {
   if (kind === 'bs') return getBsMonthNames(locale)[m.month - 1] ?? String(m.month)
-  if (locale === 'ne') return new Intl.DateTimeFormat('ne-NP', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(m.year, m.month - 1, 1)))
+  if (locale === 'ne') return adMonthName(m.month, 'ne')
   return AD_MONTHS_EN[m.month - 1] ?? String(m.month)
 }
 
@@ -82,12 +82,14 @@ export function dayLabel(isoDate: string, kind: CalendarKind, locale: 'en' | 'ne
   if (bs) return localDigits(`${bs.day} ${monthName({ year: bs.year, month: bs.month }, 'bs', locale)} ${bs.year}`, locale)
   const at = new Date(`${day}T00:00:00Z`)
   if (Number.isNaN(at.getTime())) return '—'
-  return new Intl.DateTimeFormat(locale === 'ne' ? 'ne-NP' : 'en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(at)
+  if (locale === 'ne') return formatSchoolDate(day, 'long', { calendar: 'gregorian', language: locale })
+  return new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(at)
 }
 
 /** The Gregorian day in short, for the line under a BS date: "Nov 24". */
 export function adShort(isoDate: string, locale: 'en' | 'ne' = 'en'): string {
   const at = new Date(`${isoDate.slice(0, 10)}T00:00:00Z`)
   if (Number.isNaN(at.getTime())) return ''
-  return new Intl.DateTimeFormat(locale === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(at)
+  if (locale === 'ne') return formatSchoolDate(isoDate.slice(0, 10), 'monthDay', { calendar: 'gregorian', language: locale })
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(at)
 }

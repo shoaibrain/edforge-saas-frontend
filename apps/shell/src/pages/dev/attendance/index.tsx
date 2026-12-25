@@ -12,7 +12,8 @@
  */
 import { useLayoutEffect, useMemo, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { MobilePageFrame, RollCall, useIsPhone, useShellTaskBarShown, useTaskFrame, type AttendanceMarkChange, type AttendanceRollEntry } from '@edforge/ui'
+import { MobilePageFrame, useIsPhone, useShellTaskBarShown, useTaskFrame, type AttendanceMarkChange, type AttendanceRollEntry } from '@edforge/ui'
+import { RollCall } from '@edforge/ui/components/attendance/RollCall'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { standInPhoto } from './stand-in-photo'
 

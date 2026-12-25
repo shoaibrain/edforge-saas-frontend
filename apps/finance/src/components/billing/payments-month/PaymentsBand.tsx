@@ -51,7 +51,7 @@ const LINK = 'font-semibold text-[rgb(var(--text-primary))] hover:underline'
  * beside Take a payment from 1024 px, behind More on a tablet.
  */
 /** Without `onExport` and `onBill` (the counter before its first payment) only Take payment stands. */
-export function PaymentsActions({ onExport, exporting = false, onBill, onTakePayment }: { onExport?: () => void; exporting?: boolean; onBill?: () => void; onTakePayment: () => void }) {
+export function PaymentsActions({ onExport, exporting = false, onBill, onTakePayment }: { onExport?: () => void; exporting?: boolean; onBill?: () => void; onTakePayment?: () => void }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`paymentsMonth.${key}`, o)
   return (
@@ -93,12 +93,14 @@ export function PaymentsActions({ onExport, exporting = false, onBill, onTakePay
           : []),
       ]}
       primary={
-        <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} onClick={onTakePayment}>
-          <span className={cn(TILE, 'bg-[rgb(var(--on-tint)/0.18)]')}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-          </span>
-          {k('actions.takePayment')}
-        </button>
+        onTakePayment && (
+          <button type="button" className={cn(ACT, 'max-lg:h-11 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} onClick={onTakePayment}>
+            <span className={cn(TILE, 'bg-[rgb(var(--on-tint)/0.18)]')}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            </span>
+            {k('actions.takePayment')}
+          </button>
+        )
       }
     />
   )

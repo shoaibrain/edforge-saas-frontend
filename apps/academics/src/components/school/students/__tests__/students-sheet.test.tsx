@@ -14,6 +14,8 @@ const row: StudentRow = {
     studentNumber: 'ID 2024-0412',
     status: 'active',
     guardians: [{ isPrimary: true, relationship: 'mother', firstName: 'Sarah', lastName: 'Carter', hasPhone: true }],
+    guardianName: 'Sarah Carter',
+    guardianRelationship: 'mother',
     guardianPhone: '(970) 555-0110',
   } as never,
   name: 'Ethan Carter',
@@ -59,6 +61,17 @@ describe('Students sheet, Parent column (design v2 students/list)', () => {
     const columns = studentsSheet('teacher', ctx).columns as unknown as { id: string; cell: (r: StudentRow) => React.ReactNode }[]
     render(<div>{columns.find((c) => c.id === 'parent')!.cell({ ...row, student: { ...row.student, guardianPhone: '*******110', guardianPhoneMasked: true } as never })}</div>)
     expect(screen.getByText(/Sarah Carter/)).toHaveTextContent('Sarah Carter · •••-110')
+  })
+
+  it('names whoever the number belongs to, and no one when the row does not say', () => {
+    const columns = studentsSheet('admin', ctx).columns as unknown as { id: string; cell: (r: StudentRow) => React.ReactNode }[]
+    const cell = (extra: Record<string, unknown>) => render(<div data-testid="cell">{columns.find((c) => c.id === 'parent')!.cell({ ...row, student: { ...row.student, ...extra } as never })}</div>)
+    const other = cell({ guardianName: 'Owen Carter' })
+    expect(screen.getByTestId('cell')).toHaveTextContent('Owen Carter · (970) •••-0110')
+    expect(screen.queryByText(/Sarah Carter/)).not.toBeInTheDocument()
+    other.unmount()
+    cell({ guardianName: undefined })
+    expect(screen.getByTestId('cell').textContent).toBe('(970) •••-0110')
   })
 })
 

@@ -51,9 +51,15 @@ async function pickFees(page: Page, ...labels: string[]) {
   for (const label of labels) await page.getByRole('checkbox', { name: new RegExp(`^${label}`) }).click()
 }
 
+// Typed, not clicked: from here the calendar's later weeks fall below a 720px screen.
 async function fillDates(page: Page) {
-  await page.locator('#new-agreement-effectiveFrom').fill('2026-04-14')
-  await page.locator('#new-agreement-effectiveTo').fill('2027-04-13')
+  for (const [label, date] of [['Starts', '2083/07/23'], ['Ends', '2084/07/22']]) {
+    await page.locator(`div:has(> label:text-is("${label}")) > button`).click()
+    const typed = page.getByRole('textbox', { name: 'Type the date (BS)' })
+    await typed.fill(date!)
+    await typed.press('Enter')
+    await expect(typed).toBeHidden()
+  }
 }
 
 const saveDraft = (page: Page) => page.getByRole('button', { name: 'Save as draft' }).click()

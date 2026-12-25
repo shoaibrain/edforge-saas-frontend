@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coverItems, leaveItem, noTeacherItems, notMarkedItems, type ClassToday, type DayClassPeriod, type LeaveToday } from '../leader-items'
+import { coverItems, leaveItem, noTeacherItems, notMarkedItems, ownClassItems, type ClassToday, type DayClassPeriod, type LeaveToday } from '../leader-items'
 
 // Alder Ridge School, Wednesday February 10 2027 at 10:48 AM (sample-school/school.json story).
 const TODAY = '2027-02-10'
@@ -96,5 +96,56 @@ describe('staff leave to decide before home time', () => {
 
   it('says nothing when none wait', () => {
     expect(leaveItem([], TODAY)).toBeNull()
+  })
+})
+
+describe('a principal who also teaches', () => {
+  const me = 'staff-me'
+  const mine = [{ staffId: me, role: 'primary' as const }]
+  const gov = period({ classPeriodId: 'p3', sectionId: '12a', sectionName: 'Grade 12 A', courseName: 'Government', room: 'Room 304', periodName: 'Period 3', startTime: '11:00', endTime: '11:45', staff: mine })
+  const civ = period({ classPeriodId: 'p7', sectionId: '11a', sectionName: 'Grade 11 A', courseName: 'Civics', room: 'Room 302', periodName: 'Period 7', startTime: '14:30', endTime: '15:15', staff: mine })
+  const classes = [cls('12a', 'Grade 12 A', 'Margaret Whitfield', 'not_started', 17), cls('11a', 'Grade 11 A', 'Margaret Whitfield', 'not_started', 18)]
+
+  it('puts each of their periods on its hour, with Take attendance on the next one only', () => {
+    const { items, unmarked } = ownClassItems([civ, gov], classes, me, NOW)
+    expect(items.map((i) => [i.title, i.sub, i.action?.label, i.tone])).toEqual([
+      ['Your class: Grade 12 A, Government', 'Room 304 · 17 students', 'Take attendance', undefined],
+      ['Your class: Grade 11 A, Civics', 'Room 302 · 18 students', undefined, undefined],
+    ])
+    expect(items[0].action).toMatchObject({ look: 'tonal', params: { sectionId: '12a' } })
+    expect(unmarked.size).toBe(0)
+  })
+
+  it('says what was marked and moves the button to the next class', () => {
+    const done: ClassToday = { ...classes[0], attendance: { state: 'complete', recordedCount: 17, byStatus: { present: 16, absent: 1 } } }
+    const { items } = ownClassItems([gov, civ], [done, classes[1]], me, NOW)
+    expect(items.map((i) => [i.sub, i.action?.label])).toEqual([['Attendance taken · 16 of 17 in', undefined], ['Room 302 · 18 students', 'Take attendance']])
+  })
+
+  it('warns about one that ended unmarked and names it so it is not chased twice', () => {
+    const { items, unmarked } = ownClassItems([gov, civ], classes, me, '12:00')
+    expect(items.map((i) => [i.tone, !!i.action])).toEqual([['warning', true], [undefined, true]])
+    expect([...unmarked]).toEqual(['12a'])
+  })
+
+  it('asks once for a class that meets more than once a day', () => {
+    const later = (p: DayClassPeriod, classPeriodId: string, startTime: string, endTime: string) => ({ ...p, classPeriodId, startTime, endTime })
+    const day = [gov, later(gov, 'again', '13:00', '13:45'), later(gov, 'last', '14:00', '14:45'), civ]
+    for (const at of [NOW, '12:00', '15:00']) {
+      const { items } = ownClassItems(day, classes, me, at)
+      expect(items.filter((i) => i.action?.params?.sectionId === '12a')).toHaveLength(1)
+      expect(items.filter((i) => i.tone === 'warning' && i.title.includes('Government')).length).toBeLessThanOrEqual(1)
+    }
+    expect(ownClassItems(day, classes, me, '12:00').items.map((i) => !!i.action)).toEqual([true, false, false, true])
+  })
+
+  it('offers no button where the class is not expected to take attendance', () => {
+    expect(ownClassItems([gov], classes, me, NOW, new Map([['12a', false]])).items[0].action).toBeUndefined()
+  })
+
+  it('leaves out a period someone else covers, and adds one they cover', () => {
+    const covered = { ...gov, cover: { substituteStaffId: 'other' } }
+    const covering = { ...civ, staff: [], cover: { substituteStaffId: me } }
+    expect(ownClassItems([covered, covering], classes, me, NOW).items.map((i) => i.title)).toEqual(['Your class: Grade 11 A, Civics'])
   })
 })

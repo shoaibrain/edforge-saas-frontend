@@ -13,7 +13,11 @@ vi.mock('../../../stores/auth.store', () => ({
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (select: (s: unknown) => unknown) => select({ activeSchoolId: SCHOOL }),
 }))
-vi.mock('@tanstack/react-router', () => ({ Outlet: () => null, useRouterState: () => false }))
+const at = vi.hoisted(() => ({ search: {} as { child?: string } }))
+vi.mock('@tanstack/react-router', () => ({
+  Outlet: () => null,
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/parent-portal/grades', search: at.search } }),
+}))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 vi.mock('../../../components/layout/ErrorBoundary', () => ({ RouteErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
 
@@ -36,6 +40,31 @@ function renderLayout() {
     </QueryClientProvider>,
   )
 }
+
+const TWO = {
+  items: [
+    { studentId: 'first', firstName: 'Ana', lastName: 'Reed' },
+    { studentId: 'second', firstName: 'Ben', lastName: 'Reed' },
+  ],
+}
+
+describe('the child a parent page is about', () => {
+  beforeEach(() => {
+    mockedGet.mockReset()
+    mockedGet.mockResolvedValue(TWO)
+    at.search = {}
+  })
+
+  it.each([
+    ['the one the address names', 'second', 'Ben Reed'],
+    ['the first, when it names none', undefined, 'Ana Reed'],
+    ['the first, when it names a child that is not theirs', 'someone-else', 'Ana Reed'],
+  ])('is %s', async (_what, child, name) => {
+    at.search = child ? { child } : {}
+    renderLayout()
+    expect(await screen.findByRole('button', { name: new RegExp(name) })).toBeInTheDocument()
+  })
+})
 
 describe('parent portal access', () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, within } from '@testing-library/react'
+import { cleanup, act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import { MarksTab } from '../MarksTab'
@@ -311,6 +311,7 @@ describe('Not taking on a phone (EXM-3)', () => {
       })
       expect(screen.getByText(/^० सुरक्षित भए, १ भएनन्।.*परीक्षा बन्द भएपछि अंक बदल्न मिल्दैन।/)).toBeInTheDocument()
     } finally {
+      cleanup()
       await i18n.changeLanguage('en')
     }
   })

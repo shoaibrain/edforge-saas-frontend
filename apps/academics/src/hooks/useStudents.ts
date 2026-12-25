@@ -193,16 +193,18 @@ export function useStudentTotal(schoolId: string, filters: Omit<StudentFilterDto
 
 interface UseStudentOptions {
   studentId: string
+  schoolId?: string
   enabled?: boolean
 }
 
 /**
  * Hook to fetch a single student by ID
  */
-export function useStudent({ studentId, enabled = true }: UseStudentOptions) {
+export function useStudent({ studentId, schoolId, enabled = true }: UseStudentOptions) {
   return useQuery<StudentResponseDto, Error>({
-    queryKey: studentKeys.detail(studentId),
-    queryFn: () => getStudent(studentId),
+    queryKey: schoolId ? [...studentKeys.detail(studentId), schoolId] : studentKeys.detail(studentId),
+    // The server refuses a school-scoped reader who names no school.
+    queryFn: () => getStudent(studentId, schoolId),
     enabled: enabled && !!studentId,
     staleTime: 5 * 60 * 1000, // 5 minutes
   })

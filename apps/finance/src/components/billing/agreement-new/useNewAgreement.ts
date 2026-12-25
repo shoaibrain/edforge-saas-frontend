@@ -9,7 +9,7 @@ import { useQueries } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useIsTenantAdmin, usePermission } from '@edforge/abac'
-import type { AgreementDetail, FeeFrequency, FeeType, StudentAgreementSummary } from '@edforge/types'
+import { familyContactId, type AgreementDetail, type FeeFrequency, type FeeType, type StudentAgreementSummary } from '@edforge/types'
 import {
   agreementKeys,
   getStudentAgreementSummary,
@@ -20,6 +20,7 @@ import {
   useFeeStructures,
   useGradingPeriods,
   useStudentFamily,
+  useContactReach,
 } from '@edforge/finance-services'
 import { AGREEMENT_MAX_TERM_DAYS, agreementDateRefusal } from '@aibrains/shared-types'
 import { calendarKind, looksLikeTest, termsOf, type WhoToken } from '../../../lib/finance'
@@ -91,8 +92,11 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
     ? (studentFamily?.siblings ?? []).filter((s) => !members.some((m) => m.studentId === s.studentId) && (!s.status || s.status === 'active'))
     : []
 
+  // The brothers and sisters count too: a restriction may sit on their record alone.
+  const reach = useContactReach(schoolId, [...members.map((m) => m.studentId), ...(studentFamily?.siblings ?? []).map((s) => s.studentId)])
+  const reachable = !!family?.primaryContact && reach.mayReach({ ...family.primaryContact, contactId: familyContactId(family) })
   const payers: PayerOption[] = family?.primaryContact?.name
-    ? [{ id: `family:${family.id}`, name: family.primaryContact.name, phone: family.primaryContact.phone, email: family.primaryContact.email, family: family.name }]
+    ? [{ id: `family:${family.id}`, name: family.primaryContact.name, ...(reachable ? { phone: family.primaryContact.phone, email: family.primaryContact.email } : {}), family: family.name }]
     : []
 
   const full: WizardState = useMemo(() => {
@@ -117,6 +121,12 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
     patch({ payerName: firstPayer.name, payerPhone: firstPayer.phone ?? '', payerEmail: firstPayer.email ?? '' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firstPayer?.id])
+  // The family option's number and address follow the guardian records as they arrive.
+  useEffect(() => {
+    if (!firstPayer || payerId !== firstPayer.id) return
+    patch({ payerPhone: firstPayer.phone ?? '', payerEmail: firstPayer.email ?? '' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reachable])
   const pickPayer = (id: string) => {
     setPayerId(id)
     const p = payers.find((x) => x.id === id)
@@ -138,13 +148,19 @@ export function useNewAgreement(schoolId: string, fromAgreementId: string | unde
     setPayerId('other')
     patch({
       payerName: detail.payer.name,
-      payerPhone: detail.payer.phone ?? '',
-      payerEmail: detail.payer.email ?? '',
       coveredFeeTypes: detail.coveredFeeTypes as FeeType[],
       agreementType: detail.agreementType,
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source])
+  // The copied payer's number and address wait for the guardian records.
+  const copied = fromAgreementId ? (source as AgreementDetail | undefined) : undefined
+  const copiedReach = useContactReach(schoolId, copied?.studentIds ?? [])
+  const copiedContacts = !!copied && copiedReach.mayReach(copied.payer)
+  useEffect(() => {
+    if (copiedContacts) patch({ payerPhone: copied!.payer.phone ?? '', payerEmail: copied!.payer.email ?? '' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [copiedContacts])
 
   const terms = useMemo(
     () => termsOf(termsQuery.data ?? [], looksLikeTest).map((p) => ({ id: p.termId ?? p.periodId ?? p.name, name: p.name, startDate: p.startDate.slice(0, 10), endDate: p.endDate.slice(0, 10) })),

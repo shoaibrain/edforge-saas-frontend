@@ -3,7 +3,7 @@
  * steps checked, numbers in the reader's digits and no sideways scroll.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { StatusSteps } from '..'
 
@@ -19,6 +19,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  cleanup()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
 

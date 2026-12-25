@@ -3,6 +3,7 @@
 
 import { test, expect } from '../../fixtures/test'
 import { mockPeopleApi } from '../../fixtures/people'
+import { freezeSchoolDay } from '../../fixtures/core-routes'
 import { expectFieldFontSize, expectNoHorizontalOverflow, expectNoTable } from '../../fixtures/hig'
 
 test.describe('Leave on a phone (P5, P6)', () => {
@@ -25,6 +26,8 @@ test.describe('Leave on a phone (P5, P6)', () => {
     })
     await page.route('**/api/staff/*/leave/*/approve', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
     await mockPeopleApi(page)
+    // The form opens on today, and a day off counts no leave to record.
+    await freezeSchoolDay(page)
     await page.goto('/people/leave?rec=true&who=staff-anita')
     await page.getByRole('radio', { name: 'Morning' }).click()
     await expectFieldFontSize(page)

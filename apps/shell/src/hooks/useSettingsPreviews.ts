@@ -9,7 +9,6 @@
 import { LANGUAGE_LABELS, normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
 import { useAuthStore } from '../stores/auth.store'
 import { useAppStore } from '../stores/app.store'
-import { useThemeStore } from '../stores/theme.store'
 import { useShell } from '../lib/shell-context'
 import { roleLineOf } from '../lib/shell-people'
 import { timezoneName } from '../lib/settings/timezone-names'
@@ -26,7 +25,6 @@ export function useSettingsPreviews(visible: ReadonlySet<string>): Partial<Recor
   const { t: tNav } = useTranslation('nav')
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
-  const theme = useThemeStore((s) => s.theme)
   const { activeSchool, availableSchools, workspaceSettings } = useShell()
   const language = i18n.language
 
@@ -35,7 +33,7 @@ export function useSettingsPreviews(visible: ReadonlySet<string>): Partial<Recor
 
   const previews: Partial<Record<string, SettingsPreview>> = {}
   if (user) previews['my-account'] = { text: roleLineOf(user, activeSchoolId, activeSchool?.name, tNav) }
-  previews.preferences = { text: `${t(`root.theme.${theme}`)} · ${LANGUAGE_LABELS[normalizePlatformLanguage(language)]}` }
+  previews.preferences = { text: LANGUAGE_LABELS[normalizePlatformLanguage(language)] }
   if (mfa.isSuccess) {
     previews.security = isTotpOn(mfa.data) ? { text: t('root.preview.twoStepOn') } : { text: t('root.preview.twoStepOff'), tone: 'warning' }
   }

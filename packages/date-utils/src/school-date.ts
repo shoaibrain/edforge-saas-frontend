@@ -21,7 +21,7 @@ import {
   MIN_BS_YEAR,
 } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { DAY_NAMES_EN, DAY_NAMES_NE } from './calendar/names'
+import { adMonthName, DAY_NAMES_EN, DAY_NAMES_NE } from './calendar/names'
 import { nepaliClock } from './calendar/period-day'
 
 export type SchoolDateStyle = 'long' | 'medium' | 'monthDay' | 'weekday' | 'numeric'
@@ -35,8 +35,10 @@ export interface SchoolDateOptions {
   language?: string | null
   /** The order of a numeric Gregorian date. Defaults to the workspace format. */
   dateFormat?: string | null
-  /** Add the Gregorian date after a Bikram Sambat one. */
+  /** Add the Gregorian date after a Bikram Sambat one, where the school shows both. */
   secondary?: boolean
+  /** Whether the school shows both. Defaults to the workspace setting; a settings preview passes its own. */
+  dualDisplay?: boolean
 }
 
 export interface SchoolDateParts {
@@ -150,12 +152,22 @@ function adText(day: string, style: SchoolDateStyle, ne: boolean, dateFormat: st
             : day
     return digits(text, ne)
   }
+  const text = ne ? neText(day, style) : enText(day, style)
+  return style === 'weekday' ? `${weekdayName(day, ne)}, ${text}` : text
+}
+
+function enText(day: string, style: SchoolDateStyle): string {
   const options: Intl.DateTimeFormatOptions =
     style === 'monthDay' ? { month: 'short', day: 'numeric' }
       : style === 'medium' ? { year: 'numeric', month: 'short', day: 'numeric' }
         : { year: 'numeric', month: 'long', day: 'numeric' }
-  const text = new Intl.DateTimeFormat(ne ? 'ne-NP' : 'en-US', { ...options, timeZone: 'UTC' }).format(utcMidnight(day))
-  return style === 'weekday' ? `${weekdayName(day, ne)}, ${text}` : text
+  return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(utcMidnight(day))
+}
+
+function neText(day: string, style: SchoolDateStyle): string {
+  const [y, m, d] = day.split('-').map(Number)
+  const monthDay = `${adMonthName(m, 'ne')} ${d}`
+  return digits(style === 'monthDay' ? monthDay : `${y} ${monthDay}`, true)
 }
 
 function weekdayName(day: string, ne: boolean): string {
@@ -239,7 +251,7 @@ export function schoolDateParts(
   if (!bs) return { primary: `${adText(day, style, ne, dateFormat)} AD`, secondary: null }
   return {
     primary: bsText(bs, day, style, ne),
-    secondary: options.secondary ? adText(day, secondaryStyle(style), ne, dateFormat) : null,
+    secondary: options.secondary && (options.dualDisplay ?? settings?.enableDualDateDisplay ?? true) ? adText(day, secondaryStyle(style), ne, dateFormat) : null,
   }
 }
 

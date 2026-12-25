@@ -102,7 +102,7 @@ export default function PaymentCallbackPage() {
   // Loading state — verifying with backend
   if (isLoading && !resolvedData) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="min-h-[60vh] flex items-center justify-center px-4">
         <div className="text-center">
           <Loader2 className="w-10 h-10 mx-auto mb-4 text-[rgb(var(--action-secondary-fg))] animate-spin" />
           <p className="text-sm font-medium text-[rgb(var(--text-primary))]">
@@ -119,8 +119,8 @@ export default function PaymentCallbackPage() {
   // Verification error (network/server failure)
   if (error) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="text-center max-w-sm">
+      <div className="min-h-[60vh] flex items-center justify-center px-4">
+        <div className="w-full max-w-sm text-center">
           <div className="p-4 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)]  inline-flex mb-4">
             <XCircle className="w-8 h-8 text-[rgb(var(--state-danger-fg))]" />
           </div>
@@ -130,11 +130,11 @@ export default function PaymentCallbackPage() {
           <p className="text-sm text-[rgb(var(--text-tertiary))] mt-2">
             {t('error.networkError')}
           </p>
-          <div className="flex gap-3 justify-center mt-6">
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button
               type="button"
               onClick={() => navigate({ to: '/parent-portal/fees' })}
-              className="px-6 py-2 rounded-xl border border-[rgb(var(--border-primary))] text-sm font-medium
+              className="min-h-11 px-6 py-2 rounded-xl border border-[rgb(var(--border-primary))] text-sm font-medium
                 text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--bg-tertiary))] transition-colors"
             >
               {t('flow.returnToInvoices')}
@@ -142,7 +142,7 @@ export default function PaymentCallbackPage() {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-6 py-2 rounded-xl bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold
+              className="min-h-11 px-6 py-2 rounded-xl bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold
                 hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors"
             >
               {t('actions.retry')}
@@ -156,7 +156,7 @@ export default function PaymentCallbackPage() {
   // Payment completed successfully
   if (resolvedData?.status === 'completed') {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="min-h-[60vh] flex items-center justify-center px-4">
         <div className="text-center">
           <div className="p-4 rounded-full bg-[rgb(var(--state-success-bg)/0.18)]  inline-flex mb-4">
             <CheckCircle2 className="w-8 h-8 text-[rgb(var(--state-success-fg))] " />
@@ -176,8 +176,8 @@ export default function PaymentCallbackPage() {
   // Payment failed
   if (resolvedData?.status === 'failed') {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="text-center max-w-sm">
+      <div className="min-h-[60vh] flex items-center justify-center px-4">
+        <div className="w-full max-w-sm text-center">
           <div className="p-4 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)]  inline-flex mb-4">
             <XCircle className="w-8 h-8 text-[rgb(var(--state-danger-fg))]" />
           </div>
@@ -187,11 +187,11 @@ export default function PaymentCallbackPage() {
           <p className="text-sm text-[rgb(var(--text-tertiary))] mt-2">
             {t('flow.failedDescription')}
           </p>
-          <div className="flex gap-3 justify-center mt-6">
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
             <button
               type="button"
               onClick={() => navigate({ to: '/parent-portal/fees' })}
-              className="px-6 py-2 rounded-xl border border-[rgb(var(--border-primary))] text-sm font-medium
+              className="min-h-11 px-6 py-2 rounded-xl border border-[rgb(var(--border-primary))] text-sm font-medium
                 text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--bg-tertiary))] transition-colors"
             >
               {t('flow.returnToInvoices')}
@@ -199,7 +199,7 @@ export default function PaymentCallbackPage() {
             <button
               type="button"
               onClick={() => navigate({ to: '/parent-portal/fees' })}
-              className="px-6 py-2 rounded-xl bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold
+              className="min-h-11 px-6 py-2 rounded-xl bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold
                 hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors"
             >
               {t('flow.tryAgain')}
@@ -213,10 +213,10 @@ export default function PaymentCallbackPage() {
   // Payment cancelled
   if (resolvedData?.status === 'cancelled') {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="text-center max-w-sm">
-          <div className="p-4 rounded-full bg-amber-100 dark:bg-amber-500/10 inline-flex mb-4">
-            <AlertTriangle className="w-8 h-8 text-amber-500" />
+      <div className="min-h-[60vh] flex items-center justify-center px-4">
+        <div className="w-full max-w-sm text-center">
+          <div className="p-4 rounded-full bg-[rgb(var(--state-warning-bg)/0.18)] inline-flex mb-4">
+            <AlertTriangle className="w-8 h-8 text-[rgb(var(--state-warning-fg))]" />
           </div>
           <p className="text-lg font-semibold text-[rgb(var(--text-primary))]">
             {t('flow.paymentCancelled')}
@@ -227,7 +227,7 @@ export default function PaymentCallbackPage() {
           <button
             type="button"
             onClick={() => navigate({ to: '/parent-portal/fees' })}
-            className="mt-6 px-6 py-2 rounded-xl bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold
+            className="mt-6 min-h-11 px-6 py-2 rounded-xl bg-[rgb(var(--action-primary-bg))] text-[rgb(var(--action-primary-fg))] text-sm font-semibold
               hover:bg-[rgb(var(--action-primary-bg-hover))] transition-colors"
           >
             {t('flow.returnToInvoices')}

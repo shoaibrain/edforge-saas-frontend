@@ -5,7 +5,7 @@
  * has 29.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { weekDays } from '@edforge/date-utils'
 import {
@@ -27,6 +27,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  cleanup()
   vi.useRealTimers()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })

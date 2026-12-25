@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dueDays, studentToday, type StudentPeriod } from '../model/student-today'
+import { dueDays, latestScores, studentToday, type StudentPeriod } from '../model/student-today'
 
 const at = (n: number, start: string, end: string, courseName: string): StudentPeriod => ({
   classPeriodId: `p${n}`, periodName: `Period ${n}`, startTime: start, endTime: end, sectionId: `s${n}`, sectionName: '8 B', courseName, room: `Room ${200 + n}`,
@@ -35,5 +35,36 @@ describe("a student's Today", () => {
       { id: 'c', title: 'Already due', due: '2027-02-10' }, { id: 'd', title: 'Next month', due: '2027-03-11' },
     ]
     expect(dueDays(work, '2027-02-10')).toEqual([{ date: '2027-02-11', title: '2 assignments are due', sub: 'Lab write-up · Reading, chapter 7' }])
+  })
+})
+
+describe("the rest of a student's day", () => {
+  it('holds every class in order, earlier ones too, behind the four shown', () => {
+    const late = studentToday({ periods, bell, teachers: new Map(), now: '13:10' })
+    expect(late.day?.rows).toHaveLength(2)
+    expect(late.day?.all.map((r) => r.title)).toEqual(['Math', 'History', 'Spanish', 'Science', 'English'])
+    expect(late.day?.more).toBe(3)
+  })
+})
+
+describe('latest scores', () => {
+  const mark = { termId: 't1', isFinal: true }
+  const dayOf = (at: string) => at.slice(0, 10)
+
+  it('shows the two newest final marks and never one still being worked on', () => {
+    const rows = latestScores(
+      [
+        { ...mark, courseId: 'a', courseName: 'Art', letterGrade: 'B', publishedAt: '2026-12-10T12:00:00Z' },
+        { ...mark, courseId: 'm', courseName: 'Math', numericGrade: 91.4, publishedAt: '2026-12-18T12:00:00Z' },
+        { ...mark, courseId: 's', courseName: 'Science', letterGrade: 'A', publishedAt: '2026-12-17T12:00:00Z' },
+        { ...mark, courseId: 'e', courseName: 'English', letterGrade: 'C', isFinal: false, publishedAt: '2027-02-01T12:00:00Z' },
+      ],
+      dayOf,
+    )
+    expect(rows.map((r) => [r.title, r.value, r.day])).toEqual([['Math', '91%', '2026-12-18'], ['Science', 'A', '2026-12-17']])
+  })
+
+  it('leaves out a final row that carries no mark', () => {
+    expect(latestScores([{ ...mark, courseId: 'a', courseName: 'Art', numericGrade: null }], dayOf)).toEqual([])
   })
 })

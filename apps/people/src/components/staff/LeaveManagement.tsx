@@ -8,7 +8,7 @@
  */
 import { useMemo, type ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { bsOf, getBsMonthNames, localDigits, useSchoolDate, weekdayName } from '@edforge/date-utils'
+import { adMonthName, bsOf, getBsMonthNames, localDigits, useSchoolDate, weekdayName } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import { StatusWord, cn, type StatusWordTone } from '@edforge/ui'
@@ -276,7 +276,7 @@ function monthsOf(days: readonly string[], calendar: string, language: string): 
     const key = bs ? `${bs.year}-${bs.month}` : iso.slice(0, 7)
     const label = bs
       ? getBsMonthNames(ne ? 'ne' : 'en')[bs.month - 1]
-      : new Intl.DateTimeFormat(ne ? 'ne-NP' : 'en-US', { month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`))
+      : adMonthName(Number(iso.slice(5, 7)), language)
     const day = localDigits(bs ? bs.day : Number(iso.slice(8, 10)), language)
     const last = out[out.length - 1]
     if (last?.key === key) last.days.push({ iso, label: day })

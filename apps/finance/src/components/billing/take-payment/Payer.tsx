@@ -6,9 +6,10 @@
 import { useState } from 'react'
 import { personPicture } from '@edforge/ui/avatar'
 import { Plus } from 'lucide-react'
+import { useContactReach } from '@edforge/finance-services'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Button, Checkbox, cn } from '@edforge/ui'
-import type { FamilyResponse } from '@edforge/types'
+import { familyContactId, type FamilyResponse } from '@edforge/types'
 import type { WhoToken } from '../../../lib/finance'
 import { WhoField } from '../bill/WhoField'
 import type { Child } from './pay-model'
@@ -34,8 +35,10 @@ export function Payer(p: PayerProps) {
   const [adding, setAdding] = useState(false)
   const first = p.children[0]
   const contact = p.family?.primaryContact as { name?: string; phone?: string } | undefined
+  const { mayReach } = useContactReach(p.schoolId, p.children.map((c) => c.studentId))
+  const phone = contact && mayReach({ ...contact, contactId: p.family ? familyContactId(p.family) : undefined }) ? contact.phone : undefined
   const sub = p.family
-    ? [contact?.name && k('contact', { name: contact.name }), contact?.phone, k('together')].filter(Boolean).join(' · ')
+    ? [contact?.name && k('contact', { name: contact.name }), phone, k('together')].filter(Boolean).join(' · ')
     : [first?.grade ? p.gradeLabel(first.grade) : '', k('noFamily'), k('owes', { amount: p.money(p.owesAll) })].filter(Boolean).join(' · ')
 
   return (

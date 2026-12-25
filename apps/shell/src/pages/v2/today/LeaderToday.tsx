@@ -32,6 +32,8 @@ export interface LeaderTodayView {
   loading?: boolean
   eyebrow: string
   sentence: string
+  /** Where the attendance sentence opens: today's absent students; unset leaves it plain. */
+  sentenceHref?: string
   figures: LeadFigure[]
   rows: LeaderRowView[]
   jobs: Array<{ key: string; label: string; icon: ReactNode; to: string }>
@@ -85,7 +87,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
         </div>
       ) : (
         <>
-          <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} figures={view.figures} />
+          <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} sentenceHref={view.sentence ? view.sentenceHref : undefined} figures={view.figures} />
           {phone && jobs}
           <DaySpine
             label="The school day, period by period"

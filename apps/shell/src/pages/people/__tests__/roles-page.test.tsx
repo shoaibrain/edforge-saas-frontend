@@ -5,7 +5,7 @@
  * the cap.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Outlet, RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
 import { ABACContext } from '@edforge/abac'
@@ -249,6 +249,7 @@ describe('Roles & permissions page', () => {
       const detail = screen.getByRole('region', { name: 'प्रधानाध्यापक ले गर्न सक्ने काम' })
       expect(within(lineOf(detail, 'सरकारी प्रतिवेदन')).getByText('गर्न सक्दैनन्')).toBeInTheDocument()
     } finally {
+      cleanup()
       await i18n.changeLanguage('en')
     }
   })

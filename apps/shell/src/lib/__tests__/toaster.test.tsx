@@ -9,8 +9,8 @@ import { Toaster, toast } from 'sonner'
 import { TOAST_TOP_SAFE, toasterPlacement } from '../toaster'
 
 afterEach(() => {
-  toast.dismiss()
   cleanup()
+  toast.dismiss()
 })
 
 describe('toasterPlacement', () => {

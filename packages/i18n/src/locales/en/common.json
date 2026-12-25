@@ -168,8 +168,8 @@
     "notSaved": "Not saved: check your connection",
     "tryAgain": "Try again",
     "undo": "Undo",
-    "offline": "No internet. Your work is kept on this phone.",
-    "offlineWide": "No internet. Changes are saved once you are back online.",
+    "offline": "No internet. Some things won't load or save until you are back online.",
+    "offlineWide": "No internet. Some things won't load or save until you are back online.",
     "loading": "Loading",
     "stepDone": "done",
     "done": "Done",
@@ -458,6 +458,10 @@
   },
   "states": {
     "loading": "Loading",
+    "offline": {
+      "now": "No internet. Some things won't load or save until you are back online.",
+      "since": "No internet. Showing what was here at {{since}}."
+    },
     "tryAgain": "Try again",
     "back": "Back",
     "route": {
@@ -482,6 +486,11 @@
       "title": "Couldn't load this page",
       "body": "Check your connection and try again. Nothing you saved is lost."
     }
+  },
+  "settingsKit": {
+    "setByOrganization": "Set by your organization · the same at all {{schools}} schools",
+    "changedBySchool": "Changed by this school",
+    "useOrganization": "Use the organization’s"
   },
   "conversation": {
     "conversations": "Conversations",
@@ -554,5 +563,6 @@
     "save": "Save",
     "findByName": "Find by name",
     "noOneByThatName": "No one by that name here."
-  }
+  },
+  "unanswered": "No answer came back, so this may have been saved. Check before trying again."
 }

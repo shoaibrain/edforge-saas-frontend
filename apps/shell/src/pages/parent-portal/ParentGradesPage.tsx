@@ -5,6 +5,7 @@
  * conflicting with generic layouts.
  */
 
+import { PortalLoadFailed } from '../portal-shared/PortalLoadFailed'
 import { useState, useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { WidgetErrorBoundaryV2 } from '@edforge/ui'
@@ -38,7 +39,7 @@ export default function ParentGradesPage() {
   const { data: yearData } = usePortalCurrentAcademicYear(schoolId)
   const yearId = activeSchoolYear?.id ?? yearData?.id ?? ''
   const { data: periods } = usePortalGradingPeriods(schoolId, yearId)
-  const { data: gradesData, isLoading: gradesLoading } = usePortalStudentGrades(
+  const { data: gradesData, isLoading: gradesLoading, isError: gradesError, refetch: refetchGrades } = usePortalStudentGrades(
     studentId,
     schoolId,
     { academicYearId: yearId, termId: activeTerm ?? undefined }
@@ -76,7 +77,7 @@ export default function ParentGradesPage() {
             {activeChild.firstName}'s <em>progress.</em>
           </h1>
           <p className="fp-page-sub">
-            A running view of how {activeChild.firstName} is doing this term. We'll fill this in as teachers post grades — nothing is cast in stone until the report card.
+            A running view of how {activeChild.firstName} is doing this term. Grades show here as teachers post them, and can change until the report card.
           </p>
         </div>
         <TermSwitcher
@@ -86,30 +87,36 @@ export default function ParentGradesPage() {
         />
       </div>
 
-      <WidgetErrorBoundaryV2>
-        <GpaHeroSection
-          data={gradesData}
-          loading={gradesLoading}
-          childName={activeChild.firstName}
-        />
-      </WidgetErrorBoundaryV2>
+      {gradesError && !gradesData ? (
+        <PortalLoadFailed onRetry={() => void refetchGrades()} />
+      ) : (
+        <>
+        <WidgetErrorBoundaryV2>
+          <GpaHeroSection
+            data={gradesData}
+            loading={gradesLoading}
+            childName={activeChild.firstName}
+          />
+        </WidgetErrorBoundaryV2>
 
-      <SignalBanner level={signalLevel} />
+        <SignalBanner level={signalLevel} />
 
-      <WidgetErrorBoundaryV2>
-        <CourseGridSection
-          grades={gradesData?.grades}
-          loading={gradesLoading}
-          categoryMap={categoryMap}
-        />
-      </WidgetErrorBoundaryV2>
+        <WidgetErrorBoundaryV2>
+          <CourseGridSection
+            grades={gradesData?.grades}
+            loading={gradesLoading}
+            categoryMap={categoryMap}
+          />
+        </WidgetErrorBoundaryV2>
 
-      <WidgetErrorBoundaryV2>
-        <GradedItemTimeline
-          grades={gradesData?.grades}
-          loading={gradesLoading}
-        />
-      </WidgetErrorBoundaryV2>
+        <WidgetErrorBoundaryV2>
+          <GradedItemTimeline
+            grades={gradesData?.grades}
+            loading={gradesLoading}
+          />
+        </WidgetErrorBoundaryV2>
+        </>
+      )}
     </div>
   )
 }
@@ -154,7 +161,8 @@ function CourseGridSection({
           {Array.from({ length: 2 }).map((_, i) => (
             <div
               key={i}
-              className="fp-course v2-skeleton-pulse"
+              className="fp-course"
+              // allow-presentation-style: the family portal's own palette
               style={{ background: 'var(--fp-paper-2)', minHeight: '200px' }}
             />
           ))}
@@ -169,7 +177,9 @@ function CourseGridSection({
         <div className="fp-section-head">
           <h2 className="fp-section-title">Course by course</h2>
         </div>
-        <p style={{ color: 'var(--fp-ink-3)' }}>
+        <p
+          // allow-presentation-style: the family portal's own palette
+          style={{ color: 'var(--fp-ink-3)' }}>
           {t('grades.noGradesYet')}
         </p>
       </section>

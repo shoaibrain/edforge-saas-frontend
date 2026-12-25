@@ -14,6 +14,7 @@
  *   the shared key (SET-A5): `mark` from `markOf`, `dot`, and `label`, the
  *   mark's words for the day's accessible name.
  * - `onSelect(day, cell)`: a day in the month was pressed or chosen with Enter.
+ * - `disabledDay(day)`: why an AD day can't be chosen ("no school"), said in its name; undefined when it can.
  * - `onMonthChange({ year, month })`: PageUp/PageDown, or arrows past the
  *   month's edge. Without it the keyboard stays inside the month.
  * - `size`: 'full' (BS and AD per day, legend) or 'compact' (BS only).
@@ -62,6 +63,7 @@ export interface CalendarMonthProps {
   selected?: string | null
   marks?: Readonly<Record<string, CalendarDayMarks>>
   onSelect?: (day: string, cell: CalendarCell) => void
+  disabledDay?: (day: string) => string | undefined
   onMonthChange?: (next: { year: number; month: number }) => void
   size?: 'compact' | 'full'
   termBand?: CalendarTermBand
@@ -113,6 +115,7 @@ export function CalendarMonth({
   selected,
   marks,
   onSelect,
+  disabledDay,
   onMonthChange,
   size = 'full',
   termBand,
@@ -227,6 +230,7 @@ export function CalendarMonth({
               const isToday = c.inMonth && c.ad === today
               const isSelected = c.inMonth && c.ad === selected
               const off = daysOff.includes(c.weekday)
+              const barred = c.inMonth ? disabledDay?.(c.ad) : undefined
               const examBefore = i > 0 && !!marks?.[week[i - 1].ad]?.exam && week[i - 1].inMonth
               const examAfter = i < 6 && !!marks?.[week[i + 1].ad]?.exam && week[i + 1].inMonth
               return (
@@ -236,15 +240,16 @@ export function CalendarMonth({
                     data-bs={`${c.bs.year}-${c.bs.month}-${c.bs.day}`}
                     data-day={c.ad}
                     tabIndex={isActive && c.inMonth ? 0 : -1}
-                    disabled={!c.inMonth}
+                    disabled={!c.inMonth || !!barred}
                     aria-current={isToday ? 'date' : undefined}
-                    aria-label={dayLabel(c, m)}
+                    aria-label={barred ? `${dayLabel(c, m)}, ${barred}` : dayLabel(c, m)}
                     onClick={() => {
                       setFocus(c.bs)
                       onSelect?.(c.ad, c)
                     }}
                     className={cn(
-                      'relative flex w-full flex-col items-center justify-center border-2 border-transparent',
+                      'relative flex w-full flex-col items-center justify-center border-2 border-transparent disabled:cursor-default',
+                      barred && 'opacity-40',
                       full ? 'min-h-[3.5rem] gap-0.5 rounded-[10px] pb-1.5 pt-1' : 'aspect-square min-h-0 rounded-[5px]',
                       isSelected
                         ? 'border-[rgb(var(--cal-selected-ring))] bg-[rgb(var(--cal-selected-fill))]'

@@ -8,7 +8,7 @@
  * sidebar toggle (desktop only) and, once a surface registers, search.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within, cleanup, act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import type { School } from '@edforge/types'
@@ -107,6 +107,7 @@ beforeEach(() => {
 
 const published: PageActionsHandle[] = []
 afterEach(() => {
+  cleanup()
   published.splice(0).forEach((h) => h.release())
   resetViewport()
 })
@@ -233,10 +234,10 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     expect(document.querySelector('[data-crumb]')).toBeNull()
     expect(screen.getByRole('button', { name: 'Hide sidebar' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search for a name: student, parent, teacher, class or invoice' })).toBeInTheDocument()
-    task.release()
+    act(() => task.release())
     rerender(<TopBar kind="wide" chrome={null} sidebar={{ collapsed: false, onToggle: vi.fn() }} />)
     expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
-    unregister()
+    act(() => unregister())
     main.remove()
   })
 
@@ -247,7 +248,7 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     const task = publishDockPlace({ shape: 'task', kind: 'Section' })
     render(<TopBar kind="wide" chrome={null} />)
     expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
-    task.release()
+    act(() => task.release())
     main.remove()
   })
 
@@ -255,7 +256,7 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     const list = publishDockPlace({ shape: 'list', kind: 'students' })
     render(<TopBar kind="wide" chrome={null} />)
     expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
-    list.release()
+    act(() => list.release())
   })
 
   it('once a search surface registers, the field opens it', () => {
@@ -265,7 +266,7 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     const field = screen.getByRole('button', { name: 'Search for a name: student, parent, teacher, class or invoice' })
     fireEvent.click(field)
     expect(handler).toHaveBeenCalledTimes(1)
-    unregister()
+    act(() => unregister())
   })
 })
 
@@ -295,7 +296,7 @@ describe('the iPad head (FS-7)', () => {
       expect(head).toHaveClass('pointer-events-none')
       expect(head).not.toHaveClass('-mb-10')
     } finally {
-      setDockOwnsBack(false)
+      act(() => setDockOwnsBack(false))
     }
   })
 
@@ -537,7 +538,7 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     const head = container.querySelector('[data-top-bar="ipad"]') as HTMLElement
     expect(within(head).getByRole('button', { name: 'Select students' })).toBeInTheDocument()
     expect(within(head).queryByRole('button', { name: 'Admit a student' })).not.toBeInTheDocument()
-    list.release()
+    act(() => list.release())
   })
 
   it('the desktop bar carries none: they stay in the page head', () => {

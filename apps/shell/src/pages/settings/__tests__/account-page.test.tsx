@@ -5,7 +5,7 @@
  * account ID is copied rather than shown, and two-step comes from Cognito.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -311,7 +311,7 @@ describe('Your profile', () => {
   it('shows a student their picture with no photo control while the school keeps self-photos off (A-1)', async () => {
     renderPage(PERSONAS.student)
     await waitFor(() => expect(getSchoolConfiguration).toHaveBeenCalledWith(SCHOOLS.scoggins.id))
-    await new Promise((r) => setTimeout(r, 20))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
     expect(screen.queryByRole('button', { name: /photo/i })).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/photo/i, { selector: 'input' })).not.toBeInTheDocument()
     expect(screen.queryByText(/not allowed|can't|cannot|turned off|ask your school/i)).not.toBeInTheDocument()
@@ -345,7 +345,7 @@ describe('Your profile', () => {
     student.dateOfBirth = '2015-04-10'
     renderPage(PERSONAS.student)
     await waitFor(() => expect(getSchoolConfiguration).toHaveBeenCalled())
-    await new Promise((r) => setTimeout(r, 20))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
     expect(screen.queryByRole('button', { name: 'Add photo' })).not.toBeInTheDocument()
   })
 

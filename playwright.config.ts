@@ -43,15 +43,9 @@ export default defineConfig({
       ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } }
       : {}),
   },
-  expect: {
-    toHaveScreenshot: {
-      maxDiffPixelRatio: 0.01,
-      threshold: 0.2,
-    },
-  },
   projects: [
-    // Default project — existing invocations (test:e2e, test:e2e:visual,
-    // env-gated suites) keep working unchanged. Includes the @seed harness
+    // Default project — existing invocations (test:e2e, env-gated suites)
+    // keep working unchanged. Includes the @seed harness
     // because the test agents' planner/generator setup runs it here.
     {
       name: 'chromium',

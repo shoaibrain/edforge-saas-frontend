@@ -28,6 +28,8 @@ export function useResolvedSettings({
     const school = activeSchool
 
     return {
+      ...(!ws && { unread: true }),
+
       currency:
         ws?.defaultCurrency ?? SYSTEM_DEFAULTS.currency,
       currencyConfigured: !!ws?.defaultCurrency,

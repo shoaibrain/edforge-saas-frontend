@@ -4,6 +4,7 @@
  * service stores them) and the faces kit's rows (Ed-Fi
  * AttendanceEventCategoryDescriptor values).
  */
+import { formatSchoolDate, weekdayName } from '@edforge/date-utils'
 import type { AttendanceEventCategoryDescriptor, AttendanceRollEntry } from '@edforge/ui'
 import type { RollEntry, RollStatus } from './progress-steps'
 
@@ -101,9 +102,8 @@ export function shiftMonth(month: string, by: number): string {
 }
 
 export function weekdayNames(locale: string): string[] {
-  const format = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
-  // 2027-02-01 is a Monday.
-  return Array.from({ length: 7 }, (_, i) => format.format(new Date(Date.UTC(2027, 1, 1 + i))).slice(0, 2))
+  // Monday first. A Nepali header is the school's own short form, never a cut word.
+  return Array.from({ length: 7 }, (_, i) => weekdayName((i + 1) % 7, locale, 'narrow'))
 }
 
 export interface LostMark {
@@ -197,11 +197,12 @@ export function leaveGroups(leave: readonly LeaveLike[]): LeaveGroup[] {
 }
 
 /** The leave's last day as a reader says it: the weekday within the week, else the date. */
-export function untilWords(toDate: string, today: string, locale: string): string {
+export function untilWords(toDate: string, today: string, locale: string, bs = false): string {
   const at = (d: string) => Date.parse(`${d.slice(0, 10)}T12:00:00Z`)
   const end = at(toDate)
   if (Number.isNaN(end)) return toDate
   const days = Math.round((end - at(today)) / 86400000)
-  const options: Intl.DateTimeFormatOptions = days >= 0 && days < 7 ? { weekday: 'long', timeZone: 'UTC' } : { month: 'short', day: 'numeric', timeZone: 'UTC' }
-  return new Intl.DateTimeFormat(locale, options).format(new Date(end))
+  if (bs && !(days >= 0 && days < 7)) return formatSchoolDate(toDate.slice(0, 10), 'monthDay', { calendar: 'bikram_sambat' })
+  if (days >= 0 && days < 7) return weekdayName(new Date(end).getUTCDay(), locale)
+  return formatSchoolDate(toDate.slice(0, 10), 'monthDay', { calendar: 'gregorian', language: locale })
 }

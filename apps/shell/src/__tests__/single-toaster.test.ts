@@ -11,7 +11,7 @@ const SKIP = new Set(['node_modules', 'dist', '.turbo', 'build', 'coverage'])
 const SOURCE = /\.(ts|tsx)$/
 const TEST = /\.test\.(ts|tsx)$/
 const IMPORTS_TOASTER = /import\s*\{[^}]*\bToaster\b[^}]*\}\s*from\s*['"]sonner['"]/
-const OWNER = 'apps/shell/src/router.tsx'
+const OWNER = 'apps/shell/src/components/layout/ShellToaster.tsx'
 
 function walk(dir: string, out: string[]): void {
   for (const name of readdirSync(dir)) {

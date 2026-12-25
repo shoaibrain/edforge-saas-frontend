@@ -10,8 +10,17 @@ import { useState } from 'react'
 import { apiGet, apiPost, apiPut } from '@edforge/api-client'
 import { IDEMPOTENCY_HEADER, IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { given, metaFor, seg, useKindRead, useKindWrite, type Access, type Id, type KindRead } from '@edforge/api-client/hooks'
-import type { BilledTwiceDecisionInput, BilledTwiceDecisionListResponse, BilledTwiceDecisionView, DraftDuplicatesResponse } from '@aibrains/shared-types'
-import type { DashboardSummary, InitiatePaymentResponse, PaymentGateway, VerifyPaymentResponse } from '@edforge/types'
+import type {
+  BilledTwiceDecisionInput,
+  BilledTwiceDecisionListResponse,
+  BilledTwiceDecisionView,
+  CounterMethod,
+  CounterMethodsResponse,
+  DraftDuplicatesResponse,
+  InitiateMultiPaymentResponse,
+  SectionBreakdown,
+} from '@aibrains/shared-types'
+import type { DashboardSummary, PaymentGateway, VerifyPaymentResponse } from '@edforge/types'
 import { getDashboardSummary } from '../services/payments.service'
 import { gatewayKeys } from './usePaymentGateways'
 import { paymentKeys, type DashboardSummaryFilters } from './usePayments'
@@ -43,17 +52,8 @@ function useKeyedSend() {
 
 // ── Counter methods (#2358): PR 2414 at 3c6fe23e24f80937cd690a80b3aa1662dd887018 ──
 
-export type CounterMethod = 'cash' | 'cheque' | 'bank_transfer'
-
-export interface CounterMethods {
-  schoolId: string
-  /** The school uses this setting. When false every method is on, whatever was saved. */
-  switchOn: boolean
-  saved: boolean
-  methods: Record<CounterMethod, boolean>
-  updatedAt?: string
-  version?: number
-}
+export type { CounterMethod }
+export type CounterMethods = CounterMethodsResponse
 
 export function useCounterMethods(schoolId: Id, { canRead }: Access = {}) {
   return useKindRead({
@@ -115,15 +115,7 @@ export function useDecideBilledTwice(schoolId: Id) {
 
 // ── Still owed, by class (#2365): PR 2415 at ffe49a022cf8507afa6e46df3bdca9ba05deff83 ──
 
-export interface OwedBySection {
-  gradeLevel: string
-  /** Null when the student's class that year isn't known. */
-  section: string | null
-  invoiceCount: number
-  totalInvoiced: number
-  totalCollected: number
-  outstanding: number
-}
+export type OwedBySection = SectionBreakdown
 
 export interface SectionsOwed {
   /** Null when the server could not split by class: show by grade instead. */
@@ -159,12 +151,7 @@ export interface PayBillsRequest {
   currency?: string
 }
 
-export interface PayBillsStarted extends InitiatePaymentResponse {
-  paymentId: string
-  amount: number
-  /** Oldest due first: the order the money is applied in. */
-  applications: (BillShare & { targetType: 'invoice' })[]
-}
+export type PayBillsStarted = InitiateMultiPaymentResponse
 
 /** The server wants the total to match its parts exactly, so it is added up here in hundredths. */
 const totalOf = (shares: readonly BillShare[]) => shares.reduce((sum, { amount }) => sum + Math.round(amount * 100), 0) / 100

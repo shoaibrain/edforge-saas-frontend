@@ -92,7 +92,7 @@ export function CourseDetailView({ course: dto, schoolId, tab, onTab, onToggleAc
         <span aria-hidden="true" className={cn('absolute -right-10 -top-12 h-48 w-48 rounded-full', CIRCLE[hue])} />
         <span aria-hidden="true" className={cn('absolute -bottom-16 right-24 h-36 w-36 rounded-full', CIRCLE[hue])} />
         <div className="relative flex flex-wrap items-start gap-4">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 grow basis-64">
             <button type="button" className="mb-2 text-sm font-medium opacity-80 hover:underline" onClick={() => navigate({ to: '/curriculum', search: { tab: 'courses' } as never })}>
               ← {k('back')}
             </button>

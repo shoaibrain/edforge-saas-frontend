@@ -86,9 +86,9 @@ PLAYWRIGHT_START_SERVER=1 pnpm test:e2e:persona # every core route per persona (
 pnpm test:e2e                         # default chromium project (legacy-compatible)
 ```
 
-Env-gated legacy suites still opt in the old way (`VISUAL_REGRESSION=1`). `nepal-onboarding.spec.ts` requires a
-locally running AdminWeb + live backend — it is a manual journey script, not
-part of automated runs.
+`nepal-onboarding.spec.ts` walks a new Nepal school through the first-run
+wizard against a mocked API. Looks are checked by the design gate, not by
+Playwright snapshots.
 
 In sandboxed agent environments (pre-installed browsers, no downloads):
 `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium` and **never** run

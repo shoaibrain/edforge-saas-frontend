@@ -1,0 +1,126 @@
+/** What a student's record shows to whom, and the term in figures (design 2.0, academics/students/record). */
+import type { Persona } from '@edforge/abac'
+
+export type RecordPageId = 'attendance' | 'grades' | 'fees' | 'family' | 'health' | 'details' | 'history' | 'guardians' | 'documents'
+
+export interface RecordSees {
+  /** A parent or the student: their own record, with no internal history. */
+  family: boolean
+  attendance: boolean
+  fees: boolean
+  takePayment: boolean
+  grades: boolean
+  health: boolean
+  /** The one "Staff must know" line, for staff who do not read the health record. */
+  alert: boolean
+  demographics: boolean
+  papers: boolean
+  /** An absence with no reason is theirs to follow up. */
+  reason: boolean
+}
+
+/** The widest first: someone who is two things reads the record as the first. */
+const ORDER: readonly Persona[] = ['admin', 'principal', 'vice-principal', 'counselor', 'nurse', 'accountant', 'librarian', 'teacher', 'staff', 'parent', 'student']
+
+export function recordPersona(personas: readonly Persona[]): Persona {
+  return ORDER.find((p) => personas.includes(p)) ?? 'staff'
+}
+
+const is = (p: Persona, ...among: Persona[]) => among.includes(p)
+
+export function recordSees(p: Persona): RecordSees {
+  const family = is(p, 'parent', 'student')
+  const lead = is(p, 'admin', 'principal', 'vice-principal')
+  return {
+    family,
+    attendance: !is(p, 'accountant', 'librarian'),
+    fees: is(p, 'admin', 'accountant', 'parent'),
+    takePayment: is(p, 'admin', 'accountant'),
+    grades: !is(p, 'accountant', 'librarian', 'staff'),
+    health: is(p, 'nurse', 'admin', 'principal', 'parent', 'student'),
+    alert: is(p, 'teacher', 'vice-principal'),
+    demographics: lead || family || p === 'counselor',
+    papers: lead || family || p === 'teacher',
+    reason: lead || is(p, 'teacher', 'counselor'),
+  }
+}
+
+export interface DayMark {
+  date: string
+  status: string
+  sectionId?: string
+  notes?: string
+}
+
+export interface TermDay {
+  date: string
+  status: 'present' | 'absent' | 'late' | 'excused'
+  note?: string
+}
+
+export interface Term {
+  days: TermDay[]
+  absent: TermDay[]
+  late: TermDay[]
+  /** Whole percent of marked days at school; null when no day is marked. */
+  rate: number | null
+}
+
+const AWAY = new Set(['absent', 'excused'])
+
+/** One mark a day, oldest first: the school's mark wins over a class period's. */
+export function term(records: readonly DayMark[]): Term {
+  const byDay = new Map<string, DayMark>()
+  for (const r of records) {
+    const date = r.date.slice(0, 10)
+    const had = byDay.get(date)
+    if (!had || (!r.sectionId && had.sectionId)) byDay.set(date, { ...r, date })
+  }
+  const days = [...byDay.values()]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map<TermDay>((r) => ({
+      date: r.date,
+      status: r.status === 'absent' || r.status === 'excused' ? r.status : r.status === 'late' ? 'late' : 'present',
+      note: r.notes?.trim() || undefined,
+    }))
+  const absent = days.filter((d) => AWAY.has(d.status))
+  return {
+    days,
+    absent,
+    late: days.filter((d) => d.status === 'late'),
+    rate: days.length ? Math.round((100 * (days.length - absent.length)) / days.length) : null,
+  }
+}
+
+/** Absences nobody gave a reason for, newest first. */
+export function unexplained(t: Term): TermDay[] {
+  return t.absent.filter((d) => d.status === 'absent' && !d.note).reverse()
+}
+
+export interface Bill {
+  id: string
+  status: string
+  dueDate: string
+  amountDue: number
+  grandTotal: number
+}
+
+export interface Money {
+  bills: Bill[]
+  owing: number
+  /** The oldest bill past its due day with something left to pay. */
+  late: { bill: Bill; days: number } | null
+}
+
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
+
+export function money(bills: readonly Bill[], today: string): Money {
+  const live = bills.filter((b) => b.status !== 'draft' && b.status !== 'cancelled').sort((a, b) => b.dueDate.localeCompare(a.dueDate))
+  const open = live.filter((b) => b.status !== 'written_off' && b.amountDue > 0)
+  const oldest = [...open].reverse().find((b) => b.dueDate.slice(0, 10) < today)
+  return {
+    bills: live,
+    owing: open.reduce((sum, b) => sum + b.amountDue, 0),
+    late: oldest ? { bill: oldest, days: daysBetween(oldest.dueDate.slice(0, 10), today) } : null,
+  }
+}

@@ -43,9 +43,9 @@ vi.mock('../../../../../hooks/useOfflineAttendance', () => ({
 
 const section = { sectionId: 'sec-1', schoolId: SCHOOL } as SectionResponseDto
 
-function Harness({ day = '2026-11-18', canTake = true, closed = false }: { day?: string; canTake?: boolean; closed?: boolean }) {
+function Harness({ day = '2026-11-18', canTake = true, closed = false, onBack = vi.fn() }: { day?: string; canTake?: boolean; closed?: boolean; onBack?: () => void }) {
   const { t } = useAcademicsI18n()
-  return <TakeAttendanceStep section={section} schoolId={SCHOOL} day={day} today="2026-11-18" calendar="gregorian" canTake={canTake} closed={closed} onBack={vi.fn()} onDay={vi.fn()} t={t} />
+  return <TakeAttendanceStep section={section} schoolId={SCHOOL} day={day} today="2026-11-18" calendar="gregorian" canTake={canTake} closed={closed} onBack={onBack} onDay={vi.fn()} t={t} />
 }
 
 const row = (name: string) => screen.getByRole('radiogroup', { name: `Attendance for ${name}` })
@@ -90,6 +90,18 @@ describe('TakeAttendanceStep', () => {
       { studentId: 's3', status: 'present', notes: '', excuseReason: undefined, expectedVersion: 0 },
     ])
     expect(save).toHaveBeenCalled()
+  })
+
+  it('leaves an untouched day without asking, and counts only the marks the teacher made', async () => {
+    const user = userEvent.setup()
+    const onBack = vi.fn()
+    render(<Harness onBack={onBack} />)
+    await user.click(screen.getAllByRole('button')[0]!)
+    expect(onBack).toHaveBeenCalledTimes(1)
+    await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Late' }))
+    await user.click(screen.getAllByRole('button')[0]!)
+    expect(screen.getByText('1 change will be lost.')).toBeInTheDocument()
+    expect(onBack).toHaveBeenCalledTimes(1)
   })
 
   it('blocks Save and mark-all while the saved marks could not be read, and offers a retry', async () => {

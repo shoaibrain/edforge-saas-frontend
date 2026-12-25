@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { useLayoutEffect, useState } from 'react'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
 import {
@@ -24,6 +24,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  cleanup()
   resetViewport()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })

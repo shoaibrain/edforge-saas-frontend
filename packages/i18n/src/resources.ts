@@ -7,7 +7,8 @@
 import enCommon from "./locales/en/common.json";
 import enAuth from "./locales/en/auth.json";
 import enNav from "./locales/en/nav.json";
-import enSettings from "./locales/en/settings.json";
+import enSettingsCore from "./locales/en/settings.json";
+import enSettingsPages from "./locales/en/settings-pages.json";
 import enDashboard from "./locales/en/dashboard.json";
 import enErrors from "./locales/en/errors.json";
 import enAcademics from "./locales/en/academics.json";
@@ -21,7 +22,8 @@ import enScheduling from "./locales/en/scheduling.json";
 import neCommon from "./locales/ne/common.json";
 import neAuth from "./locales/ne/auth.json";
 import neNav from "./locales/ne/nav.json";
-import neSettings from "./locales/ne/settings.json";
+import neSettingsCore from "./locales/ne/settings.json";
+import neSettingsPages from "./locales/ne/settings-pages.json";
 import neDashboard from "./locales/ne/dashboard.json";
 import neErrors from "./locales/ne/errors.json";
 import neAcademics from "./locales/ne/academics.json";
@@ -32,6 +34,9 @@ import neBranding from "./locales/ne/branding.json";
 import neIdentifiers from "./locales/ne/identifiers.json";
 import neCalendar from "./locales/ne/calendar.json";
 import neScheduling from "./locales/ne/scheduling.json";
+
+const enSettings = { ...enSettingsCore, ...enSettingsPages };
+const neSettings = { ...neSettingsCore, ...neSettingsPages };
 
 export const I18N_RESOURCES = {
   en: {

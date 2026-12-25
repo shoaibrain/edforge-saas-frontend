@@ -198,7 +198,7 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
   it('a queued save is in the shared waiting count until the server has it', async () => {
     const onSave = vi.fn().mockResolvedValue({ errors: [] })
     const { result } = mount(onSave)
-    setOnline(false)
+    act(() => setOnline(false))
     act(() => result.current.persistLocally(ENTRIES))
     expect(getWaitingSaveCounts()).toMatchObject({ waiting: 1, parked: 0 })
     await act(async () => {

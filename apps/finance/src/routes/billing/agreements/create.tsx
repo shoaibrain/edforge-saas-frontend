@@ -12,6 +12,8 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
+import { NoAccess } from '@edforge/ui'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useNewAgreement } from '../../../components/billing/agreement-new/useNewAgreement'
 import { FeesSection, NameSection, PriceSection, TermSection, WhoSection } from '../../../components/billing/agreement-new/NewAgreementSections'
@@ -25,9 +27,11 @@ export interface CreateAgreementSearch {
 export default function CreateAgreementPage() {
   const { t } = useTranslation('payments')
   const schoolId = useAppStore((s) => s.activeSchoolId)
+  const can = useCanMoney(schoolId)
   if (!schoolId) {
     return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('agreement.selectSchool')}</div>
   }
+  if (!can('bill-students')) return <NoAccess />
   return <NewAgreement schoolId={schoolId} />
 }
 

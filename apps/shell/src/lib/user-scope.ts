@@ -1,6 +1,7 @@
 import { clearSignalAcks } from '@edforge/ui'
 import { purgeUserScopedStorage } from '@edforge/config/user-storage'
 import { purgeRuntimeCaches } from '../sw/register'
+import { dropPushSubscription } from './push-device'
 import { queryClient } from './query-client'
 import { useRecentlyVisitedStore } from '../hooks/useRecentlyVisited'
 
@@ -19,6 +20,8 @@ export function resetUserScopedState(opts: { keepDrafts?: boolean } = {}): Promi
   clearSignalAcks()
   // Drafts, onboarding, the payment callback and the last school (H5, S1-10).
   purgeUserScopedStorage(opts)
+  // Alerts for the person leaving must stop reaching this device; a session that merely expired keeps them.
+  if (!opts.keepDrafts) void dropPushSubscription()
   // Every cached response but this build's app shell (S1-19). Callers that reload wait for it.
   return purgeRuntimeCaches()
 }

@@ -28,7 +28,7 @@ const CHIP_TONE: Record<RoleChip['kind'], string> = {
 
 export function SchoolRoleChips({ user, t, schoolName }: { user: UserListItem; t: Translate; schoolName: SchoolNameOf }) {
   return (
-    <span className="flex min-w-44 flex-wrap gap-1.5">
+    <span className="flex min-w-32 flex-wrap xl:min-w-44 gap-1.5">
       {roleChips(user).map((chip) => (
         <span key={chip.kind === 'role' ? `${chip.schoolId}:${chip.role}` : chip.kind} className={cn(CHIP, CHIP_TONE[chip.kind])}>
           {roleChipText(chip, t, schoolName)}

@@ -10,6 +10,8 @@ export interface JobChipProps {
   icon: ReactNode
   children: ReactNode
   href?: string
+  /** The name read aloud, where the chip's words alone don't say which ("Call Ruth Brooks"). */
+  label?: string
   onSelect?: () => void
   className?: string
 }
@@ -25,7 +27,7 @@ const JOB = cn(
   'after:absolute after:inset-x-0 after:-inset-y-1 after:content-[""] [&_svg]:h-5 [&_svg]:w-5 [&_svg]:flex-none',
 )
 
-export function JobChip({ icon, children, href, onSelect, className }: JobChipProps) {
+export function JobChip({ icon, children, href, label, onSelect, className }: JobChipProps) {
   const inner = (
     <>
       {icon}
@@ -34,13 +36,13 @@ export function JobChip({ icon, children, href, onSelect, className }: JobChipPr
   )
   if (href) {
     return (
-      <a href={href} className={cn(JOB, focusRing, className)} onClick={onSelect ? (e) => { e.preventDefault(); onSelect() } : undefined}>
+      <a href={href} aria-label={label} className={cn(JOB, focusRing, className)} onClick={onSelect ? (e) => { e.preventDefault(); onSelect() } : undefined}>
         {inner}
       </a>
     )
   }
   return (
-    <button type="button" onClick={onSelect} className={cn(JOB, focusRing, className)}>
+    <button type="button" aria-label={label} onClick={onSelect} className={cn(JOB, focusRing, className)}>
       {inner}
     </button>
   )

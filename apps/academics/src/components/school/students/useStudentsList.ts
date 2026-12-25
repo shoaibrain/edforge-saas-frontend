@@ -14,12 +14,14 @@ import { duplicateIndex } from '../../../lib/school/students'
 import { defaultKeep, duplicatePairs, type DuplicatePair } from '../../../lib/school/merge'
 import {
   classSections,
+  joinedDay,
   registerSectionOf,
   rollEntryDay,
   reviewReasons,
   sectionsPerGrade,
   termAttendance,
   type ClassSection,
+  type EntrySource,
   type ReviewReason,
   type TermAttendance,
 } from '../../../lib/school/students-list'
@@ -148,7 +150,7 @@ export function useStudentsList(schoolId: string): StudentsList {
         review: reviewReasons(s, { hasClass: schedulingOn && yearId && item.sections ? sectionIds.length > 0 : null, duplicate: !!dup }),
         leftThisYear: exits ? exits.has(s.studentId) : null,
         duplicateOf: dup?.otherIds.at(0) ?? null,
-        joined: yearStart && entered && entered >= yearStart && entered !== rollDay ? entered : null,
+        joined: joinedDay(entered, (item as { entrySource?: EntrySource }).entrySource, yearStart, rollDay),
         added: schoolDayOf(s.createdAt, timezone),
         pair: pairOf.get(s.studentId) ?? null,
       }

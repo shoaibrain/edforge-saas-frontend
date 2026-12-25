@@ -125,11 +125,43 @@ jobs:
           bash scripts/ci/gate.sh e2e
           bash scripts/ci/gate.sh constitution
 
+  guard-e2e:
+    name: no-contact · money · access browser specs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    if: github.event_name == 'pull_request' && github.base_ref != 'main' && !github.event.pull_request.draft
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Guard browser specs
+        env:
+          TIER: pr
+          BASE_BRANCH: ${{ github.base_ref }}
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: bash scripts/ci/gate.sh guard-e2e
+
   ci-gate:
     name: ci-gate
     runs-on: ubuntu-24.04
     if: always()
-    needs: [gitleaks, fast-gates, full-suite]
+    needs: [gitleaks, fast-gates, full-suite, guard-e2e]
     steps:
       - name: A draft has not been gated
         if: github.event_name == 'pull_request' && github.event.pull_request.draft
@@ -142,7 +174,8 @@ jobs:
           for res in \
             "gitleaks:${{ needs.gitleaks.result }}" \
             "fast-gates:${{ needs.fast-gates.result }}" \
-            "full-suite:${{ needs.full-suite.result }}"; do
+            "full-suite:${{ needs.full-suite.result }}" \
+            "guard-e2e:${{ needs.guard-e2e.result }}"; do
             name="${res%%:*}"
             status="${res#*:}"
             echo "  ${name}: ${status}"

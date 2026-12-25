@@ -125,7 +125,7 @@ export function DaySpine({ label, rows, nowWord, className }: DaySpineProps) {
                 {r.st === 'now' && r.now && (
                   <>
                     <span className="sr-only">{nowWord}</span>
-                    <em className="absolute right-0 top-[calc(var(--p)-9px)] whitespace-nowrap text-phone-footnote font-bold not-italic leading-4.5 tabular-nums text-state-danger-fg phone:static phone:mt-0.5 phone:basis-full">
+                    <em className="absolute right-0 top-[max(56px,calc(var(--p)-9px))] whitespace-nowrap text-phone-footnote font-bold not-italic leading-4.5 tabular-nums text-state-danger-fg phone:static phone:mt-0.5 phone:basis-full">
                       {r.now.time}
                       <small className="block text-xs font-medium leading-4 phone:ml-1.5 phone:inline">{r.now.bell}</small>
                     </em>

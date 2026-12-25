@@ -33,7 +33,7 @@ vi.mock('@edforge/abac', async () => {
     ABACContext: createContext(null),
     useAcadFlag: (flag: string) => flags[flag] ?? false,
     useResourcePermissions: () => perms,
-    usePermission: () => perms.create,
+    usePermission: (_action: string, resource: string) => resource === 'scheduling' || perms.create,
   }
 })
 vi.mock('@edforge/date-utils', async () => ({

@@ -4,7 +4,7 @@
  * sentence is true ("This morning, so far").
  */
 import { Fragment, useId, type ReactNode } from 'react'
-import { cn } from '../../../utils'
+import { cn, focusRing } from '../../../utils'
 import { Skeleton } from '../../Skeleton'
 
 export interface LeadFigure {
@@ -15,26 +15,32 @@ export interface LeadFigure {
 export interface OverviewLeadProps {
   eyebrow?: ReactNode
   sentence: ReactNode
+  /** Where the sentence opens. The heading keeps its own look: the link lies over it. */
+  sentenceHref?: string
   figures?: readonly LeadFigure[]
   /** What sits under the lead on phones: the usual jobs (rulebook 5.1 Phone). */
   children?: ReactNode
   className?: string
 }
 
-export function OverviewLead({ eyebrow, sentence, figures, children, className }: OverviewLeadProps) {
+export function OverviewLead({ eyebrow, sentence, sentenceHref, figures, children, className }: OverviewLeadProps) {
   const id = useId()
   return (
     <section aria-labelledby={id} className={cn('mb-5.5 mt-1', className)}>
       {eyebrow && <p className="m-0 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{eyebrow}</p>}
-      <h2
-        id={id}
-        className={
-          /* allow-arbitrary-spacing: the lead sentence is the page's figure, 40px (30px on phones) in the approved Today (.dy-lead h2.fig) */
-          "ef-display mb-0 mt-1 text-[40px] leading-11.5 tracking-[-0.015em] tabular-nums [text-wrap:balance] phone:text-[30px] phone:leading-9"
-        }
-      >
-        {sentence}
-      </h2>
+      <div className="relative mt-1">
+        {sentenceHref && <a href={sentenceHref} aria-labelledby={id} className={cn('peer absolute inset-0 rounded-md', focusRing)} />}
+        <h2
+          id={id}
+          className={cn(
+            /* allow-arbitrary-spacing: the lead sentence is the page's figure, 40px (30px on phones) in the approved Today (.dy-lead h2.fig) */
+            "ef-display m-0 text-[40px] leading-11.5 tracking-[-0.015em] tabular-nums [text-wrap:balance] phone:text-[30px] phone:leading-9",
+            sentenceHref && 'peer-hover:underline',
+          )}
+        >
+          {sentence}
+        </h2>
+      </div>
       {figures && figures.length > 0 && (
         <p className="mb-0 mt-2 text-phone-subhead leading-5.5 text-text-secondary">
           {figures.map((f, i) => (

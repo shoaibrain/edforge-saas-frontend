@@ -46,3 +46,13 @@ describe("the leaders' Today states", () => {
     expect((await ask(`/api/finance/schools/${S}/payments/summary?from=2027-02-07&to=${TODAY}`)).status).toBe(200)
   })
 })
+
+describe("Today's absent figure", () => {
+  it('is the number of students the Absent today list names', async () => {
+    const ask = world()
+    const overview = (await ask(`/api/academics/attendance/overview?schoolId=${S}&date=${TODAY}`)).body
+    const list = (await ask(`/api/academics/attendance?schoolId=${S}&date=${TODAY}&status=absent`)).body.items as { studentId: string }[]
+    expect(new Set(list.map((a) => a.studentId)).size).toBe(overview.todaySummary.absent)
+    expect(list).toHaveLength(overview.todaySummary.absent)
+  })
+})

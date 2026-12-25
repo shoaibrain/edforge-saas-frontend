@@ -8,13 +8,21 @@
 //   tier-2 confirm.
 // Written, not run (GitHub Actions is refused).
 
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { E2E_TENANT } from '../../fixtures/role-data.mjs'
 import { schoolDay } from '../../fixtures/school-day'
 
 const SCHOOL = E2E_TENANT.schoolId
 const TODAY = schoolDay()
+
+async function pickBs(page: Page, sheet: Locator, field: string, month: string, day: string) {
+  await sheet.getByRole('button', { name: new RegExp(`^${field}\\b`) }).click()
+  const picker = page.getByRole('dialog', { name: /Bikram Sambat calendar/ })
+  await picker.getByRole('combobox', { name: 'Year' }).selectOption('2083')
+  await picker.getByRole('combobox', { name: 'Month' }).selectOption({ label: month })
+  await picker.getByRole('button', { name: day, exact: true }).click()
+}
 
 const period = (order: number, startTime: string, endTime: string, name = `Period ${order}`) => ({
   classPeriodId: null,
@@ -129,14 +137,14 @@ test.describe('setup writes — principal', () => {
     await special.getByRole('button', { name: 'Use Exam day on dates' }).click()
     const sheet = page.getByRole('dialog', { name: 'Use on dates' })
 
-    await sheet.getByRole('textbox', { name: 'From', exact: true }).fill('2026-12-14')
-    await sheet.getByRole('textbox', { name: 'To', exact: true }).fill('2026-12-16')
+    // 14 and 16 December 2026.
+    await pickBs(page, sheet, 'From', 'Mangsir', '28 Mangsir 2083')
+    await pickBs(page, sheet, 'To', 'Poush', '1 Poush 2083')
     await sheet.getByRole('radio', { name: /Exam day/ }).check()
     await sheet.getByRole('button', { name: 'Save' }).click()
     await expect.poll(() => writes).toHaveLength(1)
     expect(writes[0]).toMatchObject({ updates: { bellScheduleId: 'bell-exam' } })
-    expect(writes[0]!.from).toBeTruthy()
-    expect(writes[0]!.to).toBeTruthy()
+    expect(writes[0]).toMatchObject({ from: '2026-12-14', to: '2026-12-16' })
   })
 
   test('deleting a holiday block is one DELETE after the tier-2 confirm', async ({ page }) => {

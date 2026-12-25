@@ -6,8 +6,10 @@ import type { ShiftProfileResponseDto } from '@edforge/types/scheduling'
 import type { StudentSection } from '../../../hooks/useStudentSections'
 import { TodayTimeline } from '../TodayTimeline'
 
+const settings = vi.hoisted(() => ({ timezone: 'Asia/Kathmandu', unread: false }))
+
 vi.mock('../../../lib/shell-context', () => ({
-  useSettings: () => ({ timezone: 'Asia/Kathmandu' }),
+  useSettings: () => settings,
 }))
 
 const periods = [
@@ -109,5 +111,19 @@ describe("a student's Today (C1)", () => {
     })
     expect(screen.queryByText('English')).not.toBeInTheDocument()
     expect(screen.getByText('Science')).toBeInTheDocument()
+  })
+})
+
+describe('a day when the school settings cannot be read', () => {
+  it('lists the periods with no clock time, and none done or on now', () => {
+    settings.unread = true
+    renderDay()
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'EnglishAnita Rai · 8',
+      'ScienceBikash Shah · Lab 1',
+      'Lunch',
+      'Free periodPeriod 4',
+    ])
+    settings.unread = false
   })
 })

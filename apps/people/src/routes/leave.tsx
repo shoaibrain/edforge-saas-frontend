@@ -91,7 +91,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   // Offline the form still opens; its save waits (RecordLeave).
   // On an iPad the dock carries Record leave, except under an error, where the header does.
   const offDock = device === 'ipad' && failed
-  useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave && !offDock ? { 'Record leave': { onPress: record, icon: Plus } } : {} })
+  useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave && !offDock ? { 'Record leave': { label: t('leaveBoard.record.open'), onPress: record, icon: Plus } } : {} })
 
   const sub =
     failed || loading || nothing

@@ -16,7 +16,7 @@
 import { addIsoDays, formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, Info, Lock, PenLine } from 'lucide-react'
-import { Button, ConfirmSheet, DateInput, MoreMenu, SearchBar, Select, StickySaveBar, cn, useHigToast, useIsPhone, Avatar } from '@edforge/ui'
+import { Button, ConfirmSheet, DateInput, MoreMenu, SearchBar, NativeSelect, StickySaveBar, cn, useHigToast, useIsPhone, Avatar, Skeleton } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { ROLL_VISIBLE } from '../../../attendance/attendanceStatus'
@@ -68,7 +68,7 @@ export function TakeAttendanceStep(props: TakeAttendanceStepProps) {
 }
 
 function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBack, onDay, t, roll }: TakeAttendanceStepProps & { closed: boolean; roll: RollCall }) {
-  const { students, entries, locked, lockedIds, readOnly, correcting, holiday, holidayReason, changedIds, dirty, conflicts, counts, offline, nameOf } = roll
+  const { students, entries, locked, lockedIds, readOnly, correcting, holiday, holidayReason, changedIds, lostIds, dirty, conflicts, counts, offline, nameOf } = roll
   const { formatNumber, i18n } = useAcademicsI18n()
   const language = i18n.language
   const toast = useHigToast()
@@ -137,7 +137,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
   }
 
   const go = (target: { to: 'back' } | { to: 'day'; day: string }) => {
-    if (dirty && offline.saveStatus !== 'saving') {
+    if (lostIds.length > 0 && offline.saveStatus !== 'saving') {
       setLeaving(target)
       return
     }
@@ -264,7 +264,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
 
       {roll.loading ? (
         <div className="flex flex-col gap-2" aria-busy="true">
-          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" />)}
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-lg" />)}
         </div>
       ) : roll.failed ? (
         <div role="alert" className="flex flex-col items-center gap-3 rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">
@@ -325,7 +325,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
       <ConfirmSheet
         open={!!leaving}
         title={t('classrooms.progress.roll.leaveTitle')}
-        body={t('classrooms.progress.roll.leaveBody', { count: changedIds.length })}
+        body={t('classrooms.progress.roll.leaveBody', { count: lostIds.length })}
         confirmLabel={t('classrooms.progress.roll.leave')}
         cancelLabel={t('classrooms.progress.roll.stay')}
         tone="danger"
@@ -397,7 +397,7 @@ function RollRow({
             <span className="truncate">{[who, ...(saved && reasonText ? [reasonText] : [])].join(' · ')}</span>
             {asksReason && !saved && (
               <span data-roll-detail className="inline-flex">
-                <Select
+                <NativeSelect
                   size="sm"
                   value={entry.reason || null}
                   onChange={(v) => onReason(v ?? '')}

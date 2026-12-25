@@ -4,27 +4,19 @@
  */
 
 import { useState } from 'react'
-import { Button, Field, InlineAlert, Input, RadioGroup, Stack } from '@edforge/ui'
+import { Button, Field, InlineAlert, Input, Stack } from '@edforge/ui'
 import { useShell } from '../../../lib/shell-context'
 import { tenantService } from '../../../services/tenant.service'
 import type { OnboardingStepProps } from '../onboarding.types'
 import { ONBOARDING_STEPS } from '../onboarding.types'
 
-const TERM_STRUCTURES = [
-  { value: 'annual', label: 'Annual' },
-  { value: 'semester', label: 'Semester' },
-  { value: 'trimester', label: 'Trimester' },
-  { value: 'quarter', label: 'Quarter' },
-] as const
-
 export function AcademicYearStep({ data, setData, onNext, onBack }: OnboardingStepProps) {
   const { workspaceSettings } = useShell()
   const isBs = workspaceSettings?.defaultCalendarSystem === 'bikram_sambat'
 
-  const [yearName, setYearName] = useState(isBs ? '2082' : '2025-2026')
-  const [startDate, setStartDate] = useState(isBs ? '2082-01-01' : '2025-08-15')
-  const [endDate, setEndDate] = useState(isBs ? '2082-12-30' : '2026-06-15')
-  const [termStructure, setTermStructure] = useState<string>('annual')
+  const [yearName, setYearName] = useState('')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [showSkipWarning, setShowSkipWarning] = useState(false)
@@ -80,7 +72,7 @@ export function AcademicYearStep({ data, setData, onNext, onBack }: OnboardingSt
             type="text"
             value={yearName}
             onChange={(e) => { setYearName(e.target.value); setError(null) }}
-            placeholder={isBs ? 'e.g. 2082' : 'e.g. 2025-2026'}
+            placeholder={isBs ? 'e.g. 2083' : 'e.g. 2026-2027'}
           />
         </Field>
 
@@ -100,17 +92,6 @@ export function AcademicYearStep({ data, setData, onNext, onBack }: OnboardingSt
             />
           </Field>
         </div>
-
-        <Field label="Year Structure" optionalText={null}>
-          <RadioGroup
-            name="onboarding-term-structure"
-            value={termStructure}
-            onChange={setTermStructure}
-            direction="horizontal"
-            variant="card"
-            options={TERM_STRUCTURES}
-          />
-        </Field>
       </Stack>
 
       {error && (
@@ -145,7 +126,7 @@ export function AcademicYearStep({ data, setData, onNext, onBack }: OnboardingSt
         <Button
           type="button"
           onClick={handleCreate}
-          disabled={saving || !yearName.trim()}
+          disabled={saving || !yearName.trim() || !startDate || !endDate}
           isLoading={saving}
         >
           Create Year

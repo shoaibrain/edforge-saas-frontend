@@ -29,6 +29,7 @@ import { Avatar, Button, EmptyState, Skeleton, Tabs, buttonVariants, useIsPhone 
 import { personPicture } from '@edforge/ui/avatar'
 import { readApiError } from '@edforge/api-client/errors'
 import { useTranslation } from '@edforge/i18n'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import {
   useCurrentAcademicYear,
@@ -123,6 +124,7 @@ function DesktopStudentAccount() {
   // Paisa only where there are any.
   const money = (n: number) => format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 })
   const structures = useFeeStructures(schoolId).data
+  const can = useCanMoney(schoolId)
   const studentFamily = useStudentFamily(schoolId, studentId).data
   const family = useFamilySummary(schoolId, studentFamily?.family?.id).data ?? null
   const [settingDues, setSettingDues] = useState(false)
@@ -266,7 +268,8 @@ function DesktopStudentAccount() {
         openedAt={account.createdAt}
         schoolId={schoolId}
         accountId={account.id}
-        canCollect={account.balance > 0}
+        canCollect={account.balance > 0 && can('take-payment-from-family-record')}
+        canBill={can('bill-students')}
         statementPeriod={{ key: activeKey, from: period.from, to: period.to }}
         settings={settings}
         family={family}

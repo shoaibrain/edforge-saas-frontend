@@ -48,7 +48,7 @@ describe('a parent’s Today', () => {
     expect(ethan.getByText('Winter term exams begin Friday')).toBeInTheDocument()
     expect(ethan.getByText('$4,500 due')).toBeInTheDocument()
     expect(ethan.getByText('January tuition · 11 days late')).toBeInTheDocument()
-    expect(ethan.getByRole('link', { name: 'See fees' })).toHaveAttribute('href', '/parent-portal/fees')
+    expect(ethan.getByRole('link', { name: 'See fees' }).getAttribute('href')).toMatch(/^\/parent-portal\/fees\?child=.+/)
     // The drawn Pay is on in the capture build alone.
     expect(ethan.queryByRole('link', { name: /^Pay / })).toBeNull()
     // Nor has a parent a calendar on uat to open.
@@ -57,7 +57,22 @@ describe('a parent’s Today', () => {
     const anna = await card('Anna')
     expect(anna.getByText('Came in at 10:05 AM, marked late')).toBeInTheDocument()
     expect(anna.getByText('Fees paid up')).toBeInTheDocument()
-    expect(anna.queryByRole('link')).not.toBeInTheDocument()
+    expect(anna.getAllByRole('link')).toHaveLength(3)
+  })
+
+  it('opens each child’s own attendance, grades, timetable and fees', async () => {
+    show()
+    const childOf = (link: HTMLElement) => new URL(link.getAttribute('href')!, 'http://x').searchParams.get('child')
+    const ids: string[] = []
+    for (const name of ['Ethan', 'Anna']) {
+      const nav = within((await card(name)).getByRole('navigation', { name: `${name}'s pages` }))
+      const links = ['attendance', 'grades', 'timetable'].map((page) => nav.getByRole('link', { name: `${name}'s ${page}` }))
+      expect(links.map((l) => l.getAttribute('href')!.split('?')[0])).toEqual(['/parent-portal/attendance', '/parent-portal/grades', '/parent-portal/schedule'])
+      expect(new Set(links.map(childOf)).size).toBe(1)
+      ids.push(childOf(links[0])!)
+    }
+    expect(ids[0]).not.toBe(ids[1])
+    expect(childOf((await card('Ethan')).getByRole('link', { name: 'See fees' }))).toBe(ids[0])
   })
 
   it('lists what is coming up for them, with the meeting not yet booked', async () => {
@@ -73,5 +88,6 @@ describe('a parent’s Today', () => {
     show()
     expect(await screen.findByText("Couldn't load Anna’s day. The rest of Today is up to date.", undefined, { timeout: 5000 })).toBeInTheDocument()
     expect((await card('Ethan')).getByText('$4,500 due')).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: "Anna's pages" })).toBeInTheDocument()
   })
 })

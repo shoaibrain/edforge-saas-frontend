@@ -34,7 +34,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => ({
   useBulkFeeAssignments: () => ({ mutateAsync: h.bulk, isPending: false }),
   useEndFeeAssignment: () => ({ mutateAsync: h.end, isPending: false }),
 }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => h.canEdit, useFinanceFlag: () => false }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], usePermission: () => h.canEdit, useFinanceFlag: () => false }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-29' }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({

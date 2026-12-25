@@ -1,322 +1,142 @@
 /**
- * Student Profile Page
- *
- * Dynamic route: /academics/students/:studentId
- *
- * Design aligned with Staff Detail page (apps/people):
- * - Compact header with initials avatar, status dot, metadata row
- * - Framer-motion animated tab bar with sliding underline indicator
- * - AnimatePresence for smooth tab content transitions
- *
- * Sprint 2 - Ticket 2.9: Assemble Student Profile Page
+ * A student's record (/academics/students/:studentId): the reads that decide
+ * what the address shows, then the record itself (components/students/record)
+ * and the dialogs its jobs open.
  */
-
-import { useCallback, useState } from 'react'
-import { useParams, useSearch, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { z } from 'zod'
+import { BookOpen, DoorOpen, KeyRound, LogOut, Pencil, Printer, School, UserCheck, UserMinus, Users } from 'lucide-react'
 import { useResourcePermissions } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
-import { z } from 'zod'
-import { motion, AnimatePresence } from 'framer-motion'
-import {
-  User,
-  GraduationCap,
-  Users,
-  BarChart3,
-  IdCard,
-  FolderOpen,
-} from 'lucide-react'
-import { ErrorState, MobilePageFrame, NoAccess, Tabs, useIsPhone, type MoreMenuItem, type TabItem } from '@edforge/ui'
-import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
+import { ErrorState, NoAccess, RecordLoading } from '@edforge/ui'
 import { useCurrentAcademicYear, useDeleteStudent, useStudentAtSchool, useStudentProfile, useStudentProfileActions } from '../../hooks'
 import { canReEnroll, statusGroup } from '../../lib/school/students'
+import type { RecordPageId } from '../../lib/school/record'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { NotFound } from '../../components/common'
-import {
-  ProfileHeader,
-  ProfileHeaderSkeleton,
-  OverviewTab,
-  OverviewTabSkeleton,
-  EnrollmentTab,
-  FamilyTab,
-  ProfileTab,
-  DemographicsTab,
-  DocumentsTab,
-} from '../../components/students/profile'
+import { HistoricalRecordBanner } from '../../components/students/profile/HistoricalRecordBanner'
+import { AddToSectionModal } from '../../components/students/profile/AddToSectionModal'
+import { EditDemographicsModal } from '../../components/students/profile/EditDemographicsModal'
 import { EnrollExistingStudentModal } from '../../components/enrollment/EnrollExistingStudentModal'
 import { EditStudentModal } from '../../components/students/EditStudentModal'
-import { AddToSectionModal } from '../../components/students/profile/AddToSectionModal'
-import { AddGuardianModal } from '../../components/students/profile/AddGuardianModal'
-import { EditGuardianModal } from '../../components/students/profile/EditGuardianModal'
-import { HistoricalRecordBanner } from '../../components/students/profile/HistoricalRecordBanner'
-import { useGuardianLinkRepair } from '../../components/students/profile/useGuardianLinkRepair'
 import { GiveLoginDialog } from '../../components/students/GiveLoginDialog'
 import { ReEnrollStudentDialog } from '../../components/school/students/ReEnrollDialog'
 import { RemoveStudentDialog } from '../../components/school/students/RemoveStudentDialog'
 import { NoShowDialog, TransferSchoolDialog, movingStudent } from '../../components/school/students/MoveStudentDialogs'
+import { StudentRecord, type RecordAction } from '../../components/students/record/StudentRecord'
+import { useStudentRecord } from '../../components/students/record/useStudentRecord'
+import { usePrintReportCard } from '../../components/students/record/usePrintReportCard'
 import type { StudentProfileWave1 } from '../../types/wave1'
-import { PhoneStudent } from '../../components/students/profile/phone/PhoneStudent'
-import { PhoneResults } from '../../components/students/profile/phone/PhoneResults'
-import { PhoneStudentSection } from '../../components/students/profile/phone/PhoneStudentSection'
+import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 
-// ============================================================================
-// CONSTANTS
-// ============================================================================
-
-type TabId = 'overview' | 'profile' | 'enrollment' | 'family' | 'documents' | 'demographics'
-
-const TAB_IDS: { id: TabId; icon: typeof User }[] = [
-  { id: 'overview', icon: BarChart3 },
-  { id: 'profile', icon: User },
-  { id: 'enrollment', icon: GraduationCap },
-  { id: 'family', icon: Users },
-  { id: 'documents', icon: FolderOpen },
-  { id: 'demographics', icon: IdCard },
-]
-
-// Signature glyph per tab (clean counterparts only); unmapped tabs stay static.
-const TAB_SIGNATURE: Partial<Record<TabId, IconName>> = {
-  overview: 'overview',
-  profile: 'account',
-  enrollment: 'academics',
-  family: 'people',
-}
-
-// ============================================================================
-// ROUTE PARAMS VALIDATION
-// ============================================================================
-
-const studentIdSchema = z.string().uuid('Invalid student ID format')
-
-function isValidUUID(id: string): boolean {
-  return studentIdSchema.safeParse(id).success
-}
-
-// ============================================================================
-// LOADING STATE
-// ============================================================================
-
-function ProfileLoadingState() {
-  return (
-    <div className="min-h-full">
-      <div className="max-w-full mx-auto px-6 py-6 space-y-0">
-        <div className="pb-6">
-          <ProfileHeaderSkeleton />
-        </div>
-        {/* Tab bar skeleton */}
-        <div className="flex items-center space-x-1 border-b border-[rgb(var(--border-primary))]">
-          {[80, 100, 70, 85].map((w, i) => (
-            <div key={i} className="px-4 py-3">
-              <div
-                className="h-4 rounded animate-pulse bg-[rgb(var(--background-tertiary))]"
-                style={{ width: w }}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="min-h-128 pt-6">
-          <OverviewTabSkeleton />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ============================================================================
-// MAIN COMPONENT
-// ============================================================================
+const studentIdSchema = z.string().uuid()
 
 export function StudentProfilePage() {
-  const params = useParams({ from: '/students/$studentId' })
-  const studentId = params.studentId
+  const { studentId } = useParams({ from: '/students/$studentId' })
   const schoolId = useActiveSchoolId()
-  const navigate = useNavigate()
-  // URL-synced active tab (deep-linkable / shareable). The route's
-  // validateSearch defaults invalid/absent values to undefined → 'overview'.
-  const { tab, card, family: fromFamily } = useSearch({ from: '/students/$studentId' })
-  const isPhone = useIsPhone()
-  // `classes` and `results` are phone screens; a desktop opens the overview for them.
-  const activeTab: TabId = !tab || tab === 'classes' || tab === 'results' ? 'overview' : tab
-  const setActiveTab = useCallback(
-    (next: TabId) => {
-      navigate({ to: '/students/$studentId', params: { studentId }, search: { tab: next }, replace: true })
-    },
-    [navigate, studentId],
-  )
   const { t } = useTranslation('academics')
-
-  // ABAC: check student permissions
-  const studentPerms = useResourcePermissions('students')
-  const canEdit = !!studentPerms.edit
-  const canDelete = !!studentPerms.delete
-  const canMove = !!useResourcePermissions('enrollment').edit
-
-  // Actions hook — must be called before any conditional returns (Rules of Hooks)
-  const actions = useStudentProfileActions()
-  const deleteStudentMutation = useDeleteStudent()
-  const linkRepair = useGuardianLinkRepair(studentId, schoolId)
-  const [givingLogin, setGivingLogin] = useState(false)
-  const [reEnrolling, setReEnrolling] = useState(false)
-  const [moving, setMoving] = useState<'transfer' | 'no_show' | null>(null)
-  const [removing, setRemoving] = useState(false)
-  const { data: currentYear } = useCurrentAcademicYear(schoolId || '', canEdit || canMove)
-
-  // Validate UUID format
-  const isValidId = isValidUUID(studentId)
+  const isValidId = studentIdSchema.safeParse(studentId).success
 
   // A school the student left reads only who they were and their years there.
   const atSchool = useStudentAtSchool(studentId, schoolId, isValidId)
   const historical = atSchool.data && 'historical' in atSchool.data ? atSchool.data : null
+  const { data: student, isLoading, isError, error, refetch } = useStudentProfile({ studentId, schoolId: schoolId || undefined, enabled: isValidId })
 
-  // Fetch student profile — pass schoolId to avoid "School context required" 403
-  const {
-    data: student,
-    isLoading,
-    isError,
-    error,
-    refetch,
-  } = useStudentProfile({
-    studentId,
-    schoolId: schoolId || undefined,
-    enabled: isValidId,
-  })
-
-  // Handle invalid UUID
-  if (!isValidId) {
-    return <NotFound type="student" />
-  }
-
-  // Loading state
-  if (isLoading) {
-    return isPhone ? <MobilePageFrame title={t('studentsModule.phone.student.loading')} titleDisplay="hidden" chrome="pushed" state="loading">{null}</MobilePageFrame> : <ProfileLoadingState />
-  }
-
-  // The profile is closed to this school, but its record of the student stays readable.
+  if (!isValidId) return <NotFound type="student" />
+  if (isLoading) return <RecordLoading name="" label={t('studentRecord.opening')} />
   if (isError && historical) {
     return (
-      <div className="min-h-full">
-        <div className="max-w-full mx-auto px-6 py-6 flex flex-col gap-4">
-          <h1 className="text-2xl font-bold tracking-tight text-[rgb(var(--text-primary))]">{historical.fullName}</h1>
-          <HistoricalRecordBanner record={historical} />
-        </div>
+      <div className="flex flex-col gap-4 px-6 py-6 phone:px-4">
+        <h1 className="text-2xl font-bold tracking-tight text-text-primary">{historical.fullName}</h1>
+        <HistoricalRecordBanner record={historical} />
       </div>
     )
   }
-
-  // Error state
   if (isError) {
-    const status = (error as any)?.response?.status
-    if (status === 404) {
-      return <NotFound type="student" />
-    }
-    if (status === 403) {
-      return (
-        <NoAccess title={t('noAccess.studentProfile')} who={t('noAccess.studentProfileWho')} />
-      )
-    }
+    const status = (error as { response?: { status?: number } } | null)?.response?.status
+    if (status === 404) return <NotFound type="student" />
+    if (status === 403) return <NoAccess title={t('noAccess.studentProfile')} who={t('noAccess.studentProfileWho')} />
     return (
       <div className="px-4 py-6 sm:px-6">
         <ErrorState size="page" title={t('error.recordFailed')} onRetry={() => void refetch()} />
       </div>
     )
   }
-
-  // No data
-  if (!student) {
-    return <NotFound type="student" />
-  }
-
-  const tabContent = (id: TabId) => (
+  if (!student || !schoolId) return <NotFound type="student" />
+  return (
     <>
-              {id === 'overview' && (
-                <OverviewTab student={student} />
-              )}
-              {id === 'profile' && (
-                <ProfileTab student={student} />
-              )}
-              {id === 'enrollment' && (
-                <EnrollmentTab
-                  student={student}
-                  onEnroll={canEdit ? actions.openEnroll : undefined}
-                  onAddToSection={canEdit ? actions.openAddToSection : undefined}
-                />
-              )}
-              {id === 'family' && (
-                <FamilyTab
-                  student={student}
-                  schoolId={schoolId || undefined}
-                  onAddGuardian={canEdit ? actions.openAddGuardian : undefined}
-                  onEditGuardian={canEdit ? actions.openEditGuardian : undefined}
-                  onRepairLink={canEdit && schoolId ? linkRepair.repair : undefined}
-                  repairingId={linkRepair.repairingId}
-                  canEdit={canEdit}
-                />
-              )}
-              {id === 'documents' && (
-                <DocumentsTab studentId={student.studentId} schoolId={schoolId || undefined} canEdit={canEdit} />
-              )}
-              {id === 'demographics' && (
-                <DemographicsTab student={student} canEdit={canEdit} />
-              )}
+      {historical && <HistoricalRecordBanner record={historical} />}
+      <Loaded student={student} schoolId={schoolId} />
     </>
   )
+}
 
-  const overlays = (
+type Open = 'move-transfer' | 'move-no_show' | 'login' | 'reEnroll' | 'remove' | 'demographics' | null
+
+function Loaded({ student, schoolId }: { student: StudentProfileResponseDto; schoolId: string }) {
+  const { t } = useTranslation('academics')
+  const navigate = useNavigate()
+  const { tab } = useSearch({ from: '/students/$studentId' })
+  const perms = useResourcePermissions('students')
+  const canEdit = !!perms.edit
+  const canDelete = !!perms.delete
+  const canMove = !!useResourcePermissions('enrollment').edit
+  const data = useStudentRecord(student, schoolId)
+  const actions = useStudentProfileActions()
+  const remove = useDeleteStudent()
+  const [open, setOpen] = useState<Open>(null)
+  const { data: currentYear } = useCurrentAcademicYear(schoolId, canEdit || canMove)
+  const close = () => setOpen(null)
+
+  const hasLogin = (student as StudentProfileWave1).hasLogin
+  const yearOpen = !!currentYear?.yearId
+  const printCard = usePrintReportCard(data.cards[data.cards.length - 1], schoolId)
+  const leads = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
+  const item = (label: string, icon: LucideIcon, onSelect: () => void, destructive?: boolean): RecordAction => ({ label, icon, onSelect, destructive })
+  const more: RecordAction[] = [
+    ...(canEdit ? [item(t('actions.editStudent'), Pencil, actions.openEdit)] : []),
+    ...(canEdit && data.sees.demographics ? [item(t('studentRecord.editDemographics'), Users, () => setOpen('demographics'))] : []),
+    ...(leads && printCard ? [item(t('studentRecord.printCard'), Printer, printCard)] : []),
+    ...(canEdit && (student.classrooms ?? []).length === 0 ? [item(t('actions.addToSection'), BookOpen, actions.openAddToSection)] : []),
+    ...(canEdit ? [item(t('actions.schoolEnrollment'), School, actions.openEnroll)] : []),
+    ...(canEdit && hasLogin === false ? [item(t('school.students.login.action'), KeyRound, () => setOpen('login'))] : []),
+    ...(canEdit && yearOpen && canReEnroll(student.status) ? [item(t('school.students.reEnroll.action'), UserCheck, () => setOpen('reEnroll'))] : []),
+    ...(canMove && yearOpen && statusGroup(student.status) !== 'left'
+      ? [item(t('school.students.leaving.action'), LogOut, () => void navigate({ to: '/students/$studentId/leave', params: { studentId: student.studentId } }), true)]
+      : []),
+    ...(canMove && yearOpen && statusGroup(student.status) !== 'left'
+      ? (['transfer', 'no_show'] as const).map((kind) => item(t(`school.students.move.action.${kind}`), DoorOpen, () => setOpen(`move-${kind}`), true))
+      : []),
+    ...(canDelete ? [item(t('school.students.remove.action'), UserMinus, () => setOpen('remove'), true)] : []),
+  ]
+
+  return (
     <>
-      {moving === 'transfer' && schoolId && <TransferSchoolDialog student={movingStudent(student)} schoolId={schoolId} onClose={() => setMoving(null)} />}
-      {moving === 'no_show' && schoolId && <NoShowDialog student={movingStudent(student)} schoolId={schoolId} onClose={() => setMoving(null)} />}
-
-      {/* Modals — only rendered when user has edit permission */}
+      <StudentRecord student={student} data={data} page={(tab as RecordPageId | undefined) ?? null} actions={more} canEdit={canEdit} />
+      {open === 'move-transfer' && <TransferSchoolDialog student={movingStudent(student)} schoolId={schoolId} onClose={close} />}
+      {open === 'move-no_show' && <NoShowDialog student={movingStudent(student)} schoolId={schoolId} onClose={close} />}
       {canEdit && (
         <>
-          <EnrollExistingStudentModal
-            open={actions.enrollModalOpen}
-            onClose={() => actions.setEnrollModalOpen(false)}
-            student={student}
-          />
-          <EditStudentModal
-            open={actions.editModalOpen}
-            onClose={() => actions.setEditModalOpen(false)}
-            student={student}
-          />
-          <AddToSectionModal
-            open={actions.addToSectionModalOpen}
-            onClose={() => actions.setAddToSectionModalOpen(false)}
-            student={student}
-          />
-          <AddGuardianModal
-            open={actions.addGuardianModalOpen}
-            onClose={() => actions.setAddGuardianModalOpen(false)}
-            student={student}
-          />
-          <EditGuardianModal
-            open={actions.editGuardianId !== null}
-            onClose={actions.closeEditGuardian}
-            student={student}
-            guardianId={actions.editGuardianId}
-          />
-          {givingLogin && schoolId && (
-            <GiveLoginDialog
-              studentId={student.studentId}
-              name={student.fullName}
-              email={student.contactInfo?.email}
-              schoolId={schoolId}
-              t={t}
-              onClose={() => setGivingLogin(false)}
-            />
+          <EnrollExistingStudentModal open={actions.enrollModalOpen} onClose={() => actions.setEnrollModalOpen(false)} student={student} />
+          <EditStudentModal open={actions.editModalOpen} onClose={() => actions.setEditModalOpen(false)} student={student} />
+          <AddToSectionModal open={actions.addToSectionModalOpen} onClose={() => actions.setAddToSectionModalOpen(false)} student={student} />
+          {open === 'demographics' && <EditDemographicsModal student={student} onClose={close} />}
+          {open === 'login' && (
+            <GiveLoginDialog studentId={student.studentId} name={student.fullName} email={student.contactInfo?.email} schoolId={schoolId} t={t} onClose={close} />
           )}
-          {reEnrolling && schoolId && (
-            <ReEnrollStudentDialog student={student} schoolId={schoolId} onClose={() => setReEnrolling(false)} onDone={() => setReEnrolling(false)} />
-          )}
-          {removing && (
+          {open === 'reEnroll' && <ReEnrollStudentDialog student={student} schoolId={schoolId} onClose={close} onDone={close} />}
+          {open === 'remove' && (
             <RemoveStudentDialog
               studentId={student.studentId}
               name={student.fullName ?? ''}
-              schoolId={schoolId ?? ''}
-              busy={deleteStudentMutation.isPending}
-              onCancel={() => setRemoving(false)}
+              schoolId={schoolId}
+              busy={remove.isPending}
+              onCancel={close}
               onConfirm={async () => {
-                await deleteStudentMutation.mutateAsync(student.studentId)
-                setRemoving(false)
+                await remove.mutateAsync(student.studentId)
+                close()
                 void navigate({ to: '/students', search: {} as never })
               }}
             />
@@ -324,97 +144,5 @@ export function StudentProfilePage() {
         </>
       )}
     </>
-  )
-
-  if (isPhone) {
-    const p = student as StudentProfileWave1
-    const more: MoreMenuItem[] = [
-      ...(canEdit ? [{ label: t('actions.editStudent'), onSelect: actions.openEdit }] : []),
-      ...(canEdit && (student.classrooms ?? []).length === 0 ? [{ label: t('actions.addToSection'), onSelect: actions.openAddToSection }] : []),
-      ...(canEdit ? [{ label: t('actions.schoolEnrollment'), onSelect: actions.openEnroll }] : []),
-      ...(canEdit && schoolId && p.hasLogin === false ? [{ label: t('school.students.login.action'), onSelect: () => setGivingLogin(true) }] : []),
-      ...(canEdit && schoolId && currentYear?.yearId && canReEnroll(student.status) ? [{ label: t('school.students.reEnroll.action'), onSelect: () => setReEnrolling(true) }] : []),
-      ...(canMove && schoolId && currentYear?.yearId && statusGroup(student.status) !== 'left'
-        ? (['transfer', 'no_show'] as const).map((kind) => ({ label: t(`school.students.move.action.${kind}`), onSelect: () => setMoving(kind), danger: true }))
-        : []),
-      ...(canDelete ? [{ label: t('school.students.remove.action'), onSelect: () => setRemoving(true), danger: true }] : []),
-    ]
-    return (
-      <>
-        {tab === 'results' ? (
-          <PhoneResults student={student} cardId={card} fromFamily={fromFamily} />
-        ) : tab && tab !== 'overview' ? (
-          <PhoneStudentSection student={student} section={tab} fromFamily={fromFamily}>
-            {tab !== 'classes' && tabContent(tab)}
-          </PhoneStudentSection>
-        ) : (
-          <PhoneStudent student={student} fromFamily={fromFamily} more={more} />
-        )}
-        {overlays}
-      </>
-    )
-  }
-
-  // ============================================================================
-  // RENDER
-  // ============================================================================
-
-  return (
-    <div className="min-h-full">
-      <div className="max-w-full mx-auto px-6 py-6 space-y-0">
-        {/* Profile Header */}
-        <div className="pb-6 flex flex-col gap-4">
-          <ProfileHeader
-            student={student as StudentProfileWave1}
-            onEdit={canEdit ? actions.openEdit : undefined}
-            onEnroll={canEdit ? actions.openEnroll : undefined}
-            onGiveLogin={canEdit && schoolId && (student as StudentProfileWave1).hasLogin === false ? () => setGivingLogin(true) : undefined}
-            onReEnroll={canEdit && schoolId && currentYear?.yearId && canReEnroll(student.status) ? () => setReEnrolling(true) : undefined}
-            onMove={canMove && schoolId && currentYear?.yearId && statusGroup(student.status) !== 'left' ? setMoving : undefined}
-            onRemove={canDelete ? () => setRemoving(true) : undefined}
-            canEdit={canEdit}
-          />
-          {historical && <HistoricalRecordBanner record={historical} />}
-        </div>
-
-        {/* Tabs — shared @edforge/ui primitive (house standard, accessible) */}
-        <Tabs
-          aria-label={t('studentProfile.tabsAria')}
-          value={activeTab}
-          onChange={(value) => setActiveTab(value as TabId)}
-          className="overflow-x-auto no-scrollbar"
-          tabs={TAB_IDS.map((tab): TabItem => {
-            const Icon = tab.icon
-            const sig = TAB_SIGNATURE[tab.id]
-            return {
-              id: tab.id,
-              label: (
-                <span className="flex items-center gap-2">
-                  <AnimatedIcon name={sig} icon={Icon} size={16} applyAccent={false} />
-                  {t(`tabs.${tab.id}`)}
-                </span>
-              ),
-            }
-          })}
-        />
-
-        {/* Tab Content with AnimatePresence */}
-        <div className="min-h-128 pt-6">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
-            >
-              {tabContent(activeTab)}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </div>
-
-      {overlays}
-    </div>
   )
 }

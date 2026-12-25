@@ -67,7 +67,7 @@ describe('Sheet', () => {
     expect(document.querySelector('[role="dialog"]')).toHaveClass('pointer-events-none')
   })
 
-  it('draws the approved phone sheet head: a display-type h2, a round filled close, no line under the title', () => {
+  it('draws the approved phone sheet head: a display-type h2, a round filled close, no line under the title', async () => {
     render(
       <Sheet open onClose={() => {}} title="Wed, Feb 10" description="Decided here">
         <p>body</p>
@@ -80,9 +80,10 @@ describe('Sheet', () => {
     expect(head.className).not.toMatch(/border-b/)
     expect(screen.getByText('Decided here')).toHaveClass('ef-sheet-sub')
     expect(screen.getByRole('button', { name: 'Close' })).toHaveClass('ef-sheet-close')
+    await act(async () => {})
   })
 
-  it('names the dialog from the title and renders the close button + pinned footer', () => {
+  it('names the dialog from the title and renders the close button + pinned footer', async () => {
     render(
       <Sheet open onClose={() => {}} title="Filters" footer={<button>Apply</button>}>
         <p>body</p>
@@ -96,9 +97,10 @@ describe('Sheet', () => {
         .parentElement!.classList.contains('ef-sheet-footer'),
     ).toBe(true)
     expect(sheetPanel()!.getAttribute('data-height')).toBe('auto')
+    await act(async () => {})
   })
 
-  it('takes the grouped appearance on request and keeps the default otherwise', () => {
+  it('takes the grouped appearance on request and keeps the default otherwise', async () => {
     const { rerender } = render(
       <Sheet open onClose={() => {}} ariaLabel="Account" appearance="grouped">
         <p>rows</p>
@@ -111,9 +113,10 @@ describe('Sheet', () => {
       </Sheet>,
     )
     expect(sheetPanel()?.dataset.appearance).toBeUndefined()
+    await act(async () => {})
   })
 
-  it('uses ariaLabel when there is no visible title (shell chrome sheets)', () => {
+  it('uses ariaLabel when there is no visible title (shell chrome sheets)', async () => {
     render(
       <Sheet open onClose={() => {}} ariaLabel="Account" padded={false}>
         <button>Sign out</button>
@@ -121,9 +124,10 @@ describe('Sheet', () => {
     )
     expect(screen.getByRole('dialog', { name: 'Account' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull()
+    await act(async () => {})
   })
 
-  it('Esc closes; closeDisabled suppresses Esc and the close button', () => {
+  it('Esc closes; closeDisabled suppresses Esc and the close button', async () => {
     const onClose = vi.fn()
     const { rerender } = render(
       <Sheet open onClose={onClose} title="T">
@@ -142,6 +146,7 @@ describe('Sheet', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect((screen.getByRole('button', { name: 'Close' }) as HTMLButtonElement).disabled).toBe(true)
     expect(onClose).not.toHaveBeenCalled()
+    await act(async () => {})
   })
 })
 
@@ -208,7 +213,7 @@ describe('swipe-to-dismiss', () => {
     return scrimMid
   }
 
-  it('a slow drag under a third of the height springs back, and the scrim follows the finger and fades back', () => {
+  it('a slow drag under a third of the height springs back, and the scrim follows the finger and fades back', async () => {
     installMatchMedia(PHONE)
     const onClose = vi.fn()
     render(
@@ -225,6 +230,7 @@ describe('swipe-to-dismiss', () => {
     const scrim = document.querySelector('.ef-sheet-scrim') as HTMLElement
     expect(scrim.style.opacity).toBe('')
     expect(scrim.style.transition).toBe('opacity var(--duration-fast)')
+    await act(async () => {})
   })
 
   it('a flick closes at any distance: the sheet slides on to 110% with ease-in, then leaves', async () => {
@@ -255,7 +261,7 @@ describe('swipe-to-dismiss', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
 
-  it('is off when closeDisabled', () => {
+  it('is off when closeDisabled', async () => {
     installMatchMedia(PHONE)
     const onClose = vi.fn()
     render(
@@ -265,9 +271,10 @@ describe('swipe-to-dismiss', () => {
     )
     act(() => drag(100, 400))
     expect(onClose).not.toHaveBeenCalled()
+    await act(async () => {})
   })
 
-  it('is off under prefers-reduced-motion', () => {
+  it('is off under prefers-reduced-motion', async () => {
     installMatchMedia(PHONE, { reducedMotion: true })
     const onClose = vi.fn()
     render(
@@ -277,6 +284,7 @@ describe('swipe-to-dismiss', () => {
     )
     act(() => drag(100, 400))
     expect(onClose).not.toHaveBeenCalled()
+    await act(async () => {})
   })
 })
 
@@ -292,14 +300,15 @@ describe('Modal presentation', () => {
     </Modal>
   )
 
-  it('default: stays a centred dialog on phones (sheet mode is opt-in)', () => {
+  it('default: stays a centred dialog on phones (sheet mode is opt-in)', async () => {
     installMatchMedia(PHONE)
     render(modal())
     expect(sheetPanel()).toBeNull()
     expect(screen.getByRole('dialog', { name: 'Edit student' })).toBeTruthy()
+    await act(async () => {})
   })
 
-  it('auto: bottom sheet on phones, with a sticky footer and the same accessible contract', () => {
+  it('auto: bottom sheet on phones, with a sticky footer and the same accessible contract', async () => {
     installMatchMedia(PHONE)
     render(modal({ presentation: 'auto' }))
     expect(sheetPanel()).not.toBeNull()
@@ -310,9 +319,10 @@ describe('Modal presentation', () => {
         .getByRole('button', { name: 'Save' })
         .parentElement!.classList.contains('ef-sheet-footer--inline'),
     ).toBe(true)
+    await act(async () => {})
   })
 
-  it('auto: unchanged centred dialog off phones', () => {
+  it('auto: unchanged centred dialog off phones', async () => {
     installMatchMedia(DESKTOP)
     render(modal({ presentation: 'auto' }))
     expect(sheetPanel()).toBeNull()
@@ -322,9 +332,10 @@ describe('Modal presentation', () => {
         .getByRole('button', { name: 'Save' })
         .parentElement!.classList.contains('ef-sheet-footer'),
     ).toBe(false)
+    await act(async () => {})
   })
 
-  it('presentation="dialog" opts out on phones; "sheet" forces it on desktop', () => {
+  it('presentation="dialog" opts out on phones; "sheet" forces it on desktop', async () => {
     installMatchMedia(PHONE)
     const { unmount } = render(modal({ presentation: 'dialog' }))
     expect(sheetPanel()).toBeNull()
@@ -333,20 +344,22 @@ describe('Modal presentation', () => {
     installMatchMedia(DESKTOP)
     render(modal({ presentation: 'sheet' }))
     expect(sheetPanel()).not.toBeNull()
+    await act(async () => {})
   })
 
-  it('sheet height follows size: sm–lg fit content, xl+ fill the screen', () => {
+  it('sheet height follows size: sm–lg fit content, xl+ fill the screen', async () => {
     installMatchMedia(PHONE)
     const { unmount } = render(modal({ presentation: 'auto', size: 'lg' }))
     expect(sheetPanel()!.getAttribute('data-height')).toBe('auto')
     unmount()
     render(modal({ presentation: 'auto', size: '2xl' }))
     expect(sheetPanel()!.getAttribute('data-height')).toBe('full')
+    await act(async () => {})
   })
 })
 
 describe('Drawer presentation', () => {
-  it('default: stays a side drawer on phones (sheet mode is opt-in)', () => {
+  it('default: stays a side drawer on phones (sheet mode is opt-in)', async () => {
     installMatchMedia(PHONE)
     render(
       <Drawer open onClose={() => {}} title="Record payment">
@@ -355,9 +368,10 @@ describe('Drawer presentation', () => {
     )
     expect(sheetPanel()).toBeNull()
     expect(screen.getByRole('dialog', { name: 'Record payment' })).toBeTruthy()
+    await act(async () => {})
   })
 
-  it('auto: full-height sheet on phones with the pinned footer and closeDisabled honored', () => {
+  it('auto: full-height sheet on phones with the pinned footer and closeDisabled honored', async () => {
     installMatchMedia(PHONE)
     const onClose = vi.fn()
     render(
@@ -388,9 +402,10 @@ describe('Drawer presentation', () => {
     ).toBe(true)
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
     expect(onClose).not.toHaveBeenCalled()
+    await act(async () => {})
   })
 
-  it('auto: the side panel off phones; DrawerFooter is the panel\'s own foot', () => {
+  it('auto: the side panel off phones; DrawerFooter is the panel\'s own foot', async () => {
     installMatchMedia(DESKTOP)
     render(
       <Drawer open onClose={() => {}} title="Record payment" presentation="auto">
@@ -405,5 +420,6 @@ describe('Drawer presentation', () => {
         .getByRole('button', { name: 'Post' })
         .parentElement!.classList.contains('ef-sheet-footer'),
     ).toBe(true)
+    await act(async () => {})
   })
 })

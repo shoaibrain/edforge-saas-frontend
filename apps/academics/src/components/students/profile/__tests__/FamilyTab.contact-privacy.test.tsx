@@ -1,17 +1,22 @@
 /// <reference types="@testing-library/jest-dom" />
 /**
  * Guardian contact privacy (CORE-11.B07): staff see a restricted guardian's
- * contact with a "Restricted" marker; a reader whose response had the contact
+ * name with a "Restricted" marker and no contact link or number; a reader whose
+ * response had the contact
  * removed sees "Contact hidden".
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 
 vi.mock('../FamilyGroupPanel', () => ({ FamilyGroupPanel: () => null }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 
 vi.mock('../../../../hooks/usePresenceSummary', () => ({ usePresenceSummary: () => ({ data: undefined }) }))
+
+// Own-record marks only here; FamilyTab.sibling-restriction holds the brothers' and sisters' rule.
+vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : 'allowed') }))
 
 import { FamilyTab } from '../FamilyTab'
 
@@ -30,6 +35,21 @@ describe('FamilyTab guardian contact marker', () => {
     render(<FamilyTab student={student([guardian({ phone: '+9779800000001', contactRestricted: true })])} canEdit={false} />)
     expect(screen.getByText('guardian.contactRestricted')).toBeInTheDocument()
     expect(screen.queryByText('guardian.contactHidden')).not.toBeInTheDocument()
+  })
+
+  it('gives no contact link or number for a restricted guardian, and keeps them for another', async () => {
+    const { container } = render(
+      <FamilyTab
+        student={student([
+          guardian({ phone: '+9779800000001', alternatePhone: '+9779800000003', email: 'bina@example.test', contactRestricted: true }),
+          guardian({ guardianId: 'g-2', firstName: 'Ram', relationship: 'father', isPrimary: false, phone: '+9779800000002', email: 'ram@example.test' }),
+        ])}
+        canEdit={false}
+      />,
+    )
+    for (const expand of screen.getAllByRole('button', { name: 'Expand' })) await userEvent.click(expand)
+    expect([...container.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))).toEqual(['tel:+9779800000002', 'mailto:ram@example.test'])
+    expect(container.textContent).not.toMatch(/9779800000001|9779800000003|bina@example/)
   })
 
   it('says the contact is hidden when it was removed for this reader', () => {

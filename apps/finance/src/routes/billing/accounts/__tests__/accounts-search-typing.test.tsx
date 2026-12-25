@@ -15,7 +15,7 @@ const h = vi.hoisted(() => ({
   calls: [] as { search?: string; answer: (names: string[]) => void }[],
 }))
 
-vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true, useFinanceFlag: () => false }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], useIsConcessionApprover: () => true, usePermission: () => true, useFinanceFlag: () => false }))
 vi.mock('../../../../../../../packages/finance-services/src/services/invoices.service', async (importOriginal) => ({
   ...(await importOriginal<typeof InvoicesService>()),
   getStudentAccounts: (_school: string, params: { search?: string }) =>

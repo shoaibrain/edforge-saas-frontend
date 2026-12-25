@@ -386,8 +386,19 @@ export function RollCall({
   const blocked = safety && count.uncounted > 0
   const reasonId = useRef(`ef-att-reason-${Math.random().toString(36).slice(2)}`).current
 
-  const save = () => {
+  // Saving takes the button away: the saved rows take the focus, so a keyboard or screen reader keeps its place.
+  const savedRef = useRef<HTMLDivElement>(null)
+  const savePressed = useRef<'keyboard' | 'pointer' | null>(null)
+  useEffect(() => {
+    if (!saved || !savePressed.current) return
+    const byKeyboard = savePressed.current === 'keyboard'
+    savePressed.current = null
+    if (!document.activeElement || document.activeElement === document.body) savedRef.current?.focus({ preventScroll: !byKeyboard })
+  }, [saved])
+
+  const save = (event?: { detail: number }) => {
     if (blocked || saving || saveBlocked) return
+    savePressed.current = event?.detail === 0 ? 'keyboard' : 'pointer'
     if (safety && count.absent > 0) return setConfirmMissing(true)
     onSave()
   }
@@ -409,6 +420,14 @@ export function RollCall({
   const n = (v: number) => num.format(v)
   const undo = useCallback((id: string) => mark(id, 'In Attendance'), [mark])
   const cameIn = useCallback((id: string) => mark(id, 'Tardy'), [mark])
+  // A tray button goes away once pressed: from the keyboard, focus moves to that person's face.
+  const fromTray = useCallback(
+    (change: (id: string) => void) => (id: string, event: { detail: number }) => {
+      if (event.detail === 0) seatEls.current.get(id)?.focus()
+      change(id)
+    },
+    [],
+  )
 
   const everydayCount = useMemo(
     () => (
@@ -509,7 +528,9 @@ export function RollCall({
           {viewSwitch && !saved && <ViewSwitch view={view} onChange={chooseView} t={t} />}
         </div>
       ) : saved ? (
-        <Reasons entries={showNotMarked ? roll.filter((e) => !e.away && seatStateOf(e) !== 'here') : notHere} wordFor={wordFor} note={savedNote} title={savedTitle} onAddReason={onAddReason} t={t} />
+        <div ref={savedRef} tabIndex={-1} className="rounded-[var(--radius-md)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]">
+          <Reasons entries={showNotMarked ? roll.filter((e) => !e.away && seatStateOf(e) !== 'here') : notHere} wordFor={wordFor} note={savedNote} title={savedTitle} onAddReason={onAddReason} t={t} />
+        </div>
       ) : (
         <>
           {pending && <Banner icon="offline">{t('attendanceRoll.offlineBanner')}</Banner>}
@@ -528,7 +549,7 @@ export function RollCall({
               ))}
             </div>
           )}
-          <Tray inert={saving} entries={notHere} notMarked={notMarked} names={names} wordFor={wordFor} num={num} flyFrom={flyFrom} onUndo={undo} onCameIn={cameInAction ? cameIn : undefined} trayHint={trayHint} t={t} />
+          <Tray inert={saving} entries={notHere} notMarked={notMarked} names={names} wordFor={wordFor} num={num} flyFrom={flyFrom} onUndo={fromTray(undo)} onCameIn={cameInAction ? fromTray(cameIn) : undefined} trayHint={trayHint} t={t} />
         </>
       )}
 
@@ -914,7 +935,6 @@ const FACE: Record<AttendanceSeatState, string> = {
   uncounted: 'opacity-[0.42] grayscale-[0.7] outline-dashed outline-[1.5px] outline-offset-[3px] outline-[rgb(var(--text-tertiary))]',
 }
 
-const NOT_MARKED_FACE = 'opacity-45 grayscale'
 const QUIET_WORD = 'text-[rgb(var(--text-secondary))]'
 
 const WORD_TONE: Record<AttendanceSeatState, string> = {
@@ -962,7 +982,7 @@ const Seat = memo(function Seat({ entry: given, shownName, compact, ...handlers 
             className={cn(
               compact ? 'h-15 w-15 text-xl md:h-18 md:w-18 md:text-phone-title2' : 'h-16 w-16 text-phone-title3 md:h-18 md:w-18 md:text-phone-title2',
               'scale-100 transition-[opacity,filter,scale] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-active:scale-[0.96] motion-reduce:transition-none',
-              state === 'uncounted' && handlers.plainUncounted ? NOT_MARKED_FACE : FACE[state],
+              FACE[state],
             )}
           />
         </span>
@@ -1011,7 +1031,7 @@ const Row = memo(function Row({ entry: given, ...handlers }: RowProps) {
             personId={entry.personId}
             photoUrl={entry.photoUrl}
             schoolPhotoUrl={entry.schoolPhotoUrl}
-            className={cn('h-10 w-10 text-sm', state === 'uncounted' && handlers.plainUncounted ? NOT_MARKED_FACE : FACE[state])}
+            className={cn('h-10 w-10 text-sm', FACE[state])}
           />
         </span>
         <span className="sr-only">{spoken(entry.name, word, unsaid)}</span>
@@ -1034,13 +1054,16 @@ interface TrayProps {
   wordFor: (entry: AttendanceRollEntry, state: AttendanceSeatState) => string
   num: Intl.NumberFormat
   flyFrom: React.MutableRefObject<Map<string, Element>>
-  onUndo: (personId: string) => void
-  onCameIn?: (personId: string) => void
+  onUndo: (personId: string, event: { detail: number }) => void
+  onCameIn?: (personId: string, event: { detail: number }) => void
   /** While saving, the tray stops taking taps like the seats (T-1). */
   inert?: boolean
   t: Translate
   trayHint: boolean
 }
+
+/** "Not marked" names its students only once this many or fewer are left; until then the count says it. */
+const NOT_MARKED_NAMES = 8
 
 function Tray({ entries, notMarked, inert, ...part }: TrayProps) {
   const { t } = part
@@ -1055,9 +1078,10 @@ function Tray({ entries, notMarked, inert, ...part }: TrayProps) {
     >
       {split ? (
         <>
-          <div>{notHere}</div>
+          {/* With no hint to give (a past day with nothing saved), an empty "Not here" is left out. */}
+          {(entries.length > 0 || part.trayHint) && <div>{notHere}</div>}
           <div>
-            <TrayPart id="ef-att-tray-unmarked" title={t('attendanceRoll.notMarked')} entries={notMarked} {...part} />
+            <TrayPart id="ef-att-tray-unmarked" title={t('attendanceRoll.notMarked')} entries={notMarked} namesUpTo={NOT_MARKED_NAMES} {...part} />
           </div>
         </>
       ) : (
@@ -1079,7 +1103,9 @@ function TrayPart({
   onCameIn,
   trayHint,
   t,
-}: Omit<TrayProps, 'notMarked' | 'inert'> & { id: string; title: string }) {
+  namesUpTo,
+}: Omit<TrayProps, 'notMarked' | 'inert'> & { id: string; title: string; namesUpTo?: number }) {
+  const named = namesUpTo === undefined || entries.length <= namesUpTo
   return (
     <>
       <div className="flex items-baseline gap-2 px-1">
@@ -1088,7 +1114,7 @@ function TrayPart({
         </h2>
         <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{entries.length ? num.format(entries.length) : t('attendanceRoll.nobodyYet')}</span>
       </div>
-      <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
+      {named && <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
         {entries.length === 0 && trayHint && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
         {entries.map((entry) => {
           const state = seatStateOf(entry)
@@ -1105,7 +1131,7 @@ function TrayPart({
             />
           )
         })}
-      </div>
+      </div>}
     </>
   )
 }
@@ -1123,8 +1149,8 @@ const TrayItem = memo(function TrayItem({
   shownName: string
   word: string
   flyFrom: React.MutableRefObject<Map<string, Element>>
-  onUndo: (personId: string) => void
-  onCameIn?: (personId: string) => void
+  onUndo: (personId: string, event: { detail: number }) => void
+  onCameIn?: (personId: string, event: { detail: number }) => void
   t: Translate
 }) {
   const scope = useRef<HTMLSpanElement>(null)
@@ -1163,7 +1189,7 @@ const TrayItem = memo(function TrayItem({
     <div className="flex items-center gap-2 text-sm leading-5">
       <button
         type="button"
-        onClick={() => onUndo(entry.personId)}
+        onClick={(event) => onUndo(entry.personId, event)}
         aria-label={t('attendanceRoll.markHereNamed', { name: entry.name })}
         className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]"
       >
@@ -1186,7 +1212,7 @@ const TrayItem = memo(function TrayItem({
       {onCameIn && (
         <button
           type="button"
-          onClick={() => onCameIn(entry.personId)}
+          onClick={(event) => onCameIn(entry.personId, event)}
           className="min-h-8 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3 text-phone-footnote font-semibold text-[rgb(var(--text-primary))] transition-transform duration-[var(--duration-fast)] ease-[var(--ease-spring)] active:scale-[0.96] motion-reduce:transition-none"
         >
           {t('attendanceRoll.cameIn')}

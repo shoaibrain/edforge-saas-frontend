@@ -52,6 +52,14 @@ describe('Breadcrumbs', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it.each(['Parent', 'Student'])('draws no staff trail on the class page for a %s', (role) => {
+    who.user = { globalRole: 'User', assignments: { 'school-1': role } }
+    pathname = `/academics/classrooms/${INVOICE_ID}`
+    const { container } = render(<Breadcrumbs />)
+
+    expect(container).toBeEmptyDOMElement()
+  })
+
   it('keeps id crumbs whose path is a real page', () => {
     pathname = `/finance/invoices/${INVOICE_ID}/edit`
     render(<Breadcrumbs />)

@@ -13,7 +13,7 @@ describe('Account header', () => {
   it("names the day the account opened in the school's calendar and zone", () => {
     const settings = { ...SYSTEM_DEFAULTS, calendarSystem: 'bikram_sambat' as const, dateFormat: 'DD/MM/YYYY', timezone: 'Asia/Kathmandu' }
     // 20:00 UTC on 14 April is 01:45 on 15 April in Kathmandu: 2 Baishakh 2083.
-    render(<AccountHeader studentId="st-1" name="A Student" openedAt="2026-04-14T20:00:00Z" schoolId="s" canCollect={false} settings={settings} />)
+    render(<AccountHeader studentId="st-1" name="A Student" openedAt="2026-04-14T20:00:00Z" schoolId="s" canCollect={false} canBill={false} settings={settings} />)
     expect(screen.getByText('studentAccount.page.opened|2 Baishakh 2083')).toBeInTheDocument()
   })
 })

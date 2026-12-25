@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import { Modal } from '../Modal'
 import { Drawer } from '../Drawer'
 
@@ -36,7 +36,7 @@ const PRESENTATIONS = [
 ] as const
 
 describe.each(PRESENTATIONS)('Modal extensions — $name', ({ width }) => {
-  it('renders icon and ReactNode title/description; title stays the accessible name', () => {
+  it('renders icon and ReactNode title/description; title stays the accessible name', async () => {
     installMatchMedia(width)
     render(
       <Modal presentation="auto"
@@ -61,9 +61,10 @@ describe.each(PRESENTATIONS)('Modal extensions — $name', ({ width }) => {
     expect(screen.getByTestId('icon')).toBeTruthy()
     expect(screen.getByTestId('badge')).toBeTruthy()
     expect(screen.getByText('irreversible').tagName).toBe('STRONG')
+    await act(async () => {})
   })
 
-  it('closeDisabled blocks Esc and disables the X', () => {
+  it('closeDisabled blocks Esc and disables the X', async () => {
     installMatchMedia(width)
     const onClose = vi.fn()
     render(
@@ -76,9 +77,10 @@ describe.each(PRESENTATIONS)('Modal extensions — $name', ({ width }) => {
     expect((screen.getByRole('button', { name: 'Close modal' }) as HTMLButtonElement).disabled).toBe(
       true,
     )
+    await act(async () => {})
   })
 
-  it('pins the footer outside the scrolling body', () => {
+  it('pins the footer outside the scrolling body', async () => {
     installMatchMedia(width)
     render(
       <Modal presentation="auto" open onClose={() => {}} title="Fee" footer={<button>Save</button>}>
@@ -90,11 +92,12 @@ describe.each(PRESENTATIONS)('Modal extensions — $name', ({ width }) => {
     // The footer is a sibling of the body, never inside it.
     expect(body.contains(save)).toBe(false)
     expect(save.parentElement!.parentElement).toBe(body.parentElement)
+    await act(async () => {})
   })
 })
 
 describe.each(PRESENTATIONS)('Drawer extensions — $name', ({ width }) => {
-  it('renders headerActions before the close button and a ReactNode title', () => {
+  it('renders headerActions before the close button and a ReactNode title', async () => {
     installMatchMedia(width)
     render(
       <Drawer presentation="auto"
@@ -114,9 +117,10 @@ describe.each(PRESENTATIONS)('Drawer extensions — $name', ({ width }) => {
     const actions = screen.getByRole('button', { name: 'More actions' })
     const close = screen.getByRole('button', { name: 'Close drawer' })
     expect(actions.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await act(async () => {})
   })
 
-  it('padded={false} drops the body padding', () => {
+  it('padded={false} drops the body padding', async () => {
     installMatchMedia(width)
     render(
       <Drawer presentation="auto" open onClose={() => {}} title="Grade 5" padded={false}>
@@ -125,11 +129,12 @@ describe.each(PRESENTATIONS)('Drawer extensions — $name', ({ width }) => {
     )
     const body = screen.getByTestId('hero').parentElement!
     expect(body.className).not.toMatch(/\bpx-6\b|ef-sheet-body--padded/)
+    await act(async () => {})
   })
 })
 
 describe('Drawer on desktop', () => {
-  it('is the kit\'s one 400px panel, opening from the right unless asked for the left', () => {
+  it('is the kit\'s one 400px panel, opening from the right unless asked for the left', async () => {
     installMatchMedia(1280)
     const { rerender } = render(
       <Drawer presentation="auto" open onClose={() => {}} title="Staff">
@@ -145,9 +150,10 @@ describe('Drawer on desktop', () => {
       </Drawer>,
     )
     expect(screen.getByText('Staff').closest('.ef-panel')).toHaveClass('ef-panel--left')
+    await act(async () => {})
   })
 
-  it('heads with the kit\'s title, sub and round close', () => {
+  it('heads with the kit\'s title, sub and round close', async () => {
     installMatchMedia(1280)
     render(
       <Drawer presentation="auto" open onClose={() => {}} title="Apply to schools" description="Lunch 12:00 PM">
@@ -157,11 +163,12 @@ describe('Drawer on desktop', () => {
     expect(screen.getByRole('heading', { name: 'Apply to schools' })).toHaveClass('ef-sheet-title')
     expect(screen.getByText('Lunch 12:00 PM')).toHaveClass('ef-sheet-sub')
     expect(screen.getByRole('button', { name: 'Close drawer' })).toHaveClass('ef-sheet-close')
+    await act(async () => {})
   })
 })
 
 describe.each(PRESENTATIONS)('Drawer bodyLayout="fill" — $name', ({ width }) => {
-  it('hands scrolling and the pinned footer to the children', () => {
+  it('hands scrolling and the pinned footer to the children', async () => {
     installMatchMedia(width)
     render(
       <Drawer presentation="auto" open onClose={() => {}} title="Result cards" bodyLayout="fill">
@@ -179,5 +186,6 @@ describe.each(PRESENTATIONS)('Drawer bodyLayout="fill" — $name', ({ width }) =
     expect(screen.getByTestId('own-footer').parentElement).toBe(body)
     expect(body.className).not.toMatch(/\boverflow-y-auto\b|\bpx-6\b|ef-sheet-body--padded/)
     expect(body.className).toMatch(/flex-col|ef-sheet-body--fill/)
+    await act(async () => {})
   })
 })

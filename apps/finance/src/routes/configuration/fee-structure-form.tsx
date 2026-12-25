@@ -8,11 +8,12 @@ import { useParams } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { useFeeStructures } from '@edforge/finance-services'
 import { useAppStore } from '../../stores/app.store'
+import { FeeSetupOnly } from '../../lib/money/FeeSetupOnly'
 import { FeeFormPage } from '../../components/configuration/fee-form/FeeFormPage'
 import { PriceChangePage } from '../../components/configuration/price-change/PriceChangePage'
 
 export function NewFeePage() {
-  return <FeeFormPage />
+  return <FeeSetupOnly><FeeFormPage /></FeeSetupOnly>
 }
 
 function useFee() {
@@ -23,6 +24,10 @@ function useFee() {
 }
 
 export function PriceFeePage() {
+  return <FeeSetupOnly><PriceFee /></FeeSetupOnly>
+}
+
+function PriceFee() {
   const { t } = useTranslation('payments')
   const { ready, fee } = useFee()
   if (!ready) return <p role="status" className="p-6 text-sm text-[rgb(var(--text-secondary))]">{t('feeForm.loading')}</p>
@@ -31,6 +36,10 @@ export function PriceFeePage() {
 }
 
 export function EditFeePage() {
+  return <FeeSetupOnly><EditFee /></FeeSetupOnly>
+}
+
+function EditFee() {
   const { t } = useTranslation('payments')
   const { feeId } = useParams({ strict: false }) as { feeId: string }
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
