@@ -8,7 +8,7 @@
  * Test only: never import this from application code.
  */
 
-import type { ExamCourseResponseDto, ExamScoreResponseDto, ScoreChangeRequestResponseDto, ScoreSheetResponseDto } from '@aibrains/shared-types'
+import type { CourseResponseDto, ExamCourseResponseDto, ExamScoreResponseDto, ScoreChangeRequestResponseDto, ScoreSheetResponseDto } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, enrollmentDto, relatedId, staffNamed, studentNamed, studentsOf, userIdOf } from '.'
 import { at, courseDto, lessonSectionDto, lessonsOf } from './day'
 import { SAMPLE_EXAMS } from './exams'
@@ -22,6 +22,7 @@ type Subject = keyof typeof AREAS
 const PARTS = [{ code: 'theory', label: 'Theory', fullMarks: 75, passMarks: 45 }, { code: 'practical', label: 'Practical', fullMarks: 25, passMarks: 15 }]
 const stamp = { version: 1, createdAt: at(SAMPLE.year.startDate, '08:00'), updatedAt: at(SAMPLE.year.startDate, '08:00') }
 
+const TIMETABLED = new Set(SAMPLE.classes.flatMap((c) => lessonsOf(c.key)).map((l) => courseDto(l).courseId))
 const classesOf = (grade: string) => SAMPLE.classes.filter((c) => c.gradeLevel === grade)
 /** The course of a subject in a grade: the one its timetabled classroom teaches, else its own. */
 const lessonFor = (grade: string, subject: Subject) => classesOf(grade).flatMap((c) => lessonsOf(c.key)).find((l) => l.subject === subject)
@@ -150,3 +151,11 @@ export const UNIT_CHANGE_REQUESTS: readonly ScoreChangeRequestResponseDto[] = [{
   current: { rawScore: 41, version: 1 }, proposed: { rawScore: 46 }, reason: 'Missed question 9 in the total.', status: 'pending',
   requestedBy: by('Angelina Turner'), requestedAt: at(SAMPLE.now.date, '10:05'), version: 1,
 }]
+
+/** The courses of papers no timetabled classroom teaches, so every paper's grade can be read from the course list. */
+export const EXAM_ONLY_COURSES: readonly CourseResponseDto[] = [...new Map([...WINTER_PAPERS, ...UNIT_PAPERS].map((p) => [p.courseId, p])).values()]
+  .filter((p) => !TIMETABLED.has(p.courseId))
+  .map((p) => ({
+    courseId: p.courseId, schoolId: SAMPLE.school.id, tenantId: SAMPLE.tenant.id, courseCode: p.courseCode!, courseName: p.courseName!, gradeLevels: [p.courseCode!.split('-')[1]!],
+    credits: 1, subjectArea: p.subjectArea!, courseType: 'required', requirement: 'compulsory', typicalDuration: 'year', isActive: true, archived: false, academicYearId: SAMPLE.year.id, ...stamp,
+  }))
