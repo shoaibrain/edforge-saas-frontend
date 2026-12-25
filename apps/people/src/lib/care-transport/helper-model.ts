@@ -35,7 +35,7 @@ export type HelperTrip = Omit<MyTripDto, 'riders' | 'rides' | 'trip'> & {
   rides: Ride[]
   driverFirstName?: string
   /** The school's own values, only those it has set (edforge #2668). */
-  rules?: { stopWaitMinutes?: number; noCollectPlace?: string }
+  rules?: { stopWaitMinutes?: number; noCollectPlace?: string; walkHomeFromGrade?: string }
   lastEmptyCheck?: { checkedAt: string; byFirstName?: string }
   trip: (NonNullable<MyTripDto['trip']> & { emptyCheckedAt?: string }) | null
 }

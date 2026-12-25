@@ -20,6 +20,8 @@ const SCHOOL = 'school-hill'
 const api = vi.hoisted(() => ({ apiGet: vi.fn() }))
 const drive = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<Record<string, unknown>>()), apiGet: api.apiGet }))
+const crew = vi.hoisted(() => ({ value: { state: 'ready', data: { items: [] as object[] } } }))
+vi.mock('@edforge/api-client/hooks', () => ({ useMyTrips: () => crew.value }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('../../../lib/care-transport/useDrive', () => ({ useDrive: () => drive.value }))
 
@@ -57,6 +59,7 @@ function state(over: Record<string, unknown> = {}) {
 beforeEach(() => {
   gate.on = true
   gate.status = 'ready'
+  crew.value = { state: 'ready', data: { items: [] } }
 })
 
 function renderPage() {
@@ -105,6 +108,24 @@ describe('Drive mode', () => {
     drive.value = state({ notice: 'aide-needed' })
     renderPage()
     expect(screen.getByText(/needs a bus helper on this bus, and none is assigned\. Don’t leave\./)).toBeInTheDocument()
+  })
+
+  it('where the school requires a helper, Start waits for the driver to say one is on board', async () => {
+    drive.value = state()
+    crew.value = { state: 'ready', data: { items: [{ routeId: 'r1', rules: { busAideRequired: true }, aideFirstName: 'Walter' }] } }
+    renderPage()
+    expect(screen.getByRole('button', { name: 'Start trip' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Walter is on board' }))
+    expect(screen.getByRole('button', { name: 'Start trip' })).toBeEnabled()
+  })
+
+  it('with the helper required and none assigned, the bus cannot start and the desk is one tap away', async () => {
+    drive.value = state()
+    crew.value = { state: 'ready', data: { items: [{ routeId: 'r1', rules: { busAideRequired: true }, aideMissing: true }] } }
+    renderPage()
+    expect(screen.getByText('No helper yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start trip' })).toBeDisabled()
+    expect(await screen.findByRole('link', { name: 'Call the transport desk' })).toHaveAttribute('href', 'tel:(555) 010-2000')
   })
 
   it('Start trip asks for the location agreement the first time, then starts', async () => {

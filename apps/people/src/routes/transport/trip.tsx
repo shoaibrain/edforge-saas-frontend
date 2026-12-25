@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Navigate } from '@tanstack/react-router'
 import { ArrowRight, Ban, Bus, Check } from 'lucide-react'
+import { formatGradeLabel, gradeSort } from '@edforge/types'
 import type { BusTripDirection } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolSettings } from '@edforge/date-utils'
@@ -285,13 +286,16 @@ function HelperPage() {
       : ride?.staysOnBusAt
         ? t('helper.stays')
         : undefined
+    // Only grades with a known place in the order: a local code says nothing either way.
+    const walkFrom = route?.rules?.walkHomeFromGrade
+    const young = !!walkFrom && !!r.gradeLevel && [walkFrom, r.gradeLevel].every((g) => /^(pk|k|\d+)$/i.test(g)) && gradeSort(r.gradeLevel, walkFrom) < 0
     return (
       <li key={r.studentId} className={card} aria-label={r.name}>
         <div className="flex items-center gap-3">
           <Avatar decorative name={r.name} data-clarity-mask="true" />
           <span className="min-w-0 flex-1">
             <b className="block text-base">{[r.name, gradeOf(r)].filter(Boolean).join(' · ')}</b>
-            <span className={`text-sm ${quiet}`}>{done ?? (r.mayWalkHome ? t('helper.walks') : t('helper.toHand'))}</span>
+            <span className={`text-sm ${quiet}`}>{done ?? (r.mayWalkHome ? t('helper.walks') : young ? t('helper.walkFrom', { grade: formatGradeLabel(walkFrom!) }) : t('helper.toHand'))}</span>
           </span>
           {done ? (
             <button type="button" className="ef-btn plain touch" onClick={() => void queue.tap([{ studentId: r.studentId, event: 'undo', undoes: ride!.droppedAt ? 'dropped' : 'staysOnBus' }])}>
@@ -332,6 +336,7 @@ function HelperPage() {
             </button>
           </>
         )}
+        {!done && young && other && <p className={`m-0 mt-2 text-sm ${quiet}`}>{t('helper.handInstead', { name: r.name, adult: other.name })}</p>}
         {!!r.neverHandTo?.length && (
           <p className="m-0 mt-3 flex items-center gap-2 text-sm font-semibold text-[rgb(var(--state-danger-fg))]" data-clarity-mask="true">
             <Ban aria-hidden="true" className="h-4 w-4 flex-none" />

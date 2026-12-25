@@ -174,6 +174,13 @@ describe('the helper page', () => {
     expect(await screen.findByText(/rule doesn’t let this child walk home/)).toBeInTheDocument()
   })
 
+  it("says from which grade a child may walk home, and offers no Off button below it", () => {
+    serve([{ ...route('from_school', [rider('a', 'Aria', 's2', { gradeLevel: '4', mayWalkHome: false })]), rules: { walkHomeFromGrade: '6' } }])
+    open()
+    expect(screen.getByText('No one here yet · may walk home from Grade 6')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Off' })).not.toBeInTheDocument()
+  })
+
   it('keeps a child on the bus when no one comes', async () => {
     serve([route('from_school', [rider('a', 'Aria', 's2')])])
     open()
