@@ -286,6 +286,20 @@
       "onlyStudent": "तपाईं र तपाईंको परिवारले मात्र तपाईंको अंक देख्छन्।",
       "averageMark": "औसत {{average}}",
       "passingMark": "उत्तीर्ण {{score}}"
+    },
+    "day": {
+      "notTaken": "आजको हाजिरी अझै लिइएको छैन।",
+      "allHere": "आज सबै उपस्थित छन्।",
+      "away_one": "आज {{here}} उपस्थित। {{names}} अनुपस्थित।",
+      "away_other": "आज {{here}} उपस्थित। {{names}} अनुपस्थित।",
+      "here": "आज {{here}} उपस्थित।"
+    },
+    "teachers": "शिक्षकहरू",
+    "periodsAWeek": "हप्ताका घण्टी",
+    "homeroomTeacher": "{{name}} · कक्षा शिक्षक",
+    "jobs": {
+      "homework": "गृहकार्य दिनुहोस्",
+      "notice": "सूचना पठाउनुहोस्"
     }
   },
   "homework": {

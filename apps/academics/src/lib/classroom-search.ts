@@ -13,6 +13,8 @@ export interface ClassroomSearch {
   student?: string
   mode?: 'add' | 'roster' | 'rolls' | 'close' | 'attendance' | 'marks' | 'finalize' | 'new' | 'edit' | 'post'
   term?: string
+  /** The kind a New post opens on. */
+  post?: 'homework' | 'notice'
   lens?: 'register'
   date?: string
   assessment?: string
@@ -39,6 +41,7 @@ export function parseClassroomSearch(search: Record<string, unknown>): Classroom
     student: opt(z.string().uuid(), search.student),
     mode,
     term: opt(z.string().max(64), search.term),
+    post: opt(z.enum(['homework', 'notice']), search.post),
     lens: lens === 'register' ? 'register' : undefined,
     date: opt(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), search.date),
     assessment: opt(z.string().max(80), search.assessment),

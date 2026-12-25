@@ -286,6 +286,20 @@
       "onlyStudent": "Only you and your family see your score.",
       "averageMark": "average {{average}}",
       "passingMark": "passing {{score}}"
+    },
+    "day": {
+      "notTaken": "Today's attendance isn't taken yet.",
+      "allHere": "Everyone is here today.",
+      "away_one": "{{here}} here today. {{names}} is away.",
+      "away_other": "{{here}} here today. {{names}} are away.",
+      "here": "{{here}} here today."
+    },
+    "teachers": "Teachers",
+    "periodsAWeek": "periods a week",
+    "homeroomTeacher": "{{name}} · homeroom teacher",
+    "jobs": {
+      "homework": "Give homework",
+      "notice": "Share a notice"
     }
   },
   "homework": {
