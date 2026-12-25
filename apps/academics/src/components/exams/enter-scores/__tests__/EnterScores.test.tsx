@@ -135,6 +135,12 @@ describe('Enter scores', () => {
     expect(screen.getByText('ID 2022-0708')).toBeInTheDocument()
   })
 
+  it('draws the first part so far: the middle score and how many are under the passing score', async () => {
+    show(user('Principal', 'TenantAdmin'))
+    expect(await screen.findByRole('img', { name: '1 Theory score, middle 64, 0 under the passing score' })).toBeInTheDocument()
+    expect(screen.getByText('Middle score 64. Nobody under the passing score.')).toBeInTheDocument()
+  })
+
   it('stops an impossible score on its box, says why, and never sends it', async () => {
     show(user('Principal', 'TenantAdmin'))
     const theory = await box('Theory', 'Blake Bennett')

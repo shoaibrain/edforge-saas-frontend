@@ -7217,6 +7217,17 @@
     "looks": "Worth a look",
     "lookOver": "A score above what the part is out of",
     "lookConflict": "{{part}} changed while you typed",
+    "shape": {
+      "title": "{{part}} so far",
+      "pass": "Passing {{value}}",
+      "middle": "Middle score {{value}}.",
+      "under_one": "{{count}} under the passing score.",
+      "under_other": "{{count}} under the passing score.",
+      "none": "Nobody under the passing score.",
+      "empty": "Each score drops in here as you type it.",
+      "label_one": "{{count}} {{part}} score, middle {{middle}}, {{under}} under the passing score",
+      "label_other": "{{count}} {{part}} scores, middle {{middle}}, {{under}} under the passing score"
+    },
     "who": "Who enters what",
     "whoCount": "{{n}} of {{all}}",
     "you": "you",
