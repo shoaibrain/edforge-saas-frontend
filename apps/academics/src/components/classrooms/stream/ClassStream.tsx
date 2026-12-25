@@ -1,10 +1,10 @@
 /**
- * The classroom as a family reads it: what the class's teachers and the school
- * posted, newest first, by school day. The server decides what a family sees
- * and who may comment.
+ * A classroom's stream: what its teachers and the school posted, newest first,
+ * by school day. Staff read it on the classroom page and families on their view
+ * of the same address; the server decides what each sees and who may comment.
  */
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { useAddComment, useClassPosts, usePostComments } from '@edforge/api-client/hooks'
 import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday } from '@edforge/date-utils'
@@ -26,7 +26,6 @@ import {
 } from '@edforge/ui'
 import type { StreamPostDto } from '@aibrains/shared-types'
 import type { RoleContext } from '@edforge/api-client'
-import { useSettings } from '../../lib/shell-context'
 
 export interface ClassTeacher {
   /** The classroom's teacher, named on homework and diary notes. */
@@ -34,9 +33,9 @@ export interface ClassTeacher {
   courseName: string
 }
 
-export function PortalClassStream({ schoolId, sectionId, teacher, role }: { schoolId: string; sectionId: string; teacher: ClassTeacher; role: RoleContext }) {
+export function ClassStream({ schoolId, sectionId, teacher, role, composer }: { schoolId: string; sectionId: string; teacher: ClassTeacher; role?: RoleContext; composer?: ReactNode }) {
   const { t } = useTranslation('portal')
-  const timeZone = useSettings()?.timezone
+  
   const posts = useClassPosts(schoolId, sectionId, { role })
 
   if (posts.state === 'loading') return <StreamLoading aside={false} />
@@ -44,24 +43,28 @@ export function PortalClassStream({ schoolId, sectionId, teacher, role }: { scho
     return <StreamError title={t('classroom.failed')} onRetry={posts.refetch} />
   }
   if (posts.rows.length === 0) {
-    return <StreamFirstNote>{t('classroom.first')}</StreamFirstNote>
+    return (
+      <StreamFrame composer={composer}>
+        <StreamFirstNote>{t('classroom.first')}</StreamFirstNote>
+      </StreamFrame>
+    )
   }
 
-  const today = schoolToday(timeZone)
+  const today = schoolToday()
   const days = new Map<string, StreamPostDto[]>()
   for (const post of posts.rows) {
-    const day = schoolDayOf(post.postedAt, timeZone) ?? today
+    const day = schoolDayOf(post.postedAt) ?? today
     days.set(day, [...(days.get(day) ?? []), post])
   }
   const dayTitle = (day: string) =>
     day === today ? t('classroom.today') : day === addIsoDays(today, -1) ? t('classroom.yesterday') : formatSchoolDate(day, 'weekday')
 
   return (
-    <StreamFrame end={posts.hasMore ? <StreamMore label={t('classroom.earlier')} onSelect={posts.loadMore} busy={posts.loadingMore} /> : undefined}>
+    <StreamFrame composer={composer} end={posts.hasMore ? <StreamMore label={t('classroom.earlier')} onSelect={posts.loadMore} busy={posts.loadingMore} /> : undefined}>
       {[...days].map(([day, rows]) => (
         <StreamDay key={day} title={dayTitle(day)} date={formatSchoolDate(day, 'monthDay')}>
           {rows.map((post) => (
-            <Post key={`${post.kind}:${post.postId}`} post={post} schoolId={schoolId} sectionId={sectionId} teacher={teacher} role={role} timeZone={timeZone} />
+            <Post key={`${post.kind}:${post.postId}`} post={post} schoolId={schoolId} sectionId={sectionId} teacher={teacher} role={role} />
           ))}
         </StreamDay>
       ))}
@@ -69,9 +72,9 @@ export function PortalClassStream({ schoolId, sectionId, teacher, role }: { scho
   )
 }
 
-function Post({ post, schoolId, sectionId, teacher, role, timeZone }: { post: StreamPostDto; schoolId: string; sectionId: string; teacher: ClassTeacher; role: RoleContext; timeZone?: string }) {
+function Post({ post, schoolId, sectionId, teacher, role }: { post: StreamPostDto; schoolId: string; sectionId: string; teacher: ClassTeacher; role?: RoleContext}) {
   const { t, i18n } = useTranslation('portal')
-  const time = formatSchoolTime(post.postedAt, { timeZone, language: i18n.language })
+  const time = formatSchoolTime(post.postedAt, { language: i18n.language })
   const notice = post.kind === 'notice'
   const kind = notice
     ? t('classroom.notice')
@@ -84,7 +87,7 @@ function Post({ post, schoolId, sectionId, teacher, role, timeZone }: { post: St
         author={{ name, role: kind }}
         timeLabel={time}
         title={post.title}
-        footer={post.commentsOpen && (post.commentCount > 0 || post.canComment) ? <Comments post={post} schoolId={schoolId} sectionId={sectionId} role={role} timeZone={timeZone} /> : undefined}
+        footer={post.commentsOpen && (post.commentCount > 0 || post.canComment) ? <Comments post={post} schoolId={schoolId} sectionId={sectionId} role={role} /> : undefined}
       >
         {post.text && <StreamBody className="whitespace-pre-line">{post.text}</StreamBody>}
         {post.diary?.homework && <StreamBody>{post.diary.homework}</StreamBody>}
@@ -97,7 +100,7 @@ function Post({ post, schoolId, sectionId, teacher, role, timeZone }: { post: St
   )
 }
 
-function Comments({ post, schoolId, sectionId, role, timeZone }: { post: StreamPostDto; schoolId: string; sectionId: string; role: RoleContext; timeZone?: string }) {
+function Comments({ post, schoolId, sectionId, role }: { post: StreamPostDto; schoolId: string; sectionId: string; role?: RoleContext}) {
   const { t, i18n } = useTranslation('portal')
   const ref = { kind: post.kind, postId: post.postId }
   const comments = usePostComments(schoolId, sectionId, post.commentCount > 0 ? ref : undefined, { role })
@@ -106,7 +109,7 @@ function Comments({ post, schoolId, sectionId, role, timeZone }: { post: StreamP
   return (
     <StreamFooter className="flex-col items-stretch">
       {comments.rows.map((c) => (
-        <StreamComment key={c.commentId} author={{ name: c.authorName || t('classroom.someone') }} timeLabel={formatSchoolTime(c.createdAt, { timeZone, language: i18n.language })}>
+        <StreamComment key={c.commentId} author={{ name: c.authorName || t('classroom.someone') }} timeLabel={formatSchoolTime(c.createdAt, { language: i18n.language })}>
           {c.text}
         </StreamComment>
       ))}

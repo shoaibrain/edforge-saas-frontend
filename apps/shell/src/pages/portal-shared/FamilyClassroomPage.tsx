@@ -7,6 +7,7 @@
 
 import { Link, useParams } from '@tanstack/react-router'
 import { useQueries } from '@tanstack/react-query'
+import { ClassStream } from '@edforge/academics/class-stream'
 import type { RoleContext } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useTranslation } from '@edforge/i18n'
@@ -18,7 +19,6 @@ import { apiGet } from '../../lib/api'
 import { retryUnlessRoleRefused, roleRequest } from '../../lib/portal-role'
 import { useShell } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
-import { PortalClassStream } from './PortalClassStream'
 
 export default function FamilyClassroomPage() {
   const { t } = useTranslation('portal')
@@ -87,7 +87,7 @@ export default function FamilyClassroomPage() {
   return (
     <div className="mx-auto flex w-full max-w-160 flex-col gap-4 p-4 lg:p-6">
       <PageHero variant="page" title={section.sectionName || section.courseName} description={subtitle} className="pb-0 md:pb-0" />
-      <PortalClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ teacherName: section.teacherName, courseName: section.courseName }} />
+      <ClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ teacherName: section.teacherName, courseName: section.courseName }} />
     </div>
   )
 }

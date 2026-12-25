@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { z } from 'zod'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
+import { useFeature } from '@edforge/api-client/features'
 import { Button, InlineAlert, PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
@@ -41,6 +42,10 @@ import type { CourseResponseDto } from '@aibrains/shared-types'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
 import type { ClassroomSearch } from '../../lib/classroom-search'
+
+// --- Stream ---
+import { ClassroomStreamView } from '../../components/classrooms/stream/ClassroomStreamView'
+import { NewPost } from '../../components/classrooms/stream/NewPost'
 
 // --- Overview ---
 import { OverviewTab } from '../../components/classrooms/overview/OverviewTab'
@@ -115,6 +120,8 @@ export function ClassroomDetailPage() {
   // Tab state from URL; old Progress links are mapped in parseClassroomSearch
   const search = useSearch({ strict: false }) as ClassroomSearch
   const canClose = useAcadFlag('acadSectionClosedLock')
+  // With the stream on, it is what the classroom opens on; the other tabs stay.
+  const streamOn = useFeature('acadClassroomStream')
   const closing = canClose && search.mode === 'close'
   useEffect(() => {
     if (!canClose && search.mode === 'close') navigate({ search: { tab: search.tab ?? 'overview' } as never, replace: true })
@@ -256,7 +263,9 @@ export function ClassroomDetailPage() {
     />
   )
 
-  if (isPhone) {
+  if (streamOn && search.mode === 'post' && !closed) return <NewPost section={section} schoolId={schoolId} />
+
+  if (isPhone && !(streamOn && activeTab === 'overview' && !search.mode)) {
     const actions = schedPerms.edit ? (
       <ClassroomActionsMenu
         onEdit={closed ? undefined : () => navigate({ to: `/classrooms/${sectionId}/edit` })}
@@ -359,7 +368,7 @@ export function ClassroomDetailPage() {
             label: (
               <span className="flex items-center gap-2">
                 <AnimatedIcon name={TAB_SIGNATURE[tab.id]} icon={tab.icon} size={16} applyAccent={false} />
-                {t(tab.labelKey)}
+                {t(streamOn && tab.id === 'overview' ? 'portal:classroom.stream' : tab.labelKey)}
               </span>
             ),
           }))}
@@ -381,7 +390,7 @@ export function ClassroomDetailPage() {
           <div key={activeTab}>
               {activeTab === 'overview' && (
                 <TabErrorBoundary tabName={t('classrooms.tabs.overview')}>
-                  <OverviewTab section={section} closed={closed} />
+                  {streamOn ? <ClassroomStreamView section={section} schoolId={schoolId} closed={closed} /> : <OverviewTab section={section} closed={closed} />}
                 </TabErrorBoundary>
               )}
 
