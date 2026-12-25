@@ -20,6 +20,7 @@ import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, ErrorState, NoAccess, Skeleton, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { formatSchoolTime, isoDateInTimeZone, weekdayName } from '@edforge/date-utils'
 import {
   useApproveRefund,
   useAskForMoneyChange,
@@ -235,12 +236,14 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
 
   const status = payment.status
   const reversed = status === 'refunded' || status === 'cancelled'
-  const statusWord = k(`status.${status}`, { defaultValue: status })
+  // A cheque the bank has not cleared is not yet "Paid".
+  const uncleared = status === 'completed' && payment.gateway === 'cheque' && payment.clearance === 'pending'
+  const statusWord = uncleared ? t('words.payment.chequeNotCleared') : k(`status.${status}`, { defaultValue: status })
   const number = receipt.receiptNumber
   const paidAt = payment.paidAt?.includes('T') ? new Date(payment.paidAt) : null
-  const inZone = (options: Intl.DateTimeFormatOptions) => (paidAt ? new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: zone, ...options }).format(paidAt) : null)
-  /* No clock time while the school's zone is unknown. */
-  const time = zone ? inZone({ hour: 'numeric', minute: '2-digit' }) : null
+  /* No clock time while the school's zone is unknown. Browsers carry no Nepali date data, so the school-date helpers write both. */
+  const time = paidAt && zone ? formatSchoolTime(paidAt, { timeZone: zone, language: lang }) : null
+  const weekday = paidAt && zone ? weekdayName(new Date(`${isoDateInTimeZone(zone, paidAt)}T00:00:00Z`).getUTCDay(), lang) : null
   const shortDay = shortDate(receipt.paidDate.slice(0, 10))
   const longDay = calendar === 'bs' ? shortDay : `${shortDay}, ${receipt.paidDate.slice(0, 4)}`
   const word = formatPaymentGateway(receipt.gateway, t)
@@ -256,6 +259,9 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const refunded = Math.max(receipt.refundedAmount ?? 0, Math.round(refunds.reduce((sum, r) => sum + r.amount, 0) * 100) / 100)
   const linesTotal = Math.round(receipt.lineItems.reduce((sum, l) => sum + l.total, 0) * 100) / 100
   const tax = receipt.taxBreakdown?.taxAmount ?? 0
+  // What had come off the bill when this receipt was issued; later credits never change it.
+  const issuedAt = payment.paidAt && payment.gatewaySessionId ? payment.paidAt : payment.createdAt
+  const credited = Math.round((invoice?.adjustments ?? []).filter((a) => a.createdAt <= issuedAt).reduce((sum, a) => sum + a.amount, 0) * 100) / 100
   const pan = receipt.taxBreakdown?.panNumber
   const balance = invoice?.amountDue === undefined ? undefined : k(invoice.amountDue > 0 ? 'owedNow' : 'balance', { amount: money(invoice.amountDue) })
   const lastRefund = payment.refunds?.filter((r) => r.status === 'completed').at(-1)
@@ -272,12 +278,12 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       label={k('theReceipt')}
       school={receipt.schoolName}
       schoolLine={[pan ? t('receiptDetail.card.pan', { pan }) : null, receipt.schoolAddress, receipt.schoolPhone].filter(Boolean).join(' · ') || undefined}
-      stamp={{ word: status === 'cancelled' ? k('stampVoid') : statusWord, tone: status === 'cancelled' ? 'void' : status === 'refunded' ? 'refunded' : 'paid' }}
+      stamp={{ word: status === 'cancelled' ? k('stampVoid') : statusWord, tone: status === 'cancelled' ? 'void' : status === 'refunded' || uncleared ? 'refunded' : 'paid' }}
       numberLabel={k('receipt')}
       number={number}
       dateLabel={k('date')}
       date={longDay}
-      time={paidAt ? `${inZone({ weekday: 'long' })} · ${time}` : undefined}
+      time={time ? `${weekday} · ${time}` : undefined}
       fromLabel={k('receivedFrom')}
       from={
         <>
@@ -289,6 +295,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
         ...receipt.lineItems.map((l) => ({ label: l.discount ? k('discounted', { item: l.description, amount: money(l.discount) }) : l.description, amount: plain(l.total) })),
         // A part payment: the lines are the bill's, so their sum is named before what this receipt took.
         ...(linesTotal !== receipt.amount ? [{ label: k('invoiceTotal'), amount: plain(linesTotal) }] : []),
+        ...(credited > 0 ? [{ label: k('credited'), amount: plain(-credited) }] : []),
       ]}
       totalLabel={k('total')}
       total={money(receipt.amount).replace(/^\$\s/, '$')}
@@ -304,8 +311,8 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const main = (
     <div className="min-w-0">
       <div className="mt-1 flex items-center gap-2.5">
-        <span className="rcp-badge" data-tone={reversed ? undefined : 'paid'}>
-          {status === 'completed' && <Check aria-hidden="true" size={14} strokeWidth={2.25} />}
+        <span className="rcp-badge" data-tone={reversed || uncleared ? undefined : 'paid'}>
+          {status === 'completed' && !uncleared && <Check aria-hidden="true" size={14} strokeWidth={2.25} />}
           {status === 'refunded' && <Undo2 aria-hidden="true" size={14} strokeWidth={2.25} />}
           {statusWord}
         </span>

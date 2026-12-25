@@ -15,7 +15,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@edforge/abac', async () => ({
   ...(await vi.importActual<object>('@edforge/abac')),
   useAcadFlag: () => false,
-  usePermission: () => false,
+  usePermission: (action: string, resource: string) => action === 'view' && resource === 'scheduling',
   useResourcePermissions: () => ({ view: true, create: false, edit: false, delete: false }),
 }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
