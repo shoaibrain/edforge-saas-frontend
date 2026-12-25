@@ -1,7 +1,7 @@
 /**
  * Deciding the refunds and voids that wait: the principal approves or
  * declines, the person who asked withdraws. The server says who may do which
- * (`useMoneyApprovals`); offline nothing is sent.
+ * (`useMoneyApprovals`); offline the buttons are off.
  */
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -36,16 +36,15 @@ export function useWaitingMoney(schoolId: string, { on, decides, nameOf, money }
       showErrorToast(financeErrorMessage(err, t) ?? failed, err)
     }
   }
-  const whenOnline = (act: () => void) => () => (online ? act() : void toast(t('paymentsPage.waitOnline')))
 
   const offered = (w: WaitingMoney) => {
     const mine = !!approvals.data?.items.find((a) => a.id === w.id)?.canWithdraw
     const refund = w.what === 'refund'
     return {
       mine,
-      approve: decides && !mine ? whenOnline(() => void send(() => (refund ? approveRefund.mutateAsync({ refundId: w.id }) : approveVoid.mutateAsync({ requestId: w.id })), refund ? k('goesBack', { amount: money(w.amount) }) : t('paymentsList.voidSuccess'), refund ? k('approveFailed') : t('paymentsList.voidFailed'))) : undefined,
-      decline: decides && !mine ? whenOnline(() => setDeclining(w)) : undefined,
-      withdraw: mine ? whenOnline(() => void send(() => (refund ? withdrawRefund.mutateAsync({ refundId: w.id }) : withdrawVoid.mutateAsync({ requestId: w.id })), k('withdrawn'), k('withdrawFailed'))) : undefined,
+      approve: decides && !mine ? () => void send(() => (refund ? approveRefund.mutateAsync({ refundId: w.id }) : approveVoid.mutateAsync({ requestId: w.id })), refund ? k('goesBack', { amount: money(w.amount) }) : t('paymentsList.voidSuccess'), refund ? k('approveFailed') : t('paymentsList.voidFailed')) : undefined,
+      decline: decides && !mine ? () => setDeclining(w) : undefined,
+      withdraw: mine ? () => void send(() => (refund ? withdrawRefund.mutateAsync({ refundId: w.id }) : withdrawVoid.mutateAsync({ requestId: w.id })), k('withdrawn'), k('withdrawFailed')) : undefined,
     }
   }
 
@@ -56,6 +55,7 @@ export function useWaitingMoney(schoolId: string, { on, decides, nameOf, money }
       title={declining ? t(declining.what === 'refund' ? 'receiptPage.declineTitle' : 'paymentsPage.waiting.declineVoidTitle', { amount: money(declining.amount) }) : ''}
       asker={asker}
       busy={busy}
+      offline={online ? undefined : t('paymentsPage.offline.decide')}
       onCancel={() => setDeclining(null)}
       onConfirm={(reason) => {
         const w = declining

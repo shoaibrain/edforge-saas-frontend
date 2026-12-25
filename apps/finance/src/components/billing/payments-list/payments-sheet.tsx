@@ -43,6 +43,8 @@ export interface PaymentsSheetOptions {
   /** Pressed on "Receipt not sent": each row sends its own. */
   onSend?: (payment: Payment) => void
   busy: boolean
+  /** Printing and sending both ask the server. */
+  online: boolean
 }
 
 const quiet = (words: string | undefined) => <span className="text-text-secondary">{words}</span>
@@ -142,12 +144,12 @@ export function paymentsSheet(o: PaymentsSheetOptions): TableSheet<PaymentRow> {
             label: k('col.action'),
             cell: ({ payment: p }) =>
               !p!.receiptNumber ? null : o.onSend ? (
-                <Button variant="plain-ink" size="sm" className="relative leading-5 after:absolute after:inset-x-0 after:-inset-y-1.5 touch:h-8" disabled={o.busy} aria-label={k('sendAria', { number: p!.receiptNumber })} onClick={() => o.onSend!(p!)}>
+                <Button variant="plain-ink" size="sm" className="relative leading-5 after:absolute after:inset-x-0 after:-inset-y-1.5 touch:h-8" disabled={o.busy || !o.online} aria-label={k('sendAria', { number: p!.receiptNumber })} onClick={() => o.onSend!(p!)}>
                   <Send aria-hidden="true" />
                   {k('send')}
                 </Button>
               ) : (
-                <Button variant="plain-ink" size="sm" className="relative leading-5 after:absolute after:inset-x-0 after:-inset-y-1.5 touch:h-8" aria-label={k('printAria', { number: p!.receiptNumber })} onClick={() => o.onPrint(p!)}>
+                <Button variant="plain-ink" size="sm" className="relative leading-5 after:absolute after:inset-x-0 after:-inset-y-1.5 touch:h-8" disabled={!o.online} aria-label={k('printAria', { number: p!.receiptNumber })} onClick={() => o.onPrint(p!)}>
                   <Printer aria-hidden="true" />
                   {k('print')}
                 </Button>

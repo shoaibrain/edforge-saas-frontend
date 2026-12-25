@@ -193,6 +193,7 @@ function Payments({ schoolId }: { schoolId: string }) {
     onPrint: print,
     onSend: preset === 'unsent' && !search ? (p) => void send([p]) : undefined,
     busy: sendPapers.isPending,
+    online,
   })
   const go = useCallback((next: ListSearch) => void navigate({ to: '/payments', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }), [navigate])
   const asked = useMemo(() => ({ ...raw, show }) as Record<string, unknown>, [raw, show])
@@ -262,7 +263,7 @@ function Payments({ schoolId }: { schoolId: string }) {
   const deciderHere = shown === 'waiting' && decides(refundRight) && rows.length > 0
   const sendAll = preset === 'unsent' && !search && data.unsent.length > 0
   const action = sendAll
-    ? { label: k('sendReceipts', { count: data.unsent.length, n: num(data.unsent.length) }), icon: Send, onPress: () => void send(data.unsent), enabled: true }
+    ? { label: k('sendReceipts', { count: data.unsent.length, n: num(data.unsent.length) }), icon: Send, onPress: () => void send(data.unsent), enabled: online }
     : canTake && !deciderHere
       ? { label: k('take'), icon: Banknote, onPress: take, enabled: online }
       : null
@@ -295,11 +296,14 @@ function Payments({ schoolId }: { schoolId: string }) {
   const readWell = !reading && !nothingYet && !data.list.failed && !data.list.earlierFailed
   // Nothing on this page is kept to send later, so another page's waiting saves aren't counted here.
   const fresh = !online || readWell ? <FreshLine asOf={data.readAt} timeZone={timeZone} waiting={0} /> : null
+  // Each button that is off says why: the page's own action, then the paper in the rows (a phone's rows have none).
+  const printsInRows = !phone && shown === 'received' && rows.some((r) => r.payment?.receiptNumber) && !(preset === 'unsent' && !search)
+  const whyOff = [sendAll ? k('offline.send') : canTake && k('offline.take'), printsInRows && k('offline.print')].filter(Boolean).join(' ')
   const offline = !online && (
     <div role="status" data-page-offline="" className="phone:-mb-2 flex items-center gap-2.5 rounded-xl bg-background-secondary px-3.5 py-2.5 text-sm leading-5.5 text-text-secondary shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]">
       <WifiOff aria-hidden="true" className="h-5 w-5 flex-none" strokeWidth={1.75} />
       <span>
-        <b className="font-semibold text-text-primary">{k('offline.title')}</b> {canTake && k('offline.take')}
+        <b className="font-semibold text-text-primary">{k('offline.title')}</b> {whyOff}
       </span>
     </div>
   )
@@ -333,7 +337,7 @@ function Payments({ schoolId }: { schoolId: string }) {
   const look = () => {
     if (!open || phone) return undefined
     const words: LookWords = { name: nameOf(open), grade: gradeOf(open), money, methodOf, byMethod, dayOf, timeOf, dateOf, staffName }
-    if (open.waiting) return <WaitingLook row={open} words={words} approver={approver} jobs={deciding.offered(open.waiting)} busy={deciding.busy} onClose={close} />
+    if (open.waiting) return <WaitingLook row={open} words={words} approver={approver} jobs={deciding.offered(open.waiting)} online={online} busy={deciding.busy} onClose={close} />
     const p = open.payment
     if (takenBack(p)) return <ReversedLook schoolId={schoolId} payment={p} words={words} onClose={close} />
     const { refund, undo } = data.waiting.some((w) => w.waiting?.paymentId === p.id) ? { refund: null, undo: null } : reversals.offered(p, paymentDay(p, timeZone) === today)
@@ -343,6 +347,7 @@ function Payments({ schoolId }: { schoolId: string }) {
         payment={p}
         words={words}
         me={me}
+        online={online}
         delivery={data.delivery?.find((d) => d.id === p.id)}
         jobs={{ onPrint: () => print(p), onShare: () => shareOne(p), refund, undo }}
         onClose={close}

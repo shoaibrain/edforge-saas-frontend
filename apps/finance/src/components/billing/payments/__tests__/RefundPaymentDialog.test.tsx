@@ -193,5 +193,11 @@ describe('RefundPaymentDialog', () => {
     })
     expect(shown).toEqual(['50', '50', '50', '12.34', '125'])
   })
-})
 
+  it('says why it can’t be sent when the connection goes while it is open', () => {
+    render(<RefundPaymentDialog payment={payment()} schoolId="school-1" isPending={false} offline="Refunds need a connection." onConfirm={vi.fn()} onCancel={vi.fn()} />)
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    expect(refundButton().disabled).toBe(true)
+    expect(screen.getByText('Refunds need a connection.')).toBeTruthy()
+  })
+})

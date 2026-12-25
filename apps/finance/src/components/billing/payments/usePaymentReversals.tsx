@@ -48,7 +48,7 @@ export function usePaymentReversals(schoolId: string, { personas, rulesOn, askLi
     const right = reversalRight(personas, action, rulesOn)
     return right === 'do' || decides(right) ? 'do' : right === 'ask' && askLive ? 'ask' : null
   }
-  const start = (open: (o: Open) => void, payment: Payment, mode: Mode) => () => (online ? open({ payment, mode }) : void toast(t('paymentsPage.waitOnline')))
+  const start = (open: (o: Open) => void, payment: Payment, mode: Mode) => () => open({ payment, mode })
 
   /** What this person may do to a payment nobody has asked about yet. */
   const offered = (payment: Payment, tookToday: boolean) => {
@@ -91,6 +91,7 @@ export function usePaymentReversals(schoolId: string, { personas, rulesOn, askLi
         studentName={voiding?.payment.studentName ?? undefined}
         ask={voiding?.mode === 'ask' ? approver : undefined}
         busy={voidNow.isPending || askChange.isPending}
+        offline={online ? undefined : t('paymentsPage.offline.reverse')}
         format={money}
         onCancel={() => setVoiding(null)}
         onConfirm={(reason) => void confirmVoid(reason)}
@@ -100,6 +101,7 @@ export function usePaymentReversals(schoolId: string, { personas, rulesOn, askLi
           payment={refunding.payment}
           schoolId={schoolId}
           ask={refunding.mode === 'ask'}
+          offline={online ? undefined : t('paymentsPage.offline.reverse')}
           isPending={refundNow.isPending || askRefund.isPending}
           onCancel={() => setRefunding(null)}
           onConfirm={confirmRefund}

@@ -212,4 +212,51 @@ describe('Payments on the sample school', () => {
     expect(screen.queryByRole('combobox')).toBeNull()
     expect(document.querySelector('a[href*="/payments/record"]')).toBeNull()
   })
+
+  const off = (name: RegExp) => screen.getAllByRole('button', { name }).every((b) => (b as HTMLButtonElement).disabled)
+  const card = async () => within(await screen.findByRole('complementary', {}, { timeout: 5000 }).catch(() => screen.findByRole('region', { name: 'Quick look' })))
+
+  it('no internet: receipts not sent stay unsent, the page’s button and each row’s, and it says why', async () => {
+    open('accountant', { show: 'unsent' })
+    await screen.findAllByRole('button', { name: /^Send receipt R-/ }, { timeout: 5000 })
+    expect(off(/^Send 2 receipts$/)).toBe(false)
+    goOffline()
+    expect(off(/^Send 2 receipts$/)).toBe(true)
+    expect(off(/^Send receipt R-/)).toBe(true)
+    expect(document.querySelector('[data-page-offline]')?.textContent).toBe('No internet. Sending receipts needs a connection.')
+  })
+
+  it('no internet: Print is off in the rows, and print, share and undo beside them', async () => {
+    open('accountant')
+    fireEvent.click(await seen('Amelia Adams'))
+    const id = document.querySelector<HTMLElement>('[data-row-id]')!.dataset.rowId!
+    cleanup()
+    open('accountant', { sel: id })
+    const look = await card()
+    expect((look.getByRole('button', { name: 'Share' }) as HTMLButtonElement).disabled).toBe(false)
+    goOffline()
+    expect(off(/^Print again R-/)).toBe(true)
+    expect(document.querySelector('[data-page-offline]')?.textContent).toBe('No internet. Taking a payment needs a connection. Printing a receipt needs a connection.')
+    for (const name of ['Print again', 'Share']) expect((look.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true)
+    const undo = look.getAllByRole('button', { name: /refund|void/i }) as HTMLButtonElement[]
+    expect(undo.length).toBeGreaterThan(0)
+    expect(undo.every((b) => b.disabled)).toBe(true)
+    expect(look.getByText('Printing and sharing a receipt need a connection. Refunds and voids need a connection.')).toBeTruthy()
+  })
+
+  it('no internet: Approve and Decline are off and say why, and an open decline can’t be sent', async () => {
+    open('principal', { show: 'waiting' }, 'waiting')
+    const look = await card()
+    fireEvent.click(look.getByRole('button', { name: 'Decline' }))
+    const alert = within(await screen.findByRole('alertdialog'))
+    fireEvent.change(alert.getByRole('textbox'), { target: { value: 'Not agreed' } })
+    const confirm = alert.getByRole('button', { name: /Decline/ }) as HTMLButtonElement
+    expect(confirm.disabled).toBe(false)
+    goOffline()
+    expect(confirm.disabled).toBe(true)
+    fireEvent.click(alert.getByRole('button', { name: 'Cancel' }))
+    expect((look.getByRole('button', { name: /^Approve/, hidden: true }) as HTMLButtonElement).disabled).toBe(true)
+    expect((look.getByRole('button', { name: 'Decline', hidden: true }) as HTMLButtonElement).disabled).toBe(true)
+    expect(look.getByText('Approving and declining need a connection.')).toBeTruthy()
+  })
 })

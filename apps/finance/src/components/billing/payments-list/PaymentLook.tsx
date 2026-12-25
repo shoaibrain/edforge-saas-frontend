@@ -61,6 +61,11 @@ function ReceiptLink({ payment, whole }: { payment: Payment; whole?: boolean }) 
   )
 }
 
+/** Why the buttons above it are off. */
+function WhyOff({ children }: { children: ReactNode }) {
+  return <p role="status" className="m-0 basis-full text-phone-footnote leading-5.5 text-text-secondary">{children}</p>
+}
+
 function Card({ id, words, sub, lead, amount, under, facts, onClose, children }: { id: string; words: LookWords; sub?: string; lead: string; amount: number; under?: string; facts: readonly { term: string; value: ReactNode }[]; onClose: () => void; children?: ReactNode }) {
   const { t } = useTranslation('payments')
   const figure = words.money(amount)
@@ -109,7 +114,7 @@ function sentWords(delivery: PaperDelivery | undefined, k: (key: string) => stri
   return delivery.deliveryKnown ? k(`look.delivery.${delivery.state}`) : k('look.sentUnknown')
 }
 
-export function ReceivedLook({ schoolId, payment, words, delivery, me, jobs, onClose }: CardProps & { payment: Payment; delivery?: PaperDelivery; me?: string; jobs: ReceivedJobs }) {
+export function ReceivedLook({ schoolId, payment, words, delivery, me, jobs, online, onClose }: CardProps & { payment: Payment; delivery?: PaperDelivery; me?: string; jobs: ReceivedJobs; online: boolean }) {
   const { t, i18n } = useTranslation('payments')
   const { num } = useLocalNumbers()
   const k = (key: string, o?: Record<string, unknown>) => t(`paymentsPage.${key}`, o)
@@ -151,15 +156,18 @@ export function ReceivedLook({ schoolId, payment, words, delivery, me, jobs, onC
     >
       {payment.receiptNumber && (
         <>
-          <Button variant="gray" onClick={jobs.onPrint}><Printer aria-hidden="true" />{k('look.printAgain')}</Button>
-          <Button variant="plain" onClick={jobs.onShare}><Share aria-hidden="true" />{k('look.share')}</Button>
+          <Button variant="gray" disabled={!online} onClick={jobs.onPrint}><Printer aria-hidden="true" />{k('look.printAgain')}</Button>
+          <Button variant="plain" disabled={!online} onClick={jobs.onShare}><Share aria-hidden="true" />{k('look.share')}</Button>
         </>
       )}
       {(jobs.refund || jobs.undo) && (
         <span className="flex basis-full flex-wrap gap-2">
-          {jobs.refund && <Button variant="danger-text" onClick={jobs.refund.onPress}>{k(jobs.refund.asks ? 'look.askRefund' : 'look.refund')}</Button>}
-          {jobs.undo && <Button variant="danger-text" onClick={jobs.undo.onPress}>{k(jobs.undo.asks ? 'look.askVoid' : 'look.void')}</Button>}
+          {jobs.refund && <Button variant="danger-text" disabled={!online} onClick={jobs.refund.onPress}>{k(jobs.refund.asks ? 'look.askRefund' : 'look.refund')}</Button>}
+          {jobs.undo && <Button variant="danger-text" disabled={!online} onClick={jobs.undo.onPress}>{k(jobs.undo.asks ? 'look.askVoid' : 'look.void')}</Button>}
         </span>
+      )}
+      {!online && (payment.receiptNumber || jobs.refund || jobs.undo) && (
+        <WhyOff>{[payment.receiptNumber && k('offline.paper'), (jobs.refund || jobs.undo) && k('offline.reverse')].filter(Boolean).join(' ')}</WhyOff>
       )}
       <span className="basis-full pt-1"><ReceiptLink payment={payment} whole /></span>
     </Card>
@@ -220,7 +228,7 @@ export interface WaitingJobs {
   withdraw?: () => void
 }
 
-export function WaitingLook({ row, words, approver, jobs, busy, onClose }: Omit<CardProps, 'schoolId'> & { row: PaymentRow & { waiting: WaitingMoney }; approver: string; jobs: WaitingJobs; busy: boolean }) {
+export function WaitingLook({ row, words, approver, jobs, busy, online, onClose }: Omit<CardProps, 'schoolId'> & { row: PaymentRow & { waiting: WaitingMoney }; approver: string; jobs: WaitingJobs; busy: boolean; online: boolean }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`paymentsPage.${key}`, o)
   const { waiting: w, payment } = row
@@ -243,13 +251,14 @@ export function WaitingLook({ row, words, approver, jobs, busy, onClose }: Omit<
     >
       {jobs.approve ? (
         <>
-          <Button variant="filled" disabled={busy} onClick={jobs.approve}><Check aria-hidden="true" />{t('receiptPage.approveAmount', { amount: words.money(w.amount) })}</Button>
-          <Button variant="plain" disabled={busy} onClick={jobs.decline}>{t('receiptPage.decline')}</Button>
+          <Button variant="filled" disabled={busy || !online} onClick={jobs.approve}><Check aria-hidden="true" />{t('receiptPage.approveAmount', { amount: words.money(w.amount) })}</Button>
+          <Button variant="plain" disabled={busy || !online} onClick={jobs.decline}>{t('receiptPage.decline')}</Button>
         </>
       ) : (
         <p className="m-0 basis-full text-phone-footnote leading-5.5 text-text-secondary">{k('look.hint', { name: approver })}</p>
       )}
-      {jobs.withdraw && <Button variant="plain" disabled={busy} onClick={jobs.withdraw}>{t('receiptPage.withdraw')}</Button>}
+      {jobs.withdraw && <Button variant="plain" disabled={busy || !online} onClick={jobs.withdraw}>{t('receiptPage.withdraw')}</Button>}
+      {!online && (jobs.approve || jobs.withdraw) && <WhyOff>{k(jobs.approve ? 'offline.decide' : 'offline.withdraw')}</WhyOff>}
       {payment && <span className="basis-full pt-1"><ReceiptLink payment={payment} whole /></span>}
     </Card>
   )

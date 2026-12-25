@@ -20,6 +20,7 @@ const options = (o: Partial<PaymentsSheetOptions> = {}): PaymentsSheetOptions =>
   staffName: () => 'Kevin Doyle',
   onPrint: vi.fn(),
   busy: false,
+  online: true,
   ...o,
 })
 const presets = (o: Partial<PaymentsSheetOptions>) => paymentsSheet(options(o)).presets!.choices.map((c) => c.value)

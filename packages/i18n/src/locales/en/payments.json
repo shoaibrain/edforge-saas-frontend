@@ -620,7 +620,6 @@
     "take": "Take payment",
     "sendReceipts_one": "Send {{n}} receipt",
     "sendReceipts_other": "Send {{n}} receipts",
-    "waitOnline": "Refunds and voids wait until you are back online.",
     "band": {
       "month": "this month",
       "cash": "{{amount}} cash in the drawer today",
@@ -628,7 +627,13 @@
     },
     "offline": {
       "title": "No internet.",
-      "take": "Taking a payment needs a connection."
+      "take": "Taking a payment needs a connection.",
+      "send": "Sending receipts needs a connection.",
+      "print": "Printing a receipt needs a connection.",
+      "paper": "Printing and sharing a receipt need a connection.",
+      "reverse": "Refunds and voids need a connection.",
+      "decide": "Approving and declining need a connection.",
+      "withdraw": "Withdrawing a request needs a connection."
     },
     "earlier": {
       "title": "Earlier payments didn’t load",
