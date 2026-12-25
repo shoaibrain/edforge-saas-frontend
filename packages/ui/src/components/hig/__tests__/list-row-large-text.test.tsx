@@ -26,9 +26,11 @@ describe('ListRow with a value', () => {
     expect(words.parentElement).toBe(line)
     expect(classes(line.parentElement!)).toEqual(['@container', 'min-w-0', 'flex-1'])
     expect(classes(line)).toEqual(expect.arrayContaining(['flex', 'flex-col', '@[11rem]:flex-row', '@[11rem]:gap-3']))
-    expect(classes(words)).toEqual(['min-w-0', '@[11rem]:flex-1'])
-    // as wide as it needs beside the words, never wider than the row
-    expect(classes(value)).toEqual(expect.arrayContaining(['flex-none', 'max-w-full', 'break-words']))
+    // beside the value, the words never go narrower than their longest word
+    expect(classes(words)).toEqual(['min-w-0', '@[11rem]:min-w-min', '@[11rem]:flex-1'])
+    // a long value wraps in the room the words leave, never wider than the row
+    expect(classes(value)).toEqual(expect.arrayContaining(['min-w-0', 'max-w-full', 'break-words']))
+    expect(classes(value)).not.toContain('flex-none')
   })
 
   it('leaves a row without a value as it was', () => {
