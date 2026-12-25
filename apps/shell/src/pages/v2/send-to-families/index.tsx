@@ -7,9 +7,10 @@ import { useRouterState } from '@tanstack/react-router'
 import { NotFound } from '../../../components/layout/NotFound'
 import { FormCompose } from './form/FormCompose'
 import { NoticeCompose } from './notice/NoticeCompose'
+import { units } from './roles'
 
 export default function SendToFamiliesPage(): ReactElement {
   const view: string | null = useRouterState({ select: (s) => new URLSearchParams(s.location.searchStr).get('view') })
-  if (view === 'form') return <FormCompose />
+  if (view === 'form') return units['pending-forms-compose'].length ? <FormCompose /> : <NotFound />
   return view === null || view === 'notice' ? <NoticeCompose /> : <NotFound />
 }
