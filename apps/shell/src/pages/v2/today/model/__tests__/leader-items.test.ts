@@ -149,3 +149,14 @@ describe('a principal who also teaches', () => {
     expect(ownClassItems([covered, covering], classes, me, NOW).items.map((i) => i.title)).toEqual(['Your class: Grade 11 A, Civics'])
   })
 })
+
+describe('a morning when no class has taken attendance', () => {
+  const none = classes.map((c) => ({ ...c, attendance: { ...c.attendance, state: 'not_started' as const } }))
+
+  it('says it once for the whole school, without naming classes or teachers', () => {
+    const items = notMarkedItems(periods, none, NOW, false, true)
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({ title: 'No class took attendance', action: { label: `See the ${none.length} classes` } })
+    expect(items[0]!.sub).toMatch(/Until a class does, no one shows as absent or late\.$/)
+  })
+})

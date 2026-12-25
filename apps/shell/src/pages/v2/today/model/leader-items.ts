@@ -8,7 +8,7 @@
  */
 import { minutesOf } from '../../../../lib/teacher-day'
 import type { LeaderItem } from './leader-view'
-import { busAideWords, coverWords, leaveWords, noTeacherWords, notMarkedWords, ownClassWords } from './words'
+import { busAideWords, coverWords, leaveWords, noTeacherWords, noneMarkedWords, notMarkedWords, ownClassWords } from './words'
 
 export interface DayClassPeriod {
   classPeriodId: string
@@ -70,7 +70,7 @@ function firstPeriods(periods: readonly DayClassPeriod[]): Map<string, DayClassP
 /** Classes whose first period has ended without attendance, one item per period they share. */
 const surname = (name: string) => name.trim().split(/\s+/).pop() ?? name
 
-export function notMarkedItems(periods: readonly DayClassPeriod[], classes: readonly ClassToday[], now: string, timeless = false): LeaderItem[] {
+export function notMarkedItems(periods: readonly DayClassPeriod[], classes: readonly ClassToday[], now: string, timeless = false, noneMarked = false): LeaderItem[] {
   const at = minutesOf(now)
   const first = firstPeriods(periods)
   const byPeriod = new Map<string, { period: DayClassPeriod; classes: { className: string; teacher: string }[] }>()
@@ -84,8 +84,10 @@ export function notMarkedItems(periods: readonly DayClassPeriod[], classes: read
   }
   // The longest unmarked first: the period that started earliest, then the teacher's surname.
   const groups = [...byPeriod.values()].sort((a, b) => time(a.period.startTime) - time(b.period.startTime))
-  return groups.map(({ period, classes: list }) => {
-    const w = notMarkedWords([...list].sort((a, b) => surname(a.teacher).localeCompare(surname(b.teacher))), period.periodName!, timeless ? undefined : period.endTime!)
+  // With nothing marked anywhere, one line says so: naming every class and teacher would say nothing more.
+  const all = groups.reduce((n, g) => n + g.classes.length, 0)
+  return (noneMarked && all > 1 ? groups.slice(0, 1) : groups).map(({ period, classes: list }) => {
+    const w = noneMarked && all > 1 ? noneMarkedWords(all, period.periodName!, timeless ? undefined : period.endTime!) : notMarkedWords([...list].sort((a, b) => surname(a.teacher).localeCompare(surname(b.teacher))), period.periodName!, timeless ? undefined : period.endTime!)
     return {
       key: `not-marked-${period.classPeriodId}`,
       periodId: period.classPeriodId,

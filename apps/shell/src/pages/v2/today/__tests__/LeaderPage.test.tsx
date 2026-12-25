@@ -1,3 +1,4 @@
+import { noneMarkedSentence } from '../model/words'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -278,5 +279,14 @@ describe('LeaderPage (vice principal), Students to follow up', () => {
     followRead.value = ready({ absent: 24, noWord: [], late: 6 })
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.queryByText('Students to follow up')).toBeNull()
+  })
+})
+
+describe('the lead sentence before any attendance', () => {
+  const n = (value: number) => ({ state: 'ready' as const, value })
+  it('says no class has taken it, never that nobody is in', () => {
+    expect(noneMarkedSentence({ in: n(0), absent: n(0), late: n(0) }, n(438))).toBe('No class has taken attendance yet')
+    expect(noneMarkedSentence({ in: n(0), absent: n(2), late: n(0) }, n(438))).toBeNull()
+    expect(noneMarkedSentence({ in: n(0), absent: n(0), late: n(0) }, n(0))).toBeNull()
   })
 })
