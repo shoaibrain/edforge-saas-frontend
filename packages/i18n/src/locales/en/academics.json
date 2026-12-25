@@ -185,6 +185,7 @@
     "atEmployer": "at {{employer}}",
     "contactHidden": "Contact hidden",
     "contactHiddenHint": "This guardian's contact details are not shown to you.",
+    "askOffice": "Ask the office before calling",
     "contactRestricted": "Restricted",
     "contactRestrictedHint": "Contact restricted: don't share these details with other guardians.",
     "link": {
@@ -6369,7 +6370,11 @@
           "another": "Admit another",
           "done": "Done"
         },
-        "noHealth": "Nothing noted"
+        "noHealth": "Nothing noted",
+        "numberRestricted": "This number belongs to a parent marked no contact. It isn't used or printed.",
+        "parentsReading": "Reading the parents…",
+        "parentsFailed": "The brother or sister's parents and family couldn't be read. The admission can't go on without them.",
+        "finishFailed": "This student's record couldn't be read. The admission can't go on without it."
       }
     },
     "promotionRules": {
@@ -6754,6 +6759,7 @@
       "duplicate": "May be the same child as another record"
     },
     "emptyTitle": "No students yet",
+    "emptyBodyNoClasses": "Bring in last year's list from a spreadsheet, or admit students one at a time.",
     "emptyBody": "Bring in last year's list from a spreadsheet, or admit students one at a time. Classes are ready for them.",
     "importSheet": "Import a spreadsheet",
     "admitOne": "Admit one student",
@@ -7155,6 +7161,7 @@
     "familyAccount": "Family account",
     "parents": "Parents",
     "notShown": "Not shown to you",
+    "askOffice": "Ask the office before calling",
     "contactRestricted": "Do not contact",
     "alsoHere": "Also at this school",
     "home": "Home",

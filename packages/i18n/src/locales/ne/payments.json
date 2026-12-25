@@ -2168,6 +2168,7 @@
     "done": {
       "draftsTitle_one": "{{count}} ड्राफ्ट बन्यो",
       "draftsTitle_other": "{{count}} ड्राफ्ट बने",
+      "noneIssued": "कुनै बिल जारी भएन",
       "issuedTitle_one": "{{count}} बिल जारी भयो",
       "issuedTitle_other": "{{count}} बिल जारी भए",
       "line": "{{created}} बने · {{skipped}} पहिल्यै बिल भएका",
