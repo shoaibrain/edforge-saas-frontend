@@ -15,6 +15,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
 import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
 import {
+  classByKey,
   SAMPLE,
   academicYearDto,
   departmentDtos,
@@ -62,6 +63,7 @@ import {
 } from '../fixtures/sample-school/day'
 import { HOLDS, sampleAbsenceTemplate, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
+import { classroomComments, classroomGradebook, classroomPosts, classroomNoticeReaders } from '../fixtures/sample-school/stream'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
 import { FAMILY_BILLS_PAID, LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
@@ -172,6 +174,8 @@ export const SWITCHES_ON = {
   acadAbsenceTexts: true,
   acadNotices: true,
   acadWhatsappQueue: true,
+  // The classroom page's stream.
+  acadClassroomStream: true,
   // Proposed for backend release 2 (edforge #2426, #2546, #2547, #2479, #2534, #2403): the approved screens draw them.
   acadExamWriters: true,
   acadLeaveReturnTime: true,
@@ -317,7 +321,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const items = []
       for (let at = Date.parse(`${from}T00:00:00Z`); at <= Date.parse(`${to}T00:00:00Z`); at += 86_400_000) {
         const date = new Date(at).toISOString().slice(0, 10)
-        items.push(...dayEvents(date).map((e) => ({ date, ...e })))
+        // A closed day holds its own event, as the server's calendar does.
+        const closed = isSchoolDay(date) ? [] : calendarDate(date).calendarEvents.filter((e) => e.eventType !== 'non_instructional_day')
+        items.push(...closed.map((e) => ({ date, eventKey: `${e.eventType}.${date.replaceAll('-', '')}00.0`, ...e })), ...dayEvents(date).map((e) => ({ date, ...e })))
       }
       return HttpResponse.json({ schoolId: params.schoolId, from, to, items })
     }),
@@ -330,6 +336,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/notices/:noticeId/receipts`, ({ params }) => HttpResponse.json(boardReceipts(String(params.noticeId)))),
     http.get(`${A}/notices/:noticeId/readers`, ({ params, request }) => {
       if (family) return refused('NOTICE_READERS_STAFF_ONLY')
+      const posted = classroomNoticeReaders(String(params.noticeId))
+      if (posted) return HttpResponse.json(posted)
       const readers = noticeReaders(String(params.noticeId))
       return readers ? HttpResponse.json({ ...readers, requiresAck: false, read: [], notRead: [] }) : notFound(new URL(request.url).pathname)
     }),
@@ -456,6 +464,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const s = sectionById(params.sectionId)
       return s ? HttpResponse.json(rosterDto(s)) : notFound(new URL(request.url).pathname)
     }),
+    http.get(`${A}/sections/:sectionId/stream`, ({ params }) => HttpResponse.json({ sectionId: params.sectionId, items: params.sectionId === classByKey('8B').id ? classroomPosts(persona) : [] })),
+    http.get(`${A}/sections/:sectionId/stream/:kind/:postId/comments`, ({ params }) => HttpResponse.json({ items: classroomComments(String(params.postId)) })),
+    // The quizzes on the class page, read by the homeroom teacher and leaders. Nothing is shared from them yet.
+    http.get(`${A}/grades/section/:sectionId`, ({ params, request }) =>
+      params.sectionId !== classByKey('8B').id ? notFound(new URL(request.url).pathname) : family ? refused('FORBIDDEN') : HttpResponse.json(classroomGradebook())),
+    http.get(`${A}/grades/section/:sectionId/shares`, ({ params, request }) => (params.sectionId !== classByKey('8B').id ? notFound(new URL(request.url).pathname) : HttpResponse.json({ items: [] }))),
     http.get(`${A}/sections/:sectionId/lessons`, ({ params }) => {
       const s = sectionById(params.sectionId)
       return s && !family ? HttpResponse.json(lessonList(s)) : refused('FORBIDDEN')
