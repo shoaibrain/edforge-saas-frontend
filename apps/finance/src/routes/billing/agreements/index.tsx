@@ -184,6 +184,7 @@ export default function AgreementsListPage() {
           {selected && (
             <div className="xl:sticky xl:top-4">
               <AgreementQuickLook
+                schoolId={schoolId}
                 key={selected.agreement.id}
                 row={selected}
                 calendar={calendar}

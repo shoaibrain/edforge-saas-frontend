@@ -58,7 +58,7 @@ vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(awa
 }))
 const sibling = {
   studentId: 'sib', firstName: 'Rohan', lastName: 'Sharma', currentGradeLevel: '3', status: 'active', studentNumber: 'S-010',
-  guardians: [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }],
+  guardians: [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true, canPickup: true }],
   contactInfo: { address: { city: 'Lalitpur' } },
 }
 const pendingStudent = { studentId: 'pend-1', firstName: 'Asha', lastName: 'Sharma', gender: 'female', dateOfBirth: '2017-05-01', currentGradeLevel: '4', status: 'pending', studentNumber: 'S-050', guardians: [{ firstName: 'Sita', lastName: 'Sharma', relationship: 'mother', phone: '9841111111', isPrimary: true }] }
@@ -263,7 +263,7 @@ describe('AddStudentPage', () => {
   })
 
   it('asks for a phone when the joined family has none, fills the parents, and then unlocks Admit', async () => {
-    sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: undefined as unknown as string, isPrimary: true }]
+    sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: undefined as unknown as string, isPrimary: true, canPickup: true }]
     search = { sibling: 'sib' }
     const user = userEvent.setup()
     render(<AddStudentPage />)
@@ -272,7 +272,24 @@ describe('AddStudentPage', () => {
     expect(admit()).toBeDisabled()
     await user.type(screen.getByLabelText('Phone for Hari Sharma'), '9841222222')
     await waitFor(() => expect(admit()).toBeEnabled())
-    sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
+    sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true, canPickup: true }]
+  })
+
+  it('shows a no-contact guardian with the mark, no number, and no way to make them primary', async () => {
+    sibling.guardians = [
+      { firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true, canPickup: true, contactRestricted: true } as never,
+      { firstName: 'Sita', lastName: 'Sharma', relationship: 'mother', phone: '9841111111', isPrimary: false, canPickup: true } as never,
+    ]
+    search = { sibling: 'sib' }
+    render(<AddStudentPage />)
+    expect(await screen.findByLabelText('Use Hari Sharma as a guardian')).toBeChecked()
+    expect(screen.queryByText(/9841000000/)).not.toBeInTheDocument()
+    expect(screen.getByText(/9841111111/)).toBeInTheDocument()
+    expect(screen.getByTitle(/contactRestrictedHint|^Contact restricted/)).toBeInTheDocument()
+    const [father, mother] = screen.getAllByRole('checkbox', { name: /^Primary|students\.add\.primary/ })
+    expect(father).toBeDisabled()
+    expect(mother).toBeChecked()
+    sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true, canPickup: true }]
   })
 
   it('hides the shared-guardian choice while acadSharedContacts is off', async () => {
@@ -283,7 +300,7 @@ describe('AddStudentPage', () => {
   })
 
   describe('with acadSharedContacts on', () => {
-    const carried = [{ guardianId: 'g-sib', firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
+    const carried = [{ guardianId: 'g-sib', firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true, canPickup: true }]
 
     async function admitWithSharing(user: ReturnType<typeof userEvent.setup>) {
       flags = { acadSharedContacts: true }
@@ -304,7 +321,7 @@ describe('AddStudentPage', () => {
       await waitFor(() => expect(linkContact).toHaveBeenCalledWith([{ studentId: 'sib', guardianId: 'g-sib' }, { studentId: 'new-1', guardianId: 'g-new' }]))
       expect(apiGet).toHaveBeenCalledWith('/academics/students/new-1', { schoolId: 'school-1' })
       expect(toast.error).not.toHaveBeenCalled()
-      sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
+      sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true, canPickup: true }]
     })
 
     it('keeps the admission and says why when linking is refused', async () => {
@@ -313,7 +330,7 @@ describe('AddStudentPage', () => {
       await admitWithSharing(user)
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith("The student was admitted, but the guardians couldn't be linked with the sibling's.", { description: 'Shared guardians are not turned on for this school.' }))
       expect(admitStudent).toHaveBeenCalledTimes(1)
-      sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true }]
+      sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true, canPickup: true }]
     })
   })
 

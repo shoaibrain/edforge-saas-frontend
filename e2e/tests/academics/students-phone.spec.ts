@@ -28,7 +28,7 @@ test.describe('Students on a phone', () => {
 
 const FAMILIES = {
   items: [
-    { id: 'fam-1', schoolId: 'school', name: 'Sharma family', primaryContact: { name: 'Ram Sharma', phone: '9800000001' }, createdBy: 'e2e', createdAt: '2026-04-14', updatedAt: '2026-04-14' },
+    { id: 'fam-1', schoolId: 'school', name: 'Sharma family', primaryContact: { name: 'Ram Sharma', phone: '9800000001' }, children: [{ studentId: 'stu-aarav', firstName: 'Aarav', lastName: 'Sharma', status: 'active' }], guardians: [], createdBy: 'e2e', createdAt: '2026-04-14', updatedAt: '2026-04-14' },
     { id: 'fam-2', schoolId: 'school', name: 'Gurung family', primaryContact: { name: 'Dipa Gurung' }, createdBy: 'e2e', createdAt: '2026-04-14', updatedAt: '2026-04-14' },
   ],
   hasMore: false,
