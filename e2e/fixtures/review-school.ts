@@ -70,6 +70,8 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('shell-calendar-schedule:')) return calendarScenario(`shell-calendar::${name.split(':')[1]}`)
   // The office Today reads the review school's defaults below; it has no handlers of its own yet.
   if (name === 'shell-today-today:default') return []
+  // Search's built states differ only in what the capture types, so the defaults below serve them all.
+  if (/^shell-search-search:(default|before-typing|class|in-a-list|near-miss|no-results|setting|typed|understood)$/.test(name)) return []
   return undefined
 }
 
