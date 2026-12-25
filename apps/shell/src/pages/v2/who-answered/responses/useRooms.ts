@@ -10,11 +10,13 @@ import type { Room } from './model'
  */
 export function useRooms(schoolId: string, form: GuardianFormResponseDto | undefined, mine: boolean) {
   const sections = useSectionsSummary(schoolId, { mine }, { canRead: !!form })
-  const wanted = (sections.data?.items ?? [])
+  const items = sections.data?.items ?? []
+  // Homerooms are the classes that are not a course's lessons, so a child is listed under their classroom.
+  const own = items.filter((s) => !s.courseId)
+  const wanted = (own.length ? own : items)
     .filter((s) => (form?.sectionIds?.length ? form.sectionIds.includes(s.sectionId) : form?.gradeLevels?.length ? !!s.gradeLevel && form.gradeLevels.includes(s.gradeLevel) : true))
-    // Homerooms first, so a child is listed under their classroom and not under a subject.
-    .sort((a, b) => Number(!!a.courseName) - Number(!!b.courseName) || (a.sectionName ?? '').localeCompare(b.sectionName ?? '', undefined, { numeric: true }))
     .map((s) => ({ sectionId: s.sectionId, name: s.sectionName ?? s.courseName ?? 'Classroom' }))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
   const rosters = useQueries({
     queries: wanted.map((s) => ({
       queryKey: ['sections', 'record', schoolId, s.sectionId, 'roster:', null],
