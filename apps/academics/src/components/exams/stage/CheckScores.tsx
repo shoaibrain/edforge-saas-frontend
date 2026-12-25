@@ -21,6 +21,7 @@ import type { ClassPaper } from '../../../lib/exams/stage'
 import { gradeListLabel } from '../../../lib/exams/grades'
 import { getSectionRoster } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { CloseScoring } from './CloseScoring'
 import { ExamDock, Stages, Title } from './ExamHead'
 import { PaperCheck } from './PaperCheck'
 
@@ -177,6 +178,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
             {[k('wait', { count: toCheck }), k('done', { n: formatNumber(checked), all: formatNumber(papers.length) }), k('rest', { scoring: formatNumber(scoring), unstarted: formatNumber(unstarted) })].join(' ')}
           </p>
           {register}
+          {exam ? <div className="mt-5"><CloseScoring exam={exam} ctx={ctx} /></div> : null}
         </>
       )}
       {asked ? <ChangeSheet request={asked} schoolId={ctx.schoolId} examId={examId} papers={papers} words={k} onClose={() => setAsked(null)} /> : null}

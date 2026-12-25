@@ -7,6 +7,7 @@ import { CheckScores } from '../CheckScores'
 
 const changes = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const move = vi.hoisted(() => vi.fn(async () => ({})))
+vi.mock('../../../../hooks/useExams', () => ({ useTransitionExamStatus: () => ({ mutate: vi.fn(), isPending: false }) }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useScoreChanges: () => changes.current,
@@ -66,5 +67,13 @@ describe('CheckScores', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Approve 17 scores' }))
     await waitFor(() => expect(move).toHaveBeenCalledTimes(2))
     expect(move).toHaveBeenCalledWith({ action: 'check', examCourseId: 'Math', sectionId: '8A', part: 'Practical', expectedVersion: 2 })
+  })
+})
+
+describe('CloseScoring', () => {
+  it('is offered to those who check, under the register', () => {
+    changes.current = { state: 'success', data: { items: [] }, refetch: vi.fn() }
+    render(<CheckScores read={read} examId="e1" />)
+    expect(screen.getByRole('button', { name: 'Close scoring' })).toBeInTheDocument()
   })
 })

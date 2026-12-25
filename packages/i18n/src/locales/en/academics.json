@@ -6921,6 +6921,7 @@
     "offline": "No internet. Showing the scores as last loaded.",
     "denyTitle": "The exam coordinator checks scores",
     "denyWho": "Your own papers are under Classes, each with its score sheet.",
-    "noteToTeacher": "Note to the teacher"
+    "noteToTeacher": "Note to the teacher",
+    "close": "Close scoring"
   }
 }
