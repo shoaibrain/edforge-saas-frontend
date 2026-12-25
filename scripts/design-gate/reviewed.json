@@ -103,5 +103,24 @@
       "academics-classes-new-post",
       "final-lessons-lessons"
     ]
+  },
+  {
+    "pr": 2141,
+    "head": "d172c5e5489364f1fd8f5f9240b4603082a0bb41",
+    "verdict": "PR-2141-d172c5e.md",
+    "pages": [
+      "academics-classes-rollcall",
+      "finance-payments-refund",
+      "pending-student-leave-queue",
+      "people-leave-ask-for-leave",
+      "people-leave-decide-leave",
+      "people-leave-record-leave",
+      "shell-calendar-day",
+      "shell-calendar-month",
+      "shell-calendar-new-event",
+      "shell-calendar-schedule",
+      "shell-calendar-term",
+      "shell-calendar-week"
+    ]
   }
 ]
