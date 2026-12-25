@@ -6247,7 +6247,7 @@
         "laterShort": "पछि",
         "commit": "{{name}} लाई भर्ना गर्नुहोस्",
         "admitting": "भर्ना हुँदै",
-        "failed": "{{name}} लाई भर्ना गर्न सकिएन। {{reason}}",
+        "failed": "{{name}} लाई भर्ना गर्न सकिएन।",
         "docWaiting": "भर्नापछि अपलोड हुन्छ",
         "steps": {
           "family": "परिवार",
@@ -6355,14 +6355,17 @@
           "younger": "{{grade}} का लागि सामान्यभन्दा सानो",
           "childrenHere_one": "{{count}} बालबालिका यहाँ पहिले नै",
           "childrenHere_other": "{{count}} बालबालिका यहाँ पहिले नै",
-          "fitsAfter": "{{passed}} उत्तीर्णपछि {{grade}} मिल्छ"
+          "fitsAfter": "{{passed}} उत्तीर्णपछि {{grade}} मिल्छ",
+          "surname": "थर छुटेको छ",
+          "surnameDetail": "यो परिचयपत्र र प्रगति पत्रमा आउँछ"
         },
         "next": {
           "family": "अब: परिवार",
           "child": "अब: बालक",
           "section": "अब: सेक्सन छान्नुहोस्",
           "duplicate": "भर्ना गर्न सम्भावित दोहोरोको जवाफ दिनुहोस्",
-          "check": "भर्ना गर्न बालकको विवरण जाँच्नुहोस्"
+          "check": "भर्ना गर्न बालकको विवरण जाँच्नुहोस्",
+          "familyName": "भर्ना गर्न थर लेख्नुहोस्"
         },
         "done": {
           "title": "{{name}} {{where}} मा भर्ना भयो",
@@ -6375,7 +6378,8 @@
           "card": "परिचयपत्र, छाप्न तयार",
           "print": "परिचयपत्र छाप्नुहोस्",
           "recordsOwed": "विद्यालयका कागजात बाँकी",
-          "recordsOwedDetail": "आएपछि अभिलेखमा थप्नुहोस्।"
+          "recordsOwedDetail": "आएपछि अभिलेखमा थप्नुहोस्।",
+          "seatIn": "भोलिको हाजिरीमा · {{section}}"
         },
         "noHealth": "केही टिपिएको छैन",
         "numberRestricted": "यो नम्बर सम्पर्क नगर्ने भनी चिन्ह लगाइएका अभिभावकको हो। यो प्रयोग वा छापिँदैन।",
@@ -6390,7 +6394,8 @@
         "ageAtStart_other": "सत्रको पहिलो दिन {{count}} वर्ष।",
         "fromSchool": "{{school}} बाट",
         "gradePassed": "{{grade}} उत्तीर्ण",
-        "linkedWithClass": "{{name}}, {{section}} सँग जोडियो"
+        "linkedWithClass": "{{name}}, {{section}} सँग जोडियो",
+        "familyNameMissing": "जन्मदर्ता प्रमाणपत्रमा भए जस्तै थर लेख्नुहोस्।"
       }
     },
     "promotionRules": {

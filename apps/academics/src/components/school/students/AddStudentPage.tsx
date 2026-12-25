@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { AlertTriangle, Camera, Printer, UserPlus } from 'lucide-react'
+import { AlertTriangle, Camera, Printer, UserPlus, CircleAlert } from 'lucide-react'
 import {
   Avatar,
   Button,
@@ -59,7 +59,7 @@ import { ChildStep } from './admit/ChildStep'
 import { ClassStep } from './admit/ClassStep'
 import { PapersStep, HealthStep, ServicesStep } from './admit/ExtraSteps'
 import { AdmitPreview, AdmitRow, InvoiceTile, checkLead, idCardFields } from './admit/AdmitPreview'
-import { classCode, openSeats, registerSections } from './admit/classes'
+import { classCode, classTitle, openSeats, registerSections } from './admit/classes'
 import type { StudentDocumentType } from '../../../types/wave1'
 
 // A school that has not chosen a colour prints in the paper's own ink (SP-3): any non-colour falls back to it.
@@ -154,7 +154,10 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const hasParent = draft.guardians.some((g) => g.firstName.trim())
   const family = digits(phone).length >= 7 && (lookup.asked || !!search.finish) && (!lookup.match || linked !== null) && hasParent && !parentsMissing && !finishMissing
   const child = draft.firstName.trim().length >= 2 && draft.lastName.trim().length >= 2 && !!draft.dateOfBirth && !!draft.gender
-  const placed = !!draft.gradeLevel && (sections.length === 0 ? !allSections.isLoading : !!section)
+  // Classes that couldn't be read are not "no classes": nobody is admitted past them.
+  const placed = !!draft.gradeLevel && !allSections.isError && (sections.length === 0 ? !allSections.isLoading : !!section)
+  // Everything after it is filled, so the surname was passed over.
+  const surnameMissing = !draft.lastName.trim() && !!draft.firstName.trim() && !!draft.dateOfBirth
   const current = opened ?? (!family ? 1 : !child ? 2 : !placed ? 3 : 0)
   const state = (n: number): 'current' | 'done' | 'todo' => (n === current ? 'current' : current === 0 || n < current ? 'done' : 'todo')
 
@@ -199,13 +202,19 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
         draft.lastGradePassed ? t('school.students.admit.gradePassed', { grade: gradeName(draft.lastGradePassed, t) }) : null,
       ].filter(Boolean).join(', ')
     : ''
+  const cardBack = [
+    { label: t('school.students.admit.card.parent'), value: contact ?? '' },
+    { label: t('school.students.admit.card.mobile'), value: family ? phoneShown : '' },
+  ]
   const brand = brandFromSchool(profile ?? { name: '' }, PAPER_INK)
 
   const ready = family && child && placed && !duplicateOpen && checks.every((c) => !c.blocking)
   const canSaveLater = canSavePending(draft) && !form.busy && !parentsMissing && !finishMissing
   const blocked = !family
     ? t('school.students.admit.next.family')
-    : !child
+    : surnameMissing
+      ? <span className="text-[rgb(var(--state-danger-fg))]">{t('school.students.admit.next.familyName')}</span>
+      : !child
       ? t('school.students.admit.next.child')
       : !placed
         ? t('school.students.admit.next.section')
@@ -220,6 +229,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   else sideChecks.push({ id: 'lookup', lead: checkLead(false), title: t('school.students.admit.check.lookup'), detail: t('school.students.admit.check.lookupDetail') })
   if (current !== 1 && form.duplicatesAsked && !duplicateOpen && !data.loading.roster)
     sideChecks.push({ id: 'duplicate', lead: checkLead(false), title: t('school.students.admit.check.noOther', { name, born }), detail: t('school.students.admit.check.against', { count: data.students.length }) })
+  if (current !== 1 && surnameMissing) sideChecks.push({ id: 'surname', lead: checkLead(true), title: t('school.students.admit.check.surname'), detail: t('school.students.admit.check.surnameDetail') })
   if (current !== 1 && age !== null && draft.gradeLevel)
   {
     const outlier = checks.find((c) => c.key === 'age')?.label
@@ -250,7 +260,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
 
   if (admitted) {
     const made = sections.find((s) => s.sectionId === admitted.sectionId)
-    const where = made ? classCode(made) : gradeName(admitted.grade, t)
+    const where = made ? classTitle(made, t) : gradeName(admitted.grade, t)
     const another = () => {
       form.reset()
       docQueue.clear()
@@ -258,12 +268,12 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
       navigate({ to: '/students/new', search: {} as never, replace: true })
     }
     const record = () => navigate({ to: '/students/$studentId', params: { studentId: admitted.studentId }, search: { tab: undefined } })
-    const card = { brand, kind: 'student' as const, name: admitted.name, photoUrl, photoInitials: true, fields: idCardFields(t, made, admitted.number, born), validity, side: 'both' as const }
+    const card = { brand, kind: 'student' as const, name: admitted.name, photoUrl, photoInitials: true, fields: idCardFields(t, made, admitted.number, born), back: cardBack, validity, side: 'both' as const }
     // Only the papers the page itself collects can be called missing.
     const recordsOwed = docsOn && draft.joinedAs === 'transfer_in' && !docs.some((d) => d.tag === 'transfer_certificate')
     const rows = [
       made && !admitted.sectionFailed
-        ? { id: 'seat', lead: <Avatar personKind="student" name={admitted.name} src={photoUrl ?? undefined} size="md" />, title: t('school.students.admit.seatTitle', { section: classCode(made) }), detail: [made.primaryTeacherName, made.locationRoomNumber ?? made.roomNumber].filter(Boolean).join(' · ') }
+        ? { id: 'seat', lead: <Avatar personKind="student" name={admitted.name} src={photoUrl ?? undefined} size="md" />, title: t('school.students.admit.done.seatIn', { section: classCode(made) }), detail: [made.primaryTeacherName, made.locationRoomNumber ?? made.roomNumber].filter(Boolean).join(' · ') }
         : null,
       admitted.linkedTo
         ? { id: 'family', lead: <Avatar personKind="student" name={admitted.linkedTo} size="md" />, title: siblingClass ? t('school.students.admit.linkedWithClass', { name: admitted.linkedTo, section: classCode(siblingClass) }) : t('school.students.admit.linkedWith', { name: admitted.linkedTo }), detail: t('school.students.admit.linkedDetail') }
@@ -283,6 +293,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
           document.body,
         )}
         <TaskOutcome
+          lead={<Avatar personKind="student" name={admitted.name} src={photoUrl ?? undefined} size="xl" />}
           title={t('school.students.admit.done.title', { name: admitted.name, where })}
           detail={[
             admitted.number ? t('school.students.admit.done.number', { number: admitted.number }) : null,
@@ -293,7 +304,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
             .join(' ')}
           actions={[
             { label: t('school.students.admit.done.open', { name: admitted.firstName }), filled: true, onPress: record },
-            { label: t('school.students.admit.done.another'), icon: UserPlus, onPress: another },
+            { label: t('school.students.admit.done.another'), icon: UserPlus, gray: true, onPress: another },
           ]}
           side={
             <div className="flex flex-col items-start gap-3">
@@ -401,7 +412,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
                 <input id="admit-photo" type="file" accept="image/*" capture="environment" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) pickDoc('photo', f); e.target.value = '' }} />
               </div>
             )}
-            <ChildStep form={form} today={data.today} ageDay={ageDay} grades={grades} onReEnroll={(studentId, n) => setReEnrolling({ studentId, name: n })} />
+            <ChildStep form={form} surnameMissing={surnameMissing} today={data.today} ageDay={ageDay} grades={grades} onReEnroll={(studentId, n) => setReEnrolling({ studentId, name: n })} />
           </>,
         )}
         {step(3, 'class', classLine, <ClassStep form={form} grades={grades} sections={sections} seatsFailed={allSections.isError} onRetrySeats={allSections.retry} />)}
@@ -432,9 +443,14 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
       </TaskLayout>
 
       <TaskCommit
-        outcome={ready ? [name, section ? classCode(section) : gradeName(draft.gradeLevel, t)].join(' · ') : undefined}
+        outcome={ready ? [name, section ? classTitle(section, t) : gradeName(draft.gradeLevel, t)].join(' · ') : undefined}
         blocked={blocked ?? undefined}
-        failed={form.refusal ? t('school.students.admit.failed', { name: first, reason: form.refusal }) : undefined}
+        failed={form.refusal ? (
+          <>
+            <CircleAlert className="mr-1.5 inline h-4 w-4 align-text-bottom" aria-hidden="true" />
+            <strong>{t('school.students.admit.failed', { name: first })}</strong> {form.refusal}
+          </>
+        ) : undefined}
         busy={form.busy ? t('school.students.admit.admitting') : undefined}
         wayOut={{ label: t('school.students.admit.cancel'), onPress: back.onPress }}
         quiet={search.finish || phoneLayout ? undefined : { label: t('school.students.admit.later'), shortLabel: t('school.students.admit.laterShort'), enabled: canSaveLater, onPress: () => void form.saveForLater() }}

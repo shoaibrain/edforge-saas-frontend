@@ -6247,7 +6247,7 @@
         "laterShort": "Later",
         "commit": "Admit {{name}}",
         "admitting": "Admitting",
-        "failed": "Couldn't admit {{name}}. {{reason}}",
+        "failed": "Couldn't admit {{name}}.",
         "docWaiting": "Uploads after admission",
         "steps": {
           "family": "Family",
@@ -6355,14 +6355,17 @@
           "younger": "Younger than usual for {{grade}}",
           "childrenHere_one": "{{count}} child here already",
           "childrenHere_other": "{{count}} children here already",
-          "fitsAfter": "Fits {{grade}} after {{passed}} passed"
+          "fitsAfter": "Fits {{grade}} after {{passed}} passed",
+          "surname": "Family name is missing",
+          "surnameDetail": "It goes on the ID card and report card"
         },
         "next": {
           "family": "Next: the family",
           "child": "Next: the child",
           "section": "Next: choose a section",
           "duplicate": "Answer the possible duplicate to admit",
-          "check": "Check the child's details to admit"
+          "check": "Check the child's details to admit",
+          "familyName": "Add the family name to admit"
         },
         "done": {
           "title": "{{name}} is in {{where}}",
@@ -6375,7 +6378,8 @@
           "card": "ID card, ready to print",
           "print": "Print ID card",
           "recordsOwed": "School records owed",
-          "recordsOwedDetail": "Add them to the record when they arrive."
+          "recordsOwedDetail": "Add them to the record when they arrive.",
+          "seatIn": "In tomorrow's attendance · {{section}}"
         },
         "noHealth": "Nothing noted",
         "numberRestricted": "This number belongs to a parent marked no contact. It isn't used or printed.",
@@ -6390,7 +6394,8 @@
         "ageAtStart_other": "{{count}} years old on the first day of term.",
         "fromSchool": "from {{school}}",
         "gradePassed": "{{grade}} passed",
-        "linkedWithClass": "Linked with {{name}}, {{section}}"
+        "linkedWithClass": "Linked with {{name}}, {{section}}",
+        "familyNameMissing": "Add the family name as it is on the birth certificate."
       }
     },
     "promotionRules": {

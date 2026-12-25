@@ -18,11 +18,15 @@ export interface TaskOutcomeAction {
     "aria-hidden"?: boolean | "true" | "false";
   }>;
   onPress: () => void;
+  /** On a grey fill, where the drawing sets the second step apart. */
+  gray?: boolean;
   /** The one filled next step. On a phone and a tablet it rides in the task foot (TaskCommit finished), so it is left out here. */
   filled?: boolean;
 }
 
 export interface TaskOutcomeProps {
+  /** A face or a mark above the title. */
+  lead?: ReactNode;
   title: ReactNode;
   /** What happened, in numbers, and what needs a hand. */
   detail: ReactNode;
@@ -35,6 +39,7 @@ export interface TaskOutcomeProps {
 }
 
 export function TaskOutcome({
+  lead,
   title,
   detail,
   actions,
@@ -53,6 +58,9 @@ export function TaskOutcome({
         side && "md:m-0 md:text-left",
       )}
     >
+      {lead && (
+        <div className={cn("mb-4 flex justify-center", side && "md:justify-start")}>{lead}</div>
+      )}
       <h2 className="m-0 font-display text-2xl leading-7.5 font-[650] [font-variation-settings:'wdth'_88] text-[rgb(var(--text-primary))]">
         {title}
       </h2>
@@ -77,7 +85,9 @@ export function TaskOutcome({
                   "ef-press inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] px-4 text-sm font-semibold",
                   a.filled
                     ? "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
-                    : "text-[rgb(var(--tint))]",
+                    : a.gray
+                      ? "bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]"
+                      : "text-[rgb(var(--tint))]",
                   focusRing,
                 )}
               >

@@ -8,12 +8,12 @@ import { AlertTriangle, Check, Wallet } from 'lucide-react'
 import { Avatar, IdCard, TaskChecks, type SchoolPaperBrand, type TaskCheck } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { useSectionRoster } from '../../../../hooks/useSections'
-import { classCode } from './classes'
+import { classCode, classTitle } from './classes'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 
 export function idCardFields(t: (k: string) => string, section: SectionResponseDto | undefined, number: string | null, born: string) {
   return [
-    { label: t('school.students.admit.card.class'), value: section ? classCode(section) : t('school.students.admit.card.onAdmit') },
+    { label: t('school.students.admit.card.class'), value: section ? classTitle(section, t) : t('school.students.admit.card.onAdmit') },
     { label: t('school.students.admit.card.studentId'), value: number ?? t('school.students.admit.card.onAdmit') },
     { label: t('school.students.admit.card.born'), value: born },
   ]

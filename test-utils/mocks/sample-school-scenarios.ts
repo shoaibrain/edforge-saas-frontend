@@ -268,7 +268,16 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+const ADMIT = 'academics-students-admit'
+const admissions = (answer: Parameters<typeof http.post>[1]) => http.post(`${A}/schools/:schoolId/years/:yearId/admissions`, answer)
+const seated = http.post(`${A}/sections/:sectionId/students`, () => HttpResponse.json({}))
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  ...Object.fromEntries(['default', 'start', 'family', 'invalid', 'no-access'].map((st) => [`${ADMIT}:${st}`, []])),
+  [`${ADMIT}:error`]: [http.get(`${A}/sections`, failed('The sections'))],
+  [`${ADMIT}:loading`]: [http.get(`${A}/schools/:schoolId/families`, held)],
+  [`${ADMIT}:saving`]: [admissions(held)],
+  [`${ADMIT}:save-error`]: [admissions(failed('The admission'))],
+  [`${ADMIT}:done`]: [admissions(() => HttpResponse.json({ studentId: studentNamed('Ethan Carter').id.replace(/.$/, '9'), studentNumber: '2026-0439', familyId: studentNamed('Ethan Carter').familyId })), seated],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),

@@ -24,6 +24,7 @@ const apiGet = vi.fn()
 const apiPost = vi.fn()
 let flags: Record<string, boolean> = {}
 let canCreateStudent = true
+let classesFailed = false
 
 vi.mock('@edforge/finance-services', () => ({ useFeeStructures: () => ({ data: [] }) }))
 vi.mock('@tanstack/react-router', () => ({
@@ -52,9 +53,9 @@ vi.mock('../../../../hooks/useSchool', () => ({
 }))
 vi.mock('../../../../hooks/useSections', () => ({
   useAllSchoolSections: () => ({
-    sections: [{ sectionId: 's4a', gradeLevel: '4', sectionNumber: 'A', keepsDailyRegister: true, primaryTeacherName: 'Angelina Turner', currentEnrollment: 17, maxEnrollment: 20 }],
+    sections: classesFailed ? [] : [{ sectionId: 's4a', gradeLevel: '4', sectionNumber: 'A', keepsDailyRegister: true, primaryTeacherName: 'Angelina Turner', currentEnrollment: 17, maxEnrollment: 20 }],
     isLoading: false,
-    isError: false,
+    isError: classesFailed,
     retry: vi.fn(),
   }),
   useSectionRoster: () => ({ data: undefined }),
@@ -106,6 +107,7 @@ beforeEach(() => {
   search = {}
   flags = {}
   canCreateStudent = true
+  classesFailed = false
   for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily, linkContact, apiGet, apiPost]) m.mockReset()
   vi.mocked(toast.error).mockReset()
   checkDuplicate.mockImplementation((_p, o: { onSuccess: (r: unknown) => void }) => o.onSuccess({ matches: [] }))
@@ -173,7 +175,35 @@ describe('Admit a student', () => {
     expect(body.enrollment).toMatchObject({ gradeLevel: '4', enrollmentType: 'new' })
     expect(body).not.toHaveProperty('family')
     expect(apiPost).toHaveBeenCalledWith('/academics/sections/s4a/students?schoolId=school-1', { studentId: 'new-1' })
-    expect(await screen.findByRole('heading', { name: 'Asha Sharma is in 4 A' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Asha Sharma is in Grade 4 A' })).toBeInTheDocument()
+    // The finished card keeps its back: who to call if it is found.
+    expect(screen.getAllByText('Sita Sharma, mother').length).toBeGreaterThan(0)
+  })
+
+  it('admits nobody past classes that could not be read, and says so in the step', async () => {
+    classesFailed = true
+    const user = userEvent.setup()
+    show()
+    await newFamily(user)
+    await child(user)
+    await open(user, 'Class and section')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), '4')
+    expect(screen.getByRole('alert')).toHaveTextContent("Seats in Grade 4 couldn't be checked.")
+    expect(screen.getByText('Next: choose a section')).toBeInTheDocument()
+    expect(admit()).toBeDisabled()
+  })
+
+  it('names a family name that was passed over, under its field and beside Admit', async () => {
+    const user = userEvent.setup()
+    show()
+    await newFamily(user)
+    await open(user, 'Child')
+    await user.type(screen.getByLabelText('Given name'), 'Asha')
+    await user.clear(screen.getByLabelText('Family name'))
+    await user.type(screen.getByTestId('date'), '2017-05-01')
+    expect(screen.getByText('Add the family name as it is on the birth certificate.')).toBeInTheDocument()
+    expect(screen.getByText('Add the family name to admit')).toBeInTheDocument()
+    expect(admit()).toBeDisabled()
   })
 
   it('finds the family by the number, links the sibling only when told to, and shares one fee family', async () => {
@@ -330,8 +360,8 @@ describe('Admit a student', () => {
     await waitFor(() => expect(admit()).toBeEnabled())
     addMember.mockRejectedValue(new Error('refused'))
     await user.click(admit())
-    expect(await screen.findByRole('heading', { name: 'Asha Sharma is in 4 A' })).toBeInTheDocument()
-    expect(screen.getByText("Tomorrow's attendance · 4 A")).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Asha Sharma is in Grade 4 A' })).toBeInTheDocument()
+    expect(screen.getByText("In tomorrow's attendance · 4 A")).toBeInTheDocument()
     expect(screen.queryByText('Linked with Ethan Carter')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Print ID card' }))
     expect(print).toHaveBeenCalled()
