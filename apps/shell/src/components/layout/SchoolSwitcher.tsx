@@ -26,7 +26,7 @@ import { localDigits } from '@edforge/date-utils'
 import { Monogram as UiMonogram, useSheetNavigation } from '@edforge/ui'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { cn } from '../../lib/utils'
-import { monogramOf } from '../../lib/shell-people'
+import { monogramOf, roleLineOf } from '../../lib/shell-people'
 import { isSchoolsHub } from '../schools/hub'
 import { useApiImage } from '@edforge/api-client/photos'
 import { logoOf } from '../../lib/school-logo'
@@ -362,7 +362,7 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
 export function SidebarSchoolHead() {
   const { t, i18n } = useTranslation('nav')
   const { t: tSettings } = useTranslation('settings')
-  const { user, schools, activeSchool, isTenantAdmin, isLoading, isTransitioning, roleLabel } = useSchoolChoices()
+  const { user, schools, activeSchool, isTenantAdmin, isStudentOrParent, isLoading, isTransitioning, roleLabel } = useSchoolChoices()
   const { hasHub, onHub } = useHubChoice()
   if (!user) return null
 
@@ -379,7 +379,14 @@ export function SidebarSchoolHead() {
   }
 
   const count = localDigits(schools.length, i18n.language)
-  const role = isTenantAdmin ? tSettings('usersAccess.globalRole.TenantAdmin') : activeSchool ? roleLabel(activeSchool.id) : undefined
+  // `roleLabel` names work roles only, so a family's is read the way the account row reads it.
+  const role = isTenantAdmin
+    ? tSettings('usersAccess.globalRole.TenantAdmin')
+    : !activeSchool
+      ? undefined
+      : isStudentOrParent
+        ? roleLineOf(user, activeSchool.id, undefined, t)
+        : roleLabel(activeSchool.id)
   const name = onHub ? t('schoolSwitcher.allSchoolsCount', { n: count }) : activeSchool?.name ?? t('schoolSwitcher.noSchool')
   const mark = onHub ? (
     <span className="mk" aria-hidden="true">
