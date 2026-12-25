@@ -4,7 +4,7 @@
  * table; phones get one student per row with a number field, Next above the
  * keyboard and a draft kept on the device (marks/PhoneMarkEntry).
  */
-import { useRef, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import {
   AlertChip,
@@ -67,7 +67,20 @@ export function MarksTab(props: MarksTabProps) {
 function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; data: ExamDetailData; search: ExamDetailSearch; mine: ReadonlySet<string> | null; sheet: MarkSheet }) {
   const { t, formatNumber, i18n } = useAcademicsI18n()
   const tableRef = useRef<HTMLTableElement>(null)
+  const ids = useId()
+  // Set by Previous and Next: the pager drops focus while the page loads, so the new page's first box takes it.
+  const paged = useRef(false)
   const { k, paper, mp, parts, papers, sections, rows, shown, edits, counts, chip, setChip, guarded, set, inSection, rostersLoaded, othersChanged, canType, writable, diff, dirty, saving, cursors, setCursors, roster, saved } = sheet
+  const rosterLoading = !!sheet.roster.isLoading
+  const page = sheet.cursors.length
+  useEffect(() => {
+    if (!paged.current || rosterLoading) return
+    paged.current = false
+    const table = tableRef.current
+    const box = table?.querySelector<HTMLInputElement>('input[data-row="0"]:not(:disabled)')
+    if (box) box.focus()
+    else table?.focus()
+  }, [page, rosterLoading])
   if (!paper || !mp) return null
   const cols = (parts ? parts.length + 1 : 1) + 3
 
@@ -134,7 +147,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
 
       {sheet.canRoster && (
         <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-          <Table ref={tableRef}>
+          <Table ref={tableRef} tabIndex={-1}>
             <TableHeader className="bg-[rgb(var(--background-primary))]">
               <TableRow className="hover:bg-transparent">
                 <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold uppercase tracking-wide">{k('student')}</TableHead>
@@ -197,6 +210,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                               onKeyDown={onCellKey}
                               aria-label={parts ? k('cellAria', { part: p.label ?? p.code, name, full: formatNumber(p.fullMarks) }) : k('cellAriaWhole', { name, full: formatNumber(p.fullMarks) })}
                               aria-invalid={bad || undefined}
+                              aria-describedby={bad ? `${ids}-${e.enrollmentId}-${p.code}` : undefined}
                               onChange={(ev) => {
                                 const v = ev.target.value
                                 sheet.setEdit(e.enrollmentId, (cur) => (parts ? { components: { ...(cur?.components ?? {}), [p.code]: v } } : { text: v }))
@@ -208,7 +222,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                             />
                             <span className="text-xs text-[rgb(var(--text-tertiary))]">/ {p.fullMarks}</span>
                           </span>
-                          {bad && <span className="block text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{k('max', { full: p.fullMarks })}</span>}
+                          {bad && <span id={`${ids}-${e.enrollmentId}-${p.code}`} className="block text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{k('max', { full: p.fullMarks })}</span>}
                         </TableCell>
                       )
                     })}
@@ -250,8 +264,8 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
             <CursorPager
               hasPrev={cursors.length > 1}
               hasNext={!!roster.data?.next}
-              onPrev={() => guarded(() => setCursors((c) => c.slice(0, -1)))}
-              onNext={() => guarded(() => setCursors((c) => [...c, roster.data?.next]))}
+              onPrev={() => guarded(() => { paged.current = true; setCursors((c) => c.slice(0, -1)) })}
+              onNext={() => guarded(() => { paged.current = true; setCursors((c) => [...c, roster.data?.next]) })}
               labels={{ previous: k('prev'), next: k('next'), nav: k('pages') }}
             />
             {canType && (
