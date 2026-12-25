@@ -70,7 +70,7 @@ function firstPeriods(periods: readonly DayClassPeriod[]): Map<string, DayClassP
 /** Classes whose first period has ended without attendance, one item per period they share. */
 const surname = (name: string) => name.trim().split(/\s+/).pop() ?? name
 
-export function notMarkedItems(periods: readonly DayClassPeriod[], classes: readonly ClassToday[], now: string): LeaderItem[] {
+export function notMarkedItems(periods: readonly DayClassPeriod[], classes: readonly ClassToday[], now: string, timeless = false): LeaderItem[] {
   const at = minutesOf(now)
   const first = firstPeriods(periods)
   const byPeriod = new Map<string, { period: DayClassPeriod; classes: { className: string; teacher: string }[] }>()
@@ -85,7 +85,7 @@ export function notMarkedItems(periods: readonly DayClassPeriod[], classes: read
   // The longest unmarked first: the period that started earliest, then the teacher's surname.
   const groups = [...byPeriod.values()].sort((a, b) => time(a.period.startTime) - time(b.period.startTime))
   return groups.map(({ period, classes: list }) => {
-    const w = notMarkedWords([...list].sort((a, b) => surname(a.teacher).localeCompare(surname(b.teacher))), period.periodName!, period.endTime!)
+    const w = notMarkedWords([...list].sort((a, b) => surname(a.teacher).localeCompare(surname(b.teacher))), period.periodName!, timeless ? undefined : period.endTime!)
     return {
       key: `not-marked-${period.classPeriodId}`,
       periodId: period.classPeriodId,
