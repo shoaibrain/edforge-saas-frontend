@@ -1968,6 +1968,8 @@
       "students_other": "{{count}} students",
       "allGrades": "All grades · {{count}}",
       "familyOf": "{{name}} · {{count}}",
+      "familiesFailed": "Families could not be read.",
+      "retry": "Try again",
       "seeAll": "See every student",
       "kind": {
         "student": "Student",
@@ -4398,6 +4400,8 @@
     "retry": "Try again"
   },
   "feeAssignments": {
+    "readFailed": "The students on this fee could not be read.",
+    "retry": "Try again",
     "title": "Students on {{fee}}",
     "subtitle_one": "1 student assigned",
     "subtitle_other": "{{count}} students assigned",
