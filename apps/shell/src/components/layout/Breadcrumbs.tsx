@@ -184,6 +184,9 @@ const SPLAT_PARAMS = new Set(['*', '_splat'])
  */
 const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)[^/]+$/]
 
+/** Pages a segment alone names too loosely ("new" is many pages). */
+const PATH_CRUMBS: Record<string, string> = { '/academics/students/new': 'breadcrumb.admitStudent' }
+
 /** Records whose approved frame draws no trail: the page names its way back itself. */
 const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/]
 
@@ -347,7 +350,9 @@ export function Breadcrumbs() {
       const matchingRoute = matches.find(m => m.pathname === path)
 
       let label: string
-      if (named[segment]) {
+      if (PATH_CRUMBS[path]) {
+        label = tNav(PATH_CRUMBS[path])
+      } else if (named[segment]) {
         label = named[segment]
       } else if (isDynamic) {
         label = paramKey ? getParamLabel(paramKey) : tNav('breadcrumb.details', { defaultValue: 'Details' })

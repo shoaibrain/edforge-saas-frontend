@@ -203,7 +203,8 @@
       "rooms": "Rooms",
       "attendance": "Attendance policy"
     },
-    "classes": "Grades and classes"
+    "classes": "Grades and classes",
+    "admitStudent": "Admit a student"
   },
   "userMenu": {
     "label": "Your account, {{name}}",

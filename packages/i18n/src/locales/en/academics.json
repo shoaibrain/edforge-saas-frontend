@@ -6327,7 +6327,8 @@
           "born": "Born",
           "onAdmit": "On admit",
           "parent": "Parent",
-          "mobile": "Mobile"
+          "mobile": "Mobile",
+          "validUntil": "Valid until {{date}}"
         },
         "seatTitle": "Tomorrow's attendance · {{section}}",
         "seatLine": "{{teacher}} will see {{name}} here.",
@@ -6367,13 +6368,21 @@
           "noSeat": "The class list for {{where}} didn't take them. Add them from the class.",
           "open": "Open {{name}}'s record",
           "another": "Admit another",
-          "done": "Done"
+          "done": "Done",
+          "card": "ID card, ready to print",
+          "print": "Print ID card",
+          "recordsOwed": "School records owed",
+          "recordsOwedDetail": "Add them to the record when they arrive."
         },
         "noHealth": "Nothing noted",
         "numberRestricted": "This number belongs to a parent marked no contact. It isn't used or printed.",
         "parentsReading": "Reading the parents…",
         "parentsFailed": "The brother or sister's parents and family couldn't be read. The admission can't go on without them.",
-        "finishFailed": "This student's record couldn't be read. The admission can't go on without it."
+        "finishFailed": "This student's record couldn't be read. The admission can't go on without it.",
+        "brotherOf": "{{name}}'s brother",
+        "sisterOf": "{{name}}'s sister",
+        "homeroom": "{{name}}, homeroom teacher",
+        "afterThis": "{{taken}} of {{cap}} after this"
       }
     },
     "promotionRules": {

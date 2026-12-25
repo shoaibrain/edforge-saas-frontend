@@ -203,7 +203,8 @@
       "attendance": "हाजिरी नीति",
       "overview": "विद्यालय प्रोफाइल"
     },
-    "classes": "कक्षा र सेक्सन"
+    "classes": "कक्षा र सेक्सन",
+    "admitStudent": "विद्यार्थी भर्ना"
   },
   "userMenu": {
     "label": "तपाईंको खाता, {{name}}",

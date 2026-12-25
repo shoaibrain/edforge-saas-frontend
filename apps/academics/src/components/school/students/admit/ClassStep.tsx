@@ -37,7 +37,8 @@ export function ClassStep({ form, grades, sections, seatsFailed, onRetrySeats }:
             {sections.map((s) => {
               const on = sectionId === s.sectionId
               const teacher = s.primaryTeacherName
-              const room = s.locationRoomNumber ?? s.roomNumber
+              // Some schools name the room "Room 107"; the line says the word once.
+              const room = (s.locationRoomNumber ?? s.roomNumber)?.replace(/^room\s+/i, '')
               return (
                 <button
                   key={s.sectionId}

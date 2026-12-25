@@ -30,6 +30,8 @@ export interface TaskOutcomeProps {
   actions?: readonly TaskOutcomeAction[];
   /** Where they went, beside the outcome from 768px. */
   side?: ReactNode;
+  /** What it set up, under the next steps. */
+  children?: ReactNode;
 }
 
 export function TaskOutcome({
@@ -37,6 +39,7 @@ export function TaskOutcome({
   detail,
   actions,
   side,
+  children,
 }: TaskOutcomeProps) {
   const bp = useBreakpoint();
   const touch = useMediaQuery(TOUCH);
@@ -91,6 +94,7 @@ export function TaskOutcome({
           })}
         </div>
       ) : null}
+      {children}
     </div>
   );
   if (!side) return done;

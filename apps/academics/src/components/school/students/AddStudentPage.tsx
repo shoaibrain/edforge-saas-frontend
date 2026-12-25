@@ -9,9 +9,11 @@
  * returns the one already made. The section is added after it.
  */
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Camera, UserPlus } from 'lucide-react'
+import { AlertTriangle, Camera, Printer, UserPlus, Wallet } from 'lucide-react'
 import {
+  Avatar,
   Button,
   PageHead,
   TaskCommit,
@@ -56,7 +58,7 @@ import { digits } from './admit/usePhoneMatch'
 import { ChildStep } from './admit/ChildStep'
 import { ClassStep } from './admit/ClassStep'
 import { PapersStep, HealthStep, ServicesStep } from './admit/ExtraSteps'
-import { AdmitPreview, checkLead, idCardFields } from './admit/AdmitPreview'
+import { AdmitPreview, AdmitRow, checkLead, idCardFields } from './admit/AdmitPreview'
 import { classCode, openSeats, registerSections } from './admit/classes'
 import type { StudentDocumentType } from '../../../types/wave1'
 
@@ -207,8 +209,12 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const seats = openSeats(sections)
   const sub = [termName, draft.gradeLevel && seats !== null ? t('school.students.admit.openSeats', { grade: gradeName(draft.gradeLevel, t), count: seats }) : null].filter(Boolean).join(' · ')
 
+  const validity = year?.endDate
+    ? t('school.students.admit.card.validUntil', { date: formatDate(new Date(`${year.endDate.slice(0, 10)}T12:00:00Z`), { month: 'short', year: 'numeric', timeZone: 'UTC' }) })
+    : undefined
+  const invoice = { title: fees.length ? t('school.students.admit.invoice', { amount: formatWhole(feeTotal) }) : t('school.students.admit.invoiceLater'), detail: fees.length ? fees.map((f) => f.name).join(', ') : undefined }
   const back = { label: t('school.students.title'), onPress: () => navigate({ to: '/students', search: {} as never }) }
-  const head = !phoneLayout && !touch ? <PageHead back={back} title={title} sub={admitted ? undefined : sub || undefined} /> : null
+  const head = !phoneLayout && !touch ? <PageHead title={title} sub={admitted ? undefined : sub || undefined} /> : null
 
   // The families too: a sibling joins the family already on file, so admit can't start before they're read.
   if (yearLoading || data.loading.families) {
@@ -232,9 +238,30 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
       navigate({ to: '/students/new', search: {} as never, replace: true })
     }
     const record = () => navigate({ to: '/students/$studentId', params: { studentId: admitted.studentId }, search: { tab: undefined } })
+    const card = { brand, kind: 'student' as const, name: admitted.name, photoUrl, photoInitials: true, fields: idCardFields(t, made, admitted.number, born), validity, side: 'both' as const }
+    // Only the papers the page itself collects can be called missing.
+    const recordsOwed = docsOn && draft.joinedAs === 'transfer_in' && !docs.some((d) => d.tag === 'transfer_certificate')
+    const rows = [
+      made && !admitted.sectionFailed
+        ? { id: 'seat', lead: <Avatar personKind="student" name={admitted.name} src={photoUrl ?? undefined} size="md" />, title: t('school.students.admit.seatTitle', { section: classCode(made) }), detail: [made.primaryTeacherName, made.locationRoomNumber ?? made.roomNumber].filter(Boolean).join(' · ') }
+        : null,
+      admitted.linkedTo
+        ? { id: 'family', lead: <Avatar personKind="student" name={admitted.linkedTo} size="md" />, title: t('school.students.admit.linkedWith', { name: admitted.linkedTo }), detail: t('school.students.admit.linkedDetail') }
+        : null,
+      fees.length ? { id: 'invoice', lead: <Wallet className="h-5 w-5 text-[rgb(var(--tint))]" aria-hidden="true" />, title: invoice.title, detail: invoice.detail } : null,
+      recordsOwed
+        ? { id: 'records', lead: <AlertTriangle className="h-5 w-5 text-[rgb(var(--state-warning-fg))]" aria-hidden="true" />, title: t('school.students.admit.done.recordsOwed'), detail: t('school.students.admit.done.recordsOwedDetail') }
+        : null,
+    ].flatMap((r) => (r ? [r] : []))
     return (
       <TaskPage>
         {head}
+        {createPortal(
+          <div className="sp-print-only">
+            <IdCard {...card} width={324} />
+          </div>,
+          document.body,
+        )}
         <TaskOutcome
           title={t('school.students.admit.done.title', { name: admitted.name, where })}
           detail={[
@@ -249,14 +276,47 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
             { label: t('school.students.admit.done.another'), icon: UserPlus, onPress: another },
           ]}
           side={
-            <IdCard brand={brand} kind="student" name={admitted.name} photoUrl={photoUrl} photoInitials fields={idCardFields(t, made, admitted.number, born)} side="both" width={320} />
+            <div className="flex flex-col items-start gap-3">
+              <h2 className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{t('school.students.admit.done.card')}</h2>
+              <IdCard {...card} width={320} />
+              <Button variant="plain" size="sm" onClick={() => window.print()}>
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                {t('school.students.admit.done.print')}
+              </Button>
+            </div>
           }
-        />
+        >
+          {!phoneLayout && rows.length > 0 && (
+            <ul className="m-0 mt-5 list-none overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-0 text-left">
+              {rows.map(({ id, ...r }) => (
+                <li key={id} className="border-t border-[rgb(var(--separator))] first:border-t-0">
+                  <AdmitRow {...r} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </TaskOutcome>
         {docs.length > 0 && <UploadList items={docs} label={title} t={t} waitingText={t('school.students.admit.docWaiting')} onRetry={(d) => void docQueue.run([d], upload(admitted.studentId))} />}
         <TaskCommit finished quiet={{ label: t('school.students.admit.done.done'), onPress: back.onPress }} commit={{ label: t('school.students.admit.done.open', { name: admitted.firstName }), onPress: record }} />
       </TaskPage>
     )
   }
+
+  const classLine = section
+    ? [
+        `${gradeName(draft.gradeLevel, t)} ${section.sectionNumber ?? ''}`.trim(),
+        [
+          section.primaryTeacherName ? t('school.students.admit.homeroom', { name: section.primaryTeacherName }) : null,
+          section.maxEnrollment ? t('school.students.admit.afterThis', { taken: (section.currentEnrollment ?? 0) + 1, cap: section.maxEnrollment }) : null,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : draft.gradeLevel
+      ? gradeName(draft.gradeLevel, t)
+      : ''
 
   const step = (n: number, key: 'family' | 'child' | 'class' | 'services' | 'papers' | 'health', answer: string, children: React.ReactNode) => (
     <TaskStep
@@ -274,7 +334,6 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
     </TaskStep>
   )
 
-  const invoice = { title: fees.length ? t('school.students.admit.invoice', { amount: formatWhole(feeTotal) }) : t('school.students.admit.invoiceLater'), detail: fees.length ? fees.map((f) => f.name).join(', ') : undefined }
 
   return (
     <TaskPage>
@@ -295,10 +354,11 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
             phoneShown={family ? phoneShown : ''}
             checks={phoneLayout ? [] : sideChecks}
             invoice={invoice}
+            validity={validity}
           />
         }
       >
-        {step(1, 'family', [contact, phoneShown, linkedTo ? t('school.students.admit.siblingOf', { name: linkedTo }) : null].filter(Boolean).join(' · '), <FamilyStep form={form} match={lookup.match} failed={lookup.failed} />)}
+        {step(1, 'family', [contact, phoneShown, linkedTo ? t(`school.students.admit.${draft.gender === 'male' ? 'brotherOf' : draft.gender === 'female' ? 'sisterOf' : 'siblingOf'}`, { name: linkedTo }) : null].filter(Boolean).join(' · '), <FamilyStep form={form} match={lookup.match} failed={lookup.failed} />)}
         {step(
           2,
           'child',
@@ -316,8 +376,8 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
             <ChildStep form={form} today={data.today} grades={grades} onReEnroll={(studentId, n) => setReEnrolling({ studentId, name: n })} />
           </>,
         )}
-        {step(3, 'class', section ? [classCode(section), section.primaryTeacherName].filter(Boolean).join(' · ') : draft.gradeLevel ? gradeName(draft.gradeLevel, t) : '', <ClassStep form={form} grades={grades} sections={sections} seatsFailed={allSections.isError} onRetrySeats={allSections.retry} />)}
-        {step(4, 'services', [t(draft.stay === 'day' ? 'school.students.admit.day' : 'school.students.admit.boarder'), fees.length ? formatWhole(feeTotal) : null].filter(Boolean).join(' · '), <ServicesStep form={form} lines={fees} money={formatWhole} />)}
+        {step(3, 'class', classLine, <ClassStep form={form} grades={grades} sections={sections} seatsFailed={allSections.isError} onRetrySeats={allSections.retry} />)}
+        {step(4, 'services', [t(draft.stay === 'day' ? 'school.students.admit.day' : 'school.students.admit.boarder'), ...fees.map((f) => f.name), fees.length ? formatWhole(feeTotal) : null].filter(Boolean).join(' · '), <ServicesStep form={form} lines={fees} money={formatWhole} />)}
         {docsOn && step(5, 'papers', docs.filter((d) => d.tag !== 'photo').map((d) => t(`school.students.admit.paper.${d.tag}`)).join(', ') || t('school.students.admit.noPapers'), <PapersStep docs={docs} transfer={draft.joinedAs === 'transfer_in'} onPick={pickDoc} />)}
         {step(docsOn ? 6 : 5, 'health', [draft.allergies, draft.conditions, draft.medicines, draft.bloodType].map((v) => v.trim()).filter(Boolean).join(' · ') || t('school.students.admit.noHealth'), <HealthStep form={form} />)}
 

@@ -19,7 +19,7 @@ export function idCardFields(t: (k: string) => string, section: SectionResponseD
   ]
 }
 
-function Row({ lead, title, detail }: { lead: ReactNode; title: string; detail?: string }) {
+export function AdmitRow({ lead, title, detail }: { lead: ReactNode; title: string; detail?: string }) {
   return (
     <div className="flex items-center gap-3 border-t border-[rgb(var(--separator))] px-4 py-3 first:border-t-0">
       <span className="flex-none">{lead}</span>
@@ -44,6 +44,7 @@ export function AdmitPreview({
   phoneShown,
   checks,
   invoice,
+  validity,
 }: {
   schoolId: string
   brand: SchoolPaperBrand
@@ -57,6 +58,7 @@ export function AdmitPreview({
   phoneShown: string
   checks: TaskCheck[]
   invoice: { title: string; detail?: string }
+  validity?: string
 }) {
   const { t } = useAcademicsI18n()
   const { data: roster } = useSectionRoster({ sectionId: section?.sectionId ?? '', schoolId })
@@ -76,6 +78,7 @@ export function AdmitPreview({
           { label: t('school.students.admit.card.parent'), value: contact ?? '' },
           { label: t('school.students.admit.card.mobile'), value: phoneShown },
         ]}
+        validity={validity}
         side="both"
         width={320}
       />
@@ -97,12 +100,12 @@ export function AdmitPreview({
         )}
       </div>
       <div className="overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]">
-        <Row
+        <AdmitRow
           lead={<Avatar personKind="student" name={linkedTo ?? name} size="md" />}
           title={linkedTo ? t('school.students.admit.linkedWith', { name: linkedTo }) : t('school.students.admit.noFamily')}
           detail={linkedTo ? t('school.students.admit.linkedDetail') : t('school.students.admit.noFamilyDetail')}
         />
-        <Row lead={<Wallet className="h-5 w-5 text-[rgb(var(--tint))]" aria-hidden="true" />} title={invoice.title} detail={invoice.detail} />
+        <AdmitRow lead={<Wallet className="h-5 w-5 text-[rgb(var(--tint))]" aria-hidden="true" />} title={invoice.title} detail={invoice.detail} />
       </div>
       {checks.length > 0 && <TaskChecks title={t('school.students.admit.checked')} checks={checks} />}
     </div>
