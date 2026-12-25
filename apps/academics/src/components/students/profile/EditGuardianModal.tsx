@@ -12,7 +12,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, Checkbox, NativeSelect } from '@edforge/ui'
 import { useDiscardConfirm } from '../../common/useDiscardConfirm'
 import { useTenantContext } from '@edforge/forms'
 import { guardianRelationshipSchema, phoneFormatForArchetype } from '@aibrains/shared-types'
@@ -203,7 +203,7 @@ export function EditGuardianModal({
           name="relationship"
           control={control}
           render={({ field, fieldState }) => (
-            <Select
+            <NativeSelect
               label={t('studentProfile.guardian.relationship')}
               required
               value={field.value}
