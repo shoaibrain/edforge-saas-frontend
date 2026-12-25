@@ -10,8 +10,10 @@
  * The types are the one local copy of edforge PRs 2485 (reminders) at
  * 3590488408863c3ae5213630b73302899a313b9c, 2521 (invoices and receipts) at
  * b914fb5e4b4c9d58fc67b66106bc650d2fc189af and 2518 (switches) at
- * 5b67387f91f2f69e1efca78d74308384cb078960. `unpublished-types.test.ts` fails
- * when @aibrains/shared-types has them: import those and delete these.
+ * 5b67387f91f2f69e1efca78d74308384cb078960. `ReminderResult` also has `waiting`
+ * and the WhatsApp list's reasons, as edforge uat returns them at
+ * 6272420eb. `unpublished-types.test.ts` fails when @aibrains/shared-types has
+ * them: import those and delete these.
  */
 import { useState } from 'react'
 import { apiGet, apiPost } from '@edforge/api-client'
@@ -38,6 +40,12 @@ export interface Reach {
 
 /** `messaging_off`: the school doesn't send messages. `no_family`: nobody to send it to. */
 type NotDelivered = 'messaging_off' | 'no_family' | 'messaging_unavailable'
+
+/** A reminder can also fail because the school's WhatsApp list can't reach the family. */
+type ReminderNotDelivered =
+  | NotDelivered
+  | 'no_consent' | 'consent_withdrawn' | 'consent_phone_changed' | 'no_phone' | 'phone_needs_country_code'
+  | 'contact_restricted' | 'whatsapp_off' | 'skipped'
 
 // ── Switches ────────────────────────────────────────────────────────────────
 
@@ -95,12 +103,17 @@ export type AccountNote = CollectionNote & {
   reminder?: ReminderSaid & { delivery: 'pending' | 'queued' }
 }
 
+/** The note a reminder wrote on the account. */
+type ReminderRecorded = ReminderSaid & { noteId: string; sentAt: string; sentBy: string }
+
 export type ReminderResult = { studentId: string } & (
-  | ({ status: 'sent' | 'already_sent'; noteId: string; sentAt: string; sentBy: string } & ReminderSaid)
+  | ({ status: 'sent' | 'already_sent' } & ReminderRecorded)
+  /** On the school's WhatsApp list. It hasn't reached the family: never show or count it as sent. */
+  | ({ status: 'waiting' } & ReminderRecorded)
   /** One went out less than `quietDays` ago. */
   | { status: 'too_soon'; lastSentAt: string; nextAllowedOn: string }
   | { status: 'nothing_owed' | 'no_account' }
-  | { status: 'not_delivered'; reason?: NotDelivered }
+  | { status: 'not_delivered'; reason?: ReminderNotDelivered }
 )
 
 export interface RemindersSent {
