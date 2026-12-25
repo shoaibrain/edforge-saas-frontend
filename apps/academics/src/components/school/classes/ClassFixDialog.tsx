@@ -13,7 +13,7 @@ import { AskDialog } from '@edforge/ui'
 import { sectionKeys } from '../../../hooks/useSections'
 import { sectionRuleKeys } from '../../../hooks/useSectionRules'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { correctStudentGrade, moveStudentToClass } from '../../../services/academics.service'
+import { correctStudentGrade, moveStudentToClass } from '../../../services/class-fix.service'
 import { gradeWord, type ClassRow } from './classes-model'
 import type { GradeMismatch } from './useClasses'
 
@@ -86,7 +86,8 @@ export function ClassFixDialog({ fix, targets, schoolId, yearId, today, num, dig
       {kind === 'move' && (
         <div role="radiogroup" aria-label={t('classes.fix.pick', { grade: enrolled })}>
           {targets.map((c) => (
-            <label key={c.id} className="flex min-h-[52px] cursor-pointer items-center gap-3 border-t-[0.5px] border-separator px-4 py-2 first:border-t-0">
+            <label key={c.id} className="flex min-h-14 cursor-pointer items-center gap-3 border-t-[0.5px] border-separator px-4 py-2 first:border-t-0">
+              {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- the drawn row (name, teacher, size) is not a RadioGroup card; a native radio keeps arrow keys and VoiceOver */}
               <input type="radio" name="class-fix-target" checked={c.id === target?.id} onChange={() => setPicked(c.id)} disabled={write.isPending} className="m-0 h-4.5 w-4.5 flex-none accent-tint" />
               <span className="min-w-0 flex-1">
                 <span className="block text-phone-subhead font-semibold leading-5 text-text-primary">{c.name}</span>

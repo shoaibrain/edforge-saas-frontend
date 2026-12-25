@@ -66,6 +66,7 @@ export function AskDialog({ open, title, body, children, error, confirmLabel, bu
     <Dialog open={open} role="alertdialog" onClose={() => !busy && onCancel()} className="fixed inset-0 z-50">
       <div className="ef-sheet-scrim" aria-hidden="true" />
       <div className="fixed inset-0 flex items-center justify-center overflow-y-auto p-4">
+        {/* allow-arbitrary-spacing: the drawn question dialog is 440px wide */}
         <DialogPanel className="w-full max-w-[440px] rounded-[20px] bg-background-secondary p-6 shadow-modal">{content(
             <DialogTitle as="div" className="ef-sheet-title">
               {title}

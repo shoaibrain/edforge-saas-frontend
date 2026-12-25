@@ -25,7 +25,7 @@ const scoring = vi.hoisted(() => ({ value: [] as object[] }))
 const mismatch = vi.hoisted(() => ({ grade: '10' }))
 const flags = vi.hoisted(() => ({ on: true }))
 const writes = vi.hoisted(() => ({ move: vi.fn(), grade: vi.fn() }))
-vi.mock('../../../../services/academics.service', async (orig) => ({ ...(await orig<object>()), moveStudentToClass: writes.move, correctStudentGrade: writes.grade }))
+vi.mock('../../../../services/class-fix.service', () => ({ moveStudentToClass: writes.move, correctStudentGrade: writes.grade }))
 
 const remindMutate = vi.fn()
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
