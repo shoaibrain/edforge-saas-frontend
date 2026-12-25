@@ -303,7 +303,7 @@ export function buildReportCardHtml(
 }
 
 /** Each card after the first starts a page of its own, under the first one's head and print button. */
-export function buildReportCardsHtml(cards: ResultCardResponseDto[], exam: ExamResponseDto, schoolName?: string, options?: ReportCardPrintOptions): string {
+function buildReportCardsHtml(cards: ResultCardResponseDto[], exam: ExamResponseDto, schoolName?: string, options?: ReportCardPrintOptions): string {
   const [first, ...rest] = cards.map((c) => buildReportCardHtml(c, exam, schoolName, options))
   if (!first) return ''
   const body = (html: string) => html.slice(html.indexOf('<div class="card">'), html.lastIndexOf('</body>'))
