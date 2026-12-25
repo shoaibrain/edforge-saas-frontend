@@ -28,6 +28,7 @@ import { InvoicePaper } from './InvoicePaper'
 const GLYPH = { width: 20, height: 20 }
 const PrintGlyph = (props: LucideProps) => <Printer {...props} style={GLYPH} />
 const SendGlyph = (props: LucideProps) => <Send {...props} style={GLYPH} />
+const ShareGlyph = (props: LucideProps) => <Share {...props} style={GLYPH} />
 
 
 export interface InvoiceRecordProps {
@@ -113,19 +114,19 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const gradeLevel = (invoice as { gradeLevel?: string }).gradeLevel
   const standing = left > 0 ? k('owes', { amount: money(left) }) : k('paidUp')
   const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet' }
+  /* Where reminding is the only money job, the drawing names who gets it. */
+  const remindName = !onTake && guardianName ? k('remindName', { name: guardianName.split(' ')[0] }) : null
+  const remindJob = onRemind ? { [remindName ?? k('remind')]: { onPress: onRemind, icon: SendGlyph, style: 'quiet' as const } } : null
   useDockPlace({
     shape: 'record',
     kind: 'Invoice',
     back: { label: t('invoices.title'), href: '/finance/invoices' },
     jobs:
       left > 0 && onTake
-        ? {
-            ...(onRemind ? { [k('remind')]: { onPress: onRemind, icon: SendGlyph, style: 'quiet' as const } } : {}),
-            [takeLabel]: { onPress: onTake, style: 'filled' },
-          }
-        : left > 0 && onRemind
-          ? { [k('remind')]: { onPress: onRemind, icon: SendGlyph, style: 'quiet' } }
-          : { [k('print')]: printJob },
+        ? { ...remindJob, [takeLabel]: { onPress: onTake, style: 'filled' } }
+        : left > 0
+          ? (remindJob ?? { [k('print')]: printJob })
+          : { [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'quiet' }, [k('print')]: printJob },
     more: [
       { label: k('print'), icon: Printer, onPress: print },
       ...jobs.map((job) => ({ label: job.label, onPress: job.onClick })),
@@ -168,7 +169,10 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
           {late > 0 && !paid && !voided && <Clock aria-hidden="true" size={14} strokeWidth={2.25} />}
           {badge}
         </span>
-        <span className="rcp-sub">{invoice.invoiceNumber}</span>
+        {/* Beside the badge on touch only: with a pointer the number is the page title above. */}
+        <span className="hidden pointer-coarse:inline">
+          <span className="rcp-sub">{invoice.invoiceNumber}</span>
+        </span>
       </div>
       <div className="rcp-sub mt-2.5">
         {voided ? k('nothingToPay') : left > 0 ? k('leftOf', { amount: money(charged) }) : k('paidInFull', { amount: money(charged) })}
@@ -189,13 +193,14 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       )}
       {onRetryPayments && (
         <div className="rcp-note mt-3" data-tone="error" role="alert">
-          <AlertCircle aria-hidden="true" size={20} strokeWidth={1.75} />
-          <span>
-            <b>{k('paymentsFailed')}</b> {k('paymentsFailedDetail')}{' '}
-            <button type="button" className="inline-flex min-h-6 items-center font-medium text-[rgb(var(--tint))]" onClick={onRetryPayments}>
+          <AlertCircle aria-hidden="true" size={18} strokeWidth={1.75} />
+          <div>
+            <b>{k('paymentsFailed')}</b>
+            <p>{k('paymentsFailedDetail')}</p>
+            <button type="button" className="inline-flex min-h-6 items-center font-semibold text-[rgb(var(--tint))]" onClick={onRetryPayments}>
               {k('tryAgain')}
             </button>
-          </span>
+          </div>
         </div>
       )}
       {undelivered && (
@@ -261,7 +266,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
             {left > 0 && onRemind && (
               <button type="button" className="rcp-headbtn" onClick={onRemind}>
                 <Send aria-hidden="true" size={18} strokeWidth={1.75} />
-                {k('remindHead')}
+                {remindName ?? k('remindHead')}
               </button>
             )}
             <button type="button" className="rcp-headbtn" onClick={print}>

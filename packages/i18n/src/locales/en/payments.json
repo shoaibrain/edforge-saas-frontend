@@ -4513,7 +4513,7 @@
     "paymentsFailedDetail": "The amount left may be out of date until they do.",
     "tryAgain": "Try again",
     "badge": {
-      "void": "Void",
+      "void": "Voided",
       "paid": "Paid",
       "late": "{{count}} days late",
       "late_one": "{{count}} day late",
@@ -4530,6 +4530,8 @@
     "issued": "Issued",
     "billedFor": "Billed to",
     "discounted": "{{item}}, {{amount}} off",
+    "remindName": "Remind {{name}}",
+    "share": "Share",
     "taxed": "{{item}}, with {{amount}} tax",
     "toPay": "To pay",
     "dueOn": "Due {{date}}",
