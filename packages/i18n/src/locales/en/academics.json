@@ -212,6 +212,13 @@
     }
   },
   "studentProfile": {
+    "staffMustKnow": {
+      "title": "Staff must know",
+      "fromRecord": "From the allergy list, until the nurse writes one",
+      "loadFailed": "Couldn't load this.",
+      "retry": "Try again"
+    },
+    "notShown": "Not shown to you",
     "tabsAria": "Student profile sections",
     "overview": {
       "attendanceTrendAria": "Student attendance trend",
@@ -5529,7 +5536,11 @@
         "chooseBirth": "Choose the birth certificate",
         "chooseTc": "Choose the transfer certificate",
         "docsChosen": "Chosen documents",
-        "docOnAdmit": "Uploads once admitted"
+        "docOnAdmit": "Uploads once admitted",
+        "familyFailed": "The brother or sister's family couldn't be read, so the admission can't go on.",
+        "familyRetry": "Try again",
+        "parentsFailed": "The brother or sister's parents couldn't be read, so this can't be admitted or saved yet.",
+        "finishFailed": "This student's record couldn't be read, so the admission can't be finished."
       },
       "welcome": {
         "title": "Welcome, {{name}}!",

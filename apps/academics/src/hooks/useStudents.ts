@@ -205,16 +205,18 @@ export function useStudentTotal(schoolId: string, filters: Omit<StudentFilterDto
 
 interface UseStudentOptions {
   studentId: string
+  /** A school-scoped role is refused the record unless the read names the school. */
+  schoolId?: string
   enabled?: boolean
 }
 
 /**
  * Hook to fetch a single student by ID
  */
-export function useStudent({ studentId, enabled = true }: UseStudentOptions) {
+export function useStudent({ studentId, schoolId, enabled = true }: UseStudentOptions) {
   return useQuery<StudentResponseDto, Error>({
-    queryKey: studentKeys.detail(studentId),
-    queryFn: () => getStudent(studentId),
+    queryKey: schoolId ? [...studentKeys.detail(studentId), 'in', schoolId] : studentKeys.detail(studentId),
+    queryFn: () => getStudent(studentId, schoolId),
     enabled: enabled && !!studentId,
     staleTime: 5 * 60 * 1000, // 5 minutes
   })

@@ -1004,7 +1004,9 @@
       "Counselor": "परामर्शदाता",
       "Nurse": "नर्स",
       "Student": "विद्यार्थी",
-      "Parent": "अभिभावक"
+      "Parent": "अभिभावक",
+      "Librarian": "पुस्तकालय अध्यक्ष",
+      "Support": "सहयोगी कर्मचारी"
     },
     "chip": {
       "role": "{{school}} · {{role}}",
