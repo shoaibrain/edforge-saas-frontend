@@ -137,6 +137,7 @@ function Grades({ student, data }: RecordSubPageProps) {
   const card = data.cards[data.cards.length - 1]
   const printCard = usePrintReportCard(card, student.schoolId)
   const leads = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
+  if (data.cardsFailed) return <Note>{k('loadFailed')}</Note>
   if (!card) return <Note>{k('gradesNone')}</Note>
   return (
     <>
