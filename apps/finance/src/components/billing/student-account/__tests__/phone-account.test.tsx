@@ -33,6 +33,10 @@ vi.mock('@edforge/finance-services', async (importOriginal) => ({
   useFeeStructures: (schoolId: string) => (h.feesLoadedFor.push(schoolId), { data: schoolId ? [fee('bus-1', 'Bus · Zone 1', 1500), fee('bus-2', 'Bus · Zone 2', 1800)] : [] }),
   useBulkFeeAssignments: () => ({ mutateAsync: h.bulk, isPending: false }),
   useEndFeeAssignment: () => ({ mutateAsync: h.end, isPending: false }),
+  useStudentFamily: () => ({ data: { family: null, siblings: [] } }),
+  useFamilySummary: () => ({ data: undefined }),
+  useCurrentAcademicYear: () => ({ data: null }),
+  useAccountStatement: () => ({ data: undefined }),
 }))
 vi.mock('@edforge/abac', () => ({ usePermission: () => h.canEdit, useFinanceFlag: () => false }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))

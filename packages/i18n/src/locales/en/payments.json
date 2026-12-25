@@ -947,6 +947,9 @@
       "unexplained": "No open invoices or previous dues, yet the account balance is {{balance}}. The ledger shows how it got there."
     },
     "ledger": {
+      "dateColumn": "Date",
+      "charged": "Charged",
+      "paidColumn": "Paid or credited",
       "tab": "Ledger",
       "invoicesTab": "Invoices",
       "period": "Period",
@@ -3131,6 +3134,16 @@
     }
   },
   "accountPage": {
+    "take": "Take {{amount}}",
+    "creditNote": "Credit note",
+    "hero": {
+      "label": "Balance"
+    },
+    "totals": {
+      "billed": "Billed",
+      "paid": "Paid",
+      "owes": "Owes"
+    },
     "repeat": "Repeat",
     "pay": "Take a payment",
     "bill": "Bill",
