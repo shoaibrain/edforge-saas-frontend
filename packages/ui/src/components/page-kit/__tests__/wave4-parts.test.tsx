@@ -105,12 +105,14 @@ describe('chips, pager, strip, hero, cards, tabs', () => {
       />,
     )
     const group = screen.getByRole('radiogroup', { name: 'Terms' })
-    expect(group.getAttribute('style')).toContain('repeat(3, minmax(2.75rem, 1fr)) minmax(88px, auto)')
+    expect(group.getAttribute('style')).toContain('repeat(3, minmax(2.75rem, 1fr)) minmax(min-content, auto)')
     expect(screen.getAllByRole('radio')).toHaveLength(4)
     expect(screen.getByRole('radio', { name: 'Term 2' })).toHaveAttribute('aria-checked', 'true')
     expect(container.querySelectorAll('.h-1').length).toBe(3)
     // All year stays in view while the months scroll sideways (a tablet at 820).
     expect(screen.getByRole('radio', { name: 'All year' }).className).toMatch(/\bsticky\b.*\bright-0\b/)
+    // Never narrower than its own figure: at large text a fixed 88px cut the K off "$273.2K".
+    expect(screen.getByRole('radio', { name: 'All year' }).style.minWidth).toBe('88px')
   })
 
   it('hero shows a blocked primary with its reason', () => {
