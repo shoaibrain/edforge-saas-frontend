@@ -27,6 +27,7 @@ import { WEEK_TITLE, calmWeek } from './model/this-week'
 import { useStaffAway, type StaffAway } from './useStaffAway'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useTermName } from './useTermName'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -122,9 +123,10 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const absentToday = students && `${students}?show=today`
   const check = usePermissionCheck()
   const settings = useSettings()
-  const today = schoolToday(settings.timezone)
+  const { zone, unread } = useSchoolZone()
+  const today = schoolToday(zone)
   useFramePage()
-  const now = useSchoolClock(settings.timezone)
+  const now = useSchoolClock(zone)
   const money = useWholeMoney()
   const canMoney = persona !== 'vice-principal' && check({ action: 'view', resource: 'billing', schoolId })
   const canStaff = check({ action: 'view', resource: 'staff', schoolId })
@@ -140,7 +142,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const headed = !year.isLoading && !(yearId && enrolled.state === 'loading')
   // Already read by the frame for the person's picture, so a leader who teaches costs no request.
   const ownStaffId = useCurrentUserProfile().data?.staffId
-  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId, later: headed, teaches: persona === 'admin' ? undefined : ownStaffId })
+  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId, later: headed, timeless: unread, teaches: persona === 'admin' ? undefined : ownStaffId })
   const usable = headed && day.state !== 'loading'
   const desked = canMoney && persona === 'admin' && usable
   const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: desked })
@@ -185,7 +187,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
-    const desk = office && till ? counterWords({ count: paymentsTaken(till), total: till.netCollected, asOf: now, latest: latestAtCounter(latest.data, today, settings.timezone ?? undefined) }, money) : null
+    const desk = office && till ? counterWords({ count: paymentsTaken(till), total: till.netCollected, asOf: unread ? undefined : now, latest: latestAtCounter(latest.data, today, zone, unread) }, money) : null
     return {
       // With no current year (404) the year's reads are never asked, so they are not waited for.
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
@@ -220,7 +222,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
     }
-  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday])
+  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday])
 
   return (
     <>
