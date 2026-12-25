@@ -42,6 +42,7 @@ import { useSaveStaffDay } from '../hooks/useSaveStaffDay'
 import { useConfirm } from '../components/people-ui/confirm'
 import { useFeature } from '@edforge/api-client/features'
 import AttendanceDayPage from './attendance-day'
+import AttendanceMonthPage from './attendance-month'
 import { OfflineFresh } from '../components/people-ui/OfflineFresh'
 
 const PULSE: Record<(typeof ATTENDANCE_TONE)[StaffAttendanceStatus], PulseTone> = { neutral: 'blue', warning: 'gold', danger: 'red' }
@@ -243,9 +244,9 @@ function DesktopAttendance() {
 export default function AttendancePage() {
   const phone = useIsPhone()
   const v2 = useFeature('v2Frame')
-  const { mode } = useSearch({ strict: false }) as AttendanceSearch
+  const { mode, view } = useSearch({ strict: false }) as AttendanceSearch
   // The v2 frame has one screen for the day on every device: the roll by faces.
-  if (v2) return <AttendanceDayPage />
+  if (v2) return view === 'month' ? <AttendanceMonthPage /> : <AttendanceDayPage />
   if (!phone) return mode === 'mark' ? <DesktopAttendance /> : <PortraitAttendance frame="desktop" />
   return mode === 'mark' ? <PhoneAttendance /> : <PortraitAttendance />
 }

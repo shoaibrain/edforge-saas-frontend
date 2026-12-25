@@ -180,6 +180,28 @@ function rollSaved() {
   )
 }
 
+const STAFF_MONTH = 'people-attendance-attendance-month'
+/** January as the design draws it: one often late, two absent once, the rest in or on leave. */
+const JANUARY_MARKS: Record<string, Partial<Record<number, 'late' | 'absent' | 'on_leave'>>> = {
+  'Dominic Cooper': { 5: 'late', 12: 'late', 19: 'late', 26: 'late' },
+  'Nathan Lawson': { 13: 'absent', 20: 'late' },
+  'Gary Patterson': { 22: 'absent' },
+  'Ryan Doyle': { 27: 'on_leave', 28: 'on_leave', 29: 'on_leave' },
+  'Richard Brennan': { 13: 'on_leave', 14: 'on_leave', 15: 'on_leave' },
+  'Allison Porter': { 7: 'on_leave' },
+  'Paige Young': { 7: 'on_leave', 8: 'on_leave' },
+}
+function january() {
+  const open = Array.from({ length: 31 }, (_, i) => i + 1).filter((d) => ![0, 6].includes(new Date(Date.UTC(2027, 0, d)).getUTCDay()) && d !== 1 && d !== 18)
+  const marks = new Map(Object.entries(JANUARY_MARKS).map(([who, m]) => [staffId(who), m]))
+  return open.map((d) => ({
+    ...staffAttendanceDay(),
+    date: `2027-01-${String(d).padStart(2, '0')}`,
+    entries: SAMPLE.staff.map((p) => ({ staffId: p.id, status: marks.get(p.id)?.[d] ?? ('present' as const) })),
+  }))
+}
+const monthRead = (days: () => unknown[]) => staffDay(() => HttpResponse.json({ enabled: true, days: days() }))
+
 const STAFF = 'people-staff-staff'
 /** Everyone in: the day marks all 48 present and nobody has leave today. */
 function staffAllIn(): HttpHandler[] {
@@ -198,6 +220,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STAFF_ROLL}:empty`]: [rollRead([]), http.get('/api/schools/:schoolId/calendar-dates', () => HttpResponse.json({ items: [{ date: TODAY, isHoliday: true }] }))],
   [`${STAFF_ROLL}:loading`]: [staffDay(held)],
   [`${STAFF_ROLL}:error`]: [staffDay(failed('Staff attendance'))],
+  ...Object.fromEntries(['default', 'offline', 'big'].map((s) => [`${STAFF_MONTH}:${s}`, [monthRead(january)]])),
+  [`${STAFF_MONTH}:empty`]: [monthRead(() => [])],
+  [`${STAFF_MONTH}:loading`]: [staffDay(held)],
+  [`${STAFF_MONTH}:error`]: [staffDay(failed('Staff attendance'))],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),

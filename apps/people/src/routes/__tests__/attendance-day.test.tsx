@@ -271,3 +271,55 @@ describe('Staff attendance by faces', () => {
     expect(await screen.findByText('Leave without saving?')).toBeInTheDocument()
   })
 })
+
+describe('Staff attendance this month', () => {
+  const month = () => {
+    day = { entries: [{ staffId: 's1', status: 'present' }, { staffId: 's2', status: 'absent' }, { staffId: 's3', status: 'late' }], version: 1 }
+    route.search = { view: 'month' }
+    return renderUi()
+  }
+
+  it('is one tap from the day', async () => {
+    renderUi()
+    await userEvent.click(await screen.findByRole('button', { name: 'This month' }))
+    expect(route.navigate).toHaveBeenCalledWith({ to: '/attendance', search: { view: 'month' } })
+  })
+
+  it('lists each person, the most absent first, with the school days counted', async () => {
+    month()
+    const table = await screen.findByRole('grid', {}, { timeout: 5000 }).catch(() => screen.findByRole('table'))
+    const names = within(table).getAllByText(/^(Ada Cole|Ben Ortiz|Cora Page|Dev Shah)$/).map((el) => el.textContent)
+    expect(names[0]).toBe('Ben Ortiz')
+    expect(screen.getByText(/· \d+ school days?$/)).toBeInTheDocument()
+    expect(within(table).getByText('1 absent')).toBeInTheDocument()
+  })
+
+  it('writes the month to a file for pay', async () => {
+    const made: Blob[] = []
+    const create = vi.fn((b: Blob) => (made.push(b), 'blob:x'))
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    month()
+    await userEvent.click(await screen.findByRole('button', { name: 'Export for pay' }))
+    const text = await made[0]!.text()
+    expect(text).toContain('Name,Staff number,Days in,Days late,Days absent,Days on leave,School days')
+    expect(text).toMatch(/Ben Ortiz,s2,0,0,1,0,\d+/)
+    click.mockRestore()
+  })
+
+  it('says nothing is marked yet and offers today', async () => {
+    route.search = { view: 'month' }
+    renderUi()
+    expect(await screen.findByText('Nothing marked yet this month')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Export for pay' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mark today' }))
+    expect(route.navigate).toHaveBeenCalledWith({ to: '/attendance', search: {} })
+  })
+
+  it('is only for the school’s leaders', () => {
+    lead.is = false
+    month()
+    expect(screen.getByText(/kept by the school's admins, principal and vice principal/)).toBeInTheDocument()
+    expect(api.apiGet).not.toHaveBeenCalled()
+  })
+})

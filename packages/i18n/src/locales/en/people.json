@@ -2019,5 +2019,52 @@
     "discardBody": "The marks you made on this page are not saved.",
     "discard": "Leave",
     "keep": "Keep marking"
+  },
+  "attendanceMonth": {
+    "thisMonth": "This month",
+    "sub_one": "{{month}} · {{n}} school day",
+    "sub_other": "{{month}} · {{n}} school days",
+    "everyone": "Everyone",
+    "oftenLatePreset": "Late 3 or more",
+    "absent": "Absent",
+    "oftenLate": "Often late",
+    "find": "Find a name",
+    "col": {
+      "name": "Name",
+      "in": "In",
+      "late": "Late",
+      "absent": "Absent",
+      "leave": "Leave"
+    },
+    "partIn": "{{n}} in",
+    "partLate": "{{n}} late",
+    "partAbsent": "{{n}} absent",
+    "partLeave": "{{n}} on leave",
+    "mark": {
+      "in": "In",
+      "late": "Late",
+      "absent": "Absent",
+      "leave": "On leave",
+      "closed": "Closed",
+      "unmarked": "Not marked"
+    },
+    "legend": "Gray bars are in, darker gray is approved leave, outlined is a closed day, and a short mark is a day nobody marked. Late and absent carry their word in the row.",
+    "export": "Export for pay",
+    "markToday": "Mark today",
+    "error": "Couldn't load this month’s attendance",
+    "offlineNote": "showing what was last read",
+    "empty": {
+      "title": "Nothing marked yet this month",
+      "body": "Each day you save shows here, so you can see who is often late or absent."
+    },
+    "csv": {
+      "name": "Name",
+      "number": "Staff number",
+      "in": "Days in",
+      "late": "Days late",
+      "absent": "Days absent",
+      "leave": "Days on leave",
+      "schoolDays": "School days"
+    }
   }
 }
