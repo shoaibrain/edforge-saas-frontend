@@ -16,6 +16,8 @@ type Line = ConversationPage['items'][number]
 export interface ThreadPaneProps {
   /** The offline line, under the head. */
   notice?: React.ReactNode
+  /** Whom the message box says you are writing to, where the title's first word won't do. */
+  composerTo?: string
   /** Whom a family conversation is about. */
   about?: string
   schoolId: string
@@ -35,7 +37,7 @@ const dayDate = (day: string, when: When) => {
   return day === when.today ? `${formatSchoolDate(day, 'weekday', style).split(',')[0]}, ${monthDay}` : monthDay
 }
 
-export function ThreadPane({ notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
+export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
   const { t } = useTranslation('messages')
   const online = useOnlineStatus()
   const id = conversation.conversationId
@@ -152,7 +154,7 @@ export function ThreadPane({ notice, about: aboutLine, schoolId, conversation, s
       foot={
         writable ? (
           <ConversationComposer
-            to={conversation.kind === 'direct' ? title.split(' ')[0]! : title}
+            to={composerTo ?? (conversation.kind === 'direct' && !(segment === 'office' && role !== 'Staff') ? title.split(' ')[0]! : title)}
             value={draft}
             onChange={setDraft}
             blocked={!online}
