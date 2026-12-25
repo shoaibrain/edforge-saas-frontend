@@ -751,6 +751,26 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
+// Who answered and the notice board (design place who-answered); /messages/sent/all is the board with nothing chosen.
+const WhoAnsweredBefore = lazy(() => import('./pages/v2/who-answered'))
+const messagesSentOneRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages/sent/$sendId',
+  component: placePage('who-answered', WhoAnsweredBefore),
+})
+
+// Messages (design v2): every role writes and reads here.
+const messagesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages',
+  component: placePage('messages', NotFound),
+  validateSearch: (search: Record<string, unknown>): { view?: string; c?: string; about?: string } => ({
+    ...(typeof search.view === 'string' ? { view: search.view } : {}),
+    ...(typeof search.c === 'string' ? { c: search.c } : {}),
+    ...(typeof search.about === 'string' ? { about: search.about } : {}),
+  }),
+})
+
 // Write a notice (design place send-to-families, view notice): a v2 page only. roles.ts lists who
 // writes one; anyone else reaches the same page, which tells them only they do.
 const SendToFamiliesBefore = lazy(() => import('./pages/v2/send-to-families'))
@@ -981,6 +1001,8 @@ const routeTree = rootRoute.addChildren([
     academicsClassroomRoute,
     academicsRoute,
     calendarRoute,
+    messagesSentOneRoute,
+    messagesRoute,
     sendToFamiliesRoute,
     financeRoute,
     ...shellLegacyRoutes,
