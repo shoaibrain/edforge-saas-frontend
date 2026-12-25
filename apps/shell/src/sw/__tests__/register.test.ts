@@ -144,3 +144,22 @@ describe('registerServiceWorker (S1-18)', () => {
     expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
   })
 })
+
+describe('a tapped notification in an open window', () => {
+  it('goes to Messages through the router, and nowhere else', async () => {
+    const sw = fakeContainer()
+    let onMessage: ((e: { data: unknown }) => void) | undefined
+    Object.assign(navigator.serviceWorker, { addEventListener: (t: string, fn: (e: { data: unknown }) => void) => { if (t === 'message') onMessage = fn } })
+    const popped = vi.fn()
+    window.addEventListener('popstate', popped)
+    await registerServiceWorker({ enabled: true })
+    expect(sw).toBeTruthy()
+    onMessage?.({ data: { type: 'OPEN_NOTICE', url: '/finance/payments' } })
+    expect(popped).not.toHaveBeenCalled()
+    onMessage?.({ data: { type: 'OPEN_NOTICE', url: '/messages?c=1' } })
+    expect(window.location.pathname + window.location.search).toBe('/messages?c=1')
+    expect(popped).toHaveBeenCalledTimes(1)
+    window.removeEventListener('popstate', popped)
+    window.history.pushState(null, '', '/')
+  })
+})
