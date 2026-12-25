@@ -14,9 +14,8 @@ import {
   getAllSchoolStaff,
   getSchoolStaff,
   type SchoolStaffPageParams,
-  type StaffResponseDto,
-  type StaffListResponseDto,
 } from '../services/staff.service'
+import type { StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 
 // ============================================================================
 // QUERY KEYS
