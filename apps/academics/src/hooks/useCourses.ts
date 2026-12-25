@@ -93,7 +93,7 @@ export function useAllSchoolCourses(
   schoolId: string,
   filters: Omit<CourseListFilter, 'schoolId'> = {},
   enabled = true,
-): { courses: CourseWave1[]; total: number | undefined; isLoading: boolean; isError: boolean; retry: () => void } {
+): { courses: CourseWave1[]; total: number | undefined; isLoading: boolean; isError: boolean; paused?: boolean; retry: () => void } {
   const query = useCourses({ schoolId, filters, limit: 200, enabled })
   const { hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = query
   useEffect(() => {
@@ -104,6 +104,7 @@ export function useAllSchoolCourses(
     total: getCourseTotalFromPages(query.data),
     isLoading: query.isLoading || !!hasNextPage,
     isError: query.isError,
+    paused: query.isPending && query.fetchStatus === 'paused',
     retry: () => void refetch(),
   }
 }
