@@ -14,11 +14,14 @@ export function useClassGroup(section: SectionResponseDto) {
   const classes = usePhoneClasses({ ownClasses: false })
   const group = classes.sections.find((s) => s.classroomIds.includes(section.sectionId))
   const ids = group?.classroomIds ?? [section.sectionId]
+  const letter = group?.letter ?? ''
   return {
     classes,
     ids,
     rows: classes.rows.filter((r) => ids.includes(r.id)),
     grade: group?.grade || undefined,
-    name: group?.grade ? `${gradeName(group.grade, t)} ${group.letter}`.trim() : classroomTitle(section),
+    name: group?.grade ? `${gradeName(group.grade, t)} ${letter}`.trim() : classroomTitle(section),
+    /** "8 B", as it is said to the class; the full name where the grade is a word. */
+    shortName: /^\d+$/.test(group?.grade ?? '') && letter ? `${group!.grade} ${letter}` : undefined,
   }
 }

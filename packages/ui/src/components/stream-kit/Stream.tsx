@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { CalendarOff, ChevronRight, Clock, ListChecks, Pencil, Users, type LucideIcon } from 'lucide-react'
+import { CalendarOff, ChartColumn, ChevronRight, Clock, ListChecks, type LucideIcon, Megaphone, Pencil, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn, focusRing } from '../../utils'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
@@ -184,6 +184,12 @@ export function StreamEvent({ timeLabel, quiet, arriving, children }: StreamEven
   )
 }
 
+const TAGS = {
+  homework: { Icon: Pencil, mark: 'text-[rgb(var(--area-academics))]' },
+  scores: { Icon: ChartColumn, mark: 'text-[rgb(var(--area-academics))]' },
+  notice: { Icon: Megaphone, mark: 'text-[rgb(var(--text-secondary))]' },
+}
+
 export interface StreamCardProps {
   /** The poster (`Staff`) and what the post is ("Science · homework"). */
   author: StreamPerson & { role: string }
@@ -192,13 +198,16 @@ export interface StreamCardProps {
   title?: ReactNode
   children?: ReactNode
   footer?: ReactNode
+  /** What the post is, told apart before a word is read: the calendar's glyph and colour, with its word. */
+  tag?: { kind: keyof typeof TAGS; label: string }
   /** Saved on this device, not sent yet (offline). Shows dashed and says so. */
   waiting?: boolean
   className?: string
 }
 
 /** A human post: who posted it, then its own shape. */
-export function StreamCard({ author, timeLabel, title, children, footer, waiting, className }: StreamCardProps) {
+export function StreamCard({ author, timeLabel, title, children, footer, tag, waiting, className }: StreamCardProps) {
+  const look = tag && TAGS[tag.kind]
   const { t } = useTranslation('common')
   const isPhone = useBreakpoint() === 'phone'
   return (
@@ -218,6 +227,12 @@ export function StreamCard({ author, timeLabel, title, children, footer, waiting
             {isPhone && timeLabel ? ` · ${timeLabel}` : ''}
           </span>
         </span>
+        {tag && look && (
+          <span className="ms-auto inline-flex h-6 items-center gap-1.25 self-start rounded-full ps-1.75 pe-2.25 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ring-[rgb(var(--separator))]">
+            <look.Icon className={cn('size-3.25', look.mark)} strokeWidth={2.25} aria-hidden="true" />
+            {tag.label}
+          </span>
+        )}
       </header>
       {title && <h3 className="ef-display mt-3 mb-0 text-lg leading-6 font-semibold">{title}</h3>}
       {children}

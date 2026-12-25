@@ -5,7 +5,7 @@
  */
 
 import { useNavigate } from '@tanstack/react-router'
-import { studentsBooked, useClassPosts, useExamList, useMeetingDays, useMeetingTimes, useRangeEvents } from '@edforge/api-client/hooks'
+import { studentsBooked, useClassPosts, useExamList, useExamPapers, useMeetingDays, useMeetingTimes, useRangeEvents } from '@edforge/api-client/hooks'
 import { addIsoDays, formatSchoolDate, periodClockLabel, weekdayName } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { ComingUp } from '@edforge/ui'
@@ -43,23 +43,43 @@ export function ClassComingUp({ section, schoolId }: { section: SectionResponseD
 
   const meeting = shown.find((d) => d.kind === 'meeting')
   const times = useMeetingTimes(schoolId, meeting?.id ?? '', { canRead: !!meeting })
+  const exam = shown.find((d) => d.kind === 'exam')
+  const papers = useExamPapers(schoolId, exam?.id ?? '', { canRead: !!exam })
   const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: !!meeting })
 
   if (!settled || shown.length === 0) return null
 
+  // "1:00 to 4:00 PM": one "PM" for both when they share it.
+  const hoursWords = (from: string, until: string) => {
+    const half = /\s?[AP]M$/.exec(until)?.[0]
+    return t('classroom.coming.hours', { from: half && from.endsWith(half) ? from.slice(0, -half.length) : from, to: until })
+  }
+  // The class's own first paper: "English first, 1:00 PM".
+  const firstPaper = () => {
+    const mine = new Set(group.rows.map((r) => r.courseId))
+    const paper = (papers.state === 'ready' ? papers.data?.items ?? [] : [])
+      .filter((p) => mine.has(p.courseId) && p.sittingDate && p.startTime)
+      .sort((a, b) => `${a.sittingDate} ${a.startTime}`.localeCompare(`${b.sittingDate} ${b.startTime}`))[0]
+    return paper && t('classroom.coming.firstPaper', { subject: paper.courseName, time: periodClockLabel(paper.startTime!, i18n.language) })
+  }
   const meetingDetail = () => {
     const slots = times.state === 'ready' ? times.data?.items ?? [] : []
     if (slots.length === 0) return ''
     const from = slots.map((s) => s.startTime).sort()[0]
     const until = slots.map((s) => s.endTime).sort().at(-1)!
-    const hours = t('classroom.coming.hours', { from: periodClockLabel(from, i18n.language), to: periodClockLabel(until, i18n.language) })
+    const hours = hoursWords(periodClockLabel(from, i18n.language), periodClockLabel(until, i18n.language))
     const students = roster.data?.students
     if (!students?.length) return hours
     return `${hours} · ${t('classroom.coming.booked', { booked: studentsBooked(slots, students.map((s) => s.studentId)), count: students.length })}`
   }
   const detail = (d: Dated) => {
     if (d.kind === 'homework') return [section.courseName, section.primaryTeacherName].filter(Boolean).join(' · ')
-    if (d.kind === 'exam') return t('classroom.coming.inDays', { count: daysBetween(today, d.date) })
+    if (d.kind === 'exam') {
+      const count = daysBetween(today, d.date)
+      const paper = d.id === exam?.id ? firstPaper() : undefined
+      // After the paper it reads on in one line: "… · in 2 days".
+      return paper ? `${paper} · ${t('classroom.coming.inDaysAfter', { count })}` : t('classroom.coming.inDays', { count })
+    }
     if (d.kind === 'meeting') return meetingDetail()
     return t('classroom.coming.fromCalendar')
   }

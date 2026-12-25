@@ -18,6 +18,8 @@ import { ClassStudents } from './ClassStudents'
 import { ClassTeachers } from './ClassTeachers'
 import { usePostKinds } from './usePostKinds'
 import { useStaffScoreCards } from './useScoreCards'
+import { useClassGroup } from './useClassGroup'
+import { useTodayRegister } from './useTodayRegister'
 
 const JOB_ICON = { homework: BookOpen, notice: Bell }
 
@@ -32,6 +34,8 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
   const jobs = kinds.map((kind) => ({ kind, label: t(`classroom.jobs.${kind}`), icon: JOB_ICON[kind] }))
   const scores = useStaffScoreCards(section, schoolId)
   const day = useClassTimetable(section, schoolId)
+  const { shortName } = useClassGroup(section)
+  const register = useTodayRegister(section, schoolId)
   const minutes = useNowMinutes(day.timeZone)
 
   return (
@@ -40,14 +44,14 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
       <ClassStream
         schoolId={schoolId}
         sectionId={section.sectionId}
-        extras={scores}
+        extras={[...register, ...scores]}
         comingUp={<ClassComingUp section={section} schoolId={schoolId} />}
         now={day.periods.length > 0 ? clock(minutes, i18n.language) : undefined}
         teacher={{ teacherName: section.primaryTeacherName, courseName: section.courseName ?? '' }}
         composer={
           // A phone posts from the dock, so the stream starts at what is coming.
           !isPhone && !closed && kinds.length > 0 ? (
-            <StreamComposer author={{ name: user?.name ?? '' }} prompt={t('classroom.tell', { name: section.sectionName ?? section.courseName })} onCompose={compose} jobs={jobs} />
+            <StreamComposer author={{ name: user?.name ?? '' }} prompt={t('classroom.tell', { name: shortName ?? section.sectionName ?? section.courseName })} onCompose={compose} jobs={jobs} />
           ) : undefined
         }
       />

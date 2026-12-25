@@ -46,6 +46,7 @@ export interface PhoneClassRow extends ClassroomRow {
   capacity?: number | null
   meetings: Meeting[]
   classPeriodId?: string
+  courseId?: string
   /** The weekdays it meets on (0 = Sunday); empty while its timetable is unset. */
   days: number[]
 }
@@ -139,6 +140,7 @@ export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } 
           id: s.sectionId,
           title: s.sectionName || `${s.courseName || s.courseCode || ''} ${s.sectionNumber}`.trim(),
           subject: s.courseName || course?.courseName || '',
+          courseId: s.courseId,
           identifier: s.sectionNumber ?? '',
           grade: grades[0] ?? '',
           grades,

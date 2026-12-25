@@ -197,7 +197,6 @@
   },
   "classroom": {
     "today": "Today",
-    "yesterday": "Yesterday",
     "earlier": "Earlier posts",
     "failed": "The class couldn't open",
     "first": "Homework and notices from this class's teachers show here, newest first.",
@@ -285,14 +284,17 @@
       "onlyParent": "Only you and {{name}} see this score.",
       "onlyStudent": "Only you and your family see your score.",
       "averageMark": "average {{average}}",
-      "passingMark": "passing {{score}}"
+      "passingMark": "passing {{score}}",
+      "roleAlone": "{{name}} scores"
     },
     "day": {
       "notTaken": "Today's attendance isn't taken yet.",
       "allHere": "Everyone is here today.",
       "away_one": "{{here}} here today. {{names}} is away.",
       "away_other": "{{here}} here today. {{names}} are away.",
-      "here": "{{here}} here today."
+      "here": "{{here}} here today.",
+      "hereShort": "{{here}} here",
+      "awayShort": "{{names}} away"
     },
     "teachers": "Teachers",
     "periodsAWeek": "periods a week",
@@ -330,10 +332,26 @@
       "hours": "{{from}} to {{to}}",
       "alsoNoSchool": "Also: no school on {{date}}, {{name}}.",
       "alsoNoSchoolBare": "Also: no school on {{date}}.",
-      "begin": "{{exam}} begin"
+      "begin": "{{exam}} begin",
+      "firstPaper": "{{subject}} first, {{time}}",
+      "inDaysAfter_zero": "today",
+      "inDaysAfter_one": "tomorrow",
+      "inDaysAfter_other": "in {{count}} days"
     },
     "homeroomBy": "Homeroom teacher {{name}}",
-    "classes": "Classes"
+    "classes": "Classes",
+    "tag": {
+      "homework": "Homework",
+      "scores": "Test scores"
+    },
+    "register": {
+      "head": "Attendance",
+      "of": "{{here}} of {{count}}",
+      "here": "here",
+      "label": "{{here}} of {{count}} here; {{away}} away",
+      "absent": "Absent",
+      "excused": "Excused"
+    }
   },
   "homework": {
     "title": "Homework",

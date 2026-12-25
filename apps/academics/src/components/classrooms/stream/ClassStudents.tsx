@@ -17,7 +17,7 @@ import { railHeading, railMore } from './rail'
 const AWAY = new Set(['absent', 'excused'])
 const PHONE_FACES = 5
 
-function useClassDay(section: SectionResponseDto, schoolId: string) {
+export function useClassDay(section: SectionResponseDto, schoolId: string) {
   const on = useFeature('acadClassroomStream')
   const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: on })
   const register = section.keepsDailyRegister === true
@@ -27,6 +27,7 @@ function useClassDay(section: SectionResponseDto, schoolId: string) {
   const away = new Set(records.filter((r) => AWAY.has(r.status)).map((r) => r.studentId))
   return {
     students,
+    records,
     away,
     // Counted from marks: a student nobody has marked is neither here nor away.
     here: records.length - away.size,
@@ -43,6 +44,7 @@ export function ClassStudents({ section, schoolId, onOpen, compact = false }: { 
   const said =
     state === null ? null : state === 'notTaken' ? t('classroom.day.notTaken') : away.size === 0 ? (here === students.length ? t('classroom.day.allHere') : t('classroom.day.here', { here })) : t('classroom.day.away', { count: away.size, here, names })
   const title = t('classroom.students', { count })
+  const taken = state === 'taken'
 
   if (compact) {
     return (
@@ -57,8 +59,8 @@ export function ClassStudents({ section, schoolId, onOpen, compact = false }: { 
           ))}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-phone-subhead font-semibold text-[rgb(var(--text-primary))]">{title}</span>
-          {said && <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{said}</span>}
+          <span className="block text-phone-subhead font-semibold text-[rgb(var(--text-primary))]">{taken ? `${title} · ${t('classroom.day.hereShort', { here })}` : title}</span>
+          {said && <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{taken && away.size > 0 ? t('classroom.day.awayShort', { names }) : said}</span>}
         </span>
         <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
       </button>

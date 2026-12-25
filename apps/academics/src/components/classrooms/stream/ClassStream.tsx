@@ -7,7 +7,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { useAddComment, useClassPosts, usePostComments } from '@edforge/api-client/hooks'
-import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday } from '@edforge/date-utils'
+import { formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { PlainInput } from '@edforge/ui/forms'
 import {
   Button,
@@ -76,12 +76,11 @@ export function ClassStream({ schoolId, sectionId, teacher, role, composer, extr
     const day = schoolDayOf(entry.at) ?? today
     days.set(day, [...(days.get(day) ?? []), entry.node])
   }
-  const near = (day: string) => (day === today ? t('classroom.today') : day === addIsoDays(today, -1) ? t('classroom.yesterday') : null)
 
   return (
     <StreamFrame composer={composer} comingUp={comingUp} end={posts.hasMore ? <StreamMore label={t('classroom.earlier')} onSelect={posts.loadMore} busy={posts.loadingMore} /> : undefined}>
       {[...days].map(([day, nodes]) => (
-        <StreamDay key={day} title={near(day) ?? weekday(day, i18n.language)} date={near(day) ? dayWords(day, i18n.language) : formatSchoolDate(day, 'monthDay')}>
+        <StreamDay key={day} title={day === today ? t('classroom.today') : weekday(day, i18n.language)} date={day === today ? dayWords(day, i18n.language) : formatSchoolDate(day, 'monthDay')}>
           {nodes}
         </StreamDay>
       ))}
@@ -102,6 +101,7 @@ function Post({ post, schoolId, sectionId, teacher, role }: { post: StreamPostDt
     <StreamEvent timeLabel={time}>
       <StreamCard
         author={{ name, role: kind }}
+        tag={notice ? { kind: 'notice', label: t('classroom.notice') } : post.kind === 'classwork' && post.classwork?.type !== 'material' ? { kind: 'homework', label: t('classroom.tag.homework') } : undefined}
         timeLabel={time}
         title={post.title}
         footer={post.commentsOpen && (post.commentCount > 0 || post.canComment) ? <Comments post={post} schoolId={schoolId} sectionId={sectionId} role={role} /> : undefined}
