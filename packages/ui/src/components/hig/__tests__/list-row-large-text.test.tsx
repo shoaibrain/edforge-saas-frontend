@@ -43,3 +43,21 @@ describe('ListRow with a value', () => {
     expect(classes(words.parentElement!)).not.toContain('@container')
   })
 })
+
+describe('ListRow with a status chip', () => {
+  it('puts the chip under the words, at its own width, when the row is too narrow for both', () => {
+    render(
+      <GroupedList>
+        <ListRow title="English" subtitle="Grade 8" status={{ tone: 'warning', label: 'No subject' }} />
+      </GroupedList>,
+    )
+    const chip = screen.getByText('No subject')
+    const words = screen.getByText('English').parentElement!
+    const line = chip.parentElement!
+
+    expect(words.parentElement).toBe(line)
+    expect(classes(line)).toEqual(expect.arrayContaining(['flex', 'flex-col', '@[11rem]:flex-row', '@[11rem]:gap-3']))
+    // a column would stretch the chip across the row
+    expect(classes(chip)).toEqual(expect.arrayContaining(['self-start', '@[11rem]:self-center']))
+  })
+})

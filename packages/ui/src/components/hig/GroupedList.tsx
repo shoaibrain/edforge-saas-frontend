@@ -274,23 +274,25 @@ export function ListRow({
         ) : (
           initials !== undefined && <RowInitials name={initials} />
         )}
-        {value !== undefined && value !== null ? (
+        {(value !== undefined && value !== null) || status ? (
           // Side by side while the row has 11rem for both; narrower than that (large text),
-          // the value goes under the words instead of being printed over them.
+          // the value or status goes under the words instead of being printed over them.
           <span className="@container min-w-0 flex-1">
             <span className="flex flex-col @[11rem]:flex-row @[11rem]:items-center @[11rem]:gap-3">
               <span className="min-w-0 @[11rem]:flex-1">{words}</span>
-              <span className="max-w-full flex-none break-words text-sm text-[rgb(var(--text-secondary))]">{value}</span>
+              {value !== undefined && value !== null && (
+                <span className="max-w-full flex-none break-words text-sm text-[rgb(var(--text-secondary))]">{value}</span>
+              )}
+              {status && (
+                // text-xs is the chip's 12px in rem, so the word still grows with large text.
+                <StatusWord tone={status.tone} label={status.label} className="mt-1 self-start text-xs @[11rem]:mt-0 @[11rem]:self-center" />
+              )}
             </span>
           </span>
         ) : (
           <span className="min-w-0 flex-1">{words}</span>
         )}
         {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
-        {status && (
-          // text-xs is the chip's 12px in rem, so the word still grows with large text.
-          <StatusWord tone={status.tone} label={status.label} className="text-xs" />
-        )}
         {shown === 'chevron' && (
           <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />
         )}
