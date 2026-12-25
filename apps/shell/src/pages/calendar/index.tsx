@@ -250,7 +250,7 @@ export default function CalendarPage() {
     <div className="px-4 py-2">
       <SegmentedControl
         aria-label={t('lens.label')}
-        fill
+        className="w-full [&>button]:flex-1"
         tabs={CALENDAR_LENSES.map((id) => ({ id, label: t(`lens.${id}`) }))}
         value={lens}
         onChange={(v) => chooseLens(v as CalendarLens)}
@@ -453,7 +453,7 @@ export default function CalendarPage() {
         accessory={
           <SegmentedControl
             aria-label={t('views.label')}
-            fill
+            className="w-full [&>button]:flex-1"
             tabs={[
               { id: 'schedule', label: t('views.schedule') },
               { id: 'day', label: t('views.day') },

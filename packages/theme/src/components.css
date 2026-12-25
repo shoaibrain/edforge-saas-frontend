@@ -1142,9 +1142,8 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   }
   .ef-seg [data-tone="danger"][aria-checked="true"] { background: rgb(var(--state-danger-mark)); color: rgb(var(--on-state-danger-mark)); box-shadow: none; }
   .ef-seg [data-tone="warning"][aria-checked="true"] { background: rgb(var(--state-warning-mark)); color: rgb(var(--on-state-warning-mark)); box-shadow: none; }
-  /* Segments that share the whole width, each at least as wide as its words. */
-  .ef-seg-fill { display: flex; width: 100%; }
-  .ef-seg-fill > button { flex: 1; min-width: fit-content; }
+  /* A bar given the whole width shares it out, each segment at least as wide as its words. */
+  .ef-seg.w-full > button { min-width: fit-content; }
   .ef-seg.unmarked { box-shadow: inset 0 0 0 1px rgb(var(--separator)); }
   .ef-seg.sm button { min-height: 28px; min-width: 0; padding: 0 9px; font-size: 12px; }
   @media (max-width: 1023px), (pointer: coarse) {

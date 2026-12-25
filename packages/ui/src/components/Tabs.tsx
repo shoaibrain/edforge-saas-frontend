@@ -29,8 +29,6 @@ export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChang
   value: string
   onChange: (value: string) => void
   variant?: 'line' | 'segmented'
-  /** Segments share the whole width equally, each at least as wide as its words. */
-  fill?: boolean
   'aria-label'?: string
 }
 
@@ -59,7 +57,7 @@ function tabItemClasses(variant: 'line' | 'segmented', selected: boolean) {
 
 const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
   (
-    { className, tabs, value, onChange, variant = 'line', fill, mode, 'aria-label': ariaLabel = 'Tabs', ...props },
+    { className, tabs, value, onChange, variant = 'line', mode, 'aria-label': ariaLabel = 'Tabs', ...props },
     ref
   ) => {
     const buttonRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -109,7 +107,6 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
         onKeyDown={handleKeyDown}
         className={cn(
           variant === 'segmented' ? 'ef-seg' : 'flex border-b border-[rgb(var(--border-secondary))]',
-          variant === 'segmented' && fill && 'ef-seg-fill',
           className
         )}
         {...props}

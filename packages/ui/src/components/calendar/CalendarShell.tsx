@@ -94,7 +94,7 @@ export function CalendarShell({
         </div>
         <SegmentedControl
           aria-label={text.t('views.label', 'View')}
-          fill
+          className="w-full [&>button]:flex-1"
           tabs={PHONE_VIEWS.map((v) => ({ id: v, label: text.view(v) }))}
           value={phoneView}
           onChange={(v) => onPhoneViewChange(v as CalendarPhoneView)}
