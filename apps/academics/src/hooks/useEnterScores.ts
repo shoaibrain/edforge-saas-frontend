@@ -128,7 +128,7 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
   const sheets = useMemo(() => (sheetRead.data?.items ?? []).filter((x) => x.sectionId === sectionId), [sheetRead.data, sectionId])
   const hasSheets = sheetRead.state === 'ready' && sheets.length > 0
   const canEdit =
-    !!exam && exam.status === 'in_progress' && perms.enterMarks && !reader && teachesHere && scores.isComplete && (!hasSheets || sheets.some((x) => x.allowed.includes('edit')))
+    !!exam && exam.status === 'in_progress' && perms.enterMarks && !reader && teachesHere && !!scores.data?.complete && (!hasSheets || sheets.some((x) => x.allowed.includes('edit')))
   /** The parts the reader scores: all of them, unless the sheets give them only some. */
   const mine = useMemo(() => {
     const open = hasSheets ? parts.filter((p) => partOpen(sheets, p.code)) : parts
@@ -344,15 +344,27 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     unsaved[id] = sendable(id, row.edit) ? 'unsent' : 'partial'
   }
 
-  const retry = useCallback(() => {
+  const retry = useCallback(async () => {
+    // Read first: a save whose answer was lost may already be there.
+    if (exam && mp) {
+      await queryClient.invalidateQueries({ queryKey: ['exam-scores', exam.examId] })
+      const held = queryClient.getQueryData<AllExamScores>(examScoreKeys.everything(exam.examId, schoolId))?.byPaper.get(mp.examCourseId) as Map<string, SavedScore> | undefined
+      for (const [id, row] of Object.entries(kept.current)) {
+        const now = held?.get(id)
+        if (now && sameEdit(editFromSaved(now, mp), row.edit, parts)) {
+          base.current.set(id, now)
+          keep(id, null)
+        }
+      }
+    }
     for (const [id, row] of Object.entries(kept.current)) if (!clashRef.current[id] && sendable(id, row.edit)) void write(id, row.edit)
-  }, [sendable, write])
+  }, [sendable, write, exam, mp, schoolId, parts, keep, queryClient])
 
   // Rows kept from an earlier visit go as soon as this page may type, and again when the connection returns.
   useEffect(() => {
     if (!canEdit || ready !== seedKey || flushed.current === seedKey) return
     flushed.current = seedKey
-    retry()
+    void retry()
   }, [canEdit, ready, seedKey, retry])
   useEffect(() => {
     window.addEventListener('online', retry)
@@ -414,7 +426,9 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
   )
 
   const loading = (!!paper && sheetRead.state === 'loading') || (!!mp && !!order.length && scores.isComplete && ready !== seedKey) || sectionQuery.isLoading || pickQuery.isLoading || roster.isLoading || enrolQuery.isLoading || (!!exam && scores.isLoading)
-  const error = sectionQuery.error ?? pickQuery.error ?? roster.error ?? enrolQuery.error ?? scores.error ?? (sheetRead.state === 'failed' || sheetRead.state === 'refused' ? new Error('sheets') : null)
+  // A re-read that fails leaves the sheet up over what was last read: only a first read can take it away.
+  const unread = [sectionQuery, pickQuery, roster, enrolQuery, scores].find((q) => q.data === undefined && q.error)
+  const error = unread?.error ?? (sheetRead.state === 'failed' || sheetRead.state === 'refused' ? new Error('sheets') : null)
 
   return {
     ctx,

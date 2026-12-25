@@ -3,9 +3,8 @@
  * Score reads and writes go to a small in-test server that keeps what it was sent; the rest is the
  * sample school (Science, Grade 10 A: theory in for ten students, none for the last seven).
  *
- * With `acadScoreSheets` on (VITE_ACAD_UI_FLAG_OVERRIDES='{"acadScoreSheets":"all"}', non-production
- * builds only) a change also names the version it read, and each scorer of a split paper types only
- * their own part. The two-scorer test needs that and is left out of a run without it.
+ * The sample school answers with score sheets on (the server's `acadScoreSheets`), so a change names
+ * the version it read and each scorer of a split paper types only their own part.
  */
 import type { Page, Route } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -16,7 +15,6 @@ import { classByKey, enrollmentDto, studentsOf } from '../../../test-utils/fixtu
 import { UNIT_TEST, unitSheets } from '../../../test-utils/fixtures/sample-school/exam-sheets'
 import { SCIENCE_PAPER, SCIENCE_SCORES } from '../../../test-utils/fixtures/sample-school/scores'
 
-const SHEETS = /"acadScoreSheets"\s*:\s*"all"/.test(process.env.VITE_ACAD_UI_FLAG_OVERRIDES ?? '')
 const URL_OF_PAGE = () => sampleRoute('academics-classes-marks', '/academics/classrooms/$sectionId/marks')
 const STUDENTS = studentsOf(classByKey('10A')).map((s) => ({ id: enrollmentDto(s).enrollmentId, name: s.name }))
 /** Has no score yet, and has one. */
@@ -128,11 +126,10 @@ test.describe('Enter scores, saving', () => {
     expect(writes(s)).toEqual(['POST', 'PATCH'])
     expect(s.sent[1]!.path).toBe(`scores/${savedRow.examScoreId}`)
     expect(s.sent[1]!.body).toMatchObject({ rawScore: 65, componentScores: { theory: 50, practical: 15 } })
-    expect(s.sent[1]!.body.expectedVersion).toBe(SHEETS ? 1 : undefined)
+    expect(s.sent[1]!.body.expectedVersion).toBe(1)
   })
 
   test('two scorers: each saves their own part and neither writes over the other', async ({ page, browser, baseURL }) => {
-    test.skip(!SHEETS, 'the server gives a scorer one part only with score sheets on')
     const s = server()
 
     // Claire Greene types theory; the sheets give them no practical box.
@@ -173,7 +170,7 @@ test.describe('Enter scores, saving', () => {
     await box(page, SAVED.id, 'practical').press('Enter')
     await expect.poll(() => writes(s)).toEqual(['DELETE'])
     expect(s.sent[0]!.path).toBe(`scores/${savedRow.examScoreId}`)
-    expect(s.sent[0]!.query.expectedVersion).toBe(SHEETS ? '1' : undefined)
+    expect(s.sent[0]!.query.expectedVersion).toBe('1')
 
     await box(page, NEW.id, 'theory').click({ button: 'right' })
     await page.getByRole('menuitemradio', { name: /Exempt/ }).or(page.getByRole('menuitem', { name: /Exempt/ })).or(page.getByRole('option', { name: /Exempt/ })).first().click()
