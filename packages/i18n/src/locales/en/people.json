@@ -1565,8 +1565,7 @@
       "days_one": "{{n}} school day",
       "days_other": "{{n}} school days",
       "emptyTitle": "No student leave waiting",
-      "empty": "When a family asks for leave, it arrives here. You can also record leave a family asked for in person.",
-      "recordFor": "Record leave for a student",
+      "empty": "When a family asks for leave, it arrives here.",
       "category": {
         "sick": "Sick",
         "family": "Family",

@@ -232,6 +232,17 @@ describe('states', () => {
     expect(screen.queryByRole('grid')).toBeNull()
   })
 
+  it('offers no Record leave: there is no form for a student', async () => {
+    const list = open('Principal')
+    await section(/^Waiting for you/)
+    expect(screen.queryByRole('button', { name: /^Record leave/ })).toBeNull()
+    list.unmount()
+    answerWith([])
+    open('Principal')
+    await screen.findByRole('heading', { name: 'No student leave waiting' })
+    expect(screen.queryByRole('button', { name: /^Record leave/ })).toBeNull()
+  })
+
   it('error: says what didn’t load and tries again', async () => {
     queue(() => HttpResponse.json({ statusCode: 400, message: 'no' }, { status: 400 }))
     open('Principal')

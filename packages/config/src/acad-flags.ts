@@ -50,7 +50,7 @@ export const ACAD_UI_FLAGS = {
   acadPhoneReads: 'internal',
   acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
-  /** Students on the Leave page: a request has no page to be answered on yet. */
+  /** Students on the Leave page. A request opens in the staff sheet, which no design draws for a student yet. */
   acadStudentLeaveQueue: 'sample',
   /**
    * Asking for your own leave. The page sends for real, but the school's `acadStaffSelfLeave` must be on, the answer
