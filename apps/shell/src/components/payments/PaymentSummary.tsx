@@ -91,14 +91,14 @@ function SummaryRow({
   className?: string
 }) {
   return (
-    <div className={`flex justify-between ${className ?? ''}`}>
+    <div className={`flex flex-wrap justify-between gap-x-3 ${className ?? ''}`}>
       <span
         className={`${bold ? 'font-semibold' : ''} text-[rgb(var(--text-secondary))]`}
       >
         {label}
       </span>
       <span
-        className={`${bold ? 'font-bold text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-primary))]'}`}
+        className={`ml-auto text-right ${bold ? 'font-bold text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-primary))]'}`}
       >
         {value}
       </span>

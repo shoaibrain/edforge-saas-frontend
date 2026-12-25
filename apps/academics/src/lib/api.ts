@@ -8,6 +8,7 @@ import { isSigningOut, onUnauthorized } from '@edforge/auth'
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { toast } from 'sonner'
 import { getIdToken } from '@edforge/auth'
+import { asHostingFailure } from '@edforge/api-client/errors'
 import { isApiRequest } from '@edforge/api-client/request-guard'
 
 // ============================================================================
@@ -85,6 +86,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
+    asHostingFailure(error)
     const status = error.response?.status
 
     if (status === 401) {

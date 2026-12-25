@@ -1,5 +1,6 @@
 import { getRoleCategory, type SchoolRole, type UserIdentity } from '@edforge/types'
 import { initialsOf } from '@edforge/ui'
+import { assignedAt } from '../config/place-assignments'
 
 /** How the header names the signed-in person and the schools they reach. */
 
@@ -40,8 +41,10 @@ export function roleLineOf(user: UserIdentity, activeSchoolId: string | null, sc
   if (user.globalRole === 'TenantAdmin') return t('settings:usersAccess.globalRole.TenantAdmin')
   const role = activeSchoolId ? user.assignments[activeSchoolId] : undefined
   if (!role) return t('settings:usersAccess.globalRole.StandardUser')
+  // Someone on staff with an assignment is named by it, as the design names a residence head.
+  const held = role === 'Staff' ? assignedAt(activeSchoolId)[0] : undefined
   // The design titles this role's holder "School nurse"; the access role stays "Nurse" where roles are given out.
-  const roleLabel = t(role === 'Nurse' ? 'userMenu.schoolNurse' : `settings:usersAccess.schoolRole.${role}`)
+  const roleLabel = t(held ? `userMenu.assigned.${held}` : role === 'Nurse' ? 'userMenu.schoolNurse' : `settings:usersAccess.schoolRole.${role}`)
   return schoolName ? t('userMenu.roleAt', { role: roleLabel, school: schoolName }) : roleLabel
 }
 
