@@ -48,6 +48,13 @@ describe('today’s absence notes', () => {
     expect(screen.getByText(/1 child is excused, so no note goes to that family/)).toBeTruthy()
   })
 
+  it('tells a teacher of an excused child, not that none is marked absent', () => {
+    state.items = [{ studentId: 'a', studentName: 'Zoe Lee', status: 'excused', classroomName: 'Grade 1' }]
+    render(<NotesView schoolId="sc" date="2027-02-10" sends={false} mine onOpenQueue={() => {}} />)
+    expect(screen.queryByText('No children in your classes are marked absent')).toBeNull()
+    expect(screen.getByText('No children in your classes need a note')).toBeTruthy()
+  })
+
   it('does not say everyone is in when the absences could not be read', () => {
     state.absences = 'failed'
     notes(true)
