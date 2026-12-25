@@ -20,7 +20,7 @@ import {
   emptyDraft,
   emptyGuardian,
   enrollmentPayload,
-  guardiansFromSibling,
+  familyContactGuardian, guardiansFromSibling,
   parentsFromGuardians,
   sharedGuardianPairs,
   studentPayload,
@@ -209,7 +209,7 @@ export function useAdmitDraft({
     if (draft.familyMode !== 'join' || !draft.siblingId || !familiesOn) return undefined
     const existing = familyIdOf(draft.siblingId)
     if (existing) return { familyId: existing }
-    const p = guardians.find((g) => g.isPrimary) ?? guardians[0]
+    const p = familyContactGuardian(guardians)
     return { create: { name: familyName(), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } } }
   }
 
@@ -218,7 +218,7 @@ export function useAdmitDraft({
     try {
       let familyId = familyIdOf(draft.siblingId)
       if (!familyId) {
-        const p = guardians.find((g) => g.isPrimary) ?? guardians[0]
+        const p = familyContactGuardian(guardians)
         const made = await createFamily.mutateAsync({ schoolId, name: familyName(), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } })
         familyId = made.id
         await addMember.mutateAsync({ familyId, data: { studentId: draft.siblingId } })

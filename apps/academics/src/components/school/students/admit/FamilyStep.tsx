@@ -135,7 +135,7 @@ function CarriedGuardians({ form }: { form: AdmitForm }) {
       {form.draft.guardians.map((g, i) => {
         if (!g.fromFamily) return null
         const name = `${g.firstName} ${g.lastName}`
-        const facts = [t(`school.students.relationship.${g.relationship}`), g.phone, g.canPickup && !g.contactRestricted ? t('school.students.ql.pickup') : t('school.students.admit.noPickup')]
+        const facts = [t(`school.students.relationship.${g.relationship}`), g.contactRestricted ? null : g.phone, g.canPickup && !g.contactRestricted ? t('school.students.ql.pickup') : t('school.students.admit.noPickup')]
         return (
           <li key={`${g.relationship}:${name}`} className="border-t border-[rgb(var(--separator))] px-4 py-2.5 first:border-t-0">
             <Checkbox

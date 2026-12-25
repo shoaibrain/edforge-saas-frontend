@@ -11,7 +11,7 @@ const sibling = vi.hoisted(() => ({
   lastName: 'Carter',
   guardians: [
     { firstName: 'Dana', lastName: 'Carter', relationship: 'mother', isPrimary: true, canPickup: true, phone: '5550100200' },
-    { firstName: 'Lee', lastName: 'Carter', relationship: 'father', canPickup: false, contactRestricted: true },
+    { firstName: 'Lee', lastName: 'Carter', relationship: 'father', canPickup: false, contactRestricted: true, phone: '5550100300' },
   ],
 }))
 const idle = vi.hoisted(() => () => ({ mutate: () => {}, mutateAsync: () => Promise.resolve({}) }))
@@ -80,6 +80,7 @@ describe('a sibling’s family', () => {
       form.set({ siblingId: 'sib', familyMode: 'join' })
     })
     expect(await screen.findByText('Contact restricted')).toBeInTheDocument()
+    expect(screen.queryByText(/5550100300/)).not.toBeInTheDocument()
     expect(document.getElementById('admit-mother')).toHaveAttribute('readonly')
     fireEvent.change(screen.getByRole('textbox', { name: /mobile/i }), { target: { value: '5550100999' } })
     expect(screen.queryByText('Contact restricted')).not.toBeInTheDocument()
