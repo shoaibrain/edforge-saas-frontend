@@ -23,7 +23,7 @@ export interface ChildProfile {
 }
 
 interface StudentsResponse {
-  items: ChildProfile[]
+  items: Array<Omit<ChildProfile, 'gradeLevel'> & { currentGradeLevel?: string }>
 }
 
 export function useParentChildren() {
@@ -42,7 +42,7 @@ export function useParentChildren() {
         { schoolId: activeSchoolId, limit: 50 },
         roleRequest('Parent'),
       )
-      return response.items ?? []
+      return (response.items ?? []).map((child): ChildProfile => ({ ...child, gradeLevel: child.currentGradeLevel }))
     },
     enabled: !!activeSchoolId && isParent,
     staleTime: 10 * 60 * 1000,

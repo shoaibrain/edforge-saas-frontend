@@ -23,7 +23,7 @@ interface StudentProfile {
 }
 
 interface StudentsResponse {
-  items: StudentProfile[]
+  items: Array<Omit<StudentProfile, 'gradeLevel'> & { currentGradeLevel?: string }>
 }
 
 export function useStudentIdentity() {
@@ -39,7 +39,8 @@ export function useStudentIdentity() {
         { schoolId: activeSchoolId, limit: 1 },
         roleRequest('Student'),
       )
-      return response.items?.[0] ?? null
+      const own = response.items?.[0]
+      return own ? { ...own, gradeLevel: own.currentGradeLevel as string | undefined } : null
     },
     enabled: !!activeSchoolId && isStudent,
     staleTime: 10 * 60 * 1000,
