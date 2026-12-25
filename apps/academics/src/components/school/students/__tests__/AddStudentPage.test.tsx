@@ -191,6 +191,29 @@ describe('Admit a student', () => {
     expect(admitStudent.mock.calls[0][0].body.family).toEqual({ create: { name: 'Sharma family', primaryContact: { name: 'Sarah Carter', phone: '9705550112' } } })
   })
 
+  it('never prints the number of a parent marked no contact, in the summary or on the ID card', async () => {
+    const own = sibling.guardians
+    sibling.guardians = [...own, { guardianId: 'g2', firstName: 'Dale', lastName: 'Carter', relationship: 'father', phone: '9705550188', isPrimary: false, canPickup: false, contactRestricted: true } as never]
+    const [mother] = phoneHit.items[0]!.guardians
+    apiGet.mockImplementation((url: string) => Promise.resolve(url.endsWith('/families/search') ? { items: [{ ...phoneHit.items[0], guardians: [{ ...mother, firstName: 'Dale', phone: '9705550188', contactRestricted: true }] }] } : {}))
+    try {
+      const user = userEvent.setup()
+      show()
+      await user.type(screen.getByLabelText("Parent's mobile"), '9705550188')
+      expect(await screen.findByText("This number is Dale Carter's")).toBeInTheDocument()
+      expect(screen.getByText('Contact restricted')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: "Link as Ethan's sibling" }))
+      await child(user)
+      await section(user)
+      // The box keeps what was typed; nothing else on the page repeats it.
+      expect(document.body.textContent).not.toContain('9705550188')
+      await waitFor(() => expect(admit()).toBeEnabled())
+      expect(document.body.textContent).not.toContain('9705550188')
+    } finally {
+      sibling.guardians = own
+    }
+  })
+
   it('a duplicate the server refuses can be admitted anyway, with a new request id', async () => {
     admitStudent.mockRejectedValueOnce(envelope(409, { code: 'ADMISSION_POSSIBLE_DUPLICATE', message: 'x', meta: { matches: [{ studentId: 'here', status: 'active' }] } }))
     const user = userEvent.setup()
