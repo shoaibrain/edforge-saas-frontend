@@ -300,6 +300,34 @@
     "jobs": {
       "homework": "गृहकार्य दिनुहोस्",
       "notice": "सूचना पठाउनुहोस्"
+    },
+    "view": "दृश्य",
+    "now": "अहिले, {{time}}",
+    "takenBy": "शिक्षक {{name}}",
+    "newPost": "नयाँ पोस्ट",
+    "takeAttendance": "हाजिरी लिनुहोस्",
+    "enterScores": "अंक राख्नुहोस्",
+    "schedule": {
+      "day": "{{name}} आज: {{from}} देखि {{to}} सम्म {{count}} घण्टी।",
+      "nowIs": "अहिले {{course}}।",
+      "cover": "{{absent}} को सट्टा {{staff}} ले {{time}} मा {{course}} पढाउनुहुन्छ।",
+      "weekTitle": "{{name}}, हप्ताभर",
+      "weekSummary": "हप्तामा {{count}} घण्टी।",
+      "today": "आज, {{date}}"
+    },
+    "coming": {
+      "title": "आउँदै",
+      "titleIn": "{{month}} मा आउँदै",
+      "due": "{{title}} बुझाउने दिन",
+      "begins": "{{exam}} सुरु",
+      "inDays_zero": "आज",
+      "inDays_one": "भोलि",
+      "inDays_other": "{{count}} दिनमा",
+      "noSchool": "विद्यालय बन्द",
+      "noSchoolFor": "विद्यालय बन्द, {{name}}",
+      "fromCalendar": "विद्यालय पात्रोबाट",
+      "booked": "{{count}} मध्ये {{booked}} परिवारले समय लिए",
+      "also": "{{date}} मा पनि: {{name}}।"
     }
   },
   "homework": {

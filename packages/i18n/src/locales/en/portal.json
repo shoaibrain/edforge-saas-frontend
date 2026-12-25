@@ -300,6 +300,34 @@
     "jobs": {
       "homework": "Give homework",
       "notice": "Share a notice"
+    },
+    "view": "View",
+    "now": "Now, {{time}}",
+    "takenBy": "Teacher {{name}}",
+    "newPost": "New post",
+    "takeAttendance": "Take attendance",
+    "enterScores": "Enter scores",
+    "schedule": {
+      "day": "{{name}} today: {{count}} periods from {{from}} to {{to}}.",
+      "nowIs": "Now {{course}}.",
+      "cover": "{{staff}} takes {{course}} at {{time}} for {{absent}}.",
+      "weekTitle": "{{name}}, week by week",
+      "weekSummary": "{{count}} periods a week.",
+      "today": "Today, {{date}}"
+    },
+    "coming": {
+      "title": "Coming up",
+      "titleIn": "Coming up in {{month}}",
+      "due": "{{title}} due",
+      "begins": "{{exam}} begins",
+      "inDays_zero": "Today",
+      "inDays_one": "Tomorrow",
+      "inDays_other": "In {{count}} days",
+      "noSchool": "No school",
+      "noSchoolFor": "No school, {{name}}",
+      "fromCalendar": "From the school calendar",
+      "booked": "{{booked}} of {{count}} families booked",
+      "also": "Also {{date}}: {{name}}."
     }
   },
   "homework": {

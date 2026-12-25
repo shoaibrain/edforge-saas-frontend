@@ -10,6 +10,9 @@ import { ABACContext } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
 import { StreamComposer } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
+import { ClassComingUp } from './ClassComingUp'
+import { clock, useNowMinutes } from './ClassSchedule'
+import { useClassTimetable } from './useClassTimetable'
 import { ClassStream } from './ClassStream'
 import { ClassStudents } from './ClassStudents'
 import { ClassTeachers } from './ClassTeachers'
@@ -19,7 +22,7 @@ import { useStaffScoreCards } from './useScoreCards'
 const JOB_ICON = { homework: BookOpen, notice: Bell }
 
 export function ClassroomStreamView({ section, schoolId, closed }: { section: SectionResponseDto; schoolId: string; closed: boolean }) {
-  const { t } = useTranslation('portal')
+  const { t, i18n } = useTranslation('portal')
   const navigate = useNavigate()
   const user = useContext(ABACContext)?.user
   const kinds = usePostKinds(section)
@@ -27,6 +30,8 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
   const compose = (post?: string) => navigate({ search: { mode: 'post', ...(post && { post }) } as never })
   const jobs = kinds.map((kind) => ({ kind, label: t(`classroom.jobs.${kind}`), icon: JOB_ICON[kind] }))
   const scores = useStaffScoreCards(section, schoolId)
+  const day = useClassTimetable(section, schoolId)
+  const minutes = useNowMinutes(day.timeZone)
 
   return (
     <div className="grid items-start gap-7 md:grid-cols-[minmax(0,1fr)_288px] lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
@@ -35,6 +40,8 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
         schoolId={schoolId}
         sectionId={section.sectionId}
         extras={scores}
+        comingUp={<ClassComingUp section={section} schoolId={schoolId} />}
+        now={day.periods.length > 0 ? clock(minutes, i18n.language) : undefined}
         teacher={{ teacherName: section.primaryTeacherName, courseName: section.courseName ?? '' }}
         composer={
           !closed && kinds.length > 0 ? (

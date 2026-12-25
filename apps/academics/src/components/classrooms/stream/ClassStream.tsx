@@ -7,7 +7,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { useAddComment, useClassPosts, usePostComments } from '@edforge/api-client/hooks'
-import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday, weekdayName } from '@edforge/date-utils'
+import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { PlainInput } from '@edforge/ui/forms'
 import {
   Button,
@@ -23,14 +23,12 @@ import {
   StreamFrame,
   StreamLoading,
   StreamMore,
+  StreamNowLine,
 } from '@edforge/ui'
 import type { StreamPostDto } from '@aibrains/shared-types'
 import type { RoleContext } from '@edforge/api-client'
 import { useFamilyScoreCards, type ScoreReader, type StreamExtra } from './useFamilyScoreCards'
-
-const weekday = (day: string, language: string) => weekdayName(new Date(`${day}T00:00:00Z`).getUTCDay(), language)
-/** "Wednesday, Feb 10": the drawn day, in the school's calendar. */
-const dayWords = (day: string, language: string) => `${weekday(day, language)}, ${formatSchoolDate(day, 'monthDay')}`
+import { dayWords, weekday } from './dayWords'
 
 export interface ClassTeacher {
   /** The classroom's teacher, named on homework and diary notes. */
@@ -38,7 +36,7 @@ export interface ClassTeacher {
   courseName: string
 }
 
-export function ClassStream({ schoolId, sectionId, teacher, role, composer, extras, reader }: { schoolId: string; sectionId: string; teacher: ClassTeacher; role?: RoleContext; composer?: ReactNode; extras?: StreamExtra[]; reader?: ScoreReader }) {
+export function ClassStream({ schoolId, sectionId, teacher, role, composer, extras, reader, comingUp, now }: { schoolId: string; sectionId: string; teacher: ClassTeacher; role?: RoleContext; composer?: ReactNode; extras?: StreamExtra[]; reader?: ScoreReader; comingUp?: ReactNode; /** The clock now ("10:48 AM"), on a school day: draws the now line at the top of Today. */ now?: string }) {
   const { t, i18n } = useTranslation('portal')
   const posts = useClassPosts(schoolId, sectionId, { role })
   const own = useFamilyScoreCards(schoolId, sectionId, teacher, role, reader)
@@ -59,15 +57,21 @@ export function ClassStream({ schoolId, sectionId, teacher, role, composer, extr
     ...[...(extras ?? []), ...own].filter((e) => !oldest || e.at >= oldest),
   ].sort((a, b) => b.at.localeCompare(a.at))
 
+  const nowLine = now ? <StreamNowLine key="now" timeLabel={now.replace(/\s?(AM|PM)$/, '')} label={t('classroom.now', { time: now })} /> : null
   if (entries.length === 0) {
     return (
-      <StreamFrame composer={composer}>
+      <StreamFrame composer={composer} comingUp={comingUp}>
+        {nowLine && (
+          <StreamDay title={t('classroom.today')} date={dayWords(today, i18n.language)}>
+            {nowLine}
+          </StreamDay>
+        )}
         <StreamFirstNote>{t('classroom.first')}</StreamFirstNote>
       </StreamFrame>
     )
   }
 
-  const days = new Map<string, ReactNode[]>()
+  const days = new Map<string, ReactNode[]>(nowLine ? [[today, [nowLine]]] : [])
   for (const entry of entries) {
     const day = schoolDayOf(entry.at) ?? today
     days.set(day, [...(days.get(day) ?? []), entry.node])
@@ -75,7 +79,7 @@ export function ClassStream({ schoolId, sectionId, teacher, role, composer, extr
   const near = (day: string) => (day === today ? t('classroom.today') : day === addIsoDays(today, -1) ? t('classroom.yesterday') : null)
 
   return (
-    <StreamFrame composer={composer} end={posts.hasMore ? <StreamMore label={t('classroom.earlier')} onSelect={posts.loadMore} busy={posts.loadingMore} /> : undefined}>
+    <StreamFrame composer={composer} comingUp={comingUp} end={posts.hasMore ? <StreamMore label={t('classroom.earlier')} onSelect={posts.loadMore} busy={posts.loadingMore} /> : undefined}>
       {[...days].map(([day, nodes]) => (
         <StreamDay key={day} title={near(day) ?? weekday(day, i18n.language)} date={near(day) ? dayWords(day, i18n.language) : formatSchoolDate(day, 'monthDay')}>
           {nodes}
