@@ -140,11 +140,14 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
     schools: FEW_SCHOOLS.map((o) => o.id),
     activeSchoolYear: SAMPLE.year.id,
   }))
-  await gets(page, '**/api/schools?**', () => ({
+  // The workspace's schools, asked for with a query (the Schools page) or without one (Add staff).
+  const schools = () => ({
     items: [
       schoolDto(),
       ...SAMPLE.otherSchools.slice(0, FEW_SCHOOLS.length - 1).map((o) => ({ ...schoolDto(), schoolId: o.id, schoolCode: o.mark, name: o.name, shortName: o.name, address: { street1: o.town, city: o.town, state: school.address.state, zipCode: school.address.zipCode, country: 'USA' }, studentCount: undefined, staffCount: undefined, teacherCount: undefined })),
     ],
     hasMore: false,
-  }))
+  })
+  await gets(page, '**/api/schools', schools)
+  await gets(page, '**/api/schools?**', schools)
 }
