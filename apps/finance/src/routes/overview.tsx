@@ -63,6 +63,8 @@ export function Overview() {
   return <OverviewPage schoolId={schoolId} data={data} personas={personas} />
 }
 
+const OFFLINE = 'finance-offline'
+
 type Personas = FinancePersona[]
 
 function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: FinanceHome; personas: Personas }) {
@@ -118,16 +120,26 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
     </header>
   )
 
+  const kept = data.yearSummary.dataUpdatedAt
+  const off = online ? undefined : OFFLINE
+
   const frame = (body: ReactNode) => (
     <div data-page="finance-overview">
       {head}
-      <div data-page-offline="" className="contents">
-        <OfflineBanner className="mb-5" />
+      <div id={OFFLINE} data-page-offline="" className="contents">
+        <OfflineBanner
+          offline={!online}
+          className="mb-5"
+          message={kept ? k('offlineSince', { time: at(new Date(kept).toISOString()) }) : k('offlineNothing')}
+        />
       </div>
       {body}
       {auditOpen && <AuditExportDialog schoolId={schoolId} settings={settings} today={data.today} onClose={() => setAuditOpen(false)} />}
     </div>
   )
+
+  // Offline with nothing kept: the reads are paused, so there is nothing to state yet.
+  if (!online && !kept) return frame(null)
 
   if (loading) {
     return frame(
@@ -167,7 +179,6 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
             ) : (
               <a className={cn(buttonVariants({ variant: 'gray' }), 'no-underline')} href="/finance/accounts?chip=late" onClick={follow(job('/accounts?chip=late'))}>{k('seeLate')}</a>
             )}
-            {sends && !online ? <p id="offline-hint" className="m-0 mt-2 text-phone-footnote text-text-secondary">{k('offlineHint')}</p> : null}
           </div>
         }
       />
@@ -179,8 +190,8 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
 
     const jobs = (mayTake || mayBill) && (
       <div className="mb-10.5 flex flex-wrap gap-2 phone:mb-2" aria-label={k('jobs')} role="group">
-        {mayTake && <JobChip className={JOB_SIZE} icon={<Banknote aria-hidden="true" />} href="/finance/payments/record" onSelect={job('/payments/record')}>{k('takePayment')}</JobChip>}
-        {mayBill && <JobChip className={JOB_SIZE} icon={<Receipt aria-hidden="true" />} href="/finance/invoices/generate" onSelect={job('/invoices/generate')}>{k('billStudents')}</JobChip>}
+        {mayTake && <JobChip disabledReasonId={off} className={JOB_SIZE} icon={<Banknote aria-hidden="true" />} href="/finance/payments/record" onSelect={job('/payments/record')}>{k('takePayment')}</JobChip>}
+        {mayBill && <JobChip disabledReasonId={off} className={JOB_SIZE} icon={<Receipt aria-hidden="true" />} href="/finance/invoices/generate" onSelect={job('/invoices/generate')}>{k('billStudents')}</JobChip>}
       </div>
     )
 
@@ -196,7 +207,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
           ].filter(Boolean).join(' · ')}
         </p>
         {accountant && drawerCloses ? (
-          <Button variant="plain" className="-ml-3" onClick={job('/payments')}>
+          <Button variant="plain" className="-ml-3" aria-disabled={!online || undefined} aria-describedby={off} onClick={() => online && job('/payments')()}>
             <Lock aria-hidden="true" />
             {k('closeDrawer')}
           </Button>
@@ -437,7 +448,7 @@ function SendReminders({ schoolId, studentIds, families, online }: { schoolId: s
   const [asking, setAsking] = useState(false)
   return (
     <>
-      <Button variant="filled" className="phone:text-base phone:leading-5.5" aria-disabled={!online || undefined} aria-describedby={online ? undefined : 'offline-hint'} onClick={() => online && setAsking(true)}>
+      <Button variant="filled" className="phone:text-base phone:leading-5.5" aria-disabled={!online || undefined} aria-describedby={online ? undefined : OFFLINE} onClick={() => online && setAsking(true)}>
         <Send aria-hidden="true" />
         {k('sendReminders', { count: families })}
       </Button>

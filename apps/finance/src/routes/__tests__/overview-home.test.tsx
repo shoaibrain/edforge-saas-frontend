@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import type * as UiModule from '@edforge/ui'
 import en from '@edforge/i18n/locales/en/payments.json'
 
@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   personas: ['accountant'] as string[],
   remind: false,
   phone: false,
+  online: true,
 }))
 
 vi.mock('@edforge/api-client', async (original) => ({
@@ -25,7 +26,7 @@ vi.mock('@edforge/api-client', async (original) => ({
 }))
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }))
 vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, usePersonas: () => h.personas, usePermission: () => true, useIsTenantAdmin: () => false }))
-vi.mock('@edforge/ui', async (original) => ({ ...(await original<typeof UiModule>()), useIsPhone: () => h.phone, useOnlineStatus: () => true }))
+vi.mock('@edforge/ui', async (original) => ({ ...(await original<typeof UiModule>()), useIsPhone: () => h.phone, useOnlineStatus: () => h.online }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2027-02-10', useSchoolTimeZone: () => 'America/Denver' }))
 vi.mock('../../layouts/FinanceLayout', () => ({
@@ -89,11 +90,13 @@ function answer(url: string, params: Record<string, unknown> = {}) {
 
 function open() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  const tree = () => (
     <QueryClientProvider client={client}>
       <Overview />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
+  const view = render(tree())
+  return { again: () => view.rerender(tree()) }
 }
 
 beforeEach(() => {
@@ -103,6 +106,8 @@ beforeEach(() => {
   h.personas = ['accountant']
   h.remind = false
   h.phone = false
+  h.online = true
+  onlineManager.setOnline(true)
   reads.year = summary()
   reads.term = null
   reads.periods = []
@@ -215,5 +220,31 @@ describe('Finance overview', () => {
     reads.late = { items: [], hasMore: false }
     open()
     expect(await screen.findByRole('button', { name: 'Set up fees' })).toBeInTheDocument()
+  })
+
+  it('keeps the last figures with their time offline, and turns the money jobs and reminders off', async () => {
+    h.remind = true
+    const view = open()
+    await screen.findByText('Received today · 2 payments, $900')
+    h.online = false
+    view.again()
+    expect(screen.getByRole('status')).toHaveTextContent(/Showing what was here at .+\. Payments, billing and reminders need a connection\./)
+    expect(page()).toContain('$1,000 still to come in')
+    expect(screen.queryByRole('link', { name: /Take payment/ })).toBeNull()
+    for (const name of [/Take payment/, /Bill students/]) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true')
+    }
+    expect(screen.getByRole('button', { name: /Send .*reminder/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(page()).not.toContain('back online')
+  })
+
+  it('states nothing when it opens offline with nothing kept', () => {
+    h.online = false
+    onlineManager.setOnline(false)
+    open()
+    expect(screen.getByRole('status')).toHaveTextContent('No internet. This page needs a connection.')
+    expect(screen.queryByRole('button', { name: /Take payment/ })).toBeNull()
+    expect(page()).not.toContain('$')
+    expect(h.apiGet).not.toHaveBeenCalled()
   })
 })
