@@ -93,7 +93,7 @@ export type Step = (
   | { upload: { selector: string; file: string } }
   /** The signal goes, after what came before: the page keeps what it read and hears the browser's offline event. */
   | { offline: true }
-  /** Back to the top of the page, after a press that scrolled to reach its control: the frame is drawn from the top. */
+  /** Back to the top with the pointer away, after presses that scrolled or left a button hovered: the frame is drawn at rest. */
   | { top: true }
 ) & {
   /** Only on these devices: a step the frame draws on some widths (a quick look beside the list, never on a phone). */
@@ -488,7 +488,10 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     if (step.devices && !step.devices.includes(d)) continue
     try {
       if ('offline' in step) await goOffline(page)
-      else if ('top' in step) await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('main, main *').forEach((el) => { el.scrollTop = 0 }) })
+      else if ('top' in step) {
+        await page.mouse.move(0, 0)
+        await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('main, main *').forEach((el) => { el.scrollTop = 0 }) })
+      }
       else if ('upload' in step) await page.locator(step.upload.selector).first().setInputFiles(sampleFile(step.upload.file), { timeout: 5_000 })
       else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000, button: step.button })
       else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
