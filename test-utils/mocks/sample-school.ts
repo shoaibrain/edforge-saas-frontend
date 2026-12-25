@@ -62,7 +62,7 @@ import {
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
-import { LATE_ACCOUNTS, LATE_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
+import { accountOf, EXPECTED_ACCOUNTS, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
@@ -601,6 +601,14 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const url = new URL(request.url)
       return HttpResponse.json({ items: url.searchParams.get('kind') === 'receipt' ? csv(url, 'ids').flatMap(receiptDelivery) : [] })
     }),
+    // The counter's brothers and sisters.
+    http.get(`${A}/students/:studentId/family`, ({ params }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const household = SAMPLE.families.find((f) => f.studentIds.includes(String(params.studentId)))
+      if (!household) return HttpResponse.json({ family: null, siblings: [] })
+      const { children, memberStudentIds: _members, ...family } = familyListItem(household)
+      return HttpResponse.json({ family: { ...family, updatedAt: STAMPED }, siblings: children.filter((c) => c.studentId !== params.studentId).map((c) => ({ studentId: c.studentId, studentName: `${c.firstName} ${c.lastName}`, gradeLevel: c.gradeLevel, status: c.status })) })
+    }),
     http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: false, finDeliveryStatus: true } }) : refused('FORBIDDEN'))),
     // Who took back a payment. Only February's void is drawn; no other record's history is held here.
     http.get('/api/finance/schools/:schoolId/audit', ({ request }) => {
@@ -624,7 +632,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       // A parent reads one child's bills: what is open is what is late.
       if (persona === 'parent' && student && ownChildren?.has(student)) return HttpResponse.json(page(LATE_INVOICES.filter((i) => i.studentId === student), url))
       if (!readsMoney(persona)) return refused('FORBIDDEN')
-      if (url.searchParams.get('status') !== 'overdue') return undefined
+      const status = url.searchParams.get('status')
+      // One student's bills are all held; of the school's, only the late ones.
+      if (student && !status) return HttpResponse.json(page([...LATE_INVOICES, ...OPEN_INVOICES].filter((i) => i.studentId === student), url))
+      if (status !== 'overdue') return undefined
       return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
     }),
     http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => {
@@ -635,9 +646,16 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/finance/schools/:schoolId/student-accounts', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
+      const student = url.searchParams.get('studentId')
+      if (student) {
+        const account = accountOf(student)
+        return HttpResponse.json({ items: account ? [account] : [], hasMore: false })
+      }
       const sort = url.searchParams.get('sort')
       if (sort !== 'daysLate' && sort !== 'overdueAmount') return undefined
-      const rows = sort === 'daysLate' ? LATE_ACCOUNTS : [...LATE_ACCOUNTS].sort((a, b) => b.overdueAmount! - a.overdueAmount!)
+      // Three families said they would pay today: their accounts carry that promise.
+      const late = LATE_ACCOUNTS.map((a) => EXPECTED_ACCOUNTS.find((e) => e.studentId === a.studentId) ?? a)
+      const rows = sort === 'daysLate' ? late : late.sort((a, b) => b.overdueAmount! - a.overdueAmount!)
       return HttpResponse.json({ items: rows.slice(0, Number(url.searchParams.get('limit') ?? 20)), hasMore: false })
     }),
   ]
