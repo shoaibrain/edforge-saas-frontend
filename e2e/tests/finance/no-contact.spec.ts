@@ -85,7 +85,10 @@ const SIBLING = '22222222-2222-4222-8222-222222222222'
 async function mockRecord(page: Page, restricted: boolean) {
   await mockAcademicsApi(page)
   await page.route(/\/api\/academics\/students\/[0-9a-f-]{36}(\/profile)?(\?|$)/, (route) => {
-    const id = new URL(route.request().url()).pathname.split('/')[4]!
+    const url = new URL(route.request().url())
+    // As the server does: a school role's read must name the school.
+    if (!url.searchParams.get('schoolId')) return route.fulfill({ status: 400, json: { message: 'Missing required parameter: schoolId' } })
+    const id = url.pathname.split('/')[4]!
     return route.fulfill({ json: { ...record(id, restricted && id === SIBLING), schoolId: SCHOOL_ID, currentGradeLevel: '9', classrooms: [], emergencyContacts: [{ name: 'Ram Sharma', relationship: 'father', phone: NUMBER, priority: 1 }] } })
   })
   const family = studentFamily({ siblings: [{ studentId: SIBLING, studentName: 'Sam Example', status: 'active' }] })
