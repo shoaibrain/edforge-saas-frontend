@@ -105,8 +105,8 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
   const signals = useMemo(() => invoiceSignals(invoices, onceFees), [invoices, onceFees])
   // The whole year, latest first: Status and Month are the sheet's now.
   const view = useMemo(
-    () => buildInvoicesView({ invoices, months, search: { year: search.year, q: search.q, month: 'all', ...(flag ? { flag } : {}) }, view: 'due', calendar, schoolToday, signals }),
-    [invoices, months, search.year, search.q, flag, calendar, schoolToday, signals],
+    () => buildInvoicesView({ invoices, months, search: { year: search.year, q: list.isSettling ? undefined : search.q, month: 'all', ...(flag ? { flag } : {}) }, view: 'due', calendar, schoolToday, signals }),
+    [invoices, months, search.year, search.q, list.isSettling, flag, calendar, schoolToday, signals],
   )
   const value = useMemo(() => invoiceFilters(search, decodeFilters(search.filters)), [search])
   const groups = useMemo(
