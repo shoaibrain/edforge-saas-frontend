@@ -143,10 +143,12 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   await page.route('**/api/academics/students/duplicate-candidates**', (r) => r.fulfill(json({ items: [], hasMore: false })))
   await page.route('**/api/academics/schools/*/families?**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [], hasMore: false })) : r.fallback()))
   await page.route('**/api/academics/schools/*/contacts**', (r) => (r.request().method() === 'GET' ? r.fulfill(json({ items: [], hasMore: false })) : r.fallback()))
+  // Who joined and left in the year (the New and Left presets): none seeded.
+  await page.route('**/api/academics/schools/*/movements?**', (r) => r.fulfill(json({ schoolId: SCHOOL_ID, items: [], hasMore: false, counts: { entries: 0, exits: 0 } })))
 
   // Sections (classrooms) — some consumers read `items`, the attendance
   // fixture reads `sections`; provide both to be shape-agnostic.
-  await page.route('**/api/academics/sections?**', (r) => r.fulfill(json({ items: sections, sections, total: sections.length })))
+  await page.route('**/api/academics/sections?**', (r) => r.fulfill(json(new URL(r.request().url()).searchParams.get('view') === 'timetable' ? { isSchoolDay: true, periods: [] } : { items: sections, sections, total: sections.length })))
   // SectionRosterResponseDto: each roster row names its student in `studentName`.
   const roster = students.map((st) => ({ ...st, studentName: (st as { studentName?: string }).studentName ?? st.fullName }))
   await page.route('**/api/academics/sections/*/students**', (r) => r.fulfill(json({ sectionId: SECTION.sectionId, students: roster, total: roster.length })))
@@ -219,7 +221,7 @@ export async function mockAcademicsApi(page: Page, opts: AcademicsMockOptions = 
   // Attendance surfaces (classrooms attendance tab shares these; the dedicated
   // attendance.spec.ts fixture is more thorough — this keeps the tab from erroring).
   await page.route('**/api/academics/attendance/overview**', (r) =>
-    r.fulfill(json({ schoolId: SCHOOL_ID, date: today(), totalStudents: totalEnrolled, totalRecorded: totalEnrolled, attendanceRate: 100, sectionCompletion: { totalSections: sections.length, sectionsWithAttendance: sections.length, sections: [] } })),
+    r.fulfill(json({ schoolId: SCHOOL_ID, date: today(), totalStudents: totalEnrolled, totalRecorded: totalEnrolled, attendanceRate: 100, todaySummary: { date: today(), totalStudents: totalEnrolled, totalRecorded: totalEnrolled, present: totalEnrolled, absent: 0, late: 0, excused: 0, attendanceRate: 100 }, sectionCompletion: { totalSections: sections.length, sectionsWithAttendance: sections.length, sections: [] } })),
   )
   await page.route('**/api/academics/attendance/summary**', (r) =>
     r.fulfill(json({ date: today(), schoolId: SCHOOL_ID, totalStudents: totalEnrolled, totalRecorded: totalEnrolled, present: totalEnrolled, absent: 0, late: 0, excused: 0, attendanceRate: 100 })),

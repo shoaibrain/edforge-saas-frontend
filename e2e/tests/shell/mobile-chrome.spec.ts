@@ -26,7 +26,7 @@ test.describe('Phone chrome — organization admin', () => {
     await expect(nav).toBeVisible()
     await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toHaveCount(0)
 
-    // A dock place's text may carry its badge count.
+    // The design 2.0.5 dock (places/nav.json); a place's text may carry its badge count.
     await expect(nav.getByRole('link')).toHaveText([/Today/, /Academics/, /People/, /Finance/])
     await expect(nav.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     for (const box of await nav.getByRole('link').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
@@ -47,16 +47,15 @@ test.describe('Phone chrome — organization admin', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('Home is titled Today, with no date or switcher (SH-2), no greeting @phone', async ({ page }) => {
+  test('Home is titled Today, with no switcher (SH-2), no greeting @phone', async ({ page }) => {
     await page.goto('/home')
     // The page head is part of the scrolling page, not a top bar (#752 UI-24).
     const title = page.getByRole('main').getByRole('heading', { level: 1, name: 'Today', exact: true })
     await expect(title).toBeVisible()
     await expect(page.getByRole('banner')).toHaveCount(0)
     await expect(page.getByRole('main').getByRole('button', { name: /^School: / })).toHaveCount(0)
-    await expect(page.getByRole('group', { name: 'Today at a glance' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Your usual jobs' })).toBeVisible()
     await expect(page.getByText(/Good (morning|afternoon|evening)/i)).toHaveCount(0)
-    await expect(page.locator('[data-page="today"]')).toBeVisible()
   })
 
   test('the account circle opens the account sheet, which holds the school switcher @phone', async ({ page }) => {
@@ -65,17 +64,19 @@ test.describe('Phone chrome — organization admin', () => {
     await page.getByRole('button', { name: /^Your account/ }).click()
     const sheet = page.getByRole('dialog', { name: /^Your account/ })
     await expect(sheet.getByRole('heading', { name: 'Your account', exact: true })).toBeVisible()
-    await expect(sheet.getByRole('button', { name: /^Language/ })).toBeVisible()
-    // Appearance is a pick of Automatic, Light and Dark (#760).
-    await expect(sheet.getByRole('button', { name: /^Appearance/ })).toBeVisible()
+    // Display and language opens the Display view, which ends with Language (A-15, LG-1).
+    await expect(sheet.getByRole('button', { name: /^Display and language/ })).toBeVisible()
     await expect(sheet.getByRole('link', { name: 'Settings', exact: true })).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Sign out' })).toBeVisible()
 
     // The mocked organization has one school: the sheet has no school row and no Switch.
     await expect(sheet.locator('[data-account-row="school"]')).toHaveCount(0)
     await expect(sheet.getByRole('button', { name: /Switch school/ })).toHaveCount(0)
+    await sheet.getByRole('button', { name: /^Display and language/ }).click()
+    await expect(sheet.getByRole('radiogroup', { name: 'Appearance' })).toBeVisible()
     await sheet.getByRole('button', { name: /^Language/ }).click()
     await expect(sheet.getByRole('menu', { name: 'Language' })).toBeVisible()
+    await sheet.getByRole('button', { name: 'Back to Display' }).click()
     await sheet.getByRole('button', { name: 'Back to your account' }).click()
     await expect(sheet.getByRole('button', { name: 'Sign out' })).toBeVisible()
     await page.keyboard.press('Escape')
@@ -87,10 +88,10 @@ test.describe('Phone chrome — organization admin', () => {
     await tabBar(page).getByRole('link', { name: /^Finance/ }).click()
     await expect(page).toHaveURL(/\/finance/)
     // The module's own places take the dock, behind the lead circle back to Today; the title opens nothing (SH-4).
-    const sections = page.getByRole('navigation', { name: 'Finance sections' })
+    const sections = page.getByRole('group', { name: 'Finance', exact: true })
     await expect(sections.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page')
     await expect(page.locator('[data-dock="module"]').getByRole('button', { name: 'Today', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Finance sections/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Finance', exact: true })).toHaveCount(0)
   })
 
   test('a task screen hides the tabs @phone', async ({ page }) => {
@@ -105,9 +106,9 @@ test.describe('Phone chrome — organization admin', () => {
 test.describe('Phone chrome — principal', () => {
   test.use({ role: 'Principal' })
 
-  test('a principal gets Today, Academics and People, and no Finance place (P-4) @phone', async ({ page }) => {
+  test('a principal gets Today, Academics, People and Calendar, and no Finance place (P-4) @phone', async ({ page }) => {
     await page.goto('/home')
-    await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Academics/, /People/])
+    await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Academics/, /People/, /Calendar/])
   })
 })
 
@@ -126,7 +127,7 @@ test.describe('Phone chrome — accountant', () => {
   // Since Today is built from the person's jobs (5f845ad), both orientations lead with the same card.
   test('the accountant’s Home opens on taking a payment @phone', async ({ page }) => {
     await page.goto('/home')
-    await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Payments/, /Invoices/, /Accounts/])
+    await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Counter/, /Accounts/, /Calendar/])
     await expect(page.getByRole('link', { name: 'Find a student' })).toHaveAttribute('href', /^\/finance\/accounts(\?|$)/)
   })
 })
@@ -137,6 +138,8 @@ test.describe('Phone chrome — parent', () => {
   // Kit `PLACES.parent`: a family's places fit the dock, so Fees is one tap and there is no More.
   test('Fees is a place in the dock, with no More, upright and on its side @phone', async ({ page }) => {
     await page.goto('/home')
+    await expect(page).toHaveURL(/\/home$/)
+    await expect(tabBar(page).getByRole('link', { name: /^Today/ })).toHaveAttribute('aria-current', 'page')
     const fees = tabBar(page).getByRole('link', { name: /^Fees/ })
     await expect(fees).toBeVisible()
     await expect(tabBar(page).getByRole('button', { name: 'More' })).toHaveCount(0)
@@ -146,15 +149,15 @@ test.describe('Phone chrome — parent', () => {
 })
 
 // Tablet with a pointer, 768–1023 px (P-4, S7-02): the sidebar folded to the
-// 68 px icon rail with the persona's places, Calendar and Settings, and you at
-// its foot; never the dock. Every rail target is at least 44 px. A tablet held
-// in the hand (touch, no hover) gets the dock instead; see the section below.
-const RAIL_PLACES: Array<[role: 'TenantAdmin' | 'Principal' | 'Teacher' | 'Accountant', places: Array<string | RegExp>]> = [
+// 68 px icon rail with the role's places (design 2.0.2, places/nav.json), Settings
+// under the line, and you at its foot; never the dock. Every rail target is at
+// least 44 px. A tablet held in the hand (touch, no hover) gets the dock instead;
+// see the section below.
+const RAIL_PLACES: Array<[role: 'TenantAdmin' | 'Principal' | 'Teacher' | 'Accountant', places: string[]]> = [
   ['TenantAdmin', ['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Settings']],
-  ['Principal', ['Today', 'Academics', 'People', 'Calendar', 'Settings']],
-  // The teacher's Classes become Classrooms (S7-10).
-  ['Teacher', ['Today', /^Class(es|rooms)$/, 'Students', 'Calendar', 'Settings']],
-  ['Accountant', ['Today', 'Payments', 'Invoices', 'Student accounts', 'Agreements', 'Fee structures', 'Calendar', 'Settings']],
+  ['Principal', ['Today', 'Academics', 'People', 'Calendar', 'Finance', 'Settings']],
+  ['Teacher', ['Today', 'Classes', 'Students', 'Calendar', 'Settings']],
+  ['Accountant', ['Today', 'Counter', 'Accounts', 'Calendar', 'Payments', 'Bill students', 'Fee setup', 'Settings']],
 ]
 
 const rail = (page: Page) => page.locator('aside[data-shell-sidebar][data-folded]')
@@ -173,7 +176,7 @@ for (const width of [820, 1023]) {
         await expect(rail(page).getByRole('link')).toHaveCount(places.length)
         // A folded place is named by its aria-label, which may carry its badge: "Academics 6, need you".
         const names = await rail(page).getByRole('link').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? '').replace(/ [^ ]+, .*$/, '')))
-        places.forEach((place, i) => (typeof place === 'string' ? expect(names[i]).toBe(place) : expect(names[i]).toMatch(place)))
+        expect(names).toEqual(places)
         await expect(rail(page).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
         for (const box of await rail(page).getByRole('link').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
           expect(box.height).toBeGreaterThanOrEqual(44)
@@ -190,7 +193,8 @@ for (const width of [820, 1023]) {
 }
 
 test.describe('Tablet chrome — inside a module', () => {
-  test.use({ role: 'TenantAdmin', viewport: { width: 820, height: 1180 } })
+  // Academics is one of the principal's dock places, so its pages light it (app/host.js litFor).
+  test.use({ role: 'Principal', viewport: { width: 820, height: 1180 } })
 
   test('inside Academics the rail keeps the places and lights Academics', async ({ page }) => {
     await page.goto('/academics')
@@ -202,13 +206,13 @@ test.describe('Tablet chrome — inside a module', () => {
 })
 
 // A tablet held in the hand (touch, no hover; D-16) gets the dock and no rail,
-// whatever its width.
+// whatever its width: the role's dock as the design lists it (places/nav.json).
 for (const width of [820, 1023]) {
   for (const [role, tabs] of [
     ['TenantAdmin', [/Today/, /Academics/, /People/, /Finance/]],
-    ['Principal', [/Today/, /Academics/, /People/]],
+    ['Principal', [/Today/, /Academics/, /People/, /Calendar/]],
     ['Teacher', [/Today/, /Classes/, /Students/, /Calendar/]],
-    ['Accountant', [/Today/, /Payments/, /Invoices/, /Accounts/]],
+    ['Accountant', [/Today/, /Counter/, /Accounts/, /Calendar/]],
   ] as const) {
     test.describe(`Touch tablet ${width} — ${role}`, () => {
       test.use({ role, viewport: { width, height: 1180 }, hasTouch: true, isMobile: true })

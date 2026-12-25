@@ -12,12 +12,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 const OVERVIEW = { todaySummary: { totalRecorded: 436, absent: 24, excused: 0, late: 6 }, sectionCompletion: { sections: [] } }
 const calls: { method: string; url: string; params?: unknown; body?: unknown; role?: string }[] = []
 let days: { studentId: string; sectionId: string; date: string }[] = []
-let refuse: ((url: string) => boolean) | undefined
+let refuse: ((url: string) => number | undefined) | undefined
 vi.mock('../index', () => {
   type Config = { params?: unknown; meta?: { roleContext?: string } }
   const record = (method: string, url: string, rest: { params?: unknown; body?: unknown }, config?: Config) => {
     calls.push({ method, url, ...rest, role: config?.meta?.roleContext })
-    if (refuse?.(url)) return Promise.reject(Object.assign(new Error('Forbidden'), { response: { status: 403, data: {} } }))
+    const status = refuse?.(url)
+    if (status) return Promise.reject(Object.assign(new Error('Refused'), { response: { status, data: {} } }))
     if (url.startsWith('/academics/section-attendance/student/')) return Promise.resolve(days)
     return Promise.resolve({ items: [], hasMore: false, ...(url.endsWith('/overview') ? OVERVIEW : {}) })
   }
@@ -60,6 +61,7 @@ const student = [
   read('useStudentFamilyView', () => kinds.useStudentFamilyView(S, 'st1'), '/academics/students/st1/family', { schoolId: S }),
   read('useStudentClasses', () => kinds.useStudentClasses(S, 'st1', Y), '/academics/students/st1/sections', { schoolId: S, academicYearId: Y }),
   read('useStudentAttendanceSummary', () => kinds.useStudentAttendanceSummary(S, 'st1', Y), '/academics/students/st1/attendance/summary', { schoolId: S, academicYearId: Y }),
+  read('useDuplicateStudents', () => kinds.useDuplicateStudents(S), '/academics/students/duplicate-candidates', { schoolId: S }),
   write('useSaveStudent', () => kinds.useSaveStudent(S), { studentId: 'st1', firstName: 'Ethan' }, 'PATCH', '/academics/students/st1?schoolId=s1', { firstName: 'Ethan' }),
   write('useSaveStudentDescriptors', () => kinds.useSaveStudentDescriptors(S), { studentId: 'st1', sex: 'Male' }, 'PATCH', '/academics/students/st1/descriptors?schoolId=s1', { sex: 'Male' }),
   write('useGiveStudentLogin', () => kinds.useGiveStudentLogin(S), { studentId: 'st1', email: 'ethan@example.test' }, 'POST', '/academics/students/st1/account?schoolId=s1', { email: 'ethan@example.test' }),
@@ -90,8 +92,10 @@ const contact = [
 
 const staff = [
   read('useStaffList', () => kinds.useStaffList(S, { search: 'ro' }), '/staff', { schoolId: S, search: 'ro' }),
+  read('useStaffActivity', () => kinds.useStaffActivity(['u2', 'u1', 'u2']), '/users/summary', { view: 'presence', userIds: 'u1,u2' }),
   read('useStaffSummary', () => kinds.useStaffSummary(S), '/staff/summary', { schoolId: S }),
   read('useStaffRecord', () => kinds.useStaffRecord('t1'), '/staff/t1'),
+  read('useOwnAccount', () => kinds.useOwnAccount('u1'), '/users/u1'),
   read('useStaffAssignments', () => kinds.useStaffAssignments('t1'), '/staff/t1/assignments'),
   read('useStaffAttendance', () => kinds.useStaffAttendance(S, week), `/schools/${S}/staff-attendance`, week),
   write('useAddStaff', () => kinds.useAddStaff(), { firstName: 'Maya' }, 'POST', '/staff', { firstName: 'Maya' }),
@@ -107,6 +111,7 @@ const section = [
   read('useSectionRecord', () => kinds.useSectionRecord(S, 'x1'), '/academics/sections/x1', { schoolId: S }),
   read('useSectionRoster', () => kinds.useSectionRoster(S, 'x1', { date: DAY }), '/academics/sections/x1/students', { schoolId: S, date: DAY }),
   read('useLessons', () => kinds.useLessons(S, 'x1'), '/academics/sections/x1/lessons', { schoolId: S }),
+  read('useLessonsOn', () => kinds.useLessonsOn(S, 'x1', DAY), '/academics/sections/x1/lessons', { schoolId: S }),
   read('useDiary', () => kinds.useDiary(S, 'x1', week), '/academics/sections/x1/diary', { schoolId: S, ...week }),
   write('useCreateSection', () => kinds.useCreateSection(), { courseId: 'k1' }, 'POST', '/academics/sections', { courseId: 'k1' }),
   write('useSaveSection', () => kinds.useSaveSection(S), { sectionId: 'x1', room: '12' }, 'PATCH', '/academics/sections/x1?schoolId=s1', { room: '12' }),
@@ -148,14 +153,17 @@ const attendance = [
   read('useStudentDays', () => kinds.useStudentDays(S, 'x1', 'st1', week), '/academics/section-attendance/student/st1', { schoolId: S, sectionId: 'x1', startDate: week.from, endDate: week.to }),
   read('useSchoolDay', () => kinds.useSchoolDay(S, Y, DAY), '/academics/attendance/overview', { schoolId: S, academicYearId: Y, date: DAY }),
   read('useAttendanceDue', () => kinds.useAttendanceDue(S, { mine: true }), '/academics/attendance/summary', { schoolId: S, view: 'backlog', teacher: 'me' }),
+  read('useAttendanceFollowUps', () => kinds.useAttendanceFollowUps(S, { days: 3 }), '/academics/attendance/follow-ups', { schoolId: S, days: 3 }),
+  read('useTakesAttendance', () => kinds.useTakesAttendance(S), '/schools/s1/configuration'),
   write('useCorrectAttendance', () => kinds.useCorrectAttendance(S), { date: DAY, sectionId: 'x1', studentId: 'st1', status: 'excused' }, 'PATCH', `/academics/section-attendance/${DAY}/x1/st1?schoolId=s1`, { status: 'excused' }),
   write('useClearAttendance', () => kinds.useClearAttendance(S), { date: DAY, sectionId: 'x1', studentId: 'st1', expectedVersion: 2 }, 'DELETE', `/academics/section-attendance/${DAY}/x1/st1?schoolId=s1`, { expectedVersion: 2 }),
 ]
 
 const leave = [
+  read('useLeaveForToday', () => kinds.useLeaveForToday(S, DAY), '/schools/s1/leave', { from: DAY, to: '2027-05-11' }),
   read('useStaffLeave', () => kinds.useStaffLeave(S, { ...week, status: 'pending' }), `/schools/${S}/leave`, { ...week, status: 'pending' }),
   read('useLeaveInvolvingMe', () => kinds.useLeaveInvolvingMe(S, week), `/schools/${S}/leave`, { ...week, involving: 'me' }),
-  read('useStaffMemberLeave', () => kinds.useStaffMemberLeave('t1'), '/staff/t1/leave'),
+  read('useStaffMemberLeave', () => kinds.useStaffMemberLeave('t1'), '/staff/t1/leave', { limit: 100 }),
   read('useStaffLeaveRequest', () => kinds.useStaffLeaveRequest('t1', 'v1'), '/staff/t1/leave/v1'),
   write('useRecordStaffLeave', () => kinds.useRecordStaffLeave(), { staffId: 't1', startDate: DAY }, 'POST', '/staff/t1/leave', { startDate: DAY }),
   write('useApproveStaffLeave', () => kinds.useApproveStaffLeave(), { staffId: 't1', leaveId: 'v1' }, 'PATCH', '/staff/t1/leave/v1/approve', {}),
@@ -200,6 +208,7 @@ const transport = [
   write('useCreateRoute', () => kinds.useCreateRoute(S), { name: 'North' }, 'POST', `${T}/routes`, { schoolId: S, name: 'North' }),
   write('useUpdateRoute', () => kinds.useUpdateRoute(S, 'o1'), { name: 'North' }, 'PATCH', `${T}/routes/o1?schoolId=s1`, { name: 'North' }),
   read('useStudentRoute', () => kinds.useStudentRoute(S, 'st1'), `${T}/assignments/st1`, { schoolId: S }),
+  read('useRouteRiders', () => kinds.useRouteRiders(S, 'o1', { direction: 'to_school', date: DAY }), `${T}/routes/o1/riders`, { schoolId: S, direction: 'to_school', date: DAY }),
   write('usePutOnRoute', () => kinds.usePutOnRoute(S), { studentId: 'st1', routeId: 'o1' }, 'PUT', `${T}/assignments/st1`, { schoolId: S, routeId: 'o1' }),
   write('useTakeOffRoute', () => kinds.useTakeOffRoute(S), 'st1', 'DELETE', `${T}/assignments/st1?schoolId=s1`),
   read('useLiveTrips', () => kinds.useLiveTrips(S), `${T}/live`, { schoolId: S }),
@@ -218,6 +227,15 @@ const loan = [
   read('useOverdueLoans', () => kinds.useOverdueLoans(S), `${L}/loans/overdue`, { schoolId: S }),
   write('useLendBook', () => kinds.useLendBook(S), { barcode: 'BC1' }, 'POST', `${L}/loans`, { schoolId: S, barcode: 'BC1' }),
   write('useReturnBook', () => kinds.useReturnBook(S), { barcode: 'BC1' }, 'POST', `${L}/returns`, { schoolId: S, barcode: 'BC1' }),
+]
+
+const P = '/academics/ptm'
+const meeting = [
+  read('useMeetingDays', () => kinds.useMeetingDays(S, DAY), P, { schoolId: S, from: DAY }),
+  read('useMeetingTimes', () => kinds.useMeetingTimes(S, 'm1'), `${P}/m1/slots`, { schoolId: S }),
+  read('useMeetingTimes', () => kinds.useMeetingTimes(S, 'm1', { teacherUserId: 'u1' }), `${P}/m1/slots`, { schoolId: S, teacherUserId: 'u1' }),
+  write('useBookMeetingTime', () => kinds.useBookMeetingTime(S, 'm1'), { slotId: 'u1~1300', studentId: 'st1' }, 'POST', `${P}/m1/slots/u1~1300/book?schoolId=${S}`, { studentId: 'st1' }),
+  write('useCancelMeetingTime', () => kinds.useCancelMeetingTime(S, 'm1'), 'u1~1300', 'POST', `${P}/m1/slots/u1~1300/cancel?schoolId=${S}`),
 ]
 
 const N = '/academics/notices'
@@ -240,6 +258,7 @@ const notice = [
 ]
 
 const M = '/messages/conversations'
+const A = '/messages/guardians/absence'
 const message = [
   read('useConversations', () => kinds.useConversations(S), M, { schoolId: S }),
   read('useSupervisedConversations', () => kinds.useSupervisedConversations(S), `${M}/supervised`, { schoolId: S }),
@@ -247,13 +266,21 @@ const message = [
   write('useStartConversation', () => kinds.useStartConversation(S), { text: 'Hi' }, 'POST', M, { schoolId: S, text: 'Hi' }),
   write('useSendMessage', () => kinds.useSendMessage(S, 'v1'), { text: 'Hi' }, 'POST', `${M}/v1/messages`, { schoolId: S, text: 'Hi' }),
   write('useMarkConversationRead', () => kinds.useMarkConversationRead(S, 'v1'), 41, 'POST', `${M}/v1/read`, { schoolId: S, seq: 41 }),
+  read('useSchoolMessages', () => kinds.useSchoolMessages(S), '/messages/system/inbox', { schoolId: S }),
+  write('useMarkSchoolMessageRead', () => kinds.useMarkSchoolMessageRead(S), { sendId: 'm1', deliveredAt: `${DAY}T16:00:00Z` }, 'POST', '/messages/system/read', { schoolId: S, sendId: 'm1', deliveredAt: `${DAY}T16:00:00Z` }),
   read('useAbsenceNoteQueue', () => kinds.useAbsenceNoteQueue(S), '/messages/whatsapp/queue', { schoolId: S }),
+  read('useMessageFile', () => kinds.useMessageFile(S, 'v1', 'a1'), `${M}/v1/attachments/a1`, { schoolId: S }),
+  read('useAbsenceNoteTemplate', () => kinds.useAbsenceNoteTemplate(S), `${A}/template`, { schoolId: S }),
+  read('useAbsenceNotes', () => kinds.useAbsenceNotes(S, 'q1'), `${A}/q1`, { schoolId: S }),
+  write('useSaveAbsenceNoteTemplate', () => kinds.useSaveAbsenceNoteTemplate(S), { language: 'en-US', body: 'Absent' }, 'PUT', `${A}/template?schoolId=s1`, { language: 'en-US', body: 'Absent' }),
+  write('useCheckAbsenceNotes', () => kinds.useCheckAbsenceNotes(S), { date: DAY, studentIds: ['st1'] }, 'POST', A, { schoolId: S, date: DAY, studentIds: ['st1'], dryRun: true, whatsapp: true }),
+  write('useQueueAbsenceNotes', () => kinds.useQueueAbsenceNotes(S), { date: DAY, studentIds: ['st1'], requestId: 'r1' }, 'POST', A, { schoolId: S, date: DAY, studentIds: ['st1'], requestId: 'r1', whatsapp: true }),
   write('useMarkAbsenceNote', () => kinds.useMarkAbsenceNote(S), { status: 'opened' }, 'POST', '/messages/whatsapp/queue/mark', { schoolId: S, status: 'opened' }),
 ]
 
 const Q = '/academics/inquiries'
 const inquiry = [
-  read('useInquiries', () => kinds.useInquiries(S, { stage: 'new' } as never), Q, { schoolId: S, stage: 'new' }),
+  read('useInquiries', () => kinds.useInquiries(S, { stage: 'inquiry', source: 'phone' }), Q, { schoolId: S, stage: 'inquiry', source: 'phone' }),
   read('useInquirySummary', () => kinds.useInquirySummary(S), `${Q}/summary`, { schoolId: S }),
   read('useInquiry', () => kinds.useInquiry(S, 'q1'), `${Q}/q1`, { schoolId: S }),
   read('useInquiryActivities', () => kinds.useInquiryActivities(S, 'q1'), `${Q}/q1/activities`, { schoolId: S }),
@@ -266,6 +293,7 @@ const inquiry = [
 const D = '/academics/school-documents'
 const document = [
   read('useSchoolDocuments', () => kinds.useSchoolDocuments(S), D, { schoolId: S }),
+  read('useOwnPapers', () => kinds.useOwnPapers(S, 'u1'), '/users/u1'),
   read('useSchoolDocuments', () => kinds.useSchoolDocuments(S, { staffId: 't1' }), '/academics/staff/t1/documents', { schoolId: S }),
   read('useExpiringDocuments', () => kinds.useExpiringDocuments(S, 60), `${D}/expiring`, { schoolId: S, withinDays: 60 }),
   write('useRemoveSchoolDocument', () => kinds.useRemoveSchoolDocument(S), 'd1', 'DELETE', `${D}/d1?schoolId=s1`),
@@ -273,6 +301,7 @@ const document = [
 
 const approval = [
   read('useApprovalsInbox', () => kinds.useApprovalsInbox(S), '/academics/approvals/inbox', { schoolId: S }),
+  write('useRemindAttendance', () => kinds.useRemindAttendance(S), { date: DAY, sectionIds: ['x1'] }, 'POST', '/academics/approvals/nudges?schoolId=s1', { date: DAY, sectionIds: ['x1'], reason: 'attendance_not_taken' }),
   write('useRemindScoresDue', () => kinds.useRemindScoresDue(S), { examId: 'e1', academicYearId: Y, sectionIds: ['x1'] }, 'POST', '/academics/approvals/nudges?schoolId=s1', { examId: 'e1', academicYearId: Y, sectionIds: ['x1'], reason: 'marks_not_entered' }),
 ]
 
@@ -285,7 +314,44 @@ const timetable = [
   read('useSetupAttention', () => kinds.useSetupAttention(S), '/academics/sections', { schoolId: S, view: 'attention' }),
 ]
 
-const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, notice, message, inquiry, document].flat()
+const X = '/academics/sections/x1'
+const post = { kind: 'classwork', postId: 'w1' } as const
+/** Built on the backend and not deployed: each of these is off until the server's next release. */
+const EV = `/schools/s1/calendar-dates/${DAY}/events`
+const NEXT_RELEASE: Row[] = [
+  read('useNoticeReaders', () => kinds.useNoticeReaders(S, 'n1'), `${N}/n1/readers`, { schoolId: S }),
+  read('useMessageFile', () => kinds.useMessageFile(S, null, 'a1'), `${M}/draft-attachments/a1`, { schoolId: S }),
+  read('useMessageThumbnail', () => kinds.useMessageThumbnail(S, 'v1', 'a1'), `${M}/v1/attachments/a1/thumbnail`, { schoolId: S }),
+  write('useRemindNotice', () => kinds.useRemindNotice(S), 'n1', 'POST', `${N}/n1/remind?schoolId=s1`),
+  write('useAssignConversation', () => kinds.useAssignConversation(S), { conversationId: 'v1', staffId: 't1', version: 2 }, 'POST', `${M}/v1/assign`, { schoolId: S, staffId: 't1', version: 2 }),
+  write('useCloseConversation', () => kinds.useCloseConversation(S), { conversationId: 'v1', version: 3 }, 'POST', `${M}/v1/close`, { schoolId: S, version: 3 }),
+  write('useMuteConversation', () => kinds.useMuteConversation(S), { conversationId: 'v1', muted: true }, 'POST', `${M}/v1/mute`, { schoolId: S, muted: true }),
+  write('useLeaveConversation', () => kinds.useLeaveConversation(S), 'v1', 'POST', `${M}/v1/leave`, { schoolId: S }),
+  read('useRecipients', () => kinds.useRecipients(S, { q: ' may ' }), `${M}/recipients`, { schoolId: S, q: 'may' }),
+  write('useRemindForm', () => kinds.useRemindForm(S), 'g1', 'POST', `${F}/g1/remind?schoolId=s1`),
+  read('useAbsenceAutoNotice', () => kinds.useAbsenceAutoNotice(S), '/messages/absence-notices/settings', { schoolId: S }),
+  write('useSaveAbsenceAutoNotice', () => kinds.useSaveAbsenceAutoNotice(S), { enabled: true, sendAt: '10:15' }, 'PUT', '/messages/absence-notices/settings?schoolId=s1', { enabled: true, sendAt: '10:15' }),
+  read('useHostelFeePreview', () => kinds.useHostelFeePreview(S, 'st1', { academicYear: '2026-27', billingPeriod: '2027-02' }), `${school}/residential/students/st1/hostel-fee-preview`, { academicYear: '2026-27', billingPeriod: '2027-02' }),
+  read('useMyTrips', () => kinds.useMyTrips(S), '/academics/transport/my-trips', { schoolId: S }),
+  read('useClassTeachers', () => kinds.useClassTeachers(S, { staffId: 't1' }), '/academics/sections/class-teachers', { schoolId: S, staffId: 't1' }),
+  read('useLessonPlan', () => kinds.useLessonPlan(S, 'x1'), `${X}/lessons/plan`, { schoolId: S }),
+  read('useLessonCoverage', () => kinds.useLessonCoverage(S, Y), '/academics/lesson-coverage', { schoolId: S, academicYearId: Y }),
+  read('useClassPosts', () => kinds.useClassPosts(S, 'x1'), `${X}/stream`, { schoolId: S }),
+  read('usePostComments', () => kinds.usePostComments(S, 'x1', post), `${X}/stream/classwork/w1/comments`, { schoolId: S }),
+  read('useSchoolDocuments', () => kinds.useSchoolDocuments(S, { vehicleId: 'b1' }), '/academics/transport/vehicles/b1/documents', { schoolId: S }),
+  write('useReorderLessons', () => kinds.useReorderLessons(S, 'x1'), { version: 0, lessonIds: ['l1'] }, 'PUT', `${X}/lessons/order?schoolId=s1`, { version: 0, lessonIds: ['l1'] }),
+  write('useAddComment', () => kinds.useAddComment(S, 'x1', post), 'Done', 'POST', `${X}/stream/classwork/w1/comments?schoolId=s1`, { text: 'Done' }),
+  write('useDeleteComment', () => kinds.useDeleteComment(S, 'x1', post), 'c1', 'DELETE', `${X}/stream/classwork/w1/comments/c1?schoolId=s1`),
+  write('useHideComment', () => kinds.useHideComment(S, 'x1', post), { commentId: 'c1', hidden: true }, 'PUT', `${X}/stream/classwork/w1/comments/c1/visibility?schoolId=s1`, { hidden: true }),
+  write('useCopyOfferings', () => kinds.useCopyOfferings(S), { fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }, 'POST', '/academics/course-offerings/copy', { schoolId: S, fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }),
+  read('useDayEvents', () => kinds.useDayEvents(S, DAY), EV),
+  read('useRangeEvents', () => kinds.useRangeEvents(S, DAY, DAY), '/schools/s1/calendar-events', { from: DAY, to: DAY }),
+  write('useSaveDayEventDetail', () => kinds.useSaveDayEventDetail(S, DAY), { eventKey: 'exam.0a1b2c3d4e.0', location: 'Gym', expectedHeadcount: 40 }, 'PUT', `${EV}/exam.0a1b2c3d4e.0/detail`, { location: 'Gym', expectedHeadcount: 40 }),
+  write('useMarkDayEventSeen', () => kinds.useMarkDayEventSeen(S, DAY), 'exam.0a1b2c3d4e.0', 'POST', `${EV}/exam.0a1b2c3d4e.0/seen`),
+  write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),
+]
+
+const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
 function mount<T>(use: () => T, on: Record<string, boolean> = switches(true)) {
@@ -300,7 +366,7 @@ beforeEach(() => {
 })
 
 describe('every hook asks for exactly one thing', () => {
-  it.each(ROWS.map((row) => [row.hook, row.call[0], row.call[1], row] as const))('%s: %s %s', async (_hook, _method, _url, { use, input, call: [method, url, sent] }) => {
+  it.each([...ROWS, ...NEXT_RELEASE].map((row) => [row.hook, row.call[0], row.call[1], row] as const))('%s: %s %s', async (_hook, _method, _url, { use, input, call: [method, url, sent] }) => {
     const { result } = mount(use)
     if (input !== undefined) await act(() => (result.current as Loose).mutateAsync(input as never))
     await waitFor(() => expect(calls).toHaveLength(1))
@@ -310,12 +376,18 @@ describe('every hook asks for exactly one thing', () => {
   })
 
   it('covers every hook the kinds export', () => {
-    const tested = new Set(ROWS.map((row) => row.hook))
-    // Its three steps have their own test below.
-    tested.add('useAddSchoolDocument')
+    const tested = new Set([...ROWS, ...NEXT_RELEASE].map((row) => row.hook))
+    // Their several steps have their own tests below.
+    tested.add('useAddSchoolDocument').add('useUploadMessageFile')
+    // Reads several notices at once: its own test below.
+    tested.add('useNoticesNotRead').add('useBusAideGaps')
+    tested.add('useOwnProctorDuties').add('useStaffLeaveWaitingHeld')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })
+
+/** Not deployed (edforge #2393), or deployed and left out of the server's own list until edforge PR 2484. */
+const NOT_LISTED = new Set(['/academics/attendance/follow-ups', A, `${A}/template`, `${A}/q1`])
 
 const spec = process.env.EDFORGE_API_SPEC
 describe('against the deployed API', () => {
@@ -324,8 +396,180 @@ describe('against the deployed API', () => {
     const routes = Object.entries(paths).flatMap(([path, methods]) =>
       Object.keys(methods).map((method) => ({ method: method.toUpperCase(), path: new RegExp(`^${path.replace(/\{[^}]+\}/g, '[^/]+')}$`) })),
     )
-    const unknown = ROWS.map(({ call: [method, url] }) => [method, url.split('?')[0] ?? ''] as const).filter(([method, url]) => !routes.some((r) => r.method === method && r.path.test(url)))
+    const unknown = ROWS.map(({ call: [method, url] }) => [method, url.split('?')[0] ?? ''] as const).filter(([method, url]) => !NOT_LISTED.has(url) && !routes.some((r) => r.method === method && r.path.test(url)))
     expect(unknown).toEqual([])
+  })
+})
+
+describe('the waiting leave the frame counts', () => {
+  const today = '2027-02-10'
+  const reply = (...status: string[]) => ({ items: status.map((s) => ({ status: s })) })
+
+  it('asks nothing until a page has read it, then counts what waits and reads it again after a decision', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const { client, result } = mount(() => ({ held: kinds.useStaffLeaveWaitingHeld(S, today), page: kinds.useStaffLeave(S, kinds.waitingLeaveRange(today), { canRead: false }) }))
+    expect(result.current.held).toBeUndefined()
+    expect(get.mock.calls.length).toBe(before)
+    get.mockResolvedValueOnce(reply('pending', 'pending'))
+    const key = kinds.leaveKeys.school(S, kinds.waitingLeaveRange(today))
+    await act(() => client.fetchQuery({ queryKey: key, queryFn: () => index.apiGet('/the-page-read') }))
+    await waitFor(() => expect(result.current.held).toBe(2))
+    expect(get.mock.calls.length).toBe(before + 1)
+    get.mockResolvedValueOnce(reply('pending'))
+    await act(() => client.invalidateQueries({ queryKey: ['staff'] }))
+    await waitFor(() => expect(result.current.held).toBe(1))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual([`/schools/${S}/leave`, { from: today, to: '2027-05-11', status: 'pending' }])
+  })
+
+  it('takes the server’s count from a held staff summary, and keeps it current', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const { client, result } = mount(() => kinds.useStaffLeaveWaitingHeld(S, today))
+    const before = get.mock.calls.length
+    act(() => { client.setQueryData(['staff', 'summary', S], { leaveWaiting: 3 }) })
+    await waitFor(() => expect(result.current).toBe(3))
+    expect(get.mock.calls.length).toBe(before)
+    get.mockResolvedValueOnce({ leaveWaiting: 2 })
+    await act(() => client.invalidateQueries({ queryKey: ['staff'] }))
+    await waitFor(() => expect(result.current).toBe(2))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/staff/summary', { schoolId: S }])
+  })
+
+  it('says nothing where the summary has no count', () => {
+    const { client, result } = mount(() => kinds.useStaffLeaveWaitingHeld(S, today))
+    act(() => { client.setQueryData(['staff', 'summary', S], { total: 48 }) })
+    expect(result.current).toBeUndefined()
+  })
+})
+
+describe('what comes with the next release', () => {
+  afterEach(() => {
+    refuse = undefined
+  })
+
+  it.each(NEXT_RELEASE.filter((row) => row.call[0] === 'GET').map((row) => [row.hook, row] as const))('%s is off while the server has no such route', async (_hook, { use }) => {
+    refuse = () => 404
+    const { result } = mount(use as () => { state: string })
+    await waitFor(() => expect(result.current.state).toBe('off'))
+  })
+
+  it("a bus's papers wait for the bus, and never show the school's own", () => {
+    expect(mount(() => kinds.useSchoolDocuments(S, { vehicleId: undefined })).result.current.state).toBe('loading')
+    expect(mount(() => kinds.useSchoolDocuments(S, { staffId: undefined })).result.current.state).toBe('loading')
+    expect(calls).toHaveLength(0)
+  })
+
+  it("a staff member not known yet shows nothing, even once the school's own papers are read", async () => {
+    const { result } = mount(() => ({ school: kinds.useSchoolDocuments(S), staff: kinds.useSchoolDocuments(S, { staffId: undefined }) }))
+    await waitFor(() => expect(result.current.school.state).toBe('ready'))
+    expect(result.current.staff.data).toBeUndefined()
+  })
+
+  it('a hostel fee the server could not work out is a failure, never a figure', async () => {
+    refuse = () => 422
+    const { result } = mount(() => kinds.useHostelFeePreview(S, 'st1', { academicYear: '2026-27', billingPeriod: '2027-02' }))
+    await waitFor(() => expect(result.current).toMatchObject({ state: 'failed', data: undefined }))
+  })
+
+  it('riders of one way are off for a school that does not keep ways and days, while all its riders still show', async () => {
+    const index = await import('../index')
+    const riders = vi.spyOn(index, 'apiGet').mockImplementation(async (_url, params) => {
+      if (params && 'direction' in params) throw Object.assign(new Error('off'), { isAxiosError: true, response: { status: 409, data: { code: 'TRANSPORT_RIDER_DAYS_DISABLED' } } })
+      return { items: [] }
+    })
+    const { result } = mount(() => [kinds.useRouteRiders(S, 'o1', { direction: 'to_school' }), kinds.useRouteRiders(S, 'o1')])
+    await waitFor(() => expect(result.current.map((r) => r.state)).toEqual(['off', 'ready']))
+    riders.mockRestore()
+  })
+
+  it("a staff member not known yet shows nothing, even once the school's own papers are read", async () => {
+    const { result } = mount(() => ({ school: kinds.useSchoolDocuments(S), staff: kinds.useSchoolDocuments(S, { staffId: undefined }) }))
+    await waitFor(() => expect(result.current.school.state).toBe('ready'))
+    expect(result.current.staff.data).toBeUndefined()
+  })
+
+  it('reads the next page of posts from where the last one ended', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet').mockResolvedValueOnce({ items: [{ postId: 'w1' }], nextCursor: 'c2' }).mockResolvedValueOnce({ items: [{ postId: 'w2' }] })
+    const { result } = mount(() => kinds.useClassPosts(S, 'x1', { role: 'Parent' }))
+    await waitFor(() => expect(result.current.hasMore).toBe(true))
+    act(() => result.current.loadMore())
+    await waitFor(() => expect(result.current).toMatchObject({ rows: [{ postId: 'w1' }, { postId: 'w2' }], hasMore: false }))
+    expect(get.mock.calls.at(-1)).toMatchObject([`${X}/stream`, { schoolId: S, cursor: 'c2' }, { meta: { roleContext: 'Parent' } }])
+  })
+
+  it("says which staff could not be checked, apart from those who have not seen the event", async () => {
+    const index = await import('../index')
+    const event = { eventKey: 'e1', seenByMe: true, unseenCount: 1, unseenStaffIds: ['t1'], unknownCount: 2, unknownStaffIds: ['t2', 't3'] }
+    vi.spyOn(index, 'apiGet').mockResolvedValueOnce({ schoolId: S, date: DAY, items: [event] })
+    const { result } = mount(() => kinds.useDayEvents(S, DAY))
+    await waitFor(() => expect(result.current.state).toBe('ready'))
+    const [read] = result.current.data?.items ?? []
+    expect([read?.unseenCount, read?.unseenStaffIds, read?.unknownCount, read?.unknownStaffIds]).toEqual([1, ['t1'], 2, ['t2', 't3']])
+  })
+
+  it('counts the parents who haven’t read each notice only while acadNoticeReaders is on (#2479)', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const ids = ['n1']
+    const off = mount(() => kinds.useNoticesNotRead(S, ids), { ...switches(true), acadNoticeReaders: false })
+    expect(off.result.current.size).toBe(0)
+    expect(get.mock.calls.length).toBe(before)
+    get.mockResolvedValueOnce({ noticeId: 'n1', audience: 'families', audienceCount: 32, readCount: 29, notReadCount: 3 })
+    const { result } = mount(() => kinds.useNoticesNotRead(S, ids))
+    await waitFor(() => expect(result.current.get('n1')).toBe(3))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/notices/n1/readers', { schoolId: S }])
+  })
+
+  it('reads the teacher’s own exam duties by day only while acadProctorDuties is on (#2534)', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const days = ['2027-02-12']
+    const off = mount(() => kinds.useOwnProctorDuties(S, days), { ...switches(true), acadProctorDuties: false })
+    expect(off.result.current.size).toBe(0)
+    expect(get.mock.calls.length).toBe(before)
+    const duty = { sittingId: 's1', examId: 'x', date: '2027-02-12', startTime: '10:00', endTime: '12:30', room: 'Room 208', gradeLevel: '10', subject: 'English', role: 'proctor' }
+    get.mockResolvedValueOnce({ items: [duty] })
+    const { result } = mount(() => kinds.useOwnProctorDuties(S, days))
+    await waitFor(() => expect(result.current.get('2027-02-12')).toEqual([duty]))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/exam-duties/mine', { schoolId: S, date: '2027-02-12' }])
+  })
+
+  it('reads the buses with no aide only with the switch on', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    const before = get.mock.calls.length
+    const off = mount(() => kinds.useBusAideGaps(S, '2027-02-10'), { ...switches(true), acadBusAideGaps: false })
+    expect(off.result.current).toEqual([])
+    expect(get.mock.calls.length).toBe(before)
+    get.mockResolvedValueOnce({ items: [{ routeId: 'r3', busLabel: 'Bus 3' }] })
+    const { result } = mount(() => kinds.useBusAideGaps(S, '2027-02-10'))
+    await waitFor(() => expect(result.current).toEqual([{ routeId: 'r3', busLabel: 'Bus 3' }]))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/transport/aide-gaps', { schoolId: S, date: '2027-02-10' }])
+  })
+
+  it('says when some of the people to write to could not be read, on any page', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet').mockResolvedValueOnce({ items: [{ name: 'Maya' }], cursor: 'c2' }).mockResolvedValueOnce({ items: [{ name: 'May' }], partial: true })
+    const { result } = mount(() => kinds.useRecipients(S, { q: 'ma' }))
+    await waitFor(() => expect(result.current).toMatchObject({ partial: false, hasMore: true }))
+    act(() => result.current.loadMore())
+    await waitFor(() => expect(result.current).toMatchObject({ rows: [{ name: 'Maya' }, { name: 'May' }], partial: true, hasMore: false }))
+    expect(get.mock.calls.at(-1)?.[1]).toEqual({ schoolId: S, q: 'ma', cursor: 'c2' })
+  })
+
+  it('reads the next page of classes and how far each is through its lessons', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet').mockResolvedValueOnce({ sections: [{ sectionId: 'x1' }], nextCursor: 'c2' }).mockResolvedValueOnce({ sections: [{ sectionId: 'x2' }] })
+    const { result } = mount(() => kinds.useLessonCoverage(S, Y))
+    await waitFor(() => expect(result.current.hasMore).toBe(true))
+    act(() => result.current.loadMore())
+    await waitFor(() => expect(result.current).toMatchObject({ rows: [{ sectionId: 'x1' }, { sectionId: 'x2' }], hasMore: false }))
+    expect(get.mock.calls.at(-1)?.slice(0, 2)).toEqual(['/academics/lesson-coverage', { schoolId: S, academicYearId: Y, cursor: 'c2' }])
   })
 })
 
@@ -343,6 +587,22 @@ describe('what a hook will not ask', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('about more than 200 people at once: the rest go in a second request, and all are answered', async () => {
+    const index = await import('../index')
+    const asked: string[][] = []
+    const get = vi.spyOn(index, 'apiGet').mockImplementation(async (_url, params) => {
+      const ids = String(params?.userIds).split(',')
+      asked.push(ids)
+      return { items: ids.map((userId) => ({ userId })) }
+    })
+    const people = Array.from({ length: 201 }, (_, i) => `u${i}`)
+    const { result } = mount(() => kinds.useStaffActivity(people))
+    await waitFor(() => expect(result.current.state).toBe('ready'))
+    get.mockRestore()
+    expect(asked.map((ids) => ids.length)).toEqual([200, 1])
+    expect(result.current.data?.items.map((person) => person.userId).sort()).toEqual([...people].sort())
+  })
+
   it('nothing until it knows which school, record or paper', () => {
     expect(mount(() => kinds.useStudentList(undefined)).result.current.state).toBe('loading')
     expect(mount(() => kinds.useScores(S, 'e1', {})).result.current.state).toBe('loading')
@@ -352,6 +612,19 @@ describe('what a hook will not ask', () => {
   it('acts in the role it is told', async () => {
     mount(() => kinds.useStudentRecord(S, 'st1', { role: 'Parent' }))
     await waitFor(() => expect(calls[0]?.role).toBe('Parent'))
+  })
+})
+
+describe('a school that does not take attendance here', () => {
+  it.each([
+    [{ features: { attendance: false } }, false],
+    [{ features: {} }, true],
+    [{}, true],
+  ])('%o reads as %s', async (configuration, takes) => {
+    const index = await import('../index')
+    vi.spyOn(index, 'apiGet').mockResolvedValueOnce(configuration)
+    const { result } = mount(() => kinds.useTakesAttendance(S))
+    await waitFor(() => expect(result.current).toMatchObject({ state: 'ready', data: takes }))
   })
 })
 
@@ -367,6 +640,8 @@ const familyReads: [string, (role: Role) => unknown][] = [
   ['enrollments', (role) => kinds.useStudentEnrollments(S, 'st1', { role })],
   ['leave', (role) => kinds.useStudentLeave(S, 'st1', { role })],
   ['loans', (role) => kinds.useBorrowerLoans(S, 'st1', { role })],
+  ['meeting days', (role) => kinds.useMeetingDays(S, DAY, { role })],
+  ['meeting times', (role) => kinds.useMeetingTimes(S, 'm1', { role })],
   ['the bus', (role) => kinds.useStudentBus(S, 'st1', { role })],
   ['form answers', (role) => kinds.useFormResponse(S, 'f1', 'st1', { role })],
   ['a form', (role) => kinds.useForm(S, 'f1', { role })],
@@ -380,6 +655,14 @@ const familyReads: [string, (role: Role) => unknown][] = [
   ['a class', (role) => kinds.useSectionRecord(S, 'x1', { role })],
   ['a class roster', (role) => kinds.useSectionRoster(S, 'x1', { role })],
   ['lessons', (role) => kinds.useLessons(S, 'x1', { role })],
+  ['a lesson plan', (role) => kinds.useLessonPlan(S, 'x1', { role })],
+  ['class posts', (role) => kinds.useClassPosts(S, 'x1', { role })],
+  ['comments', (role) => kinds.usePostComments(S, 'x1', post, { role })],
+  ['conversations', (role) => kinds.useConversations(S, { role })],
+  ['messages', (role) => kinds.useConversationMessages(S, 'v1', { role })],
+  ['a file on a message', (role) => kinds.useMessageFile(S, 'v1', 'a1', { role })],
+  ['who to write to', (role) => kinds.useRecipients(S, { role })],
+  ['messages from the school', (role) => kinds.useSchoolMessages(S, { role })],
   ['a diary', (role) => kinds.useDiary(S, 'x1', week, { role })],
 ]
 
@@ -388,6 +671,18 @@ describe('someone who is staff and a parent', () => {
     const { result } = mount(() => [use('Staff'), use('Parent')])
     await waitFor(() => expect((result.current as { state: string }[]).map((r) => r.state)).toEqual(['ready', 'ready']))
     expect(calls.map((c) => c.role)).toEqual(['Staff', 'Parent'])
+  })
+
+  it('writes as the parent on the family pages', async () => {
+    const { result } = mount(() => [
+      kinds.useStartConversation(S, 'Parent'),
+      kinds.useSendMessage(S, 'v1', 'Parent'),
+      kinds.useMarkConversationRead(S, 'v1', 'Parent'),
+      kinds.useMuteConversation(S, 'Parent'),
+      kinds.useMarkSchoolMessageRead(S, 'Parent'),
+    ])
+    for (const write of result.current as Loose[]) await act(() => write.mutateAsync({} as never))
+    expect(calls.map((c) => c.role)).toEqual(Array(5).fill('Parent'))
   })
 })
 
@@ -406,7 +701,7 @@ describe('a student and another student\'s records', () => {
   })
 
   it('is refused another student\'s record and attendance, and gets nothing to show', async () => {
-    refuse = (url) => url.includes('/st2')
+    refuse = (url) => (url.includes('/st2') ? 403 : undefined)
     const { result } = mount(() => [
       kinds.useStudentRecord(S, 'st2', { role: 'Student' }),
       kinds.useStudentProfile(S, 'st2', { role: 'Student' }),
@@ -430,6 +725,56 @@ describe('night attendance someone else saved first', () => {
     await waitFor(() => expect(calls.filter((c) => c.method === 'GET')).toHaveLength(2))
     expect(result.current.save.error).toBe(changed)
     put.mockRestore()
+  })
+})
+
+describe('a staff member\'s own papers', () => {
+  const account = async (body: object) => {
+    const index = await import('../index')
+    return vi.spyOn(index, 'apiGet').mockImplementation(async (url, params) => {
+      calls.push({ method: 'GET', url, params })
+      return url === '/users/u1' ? body : { items: [{ documentType: 'licence' }] }
+    })
+  }
+
+  it('finds their staff id first, and never reads the school\'s papers', async () => {
+    const spy = await account({ userId: 'u1', staffId: 't1' })
+    const { result } = mount(() => kinds.useOwnPapers(S, 'u1'))
+    await waitFor(() => expect(result.current).toMatchObject({ state: 'ready', data: { items: [{ documentType: 'licence' }] } }))
+    expect(calls.map((c) => c.url)).toEqual(['/users/u1', '/academics/staff/t1/documents'])
+    spy.mockRestore()
+  })
+  it('is missing for someone who is not staff', async () => {
+    const spy = await account({ userId: 'u1' })
+    const { result } = mount(() => kinds.useOwnPapers(S, 'u1'))
+    await waitFor(() => expect(result.current.state).toBe('missing'))
+    expect(calls.map((c) => c.url)).toEqual(['/users/u1'])
+    spy.mockRestore()
+  })
+})
+
+describe('meeting times', () => {
+  it('wait for a teacher named and not known yet, and never show everyone\'s in their place', async () => {
+    const { result } = mount(() => ({ all: kinds.useMeetingTimes(S, 'm1'), own: kinds.useMeetingTimes(S, 'm1', { teacherUserId: undefined }) }))
+    await waitFor(() => expect(result.current.all.state).toBe('ready'))
+    expect(result.current.own.data).toBeUndefined()
+    expect(calls).toHaveLength(1)
+  })
+  it('count a student once, and only the students asked about', () => {
+    const time = (bookedStudentId?: string) => ({ slotId: 'x', ptmId: 'm1', teacherUserId: 'u1', startTime: '13:00', endTime: '13:10', booked: !!bookedStudentId, bookedStudentId, version: 1 })
+    expect(kinds.studentsBooked([time('st1'), time('st1'), time('elsewhere'), time()], ['st1', 'st2'])).toBe(1)
+  })
+})
+
+describe('a class\'s lessons on one day', () => {
+  it('counts a lesson on the day it was taught, or planned for until then', async () => {
+    const index = await import('../index')
+    const lesson = (lessonId: string, plannedOn?: string, coveredOn?: string) => ({ lessonId, plannedOn, coveredOn })
+    const items = [lesson('planned', DAY), lesson('taught late', '2026-12-01', DAY), lesson('taught early', DAY, '2026-12-01'), lesson('another day', '2026-12-01'), lesson('no day')]
+    const spy = vi.spyOn(index, 'apiGet').mockResolvedValue({ items })
+    const { result } = mount(() => kinds.useLessonsOn(S, 'x1', DAY))
+    await waitFor(() => expect(result.current.data?.map((l) => l.lessonId)).toEqual(['planned', 'taught late']))
+    spy.mockRestore()
   })
 })
 
@@ -492,5 +837,33 @@ describe('adding a school document', () => {
     const error = await add(async () => ({ ok: false, status: 403 }))
     expect(error).toBeInstanceOf(kinds.DocumentUploadError)
     expect(calls.at(-1)).toMatchObject({ method: 'DELETE', url: `${D}/d1?schoolId=s1` })
+  })
+})
+
+describe('sending a file with a message', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const file = new File(['x'], 'trip.pdf', { type: 'application/pdf' })
+  const announced = { schoolId: S, fileName: 'trip.pdf', fileType: 'application/pdf', fileSize: 1 }
+
+  it.each([
+    ['v1', `${M}/v1/attachments`],
+    [null, `${M}/draft-attachments`],
+  ])('in conversation %s: announces it, stores it, and gives its id', async (conversationId, url) => {
+    const index = await import('../index')
+    vi.spyOn(index, 'apiPost').mockResolvedValueOnce({ attachmentId: 'a1', uploadUrl: 'https://files.test/a1' })
+    const put = vi.fn(async () => ({ ok: true }))
+    vi.stubGlobal('fetch', put)
+    const { result } = mount(() => kinds.useUploadMessageFile(S, conversationId))
+    await act(async () => expect(await result.current.mutateAsync(file)).toBe('a1'))
+    expect(index.apiPost).toHaveBeenLastCalledWith(url, announced, expect.anything())
+    expect(put).toHaveBeenCalledWith('https://files.test/a1', expect.objectContaining({ method: 'PUT', body: file }))
+  })
+
+  it('gives no id when the file does not get through', async () => {
+    const index = await import('../index')
+    vi.spyOn(index, 'apiPost').mockResolvedValueOnce({ attachmentId: 'a1', uploadUrl: 'https://files.test/a1' })
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 403 })))
+    const { result } = mount(() => kinds.useUploadMessageFile(S, 'v1'))
+    await act(() => expect(result.current.mutateAsync(file)).rejects.toBeInstanceOf(kinds.DocumentUploadError))
   })
 })

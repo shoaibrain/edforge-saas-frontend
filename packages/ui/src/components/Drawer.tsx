@@ -9,7 +9,7 @@
  * - Escape key to close
  * - Click outside to close (backdrop click)
  * - Animated slide-in from right with smooth transitions
- * - Multiple size variants (sm, md, lg, xl)
+ * - The kit's 400px panel on desktop and iPad (shell.css .panel); a sheet on a phone
  * - Header with title + close button
  * - Scrollable body area
  * - Optional footer
@@ -44,7 +44,7 @@
  * ```
  */
 
-import { Fragment, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, type ReactNode } from 'react'
 import {
   Dialog,
   DialogPanel,
@@ -56,6 +56,9 @@ import { X } from 'lucide-react'
 import { cn, focusRingInset } from '../utils'
 import { useIsPhone } from '../hooks/useBreakpoint'
 import { Sheet, useInSheet, type SheetHeight } from './Sheet'
+
+/** Inside the desktop and iPad panel: DrawerFooter becomes the panel's own foot (kit .panel-f). */
+const PanelContext = createContext(false)
 
 // ============================================================================
 // TYPES
@@ -90,11 +93,6 @@ export interface DrawerProps {
   /** Drawer content */
   children: ReactNode
   /**
-   * Size variant for the drawer width
-   * @default 'md'
-   */
-  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
-  /**
    * Whether to show the close button in the header
    * @default true
    */
@@ -110,6 +108,11 @@ export interface DrawerProps {
    * @default false
    */
   closeDisabled?: boolean
+  /**
+   * @deprecated The kit draws one panel width, 400px (shell.css .panel), so this has no effect. It stays only
+   * until FinanceDrawerShell and RoomInspector are rebuilt on design 2; remove it with their last caller.
+   */
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
   /** Additional className for the drawer panel (drawer presentation only) */
   className?: string
   /**
@@ -124,6 +127,11 @@ export interface DrawerProps {
   sheetHeight?: SheetHeight
   /** The close button's accessible name. @default 'Close drawer' */
   closeLabel?: string
+  /**
+   * Which edge the desktop and iPad panel opens from. 'left' keeps what the panel acts on in sight
+   * (kit .panel.ae-sheet: it fades in from 24px off the left edge). @default 'right'
+   */
+  side?: 'right' | 'left'
 }
 
 export type DrawerPresentation = 'auto' | 'drawer' | 'sheet'
@@ -133,17 +141,6 @@ export interface DrawerFooterProps {
   className?: string
 }
 
-// ============================================================================
-// SIZE CLASSES
-// ============================================================================
-
-const sizeClasses: Record<NonNullable<DrawerProps['size']>, string> = {
-  sm: 'max-w-sm',
-  md: 'max-w-md',
-  lg: 'max-w-lg',
-  xl: 'max-w-xl',
-  '2xl': 'max-w-2xl',
-}
 
 // ============================================================================
 // DRAWER COMPONENT
@@ -159,7 +156,6 @@ export function Drawer({
   padded = true,
   bodyLayout = 'scroll',
   children,
-  size = 'md',
   showCloseButton = true,
   footer,
   closeDisabled = false,
@@ -167,6 +163,7 @@ export function Drawer({
   presentation = 'drawer',
   sheetHeight = 'full',
   closeLabel = 'Close drawer',
+  side = 'right',
 }: DrawerProps) {
   const isPhone = useIsPhone()
   const handleClose = closeDisabled ? () => undefined : onClose
@@ -197,99 +194,64 @@ export function Drawer({
   return (
     <Transition appear show={open} as={Fragment}>
       <Dialog onClose={handleClose} className="fixed inset-0 z-50">
-        {/* Backdrop */}
         <TransitionChild
           as={Fragment}
-          enter="ease-enter duration-slow"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-exit duration-base"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
+          enter="ef-sheet-fade-in"
+          enterFrom="ef-sheet-fade-hidden"
+          enterTo="ef-sheet-fade-shown"
+          leave="ef-sheet-fade-out"
+          leaveFrom="ef-sheet-fade-shown"
+          leaveTo="ef-sheet-fade-hidden"
         >
-          <div
-            className="fixed inset-0 bg-[rgb(var(--background-overlay)/0.40)] backdrop-blur-sm"
-            aria-hidden="true"
-          />
+          <div className="ef-sheet-scrim" aria-hidden="true" />
         </TransitionChild>
 
-        {/* Drawer container — anchored to right */}
-        <div className="fixed inset-0 flex justify-end">
-          <TransitionChild
-            as={Fragment}
-            enter="ease-enter duration-slow"
-            enterFrom="translate-x-full"
-            enterTo="translate-x-0"
-            leave="ease-exit duration-base"
-            leaveFrom="translate-x-0"
-            leaveTo="translate-x-full"
-          >
-            <DialogPanel
-              className={cn(
-                'w-full',
-                sizeClasses[size],
-                'h-full flex flex-col',
-                'bg-surface-primary shadow-modal',
-                'border-l border-[rgb(var(--border-secondary)/0.5)]',
-                'transform transition-all',
-                className
-              )}
-            >
-              {/* Header */}
-              <div className="flex items-start justify-between px-6 py-5 border-b border-[rgb(var(--border-secondary)/0.4)] flex-shrink-0">
-                <div className="flex flex-1 items-center gap-3 min-w-0 pe-4">
-                  {icon && <div className="flex-shrink-0">{icon}</div>}
-                  <div className="min-w-0">
-                    <DialogTitle className="text-base font-semibold text-text-primary truncate">
-                      {title}
-                    </DialogTitle>
-                    {description && (
-                      <div className="mt-1 text-sm text-text-secondary">{description}</div>
-                    )}
-                  </div>
-                </div>
-                {headerActions && (
-                  <div className="flex flex-shrink-0 items-center gap-1 me-1">{headerActions}</div>
-                )}
-                {showCloseButton && (
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    disabled={closeDisabled}
-                    className={cn(
-                      'p-1.5 rounded-lg text-text-tertiary flex-shrink-0',
-                      'hover:text-text-primary hover:bg-surface-secondary',
-                      'disabled:opacity-50 disabled:pointer-events-none',
-                      focusRingInset,
-                      'transition-colors'
-                    )}
-                    aria-label={closeLabel}
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                )}
+        <TransitionChild
+          as={Fragment}
+          enter="ef-panel-slide-in"
+          enterFrom={side === 'left' ? 'ef-panel-left-hidden' : 'ef-panel-slide-hidden'}
+          enterTo="ef-panel-slide-shown"
+          leave="ef-panel-slide-out"
+          leaveFrom="ef-panel-slide-shown"
+          leaveTo={side === 'left' ? 'ef-panel-left-hidden' : 'ef-panel-slide-hidden'}
+        >
+          <DialogPanel className={cn('ef-panel', side === 'left' && 'ef-panel--left', className)}>
+            <div className="ef-sheet-head">
+              {icon && <div className="flex-shrink-0">{icon}</div>}
+              <div className="min-w-0 flex-1">
+                <DialogTitle as="h2" className="ef-sheet-title">
+                  {title}
+                </DialogTitle>
+                {description && <p className="ef-sheet-sub">{description}</p>}
               </div>
+              {headerActions && <div className="flex flex-shrink-0 items-center gap-1">{headerActions}</div>}
+              {showCloseButton && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={closeDisabled}
+                  className={cn('ef-sheet-close', focusRingInset)}
+                  aria-label={closeLabel}
+                >
+                  <X aria-hidden="true" />
+                </button>
+              )}
+            </div>
 
-              {/* Scrollable content */}
+            <PanelContext.Provider value={true}>
               <div
                 className={cn(
-                  bodyLayout === 'fill'
-                    ? 'flex min-h-0 flex-1 flex-col'
-                    : cn('flex-1 overflow-y-auto', padded && 'px-6 py-5'),
+                  'ef-sheet-body',
+                  bodyLayout === 'fill' ? 'ef-sheet-body--fill' : padded && 'ef-sheet-body--padded',
+                  footer && 'ef-sheet-body--with-footer',
                 )}
               >
                 {children}
               </div>
-
-              {/* Pinned footer */}
-              {footer && (
-                <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[rgb(var(--border-secondary)/0.4)] bg-surface-secondary/50 flex-shrink-0">
-                  {footer}
-                </div>
-              )}
-            </DialogPanel>
-          </TransitionChild>
-        </div>
+              {footer && <div className="ef-sheet-footer">{footer}</div>}
+            </PanelContext.Provider>
+          </DialogPanel>
+        </TransitionChild>
       </Dialog>
     </Transition>
   )
@@ -301,7 +263,8 @@ export function Drawer({
 
 export function DrawerFooter({ children, className }: DrawerFooterProps) {
   const inSheet = useInSheet()
-  if (inSheet) {
+  const inPanel = useContext(PanelContext)
+  if (inSheet || inPanel) {
     return (
       <div
         className={cn(

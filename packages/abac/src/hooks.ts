@@ -26,6 +26,8 @@ import type { ServerPermissions } from './server-permissions'
 export interface ABACContextValue extends ServerPermissions {
   user: UserIdentity | null
   activeSchoolId: string | null
+  /** The server's feature switches for this school; absent while loading and on failure. */
+  serverSwitches?: Readonly<Record<string, boolean | undefined>>
 }
 
 export const ABACContext = createContext<ABACContextValue | null>(null)

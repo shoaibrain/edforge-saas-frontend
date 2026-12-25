@@ -63,7 +63,7 @@ describe('EmptyLine (R-19)', () => {
   it('says it in one line with no circle and clears the filter', () => {
     const clear = vi.fn()
     render(<EmptyLine action={{ label: 'Clear filters', onClick: clear }}>No students match Grade 9 and Late.</EmptyLine>)
-    const line = screen.getByRole('status')
+    const line = screen.getByText('No students match', { exact: false })
     expect(line).toHaveTextContent('No students match Grade 9 and Late. Clear filters')
     expect(line.className).not.toMatch(/state-|rounded-full/)
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
@@ -101,6 +101,16 @@ describe('LoadingState (M-14)', () => {
 })
 
 describe('ErrorState and RouteError', () => {
+  it('blames the connection for a broken page only when the device is offline', () => {
+    const { unmount } = render(<RouteError />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong on this page.')
+    unmount()
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<RouteError />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Check your connection and try again.')
+    online.mockRestore()
+  })
+
   it('says the page could not open, with Try again and Back', () => {
     const reset = vi.fn()
     const back = vi.fn()

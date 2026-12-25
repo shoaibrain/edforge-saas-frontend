@@ -8,6 +8,9 @@
  * Prerequisites:
  * - AdminWeb and platform app running locally
  * - A clean test tenant ID (or ability to create one)
+ *
+ * The mocked suite has neither, so the journey is skipped there and counts as
+ * not run. E2E_REAL_BACKEND=1 runs it against a real test setup.
  */
 
 import { test, expect } from '@playwright/test'
@@ -15,7 +18,9 @@ import { test, expect } from '@playwright/test'
 const TEST_TENANT_NAME = `E2E Nepal ${Date.now()}`
 const ADMIN_EMAIL = 'admin@test-nepal.edforge.dev'
 
-test.describe('Nepal tenant onboarding', () => {
+test.describe('Nepal tenant onboarding', { tag: '@real-backend' }, () => {
+  test.skip(process.env.E2E_REAL_BACKEND !== '1', 'Needs AdminWeb and a real backend; set E2E_REAL_BACKEND=1.')
+
   test('Step 1: Create Nepal tenant via AdminWeb', async ({ page }) => {
     await test.step('Navigate to AdminWeb tenant creation', async () => {
       await page.goto('/admin/tenants/create')

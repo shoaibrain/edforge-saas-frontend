@@ -33,6 +33,7 @@ import {
 import { cn } from '../../utils'
 import { useIsPhone } from '../../hooks/useBreakpoint'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { PageSchoolLine } from './PageSchoolLine'
 import { useShellScroll, useShellScrollPart } from '../../hooks/useShellScroll'
 import { TopBar } from './TopBar'
 import { usePageActions, type BarAction } from './BarActions'
@@ -84,6 +85,8 @@ export interface MobilePageFrameProps {
   titleDisplay?: 'large' | 'hidden' | 'content'
   /** One line of context in plain words, e.g. "Class 5 A · Today". */
   subtitle?: ReactNode
+  /** The school's name under the large title, where the design draws it (kit `schoolLine`); a record has its own head and no line. */
+  schoolLine?: boolean
   /** Pushed screens only: a sticky 44px row "‹ {label}". */
   back?: MobilePageBack
   /**
@@ -222,6 +225,7 @@ export function MobilePageFrame({
   hideTabBar,
   titleDisplay = 'large',
   subtitle,
+  schoolLine,
   back,
   leading,
   trailing: trailingProp,
@@ -300,7 +304,7 @@ export function MobilePageFrame({
             {labels.loading}
           </span>
           {Array.from({ length: 6 }, (_, i) => (
-            <span key={i} aria-hidden="true" className="h-15 animate-pulse rounded-xl bg-[rgb(var(--background-secondary))]" />
+            <span key={i} aria-hidden="true" className="h-15 rounded-xl bg-[rgb(var(--background-secondary))]" />
           ))}
         </div>
       ) : (
@@ -324,8 +328,9 @@ export function MobilePageFrame({
             <div className="min-w-0 flex-1">
               {subtitle && <div className="text-phone-footnote font-semibold leading-4.5 text-[rgb(var(--text-secondary))]">{subtitle}</div>}
               <h1 ref={titleRef} className="ef-display m-0 mt-0.5 text-phone-title2 leading-8 text-[rgb(var(--text-primary))]">
-                {title || <span aria-hidden="true" data-title-placeholder="" className="inline-block h-6 w-40 animate-pulse rounded-md bg-[rgb(var(--background-tertiary))] align-middle" />}
+                {title || <span aria-hidden="true" data-title-placeholder="" className="inline-block h-6 w-40 rounded-md bg-[rgb(var(--background-tertiary))] align-middle" />}
               </h1>
+              {schoolLine && <PageSchoolLine className="[&>button]:mt-2.75" />}
             </div>
           </div>
         ) : large ? (
@@ -337,6 +342,7 @@ export function MobilePageFrame({
               <h1 ref={titleRef} className="ef-ltitle">
                 {title}
               </h1>
+              {schoolLine && <PageSchoolLine className="[&>button]:mt-2.75" />}
               {subtitle && <div className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{subtitle}</div>}
             </div>
             {trailing && <div className="flex-none pt-0.5">{trailing}</div>}

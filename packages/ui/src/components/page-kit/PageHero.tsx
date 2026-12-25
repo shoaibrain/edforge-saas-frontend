@@ -23,6 +23,8 @@
 import { useId, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
+import { useIsPhone } from '../../hooks/useBreakpoint'
+import { PageSchoolLine } from '../hig/PageSchoolLine'
 import { Heading } from '../typography/Heading'
 import { BandAction } from './BandAction'
 
@@ -163,6 +165,8 @@ function DetailHero({ back, title, subtitle, state, steps, primary, secondary, m
 
 function PageHead({ variant, back, eyebrow, title, description, descriptionBelow, summary, primary, secondary, secondaryMenu, menu, className }: PageHeroProps) {
   const overview = variant === 'overview'
+  // A phone's title and school are the shell's bar or the phone frame; wider, this head draws them.
+  const phone = useIsPhone()
   const reasonId = useId()
   const reason = primary?.disabled && primary.reason ? reasonId : undefined
   const action = (round: boolean) =>
@@ -181,8 +185,23 @@ function PageHead({ variant, back, eyebrow, title, description, descriptionBelow
         {primary.label}
       </BandAction>
     )
+  // With its line below, this is the kit's `.ph`: 8px above the title, the actions level with the foot of the words,
+  // and 20px below, 16 of which are the page's own gap.
+  const stacked = descriptionBelow && !overview
+  const heading = (
+    <h1 className={cn('large-title m-0 min-w-0 flex-1 text-[rgb(var(--text-primary))] md:title-1 md:flex-none', overview && 'md:sr-only')}>
+      {eyebrow && <span className="mb-0.5 block font-sans text-phone-footnote font-semibold leading-4.5 tracking-normal text-[rgb(var(--text-secondary))]">{eyebrow}</span>}
+      <span className={cn('block md:inline', eyebrow && 'max-md:text-phone-title2 max-md:leading-8')}>{title}</span>
+    </h1>
+  )
+  const under = (
+    <>
+      {!overview && !phone && <PageSchoolLine />}
+      {description && descriptionBelow && <p className={cn('m-0 hidden text-sm tabular-nums text-[rgb(var(--text-secondary))] md:block', stacked ? 'mt-1' : 'mt-0.5')}>{description}</p>}
+    </>
+  )
   return (
-    <header className={cn('flex flex-col pb-3 md:pb-2.5', className)}>
+    <header className={cn('flex flex-col pb-3 md:pb-2.5', stacked && 'md:pb-1 md:pt-2', className)}>
       {back && (
         <a
           href={back.href ?? '#'}
@@ -197,11 +216,15 @@ function PageHead({ variant, back, eyebrow, title, description, descriptionBelow
           {back.label}
         </a>
       )}
-      <div className="flex items-end gap-3 md:flex-wrap md:items-center md:gap-x-2.5 md:gap-y-2">
-        <h1 className={cn('large-title m-0 min-w-0 flex-1 text-[rgb(var(--text-primary))] md:title-1 md:flex-none', overview && 'md:sr-only')}>
-          {eyebrow && <span className="mb-0.5 block font-sans text-phone-footnote font-semibold leading-4.5 tracking-normal text-[rgb(var(--text-secondary))]">{eyebrow}</span>}
-          <span className={cn('block md:inline', eyebrow && 'max-md:text-phone-title2 max-md:leading-8')}>{title}</span>
-        </h1>
+      <div className={cn('flex items-end gap-3 md:flex-wrap md:items-center md:gap-x-2.5 md:gap-y-2', stacked && 'md:items-end md:gap-x-3')}>
+        {stacked ? (
+          <div className="min-w-0 flex-1 md:min-w-60">
+            {heading}
+            {under}
+          </div>
+        ) : (
+          heading
+        )}
         {description && !descriptionBelow && (
           <span className="hidden min-w-0 text-sm tabular-nums text-[rgb(var(--text-secondary))] md:inline">
             <span aria-hidden="true">· </span>
@@ -218,7 +241,7 @@ function PageHead({ variant, back, eyebrow, title, description, descriptionBelow
           </div>
         )}
       </div>
-      {description && descriptionBelow && <p className="m-0 mt-0.5 hidden text-sm tabular-nums text-[rgb(var(--text-secondary))] md:block">{description}</p>}
+      {!stacked && under}
       {reason && (
         <span id={reasonId} className="mt-1 self-end text-right text-xs text-[rgb(var(--text-secondary))]">
           {primary?.reason}

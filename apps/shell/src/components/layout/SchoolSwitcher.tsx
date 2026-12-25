@@ -23,7 +23,7 @@ import { Menu, MenuButton, MenuItems, MenuItem, Transition } from '@headlessui/r
 import { Search, Check, Plus, AlertCircle, Network, ChevronsUpDown, LayoutGrid } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { Monogram as UiMonogram, StatusBadge, useSheetNavigation } from '@edforge/ui'
+import { Monogram as UiMonogram, useSheetNavigation } from '@edforge/ui'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { cn } from '../../lib/utils'
 import { monogramOf } from '../../lib/shell-people'
@@ -134,7 +134,7 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
         </div>
       )}
       {asMenu && (
-        <div className="px-3.5 pb-1 pt-1.5 text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
+        <div className="px-3.5 pb-1 pt-2.5 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">
           {hasHub ? t('schoolSwitcher.schools') : isTenantAdmin ? t('schoolSwitcher.allSchools') : t('schoolSwitcher.yourSchools')}
         </div>
       )}
@@ -145,15 +145,15 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
           filtered.map((school) => {
             // On the hub no single school is current: All schools is.
             const isSelected = !onHub && school.id === activeSchoolId
+            const under = [roleLabel(school.id) ?? school.code, school.status === 'setup' && t('schoolSwitcher.settingUp')].filter(Boolean).join(' · ')
             const body = (
               <>
                 <Monogram name={school.name} logoUrl={logoOf(school)} />
                 <span className="min-w-0">
                   <b className="block break-words text-sm font-semibold text-[rgb(var(--text-primary))]">{school.name}</b>
-                  <span className="block break-words text-xs text-[rgb(var(--text-secondary))]">{roleLabel(school.id) ?? school.code}</span>
+                  <span className="block break-words text-xs text-[rgb(var(--text-secondary))]">{under}</span>
                 </span>
-                <span className="flex items-center gap-2">
-                  {school.status === 'setup' && <StatusBadge tone="neutral">{t('schoolSwitcher.settingUp')}</StatusBadge>}
+                <span className="flex items-center">
                   {isSelected && <Check className="h-4.5 w-4.5 text-[rgb(var(--tint-ink))]" aria-label={t('schoolSwitcher.current')} />}
                 </span>
               </>
@@ -227,6 +227,29 @@ export function SchoolChoiceList({ asMenu, onDone }: { asMenu: boolean; onDone?:
         </div>
       )}
     </>
+  )
+}
+
+/** The menu a school's name opens (tablet and desktop): the schools, then add and manage for an organization admin. */
+export function SchoolMenuPanel({ label }: { label: string }) {
+  return (
+    <Transition
+      as={Fragment}
+      enter="transition ease-out duration-150"
+      enterFrom="opacity-0 scale-95"
+      enterTo="opacity-100 scale-100"
+      leave="transition ease-in duration-100"
+      leaveFrom="opacity-100 scale-100"
+      leaveTo="opacity-0 scale-95"
+    >
+      <MenuItems
+        anchor="bottom start"
+        aria-label={label}
+        className="z-50 w-90 overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:8px] focus:outline-none"
+      >
+        <SchoolChoiceList asMenu />
+      </MenuItems>
+    </Transition>
   )
 }
 
@@ -325,23 +348,7 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
         <ChevronsUpDown className="h-4 w-4 flex-none text-[color:var(--shell-school-code)]" aria-hidden="true" />
       </MenuButton>
 
-      <Transition
-        as={Fragment}
-        enter="transition ease-out duration-150"
-        enterFrom="opacity-0 scale-95"
-        enterTo="opacity-100 scale-100"
-        leave="transition ease-in duration-100"
-        leaveFrom="opacity-100 scale-100"
-        leaveTo="opacity-0 scale-95"
-      >
-        <MenuItems
-          anchor="bottom start"
-          aria-label={triggerLabel}
-          className="z-50 w-90 overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-elevated))] shadow-popover [--anchor-gap:8px] focus:outline-none"
-        >
-          <SchoolChoiceList asMenu />
-        </MenuItems>
-      </Transition>
+      <SchoolMenuPanel label={triggerLabel} />
     </Menu>
   )
 }
