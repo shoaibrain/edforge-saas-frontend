@@ -297,6 +297,30 @@ export const COUNTER_TODAY: ReadonlyArray<{ student: string; amount: number; by:
 ]
 /** The latest receipt's number; the ones before it count down. */
 export const LATEST_RECEIPT = 1214
+/** The payments whose receipt hasn't gone to the parent yet: $13,050 of today's. */
+export const RECEIPT_NOT_SENT = ['Blake Bennett', 'Amelia Adams'] as const
+/** February's payments taken back: $7,050 in all, each taken by Kevin Doyle. The time of day is not drawn. */
+export const REVERSED_IN_FEBRUARY: ReadonlyArray<{ student: string; amount: number; by: 'apple_pay' | 'cash' | 'bank'; day: string; receipt: string; kind: 'voided' | 'refunded'; why: string }> = [
+  { student: 'June Jordan', amount: 5100, by: 'cash', day: '2027-02-08', receipt: 'R-1188', kind: 'voided', why: 'Wrong student chosen, taken again on the right one' },
+  { student: 'Elijah Gordon', amount: 1500, by: 'apple_pay', day: '2027-02-03', receipt: 'R-1177', kind: 'refunded', why: 'Enrollment fee paid twice' },
+  { student: 'Sophia Edwards', amount: 450, by: 'bank', day: '2027-02-02', receipt: 'R-1166', kind: 'refunded', why: 'Paid for a field trip that was canceled' },
+]
+/** February as Payments writes it. The drawn week's money is more than the month's: they are two screens, each held as drawn. */
+export const MONEY_IN_FEBRUARY = { total: 251_620, payments: 96 } as const
+/** Payments at the drawn "big" school. How the $177,100 that isn't cash divides, and voids against refunds, is made up. */
+export const MONEY_BIG = {
+  today: { total: 211_500, payments: 77, byMethod: { cash: 34_400, stripe: 121_300, cheque: 27_600, bank_transfer: 28_200 } },
+  month: { total: 1_385_720, payments: 529 },
+  voided: { count: 4, amount: 15_300 },
+  refunded: { count: 9, amount: 16_500 },
+  waiting: 4,
+} as const
+/** Who said they would come in to pay today, drawn before the day's first payment. */
+export const EXPECTED_TODAY = [
+  { student: 'Chloe Greene', amount: 5100, words: 'answered the reminder: coming in today' },
+  { student: 'Kyle Rivera', amount: 4880, words: 'said at drop-off they would pay after school' },
+  { student: 'Summer Porter', amount: 4500, words: 'booked a time with the office, 2:30 PM' },
+] as const
 
 /**
  * The calendar's week, February 8 to 12, less the counselor's own appointments and staff leave. `staff`
