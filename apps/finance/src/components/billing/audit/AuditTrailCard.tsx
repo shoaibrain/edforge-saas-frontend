@@ -6,7 +6,7 @@
  */
 
 import { ShieldCheck } from 'lucide-react'
-import { Button } from '@edforge/ui'
+import { Button, Skeleton } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -34,12 +34,7 @@ export interface AuditTrailCardProps {
 }
 
 function NameSkeleton() {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-block h-3 w-20 animate-pulse rounded bg-[rgb(var(--background-tertiary))] align-middle"
-    />
-  )
+  return <Skeleton aria-hidden="true" className="inline-block h-3 w-20 align-middle" />
 }
 
 export function AuditTrailCard({ schoolId, entityType, entityId, settings, format, knownStudents }: AuditTrailCardProps) {

@@ -127,7 +127,7 @@ export function AgreementInvoicesCard({
   const { t } = useTranslation('payments')
   const invoices = detail.relatedInvoices ?? []
   const names = new Map((detail.students ?? []).map((st) => [st.studentId, st]))
-  const th = 'whitespace-nowrap bg-[rgb(var(--background-secondary))] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+  const th = 'whitespace-nowrap bg-[rgb(var(--background-secondary))] px-4 py-2.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]'
   const td = 'whitespace-nowrap px-4 py-3 align-top'
 
   return (
@@ -406,7 +406,7 @@ export function AgreementTermsCard({
         <h2 id="agreement-terms-title" className={cardTitle}>{t('agreement.detail.terms')}</h2>
       </div>
       <div className="px-4 pb-3 pt-3.5">
-        <div className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+        <div className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">
           {t(ended ? 'agreement.page.terms.replaced' : 'agreement.page.terms.replaces')}
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -427,7 +427,7 @@ export function AgreementTermsCard({
       </dl>
       {versions.length > 1 && (
         <div className="border-t border-[rgb(var(--border-primary))] px-4 py-3">
-          <div className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('agreement.detail.versions')}</div>
+          <div className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{t('agreement.detail.versions')}</div>
           <ul className="mt-2 space-y-1.5">
             {[...versions].sort((a, b) => (b.termsVersion ?? b.version) - (a.termsVersion ?? a.version)).map((v) => (
               <li key={v.id} className="flex items-center justify-between gap-2 text-sm">
