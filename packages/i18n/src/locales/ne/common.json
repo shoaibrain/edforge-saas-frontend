@@ -125,6 +125,7 @@
       "present": "{{students}} मध्ये {{present}}",
       "notMarked": "हाजिरी बाँकी",
       "roomPresent": "{{name}}: {{students}} मध्ये {{present}} उपस्थित",
+      "roomNotMarked_one": "{{name}}: हाजिरी लिन बाँकी, {{students}} विद्यार्थी",
       "roomNotMarked": "{{name}}: हाजिरी लिन बाँकी, {{students}} विद्यार्थी",
       "taken": "{{count}} मध्ये {{taken}} लिइयो",
       "keyTaken": "लिइयो",

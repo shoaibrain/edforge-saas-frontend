@@ -116,7 +116,7 @@ export function ScaleStrip({ rooms, onOpen, target, className }: ScaleStripProps
     room.present === null && room.taken
       ? t('pageKit.scale.roomTaken', { name: room.name, students: kit.n(room.students), defaultValue: '{{name}}: taken, {{students}} students' })
       : room.present === null
-      ? t('pageKit.scale.roomNotMarked', { name: room.name, students: kit.n(room.students), defaultValue: '{{name}}: not marked yet, {{students}} students' })
+      ? t('pageKit.scale.roomNotMarked', { name: room.name, count: room.students, students: kit.n(room.students), defaultValue: '{{name}}: not marked yet, {{students}} students' })
       : t('pageKit.scale.roomPresent', { name: room.name, present: kit.n(room.present), students: kit.n(room.students), defaultValue: '{{name}}: {{present}} of {{students}} present' })
   const notMarked = t('pageKit.scale.notMarked', { defaultValue: 'Not marked' })
 

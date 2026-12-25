@@ -25,8 +25,6 @@
     "settings:security.v2.devices.signedOutSome"
   ],
   "needsCode: the number is not passed to t as count, so no language file can choose a form": [
-    "calendar:year.firstYear.result.holidays",
-    "common:pageKit.scale.roomNotMarked",
     "common:pageKit.scale.roomTaken",
     "dashboard:phone.live.show",
     "dashboard:phone.schools.summary",

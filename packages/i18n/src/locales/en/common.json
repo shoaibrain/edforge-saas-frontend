@@ -125,6 +125,7 @@
       "present": "{{present}} of {{students}}",
       "notMarked": "Not marked",
       "roomPresent": "{{name}}: {{present}} of {{students}} present",
+      "roomNotMarked_one": "{{name}}: not marked yet, {{students}} student",
       "roomNotMarked": "{{name}}: not marked yet, {{students}} students",
       "taken": "{{taken}} of {{count}} taken",
       "keyTaken": "Taken",
