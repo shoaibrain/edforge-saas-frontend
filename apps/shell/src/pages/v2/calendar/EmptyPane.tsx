@@ -3,6 +3,7 @@ import { addIsoDays, bsOf } from '@edforge/date-utils'
 import { CalendarEmpty, CalendarPane } from '@edforge/ui'
 import { useSchoolDates } from '../../../components/calendar'
 import { useShell, useTenant } from '../../../lib/shell-context'
+import type { SchoolRecord } from '../../../services/tenant.service'
 import { seedHolidays, useHolidaySeedList } from '../../academics-setup/year/holidays'
 import { weekdayOf } from './dates'
 import { StepLink } from './StepLink'
@@ -29,7 +30,8 @@ export function EmptyPane({ scene: { role, today, dates, weekend } }: { scene: P
   return (
     <CalendarPane>
       <CalendarEmpty
-        school={activeSchool?.name ?? ''}
+        // The frame calls a school by its short name where it has one.
+        school={(activeSchool as SchoolRecord | null)?.shortName || activeSchool?.name || ''}
         {...(leads(role) &&
           holidays.length > 0 && {
             start: {

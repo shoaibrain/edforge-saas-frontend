@@ -39,6 +39,7 @@ import { clockWords, createDates, listDays, weekDays, weekLine, weekStartOf } fr
 import { DateLine } from './DateLine'
 import { DaySkeleton, LeaderDay, OwnDayPane } from './DayPane'
 import { EmptyPane } from './EmptyPane'
+import { FAILED_LINE } from './failed-line'
 import { ADD_WORDS } from './new-event/words'
 import { NewEventSheet } from './new-event/NewEventSheet'
 import { useNewEvent } from './new-event/useNewEvent'
@@ -225,7 +226,8 @@ export function CalendarPage({ role }: { role: V2Role }) {
   }
 
   return (
-    <div className="flex flex-col" data-unit={`shell-calendar-${view}`}>
+    // The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`).
+    <div className="flex flex-col" data-unit={`shell-calendar-${view}`} data-page-offline="">
       <div className="flex flex-wrap items-end gap-3 pb-5 pt-2 phone:pb-3.5 phone:pt-0">
         <div className="min-w-60 flex-1">
           {!phone && (
@@ -294,7 +296,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
           {...(view === 'day' && { findHint: WORDS.findOnDay })}
           phone={phone}
         />
-        {!lost && failed.length > 0 && <ErrorState size="inline" title={CALENDAR_ERROR_WORDS.layers(failed)} onRetry={calendar.retry} />}
+        {!lost && failed.length > 0 && <ErrorState size="inline" className={FAILED_LINE} title={CALENDAR_ERROR_WORDS.layers(failed)} onRetry={calendar.retry} />}
         {pane()}
       </div>
       {event.used && <NewEventSheet draft={event.draft} open={event.open} onDraft={event.write} onClose={event.close} kindsToAdd={event.kinds} kinds={kinds} dates={dates} today={clock.date} online={online} adding={event.adding} canHide={event.canHide} />}

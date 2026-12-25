@@ -38,6 +38,7 @@ import { placeHref } from '../../../config/nav-v2'
 import { clockWords, dayName, WEEKDAYS, weekdayOf } from './dates'
 import { itemLook, lessonLook } from './looks'
 import { RemindTeachers } from './RemindTeachers'
+import { FAILED_LINE } from './failed-line'
 import { StepLink } from './StepLink'
 import type { Look, Scene } from './scene'
 import { minuteOn } from './useSchoolClock'
@@ -85,7 +86,7 @@ export function LeaderDay({ scene }: { scene: Scene }) {
   const isToday = place.day === today
   const at = isToday ? { now: clock.minute } : {}
   const name = isToday ? 'Today' : dates.weekday(place.day)
-  const banner = coverUnknown && <ErrorState size="inline" title={CALENDAR_ERROR_WORDS.cover} onRetry={retry} />
+  const banner = coverUnknown && <ErrorState size="inline" className={FAILED_LINE} title={CALENDAR_ERROR_WORDS.cover} onRetry={retry} />
 
   if (every) {
     const input = { bell, classes, lessons, now, ...(find && { find }) }
