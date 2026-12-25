@@ -352,7 +352,7 @@ export default function CalendarPage() {
     </p>
   )
   const errorBanner = failed && (
-    <div role="alert" className="mx-4 my-2 flex items-center justify-between gap-3 rounded-xl bg-[rgb(var(--state-danger-bg)/0.18)] px-4 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
+    <div role="alert" className="mx-4 my-2 flex flex-wrap items-center justify-between gap-x-3 rounded-xl bg-[rgb(var(--state-danger-bg)/0.18)] px-4 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
       <span>{t('error.title')}</span>
       <button
         type="button"
