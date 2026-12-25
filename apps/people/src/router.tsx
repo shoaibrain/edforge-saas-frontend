@@ -27,6 +27,7 @@ const AttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "peo
 const LeavePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/leave'))
 const DrivePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/drive'))
 const TripsPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/trips'))
+const GatePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/gate'))
 const HelperTripPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/trip'))
 
 // ============================================================================
@@ -116,6 +117,13 @@ const tripsRoute = createRoute({
     component: TripsPage,
 })
 
+// Boarding at the gate: the transport office taps children onto the afternoon buses
+const gateRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport/gate',
+    component: GatePage,
+})
+
 const routeTree = rootRoute.addChildren([
     indexRoute,
     staffRoute,
@@ -127,6 +135,7 @@ const routeTree = rootRoute.addChildren([
     driveRoute,
     helperRoute,
     tripsRoute,
+    gateRoute,
 ])
 
 export const router = createRemoteRouter({

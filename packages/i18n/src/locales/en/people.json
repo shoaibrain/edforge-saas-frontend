@@ -2105,5 +2105,28 @@
     "aChild": "A child",
     "atSchool": "At school",
     "done": "Trip done"
+  },
+  "gate": {
+    "title": "Afternoon boarding",
+    "noAccess": "Gate boarding isn't yours to open",
+    "noAccessWho": "The transport office can open it.",
+    "error": "Today's buses couldn't load",
+    "empty": "No bus routes yet",
+    "emptyLine": "Routes show here once the office adds them.",
+    "sub_one": "{{date}} · {{count}} bus",
+    "sub_other": "{{date}} · {{count}} buses",
+    "left_one": "{{count}} child still to board.",
+    "left_other": "{{count}} children still to board.",
+    "allOn": "No one is waiting to board.",
+    "count": "{{on}} of {{total}}",
+    "noTrip": "Waiting for the driver to start this afternoon's trip.",
+    "collects": "{{child}}: {{adult}} collects today.",
+    "offline": "No signal. Taps are saved here and send when it returns.",
+    "refused": "The last tap wasn't saved. Check the bus and tap again.",
+    "faces": "Children on {{bus}}",
+    "notByBus": "Not by bus today",
+    "notRiding": "{{child}} · {{by}} said not riding",
+    "allByBus": "Everyone on a route is riding.",
+    "hint": "Tap a face as the child climbs on. Tap again to take it back."
   }
 }

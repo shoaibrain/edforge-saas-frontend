@@ -51,6 +51,7 @@ export const FEATURE_KEYS = [
   'acadInquiries',
   'acadGuardianLinkGrant',
   'acadTransport',
+  'acadTransportGateBoarding',
   'acadBusTracking',
   'acadQrScan',
   'acadDevices',
