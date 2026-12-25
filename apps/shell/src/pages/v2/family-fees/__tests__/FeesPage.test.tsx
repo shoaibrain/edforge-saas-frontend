@@ -1,0 +1,96 @@
+/// <reference types="@testing-library/jest-dom" />
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type * as FinanceServices from '@edforge/finance-services'
+import type { Invoice, Payment } from '@edforge/types'
+
+const SCHOOL = 'school-1'
+const server = vi.hoisted(() => ({ bills: new Map<string, unknown[]>(), billsFail: false, payments: [] as unknown[] }))
+
+vi.mock('@edforge/i18n', () => ({
+  useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${Object.values(o).join(' ')}` : k), i18n: { language: 'en' } }),
+}))
+vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ formatWhole: (n: number) => `$${n}` }) }))
+vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false }))
+vi.mock('@edforge/config/dock-place', () => ({ useFramePage: () => {} }))
+vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'UTC' }) }))
+vi.mock('../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [{ id: SCHOOL }], activeSchool: { name: 'Alder Ridge School' }, isLoading: false }) }))
+vi.mock('../../PageTitle', () => ({ PageTitle: ({ title, line }: { title: React.ReactNode; line?: React.ReactNode }) => <header><h1>{title}</h1>{line}</header> }))
+vi.mock('../../today/useParentToday', () => ({
+  useMyChildren: () => ({ children: [{ studentId: 'a', firstName: 'Ethan', lastName: 'Carter', gradeLevel: '8' }], isLoading: false, error: null, refetch: () => {} }),
+}))
+vi.mock('../../../../hooks/useAllStudentInvoices', async () => {
+  const { useInfiniteQuery } = await import('@tanstack/react-query')
+  const { paymentKeys } = await import('@edforge/finance-services')
+  return {
+    useAllStudentInvoices: (schoolId: string, studentId: string) =>
+      useInfiniteQuery({
+        queryKey: paymentKeys.invoiceList(schoolId, { studentId }),
+        queryFn: () => (server.billsFail ? Promise.reject(new Error('down')) : Promise.resolve({ items: server.bills.get(studentId) ?? [], hasMore: false })),
+        initialPageParam: undefined,
+        getNextPageParam: () => undefined,
+        retry: false,
+      }),
+  }
+})
+vi.mock('@edforge/finance-services', async (original) => ({
+  ...(await original<typeof FinanceServices>()),
+  getInvoicePayments: () => Promise.resolve(server.payments),
+  useDownloadReceiptPdf: () => ({ mutate: () => {} }),
+  useDownloadStatementPdf: () => ({ mutate: () => {} }),
+}))
+
+import { FeesPage } from '../FeesPage'
+
+const invoice = (over: Partial<Invoice>) =>
+  ({ id: 'i1', studentAccountId: 'acc', status: 'issued', amountDue: 4500, amountPaid: 0, dueDate: '2020-01-30', lineItems: [{ id: 'l', description: 'January tuition', total: 4500 }], ...over }) as Invoice
+
+function open() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <FeesPage schoolId={SCHOOL} />
+    </QueryClientProvider>,
+  )
+}
+
+afterEach(cleanup)
+beforeEach(() => {
+  server.bills = new Map()
+  server.billsFail = false
+  server.payments = []
+})
+
+describe('a parent’s Fees', () => {
+  it('says what is owed and to pay at the office, with no Pay button while online payment is off', async () => {
+    server.bills.set('a', [invoice({})])
+    open()
+    expect(await screen.findByText(/familyFees\.forNames \$4500 Ethan/)).toBeInTheDocument()
+    expect(screen.getByText(/parent\.payAtSchool/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /familyFees\.pay / })).not.toBeInTheDocument()
+    expect(screen.queryByText('familyFees.payPart')).not.toBeInTheDocument()
+  })
+
+  it('lists the receipt of a paid bill and says nothing is owed', async () => {
+    server.bills.set('a', [invoice({ status: 'paid', amountDue: 0, amountPaid: 4500 })])
+    server.payments = [{ id: 'p', receiptNumber: 'R-1', amount: 4500, paidAt: '2020-01-28T10:00:00Z', gateway: 'cash', status: 'completed' } as Payment]
+    open()
+    expect(await screen.findByText('familyFees.nothing')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /\$4500.*familyFees\.receiptLine Ethan/ })).toBeInTheDocument()
+  })
+
+  it('says there are no bills rather than that everything is paid', async () => {
+    open()
+    expect(await screen.findByText('familyFees.noBills')).toBeInTheDocument()
+    expect(screen.queryByText('familyFees.nothing')).not.toBeInTheDocument()
+  })
+
+  it('says the school can’t be reached when the bills don’t load, never that nothing is owed', async () => {
+    server.billsFail = true
+    open()
+    expect(await screen.findByText('familyFees.unreachable')).toBeInTheDocument()
+    expect(screen.queryByText('familyFees.nothing')).not.toBeInTheDocument()
+    expect(screen.queryByText('familyFees.noBills')).not.toBeInTheDocument()
+  })
+})

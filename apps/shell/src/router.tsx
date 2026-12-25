@@ -861,7 +861,7 @@ const parentPortalScheduleRoute = createRoute({
 const parentPortalFeesRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/fees',
-  component: FeePaymentPage,
+  component: placePage('family-fees', FeePaymentPage),
   errorComponent: RouteErrorBoundary,
 })
 
