@@ -6,7 +6,7 @@
  * Test only: never import this from application code.
  */
 import { delay, http, HttpResponse, type RequestHandler } from 'msw'
-import { createLeaveRequestWithValidationSchema, type LeaveRequestResponseDto, type SchoolLeaveListResponse } from '@aibrains/shared-types'
+import { createLeaveRequestWithValidationSchema, rejectLeaveSchema, type LeaveRequestResponseDto, type SchoolLeaveListResponse } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleStaff, staffNamed } from '../fixtures/sample-school'
 import { STAFF_LEAVE, at, daysBetween, isSchoolDay } from '../fixtures/sample-school/day'
 
@@ -98,7 +98,7 @@ export function recordLeaveScenario(scenario: string): RequestHandler[] | undefi
       const { leaveType, startDate, endDate, durationType, reason } = body.data
       const staffId = String(params.staffId)
       made = {
-        ...STAFF_LEAVE[0]!, leaveId: relatedId(staffId, '5ec0'), staffId, staffName: name(sampleStaff(staffId)), leaveType, startDate, endDate, durationType, reason, status: 'pending', approvedByName: undefined, approvedAt: undefined,
+        ...STAFF_LEAVE[0]!, leaveId: relatedId(staffId, '5ec00000'), staffId, staffName: name(sampleStaff(staffId)), leaveType, startDate, endDate, durationType, reason, status: 'pending', approvedByName: undefined, approvedAt: undefined,
         totalDays: durationType === 'full_day' ? daysBetween(startDate, endDate).filter(isSchoolDay).length : 0.5, createdAt: at(SAMPLE.now.date, '09:41'), updatedAt: at(SAMPLE.now.date, '09:41'),
       }
       return HttpResponse.json(made, { status: 201 })
@@ -113,6 +113,30 @@ export function recordLeaveScenario(scenario: string): RequestHandler[] | undefi
       const cancelled: LeaveRequestResponseDto = { ...made!, status: 'cancelled' }
       made = undefined
       return HttpResponse.json(cancelled)
+    }),
+  ]
+}
+
+const DECIDE_STATES = ['default', 'no-cover', 'approved', 'turn-down', 'turned-down', 'readonly', 'save-error', 'offline']
+const ASKED = STAFF_LEAVE.find((l) => l.staffName === 'Angelina Turner')!
+
+/**
+ * Decide a request (people/leave/decide-leave.html): why she asks and the three days she has had this year,
+ * as the frame says, and the server's answer to approving or turning it down, which needs a reason.
+ */
+export function decideLeaveScenario(scenario: string): RequestHandler[] | undefined {
+  const state = scenario.replace('people-leave-decide-leave:', '')
+  if (!DECIDE_STATES.includes(state)) return undefined
+  const ask: LeaveRequestResponseDto = { ...ASKED, reason: 'My sister’s wedding in Boulder. I travel on Friday morning.' }
+  const year = [ask, ...[['2026-12-10', '2026-12-10'], ['2027-01-14', '2027-01-15']].map(([startDate, endDate], i): LeaveRequestResponseDto => ({ ...ASKED, leaveId: relatedId(ASKED.staffId, `dec0000${i}`), startDate: startDate!, endDate: endDate!, leaveType: 'sick', status: 'approved' }))]
+  const answer = (status: LeaveRequestResponseDto['status']) => () => (state === 'save-error' ? HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 }) : HttpResponse.json({ ...ask, status }))
+  return [
+    listed(STAFF_LEAVE.map((l) => (l.leaveId === ask.leaveId ? ask : l))),
+    http.get('/api/staff/:staffId/leave', () => HttpResponse.json({ items: year, hasMore: false })),
+    http.patch('/api/staff/:staffId/leave/:leaveId/approve', answer('approved')),
+    http.patch('/api/staff/:staffId/leave/:leaveId/reject', async ({ request }) => {
+      const body = rejectLeaveSchema.safeParse(await request.json())
+      return body.success ? answer('rejected')() : HttpResponse.json({ statusCode: 400, message: body.error.issues[0]?.message }, { status: 400 })
     }),
   ]
 }

@@ -25,7 +25,7 @@ import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
 import { familyTodayScenarios } from '../../test-utils/scenarios/family-today'
 import { askLeaveScenario } from '../../test-utils/scenarios/ask-leave'
-import { leaveScenarios, recordLeaveScenario } from '../../test-utils/scenarios/leave'
+import { decideLeaveScenario, leaveScenarios, recordLeaveScenario } from '../../test-utils/scenarios/leave'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
 import { PEOPLE_IDS, PEOPLE_NOW, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
@@ -63,6 +63,7 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('finance-')) return financeScenarios[name]
   // Leave (2.0.2) is drawn on the US sample school: its states change a few reads in front of it.
   if (name.startsWith('people-leave-leave:')) return leaveScenarios[name]
+  if (name.startsWith('people-leave-decide-leave:')) return decideLeaveScenario(name)
   if (name.startsWith('people-leave-record-leave:')) return recordLeaveScenario(name)
   if (name.startsWith('people-leave-ask-for-leave:')) return askLeaveScenario(name)
   if (name.startsWith('people-')) return peopleScenarios[name]
