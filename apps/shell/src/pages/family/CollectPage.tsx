@@ -16,7 +16,8 @@ import { useFeatureSwitches } from '@edforge/api-client/features'
 import { readApiError } from '@edforge/api-client/errors'
 import { useStudentBus } from '@edforge/api-client/hooks'
 import { useFramePage } from '@edforge/config/dock-place'
-import { Avatar, ErrorState, LiveNotice, LiveSkeleton, NoAccess, useOnlineStatus } from '@edforge/ui'
+import { Avatar, ErrorState, LiveNotice, LiveSkeleton, NoAccess, TaskCommit, TaskLayout, TaskPage, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { useDockPlace } from '@edforge/config/dock-place'
 import { Field, Input } from '@edforge/ui/forms'
 import { useAppStore } from '../../stores/app.store'
 import { useSettings } from '../../lib/shell-context'
@@ -63,6 +64,9 @@ function Collect() {
   // The same person sent again after a lost answer is the same entry.
   const keys = useRef<{ add: string; change: string; upload?: string }>({ add: crypto.randomUUID(), change: crypto.randomUUID() })
   const photoInput = useId()
+  const phone = useIsPhone()
+  // A task: the dock steps down and the foot holds the way out and the send.
+  useDockPlace({ shape: 'task', kind: 'Student' })
   /** Another person, name or photo is another entry: the old keys and upload would answer with the old one. */
   const newKeys = () => {
     keys.current = { add: crypto.randomUUID(), change: crypto.randomUUID() }
@@ -164,31 +168,57 @@ function Collect() {
 
   const face = (id: string, label: string, sub: string) => (
     <li key={id}>
-      <button type="button" aria-pressed={picked === id} className={`ef-btn plain touch h-auto flex-col gap-1 py-2 ${picked === id ? 'shadow-[inset_0_0_0_2px_rgb(var(--tint))]' : ''}`} onClick={() => pick(id)} data-clarity-mask="true">
-        {id === NEW ? (
-          <span className="grid h-14 w-14 place-items-center rounded-full bg-[rgb(var(--background-tertiary))]">
-            <Camera aria-hidden="true" />
-          </span>
-        ) : (
-          <Avatar decorative name={label} className="h-14 w-14" />
-        )}
-        <b>{label}</b>
-        <small className={quiet}>{sub}</small>
+      <button type="button" aria-pressed={picked === id} aria-label={`${label}, ${sub}`} className="ef-press flex w-24 flex-col items-center gap-1 rounded-[var(--radius-md)] border-0 bg-transparent p-1 text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))]" onClick={() => pick(id)} data-clarity-mask="true">
+        <span className={`rounded-full ${picked === id ? 'shadow-[0_0_0_2px_rgb(var(--tint))]' : ''}`}>
+          {id === NEW ? (
+            <span className="grid h-14 w-14 place-items-center rounded-full bg-[rgb(var(--background-tertiary))]">
+              <Camera aria-hidden="true" />
+            </span>
+          ) : (
+            <Avatar decorative name={label} className="h-14 w-14" />
+          )}
+        </span>
+        <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">{id === NEW ? label : label.split(' ')[0]}</span>
+        <span className={`text-phone-footnote ${quiet}`}>{sub}</span>
       </button>
     </li>
   )
 
+  const back = () => void navigate({ to: '/home/bus/$studentId', params: { studentId: own.studentId }, search: {} })
+
+  const preview = !chosen && selected && (
+    <section aria-labelledby="collect-preview">
+      <h2 id="collect-preview" className="m-0 mb-2 text-base font-semibold">
+        {t('collect.preview', { stop })}
+      </h2>
+      <div className={card} data-clarity-mask="true">
+        <div className="flex items-center gap-3">
+          <Avatar decorative name={name} className="h-14 w-14" />
+          <div>
+            <p className="m-0 text-base font-semibold">{name}</p>
+            <p className={`m-0 text-sm ${quiet}`}>{t('collect.today', { adult: selected.name })}</p>
+          </div>
+        </div>
+        <Avatar decorative name={selected.name} className="mt-4 h-14 w-14 shadow-[0_0_0_2px_rgb(var(--tint))]" />
+      </div>
+      <p className={`m-0 mt-2 text-sm ${quiet}`}>{t('collect.previewLine', { name })}</p>
+    </section>
+  )
+
   return (
-    <div className="max-w-160">
+    <TaskPage>
       <header className="mb-5">
-        <button type="button" className="ef-btn plain touch -ms-3" onClick={() => void navigate({ to: '/home/bus/$studentId', params: { studentId: own.studentId }, search: {} })}>
-          {t('collect.back', { name })}
-        </button>
+        {!phone && (
+          <button type="button" className="ef-btn plain touch -ms-3" onClick={back}>
+            {t('collect.back', { name })}
+          </button>
+        )}
         <h1 className="m-0">{title}</h1>
         {stop && <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{t('collect.sub', { stop })}</p>}
       </header>
       {!online && <LiveNotice>{t('collect.offline')}</LiveNotice>}
 
+      <TaskLayout side={preview || undefined}>
       {chosen ? (
         <div className={card} role="status">
           <p className="m-0 text-base font-semibold">{t('collect.chosen', { adult: chosen.name, name })}</p>
@@ -236,30 +266,24 @@ function Collect() {
               <p className={`m-0 text-sm ${quiet}`}>{t('collect.todayOnly', { name })}</p>
             </div>
           )}
-
-          {selected && (
-            <section className={`${card} mt-4`} aria-labelledby="collect-preview">
-              <h2 id="collect-preview" className="m-0 mb-2 text-base font-semibold">
-                {t('collect.preview', { stop })}
-              </h2>
-              <div className="flex items-center gap-3" data-clarity-mask="true">
-                <Avatar decorative name={name} />
-                <b>{name}</b>
-                <Avatar decorative name={selected.name} className="ms-auto shadow-[0_0_0_2px_rgb(var(--tint))]" />
-                <span className="text-sm">{t('collect.today', { adult: selected.name })}</span>
-              </div>
-              <p className={`m-0 mt-2 text-sm ${quiet}`}>{t('collect.previewLine', { name })}</p>
-            </section>
-          )}
-
-          {failed && <LiveNotice tone="error">{t('collect.failed', { name })}</LiveNotice>}
-          <button type="button" className="ef-btn filled touch mt-4 w-full" onClick={() => void send()} disabled={!ready || busy || !online}>
-            {failed ? t('collect.retry') : selected ? t('collect.send', { adult: selected.name, name }) : t('collect.choose')}
-          </button>
         </>
       )}
       {already && <p className={`m-0 mt-3 text-sm ${quiet}`}>{t('collect.already', { adult: already })}</p>}
-    </div>
+      </TaskLayout>
+      <TaskCommit
+        wayOut={{ label: t('collect.back', { name }), onPress: back }}
+        outcome={
+          chosen || phone ? undefined : (
+            <>
+              <b>{t('collect.when')}</b> · {t('collect.ends')}
+            </>
+          )
+        }
+        failed={!chosen && failed ? t('collect.failed', { name }) : undefined}
+        busy={busy && !chosen ? t('collect.sending') : undefined}
+        commit={chosen ? undefined : { label: selected ? t('collect.send', { adult: selected.name, name }) : t('collect.choose'), onPress: () => void send(), enabled: ready && online }}
+      />
+    </TaskPage>
   )
 }
 

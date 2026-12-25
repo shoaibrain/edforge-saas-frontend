@@ -353,6 +353,9 @@
     "retry": "Try again",
     "send": "{{adult}} collects {{name}} today",
     "choose": "Choose who collects",
-    "already": "{{adult}} was already chosen by another adult."
+    "already": "{{adult}} was already chosen by another adult.",
+    "when": "Today only",
+    "ends": "Ends after the afternoon trip",
+    "sending": "Sending…"
   }
 }

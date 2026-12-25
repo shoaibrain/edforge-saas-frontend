@@ -281,7 +281,7 @@ function ChildBus() {
         {!off && footnote}
         {crewLine}
         {soFar && <div className="mt-4">{soFar}</div>}
-        {links}
+        {links && <div className="mt-4">{links}</div>}
       </div>
     )
   }
