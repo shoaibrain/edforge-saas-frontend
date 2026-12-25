@@ -61,7 +61,8 @@ function Bills({ schoolId }: { schoolId: string }) {
   const opensOn = accountant ? 'late' : 'old'
   const preset = raw.preset ?? opensOn
 
-  const years = useAcademicYears(schoolId).data ?? []
+  const yearsQuery = useAcademicYears(schoolId)
+  const years = yearsQuery.data ?? []
   const year = years.find((y) => y.yearId === raw.year) ?? years.find((y) => y.isCurrent) ?? years[0]
   const { label: yearName } = useYearLabel()
   const query = raw.q?.trim() ?? ''
@@ -164,8 +165,10 @@ function Bills({ schoolId }: { schoolId: string }) {
     jobs: canBill ? { [k('bill')]: { onPress: billStudents, icon: Receipt } } : {},
   })
 
-  const failed = !!list.error && loaded.length === 0
-  const state: ListStateKind | null = failed ? 'error' : !settingsReady || !enabled || (list.isLoading && loaded.length === 0) ? 'loading' : rows.length === 0 ? (totals?.count !== 0 && (url.narrowed || preset !== 'all') ? 'filtered' : 'empty') : null
+  const yearsFailed = !!yearsQuery.isError && years.length === 0
+  const noYear = !yearsQuery.isLoading && !yearsFailed && !enabled
+  const failed = yearsFailed || (!!list.error && loaded.length === 0)
+  const state: ListStateKind | null = failed ? 'error' : noYear ? 'empty' : !settingsReady || !enabled || (list.isLoading && loaded.length === 0) ? 'loading' : rows.length === 0 ? (totals?.count !== 0 && (url.narrowed || preset !== 'all') ? 'filtered' : 'empty') : null
   const subtitle = year ? (totals ? k('subtitle', { year: yearName(year), count: totals.count - (totals.byStatus.find((r) => r.status === 'cancelled')?.count ?? 0) }) : yearName(year)) : undefined
   const more = [
     { label: t('invoices.title'), onSelect: () => void navigate({ to: '/invoices' }) },
@@ -226,7 +229,7 @@ function Bills({ schoolId }: { schoolId: string }) {
         view={tableView}
         onView={keepView}
         state={state}
-        stateView={state === 'error' ? <ErrorState title={t('invoicesMonth.error.title')} onRetry={() => void list.refetch()} /> : undefined}
+        stateView={state === 'error' ? <ErrorState title={t('invoicesMonth.error.title')} onRetry={() => void (yearsFailed ? yearsQuery : list).refetch()} /> : undefined}
         more={phone ? undefined : more}
         onEndReached={list.hasMore ? () => list.loadMore() : undefined}
       />

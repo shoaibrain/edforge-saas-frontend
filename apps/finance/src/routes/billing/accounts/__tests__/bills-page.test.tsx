@@ -8,12 +8,12 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import Page from '../index'
 import { invoice, loadMore, navigate, reset, serverList, serverTotals, state, totals } from '../../invoices/__tests__/invoices-page-harness'
 
-const h = vi.hoisted(() => ({ personas: ['admin'] as string[] }))
+const h = vi.hoisted(() => ({ personas: ['admin'] as string[], years: null as null | Record<string, unknown>, refetchYears: vi.fn() }))
 
 vi.mock('@edforge/finance-services', () => ({
   useInvoicesInfinite: (...args: Parameters<typeof serverList>) => serverList(...args),
   useInvoiceTotals: (...args: Parameters<typeof serverTotals>) => serverTotals(...args),
-  useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14' }] }),
+  useAcademicYears: () => h.years ?? { data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14' }] },
   useFeeStructures: () => ({ data: [] }),
 }))
 vi.mock('../../../../components/billing/invoices-month/useInvoiceActions', () => ({ useInvoiceActions: () => ({ dialogs: null, issue: vi.fn(), issuing: false, cancel: vi.fn(), issueMany: vi.fn(), exportPdfs: vi.fn() }) }))
@@ -39,6 +39,7 @@ vi.mock('@edforge/i18n', () => ({
 beforeEach(() => {
   reset()
   h.personas = ['admin']
+  h.years = null
   state.search = { view: 'bills' }
   state.totals = totals()
   state.invoices = [
@@ -101,5 +102,19 @@ describe('accounts by bill', () => {
     expect(state.listCalls.at(-1)).toMatchObject({ search: 'Old' })
     expect(state.listCalls.at(-1)?.dueFrom).toBeUndefined()
     expect(loadMore).not.toHaveBeenCalled()
+  })
+
+  it('a failed read of the years shows the error with Try again, not a skeleton', () => {
+    h.years = { data: undefined, isError: true, refetch: h.refetchYears }
+    render(<Page />)
+    fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }))
+    expect(h.refetchYears).toHaveBeenCalled()
+  })
+
+  it('a school with no academic year reads as empty', () => {
+    h.years = { data: [], isLoading: false }
+    render(<Page />)
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull()
   })
 })
