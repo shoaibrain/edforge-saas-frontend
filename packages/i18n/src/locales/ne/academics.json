@@ -7320,6 +7320,7 @@
     "title": "Exam",
     "back": "Exams",
     "grades": "Grades {{grades}}",
+    "span": "{{from}} to {{to}}",
     "stage": "Exam stage",
     "schedule": "Schedule",
     "scoring": "Scoring",
@@ -7512,6 +7513,16 @@
     "timeRange": "{{from}} to {{to}}",
     "students_one": "{{value}} student",
     "students_other": "{{value}} students",
-    "termName": "{{term}} exams"
+    "changeDates": "Change dates",
+    "and": "{{a}} and {{b}}",
+    "termWord": "exams",
+    "gradesText_one": "Grade {{grades}}",
+    "gradesText_other": "Grades {{grades}}",
+    "shiftsHint": "{{upper}} in the morning, {{lower}} after lunch",
+    "morning": "Morning",
+    "afternoon": "Afternoon",
+    "halfHourBreak": "Half an hour for lunch between shifts.",
+    "break_one": "{{value}} minute between shifts.",
+    "break_other": "{{value}} minutes between shifts."
   }
 }

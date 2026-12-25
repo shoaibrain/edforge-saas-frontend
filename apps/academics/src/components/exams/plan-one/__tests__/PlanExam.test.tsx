@@ -38,4 +38,20 @@ describe('Plan an exam', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Change' }))
     expect(screen.getByLabelText('Name')).toBeInTheDocument()
   })
+
+  it('keeps the dates as one row until Change', () => {
+    render(<PlanExam ctx={ctx} yearExams={[]} />, { wrapper })
+    expect(screen.queryByLabelText('First day')).not.toBeInTheDocument()
+    expect(screen.getByText(/· 10:00 AM$/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Change dates' }))
+    expect(screen.getByLabelText('First day')).toBeInTheDocument()
+  })
+
+  it('names a term exam for its term, numbered when the name is taken', () => {
+    const first = render(<PlanExam ctx={ctx} yearExams={[]} />, { wrapper })
+    expect(screen.getAllByText('Winter term exams').length).toBeGreaterThan(0)
+    first.unmount()
+    render(<PlanExam ctx={ctx} yearExams={[{ examName: 'Winter term exams' }] as never} />, { wrapper })
+    expect(screen.getAllByText('Winter term exams (2)').length).toBeGreaterThan(0)
+  })
 })

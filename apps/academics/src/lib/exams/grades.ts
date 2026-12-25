@@ -59,9 +59,10 @@ export function examGradeGroups<C extends { value: string }>(choices: readonly C
 
 /**
  * Grades as a short list in the school's order: runs of numbered grades
- * collapse ("1–10"), others are listed ("Nursery, LKG, 1–5").
+ * collapse ("1–10"), others are listed ("Nursery, LKG, 1–5"). `through` words
+ * a run where a sentence needs it ("6 to 12").
  */
-export function gradeListLabel(codes: readonly string[], order: readonly string[] = [], label: (code: string) => string = labelOf): string {
+export function gradeListLabel(codes: readonly string[], order: readonly string[] = [], label: (code: string) => string = labelOf, through?: (from: string, to: string) => string): string {
   if (codes.length === 0) return ''
   const rank = new Map(order.map((c, i) => [c, i]))
   const sorted = [...new Set(codes)].sort((a, b) => {
@@ -78,7 +79,10 @@ export function gradeListLabel(codes: readonly string[], order: readonly string[
   const parts: string[] = []
   let run: number[] = []
   const flush = () => {
-    if (run.length >= 3) parts.push(`${run[0]}–${run[run.length - 1]}`)
+    if (run.length >= 3) {
+      const [from, to] = [String(run[0]), String(run[run.length - 1])]
+      parts.push(through ? through(from, to) : `${from}–${to}`)
+    }
     else parts.push(...run.map(String))
     run = []
   }

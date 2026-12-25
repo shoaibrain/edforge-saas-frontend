@@ -63,6 +63,7 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
   const [shifts, setShifts] = useState<'one' | 'two'>('two')
   const [shiftsPicked, setShiftsPicked] = useState(false)
   const [editingExam, setEditingExam] = useState(false)
+  const [editingDates, setEditingDates] = useState(false)
   const phone = useIsPhone()
   const title = k('title')
   const examsLabel = k('back')
@@ -78,11 +79,15 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
   const startDate = typedStart ?? term?.examStartDate ?? ''
   const chosen = ctx.gradeOrder.filter((g) => grades.includes(g))
   const without = coursesQuery.isLoading || coursesQuery.isError ? [] : ctx.gradeOrder.filter((g) => !withCourses.includes(g))
-  const span = chosen.length ? gradeListLabel(chosen, ctx.gradeOrder, ctx.gradeLabel) : ''
-  const suggested = term ? suggestExamName({ type, term, yearLabel: ctx.yearLabel, existing: yearExams.map((e) => e.examName), words: { ordinals: ['1', '2', '3', '4'], typeLabel: k(`types.${type}`) }, gradeSuffix: span, isWholeSchool: chosen.join() === withCourses.join() }) : k(`types.${type}`)
-  // A term exam is named for its term ("Winter term exams") unless one by that name exists.
-  const termExams = term && type === 'terminal' ? k('termName', { term: term.name }) : ''
-  const name = typedName ?? (termExams && !yearExams.some((e) => e.examName === termExams) && chosen.join() === withCourses.join() ? termExams : suggested)
+  const through = (from: string, to: string) => t('examSchedule.span', { from, to })
+  const gradeList = (codes: readonly string[]) => gradeListLabel(codes, ctx.gradeOrder, ctx.gradeLabel, through)
+  // "Grades 6 to 12"; a school's own codes ("Nursery, LKG") already read as names.
+  const gradesText = (codes: readonly string[]) => (codes.every((g) => /^\d+$/.test(g)) ? k('gradesText', { count: codes.length, grades: gradeList(codes) }) : gradeList(codes))
+  const span = chosen.length ? gradesText(chosen) : ''
+  // A term exam is named for its term ("Winter term exams"), with no ordinal.
+  const typeLabel = type === 'terminal' ? k('termWord') : k(`types.${type}`)
+  const suggested = term ? suggestExamName({ type, term, yearLabel: ctx.yearLabel, existing: yearExams.map((e) => e.examName), words: { ordinals: [], typeLabel }, gradeSuffix: span, isWholeSchool: chosen.join() === withCourses.join() }) : k(`types.${type}`)
+  const name = typedName ?? suggested
   // With two shifts, the upper half of the grades sits first and the rest after lunch.
   const upper = new Set(chosen.slice(Math.floor(chosen.length / 2)))
 
@@ -172,18 +177,24 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
       ].filter((x) => x.grades.length)
     : []
   const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
-  const dayFrom = Math.min(...sittings.map((x) => minutes(x.at.startTime)))
-  const dayTo = Math.max(...sittings.map((x) => minutes(x.at.endTime)))
+  // The day chart runs from the hour the first sitting starts to the hour the last one ends.
+  const dayFrom = Math.floor(Math.min(...sittings.map((x) => minutes(x.at.startTime))) / 60) * 60
+  const dayTo = Math.ceil(Math.max(...sittings.map((x) => minutes(x.at.endTime))) / 60) * 60
+  const hours = sittings.length && !badTimes ? Array.from({ length: (dayTo - dayFrom) / 60 + 1 }, (_, i) => formatNumber(((dayFrom / 60 + i) % 12) || 12)) : []
+  const break_ = shifts === 'two' && sittings.length === 2 ? minutes(second.startTime) - minutes(first.endTime) : 0
   const time = (label: string, value: typeof first, set: (v: typeof first) => void) => (
     <fieldset className="m-0 flex flex-wrap items-end gap-3 border-0 p-0">
       <legend className="mb-1 text-phone-footnote font-semibold">{label}</legend>
-      <Input type="time" aria-label={`${label}: ${k('from')}`} value={value.startTime} onChange={(e) => set({ ...value, startTime: e.target.value })} />
-      <Input type="time" aria-label={`${label}: ${k('to')}`} value={value.endTime} onChange={(e) => set({ ...value, endTime: e.target.value })} />
+      <Input type="time" aria-label={`${label}: ${k('from')}`} value={value.startTime} onChange={(e) => { setEditingDates(true); set({ ...value, startTime: e.target.value }) }} />
+      <Input type="time" aria-label={`${label}: ${k('to')}`} value={value.endTime} onChange={(e) => { setEditingDates(true); set({ ...value, endTime: e.target.value }) }} />
     </fieldset>
   )
   const card = 'rounded-2xl bg-background-secondary p-5'
   const examOpen = editingExam || !term || !name.trim()
-  const datesAnswer = plan.startDate && !badTimes ? k('datesAnswer', { from: day(plan.startDate), to: day(plan.endDate), times: sittings.map((x) => clock(x.at.startTime)).sort().join(' · ') }) : ''
+  const starts = sittings.map((x) => x.at.startTime).sort().map(clock)
+  const datesAnswer = plan.startDate && !badTimes ? k('datesAnswer', { from: day(plan.startDate), to: day(plan.endDate), times: starts.length === 2 ? k('and', { a: starts[0], b: starts[1] }) : starts.join() }) : ''
+  // Once set, the dates read as one row; they stay open while being changed or wrong.
+  const datesOpen = editingDates || !datesAnswer || outside
 
   return (
     <div className="mx-auto w-full max-w-6xl p-4 md:p-8">
@@ -216,7 +227,7 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
               onChange={(value) => { setShifts(value as 'one' | 'two'); setShiftsPicked(true) }}
               options={[
                 { value: 'one', title: k('oneShift'), hint: k('oneShiftHint') },
-                { value: 'two', title: k('twoShifts'), hint: k('twoShiftsHint') },
+                { value: 'two', title: k('twoShifts'), hint: upper.size && upper.size < chosen.length ? k('shiftsHint', { upper: gradesText(chosen.filter((g) => upper.has(g))), lower: gradesText(chosen.filter((g) => !upper.has(g))) }) : k('twoShiftsHint') },
               ]}
             />
           </Step>
@@ -232,15 +243,24 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
                 )
               })}
             </div>
-            {without.length ? <p className="mb-0 mt-2.5 text-phone-footnote text-text-secondary">{k('noCourses', { grades: gradeListLabel(without, ctx.gradeOrder, ctx.gradeLabel) })}</p> : null}
+            {without.length ? <p className="mb-0 mt-2.5 text-phone-footnote text-text-secondary">{k('noCourses', { grades: gradesText(without) })}</p> : null}
           </Step>
-          <Step n={4} title={k('dates')} done={!!datesAnswer && !outside} answer={datesAnswer}>
+          <Step
+            n={4}
+            title={k('dates')}
+            done={!datesOpen}
+            answer={datesOpen ? datesAnswer : <><span>{datesAnswer}</span><Button variant="plain" aria-label={k('changeDates')} onClick={() => setEditingDates(true)}>{k('change')}</Button></>}
+          >
+            {datesOpen ? (
+              <>
             <label className="mb-1 block text-phone-footnote font-semibold" htmlFor="plan-start">{k('firstDay')}</label>
-            <DateInput id="plan-start" calendarSystem={ctx.calendar} value={startDate} max={term?.endDate} today={startDate || term?.startDate || ctx.today} onChange={setStart} />
+            <DateInput id="plan-start" calendarSystem={ctx.calendar} value={startDate} max={term?.endDate} today={startDate || term?.startDate || ctx.today} onChange={(value) => { setEditingDates(true); setStart(value) }} />
             <div className="mt-3">{time(shifts === 'two' ? k('firstShift') : k('times'), first, setFirst)}</div>
             {shifts === 'two' ? <div className="mt-3">{time(k('secondShift'), second, setSecond)}</div> : null}
+              </>
+            ) : null}
             {closedDays.length ? (
-              <p className="mb-0 mt-3 flex gap-2 rounded-xl bg-background-tertiary p-3 text-phone-footnote">
+              <p className={`mb-0 ${datesOpen ? 'mt-3' : ''} flex gap-2 rounded-xl bg-background-tertiary p-3 text-phone-footnote`}>
                 <CalendarDays aria-hidden="true" className="h-4 w-4 flex-none" />
                 <span>{k('closedDays', { days: closedDays.join(', ') })}</span>
               </p>
@@ -297,22 +317,30 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
           {sittings.length && !badTimes ? (
             <>
               <h2 className="mt-7 text-phone-subhead font-semibold text-text-secondary">{k('dayRuns')}</h2>
-              <ul className={`${card} m-0 flex list-none flex-col gap-4`}>
-                {sittings.map((x) => {
-                  const students = ctx.studentsByGrade ? x.grades.reduce((n, g) => n + (ctx.studentsByGrade?.[g] ?? 0), 0) : null
-                  return (
-                    <li key={x.label}>
-                      <div aria-hidden="true" className="relative mb-1.5 h-6 rounded-md bg-background-tertiary">
-                        <span className="absolute inset-y-0 rounded-md bg-[rgb(var(--text-primary))]" style={{ left: `${((minutes(x.at.startTime) - dayFrom) / (dayTo - dayFrom)) * 100}%`, width: `${((minutes(x.at.endTime) - minutes(x.at.startTime)) / (dayTo - dayFrom)) * 100}%` }} />
-                      </div>
-                      <p className="m-0 text-phone-footnote">
-                        <strong>{gradeListLabel(x.grades, ctx.gradeOrder, ctx.gradeLabel)}</strong> · {k('timeRange', { from: clock(x.at.startTime), to: clock(x.at.endTime) })}
-                      </p>
-                      {students ? <p className="m-0 text-phone-footnote text-text-secondary">{k('students', { count: students, value: formatNumber(students) })}</p> : null}
-                    </li>
-                  )
-                })}
-              </ul>
+              <div className={card}>
+                <div aria-hidden="true" className="mb-1.5 flex justify-between text-xs tabular-nums text-text-secondary">
+                  {hours.map((h, i) => <span key={i}>{h}</span>)}
+                </div>
+                <ul className="m-0 flex list-none flex-col gap-4 p-0">
+                  {sittings.map((x, i) => {
+                    const students = ctx.studentsByGrade ? x.grades.reduce((n, g) => n + (ctx.studentsByGrade?.[g] ?? 0), 0) : null
+                    return (
+                      <li key={x.label}>
+                        <div className="relative mb-1.5 h-6 rounded-md bg-background-tertiary">
+                          <span className="absolute inset-y-0 flex items-center overflow-hidden rounded-md bg-[rgb(var(--text-primary))] px-2 text-xs font-semibold text-[rgb(var(--background-primary))]" style={{ left: `${((minutes(x.at.startTime) - dayFrom) / (dayTo - dayFrom)) * 100}%`, width: `${((minutes(x.at.endTime) - minutes(x.at.startTime)) / (dayTo - dayFrom)) * 100}%` }}>
+                            {shifts === 'two' ? k(i === 0 ? 'morning' : 'afternoon') : null}
+                          </span>
+                        </div>
+                        <p className="m-0 text-phone-footnote">
+                          <strong>{gradesText(x.grades)}</strong> · {k('timeRange', { from: clock(x.at.startTime), to: clock(x.at.endTime) })}
+                        </p>
+                        {students ? <p className="m-0 text-phone-footnote text-text-secondary">{k('students', { count: students, value: formatNumber(students) })}</p> : null}
+                      </li>
+                    )
+                  })}
+                </ul>
+                {break_ > 0 ? <p className="mb-0 mt-3 text-phone-footnote text-text-secondary">{break_ === 30 ? k('halfHourBreak') : k('break', { count: break_, value: formatNumber(break_) })}</p> : null}
+              </div>
             </>
           ) : null}
         </aside>
