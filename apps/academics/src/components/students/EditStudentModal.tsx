@@ -20,7 +20,7 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2, Save, Wallet } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, Select, DateInput, bsYearsBefore } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, DateInput, bsYearsBefore } from '@edforge/ui'
 import {
   useStudentAccounts,
   useSetOpeningBalance,
@@ -351,10 +351,11 @@ export function EditStudentModal({
           dateOfBirth: data.dateOfBirth,
           gender: data.gender,
           currentGradeLevel: data.currentGradeLevel,
-          contactInfo: {
-            email: data.email || undefined,
-            phone: data.phone || undefined,
-          },
+          // Left out when there is nothing to say, so contact details the page never got stay as they are.
+          contactInfo:
+            data.email || data.phone || student.contactInfo?.email || student.contactInfo?.phone
+              ? { email: data.email || undefined, phone: data.phone || undefined }
+              : undefined,
         },
         })
         profileSaved = true
@@ -518,7 +519,7 @@ export function EditStudentModal({
             name="gender"
             control={control}
             render={({ field, fieldState }) => (
-              <Select
+              <NativeSelect
                 label="Gender"
                 required
                 value={field.value}
@@ -536,7 +537,7 @@ export function EditStudentModal({
           name="currentGradeLevel"
           control={control}
           render={({ field, fieldState }) => (
-            <Select
+            <NativeSelect
               label="Grade Level"
               required
               value={field.value ?? ''}

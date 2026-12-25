@@ -4,7 +4,7 @@
  * desktop (P-4 board 1).
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, cleanup } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { resetViewport, setTablet } from '../../../../../../test-utils/phone'
 import { HomeTitle } from '../HomeTitle'
@@ -14,6 +14,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  cleanup()
   resetViewport()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
