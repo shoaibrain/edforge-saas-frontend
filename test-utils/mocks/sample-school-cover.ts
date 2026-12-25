@@ -61,7 +61,7 @@ export function drawnOffer(kind: 'asked' | 'covered'): CoverOffer {
 const refused = () => HttpResponse.json({ code: 'COVER_LEADERS_ONLY', message: 'Only leaders can arrange cover' }, { status: 403 })
 
 /** The cover routes for one persona, holding the day's offers as the sheet makes them. */
-export function coverHandlers({ persona, offers = [] }: { persona?: string; offers?: CoverOffer[] } = {}): HttpHandler[] {
+export function coverHandlers({ persona, offers = [], told = true }: { persona?: string; offers?: CoverOffer[]; told?: boolean } = {}): HttpHandler[] {
   const leader = !!persona && LEADERS.has(persona)
   const day = [...offers]
   const now = () => new Date().toISOString()
@@ -91,7 +91,7 @@ export function coverHandlers({ persona, offers = [] }: { persona?: string; offe
       if (!leader && body.action !== 'accept') return refused()
       const at = now()
       if (body.action === 'withdraw') Object.assign(o, { status: 'withdrawn', withdrawnAt: at })
-      else if (body.action === 'release') Object.assign(o, { status: 'withdrawn', substitute: null, withdrawnAt: at })
+      else if (body.action === 'release') Object.assign(o, { status: 'withdrawn', substitute: null, withdrawnAt: at, substituteNotified: told })
       else if (body.action === 'remind') Object.assign(o, { remindedAt: at })
       else {
         const id = body.action === 'assign' ? body.staffId : undefined

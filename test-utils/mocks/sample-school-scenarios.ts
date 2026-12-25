@@ -240,6 +240,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${COVER}:asked`]: coverHandlers({ persona: 'admin', offers: [drawnOffer('asked')] }),
   // Elena Cooper took it at 10:48 AM.
   [`${COVER}:covered`]: coverHandlers({ persona: 'admin', offers: [drawnOffer('covered')] }),
+  // Undo was pressed and Elena Cooper couldn't be told (the capture presses Undo).
+  [`${COVER}:untold`]: coverHandlers({ persona: 'admin', offers: [drawnOffer('covered')], told: false }),
   // The sheet as it was read; the browser is offline from then on (the capture's steps turn it off).
   [`${COVER}:offline`]: [],
   // Assign was pressed and the server didn't take it (the capture presses Assign).
