@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
+import { http, HttpResponse } from 'msw'
 import { server } from '../../../../../../../test-utils/mocks/server'
 import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/sample-school'
 import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-school-scenarios'
@@ -89,5 +90,14 @@ describe('a parent’s Today', () => {
     expect(await screen.findByText("Couldn't load Anna’s day. The rest of Today is up to date.", undefined, { timeout: 5000 })).toBeInTheDocument()
     expect((await card('Ethan')).getByText('$4,500 due')).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: "Anna's pages" })).toBeInTheDocument()
+  })
+})
+
+describe('a parent on a closed day', () => {
+  it('is told there is no school, by the calendar’s name for the day, in each child’s card', async () => {
+    server.use(http.get('*/calendar-dates', () => HttpResponse.json({ items: [{ date: '2027-02-10', isInstructionalDay: false, calendarEvents: [{ eventType: 'holiday', description: 'Founders’ Day' }] }] })))
+    show()
+    expect((await card('Ethan')).getByText('No school today, Founders’ Day')).toBeInTheDocument()
+    expect((await card('Anna')).getByText('No school today, Founders’ Day')).toBeInTheDocument()
   })
 })

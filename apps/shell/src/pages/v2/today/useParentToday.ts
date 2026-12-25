@@ -14,6 +14,7 @@ import { apiGet } from '../../../lib/api'
 import { retryUnlessRoleRefused, roleRequest } from '../../../lib/portal-role'
 import { getCalendarDates } from '../../../services/calendar.service'
 import { datesBetween, openBills, type Booking, type FamilyDay, type Kid, type OwedInvoice } from './model/parent-today'
+import { closedName } from './model/closed-day'
 
 export interface ChildOfMine extends Kid {
   lastName: string
@@ -100,6 +101,8 @@ export function useFamilyDays(schoolId: string, today: string) {
       days,
       until,
       schoolDay: !!todays && todays.isInstructionalDay && !todays.isHoliday,
+      // Only a date the calendar holds as closed: one it doesn't hold says nothing.
+      closed: todays && (!todays.isInstructionalDay || todays.isHoliday) ? { name: closedName(todays.calendarEvents) } : null,
       isLoading: query.isLoading,
       isError: query.isError,
       retry: () => void query.refetch(),

@@ -158,6 +158,8 @@
     "calendarError": "The calendar couldn’t load just now."
   },
   "parentToday": {
+    "noSchool": "No school today",
+    "noSchoolNamed": "No school today, {{day}}",
     "pages": "{{name}}'s pages",
     "page": {
       "attendance": "Attendance",

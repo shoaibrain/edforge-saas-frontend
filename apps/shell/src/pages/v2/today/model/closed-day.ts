@@ -9,10 +9,14 @@ interface CalendarDay {
 
 const CLOSING = new Set(['holiday', 'break', 'non_instructional_day', 'student_holiday', 'teacher_only', 'in_service', 'weather_day'])
 
+export function closedName(events: ReadonlyArray<{ eventType: string; description?: string }> | undefined): string | undefined {
+  return events?.find((e) => CLOSING.has(e.eventType) && e.description)?.description
+}
+
 const spoken = (day: string) => new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
 
 export function closedDay(dates: readonly CalendarDay[], today: string): { name?: string; line: string } {
-  const name = dates.find((d) => d.date.slice(0, 10) === today)?.calendarEvents?.find((e) => CLOSING.has(e.eventType) && e.description)?.description
+  const name = closedName(dates.find((d) => d.date.slice(0, 10) === today)?.calendarEvents)
   const next = dates
     .filter((d) => d.isInstructionalDay && !d.isHoliday)
     .map((d) => d.date.slice(0, 10))

@@ -5,7 +5,7 @@
  * schools don't take yet; the button opens the child's fees instead.
  */
 import { useId, type ReactNode } from 'react'
-import { BookOpen, CircleCheck, CircleX, Clock, FileText, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarDays, BookOpen, CircleCheck, CircleX, Clock, FileText, Wallet, type LucideIcon } from 'lucide-react'
 import { isSampleCapture, useFinanceFlag } from '@edforge/abac'
 import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, SkeletonRow, buttonVariants, cn, focusRing } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -162,6 +162,9 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
         </div>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        {days.closed && (
+          <Line icon={CalendarDays}>{days.closed.name ? t('parentToday.noSchoolNamed', { day: days.closed.name }) : t('parentToday.noSchool')}</Line>
+        )}
         {mark?.kind === 'atSchool' && (
           <Line icon={CircleCheck}>{mark.time ? t('parentToday.atSchoolSince', { time: w.time(mark.time) }) : t('parentToday.atSchool')}{offBus}</Line>
         )}

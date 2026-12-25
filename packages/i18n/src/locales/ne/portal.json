@@ -158,6 +158,8 @@
     "calendarError": "पात्रो अहिले खुल्न सकेन।"
   },
   "parentToday": {
+    "noSchool": "आज विद्यालय बन्द छ",
+    "noSchoolNamed": "आज विद्यालय बन्द छ, {{day}}",
     "pages": "{{name}}का पृष्ठहरू",
     "page": {
       "attendance": "हाजिरी",
