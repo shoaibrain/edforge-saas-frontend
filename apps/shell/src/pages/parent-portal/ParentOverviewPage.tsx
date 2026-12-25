@@ -26,6 +26,7 @@ import { createV1Source } from '../../lib/calendar/v1'
 import { useCalendarRange } from '../../lib/calendar/useCalendarRanges'
 import type { LayeredEvent } from '../../lib/calendar/source'
 import { usePageText } from '../calendar/text'
+import { InstallRow } from '../../components/layout/InstallRow'
 
 const OPEN = new Set(['issued', 'partially_paid', 'overdue'])
 const LAYERS = ['events', 'terms'] as const
@@ -214,6 +215,7 @@ export default function ParentOverviewPage() {
         <h1 className="ef-display m-0 text-3xl font-bold leading-9 text-[rgb(var(--text-primary))]">{t('familyToday.title')}</h1>
         <p className="m-0 mt-0.5 text-phone-subhead text-[rgb(var(--text-secondary))]">{date}</p>
       </header>
+      <InstallRow />
       <div className="grid gap-4.5 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))] phone:grid-cols-1">
         {kids.map((child) => (
           <ChildCard key={child.studentId} child={child} schoolId={schoolId} today={today} academicYearId={activeSchoolYear?.id} />

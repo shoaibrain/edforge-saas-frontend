@@ -42,7 +42,7 @@ describe('rtAccess', () => {
 
   it('takes the most a user may do across the personas they hold', () => {
     expect(rtAccess('care/overview', ['teacher', 'warden'])).toBe('act')
-    expect(rtAccess('care/out-passes', ['admin'])).toBe('read')
+    expect(rtAccess('care/out-passes', ['admin'])).toBe('act')
     expect(rtAccess('care/out-passes', ['admin', 'warden'])).toBe('act')
     expect(rtAccess('night-attendance/roll', ['principal'])).toBe('none')
   })

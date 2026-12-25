@@ -333,6 +333,8 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     data.value = list([], [])
     await show()
     expect(screen.getByRole('heading', { name: 'No students yet' })).toBeInTheDocument()
+    // With no classes, nothing says they are ready.
+    expect(screen.queryByText(/Classes are ready/)).not.toBeInTheDocument()
     screen.getByRole('button', { name: /Import a spreadsheet/ }).click()
     expect(navigate).toHaveBeenLastCalledWith({ to: '/students/import' })
     screen.getByRole('button', { name: 'Admit one student' }).click()
