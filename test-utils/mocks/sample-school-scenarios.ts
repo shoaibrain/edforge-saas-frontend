@@ -149,17 +149,6 @@ function changedUnderneath(): HttpHandler[] {
 const noticesOff = http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadNotices: false } }))
 const publishFails = http.patch(`/api/academics/notices/${DRAWN_NOTICE}`, () => HttpResponse.json({ message: 'unavailable' }, { status: 503 }))
 
-export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
-  [`${NOTICE}:default`]: [drawn('bus')],
-  [`${NOTICE}:scheduled`]: [drawn('scheduled')],
-  [`${NOTICE}:staff`]: [drawn('staff')],
-  [`${NOTICE}:too-large`]: [drawn('tag'), http.get('/api/academics/schools/:schoolId/tags', () => HttpResponse.json(sampleTags(3240)))],
-  [`${NOTICE}:empty`]: [],
-  [`${NOTICE}:loading`]: [http.get('/api/tenants/my/settings', held)],
-  [`${NOTICE}:error`]: [drawn('bus'), publishFails],
-  [`${NOTICE}:offline`]: [drawn('bus')],
-  [`${NOTICE}:conflict`]: changedUnderneath(),
-  [`${NOTICE}:off`]: [noticesOff],
 /** A quiet morning: every class took attendance, no leave is waiting, every exam paper is written. */
 const QUIET_MORNING: readonly HttpHandler[] = [
   http.get(`${A}/sections/summary`, () => {
@@ -202,6 +191,16 @@ function staffAllIn(): HttpHandler[] {
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  [`${NOTICE}:default`]: [drawn('bus')],
+  [`${NOTICE}:scheduled`]: [drawn('scheduled')],
+  [`${NOTICE}:staff`]: [drawn('staff')],
+  [`${NOTICE}:too-large`]: [drawn('tag'), http.get('/api/academics/schools/:schoolId/tags', () => HttpResponse.json(sampleTags(3240)))],
+  [`${NOTICE}:empty`]: [],
+  [`${NOTICE}:loading`]: [http.get('/api/tenants/my/settings', held)],
+  [`${NOTICE}:error`]: [drawn('bus'), publishFails],
+  [`${NOTICE}:offline`]: [drawn('bus')],
+  [`${NOTICE}:conflict`]: changedUnderneath(),
+  [`${NOTICE}:off`]: [noticesOff],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),
