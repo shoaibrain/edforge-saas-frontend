@@ -1,13 +1,26 @@
-/** Today on a closed day, so a teacher or a student doesn't get a blank page. */
-import { Presentation } from 'lucide-react'
+/** The card on a day with no school (design today.js, state "closed"). */
+import { CalendarDays } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { OverviewTask } from '@edforge/ui'
+import { getCalendarDates } from '../../../services/calendar.service'
+import { closedDay } from './model/closed-day'
 
-export function NoSchool() {
+// Far enough to reach past the longest break.
+const AHEAD_DAYS = 90
+
+export function NoSchool({ schoolId, today }: { schoolId: string; today: string }) {
+  const until = new Date(Date.parse(`${today}T00:00:00Z`) + AHEAD_DAYS * 86_400_000).toISOString().slice(0, 10)
+  const dates = useQuery({
+    queryKey: ['calendar-dates', schoolId, today, until],
+    queryFn: () => getCalendarDates(schoolId, { startDate: today, endDate: until, limit: 100 }),
+    staleTime: 5 * 60_000,
+  })
+  const { name, line } = closedDay(dates.data?.items ?? [], today)
   return (
     <OverviewTask
-      eyebrow={<><span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-md bg-area-academics-soft text-area-academics-ink [&>svg]:h-3.5 [&>svg]:w-3.5"><Presentation /></span>Your day</>}
+      eyebrow={name && <><span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-md bg-area-academics-soft text-area-academics-ink [&>svg]:h-3.5 [&>svg]:w-3.5"><CalendarDays /></span>{name}</>}
       title="No school today"
-      line="Today is a closed day, so there are no classes."
+      line={dates.isLoading ? '\u00a0' : line}
     />
   )
 }
