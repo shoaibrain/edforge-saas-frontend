@@ -2466,5 +2466,76 @@
       "initialsHelp": "फोटो नभएमा",
       "foot": "अन्य परिवारले बालबालिकाको नामका पहिला अक्षर मात्र देख्छन्, फोटो कहिल्यै देख्दैनन्। परिचयपत्र र परीक्षा प्रवेशपत्रमा विद्यालयको फोटो प्रयोग हुन्छ।"
     }
+  },
+  "transportRules": {
+    "title": "यातायात नियम",
+    "back": "सेटिङ",
+    "noAccessTitle": "यातायात नियम विद्यालय नेतृत्वले तय गर्छ",
+    "noAccessWho": "संस्थाको प्रशासक र प्रधानाध्यापकले मात्र यो सेटिङ खोल्छन्।",
+    "adminOnly": "यी नियम संस्थाको प्रशासकले बदल्छन्।",
+    "notSet": "तय नगरिएको",
+    "required": "अनिवार्य",
+    "notRequired": "अनिवार्य छैन",
+    "yes": "हो",
+    "no": "होइन",
+    "on": "खुला",
+    "off": "बन्द",
+    "minutes_one": "{{count}} मिनेट",
+    "minutes_other": "{{count}} मिनेट",
+    "days_one": "{{count}} दिन",
+    "days_other": "{{count}} दिन",
+    "noPapers": "कुनै कागजात छैन",
+    "loadFailed": "यातायात नियम लोड हुन सकेन",
+    "saved": "सुरक्षित भयो।",
+    "changes_one": "{{count}} परिवर्तन",
+    "changes_other": "{{count}} परिवर्तन",
+    "save_one": "{{count}} परिवर्तन सुरक्षित गर्नुहोस्",
+    "save_other": "{{count}} परिवर्तन सुरक्षित गर्नुहोस्",
+    "saving": "सुरक्षित गर्दै",
+    "saveFailed": "सुरक्षित हुन सकेन। केही बदलिएन।",
+    "conflict": "अरू कसैले नियम बदल्यो। जाँचेर फेरि सुरक्षित गर्नुहोस्।",
+    "cancel": "रद्द गर्नुहोस्",
+    "done": "भयो",
+    "clear": "तय नगर्ने",
+    "range": "{{min}} देखि {{max}} सम्म।",
+    "group": {
+      "onBus": "बसमा",
+      "atStop": "बिसौनीमा",
+      "wrong": "केही गडबड हुँदा",
+      "buses": "बस र कर्मचारी"
+    },
+    "rule": {
+      "busAideRequired": "हरेक बसमा बस सहयोगी: {{value}}",
+      "womanAideWhereGirlsRide": "छात्रा चढ्ने बसमा महिला सहयोगी: {{value}}",
+      "emptyBusCheckRequired": "हरेक यात्राको अन्त्यमा सहयोगीले बस खाली भएको जाँच्ने: {{value}}",
+      "stopWaitMinutes": "बालबालिका बिसौनीमा नभएको मान्नुअघि {{value}} पर्खने",
+      "walkHomeFromGrade": "{{value}} देखि माथिका बालबालिका परिवारले अनुमति दिए बिसौनीबाट हिँडेर घर जान सक्छन्",
+      "noCollectPlace": "कोही लिन नआए बालबालिका बसमै रहन्छन् र यहाँ जान्छन्: {{value}}",
+      "missingToPrincipalMinutes": "हराएको बालबालिकाबारे {{value}}पछि प्रधानाध्यापकलाई, त्यसपछि परिवारलाई खबर जान्छ",
+      "afternoonChangeCutoff": "परिवारले {{value}} सम्म दिउँसोको यात्रा बदल्न सक्छन्",
+      "requiredPapers": "हरेक बसलाई चाहिने: {{value}}",
+      "paperReminderDays": "कागजातको म्याद सकिनुभन्दा {{value}}अघि प्रशासकलाई सम्झाउने",
+      "nonStaffCrewTripLogin": "विद्यालयका कर्मचारी नभएकालाई यात्रासँगै सकिने लगइन: {{value}}"
+    },
+    "name": {
+      "busAideRequired": "हरेक बसमा सहयोगी",
+      "womanAideWhereGirlsRide": "छात्रा चढ्ने बसमा महिला सहयोगी",
+      "emptyBusCheckRequired": "खाली बस जाँच",
+      "stopWaitMinutes": "बिसौनीमा पर्खने मिनेट",
+      "walkHomeFromGrade": "बिसौनीबाट हिँडेर घर जाने",
+      "noCollectPlace": "लिन नआएका बालबालिका जाने ठाउँ",
+      "missingToPrincipalMinutes": "प्रधानाध्यापकलाई खबर गर्नुअघिका मिनेट",
+      "afternoonChangeCutoff": "घर फर्कने यात्रा बदल्ने अन्तिम समय",
+      "requiredPapers": "हरेक बसलाई चाहिने कागजात",
+      "paperReminderDays": "म्याद सकिनुअघि सूचना दिने दिन",
+      "nonStaffCrewTripLogin": "कर्मचारी नभएकाका लागि यात्रा लगइन"
+    },
+    "papers": {
+      "registration": "दर्ता",
+      "inspection": "जाँच प्रमाणपत्र",
+      "insurance": "बिमा",
+      "permit": "अनुमतिपत्र",
+      "other": "अन्य कागजात"
+    }
   }
 }

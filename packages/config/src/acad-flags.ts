@@ -51,6 +51,9 @@ export const ACAD_UI_FLAGS = {
   acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
   /** Students on the Leave page: a request has no page to be answered on yet. */
+  // Transport rules settings (edforge#2666) and the recorded handovers its walk-home rule needs.
+  acadTransportRules: 'internal',
+  acadTransportHandovers: 'internal',
   acadStudentLeaveQueue: 'sample',
   /** Asking for your own leave, and taking a request back: neither has a page yet. */
   acadLeaveAsk: 'sample',

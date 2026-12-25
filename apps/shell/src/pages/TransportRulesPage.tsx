@@ -1,0 +1,265 @@
+/**
+ * Transport rules (design: people/transport/transport-rules), at
+ * /settings?view=transport-rules. The school's own rules, each one sentence
+ * with its value inside. The organization admin changes them, the principal
+ * reads them. A rule the school has not set reads "not set": the server
+ * applies none until it is. The server's switch (acadTransportRules) is off
+ * until the driver's and helper's pages show what these rules refuse.
+ */
+import { useState, type ReactNode } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Navigate } from '@tanstack/react-router'
+import { Bell, Bus, Calendar, CalendarOff, CircleCheck, Clock, FileText, Footprints, IdCard, UserCheck, Users } from 'lucide-react'
+import {
+  Button, Drawer, ErrorState, NoAccess, OfflineBanner, PageHead, ReadOnlyLine, SaveBar, SaveBarRoom,
+  SettingValue, SettingsPage, SettingsRule, SettingsRules, SettingsSection, SettingsSkeleton,
+  useHigToast, useOnlineStatus,
+} from '@edforge/ui'
+import { useDockPlace } from '@edforge/config/dock-place'
+import { useAcadFlag } from '@edforge/abac'
+import { apiGet, apiPatch } from '@edforge/api-client'
+import { useTranslation } from '@edforge/i18n'
+import { useSchoolGradeChips } from '@/components/scheduling/useSchoolGradeChips'
+import { useSchoolChoices } from '@/hooks/useSchoolChoices'
+import { rolesAt } from '@/lib/shell-people'
+import { PAPERS, changedRules, paperKey, type Rules, type RulesView } from '@/lib/settings/transport-rules'
+import { useAppStore } from '@/stores/app.store'
+import { useAuthStore } from '@/stores/auth.store'
+
+const PATH = '/academics/transport/rules'
+
+export default function TransportRulesPage() {
+  const { t } = useTranslation('settings')
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const isAdmin = user?.globalRole === 'TenantAdmin'
+  if (!schoolId) return null
+  if (!isAdmin && !(user && rolesAt(user, schoolId).includes('Principal'))) {
+    return <NoAccess page={t('transportRules.title')} title={t('transportRules.noAccessTitle')} who={t('transportRules.noAccessWho')} />
+  }
+  return <SchoolRules key={schoolId} schoolId={schoolId} canChange={isAdmin} />
+}
+
+const codeOf = (error: unknown): string | undefined =>
+  (error as { code?: string; response?: { data?: { code?: string } } } | null)?.response?.data?.code ?? (error as { code?: string } | null)?.code
+
+function SchoolRules({ schoolId, canChange }: { schoolId: string; canChange: boolean }) {
+  const { t } = useTranslation('settings')
+  const online = useOnlineStatus()
+  const toast = useHigToast()
+  const queryClient = useQueryClient()
+  const { activeSchool } = useSchoolChoices()
+  const { grades } = useSchoolGradeChips(schoolId)
+  // The walk-home rule acts only on a handover the crew records (edforge#2668).
+  const handoversOn = useAcadFlag('acadTransportHandovers')
+  const [draft, setDraft] = useState<Partial<Rules>>({})
+  const [editing, setEditing] = useState<keyof Rules | null>(null)
+
+  useDockPlace({ shape: 'record', kind: 'SchoolSettings', back: { label: t('transportRules.back'), href: '/settings' } })
+
+  const key = ['transport-rules', schoolId]
+  const read = useQuery({ queryKey: key, queryFn: () => apiGet<RulesView>(PATH, { schoolId }), retry: false })
+  const changes = read.data ? changedRules(read.data.rules, draft) : {}
+  const count = Object.keys(changes).length
+  const save = useMutation({
+    mutationFn: () => apiPatch<RulesView>(PATH, { schoolId, rules: changes }),
+    onSuccess: (view) => {
+      queryClient.setQueryData(key, view)
+      setDraft({})
+      toast({ message: t('transportRules.saved') })
+    },
+    // Someone else saved first: read theirs, and keep what was typed here to save again.
+    onError: (error) => {
+      if (codeOf(error) === 'TRANSPORT_RULES_CHANGED') void queryClient.invalidateQueries({ queryKey: key })
+    },
+  })
+
+  if (codeOf(read.error) === 'TRANSPORT_RULES_DISABLED') return <Navigate to="/settings" replace />
+
+  const rules: Rules | undefined = read.data ? { ...read.data.rules, ...draft } : undefined
+  const readOnly = !canChange || !online
+  const notSet = t('transportRules.notSet')
+
+  const text = (rule: keyof Rules, value: Rules[keyof Rules]): string => {
+    if (value === null || value === undefined) return notSet
+    if (rule === 'busAideRequired' || rule === 'emptyBusCheckRequired') return t(value ? 'transportRules.required' : 'transportRules.notRequired')
+    if (rule === 'womanAideWhereGirlsRide') return t(value ? 'transportRules.yes' : 'transportRules.no')
+    if (rule === 'nonStaffCrewTripLogin') return t(value ? 'transportRules.on' : 'transportRules.off')
+    if (rule === 'stopWaitMinutes' || rule === 'missingToPrincipalMinutes') return t('transportRules.minutes', { count: value as number })
+    if (rule === 'paperReminderDays') return t('transportRules.days', { count: value as number })
+    if (rule === 'walkHomeFromGrade') return grades.find((g) => g.code === value)?.label ?? String(value)
+    if (rule === 'requiredPapers') {
+      const list = value as string[]
+      return list.length ? list.map((p) => t(paperKey(p))).join(', ') : t('transportRules.noPapers')
+    }
+    return String(value)
+  }
+
+  /** The sentence with the rule's value where the translation puts it. */
+  const sentence = (rule: keyof Rules): ReactNode => {
+    const [before, after] = t(`transportRules.rule.${rule}`, { value: '\u0000' }).split('\u0000')
+    return (
+      <>
+        {before}
+        <SettingValue readOnly={readOnly} changed={rule in changes} onPress={() => setEditing(rule)}>
+          {text(rule, rules![rule])}
+        </SettingValue>
+        {after}
+      </>
+    )
+  }
+
+  const groups = [
+    ['onBus', [['busAideRequired', Users], ['womanAideWhereGirlsRide', UserCheck], ['emptyBusCheckRequired', CircleCheck]]],
+    ['atStop', [['stopWaitMinutes', Clock], ...(handoversOn ? [['walkHomeFromGrade', Footprints] as const] : []), ['noCollectPlace', Bus]]],
+    ['wrong', [['missingToPrincipalMinutes', Bell], ['afternoonChangeCutoff', CalendarOff]]],
+    ['buses', [['requiredPapers', FileText], ['paperReminderDays', Calendar], ['nonStaffCrewTripLogin', IdCard]]],
+  ] as const
+
+  return (
+    <>
+      <SettingsPage
+        head={<PageHead title={t('transportRules.title')} sub={activeSchool?.name} />}
+        banner={online ? undefined : <OfflineBanner offline />}
+        busy={read.isLoading}
+      >
+        {rules ? (
+          <>
+            {groups.map(([group, rows]) => (
+              <SettingsSection key={group} title={t(`transportRules.group.${group}`)}>
+                <SettingsRules>
+                  {rows.map(([rule, Icon]) => (
+                    <SettingsRule key={rule} icon={Icon}>{sentence(rule)}</SettingsRule>
+                  ))}
+                </SettingsRules>
+              </SettingsSection>
+            ))}
+            {!canChange && <ReadOnlyLine>{t('transportRules.adminOnly')}</ReadOnlyLine>}
+          </>
+        ) : read.isError ? (
+          <ErrorState title={t('transportRules.loadFailed')} onRetry={() => void read.refetch()} />
+        ) : (
+          <SettingsSkeleton />
+        )}
+        {count > 0 && <SaveBarRoom />}
+      </SettingsPage>
+      {count > 0 && canChange && online && (
+        <SaveBar
+          state={save.isPending ? 'saving' : save.isError ? 'error' : 'changed'}
+          summary={t('transportRules.changes', { count })}
+          action={t('transportRules.save', { count })}
+          busyLabel={t('transportRules.saving')}
+          error={{ what: t(codeOf(save.error) === 'TRANSPORT_RULES_CHANGED' ? 'transportRules.conflict' : 'transportRules.saveFailed') }}
+          onAction={() => save.mutate()}
+          quiet={{ label: t('transportRules.cancel'), onPress: () => { setDraft({}); save.reset() } }}
+        />
+      )}
+      {editing && rules && (
+        <RuleEditor
+          rule={editing}
+          value={rules[editing]}
+          grades={grades}
+          onClose={() => setEditing(null)}
+          onDone={(value) => {
+            setDraft((d) => ({ ...d, [editing]: value }))
+            save.reset()
+            setEditing(null)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+const RANGES: Partial<Record<keyof Rules, [number, number]>> = {
+  stopWaitMinutes: [1, 15],
+  missingToPrincipalMinutes: [1, 60],
+  paperReminderDays: [1, 90],
+}
+const FIELD = 'w-full rounded-[var(--radius-md)] border border-separator bg-background-primary px-3 py-2 text-base text-text-primary'
+
+/** One rule's value, in a sheet. "Not set" clears it. */
+function RuleEditor({ rule, value, grades, onClose, onDone }: {
+  rule: keyof Rules
+  value: Rules[keyof Rules]
+  grades: { code: string; label: string }[]
+  onClose: () => void
+  onDone: (value: Rules[keyof Rules]) => void
+}) {
+  const { t } = useTranslation('settings')
+  const [next, setNext] = useState(value)
+  const range = RANGES[rule]
+  const invalid = range && next !== null && (!Number.isInteger(next) || (next as number) < range[0] || (next as number) > range[1])
+  const title = t(`transportRules.name.${rule}`)
+  const bool = rule === 'busAideRequired' || rule === 'womanAideWhereGirlsRide' || rule === 'emptyBusCheckRequired' || rule === 'nonStaffCrewTripLogin'
+  const words = rule === 'womanAideWhereGirlsRide' ? ['yes', 'no'] : rule === 'nonStaffCrewTripLogin' ? ['on', 'off'] : ['required', 'notRequired']
+  const papers = (next as string[] | null) ?? []
+
+  let field: ReactNode
+  if (bool) {
+    field = (
+      <fieldset className="m-0 border-0 p-0">
+        <legend className="sr-only">{title}</legend>
+        {[true, false].map((option, i) => (
+          <label key={words[i]} className="flex min-h-11 items-center gap-3">
+            <input type="radio" name={rule} checked={next === option} onChange={() => setNext(option)} />
+            {t(`transportRules.${words[i]}`)}
+          </label>
+        ))}
+      </fieldset>
+    )
+  } else if (rule === 'requiredPapers') {
+    field = (
+      <fieldset className="m-0 border-0 p-0">
+        <legend className="sr-only">{title}</legend>
+        {PAPERS.map((paper) => (
+          <label key={paper} className="flex min-h-11 items-center gap-3">
+            <input type="checkbox" checked={papers.includes(paper)} onChange={(e) => setNext(e.target.checked ? [...papers, paper] : papers.filter((p) => p !== paper))} />
+            {t(paperKey(paper))}
+          </label>
+        ))}
+      </fieldset>
+    )
+  } else if (rule === 'walkHomeFromGrade') {
+    field = (
+      <select className={FIELD} aria-label={title} value={(next as string | null) ?? ''} onChange={(e) => setNext(e.target.value || null)}>
+        <option value="">{t('transportRules.notSet')}</option>
+        {grades.map((g) => <option key={g.code} value={g.code}>{g.label}</option>)}
+      </select>
+    )
+  } else {
+    field = (
+      <input
+        className={FIELD}
+        aria-label={title}
+        aria-invalid={invalid || undefined}
+        type={range ? 'number' : rule === 'afternoonChangeCutoff' ? 'time' : 'text'}
+        min={range?.[0]}
+        max={range?.[1]}
+        maxLength={rule === 'noCollectPlace' ? 60 : undefined}
+        value={(next as string | number | null) ?? ''}
+        onChange={(e) => setNext(e.target.value === '' ? null : range ? Number(e.target.value) : e.target.value)}
+      />
+    )
+  }
+
+  return (
+    <Drawer
+      open
+      onClose={onClose}
+      title={title}
+      description={range ? t('transportRules.range', { min: range[0], max: range[1] }) : undefined}
+      presentation="auto"
+      sheetHeight="auto"
+      size="sm"
+      footer={
+        <div className="flex w-full items-center justify-between gap-2">
+          <Button variant="plain" onClick={() => onDone(null)}>{t('transportRules.clear')}</Button>
+          <Button variant="filled" disabled={invalid} onClick={() => onDone(typeof next === 'string' ? next.trim() || null : next)}>{t('transportRules.done')}</Button>
+        </div>
+      }
+    >
+      {field}
+    </Drawer>
+  )
+}

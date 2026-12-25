@@ -93,6 +93,8 @@ export const FEATURE_KEYS = [
   'acadClassTeacherRead',
   'acadRolloverOfferings',
   'acadBusAides',
+  'acadTransportRules',
+  'acadTransportHandovers',
   'acadLessonPlan',
   'acadClassroomStream',
   'acadDuplicateDismiss',
