@@ -17,6 +17,7 @@ import { formatDate, formatDateTime } from '../../../utils/format-date'
 import { adSubOf } from '../invoice-detail/invoice-detail-utils'
 import { FinanceWordMark } from '../../shared'
 import { invoiceWord, planWord } from '../../../lib/finance-words'
+import { usePayerReach } from '../../../hooks/usePayerReach'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { feeTypeLabel } from '../../shared/fee-types'
 import {
@@ -355,10 +356,12 @@ function Kv({ label, children }: { label: string; children: React.ReactNode }) {
   )
 }
 
-export function AgreementPayerCard({ detail }: { detail: AgreementDetail }) {
+export function AgreementPayerCard({ schoolId, detail }: { schoolId: string; detail: AgreementDetail }) {
   const { t } = useTranslation('payments')
   const ended = detail.status === 'cancelled' || detail.status === 'expired'
   const { payer } = detail
+  const reachable = usePayerReach(schoolId, detail.studentIds, detail.familyId)(payer)
+  const withheld = <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notShown')}</span>
   return (
     <section className={card} aria-labelledby="agreement-payer-title">
       <div className={cardHead}><h2 id="agreement-payer-title" className={cardTitle}>{t('agreement.payer')}</h2></div>
@@ -373,10 +376,10 @@ export function AgreementPayerCard({ detail }: { detail: AgreementDetail }) {
       </div>
       <dl>
         <Kv label={t('agreement.page.payer.phone')}>
-          {payer.phone ? <a href={`tel:${payer.phone}`} className="tabular-nums text-[rgb(var(--state-success-fg))] hover:underline">{payer.phone}</a> : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notRecorded')}</span>}
+          {payer.phone && !reachable ? withheld : payer.phone ? <a href={`tel:${payer.phone}`} className="tabular-nums text-[rgb(var(--state-success-fg))] hover:underline">{payer.phone}</a> : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notRecorded')}</span>}
         </Kv>
         <Kv label={t('agreement.page.payer.email')}>
-          {payer.email ? <a href={`mailto:${payer.email}`} className="text-[rgb(var(--state-success-fg))] hover:underline">{payer.email}</a> : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notRecorded')}</span>}
+          {payer.email && !reachable ? withheld : payer.email ? <a href={`mailto:${payer.email}`} className="text-[rgb(var(--state-success-fg))] hover:underline">{payer.email}</a> : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notRecorded')}</span>}
         </Kv>
         <Kv label={t('agreement.page.payer.family')}>
           {detail.familyId ? t('agreement.page.payer.linked') : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notLinked')}</span>}

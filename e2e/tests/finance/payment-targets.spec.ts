@@ -91,7 +91,7 @@ test.describe('Payment targets on the payment detail / receipt page', () => {
     const s = paymentShapes()
     await mockFinanceApi(page, { payments: [s.previousOnly] })
     await page.goto('/finance/payments/pay-prev/receipt')
-    await expect(paid(page).getByRole('link', { name: /Previous dues.*Sita Sharma · as of .*2026/ })).toBeVisible()
+    await expect(paid(page).getByRole('link', { name: /Previous dues.*Sita Sharma · as of 1 Baishakh 2083/ })).toBeVisible()
   })
 
   test('a voided previous-balance payment still names its student', async ({ page }) => {
