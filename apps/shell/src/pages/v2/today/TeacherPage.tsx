@@ -23,6 +23,7 @@ import { PAPERS_TITLE, yourPapers } from './model/your-papers'
 import { COMING_UP_TITLE } from './model/coming-up'
 import { useComingUp } from './useComingUp'
 import { clock } from './model/words'
+import { dayHref } from './day-href'
 
 const DAY_TITLE = 'Your day'
 
@@ -164,7 +165,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         <OverviewSection
           title={COMING_UP_TITLE}
           summary={up.view.summary}
-          rows={up.view.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per }, title: r.title, sub: r.sub, href: href('calendar/day') ?? undefined }))}
+          rows={up.view.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per }, title: r.title, sub: r.sub, href: dayHref(href('calendar/day'), r.on) }))}
           foot={seeWeek ? { text: `${up.view.count} events in the next 7 days`, label: 'See the calendar', href: seeWeek } : undefined}
         />
       )}
