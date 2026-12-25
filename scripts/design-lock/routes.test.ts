@@ -46,6 +46,17 @@ const otherRoute = createRoute({ getParentRoute: () => rootRoute, path: '/other'
     expect(unapproved(['/academics/inquiries'], [], places)).toEqual(['/academics/inquiries'])
   })
 
+  it("counts an approved view's own address, in a place or a shared kit, without its query", () => {
+    const routes = approvedRoutes({
+      places: [
+        { route: '/home', status: 'approved', views: [{ status: 'approved', route: '/academics/students?view=table' }] },
+        { status: 'proposal', views: [{ status: 'approved', route: '/drive' }] },
+      ],
+      kits: [{ views: [{ status: 'approved', route: '/settings/preferences?view=notifications' }, { status: 'proposal', route: '/lock' }] }],
+    })
+    expect([...routes].sort()).toEqual(['/academics/students', '/home', '/settings/preferences'])
+  })
+
   it('matches path params whatever they are called and leaves dev pages alone', () => {
     const places = approvedRoutes({ places: [{ route: '/people/staff/$staffId', status: 'approved' }] })
     expect(unapproved(['/people/staff/$id', '/dev/table'], [], places)).toEqual([])

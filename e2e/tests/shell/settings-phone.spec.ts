@@ -65,6 +65,18 @@ test.describe('Settings on phones — teacher', () => {
   })
 })
 
+test.describe('Settings on phones — office staff', () => {
+  test.use({ role: 'Staff' })
+
+  test('office staff reach their own pages @phone', async ({ page }) => {
+    await page.goto('/settings')
+    await expect(page.getByRole('heading', { level: 2, name: 'YOU' })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('listitem').getByRole('link')).toHaveCount(3)
+    await page.getByRole('link', { name: /^Preferences/ }).click()
+    await expect(page).toHaveURL(/\/settings\/preferences/)
+  })
+})
+
 test.describe('Settings sub-pages on phones (#711 PR-7)', () => {
   test.use({ role: 'TenantAdmin' })
 
@@ -108,7 +120,7 @@ test.describe('Settings A1 screens on phones (#717)', () => {
 
   test('Preferences: segmented controls are 44px and Tell me about pushes the topics @phone', async ({ page }) => {
     await page.goto('/settings/preferences')
-    await expectTapTargets(page.getByRole('group', { name: 'Appearance' }))
+    await expectTapTargets(page.getByRole('group', { name: 'Language' }))
     const topics = page.getByRole('link', { name: /Tell me about/ })
     if (await topics.count()) {
       await topics.click()

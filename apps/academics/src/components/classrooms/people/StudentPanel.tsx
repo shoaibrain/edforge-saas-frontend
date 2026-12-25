@@ -20,9 +20,10 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { sectionKeys, useStudentSections } from '../../../hooks/useSections'
 import { useStudent } from '../../../hooks/useStudents'
 import { parseApiError, removeStudentFromSection } from '../../../services/academics.service'
-import { classroomName, firstName, primaryGuardian, sparkPoints, type PeopleRow, type PeopleThresholds } from '../../../lib/people-insights'
+import { classroomName, firstName, sparkPoints, type PeopleRow, type PeopleThresholds } from '../../../lib/people-insights'
 import { adDate, longDate } from '../../../lib/school-date'
 import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
+import { callablePhone, guardianToShow } from '../../../lib/school/students'
 import { Face, GradeChip, Mark, TODAY_BADGE, type Translate } from './PeopleViews'
 import { schoolToday } from '@edforge/date-utils'
 
@@ -42,7 +43,7 @@ function SchoolDay({ iso, calendar }: { iso: string; calendar: string }) {
 function Block({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
   return (
     <div className={cn('flex flex-col gap-2.5 border-b border-[rgb(var(--border-secondary))] px-5 py-4', className)}>
-      {title && <h4 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{title}</h4>}
+      {title && <h4 className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{title}</h4>}
       {children}
     </div>
   )
@@ -58,7 +59,7 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Placeholder() {
-  return <span className="h-4 w-2/3 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" aria-hidden="true" />
+  return <span className="h-4 w-2/3 rounded bg-[rgb(var(--background-tertiary))]" aria-hidden="true" />
 }
 
 function AttendanceBlock({ row, thresholds, t }: { row: PeopleRow; thresholds: PeopleThresholds; t: Translate }) {
@@ -107,7 +108,7 @@ function MarksBlock({ row, t }: { row: PeopleRow; t: Translate }) {
   return (
     <>
       <div className="flex items-center gap-3">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.marksTitle')}</h4>
+        <h4 className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.marksTitle')}</h4>
         <span className="flex-1" />
         <Mark row={row} t={t} />
       </div>
@@ -135,13 +136,14 @@ function MarksBlock({ row, t }: { row: PeopleRow; t: Translate }) {
   )
 }
 
-function FamilyBlock({ studentId, t }: { studentId: string; t: Translate }) {
-  const { data, isLoading, isError } = useStudent({ studentId })
-  const guardian = primaryGuardian(data?.guardians)
+function FamilyBlock({ studentId, schoolId, t }: { studentId: string; schoolId: string; t: Translate }) {
+  const { data, isLoading, isError } = useStudent({ studentId, schoolId })
+  const guardian = guardianToShow(data?.guardians)
   if (isLoading) return <Placeholder />
   if (isError) return <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.familyError')}</p>
   if (!guardian) return <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.noGuardian')}</p>
   const name = `${guardian.firstName} ${guardian.lastName}`.trim()
+  const phone = callablePhone(guardian)
   const relationship = guardian.relationship === 'guardian' ? 'legalGuardian' : guardian.relationship
   return (
     <div className="flex items-center gap-2.5 text-sm">
@@ -154,10 +156,10 @@ function FamilyBlock({ studentId, t }: { studentId: string; t: Translate }) {
         </span>
       </span>
       <GuardianContactMarker guardian={guardian} className="shrink-0" />
-      {guardian.phone && (
+      {phone && (
         <a
-          href={`tel:${guardian.phone.replace(/\s+/g, '')}`}
-          aria-label={t('classrooms.people.panel.callAria', { name, phone: guardian.phone })}
+          href={`tel:${phone.replace(/\s+/g, '')}`}
+          aria-label={t('classrooms.people.panel.callAria', { name, phone })}
           className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 text-sm font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
         >
           <Phone className="h-3.5 w-3.5" aria-hidden="true" />
@@ -310,7 +312,7 @@ export function StudentPanel({
       </Block>
 
       <Block title={t('classrooms.people.panel.familyTitle')}>
-        <FamilyBlock studentId={row.studentId} t={t} />
+        <FamilyBlock studentId={row.studentId} schoolId={schoolId} t={t} />
       </Block>
 
       <Block title={t('classrooms.people.panel.othersTitle')}>

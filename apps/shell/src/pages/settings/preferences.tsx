@@ -1,6 +1,7 @@
 /**
- * Preferences (/settings/preferences): Appearance, Language, Date order,
- * Clock and Start in. Each row saves as it changes.
+ * Preferences (/settings/preferences): Language, Date order, Clock and Start in.
+ * Each row saves as it changes. Appearance, Contrast and Glass are not here:
+ * they are the account menu's Display view (A-15).
  *
  * Date order and clock: the server pre-fills MM/DD/YYYY and 12h on first
  * read, so a saved value can't be told from a default (BA13). The rows save
@@ -14,13 +15,14 @@
  */
 
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { featureSwitchesQuery, switchIsOn } from '@edforge/api-client/features'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
-import { Button, SegmentedControl, Select, Switch, useBreakpoint } from '@edforge/ui'
+import { Button, NativeSelect, SegmentedControl, Switch, useBreakpoint } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '@/stores/auth.store'
-import { useThemeStore, type Contrast, type Theme } from '@/stores/theme.store'
 import { useShell, useSettings } from '@/lib/shell-context'
 import { usePreferencesQuery, useSaveLanguage } from '@/hooks/useLanguagePreference'
 import { preferencesKey } from '@/lib/settings/language'
@@ -102,12 +104,12 @@ function DesktopPreferences() {
   const { t, i18n } = useTranslation('settings')
   const user = useAuthStore((s) => s.user)
   const queryClient = useQueryClient()
-  const { theme, setTheme, contrast, setContrast } = useThemeStore()
   const { availableSchools } = useShell()
   const settings = useSettings()
   const saveLanguage = useSaveLanguage()
   const preferences = usePreferencesQuery()
   const [saved, setSaved] = useState(false)
+  const devicePrefs = switchIsOn(useQuery(featureSwitchesQuery()).data, 'acadMessagePrefs')
 
   const save = useMutation({
     mutationFn: (dto: UpdatePreferencesDto) => usersService.updatePreferences(user!.id, dto),
@@ -145,41 +147,6 @@ function DesktopPreferences() {
       <SettingsCard label={t('preferences.page.cardLabel')} footer={saved ? t('preferences.page.saved') : t('preferences.page.savesAsYouGo')}>
         <div>
           <SettingsRow
-            title={t('preferences.appearance')}
-            description={t(`preferences.page.appearance.${theme}`)}
-            action={
-              <SegmentedControl
-                aria-label={t('preferences.appearance')}
-                value={theme}
-                onChange={(next) => {
-                  setTheme(next as Theme)
-                  write({ theme: next as Theme })
-                }}
-                tabs={[
-                  { id: 'light', label: t('preferences.themeLight') },
-                  { id: 'dark', label: t('preferences.themeDark') },
-                  { id: 'system', label: t('preferences.page.thisDevice') },
-                ]}
-              />
-            }
-          />
-          <SettingsRow
-            title={t('preferences.contrast')}
-            description={`${t(`preferences.page.contrast.${contrast}`)} ${t('preferences.page.savedOnDevice')}`}
-            action={
-              <SegmentedControl
-                aria-label={t('preferences.contrast')}
-                value={contrast}
-                onChange={(next) => setContrast(next as Contrast)}
-                tabs={[
-                  { id: 'standard', label: t('preferences.contrastStandard') },
-                  { id: 'more', label: t('preferences.contrastMore') },
-                  { id: 'system', label: t('preferences.page.thisDevice') },
-                ]}
-              />
-            }
-          />
-          <SettingsRow
             title={t('preferences.language')}
             description={<span lang={language}>{t('preferences.page.languageSub')}</span>}
             action={
@@ -205,7 +172,7 @@ function DesktopPreferences() {
             title={t('preferences.page.startIn')}
             description={t('preferences.page.startInSub')}
             action={
-              <Select
+              <NativeSelect
                 aria-label={t('preferences.page.startIn')}
                 className="min-w-60"
                 // No "none" choice: the server's way to clear it isn't known, and an empty body would only look saved.
@@ -229,6 +196,20 @@ function DesktopPreferences() {
           />
         </div>
       </SettingsCard>
+
+      {devicePrefs && (
+        <SettingsCard label={t('notificationSettings.title')}>
+          <SettingsRow
+            title={t('notificationSettings.title')}
+            description={t('notificationSettings.entry')}
+            action={
+              <Link to="/settings/preferences" search={{ view: 'notifications' } as never} className="inline-flex min-h-11 items-center text-sm font-semibold text-[rgb(var(--tint-ink))]">
+                {t('notificationSettings.open')}
+              </Link>
+            }
+          />
+        </SettingsCard>
+      )}
 
       {notificationsCardEnabled() && <NotificationsCard save={write} />}
     </SettingsFrame>

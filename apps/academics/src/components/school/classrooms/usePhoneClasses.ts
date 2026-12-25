@@ -87,7 +87,10 @@ export interface PhoneClasses {
   hasYear: boolean
 }
 
-/** `ownClasses`: false skips the person's own staff record, which only the teacher's view reads. */
+/**
+ * `ownClasses`: false skips what only the teacher's view reads: the person's own
+ * staff record, and the courses (for the subject) when every classroom names its grade.
+ */
 export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } = {}): PhoneClasses {
   const { t, i18n } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
@@ -100,10 +103,13 @@ export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } 
   const yearId = currentYear?.yearId ?? ''
   const yearLabel = useYearLabel()(currentYear)
   const classrooms = useAllSchoolSections(schoolId, yearId || undefined)
-  const courses = useAllSchoolCourses(schoolId)
+  const needsCourses = ownClasses || (classrooms.sections as SectionWave1[]).some((s) => s.isActive && !s.gradeLevel)
+  const courses = useAllSchoolCourses(schoolId, {}, needsCourses)
   const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: !!yearId })
   const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: ownClasses && !!userId, staleTime: Infinity, retry: false })
   const staffId = own.data ?? null
+  // Offline with nothing read yet: the reads wait, and the list must not read as empty.
+  const waiting = (q: { isPending: boolean; fetchStatus: string }) => q.isPending && q.fetchStatus === 'paused'
 
   const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
   // A classroom saved with one period and no days meets on the school's days: read them only then.
@@ -185,12 +191,14 @@ export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } 
     staffId,
     staffLoading: own.isLoading,
     loading: years.isLoading || classrooms.isLoading || courses.isLoading,
-    error: years.isError || classrooms.isError || courses.isError,
+    // A teacher's own staff record decides which classes are theirs, so its failure is a failed list too.
+    error: years.isError || classrooms.isError || courses.isError || (ownClasses && own.isError) || waiting(years) || !!classrooms.paused || !!courses.paused || (ownClasses && waiting(own)),
     forbidden: [years.error, classrooms.error].some((e) => readApiError(e).status === 403),
     retry: () => {
-      if (years.isError) void years.refetch()
+      if (years.isError || waiting(years)) void years.refetch()
       if (classrooms.isError) classrooms.retry()
       if (courses.isError) courses.retry()
+      if (own.isError || (ownClasses && waiting(own))) void own.refetch()
     },
     yearsLoading: years.isLoading,
     hasYear: !!yearId,

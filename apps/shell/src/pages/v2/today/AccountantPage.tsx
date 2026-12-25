@@ -5,21 +5,23 @@
  */
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Banknote, CircleCheck, FileText, Lock, Receipt, Search, Undo2 } from 'lucide-react'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useFinanceFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, ConfirmSheet, ErrorState, OfflineBanner, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, buttonVariants, cn, type NeedRow, useOnlineStatus } from '@edforge/ui'
 import { PlainInput } from '@edforge/ui/forms'
 import { useFramePage } from '@edforge/config/dock-place'
-import { localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
+import { formatSchoolTime, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
-import { useSettings } from '../../../lib/shell-context'
 import { useAuthStore } from '../../../stores/auth.store'
 import { longDay } from '../long-day'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
 import { drawerOf, methodOf } from './model/accountant-today'
+import { paymentsTaken } from './model/leader-page'
 import { clock } from './model/words'
 import { useAccountantToday } from './useAccountantToday'
+import { dayIn } from './useReceiptsToday'
 import { useSchoolClock } from './useSchoolClock'
 import { useTermName } from './useTermName'
 
@@ -29,15 +31,14 @@ const LATEST = 3
 
 const tile = (icon: ReactNode) => <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-finance-soft text-area-finance-ink">{icon}</span>
 
-function useStamps(timeZone: string | undefined) {
+function useStamps(timeZone: string | undefined, language: string) {
   return useMemo(() => {
-    const day = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone })
     const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })
     return {
-      dayOf: (iso: string) => day.format(new Date(iso)),
-      timeOf: (iso: string) => clock(time.format(new Date(iso))),
+      dayOf: dayIn(timeZone),
+      timeOf: (iso: string) => (language.startsWith('ne') ? formatSchoolTime(iso, { timeZone, language }) : clock(time.format(new Date(iso)))),
     }
-  }, [timeZone])
+  }, [timeZone, language])
 }
 
 function Counter({ counter, accounts }: { counter: string; accounts: string | null }) {
@@ -82,19 +83,26 @@ function Loading() {
 export function AccountantPage({ schoolId, href }: { schoolId: string; href: Href }) {
   useFramePage()
   const { t, i18n } = useTranslation('portal')
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
-  const now = useSchoolClock(settings.timezone)
+  const { zone } = useSchoolZone()
+  const today = schoolToday(zone)
+  const now = useSchoolClock(zone)
   const term = useTermName(schoolId, today)
   const money = useWholeMoney()
-  const { dayOf, timeOf } = useStamps(settings.timezone ?? undefined)
+  const { dayOf, timeOf } = useStamps(zone, i18n.language)
   const check = usePermissionCheck()
   const canMoney = check({ action: 'view', resource: 'billing', schoolId })
   const userId = useAuthStore((s) => s.user?.id)
   const drawerCloses = useFinanceFlag('finS6Contracts')
   const navigate = useNavigate()
   const read = useAccountantToday(schoolId, today, dayOf, canMoney)
-  const [asking, setAsking] = useState(false)
+  // Search's "Send receipts" opens this page already asking.
+  const fromSearch = useRouterState({ select: (s) => (s.location.search as { receipts?: string }).receipts === 'send' })
+  const [asked, setAsking] = useState(false)
+  const asking = asked || fromSearch
+  const closeAsking = () => {
+    setAsking(false)
+    if (fromSearch) void navigate({ to: '/home', replace: true })
+  }
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
   if (online && read.till.data) readAt.current = now
@@ -104,6 +112,8 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
   const to = { counter: href('counter'), accounts: href('accounts'), payments: href('payments'), late: href('accounts/by-bill#late') ?? (href('accounts') ? '/finance/invoices?late=true' : null) }
 
   const till = read.till.data
+  // The summary's total also counts voided, failed and waiting payments, which took no money.
+  const paidCount = till ? paymentsTaken(till) : 0
   const late = read.late
   const lateCount = late.count.state === 'known' ? late.count.value : null
   const lateAmount = late.amount.state === 'known' ? late.amount.value : null
@@ -167,7 +177,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
 
   return (
     <>
-      <PageTitle title={t('familyToday.title')} line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title={t('familyToday.title')} line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
       </div>
@@ -179,8 +189,8 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
               <Trans
                 t={t}
                 i18nKey="accountantToday.collected"
-                count={till.totalCount}
-                values={{ amount: money(till.netCollected), n: n(till.totalCount), time: clock(now) }}
+                count={paidCount}
+                values={{ amount: money(till.netCollected), n: n(paidCount), time: clock(now) }}
                 components={{ b: <b /> }}
               />
               {lateAmount ? <> · <Trans t={t} i18nKey="accountantToday.stillLate" values={{ amount: money(lateAmount) }} components={{ b: <b /> }} /></> : null}
@@ -215,7 +225,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
                 >{money(till.netCollected)}</p>
                 <p className="m-0 mb-1.5 mt-0.5 text-phone-footnote leading-4.5 text-text-secondary">
                   {[
-                    t('accountantToday.inPayments', { count: till.totalCount, n: n(till.totalCount) }),
+                    t('accountantToday.inPayments', { count: paidCount, n: n(paidCount) }),
                     read.complete && drawer.by.length ? drawer.by.map((b) => t(`accountantToday.by.${b.method}`, { n: n(b.count) })).join(', ') : undefined,
                     read.complete && drawer.since ? t('accountantToday.since', { time: timeOf(drawer.since) }) : undefined,
                   ].filter(Boolean).join(' · ')}
@@ -231,10 +241,10 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
           </OverviewPair>
           <OverviewSection
             title={t('accountantToday.payments')}
-            summary={!failed && till && rows.length ? t('accountantToday.latest', { count: rows.length, n: n(rows.length), total: n(till.totalCount), time: clock(now) }) : undefined}
+            summary={!failed && till && rows.length ? t('accountantToday.latest', { count: rows.length, n: n(rows.length), total: n(paidCount), time: clock(now) }) : undefined}
             rows={failed ? [] : rows}
             error={failed ? <ErrorState size="inline" title={t('accountantToday.paymentsFailed')} onRetry={retry} /> : undefined}
-            foot={!failed && till && to.payments ? { text: t('accountantToday.morning', { count: till.totalCount, n: n(till.totalCount), amount: money(till.netCollected) }), label: t('accountantToday.seeAll'), href: to.payments } : undefined}
+            foot={!failed && till && to.payments ? { text: t('accountantToday.morning', { count: paidCount, n: n(paidCount), amount: money(till.netCollected) }), label: t('accountantToday.seeAll'), href: to.payments } : undefined}
           />
           {read.unsent && (
             <ConfirmSheet
@@ -245,9 +255,9 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
               confirmLabel={t('accountantToday.sendReceipts', { count: read.unsent.ids.length, n: n(read.unsent.ids.length) })}
               busy={read.send.isPending}
               error={read.send.isError ? t('accountantToday.sendFailed') : undefined}
-              onCancel={() => { read.send.reset(); setAsking(false) }}
+              onCancel={() => { read.send.reset(); closeAsking() }}
               onConfirm={() => read.send.mutate((read.unsent?.ids ?? []).map((id) => ({ kind: 'receipt' as const, id })), {
-                onSuccess: (results) => { if (results.every((r) => r.status === 'sent' || r.status === 'already_sent')) setAsking(false) },
+                onSuccess: (results) => { if (results.every((r) => r.status === 'sent' || r.status === 'already_sent')) closeAsking() },
               })}
             />
           )}

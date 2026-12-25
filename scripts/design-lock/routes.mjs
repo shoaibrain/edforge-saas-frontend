@@ -248,7 +248,14 @@ function readRouter(file, src) {
 /** Path params match whatever they are called: /staff/$staffId and /staff/$id are one route. */
 export const shape = (route) => route.replace(/\$[A-Za-z_]\w*/g, '$').replace(/(.)\/$/, '$1')
 
-const withStatus = (places, status) => new Set((places.places ?? []).filter((p) => p.status === status && p.route).map((p) => shape(p.route)))
+function withStatus(places, status) {
+  const pages = (places.places ?? []).filter((p) => p.status === status && p.route).map((p) => p.route)
+  // A view can name its own address (the shared kits have no status of their own, only their views).
+  const views = [...(places.places ?? []), ...(places.kits ?? [])]
+    .filter((p) => (p.status ?? status) === status)
+    .flatMap((p) => (p.views ?? []).filter((v) => v.status === status && v.route).map((v) => v.route))
+  return new Set([...pages, ...views].map((route) => shape(route.split('?')[0])))
+}
 export const approvedRoutes = (places) => withStatus(places, 'approved')
 export const decidedRoutes = (places) => withStatus(places, 'decided')
 
