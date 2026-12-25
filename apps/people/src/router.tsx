@@ -25,6 +25,7 @@ const StaffNewPage = lazyRouteComponent(() => import(/* webpackChunkName: "peopl
 const StaffEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/edit'))
 const AttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/attendance'))
 const LeavePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/leave'))
+const RoomsPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence/rooms'))
 const NightPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence/night'))
 
 // ============================================================================
@@ -84,6 +85,13 @@ const nightRoute = createRoute({
     component: NightPage,
 })
 
+// Rooms and beds
+const roomsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/residence/rooms',
+    component: RoomsPage,
+})
+
 // Leave board
 const leaveRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -107,6 +115,7 @@ const routeTree = rootRoute.addChildren([
     staffDetailRoute,
     staffEditRoute,
     nightRoute,
+    roomsRoute,
     leaveRoute,
     attendanceRoute,
 ])
