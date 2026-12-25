@@ -55,15 +55,13 @@ export function PhoneFamilies() {
     >
       {off ? (
         <EmptyState size="card" title={k('offTitle')} description={k('offBody')} />
-      ) : searching ? (
+      ) : searching && !found.isLoading ? (
         found.isError ? (
           <EmptyState
             size="card"
             title={t('school.students.families.searchFailed', { reason: found.error.message })}
             action={<Button variant="outline" onClick={() => void found.refetch()}>{t('school.students.families.retry')}</Button>}
           />
-        ) : found.isLoading ? (
-          <p className="m-0 px-4 text-base text-[rgb(var(--text-secondary))]">{t('school.students.families.searching')}</p>
         ) : hits.length === 0 ? (
           <EmptyState size="card" title={t('school.students.families.noMatch')} />
         ) : (
@@ -85,7 +83,7 @@ export function PhoneFamilies() {
                 />
               ))}
             </GroupedList>
-            {found.hasNextPage && (
+            {!found.isPlaceholderData && found.hasNextPage && (
               <Button variant="secondary" size="lg" onClick={() => void found.fetchNextPage()} isLoading={found.isFetchingNextPage}>
                 {k('more')}
               </Button>

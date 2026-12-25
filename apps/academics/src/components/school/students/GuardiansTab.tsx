@@ -145,7 +145,7 @@ export function GuardiansTab() {
         <ContactList contacts={contacts} t={t} />
       )}
 
-      {contacts.length > 0 &&
+      {contacts.length > 0 && !list.isPlaceholderData &&
         (list.hasNextPage ? (
           <p className="text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
             {t('school.students.guardians.partial', { count: contacts.length, total: total ?? contacts.length })}{' '}

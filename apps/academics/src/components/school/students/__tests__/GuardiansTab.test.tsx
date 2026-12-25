@@ -127,6 +127,26 @@ describe('GuardiansTab', () => {
     await waitFor(() => expect(listCalls()).toContainEqual({ search: 'kiran', portalLink: 'unlinked', limit: 50 }))
   })
 
+  it('keeps the box and the rows while a search typed letter by letter loads', async () => {
+    const user = userEvent.setup()
+    tab()
+    await screen.findByRole('table', { name: 'Guardians' })
+    const box = screen.getByRole('searchbox')
+    let answer: (page: Page) => void = () => {}
+    apiGet.mockImplementation(async (_url: string, params: Record<string, unknown>) =>
+      params.search ? new Promise<Page>((resolve) => (answer = resolve)) : pages(params),
+    )
+    await user.type(box, 'hari')
+    await waitFor(() => expect(listCalls()).toContainEqual({ search: 'hari', limit: 50 }))
+    expect(listCalls()).toHaveLength(2)
+    expect(screen.getByRole('searchbox')).toBe(box)
+    expect(box).toHaveFocus()
+    expect(box).toHaveValue('hari')
+    expect(screen.getByRole('table', { name: 'Guardians' })).toHaveTextContent('Bina Thapa')
+    answer({ items: [hari], hasMore: false, total: 1 })
+    await waitFor(() => expect(screen.getByRole('table', { name: 'Guardians' })).not.toHaveTextContent('Bina Thapa'))
+  })
+
   it('possible duplicates list the paired contacts side by side, and nobody else', async () => {
     const user = userEvent.setup()
     tab()
