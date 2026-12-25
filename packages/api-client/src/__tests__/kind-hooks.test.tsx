@@ -145,6 +145,12 @@ const exam = [
   read('useScores', () => kinds.useScores(S, 'e1', { examCourseId: 'p1' }), '/academics/exams/e1/scores', { schoolId: S, examCourseId: 'p1' }),
   write('useSaveScores', () => kinds.useSaveScores(S, 'e1'), { scores: [] }, 'POST', '/academics/exams/e1/scores/bulk?schoolId=s1', { scores: [] }),
   write('useCorrectScore', () => kinds.useCorrectScore(S, 'e1'), { scoreId: 'm1', marksObtained: 41 }, 'PATCH', '/academics/exams/e1/scores/m1?schoolId=s1', { marksObtained: 41 }),
+  read('useExamScoreSheets', () => kinds.useExamScoreSheets(S, 'e1', { examCourseId: 'p1' }), '/academics/exams/e1/score-sheets', { schoolId: S, examCourseId: 'p1' }),
+  write('useMoveScoreSheet', () => kinds.useMoveScoreSheet(S, 'e1'), { action: 'return', examCourseId: 'p1', sectionId: 'x1', part: 'whole', expectedVersion: 2, note: 'Check row 4' }, 'POST', '/academics/exams/e1/score-sheets/return?schoolId=s1', { examCourseId: 'p1', sectionId: 'x1', part: 'whole', expectedVersion: 2, note: 'Check row 4' }),
+  read('useScoreChanges', () => kinds.useScoreChanges(S, 'e1', { status: 'pending' }), '/academics/exams/e1/score-change-requests', { schoolId: S, status: 'pending' }),
+  write('useRequestScoreChange', () => kinds.useRequestScoreChange(S, 'e1'), { examCourseId: 'p1', enrollmentId: 'n1', rawScore: 41, reason: 'Added wrong' }, 'POST', '/academics/exams/e1/score-change-requests?schoolId=s1', { examCourseId: 'p1', enrollmentId: 'n1', rawScore: 41, reason: 'Added wrong' }),
+  write('useDecideScoreChange', () => kinds.useDecideScoreChange(S, 'e1'), { requestId: 'q1', decision: 'approve', expectedVersion: 1 }, 'POST', '/academics/exams/e1/score-change-requests/q1/approve?schoolId=s1', { expectedVersion: 1 }),
+  read('useScoreHistory', () => kinds.useScoreHistory(S, 'e1', 'm1'), '/academics/exams/e1/scores/m1/history', { schoolId: S }),
 ]
 
 const attendance = [

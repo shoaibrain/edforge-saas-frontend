@@ -6737,8 +6737,6 @@
       "exempt": "Exempt",
       "exemptLine": "Doesn't take this paper. Left off the report card."
     },
-    "under": "{{part}} under {{pct}}%",
-    "gp": "GP {{gp}}",
     "hint": "Enter moves down · Tab moves across",
     "looks": "Worth a look",
     "lookOver": "A score above what the part is out of",
@@ -6767,6 +6765,31 @@
     "saveFail_one": "Couldn't save 1 score. It's kept on this {{where}}.",
     "saveFail_other": "Couldn't save {{count}} scores. They're kept on this {{where}}.",
     "offlineLine_one": "1 score saved on this {{where}} · it sends when you're online",
-    "offlineLine_other": "{{count}} scores saved on this {{where}} · they send when you're online"
+    "offlineLine_other": "{{count}} scores saved on this {{where}} · they send when you're online",
+    "stage": "Stage",
+    "stages": {
+      "entering": "Scoring",
+      "submitted": "Sent for checking",
+      "checked": "Checked",
+      "locked": "Locked"
+    },
+    "returned": "Sent back: {{note}}",
+    "sentNote": "Sent for checking on {{date}}. You can read it while it is checked; if something is off it comes back with a note.",
+    "checkedNote": "Checked. A score now changes only when a change is asked for and approved.",
+    "lockedNote": "Locked. A score now changes only when a change is asked for and approved.",
+    "send_one": "Send {{count}} score for checking",
+    "send_other": "Send {{count}} scores for checking",
+    "sendShort": "Send",
+    "sent": "Sent for checking",
+    "sending": "Sending…",
+    "sendFail": "Couldn't send. Your scores are saved.",
+    "answerFirst": "Fix the scores worth a look first",
+    "left_one": "{{count}} still to enter",
+    "left_other": "{{count}} still to enter",
+    "missingTitle_one": "Send with {{count}} score missing?",
+    "missingTitle_other": "Send with {{count}} scores missing?",
+    "missingBody": "A student with no score reads as absent on this paper, never as zero.",
+    "sendAnyway": "Send",
+    "keepEntering": "Keep entering"
   }
 }

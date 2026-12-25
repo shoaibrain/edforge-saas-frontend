@@ -1,20 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { ExamCourseResponseDto, ExamResponseDto } from '@aibrains/shared-types'
-import { badParts, isIn, middleScore, nextBook, partFilled, partsOf, pickPaper, rowResult, scoreProblem, sheetCounts, typedOf, withTyped, WHOLE } from '../enter-scores'
+import { badParts, isIn, middleScore, nextBook, partFilled, partsOf, pickPaper, rowTotal, scoreProblem, sheetCounts, typedOf, withTyped, WHOLE } from '../enter-scores'
 
 const split = { examCourseId: 'p1', maxMarks: 100, passingMarks: 60, components: [{ code: 'theory', label: 'Theory', fullMarks: 75, passMarks: 45 }, { code: 'practical', fullMarks: 25, passMarks: 15 }] }
 const parts = partsOf(split, 'Score')
-const policy = {
-  minimumPassingGrade: 60,
-  letterGrades: [
-    { letter: 'A', minPercentage: 90, maxPercentage: 100, gpaPoints: 4 },
-    { letter: 'B', minPercentage: 80, maxPercentage: 89.99, gpaPoints: 3 },
-    { letter: 'C', minPercentage: 70, maxPercentage: 79.99, gpaPoints: 2 },
-    { letter: 'D', minPercentage: 60, maxPercentage: 69.99, gpaPoints: 1 },
-    { letter: 'F', minPercentage: 0, maxPercentage: 59.99, gpaPoints: 0, isPassing: false },
-  ],
-}
-
 describe('enter scores', () => {
   it('reads parts from the paper, or one part named by the caller', () => {
     expect(parts.map((p) => [p.code, p.label, p.full, p.pass])).toEqual([['theory', 'Theory', 75, 45], ['practical', 'Practical', 25, 15]])
@@ -35,20 +24,17 @@ describe('enter scores', () => {
     const bad = { components: { theory: '80', practical: '20' } }
     expect(isIn(bad, parts)).toBe(false)
     expect(badParts(bad, parts).map((p) => p.code)).toEqual(['theory'])
-    expect(rowResult(bad, parts, policy)).toBeNull()
+    expect(rowTotal(bad, parts)).toBeNull()
     expect(sheetCounts(['a', 'b'], { a: bad, b: { components: { theory: '60', practical: '20' } } }, parts)).toEqual({ in: 1, all: 2 })
   })
 
   it('counts an exempt row as in, with no result', () => {
     expect(isIn({ notTaking: true }, parts)).toBe(true)
-    expect(rowResult({ notTaking: true }, parts, policy)).toBeNull()
+    expect(rowTotal({ notTaking: true }, parts)).toBeNull()
   })
 
-  it('totals a full row and grades it; a part under its passing score fails', () => {
-    expect(rowResult({ components: { theory: '64', practical: '22' } }, parts, policy)).toMatchObject({ total: 86, letter: 'B', fail: false, gpa: 3 })
-    const r = rowResult({ components: { theory: '40', practical: '25' } }, parts, policy)
-    expect(r).toMatchObject({ total: 65, fail: true })
-    expect(r?.under?.code).toBe('theory')
+  it('totals a full row', () => {
+    expect(rowTotal({ components: { theory: '64', practical: '22' } }, parts)).toBe(86)
   })
 
   it('edits one part and reads it back', () => {

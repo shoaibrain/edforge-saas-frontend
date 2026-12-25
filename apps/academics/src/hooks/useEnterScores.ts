@@ -9,6 +9,7 @@
  */
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useExamScoreSheets, useMoveScoreSheet } from '@edforge/api-client/hooks'
 import type { EnrollmentResponseDto, ExamCourseResponseDto, ExamResponseDto } from '@aibrains/shared-types'
 import { ABACContext, usePermission } from '@edforge/abac'
 import { useExamsContext } from './useExamsContext'
@@ -19,6 +20,7 @@ import { createBulkExamScores, deleteExamScore, getEnrollments, getExam, getExam
 import { mapLimit, newUuid, readAllPages } from '../lib/exams/paging'
 import { changedByOthers, editFromSaved, markSheetDiff, type MarkEdit, type MarkPaper, type SavedScore } from '../lib/exams/marks'
 import { isIn, partsOf, pickPaper, scoreProblem, typedOf, withTyped, type ScorePart } from '../lib/exams/enter-scores'
+import { partOpen, returnedNote, sentAt, stageOf, toSend } from '../lib/exams/sheets'
 import { keptOverSaved, readKept, scoreDraftKey, writeKept, type KeptRow } from '../lib/exams/score-draft'
 
 const ACTIVE = new Set(['enrolled', 'active', 'pending'])
@@ -114,7 +116,13 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
 
   const ownStaff = useQuery({ queryKey: ['own-staff-id', user?.id], queryFn: () => getOwnStaffId(user?.id as string), enabled: scoped && !!user?.id, staleTime: 600_000 })
   const teachesHere = !scoped || (!!ownStaff.data && !!section && (section.primaryTeacherId === ownStaff.data || (section.coTeacherIds ?? []).includes(ownStaff.data)))
-  const canEdit = !!exam && exam.status === 'in_progress' && perms.enterMarks && !reader && teachesHere && scores.isComplete
+  // Score sheets (server switch): the paper's stage, which parts may be typed in, and sending to the checker.
+  const sheetRead = useExamScoreSheets(schoolId, exam?.examId ?? '', { examCourseId: paper?.examCourseId, canRead: perms.view && !!paper })
+  const move = useMoveScoreSheet(schoolId, exam?.examId ?? '')
+  const sheets = useMemo(() => (sheetRead.data?.items ?? []).filter((x) => x.sectionId === sectionId), [sheetRead.data, sectionId])
+  const hasSheets = sheetRead.state === 'ready' && sheets.length > 0
+  const canEdit =
+    !!exam && exam.status === 'in_progress' && perms.enterMarks && !reader && teachesHere && scores.isComplete && (!hasSheets || sheets.some((x) => x.allowed.includes('edit')))
 
   const [edits, setEdits] = useState<Record<string, MarkEdit>>({})
   // Bumped when a row changes from outside the box (a newer read, a clash settled), so its box shows the new value.
@@ -211,8 +219,10 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
           })
           if (r.totalFailed > 0) throw new Error('refused')
         }
-        for (const p of diff.patches) await updateExamScore(exam.examId, schoolId, p.scoreId, markPatchBody(p))
-        for (const d of diff.deletes) await deleteExamScore(exam.examId, d.scoreId, schoolId)
+        // With sheets on, a change names the version it read, so it can't land over one this page never saw.
+        const read = hasSheets ? saved.get(id)?.version : undefined
+        for (const p of diff.patches) await updateExamScore(exam.examId, schoolId, p.scoreId, { ...markPatchBody(p), ...(read ? { expectedVersion: read } : {}) })
+        for (const d of diff.deletes) await deleteExamScore(exam.examId, d.scoreId, schoolId, read)
         own.current.add(id)
         keep(id, null)
         setSave((s) => ({ state: 'saved', at: Date.now(), failed: s.failed?.filter((x) => x !== id) }))
@@ -223,7 +233,7 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
         await queryClient.invalidateQueries({ queryKey: ['exam-scores', exam.examId] })
       }
     },
-    [exam, mp, saved, schoolId, keep, queryClient],
+    [exam, mp, saved, schoolId, keep, queryClient, hasSheets],
   )
 
   // Back online: rows kept on this device while the server was out of reach go now.
@@ -274,8 +284,24 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     for (const id of save.failed ?? []) if (edits[id]) void write(id, edits[id]!)
   }, [save.failed, edits, write])
 
-  const loading = (!!mp && !!order.length && scores.isComplete && ready !== seedKey) || sectionQuery.isLoading || pickQuery.isLoading || roster.isLoading || enrolQuery.isLoading || (!!exam && scores.isLoading)
-  const error = sectionQuery.error ?? pickQuery.error ?? roster.error ?? enrolQuery.error ?? scores.error ?? null
+  const [sending, setSending] = useState<'idle' | 'busy' | 'failed'>('idle')
+  const send = useCallback(
+    async (acknowledgeMissing: boolean) => {
+      setSending('busy')
+      try {
+        for (const x of toSend(sheets)) {
+          await move.mutateAsync({ action: 'submit', examCourseId: x.examCourseId, sectionId: x.sectionId, part: x.part, expectedVersion: x.version, ...(acknowledgeMissing ? { acknowledgeMissing } : {}) })
+        }
+        setSending('idle')
+      } catch {
+        setSending('failed')
+      }
+    },
+    [sheets, move],
+  )
+
+  const loading = (!!paper && sheetRead.state === 'loading') || (!!mp && !!order.length && scores.isComplete && ready !== seedKey) || sectionQuery.isLoading || pickQuery.isLoading || roster.isLoading || enrolQuery.isLoading || (!!exam && scores.isLoading)
+  const error = sectionQuery.error ?? pickQuery.error ?? roster.error ?? enrolQuery.error ?? scores.error ?? (sheetRead.state === 'failed' || sheetRead.state === 'refused' ? new Error('sheets') : null)
 
   return {
     ctx,
@@ -292,6 +318,17 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     save,
     keptCount: () => Object.keys(kept.current).length,
     canEdit,
+    canType: (code: string) => canEdit && (!hasSheets || partOpen(sheets, code)),
+    sheets: hasSheets
+      ? {
+          stage: stageOf(sheets),
+          returned: returnedNote(sheets),
+          sentAt: sentAt(sheets),
+          toSend: toSend(sheets),
+          sending,
+          send,
+        }
+      : null,
     reader,
     isAdmin,
     denied: !perms.view || !canRoster || (scoped && ownStaff.isSuccess && !teachesHere),
@@ -308,6 +345,7 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
       void roster.refetch()
       void enrolQuery.refetch()
       void scores.refetch()
+      sheetRead.refetch()
     },
   }
 }

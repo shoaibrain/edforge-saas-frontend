@@ -1,7 +1,7 @@
 /**
  * Enter scores (design academics-classes-marks): an impossible score stops on
  * its box and is never sent; a full row saves on its own with its parts and
- * shows its total and grade; Exempt from the row's menu; a refused save says
+ * shows its total (no grade of the page's own); sheets send to the checker; Exempt from the row's menu; a refused save says
  * so and Try again sends it; the principal reads; a teacher of another class
  * gets no access; on a phone Next stays on a book with an impossible score.
  */
@@ -17,6 +17,12 @@ vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearc
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: api.apiGet, apiPost: api.apiPost, apiPatch: api.apiPatch, apiPut: vi.fn(), apiDelete: api.apiDelete }))
+
+const sheets = vi.hoisted(() => ({ items: [] as Record<string, unknown>[], move: vi.fn() }))
+vi.mock('@edforge/api-client/hooks', () => ({
+  useExamScoreSheets: () => ({ state: sheets.items.length ? 'ready' : 'off', data: sheets.items.length ? { items: sheets.items } : undefined, refetch: vi.fn() }),
+  useMoveScoreSheet: () => ({ mutateAsync: sheets.move }),
+}))
 
 import { EnterScores } from '../EnterScores'
 
@@ -107,6 +113,8 @@ const type = (el: HTMLElement, value: string, key = 'Enter') => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  sheets.items = []
+  sheets.move.mockResolvedValue({})
   localStorage.clear()
   setPhone(false)
   api.apiGet.mockImplementation(routes())
@@ -117,12 +125,13 @@ afterEach(() => {
 })
 
 describe('Enter scores', () => {
-  it('shows each student with a box per part, the saved scores and their total and grade', async () => {
+  it('shows each student with a box per part, the saved scores and their total, with no grade of its own', async () => {
     show(user('Principal', 'TenantAdmin'))
     expect(await box('Theory', 'Blake Bennett')).toBeInTheDocument()
     expect(screen.getByText('Theory out of 75, passing 45 · Practical out of 25, passing 15')).toBeInTheDocument()
     const dylan = screen.getByRole('row', { name: /Dylan Brooks/ })
-    expect(within(dylan).getByText('86 · B')).toBeInTheDocument()
+    expect(within(dylan).getByText('86')).toBeInTheDocument()
+    expect(screen.queryByText(/86 · |^GP /)).not.toBeInTheDocument()
     expect(screen.getByText('ID 2022-0708')).toBeInTheDocument()
   })
 
@@ -147,7 +156,7 @@ describe('Enter scores', () => {
     const [url, body] = api.apiPost.mock.calls[0]!
     expect(url).toBe('/academics/exams/e1/scores/bulk?schoolId=school-1')
     expect(body.scores).toEqual([{ examCourseId: 'ec1', enrollmentId: 'en2', rawScore: 78, componentScores: { theory: 58, practical: 20 } }])
-    expect(await screen.findByText('78 · C')).toBeInTheDocument()
+    expect(await screen.findByText('78')).toBeInTheDocument()
   })
 
   it('marks a student exempt from the row menu', async () => {
@@ -173,7 +182,7 @@ describe('Enter scores', () => {
 
   it('lets the principal read without boxes', async () => {
     show(user('Principal'), PRINCIPAL)
-    expect(await screen.findByText('86 · B')).toBeInTheDocument()
+    expect(await screen.findByText('86')).toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^More for/ })).not.toBeInTheDocument()
   })
@@ -198,5 +207,40 @@ describe('Enter scores', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByRole('textbox', { name: /^Theory for Blake Bennett/ })).toBeInTheDocument()
     expect(api.apiPost).not.toHaveBeenCalled()
+  })
+
+  const sheet = (part: string, o: Record<string, unknown> = {}) => ({ examId: 'e1', examCourseId: 'ec1', courseId: 'sci', sectionId: 's10a', part, state: 'entering', version: 0, allowed: ['edit', 'submit'], history: [], ...o })
+
+  it('asks before sending with scores missing, then sends each part', async () => {
+    sheets.items = [sheet('theory'), sheet('practical', { version: 2 })]
+    show(user('Principal', 'TenantAdmin'))
+    await box('Theory', 'Blake Bennett')
+    expect(screen.getByText('Sent for checking')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Send 1 score for checking' }))
+    expect(await screen.findByText('Send with 2 scores missing?')).toBeInTheDocument()
+    expect(sheets.move).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(sheets.move).toHaveBeenCalledTimes(2))
+    expect(sheets.move.mock.calls.map((c) => [c[0].action, c[0].part, c[0].expectedVersion, c[0].acknowledgeMissing])).toEqual([
+      ['submit', 'theory', 0, true],
+      ['submit', 'practical', 2, true],
+    ])
+  })
+
+  it('types only in the parts the server lets this person type in, and names the version it read', async () => {
+    sheets.items = [sheet('theory'), sheet('practical', { allowed: [] })]
+    show(user('Principal', 'TenantAdmin'))
+    await box('Theory', 'Blake Bennett')
+    expect(screen.queryByRole('textbox', { name: /^Practical for/ })).not.toBeInTheDocument()
+    type(screen.getByRole('textbox', { name: /^Theory for Dylan Brooks/ }), '60')
+    await waitFor(() => expect(api.apiPatch).toHaveBeenCalled())
+    expect(api.apiPatch.mock.calls[0]![1]).toMatchObject({ expectedVersion: 1 })
+  })
+
+  it('reads only once the paper is sent', async () => {
+    sheets.items = [sheet('theory', { state: 'submitted', allowed: [], submittedAt: '2027-02-09T09:00:00Z' }), sheet('practical', { state: 'submitted', allowed: [] })]
+    show(user('Principal', 'TenantAdmin'))
+    expect(await screen.findByRole('button', { name: 'Sent for checking' })).toBeDisabled()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 })

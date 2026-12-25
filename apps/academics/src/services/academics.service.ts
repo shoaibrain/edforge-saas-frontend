@@ -2745,8 +2745,9 @@ export async function updateExamScore(
  * back to blank. 204 on success; the same 409s as the PATCH.
  * DELETE /academics/exams/{examId}/scores/{scoreId}?schoolId=…
  */
-export async function deleteExamScore(examId: string, scoreId: string, schoolId: string): Promise<void> {
-  await apiDelete<void>(`/academics/exams/${examId}/scores/${scoreId}?schoolId=${encodeURIComponent(schoolId)}`)
+export async function deleteExamScore(examId: string, scoreId: string, schoolId: string, expectedVersion?: number): Promise<void> {
+  const version = expectedVersion ? `&expectedVersion=${expectedVersion}` : ''
+  await apiDelete<void>(`/academics/exams/${examId}/scores/${scoreId}?schoolId=${encodeURIComponent(schoolId)}${version}`)
 }
 
 // ============================================================================

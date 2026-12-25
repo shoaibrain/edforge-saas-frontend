@@ -5,7 +5,6 @@
  * on and never counts as in.
  */
 import type { ExamCourseResponseDto, ExamResponseDto } from '@aibrains/shared-types'
-import { letterFor, type PolicyLike } from '../school/policy'
 import type { MarkEdit, MarkPaper } from './marks'
 
 export const WHOLE = 'whole'
@@ -56,25 +55,14 @@ export function isIn(edit: MarkEdit | undefined, parts: readonly ScorePart[]): b
   return parts.every((p) => typedOf(edit, p.code).trim() !== '' && scoreProblem(typedOf(edit, p.code), p) === null)
 }
 
-export interface RowResult {
-  total: number
-  letter: string | null
-  fail: boolean
-  /** The part under its passing score, when one is. */
-  under: ScorePart | null
-  gpa: number | null
-}
-
-/** The total and grade once every part is in; null while a part is blank or impossible, and for an exempt row. */
-export function rowResult(edit: MarkEdit | undefined, parts: readonly ScorePart[], policy: PolicyLike | null | undefined): RowResult | null {
+/**
+ * The row's total once every part is in; null while a part is blank or
+ * impossible, and for an exempt row. A letter, a grade point and passing are
+ * the server's to say, so the page shows none until the score read carries them.
+ */
+export function rowTotal(edit: MarkEdit | undefined, parts: readonly ScorePart[]): number | null {
   if (edit?.notTaking || !isIn(edit, parts)) return null
-  const values = parts.map((p) => Number(typedOf(edit, p.code)))
-  const total = values.reduce((a, b) => a + b, 0)
-  const full = parts.reduce((a, p) => a + p.full, 0)
-  const under = parts.find((p, i) => values[i]! < p.pass) ?? null
-  const band = letterFor(full > 0 ? (total / full) * 100 : 0, policy)
-  const fail = !!under || (band ? !band.passing : false)
-  return { total, letter: band?.letter ?? null, fail, under, gpa: band ? band.gpa : null }
+  return parts.reduce((sum, p) => sum + Number(typedOf(edit, p.code)), 0)
 }
 
 export interface SheetCounts {

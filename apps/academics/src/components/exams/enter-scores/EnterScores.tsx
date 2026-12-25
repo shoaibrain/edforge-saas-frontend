@@ -8,10 +8,15 @@
  * context menu) sets Exempt. THE RULE: an impossible score stops on its box
  * on every way of moving on and never counts as in.
  *
+ * With `acadScoreSheets` on: the paper's stages, sending to the checker, and
+ * only the parts the server lets this person type in.
+ *
  * Not built yet, with what each waits on:
- * - Absent, On leave and Withheld, "ab" for absent, the score's history, the
- *   paper stages and sending to the checker: score sheets, edforge #2380
- *   (PR #2467, switch acadScoreSheets).
+ * - Absent, On leave and Withheld reasons, and "ab": the server records only a
+ *   missing score (read as absent) and exempt, not why.
+ * - The letter, grade point and "under passing" beside a total: the score read
+ *   carries no grade, and the page never works one out.
+ * - The score's history and "Ask to change a score": their sheets.
  * - Who enters each part, by name, and the principal's reading banner: #2426.
  * - "7 or 70?" and the "so far" card: last term's score for each student (MK asks).
  * - The exam number on the answer book and finding a book by it: exam numbers (G-7).
@@ -20,14 +25,15 @@
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Check, WifiOff } from 'lucide-react'
+import { Check, CircleCheck, Lock, Undo2, WifiOff } from 'lucide-react'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
-import { formatSchoolTime, useSchoolSettings } from '@edforge/date-utils'
+import { formatSchoolDate, formatSchoolTime, useSchoolSettings } from '@edforge/date-utils'
 import {
   AnswerBook,
   AnswerBookField,
   AnswerBookReadOnly,
   BookList,
+  Button,
   ChoiceMenu,
   EmptyListShape,
   EmptyState,
@@ -47,9 +53,12 @@ import {
   LedgerStudent,
   LedgerTotalCell,
   LedgerWhoLine,
+  LedgerBanner,
+  Modal,
   NoAccess,
   OfflineBanner,
   PageHead,
+  PaperStages,
   ReasonChip,
   SayButton,
   ScoreInput,
@@ -65,9 +74,10 @@ import {
   type ChoiceMenuItem,
 } from '@edforge/ui'
 import { useEnterScores } from '../../../hooks/useEnterScores'
+import { STAGES } from '../../../lib/exams/sheets'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { classroomTitle, publishClassroomCrumb } from '../../../lib/classroom-title'
-import { badParts, isIn, nextBook, paperTitle, partFilled, rowResult, scoreProblem, sheetCounts, typedOf, type ScorePart } from '../../../lib/exams/enter-scores'
+import { badParts, isIn, nextBook, paperTitle, partFilled, rowTotal, scoreProblem, sheetCounts, typedOf, type ScorePart } from '../../../lib/exams/enter-scores'
 import { blankEdit, editFromSaved } from '../../../lib/exams/marks'
 
 const TOUCH = '(hover: none) and (pointer: coarse)'
@@ -111,6 +121,7 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
     if (s.missing) void navigate({ to: '/classrooms/$sectionId', params: { sectionId }, replace: true })
   }, [s.missing, navigate, sectionId])
 
+  const [ask, setAsk] = useState(false)
   const [menu, setMenu] = useState<{ row: string; anchor: HTMLElement } | null>(null)
   const [view, setView] = useState('books')
   const [cur, setCur] = useState<string | null>(null)
@@ -238,15 +249,8 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
 
   const result = (id: string): ReactNode => {
     if (edits[id]?.notTaking) return null
-    const r = rowResult(edits[id], parts, s.ctx.policy)
-    if (!r) return <LedgerResult />
-    return (
-      <LedgerResult
-        value={r.letter ? `${r.total} · ${r.letter}` : String(r.total)}
-        fail={r.fail}
-        line={r.under ? k('under', { part: r.under.label, pct: Math.round((r.under.pass / r.under.full) * 100) }) : r.gpa !== null ? k('gp', { gp: r.gpa.toFixed(1) }) : undefined}
-      />
-    )
+    const total = rowTotal(edits[id], parts)
+    return total === null ? <LedgerResult /> : <LedgerResult value={String(total)} />
   }
 
   const openMenu = (id: string) => (anchor: HTMLElement) => setMenu({ row: id, anchor })
@@ -255,7 +259,7 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
   const cell = (id: string, p: ScorePart): ReactNode => {
     if (edits[id]?.notTaking)
       return p === parts[0] ? <ReasonChip label={k('exempt')} ariaLabel={k('exemptChip', { name: nameOf(id) })} onPress={canEdit ? openMenu(id) : () => undefined} /> : null
-    if (!canEdit) return <ScoreValue value={typedOf(edits[id], p.code)} />
+    if (!s.canType(p.code)) return <ScoreValue value={typedOf(edits[id], p.code)} />
     return <ScoreInput {...cellProps(id, p)} tone={tone(id, p)} aria-label={k('partFor', { part: p.label, name: nameOf(id), full: p.full })} />
   }
 
@@ -283,7 +287,24 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
     return last ? <LedgerFresh live icon={<Check aria-hidden="true" />}>{k('saved', { time: formatSchoolTime(last, { timeZone }) })}</LedgerFresh> : null
   }
 
-  const strip = <LedgerStrip facts={parts.map((p) => k('facts', { part: p.label, full: p.full, pass: p.pass })).join(' · ')} fresh={freshLine()} />
+  const sheets = s.sheets
+  const stage = sheets ? STAGES.indexOf(sheets.stage) : 0
+  const day = (at: string | undefined) => (at ? formatSchoolDate(at, 'monthDay', { timeZone }) : '')
+  const strip = (
+    <>
+      {sheets && dev !== 'phone' ? <PaperStages label={k('stage')} current={stage} steps={STAGES.map((x) => k(`stages.${x}`))} /> : null}
+      <LedgerStrip facts={parts.map((p) => k('facts', { part: p.label, full: p.full, pass: p.pass })).join(' · ')} fresh={freshLine()} />
+      {sheets?.returned ? (
+        <LedgerBanner icon={<Undo2 aria-hidden="true" />}>{k('returned', { note: sheets.returned.returnNote })}</LedgerBanner>
+      ) : null}
+      {sheets?.stage === 'submitted' ? (
+        <LedgerBanner icon={<CircleCheck aria-hidden="true" />}>{k('sentNote', { date: day(sheets.sentAt) })}</LedgerBanner>
+      ) : null}
+      {sheets && (sheets.stage === 'checked' || sheets.stage === 'locked') ? (
+        <LedgerBanner icon={<Lock aria-hidden="true" />}>{k(sheets.stage === 'locked' ? 'lockedNote' : 'checkedNote')}</LedgerBanner>
+      ) : null}
+    </>
+  )
 
   const goTo = (id: string) => {
     const r = document.querySelector<HTMLElement>(`tr[data-row="${id}"]`)
@@ -390,7 +411,7 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
             </div>
           ) : (
             parts.map((p) =>
-              canEdit ? (
+              s.canType(p.code) ? (
                 <AnswerBookField key={p.code} label={k('facts', { part: p.label, full: p.full, pass: p.pass }).split(',')[0]!}>
                   <ScoreInput big {...cellProps(book, p, true)} tone={tone(book, p)} aria-label={k('partForShort', { part: p.label, name: nameOf(book) })} />
                 </AnswerBookField>
@@ -463,16 +484,66 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
       </div>,
     )
 
+  // Send: every score of the parts being sent is in, and nothing is waiting on an answer. A student
+  // with no score reads as absent on the server, so sending with blanks asks first.
+  const sendable = sheets?.toSend ?? []
+  const codes = sendable.map((x) => x.part)
+  const sendParts = parts.filter((p) => codes.includes(p.code))
+  const left = sendParts.length ? order.filter((id) => !edits[id]?.notTaking && sendParts.some((p) => typedOf(edits[id], p.code).trim() === '')).length : 0
+  const stuck = order.some((id) => !!conflicts[id] || badParts(edits[id], parts).length > 0) || s.save.state === 'saving' || s.save.state === 'failed' || kept > 0
+  const sendCommit =
+    sheets && sendable.length && left < order.length
+      ? {
+          label: k('send', { count: order.length - left }),
+          shortLabel: k('sendShort'),
+          enabled: online && !stuck,
+          onPress: () => (left ? setAsk(true) : void sheets.send(false)),
+        }
+      : sheets?.stage === 'submitted'
+        ? { label: k('sent'), enabled: false, onPress: () => undefined }
+        : undefined
+  const sendProps = {
+    commit: sendCommit,
+    blocked: sendCommit && sheets?.sending !== 'failed' && stuck ? k('answerFirst') : undefined,
+    busy: sheets?.sending === 'busy' ? k('sending') : undefined,
+    failed: sheets?.sending === 'failed' ? k('sendFail') : undefined,
+  }
+  const confirm = (
+    <Modal open={ask} onClose={() => setAsk(false)} title={k('missingTitle', { count: left })} description={k('missingBody')} presentation={dev === 'phone' ? 'sheet' : 'dialog'} size="sm" question showCloseButton={false}>
+      <div className="mt-1 flex justify-end gap-2">
+        <Button variant="gray" onClick={() => setAsk(false)}>
+          {k('keepEntering')}
+        </Button>
+        <Button
+          variant="filled"
+          onClick={() => {
+            setAsk(false)
+            void sheets?.send(true)
+          }}
+        >
+          {k('sendAnyway')}
+        </Button>
+      </div>
+    </Modal>
+  )
+
   const cancel = { label: k('cancel'), onPress: () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId } }) }
   const nothing = s.saved.size === 0 && order.every((id) => !edits[id]?.notTaking && parts.every((p) => !typedOf(edits[id], p.code)))
-  const touchFoot =
-    dev === 'desktop' ? null : nothing ? (
+  const outcome = canEdit ? (left ? k('left', { count: left }) : k('booksIn', { n: counts.in, all: counts.all })) : k('reading', { n: counts.in, all: counts.all })
+  const foot =
+    dev === 'desktop' ? (
+      sendCommit ? <TaskCommit wayOut={cancel} outcome={outcome} {...sendProps} /> : null
+    ) : nothing ? (
       <TaskCommit wayOut={cancel} />
-    ) : canEdit ? (
-      <TaskCommit wayOut={cancel} outcome={k('booksIn', { n: counts.in, all: counts.all })} />
     ) : (
-      <TaskCommit wayOut={cancel} outcome={k('reading', { n: counts.in, all: counts.all })} />
+      <TaskCommit wayOut={cancel} outcome={outcome} footnote {...sendProps} />
     )
+  const touchFoot = (
+    <>
+      {foot}
+      {confirm}
+    </>
+  )
   const offline = online ? null : <OfflineBanner offline message={k('offline')} className="mb-3.5" />
 
   if (nothing && !canEdit)
@@ -512,5 +583,6 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
         }
       />
     </>,
+    touchFoot,
   )
 }
