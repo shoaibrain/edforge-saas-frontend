@@ -15,7 +15,7 @@ import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
-import { EXPECTED_ACCOUNTS, PAYMENTS_TODAY, expectedNotes } from '../fixtures/sample-school/money'
+import { DRAWN_INVOICE, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, drawnAccount, expectedNotes, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked } from './sample-school'
@@ -28,6 +28,11 @@ const held = async () => {
 }
 const noNetwork = () => HttpResponse.error()
 
+const INVOICE = 'finance-billing-invoice'
+const invoiceAs = (answer: typeof paidInvoice) => http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => (params.invoiceId === DRAWN_INVOICE.id ? HttpResponse.json(answer()) : undefined))
+const settledSends = http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => (new URL(request.url).searchParams.get('kind') === 'invoice' ? HttpResponse.json({ items: [invoiceDelivery(true)] }) : undefined))
+/** The family's account once that bill is paid or voided: nothing owing. */
+const settledAccount = http.get('/api/finance/schools/:schoolId/accounts', ({ request }) => (new URL(request.url).searchParams.get('studentId') === DRAWN_INVOICE.studentId ? HttpResponse.json({ items: [{ ...drawnAccount(), balance: 0, overdueAmount: 0, openInvoiceCount: 0, oldestDueDate: undefined, daysLate: 0 }], hasMore: false }) : undefined))
 const RECEIPT = 'finance-payments-receipt'
 /** Amelia's payment in another state; any other payment falls through to the school. */
 const paymentAs = (answer: typeof refundedPayment) => http.get('/api/finance/payments/:paymentId', ({ params }) => (params.paymentId === PAID_RECEIPT.payment.id ? HttpResponse.json(answer()) : undefined))
@@ -357,6 +362,13 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${PAYMENTS}:error`]: [earlierPaymentsFail],
   [`${PAYMENTS}:loading`]: [http.get(`${F}/payments`, held), http.get(`${F}/payments/summary`, held), http.get(`${F}/dashboard/summary`, held)],
 
+  [`${INVOICE}:default`]: [],
+  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
+  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), settledSends, settledAccount],
+  // The capture cuts the network once the bill is read.
+  [`${INVOICE}:offline`]: [],
+  [`${INVOICE}:error`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', failed('Payments'))],
+  [`${INVOICE}:loading`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', held)],
   [`${RECEIPT}:default`]: [],
   // Blake's receipt, with the refund that waits: both are in the school as it is.
   [`${RECEIPT}:waiting`]: [],
