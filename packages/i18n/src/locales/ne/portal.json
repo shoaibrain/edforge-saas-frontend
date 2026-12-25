@@ -268,7 +268,9 @@
       "child": "{{name}} ले {{title}} मा {{possible}} मा {{score}} अंक पाउनुभयो।",
       "you": "तपाईंले {{title}} मा {{possible}} मा {{score}} अंक पाउनुभयो।",
       "onlyParent": "तपाईं र {{name}} ले मात्र यो अंक देख्नुहुन्छ।",
-      "onlyStudent": "तपाईं र तपाईंको परिवारले मात्र तपाईंको अंक देख्छन्।"
+      "onlyStudent": "तपाईं र तपाईंको परिवारले मात्र तपाईंको अंक देख्छन्।",
+      "averageMark": "औसत {{average}}",
+      "passingMark": "उत्तीर्ण {{score}}"
     }
   },
   "homework": {

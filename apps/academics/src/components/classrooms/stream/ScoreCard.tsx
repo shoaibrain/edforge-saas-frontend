@@ -5,6 +5,7 @@
  */
 
 import { useNavigate } from '@tanstack/react-router'
+import { ChevronRight } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate, schoolDayOf } from '@edforge/date-utils'
 import { Button, StreamBody, StreamCard, StreamEvent, StreamFooter } from '@edforge/ui'
@@ -79,6 +80,7 @@ export function ScoreCard({ card, time, author, course, sectionName, teacherName
             <span className="min-w-0 flex-1">{who()}</span>
             <Button variant="ghost" size="sm" onClick={() => navigate({ search: { tab: 'progress' } as never })}>
               {t('classroom.scores.open')}
+              <ChevronRight className="size-4" aria-hidden="true" />
             </Button>
             {share && own && online && (
               // A failed write is asked again in the same direction: share what is unshared, stop what is still shared.
@@ -96,7 +98,7 @@ export function ScoreCard({ card, time, author, course, sectionName, teacherName
             t('classroom.scores.plot', { count: scores.length, possible, average }),
             passing === null ? undefined : t('classroom.scores.passing', { score: passing }),
           ].filter(Boolean).join('; ')}
-          className="relative mx-1.5 mt-3 h-20"
+          className="relative mx-1.5 mt-7 h-24"
         >
           {scores.map((value, i) => {
             const height = stack.get(value) ?? 0
@@ -105,15 +107,25 @@ export function ScoreCard({ card, time, author, course, sectionName, teacherName
               <span
                 key={i}
                 aria-hidden="true"
-                className={`absolute size-2 -translate-x-1/2 rounded-full ${passing !== null && value < passing ? 'bg-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--tint))]'}`}
-                style={{ left: place(value), bottom: `${20 + height * 10}px` }}
+                className={`absolute size-2 -translate-x-1/2 rounded-full ${passing !== null && value < passing ? 'bg-[rgb(var(--state-warning-mark))]' : 'bg-[rgb(var(--text-tertiary))] opacity-70'}`}
+                style={{ left: place(value), bottom: `${30 + height * 10}px` }}
               />
             )
           })}
-          <span aria-hidden="true" className="absolute inset-y-0 bottom-4 w-px bg-[rgb(var(--text-primary))]" style={{ left: place(average) }} />
-          <span aria-hidden="true" className="absolute inset-x-0 bottom-4 h-px bg-[rgb(var(--border-primary))]" />
-          <span aria-hidden="true" className="absolute bottom-0 left-0 text-xs tabular-nums text-[rgb(var(--text-secondary))]">0</span>
-          <span aria-hidden="true" className="absolute right-0 bottom-0 text-xs tabular-nums text-[rgb(var(--text-secondary))]">{possible}</span>
+          {passing !== null && (
+            <span aria-hidden="true" className="absolute -top-1.5 bottom-6 border-l border-dashed border-[rgb(var(--state-warning-mark))]" style={{ left: place(passing) }}>
+              <span className="absolute -top-3.5 right-1 text-xs font-semibold whitespace-nowrap text-[rgb(var(--state-warning-fg))]">{t('classroom.scores.passingMark', { score: passing })}</span>
+            </span>
+          )}
+          <span aria-hidden="true" className="absolute -top-1.5 bottom-6 border-l border-[rgb(var(--text-primary))]" style={{ left: place(average) }}>
+            <span className="absolute -top-3.5 left-1 text-xs font-semibold whitespace-nowrap text-[rgb(var(--text-secondary))]">{t('classroom.scores.averageMark', { average })}</span>
+          </span>
+          <span aria-hidden="true" className="absolute inset-x-0 bottom-6 h-px bg-[rgb(var(--border-primary))]" />
+          {[0, 1, 2, 3, 4].map((quarter) => (
+            <span key={quarter} aria-hidden="true" className="absolute bottom-0 -translate-x-1/2 text-xs tabular-nums text-[rgb(var(--text-tertiary))]" style={{ left: `${quarter * 25}%` }}>
+              {(possible * quarter) / 4}
+            </span>
+          ))}
         </div>
       </StreamCard>
     </StreamEvent>

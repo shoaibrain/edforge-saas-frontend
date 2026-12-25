@@ -268,7 +268,9 @@
       "child": "{{name}} scored {{score}} of {{possible}} on {{title}}.",
       "you": "You scored {{score}} of {{possible}} on {{title}}.",
       "onlyParent": "Only you and {{name}} see this score.",
-      "onlyStudent": "Only you and your family see your score."
+      "onlyStudent": "Only you and your family see your score.",
+      "averageMark": "average {{average}}",
+      "passingMark": "passing {{score}}"
     }
   },
   "homework": {
