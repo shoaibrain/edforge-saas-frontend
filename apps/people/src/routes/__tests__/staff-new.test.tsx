@@ -83,6 +83,8 @@ describe('who may add staff: the ABAC matrix, create:staff (16 Dec)', () => {
     const user = userEvent.setup()
     renderPage()
     expect(screen.queryByRole('region', { name: 'Sign-in' })).not.toBeInTheDocument()
+    expect(screen.getByText('Only an organization admin can give logins')).toBeInTheDocument()
+    expect(screen.queryByText(/a few days before they start/)).not.toBeInTheDocument()
     await fillBasics(user)
     await user.click(screen.getByRole('button', { name: 'Add Sunita as a teacher' }))
     expect(staffService.createStaff).toHaveBeenCalledWith(expect.not.objectContaining({ userId: expect.anything() }))

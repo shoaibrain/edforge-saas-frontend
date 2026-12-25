@@ -1161,6 +1161,7 @@
       "roleTodo": "Pick a job",
       "loginT": "Login",
       "loginNow": "Sent when they are added",
+      "loginAdmin": "Only an organization admin can give logins",
       "loginLater2": {
         "she": "Send it from her profile a few days before she starts",
         "he": "Send it from his profile a few days before he starts",

@@ -383,7 +383,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
     { key: 'role', title: t('addStaff.rail.roleT'), done: !!form.job, sub: form.job ? t('addStaff.rail.roleDone', { job: jobName, date: form.hireDate ? format(form.hireDate, 'monthDay') : '' }) : t('addStaff.rail.roleTodo'), todo: false },
     editing
       ? { key: 'login', title: t('addStaff.rail.loginT'), done: login === 'active', sub: loginText, todo: false }
-      : { key: 'login', title: t('addStaff.rail.loginT'), done: sending || linking, sub: linking ? t('addStaff.link.rail') : sending ? t('addStaff.rail.loginNow') : t(`addStaff.rail.loginLater2.${pron}`), todo: false },
+      : { key: 'login', title: t('addStaff.rail.loginT'), done: sending || linking, sub: linking ? t('addStaff.link.rail') : sending ? t('addStaff.rail.loginNow') : givesLogins ? t(`addStaff.rail.loginLater2.${pron}`) : t('addStaff.rail.loginAdmin'), todo: false },
     ...(isTeacher || !form.job
       ? [
           editing
