@@ -26,7 +26,9 @@ export function useSchoolChoices() {
   const isTenantAdmin = user?.globalRole === 'TenantAdmin'
   const workIds = user ? workSchoolIds(user) : []
   const isStudentOrParent = !!user && !isTenantAdmin && workIds.length === 0 && Object.keys(user.assignments ?? {}).length > 0
-  const schools = isTenantAdmin ? schoolsArray : schoolsArray.filter((s) => workIds.includes(s.id) || s.id === activeSchoolId)
+  // Work switches between work schools; a family between the schools their children are at.
+  const ownIds = isStudentOrParent ? Object.keys(user?.assignments ?? {}) : workIds
+  const schools = isTenantAdmin ? schoolsArray : schoolsArray.filter((s) => ownIds.includes(s.id) || s.id === activeSchoolId)
   const activeSchool = schoolsArray.find((s) => s.id === activeSchoolId)
 
   // The work roles there; a family's role only where they hold no other.
