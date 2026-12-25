@@ -2168,6 +2168,7 @@
     "done": {
       "draftsTitle_one": "{{count}} draft made",
       "draftsTitle_other": "{{count}} drafts made",
+      "noneIssued": "No invoices were issued",
       "issuedTitle_one": "{{count}} invoice issued",
       "issuedTitle_other": "{{count}} invoices issued",
       "line": "{{created}} made · {{skipped}} already billed",
