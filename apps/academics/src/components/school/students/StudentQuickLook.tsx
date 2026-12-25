@@ -9,6 +9,7 @@ import { Avatar, Button, QuickLookCard, SideAction, StatusWord } from '@edforge/
 import { useStudent } from '../../../hooks/useStudents'
 import { statusGroup } from '../../../lib/school/students'
 import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
+import { rowPhone } from './students-sheet'
 import type { StudentPair, StudentRow } from './useStudentsList'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -33,7 +34,13 @@ export function StudentQuickLook({ row, persona, t, formatNumber, classOf, onClo
   const left = statusGroup(row.student.status) === 'left'
   const review = row.review.filter((r) => r !== 'duplicate')
   const guardian = s.guardians?.find((g) => g.isPrimary) ?? s.guardians?.[0]
-  const phone = guardian?.phone
+  // The detail's number, else the row's (a teacher's detail read is refused). None while under duplicate review.
+  const own = row.pair ? undefined : guardian?.phone
+  const listed = own ? undefined : rowPhone(row)
+  // A number the server masked can't be dialled.
+  const dial = own || (listed?.masked ? undefined : listed?.number)
+  const call = sees.fullPhone ? dial : undefined
+  const masked = call ? null : own ? maskPhone(own) : listed?.shown
   const rate = row.attendance?.rate
   const relation = guardian?.relationship ? t(`studentsList.ql.relation.${guardian.relationship}`) : null
   return (
@@ -65,15 +72,15 @@ export function StudentQuickLook({ row, persona, t, formatNumber, classOf, onClo
             <div className="flex items-center gap-2">
               <span className="min-w-0 flex-1 text-phone-footnote leading-4.5">
                 <b className="font-semibold text-text-primary">{[guardian.firstName, guardian.lastName].filter(Boolean).join(' ')}</b>
-                {(relation || phone) && (
+                {(relation || dial || masked) && (
                   <>
                     <br />
-                    <span className="text-text-secondary">{[relation, phone && !sees.fullPhone ? maskPhone(phone) : null].filter(Boolean).join(' · ')}</span>
+                    <span className="text-text-secondary">{[relation, masked].filter(Boolean).join(' · ')}</span>
                   </>
                 )}
               </span>
-              {phone && sees.fullPhone && (
-                <SideAction icon={<Phone className="h-4 w-4" aria-hidden="true" />} href={`tel:${phone.replace(/[^\d+]/g, '')}`}>
+              {call && (
+                <SideAction icon={<Phone className="h-4 w-4" aria-hidden="true" />} href={`tel:${call.replace(/[^\d+]/g, '')}`}>
                   {t('studentsList.ql.call')}
                 </SideAction>
               )}

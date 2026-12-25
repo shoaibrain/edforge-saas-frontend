@@ -68,17 +68,27 @@ function attendanceText(r: StudentRow, t: Translate, formatNumber: (n: number) =
   return rate < LIST_LOW ? <span className="tabular-nums text-state-warning-fg">{t('studentsList.low', { pct })}</span> : <span className="tabular-nums">{t('studentsList.pct', { pct })}</span>
 }
 
+/**
+ * The parent's number a list row carries: beside the guardians, never on them, and already masked for some readers
+ * (flag acadStudentListPhone). `shown` is how it reads masked; a record still under duplicate review has none.
+ */
+export function rowPhone(r: StudentRow): { number: string; masked: boolean; shown: string } | undefined {
+  const row = r.student as StudentResponseDto & Pick<StudentListItemDto, 'guardianPhone' | 'guardianPhoneMasked'>
+  const number = r.pair ? undefined : row.guardianPhone
+  if (!number) return undefined
+  const masked = !!row.guardianPhoneMasked
+  return { number, masked, shown: masked ? `•••-${number.replace(/\D/g, '')}` : maskPhone(number) }
+}
+
 function parentText(r: StudentRow, t: Translate): ReactNode {
   const g = r.student.guardians?.find((x) => x.isPrimary) ?? r.student.guardians?.[0]
   if (!g) return <span className="text-text-tertiary">{t('studentsList.noGuardian')}</span>
   const name = [g.firstName, g.lastName].filter(Boolean).join(' ')
-  // A list row carries the number beside the guardians, never on them, and already masked for some readers (flag acadStudentListPhone).
-  const row = r.student as StudentResponseDto & Pick<StudentListItemDto, 'guardianPhone' | 'guardianPhoneMasked'>
-  const phone = r.pair ? undefined : row.guardianPhone
+  const phone = rowPhone(r)
   return (
     <>
       {name}
-      {phone && <span className="tabular-nums"> · {row.guardianPhoneMasked ? `•••-${phone.replace(/\D/g, '')}` : maskPhone(phone)}</span>}
+      {phone && <span className="tabular-nums"> · {phone.shown}</span>}
     </>
   )
 }
