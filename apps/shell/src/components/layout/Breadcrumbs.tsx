@@ -185,7 +185,10 @@ const SPLAT_PARAMS = new Set(['*', '_splat'])
 const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)[^/]+$/]
 
 /** Records whose approved frame draws no trail: the page names its way back itself. */
-const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/messages\/sent\/[^/]+$/]
+const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/messages\/sent\/all$/]
+
+/** A family form's answers go back to the list of forms, so their trail starts there, not at Messages. */
+const FORM_ANSWERS = /^\/messages\/sent\/[^/]+$/
 
 /**
  * Id segments whose own path has no page; the crumb is left out of the trail.
@@ -407,10 +410,17 @@ export function Breadcrumbs() {
 
   const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
   const pathname = matches[matches.length - 1]?.pathname ?? '/'
-  const breadcrumbs = useMemo(
-    () => (role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)),
-    [trail, pathname, role, persona, tNav],
-  )
+  // Making or reading one family form sits under the list of forms, not under Messages.
+  const formView = pathname === '/messages/send' && (matches[matches.length - 1]?.search as { view?: string } | undefined)?.view === 'form'
+  const breadcrumbs = useMemo(() => {
+    if (formView) {
+      if (named.send === 'Family forms') return []
+      const crumb = (id: string, label: string, path: string, isCurrentPage: boolean): BreadcrumbItem => ({ id, label, path, isCurrentPage, isDynamic: false, isNonNavigable: false })
+      return [crumb('crumb-forms', 'Family forms', '/messages/sent', false), crumb('crumb-form', named.send ?? 'New family form', pathname, true)]
+    }
+    const own = role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
+    return FORM_ANSWERS.test(pathname) ? own.filter((crumb) => crumb.path !== '/messages') : own
+  }, [trail, pathname, role, persona, tNav, formView, named])
 
   // A family's class page hangs off no list they can open ("Classrooms" is for teaching staff).
   const familyClass = !!portalPersona(user, activeSchoolId) && /^\/academics\/classrooms\/[^/]+$/.test(pathname)

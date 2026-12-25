@@ -7,17 +7,18 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Calendar, Check as Tick, ChevronLeft, Ellipsis, List, PenLine, Send, Smartphone, ToggleLeft, Trash2, Type, X } from 'lucide-react'
+import { ArrowRight, Calendar, Check as Tick, ChevronLeft, Ellipsis, List, Lock as LockIcon, PenLine, Plus, Send, Smartphone, ToggleLeft, Trash2, Type, X } from 'lucide-react'
 import type { GuardianFormResponseDto } from '@aibrains/shared-types'
 import { apiGet } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
-import { useCreateForm, useForm, useFormUnanswered, useSectionsSummary, useUpdateForm } from '@edforge/api-client/hooks'
+import { useCreateForm, useForm, useFormAnswers, useFormUnanswered, useSectionsSummary, useUpdateForm } from '@edforge/api-client/hooks'
 import { schoolProfileKey } from '@edforge/api-client/school-reads'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDate, formatSchoolTime, schoolToday } from '@edforge/date-utils'
-import { Button, ErrorState, Field, Input, NoAccess, PageHead, Sheet, SegmentedControl, Skeleton, TaskCommit, TaskPage, TaskStep, Textarea, cn, useBreakpoint, useConfirm, useHigToast, useOnlineStatus } from '@edforge/ui'
+import { Button, ErrorState, Field, Input, NoAccess, OfflineLine, PageHead, Sheet, SegmentedControl, Skeleton, TaskCommit, TaskPage, TaskStep, Textarea, cn, useBreakpoint, useConfirm, useHigToast, useOnlineStatus } from '@edforge/ui'
 import { SchoolLine } from '@/components/layout/SchoolLine'
 import { useSchoolGradeChips } from '@/components/scheduling/useSchoolGradeChips'
+import { useSchoolChoices } from '../../../../hooks/useSchoolChoices'
 import { placeHref, v2Role, type V2Role } from '@/config/nav-v2'
 import { useSettings } from '@/lib/shell-context'
 import { useAppStore } from '@/stores/app.store'
@@ -44,18 +45,21 @@ function nextThursday(today: string): string {
 
 export function FormCompose() {
   useFramePage()
-  useDockPlace({ shape: 'task', kind: 'Notice and form' })
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const role = v2Role(user, schoolId)
   const switches = useFeatureSwitches()
+  const schoolName = useSchoolChoices().activeSchool?.name
   const editId = useRouterState({ select: (s) => new URLSearchParams(s.location.searchStr).get('form') })
   const title = editId ? 'Family form' : 'New family form'
+  // Only the editor is a task; a refusal or a switched-off school is an ordinary page with its way back.
+  const editing = !!role && MAKERS.includes(role) && switches.status !== 'loading' && switches.isOn('acadGuardianForms')
+  useDockPlace(editing ? { shape: 'task', kind: 'Notice and form' } : { shape: 'record', kind: 'Notice and form', back: { label: 'Forms', href: '/messages/sent' } })
 
   if (!role || !MAKERS.includes(role)) {
     return (
       <Shell title="Family forms">
-        <NoAccess who="School leaders and office staff send forms. You can read the answers for your classrooms." />
+        <NoAccess title={role === 'teacher' ? 'Teachers can’t make family forms' : undefined} who="School leaders and office staff send forms. Ask the office or the principal to send one. You can read the answers for your classes." />
       </Shell>
     )
   }
@@ -63,7 +67,7 @@ export function FormCompose() {
   if (!switches.isOn('acadGuardianForms')) {
     return (
       <Shell title="Family forms">
-        <p className="m-0 text-base leading-6">Family forms aren’t used at this school.</p>
+        <p className="m-0 max-w-140 rounded-xl bg-background-secondary px-5 py-4.5 text-phone-subhead leading-5.5 text-text-secondary">Family forms aren’t used at {schoolName ?? 'this school'}.</p>
       </Shell>
     )
   }
@@ -71,9 +75,15 @@ export function FormCompose() {
 }
 
 function Shell({ title, children }: { title: string; children: ReactNode }) {
+  const phone = useBreakpoint() === 'phone'
+  // A page headed "Family forms" is not inside a form, so it draws no trail.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: 'send', label: title } }))
+  }, [title])
   return (
     <TaskPage className="px-0 pt-0">
       <PageHead title={title} />
+      {phone && <SchoolLine />}
       {children}
     </TaskPage>
   )
@@ -102,7 +112,7 @@ function Existing({ schoolId, role, formId }: { schoolId: string; role: V2Role; 
   if (form.state === 'loading' || (form.state === 'ready' && !form.stale)) return <Loading title="Family form" />
   return (
     <Shell title="Family form">
-      <ErrorState title={form.state === 'missing' ? 'This form isn’t here' : 'Couldn’t load the form'} onRetry={form.refetch} />
+      <ErrorState title={form.state === 'missing' ? 'This form isn’t here' : "Couldn't load the form"} onRetry={form.refetch} />
     </Shell>
   )
 }
@@ -118,7 +128,7 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
   const [draft, setDraft] = useState<FormDraft>(() => (form ? draftOf(form) : emptyDraft()))
   const [saved, setSaved] = useState(() => (form ? { id: form.formId, version: form.version, status: form.status } : null))
   const [dirty, setDirty] = useState(false)
-  const [failed, setFailed] = useState<'save' | 'changed' | null>(null)
+  const [failed, setFailed] = useState<'save' | 'refused' | 'changed' | null>(null)
   const [seeing, setSeeing] = useState(false)
   const [picking, setPicking] = useState(false)
   const [openQuestion, setOpenQuestion] = useState<string | null>(null)
@@ -128,7 +138,17 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
   const create = useCreateForm(schoolId)
   const update = useUpdateForm(schoolId, saved?.id)
   const unanswered = useFormUnanswered(schoolId, saved?.id, { canRead: published })
+  const answers = useFormAnswers(schoolId, saved?.id, { canRead: saved?.status === 'published' })
   const { grades } = useSchoolGradeChips(schoolId)
+  const [readAt, setReadAt] = useState(() => new Date())
+  useEffect(() => {
+    if (online) setReadAt(new Date())
+  }, [online, answers.rows?.length, unanswered.rows?.length])
+
+  // The counts below are over every answer, so every page of them is read.
+  useEffect(() => {
+    if (answers.hasMore && !answers.moreFailed) answers.loadMore?.()
+  }, [answers])
   const school = useQuery({ queryKey: schoolProfileKey(schoolId), queryFn: () => apiGet<{ name: string }>(`/schools/${schoolId}`), staleTime: 5 * 60 * 1000 })
   const sections = useSectionsSummary(schoolId)
   const picker = usePicker<'grades' | 'classrooms'>()
@@ -154,7 +174,7 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
   }
   const question = (id: string, patch: Partial<DraftQuestion>) => change({ questions: draft.questions.map((q) => (q.id === id ? { ...q, ...patch } : q)) })
 
-  const leave = () => void navigate({ to: placeHref('messages', role) ?? '/home' })
+  const leave = () => void navigate({ to: '/messages/sent' as string })
   const back = async () => {
     if (dirty && !(await confirm({ tier: 2, title: 'Leave without saving?', body: 'What you typed here will be lost.', confirmLabel: 'Leave' }))) return
     leave()
@@ -173,7 +193,9 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
         void navigate({ to: answers ?? '/home' })
       }
     } catch (err) {
-      setFailed((err as { response?: { status?: number } } | null)?.response?.status === 409 ? 'changed' : 'save')
+      const status = (err as { response?: { status?: number } } | null)?.response?.status
+      // Only an answer from the server says the form was not published; silence does not.
+      setFailed(status === 409 ? 'changed' : publish && status && status < 500 ? 'refused' : 'save')
     }
   }
 
@@ -181,7 +203,7 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
     if (!saved) return
     const waiting = unanswered.state === 'ready' && !unanswered.stale ? unanswered.total : undefined
     const still = waiting ? `${waiting} ${waiting === 1 ? 'family hasn’t' : 'families haven’t'} answered. ` : ''
-    if (!(await confirm({ tier: 2, title: 'Close this form?', body: `${still}Once it’s closed, no one can answer or change an answer, and it can’t open again.`, confirmLabel: 'Close form' }))) return
+    if (!(await confirm({ tier: 2, title: 'Close this form?', body: `${still}Once it’s closed, no one can answer or change an answer, and it can’t open again.`, confirmLabel: 'Close form', cancelLabel: 'Keep open' }))) return
     try {
       const res = await update.mutateAsync({ action: 'close', version: saved.version })
       setSaved({ id: res.formId, version: res.version, status: res.status })
@@ -206,9 +228,41 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
   }
   const gradeLabel = (code: string) => grades.find((g) => g.code === code)?.label ?? `Grade ${code}`
   const suggested = nextThursday(today)
+  const read = published && answers.state === 'ready' && !answers.stale && !answers.hasMore && unanswered.state === 'ready' && !unanswered.stale
+  const answeredCount = read ? (answers.rows?.length ?? 0) : undefined
+  const total = read ? (answers.rows?.length ?? 0) + (unanswered.total ?? 0) : 0
+  const lead = draft.questions[0]?.type === 'yes_no' ? draft.questions[0] : undefined
+  const said = (v: boolean) => (lead ? (answers.rows ?? []).filter((a) => a.answers[lead.id] === v).length : 0)
+  const toAnswers = () => void navigate({ to: (saved && placeHref('who-answered', role, { sendId: saved.id })) || ('/messages/sent' as string) })
+  const closeButton = (
+    <Button variant="danger-text" disabled={!online || busy} onClick={() => void close()}>
+      Close the form
+    </Button>
+  )
 
   const steps = (
     <>
+      {published && read && total > 0 && (
+        <div className="mb-3.5 rounded-2xl bg-background-secondary px-4.5 py-4">
+          <p className="m-0 mb-2.5 text-phone-subhead leading-5.5 text-text-secondary">
+            <b className="font-semibold text-text-primary">{`${answeredCount} of ${total} families have answered.`}</b>
+            {lead ? ` ${said(true)} said yes, ${said(false)} said no.` : ''}
+          </p>
+          <div role="img" aria-label={`${answeredCount} of ${total} answered`} className="h-1.5 overflow-hidden rounded-full bg-[rgb(var(--track))]">
+            <div className="h-full origin-left rounded-full bg-[rgb(var(--tint))]" style={{ transform: `scaleX(${(answeredCount ?? 0) / total})` }} />
+          </div>
+          <p className="ef-fresh mt-2 mb-0">{`As of ${formatSchoolTime(readAt, { timeZone: zone })}`}</p>
+        </div>
+      )}
+      {published && (answers.state === 'failed' || unanswered.state === 'failed') && (
+        <ErrorState
+          title="Couldn't load the answers"
+          onRetry={() => {
+            answers.refetch?.()
+            unanswered.refetch?.()
+          }}
+        />
+      )}
       {saved ? (
         <p role="status" className="m-0 mb-3.5 flex flex-wrap items-center gap-2.5 text-sm text-text-secondary">
           <span className={cn('rounded-sm px-2 py-0.5 text-xs leading-4 font-semibold', published ? 'bg-state-success-bg text-state-success-fg' : 'bg-background-tertiary text-text-secondary')}>{closed ? 'Closed' : published ? 'Published' : 'Draft'}</span>
@@ -216,8 +270,10 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
             {closed
               ? 'No one can answer it now.'
               : published
-                ? 'Families can answer it now.'
-                : `${savedAt ? `Saved ${formatSchoolTime(savedAt, { timeZone: zone })} · ` : ''}families can’t see it yet`}
+                ? `Families answer until ${dayChip(draft.dueDate)}`
+                : !online
+                  ? 'Not published · can’t publish offline'
+                  : `${savedAt ? `Saved ${formatSchoolTime(savedAt, { timeZone: zone })} · ` : ''}families can’t see it yet`}
           </span>
         </p>
       ) : null}
@@ -295,7 +351,12 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
           )}
         </TaskStep>
         <TaskStep roomy id="ff-s3" className="mb-0" n={3} title="Questions" value={`${draft.questions.length} of ${MAX_QUESTIONS}`}>
-          {locked && <p className="m-0 mb-3 text-sm text-text-secondary">Questions are locked now that families can answer. The title, note and answer-by day can still change.</p>}
+          {locked && (
+            <p className="m-0 mb-3 flex items-start gap-2 text-sm leading-5 text-text-secondary">
+              <LockIcon aria-hidden="true" className="mt-px h-4.5 w-4.5 flex-none" />
+              <span>{closed ? 'Questions can’t change on a closed form.' : 'Questions are locked now that families are answering. The title, note and answer-by date can still change.'}</span>
+            </p>
+          )}
           <Lock on={locked}>
             {draft.questions.length > 0 && (
               <ol className="m-0 mb-3 list-none overflow-hidden rounded-xl border-[0.5px] border-separator p-0">
@@ -386,7 +447,13 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
                 </div>
               )
             ) : (
-              <p className="m-0 mb-4 text-sm text-text-secondary">A form holds 20 questions. Remove one to add another, or send a second form.</p>
+              <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-text-secondary">
+                <Button variant="gray" disabled aria-describedby="ff-limit">
+                  <Plus aria-hidden="true" className="h-4.5 w-4.5" />
+                  Add a question
+                </Button>
+                <span id="ff-limit">A form holds 20 questions. Remove one to add another, or send a second form.</span>
+              </div>
             )}
             <div className="flex items-center gap-3 rounded-xl bg-background-tertiary px-3.5 py-3">
               <PenLine aria-hidden="true" className="h-5 w-5 flex-none text-text-secondary" />
@@ -399,19 +466,24 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
           </Lock>
         </TaskStep>
       </Lock>
-      {published && (
-        <Button variant="danger-text" className="mt-4" disabled={!online || busy} onClick={() => void close()}>
-          Close the form
-        </Button>
-      )}
     </>
   )
 
+  const heading = form || saved ? draft.title || 'Family form' : 'New family form'
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: 'send', label: heading } }))
+  }, [heading])
+
   return (
     <TaskPage className="px-0 pt-0">
-      <PageHead title={form || saved ? draft.title || 'Family form' : 'New family form'} />
+      <PageHead title={heading} />
       {phone && <SchoolLine />}
       {sheet}
+      {!online && (
+        <div data-page-offline="" className="mb-3">
+          <OfflineLine asOf={formatSchoolTime(readAt, { timeZone: zone })} offline savesHere={false} note="you can’t make changes until you’re back online" />
+        </div>
+      )}
       {phone && (
         <Sheet open={seeing} onClose={() => setSeeing(false)} title="What families see">
           <Preview draft={draft} school={school.data?.name ?? 'Your school'} />
@@ -430,26 +502,36 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
         )}
       </div>
       <TaskCommit
-        wayOut={{ label: 'Messages', icon: ChevronLeft, onPress: () => void back() }}
+        wayOut={{ label: 'Forms', icon: ChevronLeft, onPress: () => void back() }}
         outcome={
-          blocked || phone ? undefined : published ? (
-            <span>Families see the change right away.</span>
-          ) : (
+          published ? (
+            closeButton
+          ) : blocked || phone ? undefined : (
             <span>
               <b>{families}</b> can answer until {dayChip(draft.dueDate)}. Questions lock once it’s published.
             </span>
           )
         }
-        blocked={blocked ?? undefined}
+        blocked={
+          published && !dirty ? undefined : !online && !closed ? (
+            <span>
+              <b>No internet, so it can’t publish.</b> Keep this page open and publish when you’re back online.
+            </span>
+          ) : (
+            (blocked ?? undefined)
+          )
+        }
         quiet={locked ? undefined : { label: 'Keep as draft', shortLabel: 'Draft', onPress: () => void save(false), enabled: online && !busy && !!draft.title.trim() && !!draft.dueDate && !blockedBy(draft, today, false) }}
         commit={
-          closed
-            ? undefined
+          closed || (published && !dirty)
+            ? saved && (published || closed)
+              ? { label: answeredCount === undefined ? 'See the answers' : `See ${answeredCount} ${answeredCount === 1 ? 'answer' : 'answers'}`, icon: ArrowRight, onPress: toAnswers }
+              : undefined
             : {
                 label: published ? 'Save changes' : `Publish to ${families}`,
                 icon: published ? undefined : Send,
                 onPress: () => void save(!published),
-                enabled: !blocked && !busy && failed !== 'changed' && (!published || dirty),
+                enabled: !blocked && !busy && failed !== 'changed',
               }
         }
         busy={busy ? (published ? 'Saving…' : 'Publishing…') : undefined}
@@ -457,6 +539,10 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
           failed === 'changed' ? (
             <>
               <b>Someone else changed this form.</b> Reload the page to see their version before saving.
+            </>
+          ) : failed === 'refused' ? (
+            <>
+              <b>Didn’t publish.</b> The form is still a draft, so no family has it.
             </>
           ) : failed ? (
             <>
