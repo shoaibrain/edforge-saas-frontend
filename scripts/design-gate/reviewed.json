@@ -66,6 +66,24 @@
     ]
   },
   {
+    "pr": 1961,
+    "head": "7383c3db280447f55ba22a0a6668cc5cbc8d5c77",
+    "verdict": "PR-1961-7383c3d.md",
+    "pages": [
+      "academics-classes-rollcall"
+    ]
+  },
+  {
+    "pr": 1970,
+    "head": "93fc76a453986b278e5479278d3b59363e513b5d",
+    "verdict": "PR-1970-93fc76a.md",
+    "pages": [
+      "academics-classes-add-section",
+      "academics-classes-list",
+      "academics-classes-rollcall"
+      ]
+    },
+    {
     "pr": 1820,
     "head": "c54f26f1a84c8fcd510b2502042fe9b801a69155",
     "verdict": "PR-1820-c54f26f.md",
