@@ -2,7 +2,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { offUnits, placeContract, reached, roleProblems, runtimeRole, unfollowed, waitingCaptures, waitProblem } from './reach.mjs'
+import { viewProblem } from '../design-parity/off-view.mjs'
+import { offUnits, onUnits, placeContract, reached, roleProblems, runtimeRole, unfollowed, waitingCaptures, waitProblem } from './reach.mjs'
 
 /** A map with two built captures and one not built yet, on real routes, so the test doesn't follow map.json's build progress. */
 const map = {
@@ -188,6 +189,7 @@ describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeou
 
   it('a unit switched off for a role the page is shown to is proven not drawn', () => {
     expect(offUnits(today, leaders)).toEqual(['shell-today-approvals'])
+    expect(onUnits(today, 'shell-today-approvals', leaders)).toEqual(['shell-today-today'])
   })
 
   it('a role switched on is judged in every page state, through "as" with its own status', () => {
@@ -323,5 +325,29 @@ describe('a surface the frame draws over a page', { timeout: 30_000 }, () => {
       expect(roleProblems(map({ [id]: c }), on)).toContain(`${id}: mapped, but ${id} is not on for admin in pages/v2/today/roles.ts, so /home doesn't draw it from the v2 page`)
     }
     expect(offUnits(map({ 'shell-today-approvals': capture('today/approvals', { ...open, status: 'not built yet' }) }), on)).toEqual(['shell-today-approvals'])
+  })
+})
+
+describe('a switched-off view that shares its address with a page that is on', () => {
+  const view = { unit: 'shell-today-approvals', v2: 'today', on: ['shell-today-today'] }
+  const drew = (...units: string[]) => ({ ...view, marks: units, shown: units })
+
+  it('passes when the v2 page says it drew a unit that is on', () => {
+    expect(viewProblem(drew('shell-today-today'))).toBeNull()
+  })
+
+  it('passes when the old page draws it', () => {
+    expect(viewProblem({ ...drew(), v2: null })).toBeNull()
+  })
+
+  it('fails when the v2 page draws the switched-off view, beside an on unit or alone', () => {
+    for (const units of [['shell-today-approvals'], ['shell-today-today', 'shell-today-approvals']]) {
+      expect(viewProblem(drew(...units))).toBe('the v2 page draws shell-today-approvals (data-unit)')
+    }
+  })
+
+  it('fails when the v2 page does not say what it drew, or only says it out of sight', () => {
+    for (const marks of [[], ['shell-today-counts']]) expect(viewProblem(drew(...marks))).toContain('draws this view, not the old page')
+    expect(viewProblem({ ...view, marks: ['shell-today-today'], shown: [] })).toContain('draws this view, not the old page')
   })
 })
