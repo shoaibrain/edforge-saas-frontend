@@ -113,7 +113,7 @@ function Ready({ schoolId, userId, persona, prefs }: { schoolId: string; userId:
     <GroupedList header={t('notificationSettings.thisDevice', { device: here })} footer={blocked || unavailable || unsupported || full || isNew ? undefined : t('notificationSettings.fiveFooter')}>
       <ListRow
         title={t('notificationSettings.showHere')}
-        subtitle={hereWord}
+        subtitle={<Whole>{hereWord}</Whole>}
         control={
           isNew || device.state === 'checking' ? undefined : (
             <Switch
@@ -174,7 +174,7 @@ function Ready({ schoolId, userId, persona, prefs }: { schoolId: string; userId:
     <GroupedList header={t('notificationSettings.allDevices')}>
       <ListRow
         title={t('notificationSettings.notifications')}
-        subtitle={t(prefs.push ? 'notificationSettings.pushOn' : 'notificationSettings.pushOff')}
+        subtitle={<Whole>{t(prefs.push ? 'notificationSettings.pushOn' : 'notificationSettings.pushOff')}</Whole>}
         control={
           <Switch
             aria-label={t('notificationSettings.notificationsAll')}
@@ -187,7 +187,7 @@ function Ready({ schoolId, userId, persona, prefs }: { schoolId: string; userId:
       {failedLine('push', t('notificationSettings.notifications'))}
       <ListRow
         title={t('notificationSettings.quiet')}
-        subtitle={quietNow ? t('notificationSettings.quietUntil', { time: clockOf(times.end, language) }) : t(persona === 'parent' ? 'notificationSettings.quietParent' : 'notificationSettings.quietBody')}
+        subtitle={<Whole>{quietNow ? t('notificationSettings.quietUntil', { time: clockOf(times.end, language) }) : t(persona === 'parent' ? 'notificationSettings.quietParent' : 'notificationSettings.quietBody')}</Whole>}
         control={
           <Switch
             aria-label={t('notificationSettings.quiet')}
@@ -215,7 +215,7 @@ function Ready({ schoolId, userId, persona, prefs }: { schoolId: string; userId:
         <ListRow
           key={c}
           title={name(c)}
-          subtitle={examples[c] ? `“${examples[c]}”` : undefined}
+          subtitle={examples[c] ? <Whole>{`“${examples[c]}”`}</Whole> : undefined}
           control={
             <Switch
               aria-label={name(c)}
@@ -260,6 +260,11 @@ function Ready({ schoolId, userId, persona, prefs }: { schoolId: string; userId:
       <div className="order-1 min-w-0 md:sticky md:top-3 md:order-2">{preview}</div>
     </div>
   )
+}
+
+/** A row's second line, wrapped: the list row cuts it off, which loses it at large text. */
+function Whole({ children }: { children: ReactNode }) {
+  return <span className="whitespace-normal">{children}</span>
 }
 
 function Detail({ children }: { children: ReactNode }) {
