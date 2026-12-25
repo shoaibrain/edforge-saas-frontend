@@ -47,16 +47,15 @@ test.describe('Phone chrome — organization admin', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('Home is titled Today, with no date or switcher (SH-2), no greeting @phone', async ({ page }) => {
+  test('Home is titled Today, with no switcher (SH-2), no greeting @phone', async ({ page }) => {
     await page.goto('/home')
     // The page head is part of the scrolling page, not a top bar (#752 UI-24).
     const title = page.getByRole('main').getByRole('heading', { level: 1, name: 'Today', exact: true })
     await expect(title).toBeVisible()
     await expect(page.getByRole('banner')).toHaveCount(0)
     await expect(page.getByRole('main').getByRole('button', { name: /^School: / })).toHaveCount(0)
-    await expect(page.getByRole('group', { name: 'Today at a glance' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Your usual jobs' })).toBeVisible()
     await expect(page.getByText(/Good (morning|afternoon|evening)/i)).toHaveCount(0)
-    await expect(page.locator('[data-page="today"]')).toBeVisible()
   })
 
   test('the account circle opens the account sheet, which holds the school switcher @phone', async ({ page }) => {
@@ -139,7 +138,7 @@ test.describe('Phone chrome — parent', () => {
   // Kit `PLACES.parent`: a family's places fit the dock, so Fees is one tap and there is no More.
   test('Fees is a place in the dock, with no More, upright and on its side @phone', async ({ page }) => {
     await page.goto('/home')
-    await expect(page).toHaveURL(/\/parent-portal$/)
+    await expect(page).toHaveURL(/\/home$/)
     await expect(tabBar(page).getByRole('link', { name: /^Today/ })).toHaveAttribute('aria-current', 'page')
     const fees = tabBar(page).getByRole('link', { name: /^Fees/ })
     await expect(fees).toBeVisible()

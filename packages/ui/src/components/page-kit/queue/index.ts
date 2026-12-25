@@ -5,6 +5,7 @@ export {
   QueueRow,
   QueueMonth,
   QueueMonthNav,
+  queuePill,
   DecidePanel,
   DecideWho,
   DecideHeading,
@@ -29,4 +30,5 @@ export {
   type DecideFootProps,
   type QueueDevice,
 } from './Queue'
+export { QueuePicker, type QueuePickerProps } from './QueuePicker'
 export { useQueueDevice } from './device'
