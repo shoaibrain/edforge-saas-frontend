@@ -22,7 +22,9 @@ export function useExamStage(examId: string) {
   /** A teacher scores their own papers; someone who may move the exam along checks everyone's. */
   const scorer = perms.view && perms.enterMarks && !perms.transition
 
-  const exam = useQuery({ queryKey: ['exam', examId, schoolId], queryFn: () => getExam(examId, schoolId), enabled: !!schoolId && perms.view, staleTime: 60_000 })
+  const exam = useQuery({ queryKey: ['exam', examId, schoolId], queryFn: () => getExam(examId, schoolId), enabled: !!schoolId && perms.view, staleTime: 60_000,
+    // Report cards build after scoring closes: ask again until the server says they are done.
+    refetchInterval: (q) => (q.state.data?.status === 'closed' && (q.state.data.resultGenerationStatus ?? 'pending') === 'pending' ? 5_000 : false) })
   const sheets = useExamScoreSheets(schoolId, examId, { canRead: perms.view })
 
   const ownStaff = useQuery({ queryKey: ['own-staff-id', userId], queryFn: () => getOwnStaffId(userId as string), enabled: scorer && !!userId, staleTime: 600_000 })
