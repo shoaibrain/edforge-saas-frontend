@@ -145,6 +145,7 @@ export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, d
             {asOf && <span className="text-phone-footnote"> · {t('classes.facts.asOf', { time: asOf })}</span>}
           </p>
         )}
+        {!counselor && row.noneDue && <p className="m-0 text-sm leading-5.5 text-text-secondary">{t('classes.noneToday')}</p>}
         {!counselor && row.today === 'notTaken' && (
           <div role="status" className="flex items-start gap-3 rounded-xl bg-state-warning-bg px-3.5 py-3 text-sm leading-5 text-state-warning-fg">
             <Clock className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
