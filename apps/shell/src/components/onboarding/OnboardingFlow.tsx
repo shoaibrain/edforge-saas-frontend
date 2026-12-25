@@ -3,7 +3,7 @@
  * Manages step state, data, session persistence, and step transitions.
  */
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { onboardingSessionKey } from '@edforge/config/user-storage'
 import { useShell } from '../../lib/shell-context'
@@ -50,7 +50,7 @@ export function OnboardingFlow() {
     return 0
   })
 
-  const [data, setData] = useState<OnboardingData>(() => {
+  const [data, setDataState] = useState<OnboardingData>(() => {
     try {
       const raw = sessionStorage.getItem(sessionKey)
       if (raw) {
@@ -65,6 +65,13 @@ export function OnboardingFlow() {
 
   const [direction, setDirection] = useState<1 | -1>(1)
 
+  // A step saves and moves on in one go, so the skip below reads the data as just written.
+  const dataRef = useRef(data)
+  const setData = useCallback((updater: (prev: OnboardingData) => OnboardingData) => {
+    dataRef.current = updater(dataRef.current)
+    setDataState(dataRef.current)
+  }, [])
+
   // Persist to sessionStorage on step/data change
   useEffect(() => {
     try {
@@ -78,24 +85,24 @@ export function OnboardingFlow() {
     setCurrentStep((s) => {
       let next = s + 1
       // Auto-skip academic year if school was skipped
-      if (next === 4 && !data.schoolId) {
+      if (next === 4 && !dataRef.current.schoolId) {
         next = 5
       }
       return Math.min(next, ONBOARDING_STEPS.length - 1)
     })
-  }, [data.schoolId])
+  }, [])
 
   const goBack = useCallback(() => {
     setDirection(-1)
     setCurrentStep((s) => {
       let prev = s - 1
       // Auto-skip academic year going back if school was skipped
-      if (prev === 4 && !data.schoolId) {
+      if (prev === 4 && !dataRef.current.schoolId) {
         prev = 3
       }
       return Math.max(prev, 0)
     })
-  }, [data.schoolId])
+  }, [])
 
   const clearSession = useCallback(() => {
     try {
