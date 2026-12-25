@@ -372,6 +372,7 @@ const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
  * school's countdown, reading, questions, first morning and first week). Keyed `<screen>:<state>`.
  */
 export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
+  'pending-forms-compose:default': '2027-02-10T17:48:00.000Z',
   'final-notices-board:default': '2027-02-10T17:20:00.000Z',
   'final-notices-board:empty': '2027-02-10T17:20:00.000Z',
   'final-notices-board:error': '2027-02-10T17:20:00.000Z',
