@@ -7,6 +7,7 @@ import { useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, Sheet, SearchPill } from '@edforge/ui'
 import { bedCandidates, type Room } from '../../lib/care-transport/rooms'
+import { HostelFeeLine } from './HostelFeeLine'
 
 interface Props {
   schoolId: string
@@ -72,6 +73,7 @@ export function GiveBedSheet({ schoolId, residenceId, room, bed, taken, onClose 
           </li>
         ))}
       </ul>
+      <HostelFeeLine schoolId={schoolId} residenceId={residenceId} />
     </Sheet>
   )
 }
