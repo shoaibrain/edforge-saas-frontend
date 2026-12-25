@@ -7,7 +7,7 @@ import { useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { z } from 'zod'
-import { BookOpen, DoorOpen, KeyRound, Pencil, Printer, School, UserCheck, UserMinus, Users } from 'lucide-react'
+import { BookOpen, DoorOpen, KeyRound, LogOut, Pencil, Printer, School, UserCheck, UserMinus, Users } from 'lucide-react'
 import { useResourcePermissions } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
 import { ErrorState, NoAccess, RecordLoading } from '@edforge/ui'
@@ -103,6 +103,9 @@ function Loaded({ student, schoolId }: { student: StudentProfileResponseDto; sch
     ...(canEdit ? [item(t('actions.schoolEnrollment'), School, actions.openEnroll)] : []),
     ...(canEdit && hasLogin === false ? [item(t('school.students.login.action'), KeyRound, () => setOpen('login'))] : []),
     ...(canEdit && yearOpen && canReEnroll(student.status) ? [item(t('school.students.reEnroll.action'), UserCheck, () => setOpen('reEnroll'))] : []),
+    ...(canMove && yearOpen && statusGroup(student.status) !== 'left'
+      ? [item(t('school.students.leaving.action'), LogOut, () => void navigate({ to: '/students/$studentId/leave', params: { studentId: student.studentId } }), true)]
+      : []),
     ...(canMove && yearOpen && statusGroup(student.status) !== 'left'
       ? (['transfer', 'no_show'] as const).map((kind) => item(t(`school.students.move.action.${kind}`), DoorOpen, () => setOpen(`move-${kind}`), true))
       : []),
