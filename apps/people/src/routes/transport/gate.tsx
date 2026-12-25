@@ -106,7 +106,6 @@ function Bay({ schoolId, route, trip, today, names, seen, onLeft }: BayProps) {
           {t('gate.collects', { child: nameOf(c.id), adult: c.adult })}
         </p>
       ))}
-      {queue.offline && <LiveNotice>{t('gate.offline')}</LiveNotice>}
       {queue.refused && <LiveNotice tone="error">{t('gate.refused')}</LiveNotice>}
       {read.state === 'loading' && <LiveSkeleton />}
       {read.state === 'failed' && <ErrorState size="card" title={t('gate.error')} onRetry={read.refetch} />}
@@ -149,6 +148,8 @@ function GatePage() {
   const routes = useRoutes(schoolId, { canRead: allowed })
   const live = useLiveTrips(schoolId, { canRead: allowed })
   const names = useNames(schoolId, allowed)
+  // Sends what any bus has saved, also once its trip is over.
+  const saved = useScanQueue(schoolId, undefined, undefined)
   const timeZone = useSchoolSettings()?.timezone || undefined
   const today = schoolDay(new Date(), timeZone)
 
@@ -203,6 +204,7 @@ function GatePage() {
         <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{t('gate.sub', { date, count: active.length })}</p>
       </header>
       <h2 className="m-0 mb-4 text-xl font-semibold">{left ? t('gate.left', { count: left }) : t('gate.allOn')}</h2>
+      {saved.unsent > 0 && saved.offline && <LiveNotice>{t('gate.offline', { count: saved.unsent })}</LiveNotice>}
       <div className="grid gap-4 lg:grid-cols-2">
         {active.map((route) => {
           const trip = live.data?.items.find((x) => x.routeId === route.routeId && x.direction === 'from_school')

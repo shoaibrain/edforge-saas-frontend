@@ -71,6 +71,27 @@ describe('Gate boarding', () => {
     expect(screen.queryByRole('button', { name: 'Theo Hunt' })).toBeNull()
   })
 
+  it('keeps an offline tap and sends it after the trip has ended, with its time', async () => {
+    api.apiPost.mockRejectedValue(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK', request: {} }))
+    const first = open()
+    await userEvent.click(screen.getByRole('button', { name: 'Theo Hunt' }))
+    expect(await screen.findByText(/1 tap is saved on this device/)).toBeInTheDocument()
+    const at = (api.apiPost.mock.calls[0]![1] as { scans: { at: string }[] }).scans[0]!.at
+    first.unmount()
+    gate.trips = []
+    api.apiPost.mockReset().mockResolvedValue({ results: [] })
+    open()
+    await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith(expect.stringContaining('/trips/t9/scans'), expect.objectContaining({ scans: [expect.objectContaining({ event: 'boarded', at })] }), expect.anything()))
+    await waitFor(() => expect(localStorage.getItem('edforge.transport.taps.t9')).toBeNull())
+  })
+
+  it('records only what was tapped: nothing by time or by leaving', async () => {
+    const view = open()
+    await new Promise((r) => setTimeout(r, 1200))
+    view.unmount()
+    expect(api.apiPost).not.toHaveBeenCalled()
+  })
+
   it('goes home with the switch off', () => {
     gate.on = false
     open()

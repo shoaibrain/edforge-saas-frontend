@@ -2122,12 +2122,13 @@
     "count": "{{on}} of {{total}}",
     "noTrip": "Waiting for the driver to start this afternoon's trip.",
     "collects": "{{child}}: {{adult}} collects today.",
-    "offline": "No signal. Taps are saved here and send when it returns.",
     "refused": "The last tap wasn't saved. Check the bus and tap again.",
     "faces": "Children on {{bus}}",
     "notByBus": "Not by bus today",
     "notRiding": "{{child}} · {{by}} said not riding",
     "allByBus": "Everyone on a route is riding.",
-    "hint": "Tap a face as the child climbs on. Tap again to take it back."
+    "hint": "Tap a face as the child climbs on. Tap again to take it back.",
+    "offline_one": "No signal. {{count}} tap is saved on this device and sends by itself.",
+    "offline_other": "No signal. {{count}} taps are saved on this device and send by themselves."
   }
 }
