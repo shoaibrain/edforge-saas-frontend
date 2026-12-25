@@ -4637,7 +4637,13 @@
     "daysLate_other": "{{count}} days late",
     "noMonths": "The figures by month are not available here yet.",
     "how": "How it came in",
-    "cashShare": "Cash is {{pct}} in every 100.",
+    "cashShare": "Cash is {{pct}} in every 100 {{unit}}.",
+    "mostly": {
+      "cash": "Most of it arrives in cash.",
+      "bank_transfer": "Most of it arrives by bank transfer.",
+      "cheque": "Most of it arrives by cheque.",
+      "online": "Most of it arrives online or by card."
+    },
     "noMoney": "No money has come in yet.",
     "methods": {
       "cash": "Cash",

@@ -88,10 +88,10 @@ export function CollectionsPage() {
   const today = isoDateInTimeZone(settings.timezone, new Date())
   const terms = (periods.data ?? []).filter((p) => p.startDate.slice(0, 10) <= today)
   const current = terms.length > 1 ? terms.find((p) => today <= p.endDate.slice(0, 10)) : undefined
-  const term = chosenTerm === null ? (canNarrow(all.data as CollectionsSummary | undefined) ? current : undefined) : terms.find((p) => idOf(p) === chosenTerm)
+  const term = chosenTerm === null ? (!phone && canNarrow(all.data as CollectionsSummary | undefined) ? current : undefined) : terms.find((p) => idOf(p) === chosenTerm)
   const chosenId = term && idOf(term)
   const range = term ? { from: term.startDate.slice(0, 10), to: term.endDate.slice(0, 10) } : {}
-  const preset = chosenFee === null && canNarrow(all.data as CollectionsSummary | undefined) ? 'tuition' : ''
+  const preset = chosenFee === null && !phone && canNarrow(all.data as CollectionsSummary | undefined) ? 'tuition' : ''
   const wanted = chosenFee ?? preset
   // The fee and term filters narrow only the class table; the rest of the page stays on the whole year.
   const narrowed = useDashboardSummary(schoolId, { ...base, ...range, ...(wanted ? { feeType: wanted } : {}) } as typeof base, { enabled: !!year && (!!wanted || !!term) })
@@ -202,6 +202,14 @@ export function CollectionsPage() {
   const notDue = summary.notDueByFee?.filter((f) => f.amount > 0) ?? []
   const methods = methodShares(summary.paymentsByGatewayAmount)
   const cash = methods?.find((m) => m.method === 'cash')
+  const most = methods?.[0] && methods[0].pct > 50 ? methods[0].method : null
+  // The currency's everyday name, "dollars" or "rupees".
+  const unit = new Intl.NumberFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { style: 'currency', currency: settings.currency, currencyDisplay: 'name' })
+    .formatToParts(100)
+    .find((p) => p.type === 'currency')
+    ?.value.split(' ')
+    .pop()
+  const howLine = [most ? c(`mostly.${most}`) : '', cash ? c('cashShare', { pct: cash.pct, unit }) : ''].filter(Boolean).join(' ')
 
   // The server says which fee it narrowed to; a table it did not narrow is never shown under a fee's name.
   const table = narrowing ? (narrowed.data as CollectionsSummary | undefined) : summary
@@ -421,7 +429,7 @@ export function CollectionsPage() {
           <h3 id="how-title" className={CARD_TITLE}>{c('how')}</h3>
           {methods ? (
             <>
-              {cash && <p className="mt-0 mb-2 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{c('cashShare', { pct: cash.pct })}</p>}
+              {howLine && <p className="mt-0 mb-2 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{howLine}</p>}
               <ul className="m-0 list-none p-0">
                 {methods.map((m) => (
                   <li key={m.method} className="flex items-baseline justify-between gap-3 border-t border-[rgb(var(--separator))] py-2 text-sm/5.5 first:border-t-0">
@@ -450,6 +458,7 @@ export function CollectionsPage() {
               </button>
             )}
           </div>
+          {filters}
           {tableBody}
         </section>
       ) : (

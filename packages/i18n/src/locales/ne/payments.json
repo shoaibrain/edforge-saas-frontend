@@ -4637,7 +4637,13 @@
     "daysLate_other": "{{count}} days late",
     "noMonths": "The figures by month are not available here yet.",
     "how": "How it came in",
-    "cashShare": "Cash is {{pct}} in every १००.",
+    "cashShare": "Cash is {{pct}} in every १०० {{unit}}.",
+    "mostly": {
+      "cash": "धेरैजसो रकम नगदमा आउँछ।",
+      "bank_transfer": "धेरैजसो रकम बैंक ट्रान्सफरबाट आउँछ।",
+      "cheque": "धेरैजसो रकम चेकबाट आउँछ।",
+      "online": "धेरैजसो रकम अनलाइन वा कार्डबाट आउँछ।"
+    },
     "noMoney": "No money has come in yet.",
     "methods": {
       "cash": "Cash",
