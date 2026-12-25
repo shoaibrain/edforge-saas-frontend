@@ -5,7 +5,7 @@
  * Uses proper layout routes with Outlet for nested routing.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useState, useCallback, useEffect } from 'react'
 import {
   createRootRoute,
   createRoute,
@@ -14,12 +14,12 @@ import {
   Outlet,
   Navigate,
   redirect,
-  useNavigate,
+  useNavigate, useRouter,
   useRouterState,
   type AnyRoute,
 } from '@tanstack/react-router'
 import { legacyPaths, legacyTarget } from './router/legacy-redirects'
-import { Toaster } from 'sonner'
+import { ShellToaster } from './components/layout/ShellToaster'
 import { MotionConfig } from 'framer-motion'
 import { defaultTransition } from '@edforge/ui/motion'
 import { ShellProvider, useShell } from './lib/shell-context'
@@ -42,9 +42,9 @@ import { phonePersona, phoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
 import { loadNamespaces, loadSettingsWords, useLocaleEffect } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
+import { useInAppLinks } from './hooks/useInAppLinks'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
 import { usePresenceHeartbeat } from './hooks/usePresence'
-import { toasterPlacement } from './lib/toaster'
 import { LOADING_DELAY_MS, useBreakpoint } from '@edforge/ui'
 import { useSignInLanguage } from './hooks/useLanguagePreference'
 
@@ -172,20 +172,6 @@ function ThemeSync() {
 }
 
 // ============================================================================
-// TOASTER
-// ============================================================================
-
-/**
- * The app's one toaster, at the top so a toast never covers a Save button or
- * a drawer's footer: top right on a tablet or desktop, top centre on a phone
- * (`toasterPlacement`, #976 QA P2).
- */
-function ShellToaster() {
-  const placement = toasterPlacement(useBreakpoint())
-  return <Toaster {...placement} richColors closeButton toastOptions={{ duration: 4000, className: 'font-sans' }} />
-}
-
-// ============================================================================
 // ROOT LAYOUT
 // ============================================================================
 
@@ -216,6 +202,8 @@ function ProtectedLayout() {
   const isAuthLoading = useAuthStore((s) => s.isLoading)
   const { onboardingRequired, isLoading: onboardingLoading } = useOnboardingRequired()
   const navigate = useNavigate()
+  const router = useRouter()
+  useInAppLinks(useCallback((href: string) => router.history.push(href), [router]))
 
   // Register + heartbeat the caller's session (SR.1/SR.3) while authenticated.
   useSessionLifecycle()
