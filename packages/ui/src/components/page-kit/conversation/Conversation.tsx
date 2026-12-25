@@ -161,7 +161,7 @@ export function ConversationList({ title, newAction, summary, find, more, label,
         <div className="flex items-center justify-between gap-2 pt-1.5 pr-2.5 pl-4">
           <h2 className={heading}>{title}</h2>
           {newAction && (
-            <button type="button" className={cn(stateButton.plain, focusRing)} aria-label={newAction.label} onClick={newAction.onPress}>
+            <button type="button" className={cn(stateButton.plain, 'touch:text-base touch:leading-[1.4]', focusRing)} aria-label={newAction.label} onClick={newAction.onPress}>
               <SquarePen aria-hidden="true" />
               {newAction.shortLabel ?? newAction.label}
             </button>
@@ -449,6 +449,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
       <article
         data-clarity-mask="true"
         data-status={m.status}
+        tabIndex={touch && onReply ? 0 : undefined}
         className={cn(
           'group/msg relative -mr-1.5 -ml-1 flex items-start gap-3 rounded-[var(--radius-md)] pr-1.5 pb-1.5 pl-1',
           continued ? 'mt-0.5 pt-0' : 'mt-0.5 pt-1.5',
@@ -459,7 +460,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
         <div className="min-w-0 flex-1">
           {!continued && (
             <p className="m-0 flex items-baseline gap-2 text-sm leading-5">
-              <b className="font-semibold">{m.mine ? you : m.from.name}</b>
+              <b className="font-semibold text-[rgb(var(--text-primary))]">{m.mine ? you : m.from.name}</b>
               <time className={cn('text-xs tabular-nums', secondary)}>{m.at}</time>
             </p>
           )}
@@ -499,7 +500,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
             onClick={() => onReply(m)}
             className={cn(
               'inline-flex min-h-8 flex-none cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent text-phone-footnote font-medium text-[rgb(var(--tint))]',
-              touch ? 'px-1.5 opacity-100' : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
+              touch ? 'px-1.5 opacity-0 group-focus-within/msg:opacity-100' : 'px-2 opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100',
               focusRing,
             )}
           >

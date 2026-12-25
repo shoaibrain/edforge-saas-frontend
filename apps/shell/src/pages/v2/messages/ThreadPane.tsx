@@ -20,6 +20,8 @@ interface Outgoing {
 }
 
 export interface ThreadPaneProps {
+  /** Whom a family conversation is about. */
+  about?: string
   schoolId: string
   conversation: Conversation
   segment: Segment
@@ -30,7 +32,14 @@ export interface ThreadPaneProps {
   onBack: () => void
 }
 
-export function ThreadPane({ schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
+/** Today's line reads "Wednesday, Feb 10"; an older day already leads with its weekday. */
+const dayDate = (day: string, when: When) => {
+  const style = { language: when.language, timeZone: when.timeZone }
+  const monthDay = formatSchoolDate(day, 'monthDay', style)
+  return day === when.today ? `${formatSchoolDate(day, 'weekday', style).split(',')[0]}, ${monthDay}` : monthDay
+}
+
+export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
   const { t } = useTranslation('messages')
   const id = conversation.conversationId
   const [before, setBefore] = useState<number | undefined>(undefined)
@@ -88,8 +97,8 @@ export function ThreadPane({ schoolId, conversation, segment, role, me, staff, w
 
   const days: ConversationDay[] = transcriptDays(items, when.timeZone).map((d) => ({
     id: d.day,
-    lead: d.day === when.today ? t('today') : formatSchoolDate(d.day, 'weekday', { language: when.language, timeZone: when.timeZone }).split(',')[0],
-    date: formatSchoolDate(d.day, 'monthDay', { language: when.language, timeZone: when.timeZone }),
+    lead: d.day === when.today ? t('today') : formatSchoolDate(d.day, 'weekday', { language: when.language, timeZone: when.timeZone }).split(',')[0]!,
+    date: dayDate(d.day, when),
     messages: d.messages.map(lineOf),
   }))
   if (outbox.length) {
@@ -103,7 +112,7 @@ export function ThreadPane({ schoolId, conversation, segment, role, me, staff, w
     }))
     const last = days.at(-1)
     if (last?.id === when.today) days[days.length - 1] = { ...last, messages: [...last.messages, ...sending] }
-    else days.push({ id: when.today, lead: t('today'), date: formatSchoolDate(when.today, 'monthDay', { language: when.language, timeZone: when.timeZone }), messages: sending })
+    else days.push({ id: when.today, lead: t('today'), date: dayDate(when.today, when), messages: sending })
   }
 
   const post = (o: Outgoing) => {
@@ -124,7 +133,7 @@ export function ThreadPane({ schoolId, conversation, segment, role, me, staff, w
     <ConversationThread
       title={title}
       notice={role === 'Parent' && segment === 'office' ? <p className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--text-secondary))]">{t('whoReads')}</p> : undefined}
-      sub={conversation.kind === 'group' ? t('groupSub', { count: conversation.members.length, names: people.map((p) => p.name).join(', ') }) : undefined}
+      sub={conversation.kind === 'group' ? t('groupSub', { count: conversation.members.length, names: people.map((p) => p.name.split(' ')[0]).join(', ') }) : aboutLine}
       members={conversation.kind === 'group' ? people.map((p) => ({ id: partyKey(p.party), name: p.name })) : undefined}
       direct={conversation.kind === 'direct' && about ? { id: partyKey(about.party), name: about.name } : undefined}
       earlier={nextBefore ? { label: t('earlier'), onPress: () => setBefore(nextBefore) } : undefined}
@@ -137,7 +146,7 @@ export function ThreadPane({ schoolId, conversation, segment, role, me, staff, w
       foot={
         writable ? (
           <ConversationComposer
-            to={title}
+            to={conversation.kind === 'direct' ? title.split(' ')[0]! : title}
             value={draft}
             onChange={setDraft}
             onSend={() => {

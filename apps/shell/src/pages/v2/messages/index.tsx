@@ -23,6 +23,7 @@ import {
   cn,
   useConversationDevice,
 } from '@edforge/ui'
+import { useDockPlace } from '@edforge/config/dock-place'
 import { useConversations, useRecipients, useSchoolMessages, type Conversation, type ReadState, type SchoolMessage } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -34,9 +35,12 @@ import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { v2Role } from '../../../config/nav-v2'
 import { others, titleOf } from './conversation-model'
 import { NotePane } from './NotePane'
+import { SchoolLine } from '../../../components/layout/SchoolLine'
+import { PageTitle } from '../PageTitle'
 import { NoticesView } from './NoticesView'
 import { openingSegment, segmentsFor, showsSegmentControl, sortIntoSegments, type MessagesPersona, type Segment } from './segments'
 import { ThreadPane } from './ThreadPane'
+import { useAbout } from './useAbout'
 import { NewConversation } from './NewConversation'
 import { Supervised } from './Supervised'
 import { useMyParty } from './useMyParty'
@@ -90,6 +94,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const notes: readonly SchoolMessage[] = shown === 'school' ? school.rows : []
   const paging = shown === 'school' ? school : talks
   const [find, setFind] = useState('')
+  const aboutOf = useAbout(schoolId, persona, list)
 
   const go = (next: { view?: string; c?: string; about?: string }) => void navigate({ to: '/messages', search: next as never, replace: false })
   const open = (c: string) => go({ view: shown, c })
@@ -114,6 +119,9 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const recipients = useRecipients(schoolId, { role, canRead: newable })
   const people = recipients.rows.filter((r) => r.party.kind !== 'office' && (shown === 'colleagues' ? r.party.kind === 'staff' : r.party.kind !== 'staff'))
   const startNew = newable && recipients.state === 'ready' && people.length > 0 ? () => setStarting(true) : undefined
+  // Staff reach Messages from Today, so on a phone it is a pushed page: Back and New in the dock.
+  const pushed = staff && device !== 'desktop'
+  useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs: phone && startNew && !openId ? { [t('newConversation')]: { onPress: startNew } } : undefined } : null)
   const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
 
@@ -127,8 +135,15 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     <div className="mb-4 flex flex-wrap items-center gap-2">
       {showsSegmentControl(persona) && (
       <Tabs
+        // The design's segments are 32px high here.
         variant="segmented"
-        tabs={segments.map((s) => ({ id: s, label: t(`segment.${s}`), count: unreadOf(s) || undefined }))}
+        className={cn('[&_button]:!h-8', phone && 'flex w-full [&>button]:min-w-0 [&>button]:flex-1')}
+        tabs={segments.map((s) => ({ id: s, label: (
+          <>
+            {t(`segment.${s}`)}
+            {unreadOf(s) > 0 && <span className="ml-1.5 tabular-nums">{unreadOf(s)}</span>}
+          </>
+        ), ariaLabel: unreadOf(s) ? t('segmentUnread', { segment: t(`segment.${s}`), count: unreadOf(s) }) : undefined }))}
         value={shown}
         onChange={(s) => {
           setFind('')
@@ -141,7 +156,15 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     </div>
   ) : undefined
 
-  const head = <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('title')}</h1>
+  // The frame draws no title on a phone yet, so the page draws the title and the school under it.
+  const head = phone ? (
+    <div className="pb-3">
+      <h1 className="ef-display m-0 text-3xl leading-9 font-[650]">{t('title')}</h1>
+      <SchoolLine />
+    </div>
+  ) : (
+    <PageTitle title={t('title')} />
+  )
   const whole = (body: React.ReactNode) => (
     <div>
       {head}
@@ -219,6 +242,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
               key={c.conversationId}
               title={title}
               at={listTime(c.lastMessageAt, when)}
+              sub={aboutOf(c)}
               preview={c.lastMessagePreview}
               faces={others(c, me, someone).slice(0, 2).map((p) => ({ id: `${p.party.kind}:${p.party.id}`, name: p.name }))}
               unread={c.unread}
@@ -261,7 +285,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   ) : note ? (
     <NotePane schoolId={schoolId} note={note} role={role} at={listTime(note.deliveredAt, when)} school={schoolName} onBack={back} onWriteOffice={writeOffice} />
   ) : conversation ? (
-    <ThreadPane key={conversation.conversationId} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
+    <ThreadPane key={conversation.conversationId} about={aboutOf(conversation)} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
   ) : openId ? (
     <div>
       <ErrorState size="card" title={t('notHere')} />
@@ -275,7 +299,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   return (
     <div>
       {!(phone && threadOpen) && head}
-      {phone && !threadOpen && startNew && (
+      {phone && !pushed && !threadOpen && startNew && (
         <Button variant="plain" className="mb-2" onClick={startNew}>
           <SquarePen aria-hidden="true" />
           {t('newConversation')}

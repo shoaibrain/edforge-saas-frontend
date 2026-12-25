@@ -11,7 +11,7 @@
  * Test only: never import this from application code.
  */
 
-import { sampleNotes, sampleNotices, sampleTalks } from '../fixtures/sample-school/messages'
+import { sampleNotes, sampleNotices, sampleStaffTalks, sampleTalks } from '../fixtures/sample-school/messages'
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
 import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
@@ -265,22 +265,31 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const running = (tripId: unknown) => trip?.tripId === tripId
 
   const reader = persona === 'parent' || persona === 'student' ? persona : null
-  const talks = reader ? sampleTalks(reader) : []
+  const colleague = !reader && me?.staffId ? { staffId: me.staffId } : null
+  const talks = reader ? sampleTalks(reader) : colleague ? sampleStaffTalks(colleague) : []
   const notices = sampleNotices(reader ?? 'teacher')
   const dayEvents = (date: string) =>
     eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
 
   return [
-    http.get('/api/messages/conversations', () => (reader ? HttpResponse.json({ items: talks.map((t) => t.conversation) }) : refused('FORBIDDEN'))),
+    http.get('/api/messages/conversations', () => (reader || colleague ? HttpResponse.json({ items: talks.map((t) => t.conversation) }) : refused('FORBIDDEN'))),
     http.get('/api/messages/conversations/:id/messages', ({ params, request }) => {
       const talk = talks.find((t) => t.conversation.conversationId === params.id)
       return talk ? HttpResponse.json(talk.messages) : notFound(new URL(request.url).pathname)
     }),
     http.post('/api/messages/conversations/:id/read', () => HttpResponse.json({ lastReadSeq: 0 })),
-    http.get('/api/messages/system/inbox', () => (reader ? HttpResponse.json({ items: sampleNotes(reader) }) : refused('FORBIDDEN'))),
+    http.get('/api/messages/system/inbox', () => (reader || persona === 'teacher' ? HttpResponse.json({ items: sampleNotes(reader ?? 'teacher') }) : refused('FORBIDDEN'))),
     http.post('/api/messages/system/read', () => HttpResponse.json({ read: true })),
-    // Who a staff member can write to: nobody is listed until a test says so.
-    http.get('/api/messages/recipients', () => HttpResponse.json({ items: [], hasMore: false })),
+    // Who a staff member can write to.
+    http.get('/api/messages/conversations/recipients', () =>
+      HttpResponse.json({ items: colleague
+          ? [
+              ...SAMPLE.staff.filter((x) => x.id !== colleague.staffId).map((x) => ({ party: { kind: 'staff', id: x.id }, kind: 'staff', name: `${x.firstName} ${x.lastName}` })),
+              // A teacher may also write to the families of the students they teach.
+              ...(persona === 'teacher' ? SAMPLE.families.flatMap((f) => f.guardians).slice(0, 6).map((g) => ({ party: { kind: 'guardian', id: g.id }, kind: 'guardian', name: `${g.firstName} ${g.lastName}` })) : []),
+            ]
+          : [], hasMore: false }),
+    ),
     http.get('/api/academics/notices', () => HttpResponse.json({ items: notices, count: notices.length })),
     http.get('/api/academics/notices/:id', ({ params, request }) => {
       const found = notices.find((n) => n.noticeId === params.id)

@@ -101,8 +101,103 @@ const STUDENT_NOTES: Note[] = [
   { title: 'School closed on Feb 19', body: 'Staff learning day. The girls’ residence stays open.', at: at('15:00', '9') },
 ]
 
-export function sampleNotes(who: 'parent' | 'student') {
-  return (who === 'parent' ? PARENT_NOTES : STUDENT_NOTES).map((n, i) => ({
+/** The design's own staff numbers (its kit's STAFF), which the conversations below use. */
+const DESIGN_STAFF: Record<number, string> = {
+  1: 'Margaret Whitfield', 2: 'Daniel Okafor', 3: 'Claire Greene', 4: 'Ryan Doyle', 6: 'Paul Rivera', 8: 'Kevin Doyle', 9: 'Priscilla Nguyen', 10: 'Dominic Cooper', 11: 'Grace Holloway', 14: 'Nathan Lawson', 15: 'Diane Sherman', 21: 'Rebecca Sanders', 24: 'Jasmine Garcia',
+}
+
+/** The staff conversations the approved screen draws. */
+const COLLEAGUES: Array<{ key: string; group?: string; members: number[]; from: number; last: string; at: string; unread?: Record<number, number>; lines?: Array<[number, string, string]> }> = [
+  { key: '01', group: 'Conferences · Feb 24', members: [14, 2, 8, 3, 6, 4], from: 14, last: 'I\'ll put the room list at the gate.', at: at('10:20'), unread: { 3: 2, 4: 3, 6: 1 }, lines: [[14, '10:05', 'Chairs go outside each room from 8:45 on Feb 24, two per room.'], [8, '10:09', 'The fee counter stays open until 4:00 PM so families can pay while they\'re here.'], [2, '10:12', 'Good. Teachers, please open your times by Thursday.'], [6, '10:15', '9 A\'s times are open. 11 of 18 families have booked so far.'], [14, '10:20', 'I\'ll put the room list at the gate.']] },
+  { key: '02', group: 'Grade 11 teachers', members: [2, 3, 4, 10, 21, 24], from: 2, last: 'Booked. The office has it on the room list.', at: at('10:42'), unread: { 4: 1, 21: 4 }, lines: [[2, '09:40', 'Winter term scores for Grade 11 are due Friday, Feb 26, so report cards can go home before March.'], [4, '09:52', 'Science practical scores will be in by Tuesday.'], [3, '10:06', 'Unit test scores are in for 11 A, apart from two retests on Thursday.'], [10, '10:15', 'The computer lab is free on Thursday, period 3, if the retest needs a room.'], [3, '10:31', 'That works. Thursday, period 3, in the computer lab.'], [2, '10:42', 'Booked. The office has it on the room list.']] },
+  { key: '03', group: 'Student care', members: [11, 9, 2, 6], from: 9, last: 'I\'ll look in on 8 B first thing tomorrow.', at: at('10:35'), unread: { 2: 2, 6: 2 }, lines: [[11, '10:12', 'Two Grade 8 students went home with a fever this morning. Their families collected them.'], [2, '10:20', 'Thanks. Is it the same class?'], [11, '10:26', 'Both from 8 B. I\'ll keep an eye on the rest of the class today.'], [9, '10:35', 'I\'ll look in on 8 B first thing tomorrow.']] },
+  { key: '04', members: [15, 11], from: 11, last: 'She’s back in class. I’ll see her again at lunch.', at: at('09:24'), unread: { 15: 1 }, lines: [[15, '07:55', 'Sophia Webb had a headache last night and skipped breakfast. Can she see you before period 1?'], [11, '09:14', 'She came in at 9:05. No fever. I gave her water and something to eat.'], [11, '09:24', 'She’s back in class. I’ll see her again at lunch.']] },
+  { key: '05', members: [1, 2], from: 1, last: 'Good. I\'ll sign her leave this morning.', at: at('09:58') },
+  { key: '06', group: 'Exam committee', members: [1, 2, 3, 4, 9], from: 4, last: 'Hall B seating is up on the notice board.', at: at('15:00', '9'), unread: { 1: 1 } },
+  { key: '07', members: [3, 6], from: 6, last: 'Yes, I can take your period 4 on Thursday.', at: at('14:00', '9') },
+  { key: '08', members: [8, 1], from: 8, last: 'Bus 2 fuel for January came to $1,840.', at: at('15:00', '8') },
+  { key: '09', members: [11, 9], from: 9, last: 'Thanks for this morning.', at: at('14:00', '8') },
+  { key: '10', members: [14, 8], from: 14, last: 'Receipt book 14 is finished; 15 is in the drawer.', at: at('15:00', '8') },
+  { key: '11', members: [11, 2], from: 2, last: 'The first-aid boxes are restocked.', at: at('14:00', '8') },
+  { key: '12', members: [8, 2], from: 8, last: 'Payroll for January is ready to sign.', at: at('15:00', '6') },
+]
+
+/** Claire Greene's families: guardians of her homeroom, each writing about one child. */
+const FAMILIES: Array<[key: string, guardian: string, child: string, last: string, when: string, unread: number]> = [
+  ['1', 'Brenda Cooper', 'Penelope', 'Penelope will be back for PE on Monday, after her knee check.', at('10:22'), 1],
+  ['0', 'Rebecca Myers', 'Simon', 'Thank you, he will be there.', at('09:41'), 0],
+  ['5', 'Michelle Wright', 'Owen', 'Photo', at('15:00', '9'), 0],
+  ['2', 'Christopher Gordon', 'Olivia', 'Yes, I’ll seat her in the front row on Friday.', at('14:00', '9'), 0],
+  ['3', 'Michael Morris', 'Zoe', 'Thanks, Zoe has the museum form now.', at('15:00', '8'), 0],
+  ['4', 'Stephanie Russell', 'Damian', 'Damian will be at the conferences with me on Feb 24.', at('15:00', '8'), 0],
+]
+
+function familyTalks(me: ConversationPartyDto) {
+  return FAMILIES.map(([key, guardian, child, last, when, unread]) => {
+    const family = { kind: 'guardian' as const, id: relatedId(SAMPLE.school.id, `9000000${key}`) }
+    const lines: Array<[boolean, string, string]> =
+      key === '1'
+        ? [
+            [false, at('08:02'), 'Penelope hurt her knee at practice. She will miss PE this week.'],
+            [true, at('08:20'), 'Thanks for telling me. I’ll let Richard know, and she can read in the library during PE.'],
+            [false, when, last],
+          ]
+        : [[false, when, last]]
+    const items = lines.map(([mine, sentAt, text], i) => ({ seq: i + 1, sender: mine ? me : family, text, sentAt }))
+    return {
+      conversation: {
+        conversationId: relatedId(SAMPLE.school.id, `c000001${key}`),
+        schoolId: SAMPLE.school.id,
+        kind: 'direct' as const,
+        members: [{ party: me }, { party: family, label: guardian }],
+        studentId: SAMPLE.students.find((s) => s.firstName === child && s.lastName === guardian.split(' ')[1])!.id,
+        lastSeq: items.length,
+        lastMessageAt: when,
+        lastMessagePreview: last,
+        unread,
+        createdAt: items[0]!.sentAt,
+      },
+      messages: { items, reads: [] },
+    }
+  })
+}
+
+/** One staff member's conversations, by their own staff record. */
+export function sampleStaffTalks(me: { staffId: string }) {
+  const staffAt = (n: number) => SAMPLE.staff.find((s) => name(s) === DESIGN_STAFF[n])!
+  const mine = Number(Object.keys(DESIGN_STAFF).find((n) => staffAt(Number(n)).id === me.staffId) ?? 0)
+  const partyOf = (n: number): ConversationPartyDto => ({ kind: 'staff', id: staffAt(n).id })
+  const families = mine === 3 ? familyTalks(partyOf(3)) : []
+  return [...families, ...COLLEAGUES.filter((c) => c.members.includes(mine)).map((c) => {
+    const lines = c.lines ?? [[c.from, '', c.last] as [number, string, string]]
+    const items = lines.map(([n, time, text], i) => ({ seq: i + 1, sender: partyOf(n), text, sentAt: time ? at(time) : c.at }))
+    const unread = c.unread?.[mine] ?? 0
+    return {
+      conversation: {
+        conversationId: relatedId(SAMPLE.school.id, `c00000${c.key}`),
+        schoolId: SAMPLE.school.id,
+        kind: c.group ? ('group' as const) : ('direct' as const),
+        ...(c.group ? { title: c.group } : {}),
+        members: c.members.map((n) => ({ party: partyOf(n), label: name(staffAt(n)) })),
+        lastSeq: items.length,
+        lastMessageAt: c.at,
+        lastMessagePreview: c.last,
+        unread,
+        createdAt: items[0]!.sentAt,
+      },
+      messages: { items, reads: [] },
+    }
+  })]
+}
+
+const TEACHER_NOTES: Note[] = [
+  { title: 'No note yet for Simon Myers', body: 'Absent from 8 B today, and the family hasn’t written.', at: at('10:10'), unread: true },
+  { title: 'Unit test 2 scores close today at 4:00 PM', body: '10 A Science: 6 of 18 entered.', at: at('08:00'), unread: true },
+  { title: 'School closed on Feb 19', body: 'Staff learning day. No classes, no buses.', at: at('15:00', '9') },
+]
+
+export function sampleNotes(who: 'parent' | 'student' | 'teacher') {
+  return (who === 'parent' ? PARENT_NOTES : who === 'student' ? STUDENT_NOTES : TEACHER_NOTES).map((n, i) => ({
     sendId: relatedId(SAMPLE.school.id, `e000000${i}`),
     category: 'school',
     title: n.title,

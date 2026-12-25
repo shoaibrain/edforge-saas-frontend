@@ -85,7 +85,8 @@ export function sortIntoSegments(conversations: readonly Conversation[], persona
     const seg = segmentOf(c, persona)
     if (!seg) continue
     bySegment[seg].push(c)
-    unread[seg] += Math.max(0, c.unread)
+    // The segment counts conversations with something unread, not the messages in them (C-4).
+    if (c.unread > 0) unread[seg] += 1
   }
   return { bySegment, unread }
 }

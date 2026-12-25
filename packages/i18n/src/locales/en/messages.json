@@ -131,5 +131,7 @@
     "waiting": "You’re offline. Keep this page open and it reaches the school when you’re back online.",
     "ackFailed": "That didn’t send. Try again.",
     "open": "Read the notice"
-  }
+  },
+  "segmentUnread": "{{segment}}, {{count}} unread",
+  "aboutGrade": "About {{name}} · Grade {{grade}}"
 }

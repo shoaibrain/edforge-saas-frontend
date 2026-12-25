@@ -83,7 +83,7 @@ describe('which segment a conversation sits in', () => {
 describe('each segment’s list and unread count', () => {
   it('counts a conversation once even when two pages both carry it', () => {
     const dup = convo([staff('s03'), staff('s06')], { unread: 2 })
-    expect(sortIntoSegments([dup, { ...dup }], 'nurse').unread.colleagues).toBe(2)
+    expect(sortIntoSegments([dup, { ...dup }], 'nurse').unread.colleagues).toBe(1)
   })
 
   it('never counts below zero', () => {
