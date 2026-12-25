@@ -383,7 +383,8 @@
       "exam": "परीक्षा बनाउनुहोस्",
       "payment": "भुक्तानी लिनुहोस्",
       "invoices": "बिल बनाउनुहोस्",
-      "event": "पात्रोमा थप्नुहोस्"
+      "event": "पात्रोमा थप्नुहोस्",
+      "sendReceipts": "रसिद पठाउनुहोस्"
     },
     "module": {
       "home": "आज",
@@ -453,11 +454,13 @@
       "inFinance": "वित्त · {{amount}}",
       "and": "{{a}} र {{b}}",
       "andMore_one": "थप {{count}}",
-      "andMore_other": "थप {{count}}"
+      "andMore_other": "थप {{count}}",
+      "thisMorning": "आज बिहान {{amount}}"
     },
     "about": {
       "calendar": "कक्षा, परीक्षा र विद्यालयका कार्यक्रम",
-      "finance": "भुक्तानी, बिल र खाता"
+      "finance": "भुक्तानी, बिल र खाता",
+      "payments": "हरेक भुक्तानी र त्यसको रसिद"
     },
     "words": {
       "twoStep": "MFA, कोड, पासवर्ड, प्रमाणीकरण",
@@ -515,6 +518,8 @@
       "moreContrast": "बढी कन्ट्रास्ट",
       "tintedGlass": "हल्का रङको सिसा",
       "solidGlass": "ठोस सिसा"
-    }
+    },
+    "picture": "तपाईंको तस्बिर",
+    "pictureAdd": "आफ्नो थप्नुहोस्"
   }
 }

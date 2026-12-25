@@ -24,7 +24,7 @@ function useFirst(rows: readonly LeaveRow[], first: number) {
   }
 }
 
-export function WaitingList({ rows, decides, daysKnown, photoOf }: {
+export function WaitingList({ rows, decides, daysKnown, photoOf, answered }: {
   /** Oldest ask first. */
   rows: readonly LeaveRow[]
   /** The principal or an organization admin answers; a vice principal reads. */
@@ -32,6 +32,8 @@ export function WaitingList({ rows, decides, daysKnown, photoOf }: {
   /** Whether the school's closed days are known for a request's dates; without them its length is left out. */
   daysKnown: (row: LeaveRow) => boolean
   photoOf: PhotoOf
+  /** The request just answered, still marked. */
+  answered?: string
 }) {
   const { t } = useTranslation('people')
   const { n, range, type, asked } = useLeaveWords()
@@ -53,6 +55,7 @@ export function WaitingList({ rows, decides, daysKnown, photoOf }: {
           photoUrl={photoOf(r.leave.staffId)}
           sub={[type(r), range(r), r.days >= 1 && daysKnown(r) && t('leaveBoard.days', { count: r.days, n: n(r.days) })].filter(Boolean).join(' · ')}
           asked={asked(r.leave.createdAt)}
+          selected={answered === r.leave.leaveId}
         />
       ))}
     </QueueSection>

@@ -11,10 +11,10 @@ import { useCallback, useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Plus, WifiOff } from 'lucide-react'
-import { usePermission } from '@edforge/abac'
+import { useAcadFlag, usePermission } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { useRemindAttendance } from '@edforge/api-client/hooks'
-import { readApiError } from '@edforge/api-client/errors'
+import { isUnansweredWrite, readApiError } from '@edforge/api-client/errors'
 import { useDockPlace, useFramePage, type DockFind } from '@edforge/config/dock-place'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { formatSchoolDate, localDigits } from '@edforge/date-utils'
@@ -46,9 +46,10 @@ import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { DAY_IDS } from '../../../lib/classroom-rules'
 import { rosterFileName } from '../../../lib/roster'
 import { downloadCsv } from '../../../lib/school/classrooms'
-import { classGroups, gradeRank, gradeWord, matchesPreset, matchesSearch, type ClassRow } from './classes-model'
+import { classGroups, gradeRank, gradeWord, matchesPreset, matchesSearch, type ClassRow, canonicalGrade } from './classes-model'
 import { classesSheet } from './classes-sheet'
 import { ClassQuickLook } from './ClassQuickLook'
+import { ClassFixDialog, type ClassFix } from './ClassFixDialog'
 import { ClassesEmpty, ClassesError, ClassesLoading, ClassesNoAccess } from './ClassesStates'
 import { TeacherClasses, teacherCards, teacherSubtitle } from './TeacherClasses'
 import { useClasses, type Classes } from './useClasses'
@@ -210,7 +211,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           },
           onError: (e) => {
             if (readApiError(e).status === 403) toast.error(t('school.classrooms.remind.leaderOnly'))
-            else toast.error(t('school.classrooms.remind.failed', { count: targets.length }))
+            else toast.error(isUnansweredWrite(e) ? t('common:unanswered') : t('school.classrooms.remind.failed', { count: targets.length }))
           },
         },
       )
@@ -296,6 +297,12 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const selection = useListSelection({ pageIds: shown.map(sheet.rowId), allIds: shown.map(sheet.rowId), resetKey: JSON.stringify(listQueryKey(url.query)) })
   const [view, keepView] = useTableView('academics.classes', raw.view === 'cards' ? 'cards' : undefined)
   const openRow = url.query.sel ? rows.find((r) => r.id === url.query.sel) : undefined
+  const openMismatch = openRow && mismatchOf(openRow)
+  const [fix, setFix] = useState<ClassFix | null>(null)
+  const fixOn = useAcadFlag('acadClassFix')
+  const editsEnrollment = usePermission('edit', 'enrollment', data.schoolId || undefined)
+  const canFix = fixOn && editsEnrollment && !!data.yearId
+  const moveTargets = (m: ClassFix['mismatch']) => rows.filter((r) => canonicalGrade(r.grade) === canonicalGrade(m.enrolledGrade))
   const openClass = (r: ClassRow) => void navigate({ to: '/classrooms/$sectionId', params: { sectionId: r.id } })
   const close = () => {
     const id = url.query.sel
@@ -406,6 +413,8 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
               canRemind={remindOn}
               remindedAt={remindedAt.get(openRow.id)}
               mismatch={mismatchOf(openRow)}
+              onFixGrade={canFix && openMismatch ? () => setFix({ kind: 'grade', row: openRow, mismatch: openMismatch }) : undefined}
+              onMoveGrade={canFix && openMismatch && moveTargets(openMismatch).length > 0 ? () => setFix({ kind: 'move', row: openRow, mismatch: openMismatch }) : undefined}
               onChoose={c.adds ? () => void navigate({ to: '/classrooms/$sectionId/edit', params: { sectionId: openRow.id } }) : undefined}
               onRemind={() => remind([openRow])}
               onOpenClass={() => openClass(openRow)}
@@ -439,6 +448,21 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           sortOnDevice={false}
         />
       </TableBeside>
+      {fix && (
+        <ClassFixDialog
+          fix={fix}
+          targets={moveTargets(fix.mismatch)}
+          schoolId={data.schoolId}
+          yearId={data.yearId}
+          num={num}
+          digits={digits}
+          onClose={() => setFix(null)}
+          onDone={() => {
+            setFix(null)
+            close()
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -221,9 +221,8 @@ test.describe('Portal home — Student', () => {
 test.describe('Portal home — Parent', () => {
   test.use({ role: 'Parent' })
 
-  // Design 2.0.2: Today, Fees, Messages and Calendar, then Settings. Messages and the family's calendar have no page
-  // on uat yet (/calendar sends a parent to attendance), so neither is drawn.
-  test('a parent gets Today, Fees and Settings, on Settings pages too', async ({ page }) => {
+  // Design 2.0.2: Today, Fees, Messages and Calendar, then Settings. Messages has no page on uat yet, so it isn't drawn.
+  test('a parent gets Today, Fees, Calendar and Settings, on Settings pages too', async ({ page }) => {
     // Sign-in lands on /home, which is the parent's Today, and it is lit there.
     await page.goto('/home')
     await expect(page).toHaveURL(/\/home$/)
@@ -232,10 +231,9 @@ test.describe('Portal home — Parent', () => {
     for (const path of ['/home', '/settings/account']) {
       await page.goto(path)
       const nav = sidebar(page)
-      for (const label of ['Today', 'Fees', 'Settings']) {
+      for (const label of ['Today', 'Fees', 'Calendar', 'Settings']) {
         await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
       }
-      await expect(nav.getByRole('link', { name: 'Calendar', exact: true })).toHaveCount(0)
     }
     const nav = sidebar(page)
     for (const label of ['Academics', 'People', 'Finance']) {
