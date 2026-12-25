@@ -5,6 +5,7 @@
  * work). Learning goals render only while `acadStandards` is on. Exams by
  * course are derived from the year's exam papers until B21.
  */
+import { roomText } from '../../../lib/room-text'
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
@@ -254,7 +255,7 @@ function CourseClasses({ course, sections, loading, students, yearLabel, canCrea
                 <button type="button" onClick={() => navigate({ to: '/classrooms/$sectionId', params: { sectionId: s.sectionId }, search: {} as never })} className="flex w-full flex-wrap items-center gap-4 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] px-4 py-3 text-left hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]">
                   <span className="min-w-0 flex-1">
                     <b className="block font-semibold text-[rgb(var(--text-primary))]">{s.sectionName || k('section', { section: s.sectionNumber })}</b>
-                    <span className="block text-xs text-[rgb(var(--text-secondary))]">{[s.primaryTeacherName, s.roomNumber ? k('room', { room: s.roomNumber }) : '', s.periodName].filter(Boolean).join(' · ') || '—'}</span>
+                    <span className="block text-xs text-[rgb(var(--text-secondary))]">{[s.primaryTeacherName, s.roomNumber ? roomText(s.roomNumber, (room) => k('room', { room })) : '', s.periodName].filter(Boolean).join(' · ') || '—'}</span>
                   </span>
                   <span className="flex w-40 items-center gap-2">
                     <StackBar label={k('seats', { cur, max })} parts={[{ value: cur, tone: 'done' }, { value: Math.max(0, max - cur), tone: 'rest' }]} />
