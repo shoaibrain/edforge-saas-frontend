@@ -6,7 +6,7 @@
  * and makes every academics call below it act in the Parent role.
  */
 
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useRef, useState, useEffect } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { useParentChildren, type ChildProfile } from '../../hooks/useParentChildren'
 import { Skeleton, Button, EmptyState } from '@edforge/ui'
@@ -126,12 +126,23 @@ function ChildSelector({
   onSelect: (id: string) => void
 }) {
   const [isOpen, setIsOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
   const active = children.find((c) => c.studentId === activeChildId)
 
   return (
     <div className="px-6 pt-4 pb-0">
-      <div className="relative">
+      <div
+        className="relative"
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape' || !isOpen) return
+          setIsOpen(false)
+          toggle.current?.focus()
+        }}
+      >
         <button
+          ref={toggle}
+          type="button"
+          aria-expanded={isOpen}
           onClick={() => setIsOpen(!isOpen)}
           className="flex max-w-full flex-wrap items-center gap-x-2 px-3 py-2 text-left rounded-lg bg-[rgb(var(--background-secondary))] border border-[rgb(var(--border-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors text-sm"
         >
@@ -153,6 +164,8 @@ function ChildSelector({
               {children.map((child) => (
                 <button
                   key={child.studentId}
+                  type="button"
+                  aria-current={child.studentId === activeChildId || undefined}
                   onClick={() => {
                     onSelect(child.studentId)
                     setIsOpen(false)
