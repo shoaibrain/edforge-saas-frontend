@@ -18,16 +18,11 @@ import {
 import { cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
-import { useUserDisplayNames } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
 import { adSubOf } from './invoice-detail-utils'
-import { formatPaymentGateway } from './gateway-label'
-import {
-  buildInvoiceTimeline,
-  type InvoiceTimelineEvent,
-  type InvoiceTimelineEventKind,
-} from './build-invoice-timeline'
+import type { InvoiceTimelineEventKind } from './build-invoice-timeline'
+import { useInvoiceEvents } from './useInvoiceEvents'
 
 export interface InvoiceActivityTimelineProps {
   invoice: Invoice
@@ -37,8 +32,6 @@ export interface InvoiceActivityTimelineProps {
 }
 
 type Tone = 'neutral' | 'info' | 'success' | 'danger'
-
-const ADJUSTMENT_SOURCES = new Set<string>(['charge_adjustment', 'refund', 'credit_note'])
 
 const KIND_TONE: Record<InvoiceTimelineEventKind, Tone> = {
   created: 'neutral',
@@ -79,64 +72,7 @@ export function InvoiceActivityTimeline({
   format,
 }: InvoiceActivityTimelineProps) {
   const { t } = useTranslation('payments')
-  const events = buildInvoiceTimeline(invoice, payments)
-  const names = useUserDisplayNames(events.map((e) => e.by))
-  const byLine = (by: string | undefined): string | null => {
-    if (!by) return null
-    return t('invoiceDetail.timeline.by', { name: names[by] ?? t('auditTrail.unknownUser') })
-  }
-
-  const titleOf = (e: InvoiceTimelineEvent): string => {
-    switch (e.kind) {
-      case 'created':
-        return t('invoiceDetail.timeline.created')
-      case 'issued':
-        return t('invoiceDetail.timeline.issued')
-      case 'overdue':
-        return t('invoiceDetail.timeline.overdue')
-      case 'payment':
-        return t('invoiceDetail.timeline.payment', { amount: format(e.amount ?? 0) })
-      case 'paid':
-        return t('invoiceDetail.timeline.paid')
-      case 'cancelled':
-        return t('invoiceDetail.timeline.cancelled')
-      case 'written_off':
-        return t('invoiceDetail.timeline.writtenOff')
-      case 'adjusted':
-        return t(
-          `invoiceDetail.timeline.adjusted.${e.source && ADJUSTMENT_SOURCES.has(e.source) ? e.source : 'charge_adjustment'}`,
-          { amount: format(e.amount ?? 0) },
-        )
-    }
-  }
-
-  const subOf = (e: InvoiceTimelineEvent): string | null => {
-    switch (e.kind) {
-      case 'created':
-        return byLine(e.by)
-      case 'issued':
-        return byLine(e.by)
-      case 'overdue':
-        return t('invoiceDetail.timeline.overdueSub')
-      case 'payment': {
-        const gateway = formatPaymentGateway(e.gateway, t)
-        return e.receiptNumber
-          ? t('invoiceDetail.timeline.paymentSub', { gateway, receipt: e.receiptNumber })
-          : gateway
-      }
-      case 'paid':
-        return t('invoiceDetail.timeline.paidSub')
-      case 'cancelled':
-        return [e.reason, byLine(e.by)]
-          .filter(Boolean)
-          .join(' · ') || null
-      case 'written_off':
-      case 'adjusted':
-        return [e.reason, byLine(e.by)]
-          .filter(Boolean)
-          .join(' · ') || null
-    }
-  }
+  const events = useInvoiceEvents(invoice, payments, format)
 
   if (events.length === 0) return null
 
@@ -152,9 +88,8 @@ export function InvoiceActivityTimeline({
         {events.map((e, i) => {
           const tone = KIND_TONE[e.kind]
           const ad = adSubOf(e.at, settings)
-          const sub = subOf(e)
           return (
-            <li key={`${e.kind}-${e.at}-${i}`} className="relative flex gap-3 py-2.5">
+            <li key={e.key} className="relative flex gap-3 py-2.5">
               {i < events.length - 1 && (
                 <span
                   className="absolute bottom-0 left-3.5 top-9 w-px bg-[rgb(var(--border-secondary))]"
@@ -170,8 +105,8 @@ export function InvoiceActivityTimeline({
                 {KIND_ICON[e.kind]}
               </span>
               <div className="min-w-0 flex-1 pt-0.5">
-                <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{titleOf(e)}</p>
-                {sub && <p className="mt-0.5 text-xs text-[rgb(var(--text-tertiary))]">{sub}</p>}
+                <p className="text-sm font-medium text-[rgb(var(--text-primary))]">{e.title}</p>
+                {e.sub && <p className="mt-0.5 text-xs text-[rgb(var(--text-tertiary))]">{e.sub}</p>}
               </div>
               <div className="whitespace-nowrap pt-1 text-right text-xs text-[rgb(var(--text-tertiary))]">
                 {formatDate(e.at, settings)}
