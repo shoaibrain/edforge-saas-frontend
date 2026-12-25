@@ -6,6 +6,7 @@ export type RecordPageId = 'attendance' | 'grades' | 'fees' | 'family' | 'health
 export interface RecordSees {
   /** A parent or the student: their own record, with no internal history. */
   family: boolean
+  attendance: boolean
   fees: boolean
   takePayment: boolean
   grades: boolean
@@ -32,6 +33,7 @@ export function recordSees(p: Persona): RecordSees {
   const lead = is(p, 'admin', 'principal', 'vice-principal')
   return {
     family,
+    attendance: !is(p, 'accountant', 'librarian'),
     fees: is(p, 'admin', 'accountant', 'parent'),
     takePayment: is(p, 'admin', 'accountant'),
     grades: !is(p, 'accountant', 'librarian', 'staff'),

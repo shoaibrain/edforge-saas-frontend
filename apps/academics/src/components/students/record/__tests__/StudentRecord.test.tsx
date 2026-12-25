@@ -39,6 +39,7 @@ const data = (persona: StudentRecordData['persona']): StudentRecordData => ({
   marksFailed: false,
   cards: [],
   money: null,
+  moneyFailed: false,
   alert: null,
   alertFailed: false,
 })
@@ -65,8 +66,15 @@ describe('student record', () => {
     expect(screen.queryByText('studentRecord.nothingRecorded')).not.toBeInTheDocument()
   })
 
+  it('keeps plans and notes from a reader without health, and attendance from the accountant', () => {
+    show('counselor', 'details')
+    expect(screen.queryByText('programs.iep')).not.toBeInTheDocument()
+    show('accountant', 'attendance')
+    expect(screen.queryByRole('heading', { level: 1, name: 'studentRecord.attendance' })).not.toBeInTheDocument()
+  })
+
   it('says withheld plans and demographics are not shown, never No', () => {
-    show('counselor', 'details', { ...(student as object), withheldFields: ['medicalInfo', 'specialPrograms', 'accommodations', 'demographics'] } as never)
+    show('principal', 'details', { ...(student as object), withheldFields: ['medicalInfo', 'specialPrograms', 'accommodations', 'demographics'] } as never)
     expect(screen.getAllByText('studentRecord.notShown')).toHaveLength(7)
     expect(screen.queryByText('yesNo.no')).not.toBeInTheDocument()
   })
