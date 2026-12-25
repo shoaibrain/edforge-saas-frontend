@@ -82,13 +82,16 @@ export function MobileCardRow({
         )}
       >
         {leading && <span className="flex-none">{leading}</span>}
-        <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 block text-base font-semibold leading-snug phone:text-phone-subhead phone:font-normal">{title}</span>
-          {meta && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{meta}</span>}
+        {/* The figure drops under the name when the two don't fit side by side (large text). */}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
+          <span className="@container min-w-0 flex-[1_1_8em]">
+            <span className="line-clamp-2 block @max-[10rem]:[&_.truncate]:whitespace-normal text-base font-semibold leading-snug phone:text-phone-subhead phone:font-normal">{title}</span>
+            {meta && <span className="block truncate @max-[10rem]:whitespace-normal text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{meta}</span>}
+          </span>
+          {trailing !== undefined && trailing !== null && (
+            <span className="ms-auto max-w-full text-end text-base font-semibold tabular-nums phone:text-phone-subhead">{trailing}</span>
+          )}
         </span>
-        {trailing !== undefined && trailing !== null && (
-          <span className="flex-none text-end text-base font-semibold tabular-nums phone:text-phone-subhead">{trailing}</span>
-        )}
         {pressable && <ChevronRight aria-hidden="true" data-row-chevron="" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))] phone:hidden" />}
       </Pressable>
       {control && <span className="flex-none pe-3">{control}</span>}

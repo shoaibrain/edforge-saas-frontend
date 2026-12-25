@@ -65,6 +65,10 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 5 * 60 * 1000, // 5 minutes
       retry: retryTransient(1),
+      // With no connection a read must fail, not wait: a waiting read is neither loading nor failed,
+      // and a list draws that as empty. Data already read stays on screen.
+      networkMode: 'always',
+      refetchOnReconnect: true,
     },
   },
 })
