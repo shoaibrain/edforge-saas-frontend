@@ -57,6 +57,7 @@ export function useRecordFormat() {
 function allowedPage(page: RecordPageId | null, sees: StudentRecordData['sees'], canEdit: boolean): RecordPageId | null {
   if (!page) return null
   const closed =
+    (page === 'attendance' && !sees.attendance) ||
     (page === 'grades' && !sees.grades) ||
     (page === 'fees' && !sees.fees) ||
     (page === 'health' && !sees.health) ||
@@ -140,11 +141,11 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
           <>
             <Attention data={data} onOpen={open} />
             <RecordGroup heading={k('thisTerm')}>
-              {data.persona !== 'accountant' && data.persona !== 'librarian' && (
+              {sees.attendance && (
                 <RecordRow title={k('attendance')} sub={attendanceLine(data, k)} after={<TermStrip data={data} />} onPress={() => open('attendance')} />
               )}
               {sees.grades && <RecordRow title={k('grades')} sub={data.cards.length ? k('gradesPublished') : k('gradesNone')} onPress={() => open('grades')} />}
-              {sees.fees && <RecordRow title={k('fees')} sub={data.money ? (owing > 0 ? k('owing', { amount: money(owing) }) : k('nothingOwing')) : undefined} onPress={() => open('fees')} />}
+              {sees.fees && <RecordRow title={k('fees')} sub={data.moneyFailed ? k('loadFailed') : data.money ? (owing > 0 ? k('owing', { amount: money(owing) }) : k('nothingOwing')) : undefined} onPress={() => open('fees')} />}
             </RecordGroup>
           </>
         }

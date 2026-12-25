@@ -152,7 +152,7 @@ function Grades({ data }: RecordSubPageProps) {
 function Fees({ data, student }: RecordSubPageProps) {
   const { k, money, day } = useRecordFormat()
   const m = data.money
-  if (!m) return <Note>{k('loading')}</Note>
+  if (!m) return <Note>{data.moneyFailed ? k('loadFailed') : k('loading')}</Note>
   return (
     <>
       <Note>{m.owing > 0 ? k('owing', { amount: money(m.owing) }) : k('nothingOwing')}</Note>
@@ -337,13 +337,16 @@ function Support({ student, data }: Pick<RecordSubPageProps, 'student' | 'data'>
   const said = (field: string, value: string) => (isOmitted(student, field) ? k('notShown') : value)
   const yes = (on: boolean | undefined) => t(on ? 'yesNo.yes' : 'yesNo.no')
   const list = (values: readonly string[] | undefined) => values?.join(', ') || k('nothingRecorded')
+  // Plans and notes are for those who read health; who teaches the student reads the accommodations alone.
+  const all = data.sees.health
+  if (!all && !data.sees.alert) return null
   return (
     <RecordGroup heading={k('support')}>
-      <Fact label={t('programs.iep')} sub={said('medicalInfo', yes(student.medicalInfo?.hasIEP))} />
-      <Fact label={t('programs.plan504')} sub={said('medicalInfo', yes(student.medicalInfo?.has504Plan))} />
-      <Fact label={t('programs.specialPrograms')} sub={said('specialPrograms', list(student.specialPrograms))} />
+      {all && <Fact label={t('programs.iep')} sub={said('medicalInfo', yes(student.medicalInfo?.hasIEP))} />}
+      {all && <Fact label={t('programs.plan504')} sub={said('medicalInfo', yes(student.medicalInfo?.has504Plan))} />}
+      {all && <Fact label={t('programs.specialPrograms')} sub={said('specialPrograms', list(student.specialPrograms))} />}
       <Fact label={t('programs.accommodations')} sub={said('accommodations', list(student.accommodations))} />
-      {!data.sees.family && (student.notes || isOmitted(student, 'notes')) && <Fact label={k('staffNote')} sub={said('notes', student.notes ?? '')} />}
+      {all && !data.sees.family && (student.notes || isOmitted(student, 'notes')) && <Fact label={k('staffNote')} sub={said('notes', student.notes ?? '')} />}
     </RecordGroup>
   )
 }
