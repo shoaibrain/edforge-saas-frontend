@@ -26,17 +26,19 @@ export interface SegmentedProps<V extends string> {
   /** Toggle buttons in a group, not radios: only where the screen's frame draws `aria-pressed`. */
   pressed?: boolean
   className?: string
+  /** A `div` track only where the frame draws one: the parity check counts it as a card on a phone. */
+  as?: 'div' | 'span'
 }
 
 const CHOSEN = 'bg-background-elevated text-text-primary shadow-chosen'
 
 const MOVES: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
-export function Segmented<V extends string>({ options, value, onChange, 'aria-label': label, fit, pressed, className }: SegmentedProps<V>) {
+export function Segmented<V extends string>({ options, value, onChange, 'aria-label': label, fit, pressed, className, as: Track = 'span' }: SegmentedProps<V>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const chosen = options.findIndex((o) => o.value === value)
   const current = Math.max(0, chosen)
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     const step = MOVES[e.key]
     const to = step ? (current + step + options.length) % options.length : e.key === 'Home' ? 0 : e.key === 'End' ? options.length - 1 : -1
     if (to < 0) return
@@ -45,7 +47,7 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
     refs.current[to]?.focus()
   }
   return (
-    <div
+    <Track
       role={pressed ? 'group' : 'radiogroup'}
       aria-label={label}
       onKeyDown={onKeyDown}
@@ -80,6 +82,6 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
           </button>
         )
       })}
-    </div>
+    </Track>
   )
 }

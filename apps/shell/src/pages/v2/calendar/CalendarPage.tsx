@@ -221,7 +221,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const time = {
     view,
     ...keys,
-    views: only ? null : <Segmented fit aria-label={WORDS.view} options={SEGMENTS} value={view === 'schedule' ? null : view} onChange={show} />,
+    views: only ? null : <Segmented as="div" fit aria-label={WORDS.view} options={SEGMENTS} value={view === 'schedule' ? null : view} onChange={show} />,
     ...(!only && { onSchedule: () => place.move({ view: view === 'schedule' ? period : 'schedule' }) }),
   }
 
