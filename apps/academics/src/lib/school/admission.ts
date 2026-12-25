@@ -280,7 +280,10 @@ function guardianRights(g: SiblingGuardian) {
 
 /** Guardians to carry onto the new child from a sibling's full record, primary first. */
 export function guardiansFromSibling(guardians: readonly SiblingGuardian[]): GuardianDraft[] {
-  const primaryIndex = Math.max(0, guardians.findIndex((g) => g.isPrimary))
+  // A guardian marked no-contact is first contact only when the sibling has nobody else.
+  const open = guardians.map((g) => !guardianRights(g).contactRestricted)
+  const theirs = guardians.findIndex((g) => g.isPrimary)
+  const primaryIndex = theirs >= 0 && open[theirs] ? theirs : open.includes(true) ? open.indexOf(true) : Math.max(0, theirs)
   return guardians.map((g, i) => ({
     firstName: g.firstName,
     lastName: g.lastName,

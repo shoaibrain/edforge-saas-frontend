@@ -186,3 +186,14 @@ describe('sibling guardian fields', () => {
     expect(guardians.find((g) => g.relationship === 'father')).toMatchObject({ contactRestricted: true, canPickup: false })
   })
 })
+
+describe('the first contact carried from a sibling', () => {
+  const g = (firstName: string, extra: object = {}) => ({ firstName, lastName: 'Carter', relationship: 'father', phone: '5550100200', isPrimary: false, canPickup: true, ...extra })
+  it('is never the no-contact guardian while there is another', () => {
+    const out = guardiansFromSibling([g('Lee', { isPrimary: true, contactRestricted: true }), g('Dana')])
+    expect(out.map((x) => x.isPrimary)).toEqual([false, true])
+  })
+  it('is the only guardian when there is nobody else', () => {
+    expect(guardiansFromSibling([g('Lee', { contactRestricted: true })])[0]?.isPrimary).toBe(true)
+  })
+})

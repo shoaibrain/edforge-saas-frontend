@@ -909,6 +909,7 @@ function GuardianRows({ guardians, t, onChange, carried = false }: { guardians: 
             <span className="flex min-w-0 flex-1 flex-col">
               <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{g.firstName} {g.lastName}</b>
               <span className="text-xs text-[rgb(var(--text-secondary))]">{relationship(g.relationship, t)}{!g.askPhone && ` · ${g.phone}`}</span>
+              {g.contactRestricted && <span className="text-xs font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.report.contactRestricted')}</span>}
             </span>
             {g.askPhone && g.include && (
               <Input className="w-44" value={g.phone} inputMode="tel" onChange={(e) => onChange(i, { phone: e.target.value })} placeholder={t('school.students.add.addPhone')} aria-label={t('school.students.add.guardianPhoneFor', { name: `${g.firstName} ${g.lastName}` })} />
@@ -936,7 +937,7 @@ function GuardianRows({ guardians, t, onChange, carried = false }: { guardians: 
 function GuardianToggles({ g, i, t, onChange }: { g: GuardianDraft; i: number; t: Translate; onChange: (i: number, patch: Partial<GuardianDraft>) => void }) {
   return (
     <span className="flex flex-wrap gap-4 text-xs font-semibold">
-      <Checkbox size="sm" checked={g.isPrimary} onChange={() => onChange(i, { isPrimary: true })} label={t('school.students.add.primary')} />
+      <Checkbox size="sm" checked={g.isPrimary} disabled={g.contactRestricted} onChange={() => onChange(i, { isPrimary: true })} label={t('school.students.add.primary')} />
       <Checkbox size="sm" checked={g.canPickup} onChange={(e) => onChange(i, { canPickup: e.target.checked })} label={t('school.students.ql.pickup')} />
     </span>
   )
