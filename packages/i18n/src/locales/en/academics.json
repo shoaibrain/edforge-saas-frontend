@@ -7227,6 +7227,9 @@
     "looks": "Worth a look",
     "lookOver": "A score above what the part is out of",
     "lookConflict": "{{part}} changed while you typed",
+    "examNumber": "Exam no. {{number}}",
+    "findByNumber": "Find by exam number",
+    "findPlaceholder": "Exam no. on the cover",
     "shape": {
       "title": "{{part}} so far",
       "pass": "Passing {{value}}",

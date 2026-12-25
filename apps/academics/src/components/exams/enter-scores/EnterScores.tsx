@@ -20,7 +20,6 @@
  * - The score's history and "Ask to change a score": their sheets.
  * - Who enters each part, by name, and the principal's reading banner: #2426.
  * - "7 or 70?" and last term's middle score on the "so far" chart: last term's score for each student (MK asks).
- * - The exam number on the answer book and finding a book by it: exam numbers (G-7).
  * - When scores close: no closing time on the exam yet (#2380).
  * - Bring scores in: its own story.
  */
@@ -39,6 +38,7 @@ import {
   EmptyListShape,
   EmptyState,
   ErrorState,
+  ExamNumberField,
   LedgerCard,
   LedgerFresh,
   LedgerGrid,
@@ -382,8 +382,9 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
 
   const line = (id: string) => {
     const n = rowOf(id)?.studentNumber
+    const exam = rowOf(id)?.examNumber
     // Some schools' numbers already begin "ID".
-    return n ? (/^id\b/i.test(n) ? n : k('line', { id: n })) : ''
+    return [exam ? k('examNumber', { number: exam }) : '', n ? (/^id\b/i.test(n) ? n : k('line', { id: n })) : ''].filter(Boolean).join(' · ')
   }
 
   const grid = (
@@ -440,6 +441,16 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
     return (
       <>
         {seg}
+        {order.some((id) => rowOf(id)?.examNumber) ? (
+          <ExamNumberField
+            label={k('findByNumber')}
+            placeholder={k('findPlaceholder')}
+            onInput={(value) => {
+              const hit = order.find((id) => rowOf(id)?.examNumber === value.trim())
+              if (hit) open(hit)
+            }}
+          />
+        ) : null}
         <AnswerBook name={nameOf(book)} line={line(book)} say={say(book)} result={result(book)} next={{ label: k('next'), onPress: next }}>
           {edits[book]?.notTaking ? (
             <div className="my-3.5">
