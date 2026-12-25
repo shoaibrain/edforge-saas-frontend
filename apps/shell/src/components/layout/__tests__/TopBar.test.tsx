@@ -467,6 +467,8 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     render(<SchoolLine plain />)
     const line = screen.getByRole('button', { name: 'Scoggins Middle School' })
     expect(line.querySelector('svg')).toBeNull()
+    // 24px is the smallest box the design sweep and WCAG 2.5.8 allow a target.
+    expect(line).toHaveClass('min-h-6')
     fireEvent.click(line)
     expect(screen.getByText('school list')).toBeInTheDocument()
   })
