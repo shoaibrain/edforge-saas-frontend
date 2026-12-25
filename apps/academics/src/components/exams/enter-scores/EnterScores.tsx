@@ -283,6 +283,8 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
         </LedgerSay>
       )
     if (s.save.state === 'saving') return <LedgerFresh live>{k('saving')}</LedgerFresh>
+    // Never "Saved" over a row still waiting on a part: that one is only on this computer.
+    if (Object.keys(s.unsaved).some((id) => id !== fresh)) return null
     if (s.save.state === 'saved') return <LedgerFresh live icon={<Check aria-hidden="true" />}>{k('savedNow')}</LedgerFresh>
     const last = [...s.saved.values()].reduce<string | undefined>((a, x) => (x.updatedAt && (!a || x.updatedAt > a) ? x.updatedAt : a), undefined)
     return last ? <LedgerFresh live icon={<Check aria-hidden="true" />}>{k('saved', { time: formatSchoolTime(last, { timeZone }) })}</LedgerFresh> : null

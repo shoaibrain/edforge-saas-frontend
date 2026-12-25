@@ -55,6 +55,12 @@ export function isIn(edit: MarkEdit | undefined, parts: readonly ScorePart[]): b
   return parts.every((p) => typedOf(edit, p.code).trim() !== '' && scoreProblem(typedOf(edit, p.code), p) === null)
 }
 
+/** The row with the writer's own parts as typed and the others as saved. */
+export function overSaved(edit: MarkEdit, saved: MarkEdit, own: readonly ScorePart[], parts: readonly ScorePart[]): MarkEdit {
+  if (edit.notTaking || own.length === parts.length) return edit
+  return parts.reduce((row, p) => withTyped(row, p.code, typedOf(own.includes(p) ? edit : saved, p.code)), {} as MarkEdit)
+}
+
 /**
  * The row's total once every part is in; null while a part is blank or
  * impossible, and for an exempt row. A letter, a grade point and passing are
