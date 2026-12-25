@@ -46,6 +46,7 @@ vi.mock('@edforge/finance-services', async () => ({
     return { isSuccess: true, data: { openInvoices: [{ id: 'i1', invoiceNumber: 'INV-0004', studentId: 'aahil', status: 'overdue', dueDate: '2026-05-15', amountDue: 93200 }], previousBalanceRemaining: 0, billedFees: [], account: null } }
   },
   useStudentFamily: () => ({ data: { family: { id: 'f', name: 'Ansel' }, siblings: [] } }),
+  useChildReach: () => () => 'allowed',
 }))
 vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas, useFinanceFlag: () => h.contract, usePermission: () => true, useIsSchoolAccountant: () => h.personas.includes('accountant') }))
 vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => false }))
