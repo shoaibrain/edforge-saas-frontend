@@ -3,6 +3,7 @@
  * page for the roles in `roles.ts` when the v2 switch is on (pages/v2/README.md);
  * every other role keeps the live page.
  */
+import { useAssigned } from '../../../config/place-assignments'
 import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { placeHref, v2Role } from '../../../config/nav-v2'
@@ -15,6 +16,7 @@ import { TeacherPage } from './TeacherPage'
 export default function TodayV2() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
+  useAssigned()
   const role = v2Role(user, schoolId)
   if (!schoolId || !role) return null
   if (role === 'admin' || role === 'principal' || role === 'vice-principal') {

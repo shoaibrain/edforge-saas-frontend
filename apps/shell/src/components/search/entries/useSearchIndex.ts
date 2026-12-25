@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { assignedNow, useAssigned } from '../../../config/place-assignments'
 import { useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { v2Role, type V2Role } from '../../../config/nav-v2'
@@ -19,11 +20,13 @@ import type { RecordKind, SearchHit } from './types'
 const registry = createSearchRegistry([academics, people, finance, settings])
 
 const NONE: NavItem[] = []
-const gates = new Map<V2Role, { items: NavItem[]; places: Map<string, PlaceEntry>; entries: Map<string, Entry> }>()
+const gates = new Map<string, { items: NavItem[]; places: Map<string, PlaceEntry>; entries: Map<string, Entry> }>()
 
 /** Everything a role could find, as nav items, so one ABAC rule decides here and in the sidebar. One stable array a role. */
 function gatesFor(role: V2Role) {
-  let gate = gates.get(role)
+  // A person's assignments add places, so they are part of the key.
+  const key = `${role}|${assignedNow().join()}`
+  let gate = gates.get(key)
   if (!gate) {
     const places = new Map(placesFor(role).map((p) => [`page:${p.place.id}`, p]))
     const entries = new Map(registry.entries(role).map((e) => [`${e.kind}:${e.id}`, e]))
@@ -32,7 +35,7 @@ function gatesFor(role: V2Role) {
       ...[...entries].map(([id, e]) => ({ id, label: id, icon: e.icon, href: e.href, permission: e.permission, tenantRoles: e.tenantRoles, visibleTo: e.visibleTo, requiresActiveSchool: e.requiresActiveSchool, requiresSchoolFeature: e.requiresSchoolFeature })),
     ]
     gate = { items, places, entries }
-    gates.set(role, gate)
+    gates.set(key, gate)
   }
   return gate
 }
@@ -65,6 +68,7 @@ export function useSearchIndex(): SearchIndex {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  useAssigned()
   const role = v2Role(user, schoolId)
   const gate = role ? gatesFor(role) : null
   const allowed = useSecureNavItems(gate?.items ?? NONE)

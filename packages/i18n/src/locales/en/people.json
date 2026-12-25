@@ -1978,5 +1978,28 @@
       "find": "Find a cover",
       "needsConnection": "Needs a connection"
     }
+  },
+  "night": {
+    "title": "Tonight’s attendance",
+    "loading": "Loading tonight’s list",
+    "off": "Night attendance isn’t turned on",
+    "noAccess": "Night attendance",
+    "who": "Residence staff take it for their own residence.",
+    "error": "Couldn’t get tonight’s list",
+    "residence": "Residence",
+    "empty": "No one lives here yet",
+    "room": "Room {{name}}",
+    "counted": "counted",
+    "onPass": "{{n}} out on a pass",
+    "out": "Out on a pass",
+    "outTill": "Out till {{when}}",
+    "lateBack": "Late back · due {{time}}",
+    "tomorrow": "tomorrow",
+    "save": "Save attendance",
+    "savedAll": "Night attendance saved. All accounted for.",
+    "savedMissing": "Night attendance saved. {{n}} missing.",
+    "changed": "Someone else saved first. Check the list and save again.",
+    "saveFailed": "Couldn’t save attendance. Your marks are kept.",
+    "opened": "opened {{time}}"
   }
 }
