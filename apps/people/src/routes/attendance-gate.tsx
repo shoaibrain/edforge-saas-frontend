@@ -11,6 +11,7 @@ import { localDigits, useSchoolDate, weekdayName } from '@edforge/date-utils'
 import { useIsSchoolLead } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useStudentList } from '@edforge/api-client/hooks'
+import { isRefusal } from '@edforge/api-client/errors'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { useTenantContext } from '@edforge/forms'
 import {
@@ -158,7 +159,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
   const failed =
     (punches.isError && !punches.data) ||
     (students ? list.state === 'failed' || list.moreFailed : (!!roster.error && !roster.rows.length) || (leave.isError && !leave.data))
-  const refused = (punches.error as { statusCode?: number } | null)?.statusCode === 403
+  const refused = isRefusal(punches.error)
   const loading = asking || (on && !failed && (punches.isPending || !peopleReady))
   const retry = () => {
     void punches.refetch()

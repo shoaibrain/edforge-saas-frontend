@@ -96,6 +96,17 @@ describe('Gate times', () => {
     expect(screen.queryByText('No tap today')).not.toBeInTheDocument()
   })
 
+  it('says who cannot see them when the server refuses, not that the connection failed', async () => {
+    const served = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string) => {
+      if (url === '/academics/devices/punches') throw Object.assign(new Error('Request failed with status code 403'), { isAxiosError: true, response: { status: 403, data: { code: 'FORBIDDEN' } } })
+      return served(url)
+    })
+    renderUi()
+    expect(await screen.findByText(/can.t see these gate times/i)).toBeInTheDocument()
+    expect(screen.queryByText(/check your connection/i)).not.toBeInTheDocument()
+  })
+
   it('asks for nothing when the school does not use gate readers', async () => {
     devices.on = false
     renderUi()
