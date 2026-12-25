@@ -6,8 +6,8 @@
  * Test only: never import this from application code.
  */
 import { delay, http, HttpResponse, type RequestHandler } from 'msw'
-import type { LeaveRequestResponseDto, SchoolLeaveListResponse } from '@aibrains/shared-types'
-import { name, relatedId, staffNamed } from '../fixtures/sample-school'
+import { createLeaveRequestWithValidationSchema, rejectLeaveSchema, type LeaveRequestResponseDto, type SchoolLeaveListResponse } from '@aibrains/shared-types'
+import { SAMPLE, name, relatedId, sampleStaff, staffNamed } from '../fixtures/sample-school'
 import { STAFF_LEAVE, at, daysBetween, isSchoolDay } from '../fixtures/sample-school/day'
 
 const leave = (answer: Parameters<typeof http.get>[1]) => http.get('/api/schools/:schoolId/leave', answer)
@@ -77,6 +77,69 @@ const listed = (items: readonly LeaveRequestResponseDto[]) =>
     const [from, to, status] = [q.get('from') ?? '', q.get('to') ?? '9999', q.get('status')]
     return HttpResponse.json({ items: items.filter((l) => l.startDate <= to && l.endDate >= from && (!status || l.status === status)), truncated: false } as SchoolLeaveListResponse)
   })
+
+const RECORD_STATES = ['default', 'empty', 'pick-dates', 'half-day', 'several-days', 'typing', 'types', 'saved', 'undone', 'save-error', 'offline']
+
+/**
+ * Record leave (people/leave/record-leave.html): the server keeps the leave a leader records and approves,
+ * and takes it back. The page behind the panel stays as it was read. Each call starts afresh.
+ */
+export function recordLeaveScenario(scenario: string): RequestHandler[] | undefined {
+  const state = scenario.replace('people-leave-record-leave:', '')
+  if (!RECORD_STATES.includes(state)) return undefined
+  let made: LeaveRequestResponseDto | undefined
+  const missing = () => HttpResponse.json({ statusCode: 404, message: 'Leave request not found' }, { status: 404 })
+  return [
+    http.get('/api/staff/:staffId/leave', ({ params }) => HttpResponse.json({ items: made?.staffId === params.staffId ? [made] : [], hasMore: false })),
+    http.post('/api/staff/:staffId/leave', async ({ params, request: sent }) => {
+      if (state === 'save-error') return HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 })
+      const body = createLeaveRequestWithValidationSchema.safeParse(await sent.json())
+      if (!body.success) return HttpResponse.json({ statusCode: 400, message: body.error.issues[0]?.message }, { status: 400 })
+      const { leaveType, startDate, endDate, durationType, reason } = body.data
+      const staffId = String(params.staffId)
+      made = {
+        ...STAFF_LEAVE[0]!, leaveId: relatedId(staffId, '5ec00000'), staffId, staffName: name(sampleStaff(staffId)), leaveType, startDate, endDate, durationType, reason, status: 'pending', approvedByName: undefined, approvedAt: undefined,
+        totalDays: durationType === 'full_day' ? daysBetween(startDate, endDate).filter(isSchoolDay).length : 0.5, createdAt: at(SAMPLE.now.date, '09:41'), updatedAt: at(SAMPLE.now.date, '09:41'),
+      }
+      return HttpResponse.json(made, { status: 201 })
+    }),
+    http.patch('/api/staff/:staffId/leave/:leaveId/approve', ({ params }) => {
+      if (made?.leaveId !== params.leaveId) return missing()
+      made = { ...made!, status: 'approved', approvedAt: at(SAMPLE.now.date, '09:41') }
+      return HttpResponse.json(made)
+    }),
+    http.patch('/api/staff/:staffId/leave/:leaveId/cancel', ({ params }) => {
+      if (made?.leaveId !== params.leaveId) return missing()
+      const cancelled: LeaveRequestResponseDto = { ...made!, status: 'cancelled' }
+      made = undefined
+      return HttpResponse.json(cancelled)
+    }),
+  ]
+}
+
+const DECIDE_STATES = ['default', 'no-cover', 'approved', 'turn-down', 'turned-down', 'readonly', 'save-error', 'offline']
+const ASKED = STAFF_LEAVE.find((l) => l.staffName === 'Angelina Turner')!
+
+/**
+ * Decide a request (people/leave/decide-leave.html): why she asks and the three days she has had this year,
+ * as the frame says, and the server's answer to approving or turning it down, which needs a reason.
+ */
+export function decideLeaveScenario(scenario: string): RequestHandler[] | undefined {
+  const state = scenario.replace('people-leave-decide-leave:', '')
+  if (!DECIDE_STATES.includes(state)) return undefined
+  const ask: LeaveRequestResponseDto = { ...ASKED, reason: 'My sister’s wedding in Boulder. I travel on Friday morning.' }
+  const year = [ask, ...[['2026-12-10', '2026-12-10'], ['2027-01-14', '2027-01-15']].map(([startDate, endDate], i): LeaveRequestResponseDto => ({ ...ASKED, leaveId: relatedId(ASKED.staffId, `dec0000${i}`), startDate: startDate!, endDate: endDate!, leaveType: 'sick', status: 'approved' }))]
+  const answer = (status: LeaveRequestResponseDto['status']) => () => (state === 'save-error' ? HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 }) : HttpResponse.json({ ...ask, status }))
+  return [
+    listed(STAFF_LEAVE.map((l) => (l.leaveId === ask.leaveId ? ask : l))),
+    http.get('/api/staff/:staffId/leave', () => HttpResponse.json({ items: year, hasMore: false })),
+    http.patch('/api/staff/:staffId/leave/:leaveId/approve', answer('approved')),
+    http.patch('/api/staff/:staffId/leave/:leaveId/reject', async ({ request }) => {
+      const body = rejectLeaveSchema.safeParse(await request.json())
+      return body.success ? answer('rejected')() : HttpResponse.json({ statusCode: 400, message: body.error.issues[0]?.message }, { status: 400 })
+    }),
+  ]
+}
 
 export const leaveScenarios: Record<string, RequestHandler[]> = {
   'people-leave-leave:default': [],

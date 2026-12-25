@@ -1,8 +1,8 @@
 export { IdCard, type IdCardProps, type IdCardField, type IdCardSide, type IdCardHolder } from './IdCard'
 export { SchoolPaperPreview, type SchoolPaperPreviewProps } from './SchoolPaperPreview'
 export {
-  PAPER,
   brandFromSchool,
+  PAPER,
   contrastRatio,
   inkOnFill,
   inkOnPaper,

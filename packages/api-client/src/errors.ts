@@ -73,6 +73,16 @@ export function isRefusal(err: unknown): boolean {
   return readApiError(err).status === 403
 }
 
+/**
+ * A write that was sent and got no answer (a dropped connection or a timeout): the server may or may
+ * not have it, so no screen may call it "not saved".
+ */
+export function isUnansweredWrite(err: unknown): boolean {
+  const e = (err ?? {}) as { isAxiosError?: boolean; code?: string; response?: unknown; config?: { method?: string } }
+  if (!e.isAxiosError || e.response || e.code === 'ERR_CANCELED') return false
+  return ['post', 'put', 'patch', 'delete'].includes(e.config?.method?.toLowerCase() ?? '')
+}
+
 /** A dropped connection, a 5xx, a timeout (408) or a rate limit (429) may pass on a retry; any other 4xx will not. */
 export function isTransientError(err: unknown): boolean {
   const status = readApiError(err).status
