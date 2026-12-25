@@ -25,12 +25,14 @@ export interface ReachPerson {
 export function useGuardianReach(student: { studentId: string; schoolId?: string }, { enabled = true }: { enabled?: boolean } = {}) {
   const family = useStudentFamily(student.studentId, student.schoolId ?? '', { enabled: enabled && !!student.schoolId })
   const siblings = family.data?.siblings ?? []
-  const { known, failed, mayReach } = useContactReach(enabled && family.data ? [student.studentId, ...siblings.map((s) => s.studentId)] : [])
-  return (person: ReachPerson): GuardianReach => {
+  const { known, failed, mayReach, isRestricted } = useContactReach(enabled && family.data ? [student.studentId, ...siblings.map((s) => s.studentId)] : [])
+  // `anyone`: an emergency contact need not be a guardian, so only a match with a marked one holds them back.
+  return (person: ReachPerson, { anyone = false }: { anyone?: boolean } = {}): GuardianReach => {
     if (person.contactRestricted) return 'restricted'
     if (!enabled) return 'allowed'
     if (!known) return failed || family.isError ? 'unchecked' : 'unknown'
     const name = person.name ?? `${person.firstName ?? ''} ${person.lastName ?? ''}`
-    return mayReach({ name, phone: person.phone, email: person.email, contactId: person.contactId }) ? 'allowed' : 'restricted'
+    const contact = { name, phone: person.phone, email: person.email, contactId: person.contactId }
+    return (anyone ? !isRestricted(contact) : mayReach(contact)) ? 'allowed' : 'restricted'
   }
 }

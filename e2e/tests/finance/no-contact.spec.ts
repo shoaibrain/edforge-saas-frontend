@@ -86,7 +86,7 @@ async function mockRecord(page: Page, restricted: boolean) {
   await mockAcademicsApi(page)
   await page.route(/\/api\/academics\/students\/[0-9a-f-]{36}(\/profile)?(\?|$)/, (route) => {
     const id = new URL(route.request().url()).pathname.split('/')[4]!
-    return route.fulfill({ json: { ...record(id, restricted && id === SIBLING), schoolId: SCHOOL_ID, currentGradeLevel: '9', classrooms: [] } })
+    return route.fulfill({ json: { ...record(id, restricted && id === SIBLING), schoolId: SCHOOL_ID, currentGradeLevel: '9', classrooms: [], emergencyContacts: [{ name: 'Ram Sharma', relationship: 'father', phone: NUMBER, priority: 1 }] } })
   })
   const family = studentFamily({ siblings: [{ studentId: SIBLING, studentName: 'Sam Example', status: 'active' }] })
   await page.route(`**/api/academics/students/${CHILD}/family**`, (route) => route.fulfill({ json: family }))
@@ -135,7 +135,11 @@ for (const role of ['TenantAdmin', 'Principal'] as const) {
         await expect(page.getByText('Primary contact: Ram Sharma')).toBeVisible()
         await sibling
         await expect(page.getByText(`(${NUMBER})`)).toHaveCount(restricted ? 0 : 1)
-        if (restricted) await expect(page.locator('a[href^="tel:"]')).toHaveCount(0)
+        // The same parent is also the emergency contact.
+        if (restricted) {
+          await expect(page.locator('a[href^="tel:"]')).toHaveCount(0)
+          await expect(page.getByText(NUMBER)).toHaveCount(0)
+        } else await expect(page.locator(`a[href="tel:${NUMBER}"]`).first()).toBeAttached()
       })
     }
   })

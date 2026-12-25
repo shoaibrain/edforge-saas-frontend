@@ -10,8 +10,8 @@ vi.mock('../../../../hooks/usePresenceSummary', () => ({ usePresenceSummary: () 
 vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: { siblings: [{ studentId: 's-2' }] } }) }))
 const reads = vi.hoisted(() => ({ guardians: [] as object[], in: true, failed: false }))
 vi.mock('../../../../hooks/useContactReach', async () => {
-  const { mayReachContact } = await import('@edforge/types')
-  return { useContactReach: () => ({ known: reads.in, failed: reads.failed, mayReach: (c: object) => mayReachContact(c, reads.guardians) }) }
+  const { isRestrictedContact, mayReachContact } = await import('@edforge/types')
+  return { useContactReach: () => ({ known: reads.in, failed: reads.failed, mayReach: (c: object) => mayReachContact(c, reads.guardians), isRestricted: (c: object) => isRestrictedContact(c, reads.guardians) }) }
 })
 
 import { FamilyTab } from '../FamilyTab'
@@ -56,6 +56,28 @@ describe('FamilyTab and the brothers’ and sisters’ records', () => {
     expect(contacts(container)).toHaveLength(0)
     expect(screen.getByText('guardian.askOffice')).toBeInTheDocument()
     expect(screen.queryByText('guardian.contactRestricted')).not.toBeInTheDocument()
+  })
+
+  const emergency = {
+    ...student,
+    emergencyContacts: [
+      { name: 'Ram Rai', relationship: 'father', phone: '9800000001', priority: 1 },
+      { name: 'Gita Rai', relationship: 'aunt', phone: '+9779800000009', priority: 2 },
+    ],
+  } as unknown as StudentProfileResponseDto
+
+  it('holds back an emergency contact who is the marked parent, and keeps the aunt', () => {
+    reads.guardians = [{ firstName: 'Ram', lastName: 'Rai', phone: '+9779800000001', contactRestricted: true }]
+    const { container } = render(<FamilyTab student={emergency} canEdit={false} />)
+    expect([...contacts(container)].map((a) => a.getAttribute('href'))).toEqual(['tel:+9779800000009'])
+    expect(container.textContent).not.toContain('9800000001')
+  })
+
+  it('gives no emergency number until the records are read', () => {
+    reads.in = false
+    const { container } = render(<FamilyTab student={emergency} canEdit={false} />)
+    expect(contacts(container)).toHaveLength(0)
+    expect(container.textContent).not.toMatch(/980000000/)
   })
 
   it('offers the call when no record restricts the guardian', () => {
