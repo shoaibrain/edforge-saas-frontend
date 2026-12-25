@@ -21,10 +21,12 @@ import {
   type SchoolBrandSource,
 } from '@edforge/ui'
 import { useSchoolBranding } from '@edforge/identity-services'
+import { useDockPlace } from '@edforge/config/dock-place'
 import { useAcknowledgeNotice, useNotice, useNotices } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
 import type { NoticeResponseDto } from '@aibrains/shared-types'
 import { formatSchoolDate, formatSchoolTime, schoolDayOf } from '@edforge/date-utils'
+import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { listTime, type When } from './when'
 
 export interface NoticesViewProps {
@@ -34,27 +36,28 @@ export interface NoticesViewProps {
   openId: string | undefined
   when: When
   onOpen: (id: string | undefined) => void
-  onBack: () => void
 }
 
-export function NoticesView({ schoolId, school, role, openId, when, onOpen, onBack }: NoticesViewProps) {
+export function NoticesView({ schoolId, school, role, openId, when, onOpen }: NoticesViewProps) {
   const { t } = useTranslation('messages')
   const phone = useConversationDevice() === 'phone'
   const list = useNotices(schoolId, { view: 'mine', role })
   const rows = [...(list.data?.items ?? [])].sort((a, b) => sentAt(b).localeCompare(sentAt(a)))
   const selected = openId ?? (phone ? undefined : rows[0]?.noticeId)
 
-  const title = <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('notice.title')}</h1>
-  // A phone's dock already goes back.
-  const backLink = !phone && (
-    <Button variant="plain" className="mb-2" onClick={onBack}>
-      <ChevronLeft aria-hidden="true" />
-      {t('title')}
-    </Button>
+  // A family's notices are a pushed page on a phone, as the design draws them: Back to Messages in the dock.
+  useDockPlace(phone && role !== 'Staff' ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('title'), href: '/messages' } } : null)
+
+  const title = phone ? (
+    <div className="pb-3">
+      <h1 className="ef-display m-0 text-3xl leading-9 font-[650]">{t('notice.title')}</h1>
+      <SchoolLine />
+    </div>
+  ) : (
+    <h1 className="ef-display m-0 mb-4 text-3xl leading-9 font-[650] touch:text-2xl">{t('notice.title')}</h1>
   )
   const whole = (node: React.ReactNode) => (
     <div>
-      {backLink}
       {title}
       {node}
     </div>
@@ -92,7 +95,6 @@ export function NoticesView({ schoolId, school, role, openId, when, onOpen, onBa
 
   return (
     <div>
-      {!pushed && backLink}
       {!pushed && title}
       {phone && empty ? pane : <ConversationSplit list={listPane} thread={pane} threadOpen={pushed} threadTitle={rows.find((n) => n.noticeId === openId)?.title ?? t('notice.title')} />}
     </div>
@@ -106,7 +108,7 @@ function Row({ notice, at, current, opened, onOpen }: { notice: NoticeResponseDt
   const unread = !notice.readAt && !opened
   const sub = !notice.requiresAck ? t('notice.fromSchool') : notice.acknowledgedAt ? t('notice.acknowledged') : t('notice.asks')
   return (
-    <li>
+    <li className="relative before:absolute before:top-0 before:right-0 before:left-4 before:h-[.5px] before:bg-[rgb(var(--separator))] first:before:hidden">
       <button
         type="button"
         aria-current={current || undefined}
@@ -171,6 +173,7 @@ function Paper({ schoolId, notice, school, when }: { schoolId: string; notice: N
         <SchoolCrest brand={brand} colors={colors} size={30} label={t('notice.crest', { school: name })} />
         <div className="sp-sch">
           <b>{name}</b>
+          {brand.motto && <small>{brand.motto.en ?? brand.motto.ne}</small>}
         </div>
       </div>
       <div className="px-5 pt-4 pb-3.5">
