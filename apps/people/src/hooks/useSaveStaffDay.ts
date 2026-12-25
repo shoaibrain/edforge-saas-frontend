@@ -31,7 +31,8 @@ export function useSaveStaffDay(schoolId: string | null | undefined, date: strin
 
   const save = async (lines: readonly RegisterLine[]): Promise<SaveDayResult> => {
     try {
-      await mark.mutateAsync({ date, entries: toEntries(lines), expectedVersion: savedDay?.version })
+      // 0 where nothing was stored when read: a day saved since is refused, not overwritten.
+      await mark.mutateAsync({ date, entries: toEntries(lines), expectedVersion: savedDay?.version ?? 0 })
       toast.success(t('attendance.saved', { date: format(date, 'medium') }))
       return 'saved'
     } catch (err) {

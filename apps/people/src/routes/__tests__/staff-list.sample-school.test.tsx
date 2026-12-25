@@ -378,6 +378,21 @@ describe('Mark in', () => {
     expect(queuedSaves()).toHaveLength(0)
   })
 
+  it.each(['online', 'offline'])('the first mark of a day goes as version 0 (%s), so a day saved meanwhile is refused', async (mode) => {
+    server.use(http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [] })))
+    search.value = { show: 'unmarked' }
+    renderAs('principal')
+    const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
+    if (mode === 'offline') {
+      act(() => setOnline(false))
+      await screen.findByText(/· offline · changes save on this phone$/)
+    }
+    fireEvent.click(btn)
+    if (mode === 'offline') act(() => setOnline(true))
+    await waitFor(() => expect(puts).toHaveLength(1), { timeout: 5000 })
+    expect(puts[0].expectedVersion).toBe(0)
+  })
+
   it('a kept mark the server refuses says so beside its button, which becomes Try again', async () => {
     server.use(http.put('/api/schools/:schoolId/staff-attendance/:date', () => HttpResponse.json({ message: 'Refused', code: 'VALIDATION_ERROR' }, { status: 400 }), { once: true }))
     search.value = { show: 'unmarked' }

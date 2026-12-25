@@ -159,7 +159,7 @@ describe('People › Attendance', () => {
     expect(screen.queryByText('No leave matches.')).not.toBeInTheDocument()
   })
 
-  it('sends no version for a day never saved', async () => {
+  it('saves a day never saved as version 0, so one saved meanwhile is refused', async () => {
     const user = userEvent.setup()
     savedDays = []
     api.apiPut.mockResolvedValue({})
@@ -167,7 +167,7 @@ describe('People › Attendance', () => {
     await screen.findByText('anita Rai')
     await user.click(await saveButton())
     await waitFor(() => expect(api.apiPut).toHaveBeenCalledTimes(1))
-    expect(api.apiPut.mock.calls[0][1]).not.toHaveProperty('expectedVersion')
+    expect(api.apiPut.mock.calls[0][1]).toHaveProperty('expectedVersion', 0)
   })
 
   it('says someone else saved the day and reads it again on a version conflict', async () => {

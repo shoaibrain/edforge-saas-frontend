@@ -71,7 +71,7 @@ describe('Staff attendance on a phone (P7): marking, the task screen', () => {
     expect(within(rajan).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.queryByRole('radiogroup', { name: /Anita Gurung/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save staff attendance' }))
-    expect(h.mark).toHaveBeenCalledWith({ date: TODAY, entries: [{ staffId: 'anita', status: 'on_leave' }, { staffId: 'rajan', status: 'present' }], expectedVersion: undefined })
+    expect(h.mark).toHaveBeenCalledWith({ date: TODAY, entries: [{ staffId: 'anita', status: 'on_leave' }, { staffId: 'rajan', status: 'present' }], expectedVersion: 0 })
   })
 
   it('asks the time only for Late, and a note for absent without leave', async () => {
@@ -101,6 +101,16 @@ describe('Staff attendance on a phone (P7): marking, the task screen', () => {
     await user.click(screen.getByRole('button', { name: 'Save staff attendance' }))
     await waitFor(() => expect(refetch).toHaveBeenCalled())
     expect(h.navigate).not.toHaveBeenCalledWith({ to: '/attendance', search: { date: '2026-11-30' } })
+  })
+
+  it('offers no Save while the day’s saved marks cannot be read, and reads again on Try again', async () => {
+    const refetch = vi.fn()
+    h.attendance.mockReturnValue({ isPending: false, isError: true, data: undefined, refetch })
+    const user = userEvent.setup()
+    render(<AttendancePage />)
+    expect(screen.queryByRole('button', { name: 'Save staff attendance' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(refetch).toHaveBeenCalled()
   })
 
   it('says so when the school has staff attendance off', () => {

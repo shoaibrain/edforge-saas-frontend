@@ -286,7 +286,7 @@ export default function StaffPage() {
     settle(r.id, entry)
     busy(r.id, true)
     try {
-      const saved = await mark.mutateAsync({ date: today, entries: [...before.filter((e) => e.staffId !== r.id), entry], expectedVersion: savedDay?.version })
+      const saved = await mark.mutateAsync({ date: today, entries: [...before.filter((e) => e.staffId !== r.id), entry], expectedVersion: savedDay?.version ?? 0 })
       showToast({
         message: t('staffDir.markedIn', { name: r.name, time: periodClockLabel(entry.checkIn!, i18n.language) }),
         // The day can't be put back to no entries at all (the PUT takes at least one), so the first mark of a day has no Undo.
