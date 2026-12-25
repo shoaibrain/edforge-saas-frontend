@@ -754,7 +754,7 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
               <div key="pill" data-dock-part="" data-quiet={piece.quiet || undefined} className={cn('ef-dk-pill', piece.quiet && 'ef-glass-clear')}>
                 <button type="button" data-dock-job="" disabled={action.enabled === false} onClick={action.onPress} className={cn('ef-dk-job', FOCUS)}>
                   <JobGlyph action={action} device={device} />
-                  <span>{words(piece.job)}</span>
+                  <span>{action.label ?? words(piece.job)}</span>
                 </button>
               </div>
             )
@@ -768,7 +768,7 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
                   return (
                     <button key={job} type="button" data-dock-job="" data-filled={filled || undefined} disabled={action.enabled === false} onClick={action.onPress} className={cn('ef-dock-btn', FOCUS)}>
                       <JobGlyph action={action} device={device} />
-                      <span>{words(job)}</span>
+                      <span>{action.label ?? words(job)}</span>
                     </button>
                   )
                 })}
@@ -785,7 +785,7 @@ function ContextPieces({ dock, place, model, device, tapAllowed, account, today,
                 data-dock-part=""
                 data-dock-round=""
                 data-tint={piece.tint || undefined}
-                aria-label={words(piece.job)}
+                aria-label={action.label ?? words(piece.job)}
                 disabled={action.enabled === false}
                 onClick={action.onPress}
                 className={piece.tint ? cn('ef-dock-circ ef-dk-tint', FOCUS) : CIRCLE}
