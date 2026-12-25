@@ -19,7 +19,6 @@ import {
   HeadControls,
   InlineAlert,
   LoadingState,
-  PageSchoolLine,
   Segmented,
   TimeActions,
   useCalendarFilters,
@@ -31,6 +30,7 @@ import {
   type CalendarRange,
   type TimePeriod,
 } from '@edforge/ui'
+import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { isTermDate, useCalendarRead, useOwnPeriods, useSchoolBell, useSchoolDates, useSchoolTerm, useSchoolWeek } from '../../../components/calendar'
 import type { V2Role } from '../../../config/nav-v2'
 import { useParentChildren } from '../../../hooks/useParentChildren'
@@ -234,7 +234,8 @@ export function CalendarPage({ role }: { role: V2Role }) {
               {WORDS.title}
             </h1>
           )}
-          <PageSchoolLine />
+          {/* A phone's top bar draws the school itself. */}
+          {!phone && <SchoolLine />}
           <p className="mb-0 mt-1 text-sm leading-6 text-text-secondary phone:mt-0">
             <DateLine period={when} place={where} day={day} onDay={(next) => place.move({ day: next })} />
           </p>
