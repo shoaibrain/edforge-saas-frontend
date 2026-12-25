@@ -207,7 +207,7 @@ export function RefundPaymentDialog({
         <div className="space-y-4">
           <div>
             <label htmlFor="refund-amount" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('paymentsList.refundAmount', { currency: settings.currency })}
+              {t('paymentsList.refundSheet.amount', { currency: settings.currency })}
             </label>
             <PlainInput
               id="refund-amount"
@@ -235,7 +235,7 @@ export function RefundPaymentDialog({
 
           <div>
             <label htmlFor="refund-reason" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('paymentsList.reasonRequired')}
+              {t('paymentsList.refundSheet.why')}
             </label>
             <PlainTextarea
               id="refund-reason"
