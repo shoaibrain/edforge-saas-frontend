@@ -483,6 +483,7 @@
     "linkDays": "link works for 7 days",
     "sending": "Invite goes to {{name}} in 6 seconds",
     "failed": "The invite to {{name}} was not sent.",
+    "unanswered": "No answer came back, so the invite to {{name}} may have been sent. Check before trying again.",
     "offline": "No internet. Send the invite when you are back online.",
     "roleSummary": {
       "Teacher": "Their classes, students, scores and their own leave",

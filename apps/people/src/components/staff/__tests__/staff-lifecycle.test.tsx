@@ -398,6 +398,42 @@ describe('GiveLoginDialog', () => {
     expect(await screen.findByRole('dialog', { name: 'Give Asha a login' })).toBeInTheDocument()
     expect(apiPost).not.toHaveBeenCalled()
   })
+
+  const lostAnswer = () => Object.assign(new Error('Network Error'), { isAxiosError: true, config: { method: 'post' } })
+  const MAYBE = 'No answer came back, so the invite to Asha Rai may have been sent. Check before trying again.'
+
+  it.each([
+    ['a dropped connection', lostAnswer()],
+    ['a gateway timeout', refused(504, 'TIMEOUT', '/staff/staff-1/account')],
+  ])('says the invite may have been sent after %s', async (_, error) => {
+    const user = userEvent.setup()
+    mock(apiPost).mockRejectedValue(error)
+    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={0} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
+    expect(await screen.findByText(MAYBE)).toBeInTheDocument()
+    expect(screen.queryByText('Network Error')).toBeNull()
+  })
+
+  it('says the same in a toast when the page was left during the Undo window', async () => {
+    const user = userEvent.setup()
+    mock(apiPost).mockRejectedValue(lostAnswer())
+    const { unmount } = wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={20} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
+    unmount()
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(MAYBE))
+  })
+
+  it('sends nothing when the connection drops during the Undo window', async () => {
+    const user = userEvent.setup()
+    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={20} />)
+    await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    window.dispatchEvent(new Event('offline'))
+    expect(await screen.findByText('No internet. Send the invite when you are back online.')).toBeInTheDocument()
+    expect(apiPost).not.toHaveBeenCalled()
+    online.mockRestore()
+    window.dispatchEvent(new Event('online'))
+  })
 })
 
 describe('ArchiveStaffDialog', () => {

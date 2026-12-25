@@ -11,6 +11,7 @@ import { Check } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
+import { isUnansweredWrite, readApiError } from '@edforge/api-client/errors'
 import { isPlaceholderEmail, shownEmail } from '@edforge/types'
 import { Link } from '@tanstack/react-router'
 import { Drawer, InlineAlert, cn, useHigToast, useOnlineStatus } from '@edforge/ui'
@@ -34,6 +35,9 @@ export interface GiveLoginDialogProps {
 }
 
 const SEND_DELAY_MS = 6000
+
+/** No answer, or a gateway that gave up waiting: the invite may be on its way. */
+const mayHaveSent = (error: unknown) => isUnansweredWrite(error) || [408, 502, 504].includes(readApiError(error).status ?? 0)
 
 export function GiveLoginDialog(props: GiveLoginDialogProps) {
   return <GiveLoginSheet key={props.staff.staffId} {...props} />
@@ -61,6 +65,7 @@ function GiveLoginSheet({ staff, row, onClose, delayMs = SEND_DELAY_MS }: GiveLo
   const online = useOnlineStatus()
   const showToast = useHigToast()
   const [waiting, setWaiting] = useState(false)
+  const [lost, setLost] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const mounted = useRef(true)
   useEffect(() => {
@@ -76,6 +81,12 @@ function GiveLoginSheet({ staff, row, onClose, delayMs = SEND_DELAY_MS }: GiveLo
   }, [waiting])
 
   const send = () => {
+    // Offline by now: nothing is sent and nothing is left queued to send itself later.
+    if (!navigator.onLine) {
+      setWaiting(false)
+      if (!mounted.current) toast.error(t('giveLogin.failed', { name }))
+      return
+    }
     mutation.mutateAsync(staff.staffId).then(
       ({ outcome, accessStatus }) => {
         if (outcome === 'created') {
@@ -89,14 +100,20 @@ function GiveLoginSheet({ staff, row, onClose, delayMs = SEND_DELAY_MS }: GiveLo
       },
       (error: unknown) => {
         setWaiting(false)
-        if (mounted.current) fail(error)
-        else toast.error(staffRefusal(error, t, staff.firstName)?.text ?? t('giveLogin.failed', { name }))
+        const unanswered = mayHaveSent(error)
+        if (mounted.current) {
+          if (unanswered) setLost(true)
+          else fail(error)
+        } else {
+          toast.error(unanswered ? t('giveLogin.unanswered', { name }) : (staffRefusal(error, t, staff.firstName)?.text ?? t('giveLogin.failed', { name })))
+        }
       },
     )
   }
 
   const submit = () => {
     clear()
+    setLost(false)
     setWaiting(true)
     timer.current = setTimeout(send, delayMs)
     if (delayMs > 0) {
@@ -127,6 +144,7 @@ function GiveLoginSheet({ staff, row, onClose, delayMs = SEND_DELAY_MS }: GiveLo
       <div className="flex flex-col gap-3.5">
       {!online && <InlineAlert variant="warning">{t('giveLogin.offline')}</InlineAlert>}
       {alert}
+      {lost && <InlineAlert variant="warning">{t('giveLogin.unanswered', { name })}</InlineAlert>}
       {placeholder && (
         <InlineAlert variant="warning">
           {t('giveLogin.placeholder', { name: staff.firstName })}{' '}
