@@ -1600,7 +1600,8 @@
       "noneToday": "No register saved today",
       "noneOn": "No register saved for {{day}}",
       "retry": "Try again",
-      "loading": "Loading staff attendance…"
+      "loading": "Loading staff attendance…",
+      "failed": "This day's register couldn't be loaded."
     },
     "phone": {
       "title": "Staff attendance",
