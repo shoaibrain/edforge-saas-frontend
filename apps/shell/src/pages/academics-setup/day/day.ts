@@ -113,7 +113,7 @@ export function overlapOf(columns: readonly DayColumn[]): { start: string; end: 
   return b.start < a.end ? { start: b.start, end: b.end < a.end ? b.end : a.end } : null
 }
 
-export function span(columns: readonly DayColumn[]): { start: string; end: string } | null {
+export function span(columns: readonly Pick<DayColumn, 'start' | 'end'>[]): { start: string; end: string } | null {
   if (columns.length === 0) return null
   return {
     start: columns.reduce((s, c) => (c.start < s ? c.start : s), columns[0]!.start),

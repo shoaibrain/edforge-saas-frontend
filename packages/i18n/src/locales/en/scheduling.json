@@ -463,6 +463,26 @@
     }
   },
   "day": {
+    "drawn": {
+      "bell": "The bell",
+      "shifts": "Shifts",
+      "range": "{{from}} to {{to}}",
+      "runs": "School runs [[days]], from [[from]] to [[to]]",
+      "runsHours": "School runs from [[from]] to [[to]]",
+      "has": "The day has [[periods]] of [[minutes]]",
+      "periods_one": "{{n}} period",
+      "periods_other": "{{n}} periods",
+      "minutes_one": "{{n}} minute",
+      "minutes_other": "{{n}} minutes",
+      "lunch": "Lunch is [[time]]",
+      "lunchAfter": "Lunch is [[time]], after {{period}}",
+      "emptyTitle": "No school day is set yet",
+      "add": "Set the school day",
+      "planner": "Hours, routines, special days and more",
+      "seePlanner": "See the whole day",
+      "readOnly": "A principal or an organization admin can change these.",
+      "loadFailed": "Couldn't load the school day"
+    },
     "title": "School day",
     "show": "Show",
     "kinds": {

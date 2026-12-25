@@ -18,7 +18,7 @@ import { GRADED } from './fixtures'
 import { BELLS, PERIODS } from './shift-fixtures'
 
 const perms = vi.hoisted(() => ({ granted: new Set<string>() }))
-const route = vi.hoisted(() => ({ search: {} as Record<string, string>, navigate: vi.fn() }))
+const route = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 const svc = vi.hoisted(() => ({
   calls: [] as string[],
   profile: vi.fn(),
@@ -99,7 +99,7 @@ function renderPage() {
 const settle = () => act(() => new Promise((r) => setTimeout(r, 0)))
 
 async function open(shift: string) {
-  route.search = { shift }
+  route.search = { manage: true, shift }
   renderPage()
   await screen.findByRole('heading', { level: 1, name: shift === 'new' ? /^New shift/ : /^Edit Morning shift/ })
   await settle()
@@ -119,7 +119,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   svc.calls = []
   perms.granted = new Set(['view:scheduling', 'edit:scheduling', 'create:scheduling'])
-  route.search = {}
+  route.search = { manage: true }
   svc.profile.mockResolvedValue(GRADED)
   svc.bells.mockResolvedValue({ items: BELLS, total: BELLS.length, hasMore: false })
   svc.year.mockResolvedValue({ yearId: 'y-1', name: '2026-27' })
@@ -159,7 +159,7 @@ describe('gate', () => {
 
   it('lets a vice-principal edit a shift but not add one', async () => {
     perms.granted = new Set(['view:scheduling', 'edit:scheduling'])
-    route.search = { shift: 'new' }
+    route.search = { manage: true, shift: 'new' }
     const { unmount } = renderPage()
     expect(await screen.findByRole('heading', { level: 1, name: 'School day' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /^New shift/ })).not.toBeInTheDocument()
@@ -343,7 +343,7 @@ describe('phone (PhoneShift)', () => {
   beforeEach(() => setPhone())
 
   it('shows the shift with Edit shift on the dock, then the form with Save', async () => {
-    route.search = { shift: 'bell-morning' }
+    route.search = { manage: true, shift: 'bell-morning' }
     renderPage()
     expect(await screen.findByText('Period 4')).toBeInTheDocument()
     expect(getPhoneChrome()).toMatchObject({ chrome: 'pushed', title: 'Morning shift', primaryAction: { label: 'Edit shift' } })

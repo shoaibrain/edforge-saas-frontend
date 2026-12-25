@@ -5,8 +5,9 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { InlineAlert, useBreakpoint } from '@edforge/ui'
+import { InlineAlert, useAccountBack, useBreakpoint } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
+import { v2FrameOn } from '@/config/nav-v2'
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { SettingsFrame } from '@/components/settings/SettingsShared'
@@ -18,6 +19,7 @@ import { useDayData, type DayData } from './useDayData'
 import { DeskDay } from './DeskDay'
 import { PhoneDay } from './PhoneDay'
 import { ShiftForm } from './ShiftForm'
+import { DrawnDayPage } from './DrawnDay'
 import { NEW_SHIFT, type DaySearch } from './search'
 import { DAY_ROUTE, useDayText } from './parts'
 
@@ -56,6 +58,7 @@ export default function SchoolDayPage() {
       schoolId={activeSchoolId!}
       shift={search.shift}
       from={search.from}
+      manage={search.manage}
       canCreate={access.canCreateBell}
       canEdit={access.canEditBell}
       canDelete={access.canDeleteBell}
@@ -78,6 +81,7 @@ export function SchoolDay({
   schoolId,
   shift,
   from,
+  manage,
   canCreate,
   canEdit,
   canDelete,
@@ -86,6 +90,7 @@ export function SchoolDay({
   schoolId: string
   shift?: string
   from?: string
+  manage?: true
   canCreate: boolean
   canEdit: boolean
   canDelete: boolean
@@ -119,7 +124,7 @@ export function SchoolDay({
   const caption = whole ? k('hours', { from: time(whole.start), to: time(whole.end) }) : ''
 
   if (shift && state === 'ready' && (shift === NEW_SHIFT ? canCreate : canEdit)) {
-    const backToDay = { label: k('form.back'), href: DAY_ROUTE, onPress: () => void navigate({ to: DAY_ROUTE, search: {} } as never) }
+    const backToDay = { label: k('form.back'), href: DAY_ROUTE, onPress: () => void navigate({ to: DAY_ROUTE, search: manage ? { manage } : {} } as never) }
     return (
       <>
         <ShiftForm data={data} schoolId={schoolId} shift={shift} from={from} back={backToDay} phone={phone} canCreate={canCreate} canDelete={canDelete} onClearDates={() => setDatesBell(null)} />
@@ -143,14 +148,28 @@ export function SchoolDay({
     canEdit,
     canDelete,
     stepState: stepStateOf(data),
-    onAdd: () => void navigate({ to: DAY_ROUTE, search: { shift: NEW_SHIFT } } as never),
+    onAdd: () => void navigate({ to: DAY_ROUTE, search: { ...(manage && { manage }), shift: NEW_SHIFT } } as never),
     canEditCalendar,
     onUseOnDates: setDatesBell,
   } as const
+  // With the v2 frame the address alone is the drawn settings page; `?manage` is this planner.
+  if (v2FrameOn() && !manage) return <DrawnDayPage schoolId={schoolId} data={data} canEdit={canEdit} canCreate={canCreate} />
   return (
     <>
+      {v2FrameOn() && !phone && <ToSettings />}
       {phone ? <PhoneDay {...view} back={back} /> : <DeskDay {...view} />}
       {datesSheet}
     </>
+  )
+}
+
+/** The planner on a wide screen has no back of its own; a phone goes back from the dock. */
+function ToSettings() {
+  const { k } = useDayText()
+  const back = useAccountBack(useSetupBack(k('title'), DAY_ROUTE))
+  return (
+    <button type="button" className="ef-tlink ml-7 mt-4 self-start" onClick={back.onPress}>
+      {back.label}
+    </button>
   )
 }

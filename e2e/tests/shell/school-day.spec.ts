@@ -84,10 +84,21 @@ async function mockDay(page: Page) {
 test.describe('School day — principal', () => {
   test.use({ role: 'Principal' })
 
+  test('the settings page opens a shift and comes back', async ({ page }) => {
+    await mockDay(page)
+    await page.goto('/academics/setup/day')
+    await expect(page.getByRole('heading', { level: 2, name: 'The bell' })).toBeVisible()
+    await page.screenshot({ path: '/tmp/day-desk.png', fullPage: true })
+    await page.locator('a[href*="shift="]').first().click()
+    await expect(page).toHaveURL(/shift=/)
+    await page.goBack()
+    await expect(page.getByRole('heading', { level: 2, name: 'The bell' })).toBeVisible()
+  })
+
   test("school day shows today's shifts @smoke", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await mockDay(page)
-    await page.goto('/academics/setup/day')
+    await page.goto('/academics/setup/day?manage=true')
     await expect(page.getByRole('heading', { level: 1, name: 'School day' })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Morning shift' })).toBeVisible()
     // The fallback bell keeps its own name, with the fallback note (#1246).
@@ -107,14 +118,14 @@ test.describe('School day on a phone — principal', () => {
     await page.route('**/api/schools/*/configuration', (route) =>
       route.request().method() === 'GET' ? route.fulfill({ json: { startTime: '10:00', endTime: '16:00', periodDuration: 45 } }) : route.fallback(),
     )
-    await page.goto('/academics/setup/day')
+    await page.goto('/academics/setup/day?manage=true')
     const shifts = page.getByText('Shifts', { exact: true })
     const hours = page.getByRole('button', { name: /School hours/ })
     await expect(shifts).toBeVisible({ timeout: 20_000 })
     await expect(hours).toBeVisible()
     const [a, b] = await Promise.all([shifts.boundingBox(), hours.boundingBox()])
     expect(b!.y).toBeGreaterThan(a!.y)
-    await page.goto('/academics/setup/day?shift=new')
+    await page.goto('/academics/setup/day?manage=true&shift=new')
     await expect(page.getByRole('textbox', { name: 'Name' })).toBeVisible()
     await expect(page.getByText('Starts on', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: /^Nursery/ }).click()
@@ -127,7 +138,7 @@ test.describe('School day on a phone — teacher (read only)', () => {
 
   test('no Add shift, no hours editing, and shifts are not links @phone', async ({ page }) => {
     await mockDay(page)
-    await page.goto('/academics/setup/day')
+    await page.goto('/academics/setup/day?manage=true')
     await expect(page.getByText('Morning shift').first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Add shift' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /School hours/ })).toHaveCount(0)
