@@ -129,7 +129,7 @@ export function useSections({
 export function useAllSchoolSections(
   schoolId: string,
   academicYearId: string | undefined,
-): { sections: SectionResponseDto[]; isLoading: boolean; isError: boolean; error: unknown; retry: () => void } {
+): { sections: SectionResponseDto[]; isLoading: boolean; isError: boolean; paused: boolean; error: unknown; retry: () => void } {
   // The same read as the Classrooms list's (no isActive filter, D1 in #779 QA), so a page using
   // both makes one request; inactive classrooms are dropped here.
   const query = useSections({
@@ -143,9 +143,7 @@ export function useAllSchoolSections(
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
   const sections = useMemo(() => flattenSectionPages(query.data).filter((s) => s.isActive !== false), [query.data])
-  // Offline with nothing kept, the read waits: that is not a school with no classrooms.
-  const unread = query.isPending && query.fetchStatus === 'paused'
-  return { sections, isLoading: query.isLoading || !!hasNextPage, isError: query.isError || unread, error: query.error, retry: () => void refetch() }
+  return { sections, isLoading: query.isLoading || !!hasNextPage, isError: query.isError, paused: query.isPending && query.fetchStatus === 'paused', error: query.error, retry: () => void refetch() }
 }
 
 /**
