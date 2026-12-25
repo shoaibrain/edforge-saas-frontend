@@ -453,8 +453,7 @@
   "giveLogin": {
     "action": "Give login",
     "title": "Give {{name}} a login",
-    "body": "They sign in with {{email}}. If an account in this workspace already uses that email, it is linked to this staff record. Otherwise a new account is made and an invite is emailed.",
-    "submit": "Send login",
+    "submit": "Send invite",
     "platformAccess": "Platform access",
     "hasLogin": "Signs in with a linked account.",
     "noLogin": "They can't sign in yet.",
@@ -466,21 +465,32 @@
       "linkedDisabled": "That account is disabled. Enable it in Users & access before they can sign in."
     },
     "noLoginYet": "can't sign in yet",
-    "emailLabel": "Email to sign in with",
-    "emailHint": "The invite goes here. If it's wrong, change it from Edit details first.",
-    "ableTo": "They'll be able to",
+    "emailLabel": "They sign in with",
+    "emailHint": "Their work email. They set their own password from the invite.",
+    "ableTo": "They will be able to",
     "able": {
-      "rooms_one": "Take attendance and record marks in their {{n}} classroom",
-      "rooms_other": "Take attendance and record marks in their {{n}} classrooms",
-      "guardians": "Message the guardians of their {{n}} students",
+      "rooms_one": "Take attendance and enter scores in their {{n}} classroom",
+      "rooms_other": "Take attendance and enter scores in their {{n}} classrooms",
+      "guardians": "See their students' profiles and parents' phone numbers",
       "signIn": "Sign in to EdForge as {{role}}"
     },
-    "getNow": "They'll get, now",
-    "subjectAt": "Set up your EdForge login for {{school}}",
-    "subject": "Set up your EdForge login",
-    "linkNote": "The link works for 7 days. Their profile shows when they sign in.",
     "placeholder": "{{name}}'s email is a placeholder, so the invite would reach nobody.",
-    "placeholderEdit": "Add their real email first"
+    "placeholderEdit": "Add their real email first",
+    "does": "What they do here",
+    "fromJob": "from their job",
+    "wontSee": "They won't see colleagues' phone numbers, addresses or leave.",
+    "goesTo": "Invite goes to",
+    "linkDays": "link works for 7 days",
+    "sending": "Invite goes to {{name}} in 6 seconds",
+    "failed": "The invite to {{name}} was not sent.",
+    "offline": "No internet. Send the invite when you are back online.",
+    "roleSummary": {
+      "Teacher": "Their classes, students, scores and their own leave",
+      "Principal": "The whole school: staff, students, leave and records",
+      "VicePrincipal": "Everything a teacher sees, plus staff and leave to read",
+      "Accountant": "Fees, payments and receipts",
+      "Staff": "Admissions, records and the front desk"
+    }
   },
   "archive": {
     "title": "Archive {{name}}",
