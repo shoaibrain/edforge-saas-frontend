@@ -184,6 +184,12 @@
     "payAmount": "{{amount}} तिर्नुहोस्"
   },
   "familyFees": {
+    "method": {
+      "card": "कार्ड",
+      "bank": "बैंक ट्रान्सफर",
+      "cash": "नगद",
+      "cheque": "चेक"
+    },
     "title": "शुल्क",
     "lateHead_one": "{{name}} को {{what}} {{n}} दिन ढिलो भयो",
     "lateHead_other": "{{name}} को {{what}} {{n}} दिन ढिलो भयो",

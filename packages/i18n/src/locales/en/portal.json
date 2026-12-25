@@ -184,6 +184,12 @@
     "payAmount": "Pay {{amount}}"
   },
   "familyFees": {
+    "method": {
+      "card": "card",
+      "bank": "bank transfer",
+      "cash": "cash",
+      "cheque": "check"
+    },
     "title": "Fees",
     "lateHead_one": "{{name}}’s {{what}} is {{n}} day late",
     "lateHead_other": "{{name}}’s {{what}} is {{n}} days late",

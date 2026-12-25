@@ -27,6 +27,9 @@ import { useFamilyBills, useFamilyReceipts } from './useFamilyFees'
 /** How many receipts stand on the page before All. */
 const SHOWN = 3
 
+/** A family's word for how it paid; a wallet keeps its own name. */
+const PAID_BY: Partial<Record<string, string>> = { stripe: 'card', bank_transfer: 'bank', cash: 'cash', cheque: 'cheque' }
+
 /** A receipt or statement has no page picture: its row opens the PDF. */
 const NO_PICTURE: Face = { is: 'ready', pages: [] }
 
@@ -164,7 +167,7 @@ function Receipts({ schoolId, receipts, children, accounts }: ReceiptsProps) {
   const line = (r: ReceiptRow) =>
     t('familyFees.receiptLine', {
       names: w.names(r.studentIds.map(nameOf).filter(Boolean)),
-      method: t(`paymentGateways.gatewayLabels.${r.gateway}`, { ns: 'payments' }),
+      method: PAID_BY[r.gateway] ? t(`familyFees.method.${PAID_BY[r.gateway]}`) : t(`paymentGateways.gatewayLabels.${r.gateway}`, { ns: 'payments' }),
       date: w.dayOf(r.paidAt),
     })
   const rows = all ? receipts.rows : receipts.rows.slice(0, SHOWN)
