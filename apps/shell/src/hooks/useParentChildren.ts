@@ -6,6 +6,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
+import type { StudentListResponseDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 import { retryUnlessRoleRefused, roleRequest } from '../lib/portal-role'
 import { useAuthStore } from '../stores/auth.store'
@@ -15,15 +16,11 @@ export interface ChildProfile {
   studentId: string
   firstName: string
   lastName: string
-  email: string
+  email?: string
   gradeLevel?: string
   enrollmentStatus?: string
   schoolId: string
   [key: string]: unknown
-}
-
-interface StudentsResponse {
-  items: Array<Omit<ChildProfile, 'gradeLevel'> & { currentGradeLevel?: string }>
 }
 
 export function useParentChildren() {
@@ -37,7 +34,7 @@ export function useParentChildren() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['parent-children', activeSchoolId],
     queryFn: async () => {
-      const response = await apiGet<StudentsResponse>(
+      const response = await apiGet<StudentListResponseDto>(
         '/academics/students',
         { schoolId: activeSchoolId, limit: 50 },
         roleRequest('Parent'),

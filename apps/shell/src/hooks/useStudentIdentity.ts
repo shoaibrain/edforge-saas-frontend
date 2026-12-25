@@ -6,6 +6,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
+import type { StudentListResponseDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 import { retryUnlessRoleRefused, roleRequest } from '../lib/portal-role'
 import { useAuthStore } from '../stores/auth.store'
@@ -15,15 +16,11 @@ interface StudentProfile {
   studentId: string
   firstName: string
   lastName: string
-  email: string
+  email?: string
   gradeLevel?: string
   enrollmentStatus?: string
   schoolId: string
   [key: string]: unknown
-}
-
-interface StudentsResponse {
-  items: Array<Omit<StudentProfile, 'gradeLevel'> & { currentGradeLevel?: string }>
 }
 
 export function useStudentIdentity() {
@@ -34,13 +31,13 @@ export function useStudentIdentity() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['student-identity', activeSchoolId],
     queryFn: async () => {
-      const response = await apiGet<StudentsResponse>(
+      const response = await apiGet<StudentListResponseDto>(
         '/academics/students',
         { schoolId: activeSchoolId, limit: 1 },
         roleRequest('Student'),
       )
       const own = response.items?.[0]
-      return own ? { ...own, gradeLevel: own.currentGradeLevel as string | undefined } : null
+      return own ? { ...own, gradeLevel: own.currentGradeLevel } satisfies StudentProfile : null
     },
     enabled: !!activeSchoolId && isStudent,
     staleTime: 10 * 60 * 1000,
