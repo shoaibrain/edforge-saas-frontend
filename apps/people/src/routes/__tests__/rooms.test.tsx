@@ -48,8 +48,16 @@ describe('Rooms and beds: who sees what', () => {
     expect(screen.getByText('Katherine')).toBeInTheDocument()
   })
 
-  it('lets the residence head give beds', () => {
+  // The server admits the administration only when a stay is started.
+  it('offers a residence head who is nothing else no Give a bed', () => {
     Object.assign(state, { personas: ['teacher', 'warden'], admin: false })
+    render(<RoomsRoute />)
+    expect(screen.getByText('Katherine')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /give a bed/i })).not.toBeInTheDocument()
+  })
+
+  it('lets a principal who is also the residence head give beds', () => {
+    Object.assign(state, { personas: ['principal', 'warden'], admin: false })
     render(<RoomsRoute />)
     expect(screen.getAllByRole('button', { name: /give/i }).length).toBeGreaterThan(0)
   })

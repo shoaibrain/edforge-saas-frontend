@@ -7,7 +7,7 @@
  * is listed by stage with one status per row (board A3, E-2).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../../test-utils/phone'
@@ -201,6 +201,7 @@ describe('Exams on a phone', () => {
         expect(screen.getByRole('link', { name: /Term 3 exam/ })).toHaveTextContent('६ विषय')
         expect(screen.getByRole('link', { name: /Term 2 exam/ })).toHaveTextContent(/मा प्रकाशित$/)
       } finally {
+        cleanup()
         await initI18n().changeLanguage('en')
       }
     })
