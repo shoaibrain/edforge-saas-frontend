@@ -13,6 +13,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/classrooms/$sectionId
 /academics/classrooms/$sectionId/attendance
 /academics/classrooms/$sectionId/edit
+/academics/classrooms/$sectionId/marks
 /academics/classrooms/create
 /academics/classrooms/report-card  → /academics/students
 /academics/courses  → /academics/curriculum?tab=courses
