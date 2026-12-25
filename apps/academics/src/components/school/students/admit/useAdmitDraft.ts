@@ -126,7 +126,8 @@ export function useAdmitDraft({
       familyMode: 'new',
       guardians: guardiansFromSibling(finishStudent.guardians ?? []).map((g) => ({ ...g, fromFamily: false })),
     }))
-    setPhone(finishStudent.guardians?.find((g) => g.phone)?.phone ?? '')
+    // A guardian marked no contact never fills the Mobile box, the family search or the card.
+    setPhone(familyContactGuardian(guardiansFromSibling(finishStudent.guardians ?? []).filter((g) => g.phone))?.phone ?? '')
     setLinked('different')
   }, [finishStudent])
 

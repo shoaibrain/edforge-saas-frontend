@@ -66,7 +66,7 @@ const sibling = {
   studentId: 'sib', firstName: 'Ethan', lastName: 'Carter', currentGradeLevel: '3', status: 'active', studentNumber: 'S-010',
   guardians: [{ guardianId: 'g1', firstName: 'Sarah', lastName: 'Carter', relationship: 'mother', phone: '9705550112', isPrimary: true, canPickup: true }],
 }
-const pendingStudent = { studentId: 'pend-1', firstName: 'Asha', lastName: 'Sharma', gender: 'female', dateOfBirth: '2017-05-01', currentGradeLevel: '4', status: 'pending', studentNumber: 'S-050', guardians: [{ firstName: 'Sita', lastName: 'Sharma', relationship: 'mother', phone: '9841111111', isPrimary: true }] }
+const pendingStudent = { studentId: 'pend-1', firstName: 'Asha', lastName: 'Sharma', gender: 'female', dateOfBirth: '2017-05-01', currentGradeLevel: '4', status: 'pending', studentNumber: 'S-050', guardians: [{ firstName: 'Sita', lastName: 'Sharma', relationship: 'mother', phone: '9841111111', isPrimary: true, canPickup: true }] }
 vi.mock('../../../../hooks/useStudents', () => ({
   useStudent: ({ studentId }: { studentId: string }) => ({ data: studentId === 'sib' ? sibling : studentId === 'pend-1' ? pendingStudent : undefined }),
   useCheckDuplicate: () => ({ mutate: checkDuplicate }),
@@ -238,6 +238,21 @@ describe('Admit a student', () => {
     await user.click(admit())
     await waitFor(() => expect(createEnrollment).toHaveBeenCalledWith(expect.objectContaining({ studentId: 'pend-1', academicYearId: 'y27', gradeLevel: '4' })))
     expect(admitStudent).not.toHaveBeenCalled()
+  })
+
+  it('never fills the mobile box with a no-contact guardian listed first', () => {
+    search = { finish: 'pend-1' }
+    const saved = pendingStudent.guardians
+    pendingStudent.guardians = [
+      { firstName: 'Ram', lastName: 'Sharma', relationship: 'father', phone: '9842222222', isPrimary: true, contactRestricted: true },
+      { ...saved[0], isPrimary: false },
+    ] as typeof saved
+    try {
+      show()
+      expect(screen.getByLabelText("Parent's mobile")).toHaveValue('9841111111')
+    } finally {
+      pendingStudent.guardians = saved
+    }
   })
 
   it('refuses in the review words instead of the form without students:create', () => {
