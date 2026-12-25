@@ -15,8 +15,10 @@ import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
+import { workspaceSettingsDto } from '../fixtures/sample-school'
+import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
-import { scoresAsked } from './sample-school'
+import { SWITCHES_ON, scoresAsked } from './sample-school'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -171,7 +173,31 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+const FORM = 'pending-forms-answer'
+const F = '/api/academics/forms'
+/** The school sends forms here; its other screens are drawn with them off. */
+const formsOn = http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadGuardianForms: true } }))
+const unsent = http.get(`${F}/:formId/responses/:studentId`, () => HttpResponse.json({ code: 'NOT_FOUND', message: 'No response yet' }, { status: 404 }))
+const sent = http.get(`${F}/:formId/responses/:studentId`, ({ params }) => HttpResponse.json(sentResponse(String(params.formId), String(params.studentId))))
+/** One form as the family gets it; `answered` names the children already sent for. */
+const formRead = (form: typeof TRIP_FORM, { closed = false, answered = [] as string[] } = {}) =>
+  http.get(`${F}/:formId`, () => HttpResponse.json({ ...form, status: closed ? 'closed' : form.status, children: form.children?.map((c) => ({ ...c, ...(answered.includes(c.studentId) && { submittedAt: sentResponse(form.formId, c.studentId).submittedAt }) })) }))
+const ethanId = studentNamed('Ethan Carter').id
+const fresh = [formsOn, formRead(TRIP_FORM), unsent]
+const answered = [formsOn, formRead(TRIP_FORM, { answered: [ethanId] }), sent]
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  [`${FORM}:default`]: fresh,
+  [`${FORM}:offline`]: fresh,
+  [`${FORM}:save-error`]: [...fresh, http.put(`${F}/:formId/responses/:studentId`, noNetwork)],
+  [`${FORM}:done`]: answered,
+  [`${FORM}:edit`]: answered,
+  [`${FORM}:closed`]: [formsOn, formRead(TRIP_FORM, { closed: true, answered: [ethanId] }), sent],
+  [`${FORM}:two-children`]: [formsOn, formRead(PHOTO_FORM, { answered: [ethanId] }), http.get(`${F}/:formId/responses/:studentId`, ({ params }) => (params.studentId === ethanId ? HttpResponse.json(sentResponse(PHOTO_FORM.formId, ethanId)) : HttpResponse.json({ code: 'NOT_FOUND', message: 'No response yet' }, { status: 404 })))],
+  [`${FORM}:empty`]: [formsOn, http.get(F, () => HttpResponse.json({ items: [] }))],
+  [`${FORM}:loading`]: [formsOn, http.get(`${F}/:formId`, held)],
+  [`${FORM}:error`]: [formsOn, http.get(`${F}/:formId`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
+  [`${FORM}:off`]: [],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),

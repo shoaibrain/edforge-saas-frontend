@@ -168,10 +168,22 @@
     "yourName": "Your full name",
     "signing": "Signing for {{name}}",
     "signNeeded": "Type your full name to sign.",
-    "notSent": "Didn’t send. Your answers are still here; the school doesn’t have them yet.",
+    "notSent": "Didn’t send.",
     "save": "Save changes for {{name}}",
     "signSend": "Sign and send for {{name}}",
     "send": "Send for {{name}}",
-    "answer": "Answer the form"
+    "answer": "Answer the form",
+    "sentToday": "Sent for {{name}} today at {{at}}",
+    "sentYesterday": "Sent for {{name}} yesterday at {{at}}",
+    "changing": "Changing what you sent. The school sees the new answers once you save.",
+    "changed": "Changed",
+    "changedCount_one": "{{count}} answer changed",
+    "changedCount_other": "{{count}} answers changed",
+    "questions_one": "{{count}} question",
+    "questions_other": "{{count}} questions",
+    "sending": "Sending",
+    "stillHere": "Your answers are still here; the school doesn’t have them yet.",
+    "waiting": "Waiting for a connection. It sends when you’re back online.",
+    "back": "Back to Today"
   }
 }

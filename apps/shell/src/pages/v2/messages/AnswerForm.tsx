@@ -4,9 +4,10 @@
  */
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Lock, PenLine } from 'lucide-react'
-import { Button, EmptyState, ErrorState, NoAccess, Skeleton, cn, useIsPhone } from '@edforge/ui'
+import { Check, ChevronLeft, Lock, PenLine } from 'lucide-react'
+import { Button, EmptyState, ErrorState, NoAccess, SaveBar, SaveBarRoom, Skeleton, cn, useIsPhone } from '@edforge/ui'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { useNavigate } from '@tanstack/react-router'
 import { useForm, useFormResponse, useForms, useSendForm } from '@edforge/api-client/hooks'
 import type { GuardianFormResponseDto, GuardianFormStudentResponseDto } from '@aibrains/shared-types'
 import { formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday } from '@edforge/date-utils'
@@ -24,11 +25,13 @@ export interface AnswerFormProps {
   onOpen: (formId: string, childId: string) => void
 }
 
-const column = 'mx-auto flex w-full max-w-xl flex-col gap-3'
+const column = 'flex w-full max-w-xl flex-col gap-3'
 const card = 'rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 shadow-raised dark:shadow-none dark:border-[.5px] dark:border-[rgb(var(--separator))]'
 const quiet = 'text-[rgb(var(--text-secondary))]'
-const choice = 'flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[rgb(var(--separator))] bg-transparent px-4 text-base text-[rgb(var(--text-primary))]'
-const chosen = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] font-semibold'
+const choice = 'flex min-h-13 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border-[1.5px] border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3.5 text-base text-[rgb(var(--text-primary))]'
+const chosen = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]'
+const answer = 'justify-center text-lg font-semibold'
+const answered = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]'
 
 export function AnswerForm({ schoolId, formId, childId, when, onOpen }: AnswerFormProps) {
   const { t } = useTranslation('messages')
@@ -100,6 +103,7 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
   const { t } = useTranslation('messages')
   const phone = useIsPhone()
   const send = useSendForm(schoolId, form.formId, kid.studentId, 'Parent')
+  const navigate = useNavigate()
   const open = form.status === 'published' && form.dueDate >= schoolToday(when.timeZone)
   const [editing, setEditing] = useState(false)
   const [answers, setAnswers] = useState<Answers>(earlier?.answers ?? {})
@@ -107,15 +111,31 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
   const [tried, setTried] = useState(false)
 
   const style = { language: when.language, timeZone: when.timeZone }
-  const due = formatSchoolDate(form.dueDate, 'weekday', style)
-  const moment = (iso: string) => `${formatSchoolDate(schoolDayOf(iso, when.timeZone) ?? iso.slice(0, 10), 'monthDay', style)}, ${formatSchoolTime(iso, style)}`
+  const weekday = new Intl.DateTimeFormat(when.language === 'ne' ? 'ne-NP' : 'en-US', { weekday: 'long', timeZone: 'UTC' })
+  const day = (date: string) => `${weekday.format(new Date(`${date}T00:00:00Z`))}, ${formatSchoolDate(date, 'monthDay', style)}`
+  const due = day(form.dueDate)
+  const dayOf = (iso: string) => schoolDayOf(iso, when.timeZone) ?? iso.slice(0, 10)
+  const moment = (iso: string) => `${day(dayOf(iso))}, ${formatSchoolTime(iso, style)}`
+  const sentLine = (iso: string) => {
+    const at = formatSchoolTime(iso, style)
+    const days = Math.round((Date.parse(schoolToday(when.timeZone)) - Date.parse(dayOf(iso))) / 86_400_000)
+    if (days === 0) return t('form.sentToday', { name: kid.firstName, at })
+    if (days === 1) return t('form.sentYesterday', { name: kid.firstName, at })
+    return t('form.sent', { name: kid.firstName, at: moment(iso) })
+  }
   const full = `${kid.firstName} ${kid.lastName}`
   const who = kid.gradeLevel && /^\d+$/.test(kid.gradeLevel) ? t('form.childGrade', { name: full, grade: kid.gradeLevel }) : full
 
   const heading = (
-    <div data-clarity-mask="true">
-      <p className="m-0 font-semibold">{t('form.for', { name: who })}</p>
-      <p className={cn('m-0 text-sm', quiet)}>{open ? t('form.by', { day: due }) : t('form.closed')}</p>
+    <div className="flex items-center gap-2.5" data-clarity-mask="true">
+      <span aria-hidden="true" className={cn('grid size-8 flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-xs font-semibold', quiet)}>
+        {kid.firstName.slice(0, 1)}
+        {kid.lastName.slice(0, 1)}
+      </span>
+      <div>
+        <p className="m-0 font-semibold">{t('form.for', { name: kid.gradeLevel && /^\d+$/.test(kid.gradeLevel) ? t('form.childGrade', { name: kid.firstName, grade: kid.gradeLevel }) : kid.firstName })}</p>
+        <p className={cn('m-0 text-sm', quiet)}>{open ? t('form.by', { day: due }) : t('form.closed')}</p>
+      </div>
     </div>
   )
 
@@ -124,26 +144,26 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
     return (
       <>
         {heading}
-        <div role="status" className={cn(card, 'flex items-start gap-3')}>
-          {open ? <Check aria-hidden="true" className="size-5 flex-none" /> : <Lock aria-hidden="true" className="size-5 flex-none" />}
+        <div role="status" className={cn('flex items-start gap-3 rounded-[var(--radius-lg)] p-4', open ? 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]' : cn('bg-[rgb(var(--background-secondary))]', quiet))}>
+          {open ? <Check aria-hidden="true" className="size-6 flex-none" /> : <Lock aria-hidden="true" className="size-6 flex-none" />}
           <div>
-            <b className="font-semibold">{earlier ? t('form.sent', { name: kid.firstName, at: moment(earlier.submittedAt) }) : t('form.closedUnsent', { name: kid.firstName })}</b>
+            <b className="text-lg font-semibold text-[rgb(var(--text-primary))]">{earlier ? sentLine(earlier.submittedAt) : t('form.closedUnsent', { name: kid.firstName })}</b>
             {earlier && <p className={cn('m-0 text-sm', quiet)}>{open ? t('form.changeUntil', { day: due }) : t('form.cannotChange')}</p>}
           </div>
         </div>
         {earlier && (
-          <dl className={cn(card, 'm-0 flex flex-col gap-3')} data-clarity-mask="true">
+          <dl className={cn(card, 'm-0 divide-y divide-[rgb(var(--separator))] py-1')} data-clarity-mask="true">
             {form.questions.map((q) => (
-              <div key={q.id}>
+              <div key={q.id} className="py-3">
                 <dt className={cn('text-sm', quiet)}>{q.label}</dt>
-                <dd className="m-0">{said(earlier.answers[q.id], t)}</dd>
+                <dd className="m-0 mt-0.5 text-lg font-semibold">{q.type === 'text' && earlier.answers[q.id] ? `“${earlier.answers[q.id]}”` : said(earlier.answers[q.id], t)}</dd>
               </div>
             ))}
           </dl>
         )}
         {earlier?.signature && (
           <div data-clarity-mask="true">
-            <p className="ef-display m-0 border-b border-[rgb(var(--separator))] pb-1 text-2xl">{earlier.signature.name}</p>
+            <p className="ef-display m-0 border-b-2 border-[rgb(var(--text-primary))] px-1 pb-1 text-3xl">{earlier.signature.name}</p>
             <p className={cn('m-0 mt-1 flex items-center gap-1.5 text-sm', quiet)}>
               <PenLine aria-hidden="true" className="size-4" />
               {t('form.signed', { name: full, at: moment(earlier.signature.signedAt) })}
@@ -167,6 +187,7 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
     )
   }
 
+  const changed = (q: Question) => !!earlier && answers[q.id] !== earlier.answers[q.id]
   const missing = (q: Question) => q.required && (answers[q.id] === undefined || answers[q.id] === '')
   const unsigned = form.requiresSignature && name.trim().length < 2
   const set = (id: string, value: boolean | string) => setAnswers((a) => ({ ...a, [id]: value }))
@@ -184,25 +205,35 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
       },
     )
   }
-  const label = send.isError ? t('tryAgain') : earlier ? t('form.save', { name: kid.firstName }) : t(form.requiresSignature ? 'form.signSend' : 'form.send', { name: kid.firstName })
 
   return (
     <>
       {heading}
-      {form.body && <p className="m-0 whitespace-pre-line text-base leading-6">{form.body}</p>}
+      {form.body && <p className={cn('m-0 whitespace-pre-line text-base leading-6', quiet)}>{form.body}</p>}
+      {earlier && (
+        <p className={cn('m-0 flex items-start gap-2.5 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm', quiet)}>
+          <PenLine aria-hidden="true" className="size-4 flex-none" />
+          {t('form.changing')}
+        </p>
+      )}
       {form.questions.map((q) => (
-        <fieldset key={q.id} className={cn(card, 'm-0 flex min-w-0 flex-col gap-2 border-0')}>
-          <legend className="float-left mb-2 w-full p-0 font-semibold">
+        <fieldset key={q.id} className={cn(card, 'm-0 flex min-w-0 flex-col gap-2 border-0', changed(q) && 'ring-[1.5px] ring-inset ring-[rgb(var(--tint))]')}>
+          <legend className="float-left mb-2 w-full p-0 text-lg font-semibold">
             {q.label}
             {!q.required && <span className={cn('ml-1.5 font-normal', quiet)}>{t('form.optional')}</span>}
+            {changed(q) && <span className="ml-2 rounded-full bg-[rgb(var(--tint-soft))] px-2 py-0.5 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('form.changed')}</span>}
           </legend>
           {q.type === 'text' ? (
             <textarea aria-label={q.label} data-clarity-mask="true" rows={3} maxLength={2000} placeholder={t('form.writeHere')} value={String(answers[q.id] ?? '')} onChange={(e) => set(q.id, e.target.value)} className="w-full rounded-[var(--radius-md)] border border-[rgb(var(--separator))] bg-transparent p-3 text-base text-[rgb(var(--text-primary))]" />
           ) : (
             <div role="radiogroup" aria-label={q.label} className={q.type === 'yes_no' ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-2'}>
               {(q.type === 'yes_no' ? [true, false] : (q.options ?? [])).map((v) => (
-                <button key={String(v)} type="button" role="radio" aria-checked={answers[q.id] === v} onClick={() => set(q.id, v)} className={cn(choice, q.type === 'choice' && 'justify-start', answers[q.id] === v && chosen)}>
-                  {answers[q.id] === v && <Check aria-hidden="true" className="size-4" />}
+                <button key={String(v)} type="button" role="radio" aria-checked={answers[q.id] === v} onClick={() => set(q.id, v)} className={cn(choice, q.type === 'yes_no' ? cn(answer, answers[q.id] === v && answered) : answers[q.id] === v && chosen)}>
+                  {q.type === 'choice' ? (
+                    <span aria-hidden="true" className={cn('size-5 flex-none rounded-full', answers[q.id] === v ? 'border-[6px] border-[rgb(var(--tint))]' : 'border-2 border-[rgb(var(--border-primary))]')} />
+                  ) : (
+                    answers[q.id] === v && <Check aria-hidden="true" className="size-4.5" />
+                  )}
                   {typeof v === 'boolean' ? t(v ? 'form.yes' : 'form.no') : v}
                 </button>
               ))}
@@ -215,19 +246,30 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
         <div className={card}>
           <label className="block">
             <span className="font-semibold">{t('form.sign')}</span>
-            <input value={name} maxLength={150} autoComplete="name" placeholder={t('form.yourName')} data-clarity-mask="true" onChange={(e) => setName(e.target.value)} className="mt-2 w-full border-0 border-b border-[rgb(var(--separator))] bg-transparent px-0 py-2 text-2xl text-[rgb(var(--text-primary))]" />
+            <input value={name} maxLength={150} autoComplete="name" placeholder={t('form.yourName')} data-clarity-mask="true" onChange={(e) => setName(e.target.value)} className="mt-2 w-full border-0 border-b-2 border-[rgb(var(--text-primary))] bg-transparent px-1 py-2 text-3xl text-[rgb(var(--text-primary))]" />
           </label>
           <p className={cn('m-0 mt-1 text-sm', quiet)}>{t('form.signing', { name: who })}</p>
           {tried && unsigned && <p className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('form.signNeeded')}</p>}
         </div>
       )}
-      <div className={cn('flex flex-col gap-2', phone && 'sticky bottom-0 bg-[rgb(var(--background-primary))] py-3')}>
-        {send.isPaused && <p role="status" className={cn('m-0 text-sm', quiet)}>{t('notice.waiting')}</p>}
-        {send.isError && <p role="alert" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('form.notSent')}</p>}
-        <Button variant="filled" size="lg" isLoading={send.isPending && !send.isPaused} disabled={send.isPaused} onClick={submit}>
-          {label}
-        </Button>
-      </div>
+      <SaveBarRoom />
+      <SaveBar
+        state={send.isError ? 'error' : send.isPending && !send.isPaused ? 'saving' : 'changed'}
+        summary={phone ? undefined : earlier ? t('form.changedCount', { count: form.questions.filter(changed).length }) : t('form.questions', { count: form.questions.length })}
+        action={earlier ? t('form.save', { name: kid.firstName }) : t(form.requiresSignature ? 'form.signSend' : 'form.send', { name: kid.firstName })}
+        busyLabel={t('form.sending')}
+        retryLabel={t('tryAgain')}
+        error={{ what: t('form.notSent'), rest: t('form.stillHere') }}
+        blocked={send.isPaused ? t('form.waiting') : undefined}
+        onAction={submit}
+        lead={
+          phone ? (
+            <button type="button" aria-label={t('form.back')} onClick={() => void navigate({ to: '/home' })} className="ef-glass-clear-control ef-press grid size-13.5 flex-none cursor-pointer place-items-center rounded-full border-0 text-[rgb(var(--tint))]">
+              <ChevronLeft aria-hidden="true" className="size-5" />
+            </button>
+          ) : undefined
+        }
+      />
     </>
   )
 }
