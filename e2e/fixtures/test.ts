@@ -32,6 +32,7 @@
  */
 
 import { test as base, expect } from '@playwright/test'
+import { schoolProblem } from '../../test-utils/mocks/school-check'
 import { seedRoleSession } from './roles'
 import { mockShellApi, type CapturedTraffic } from './network'
 import type { E2ERole } from './role-data.mjs'
@@ -87,7 +88,15 @@ export const test = base.extend<EdforgeFixtures>({
       const appOrigin = appUrl.origin
       const thirdParty: string[] = []
       const badAvatars: string[] = []
+      // Seen as the page sends them, so a spec's own route handler can't skip the check.
+      const noSchool: string[] = []
       page.on('request', (req) => {
+        if (new URL(req.url()).pathname.startsWith('/api/')) {
+          let body: unknown
+          try { body = req.postDataJSON() } catch { body = undefined }
+          const found = schoolProblem(req.method(), req.url(), body)
+          if (found) noSchool.push(`${found.route}: ${found.why} (${req.url()})`)
+        }
         if (!isAllowedRequest(req.url(), appUrl.hostname)) thirdParty.push(req.url())
         if (req.resourceType() === 'image' && isAvatarViolation(req.url(), appOrigin)) badAvatars.push(req.url())
       })
@@ -102,6 +111,7 @@ export const test = base.extend<EdforgeFixtures>({
       }
       const captured = await mockShellApi(page, role)
       await use(captured)
+      expect(noSchool, `The server would refuse these requests:\n${noSchool.join('\n')}`).toEqual([])
       expect(thirdParty, `Requests to hosts outside the e2e allowlist:\n${thirdParty.join('\n')}`).toEqual([])
       expect(badAvatars, `Avatar images not from same-origin /avatar/v1/<style>/<seed>.svg:\n${badAvatars.join('\n')}`).toEqual([])
       if (strictApi) {
