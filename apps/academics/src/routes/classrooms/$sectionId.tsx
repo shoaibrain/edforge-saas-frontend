@@ -40,6 +40,7 @@ import { sortGradeCodes } from '../../schemas/course.form'
 import { gradeName } from '../../components/school/curriculum/labels'
 import type { CourseResponseDto } from '@aibrains/shared-types'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
+import { ScreenNoAccess } from '../../components/common/ScreenNoAccess'
 import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
 import type { ClassroomSearch } from '../../lib/classroom-search'
 
@@ -102,6 +103,12 @@ function SectionSkeleton() {
 // ============================================================================
 
 export function ClassroomDetailPage() {
+  const canView = usePermission('view', 'scheduling', useActiveSchoolId() || undefined)
+  if (!canView) return <ScreenNoAccess screen="classes" />
+  return <ClassroomDetail />
+}
+
+function ClassroomDetail() {
   const params = useParams({ strict: false }) as { sectionId?: string }
   const sectionId = params.sectionId || ''
   const navigate = useNavigate()

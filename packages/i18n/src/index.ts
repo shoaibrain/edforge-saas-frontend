@@ -11,6 +11,7 @@ export {
   i18nReady,
   i18n,
   loadNamespaces,
+  loadSettingsWords,
   bundleAllNamespaces,
   LAZY_NAMESPACES,
   SUPPORTED_LANGUAGES,
