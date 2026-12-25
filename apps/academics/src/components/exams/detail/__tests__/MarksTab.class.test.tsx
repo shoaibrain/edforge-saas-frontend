@@ -51,6 +51,7 @@ describe('marks for a grade larger than a page', () => {
     expect(screen.getByRole('button', { name: /^All ?60$/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^To mark ?60$/ })).toBeInTheDocument()
     expect(screen.getAllByRole('textbox', { name: /mark for/i })).toHaveLength(50)
+    // Paging keeps what was typed, so it does not ask to save first.
     await user.type(screen.getByRole('textbox', { name: /mark for Student 1\b/i }), '70')
     await user.click(screen.getByRole('button', { name: /next/i }))
     expect(screen.getAllByRole('textbox', { name: /mark for/i })).toHaveLength(10)

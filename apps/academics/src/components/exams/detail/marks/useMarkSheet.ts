@@ -173,6 +173,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
   const pageStart = (length: number) => Math.min(page, Math.max(0, Math.ceil(length / PAGE_SIZE) - 1)) * PAGE_SIZE
   const pageOf = <T,>(list: T[]) => list.slice(pageStart(list.length), pageStart(list.length) + PAGE_SIZE)
   const pager = (length: number) => ({
+    page: pageStart(length) / PAGE_SIZE,
     hasPrev: pageStart(length) > 0,
     hasNext: pageStart(length) + PAGE_SIZE < length,
     prev: () => setPage(pageStart(length) / PAGE_SIZE - 1),
