@@ -12,7 +12,7 @@ import { useTenantContext } from '@edforge/forms'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey, schoolProfileKey } from '@edforge/api-client/school-reads'
 import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
-import type { AccountInfo, SchoolConfigLite, SectionLite } from '../lib/people'
+import type { AccountInfo, GatePunch, SchoolConfigLite, SectionLite } from '../lib/people'
 import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { staffCantSignInFromSummary } from '@edforge/types'
 import { staffKeys } from './useStaff'
@@ -185,6 +185,16 @@ export function useSchoolClosedDays(schoolId: string | null | undefined, from: s
 }
 
 const NO_DAYS: ReadonlySet<string> = new Set()
+
+/** A school day's first tap in and last tap out, staff or students (`acadDevices`). */
+export function useGatePunches(schoolId: string | null | undefined, date: string, personType: 'staff' | 'student', enabled: boolean) {
+  return useQuery<{ items: GatePunch[] }>({
+    queryKey: ['gate-punches', schoolId ?? '', date, personType],
+    enabled: enabled && !!schoolId,
+    staleTime: 30_000,
+    queryFn: () => apiGet<{ items: GatePunch[] }>('/academics/devices/punches', { schoolId, date, personType }),
+  })
+}
 
 export function useStaffAttendance(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
   return useQuery<StaffAttendanceRangeResponseDto>({
