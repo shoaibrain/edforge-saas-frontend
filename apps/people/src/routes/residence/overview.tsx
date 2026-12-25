@@ -73,7 +73,7 @@ export default function ResidenceOverview() {
   // These rows say where children are: anyone not named for this view gets nothing.
   if (residences.state === 'refused' || (residences.state === 'ready' && access === 'none')) return page(<NoAccess page={title} title={t('care.noAccess')} who={t('rooms.who')} />)
   if (residences.state !== 'ready') return page(<ErrorState title={t('care.error')} onRetry={() => void residences.refetch()} />)
-  if (!schoolId || !open.length) return page(<EmptyState icon={<BedDouble aria-hidden />} title={t('care.none')} sub={t('care.noneSub')} />)
+  if (!schoolId || !open.length) return page(<EmptyState icon={<BedDouble aria-hidden />} title={t('care.none')} description={t('care.noneSub')} />)
 
   return page(
     <>
