@@ -202,6 +202,12 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     () => changedIds.filter((id) => id in draft).map((id) => ({ studentId: id, status: entries[id].status, notes: entries[id].note, excuseReason: entries[id].reason || undefined })),
     [changedIds, draft, entries],
   )
+  // What leaving would lose: the teacher's own marks. The present default on an untaken day is not one.
+  const unsavedIds = useMemo(
+    () => tapped.map((r) => r.studentId).filter((id) => !(defaulting && draft[id].status === 'present' && !draft[id].reason && !draft[id].note)),
+    [tapped, defaulting, draft],
+  )
+  const unsaved = unsavedIds.length > 0
   const tappedKey = JSON.stringify(tapped)
   const { keepDraft, dropDraft } = offline
   useEffect(() => {
@@ -220,13 +226,13 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   const needReasonIds = useMemo(() => ids.filter((id) => needsReason(entries[id])), [ids, entries])
 
   useEffect(() => {
-    if (!dirty) return
+    if (!unsaved) return
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault()
     }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  }, [unsaved])
 
   const nameOf = useCallback((id: string) => students.find((s) => s.studentId === id)?.name ?? '', [students])
   const nameOfRef = useRef(nameOf)
@@ -374,6 +380,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     defaulting,
     changedIds,
     dirty,
+    unsavedIds,
     conflicts,
     counts,
     needReasonIds,

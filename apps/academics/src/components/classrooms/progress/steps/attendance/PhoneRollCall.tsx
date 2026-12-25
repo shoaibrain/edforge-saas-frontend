@@ -11,7 +11,7 @@
  *   9:42, or kept on this phone until the internet is back.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, CloudDownload, PenLine } from 'lucide-react'
+import { ChevronDown, PenLine } from 'lucide-react'
 import {
   Avatar,
   Button,
@@ -93,7 +93,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const { formatNumber, i18n } = useAcademicsI18n()
   const language = i18n.language
   const toast = useHigToast()
-  const { students, entries, locked, readOnly, correcting, holiday, holidayReason, changedIds, dirty, conflicts, counts, offline } = roll
+  const { students, entries, locked, readOnly, correcting, holiday, holidayReason, changedIds, unsavedIds, dirty, conflicts, counts, offline } = roll
 
   const [query, setQuery] = useState('')
   const [reasonsOpen, setReasonsOpen] = useState(false)
@@ -155,7 +155,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   }
 
   const go = (target: { to: 'back' } | { to: 'day'; day: string }) => {
-    if (dirty && !saving && !keptOnPhone) {
+    if (unsavedIds.length > 0 && !saving && !keptOnPhone) {
       setLeaving(target)
       return
     }
@@ -276,9 +276,6 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
         {showPendingCard ? (
           <>
             <section className="flex flex-col gap-3 rounded-xl bg-[rgb(var(--background-secondary))] p-4" aria-labelledby="roll-pending-title">
-              <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-full bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]">
-                <CloudDownload className="h-5 w-5" />
-              </span>
               <h2 id="roll-pending-title" className="m-0 text-xl font-bold leading-snug text-[rgb(var(--text-primary))]">{t('attendance.phone.pending.title')}</h2>
               <p className="m-0 text-base leading-relaxed text-[rgb(var(--text-secondary))]">{t('attendance.phone.pending.body', { summary })}</p>
               <p className="m-0 text-sm text-[rgb(var(--text-tertiary))]">

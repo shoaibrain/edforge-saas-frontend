@@ -43,9 +43,9 @@ vi.mock('../../../../../hooks/useOfflineAttendance', () => ({
 
 const section = { sectionId: 'sec-1', schoolId: SCHOOL } as SectionResponseDto
 
-function Harness({ day = '2026-11-18', canTake = true, closed = false }: { day?: string; canTake?: boolean; closed?: boolean }) {
+function Harness({ day = '2026-11-18', canTake = true, closed = false, onDay = vi.fn() }: { day?: string; canTake?: boolean; closed?: boolean; onDay?: (day: string) => void }) {
   const { t } = useAcademicsI18n()
-  return <TakeAttendanceStep section={section} schoolId={SCHOOL} day={day} today="2026-11-18" calendar="gregorian" canTake={canTake} closed={closed} onBack={vi.fn()} onDay={vi.fn()} t={t} />
+  return <TakeAttendanceStep section={section} schoolId={SCHOOL} day={day} today="2026-11-18" calendar="gregorian" canTake={canTake} closed={closed} onBack={vi.fn()} onDay={onDay} t={t} />
 }
 
 const row = (name: string) => screen.getByRole('radiogroup', { name: `Attendance for ${name}` })
@@ -64,6 +64,21 @@ describe('TakeAttendanceStep', () => {
   it('reads the classroom as it was on the day being marked, not today', () => {
     render(<Harness day="2026-11-12" />)
     expect(rosterArgs).toHaveBeenCalledWith(expect.objectContaining({ sectionId: 'sec-1', schoolId: SCHOOL, date: '2026-11-12' }))
+  })
+
+  it('changes day without asking when the teacher touched nothing, and asks after a mark', async () => {
+    const user = userEvent.setup()
+    const onDay = vi.fn()
+    render(<Harness onDay={onDay} />)
+    await user.click(screen.getByRole('button', { name: 'Previous day' }))
+    expect(onDay).toHaveBeenCalledWith('2026-11-17')
+    expect(screen.queryByText('Leave without saving?')).not.toBeInTheDocument()
+
+    onDay.mockClear()
+    await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' }))
+    await user.click(screen.getByRole('button', { name: 'Previous day' }))
+    expect(onDay).not.toHaveBeenCalled()
+    expect(screen.getByText('1 change will be lost.')).toBeInTheDocument()
   })
 
   it('reads only for a closed classroom, and says why', () => {
