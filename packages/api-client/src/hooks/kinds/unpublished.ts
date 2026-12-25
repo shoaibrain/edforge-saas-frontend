@@ -3,14 +3,7 @@
  * edforge PR and commit named above it. They leave this file when
  * `unpublished-types.test.ts` says @aibrains/shared-types has them.
  */
-import type {
-  CalendarEventDto,
-  ConversationMessagesDto,
-  ConversationPartyDto,
-  ConversationSummaryDto,
-  NoticeRemindResultDto,
-  SystemInboxItemDto,
-} from '@aibrains/shared-types'
+import type { CalendarEventDto } from '@aibrains/shared-types'
 
 /** PR 2465 at 828599b9c004ff72a7ccb86d5a3757125bf89b24. */
 export interface DayEventDetail {
@@ -47,46 +40,6 @@ export interface RangeEvents {
   items: (DayEvent & { date: string })[]
 }
 
-/** `nobody`: everyone has read it. `disabled`: messages from the school are off. */
-export type NoticeReminded = NoticeRemindResultDto & {
-  /** Reminded just now, and left out because today's reminder already reached them. PR 2495, below. */
-  sent?: number
-  skipped?: number
-}
-
-/** A form's reminder, counted in guardians. PR 2495 at 571dbfb6160104fd94541e8ecca7be71f2df6432. */
-export interface FormReminded {
-  /** `nobody`: there is no guardian to remind. */
-  status: NoticeReminded['status']
-  date: string
-  /** Students with no answer yet. */
-  missingTotal: number
-  sent: number
-  skipped: number
-  /** Students with no answer and no guardian who signs in: someone has to call them. */
-  unreachable: number
-}
-
-export type Conversation = ConversationSummaryDto & {
-  /** No alerts for this person; new messages still count as unread. PR 2496 at 9cf7864b519d82da83ef6194a5419fa0d6ff678e. */
-  muted?: boolean
-}
-
-/** Someone the person may write to. PR 2502 at 94988f028de6f0013a2a9cb3d0fec999b1d9f843. */
-export interface Recipient {
-  party: ConversationPartyDto
-  kind: ConversationPartyDto['kind']
-  name: string
-  /** A staff member's role. */
-  role?: string
-  /** The child it would be about: send `about.studentId` as `studentId`. */
-  about?: { studentId: string; name: string }
-  photoUrl?: string
-}
-
-/** A message from the school itself. PR 2497 at 989dc4ec623f48607b72afe7b3c00f3aa6156857 adds the student it is about. */
-export type SchoolMessage = SystemInboxItemDto & { studentId?: string; studentFirstName?: string }
-
 /** Whether families are told of an absence without anyone sending it. PR 2506 at 83b75af72a787655978c40166ed4fcf10f2a4216. */
 export interface AbsenceAutoNotice {
   schoolId: string
@@ -100,11 +53,6 @@ export interface AbsenceAutoNotice {
   updatedBy?: string
 }
 
-export type ConversationPage = Omit<ConversationMessagesDto, 'items'> & {
-  /** `event` marks a line EdForge wrote, such as someone leaving the group (PR 2496). */
-  items: (ConversationMessagesDto['items'][number] & { event?: 'left' })[]
-}
-
 /** When someone was last on EdForge, in a word. PR 2430 at 15a7e59e7be9c926ff973c0e6c0f8d80c520ea6e. */
 export interface StaffActivity {
   userId: string
@@ -112,9 +60,4 @@ export interface StaffActivity {
   lastSeenAt?: string
   /** By the school's calendar day; `earlier` also when they never signed in. Left out until the school uses it, so say nothing. */
   activityBand?: 'now' | 'today' | 'yesterday' | 'earlier'
-}
-
-/** Asked of the backend for release 3: on `GET /staff/summary`, the school's staff leave requests still pending. Left out when they couldn't be read. */
-export interface WaitingLeave {
-  leaveWaiting?: number
 }
