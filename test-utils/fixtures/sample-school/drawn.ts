@@ -133,6 +133,8 @@ export const COVERS = [
   { classKey: '10A', subject: 'Science', period: 1, away: 'Ryan Doyle', by: 'Paige Young' },
   { classKey: '11B', subject: 'Spanish', period: 1, away: 'Jasmine Garcia', by: 'Angelina Turner' },
   { classKey: '11B', subject: 'Science', period: 2, away: 'Ryan Doyle', by: 'Walter Lawson' },
+  // Paige Lawson isn't in yet: 8 B's class page draws who takes its Art.
+  { classKey: '8B', subject: 'Art', period: 8, away: 'Paige Lawson', by: 'Kyle Lindgren' },
 ] as const
 
 type Seen = 'now' | 'never' | 'noTime' | { minutes: number } | { today: string } | { yesterday: string }
