@@ -7,12 +7,12 @@ import type { AttendanceListItemDto } from '@aibrains/shared-types'
 export interface FollowUpDay {
   /** Absent or excused. */
   absent: number
-  /** Absent with no reason and no note, by name. */
+  /** Absent with no reason, no note and no leave asked, by name. */
   noWord: { studentId: string; name: string }[]
   late: number
 }
 
-export function followUpDay(records: readonly AttendanceListItemDto[]): FollowUpDay {
+export function followUpDay(records: readonly AttendanceListItemDto[], onLeave: ReadonlyMap<string, unknown> = new Map()): FollowUpDay {
   const out = new Set<string>()
   const late = new Set<string>()
   const noWord = new Map<string, string>()
@@ -20,7 +20,7 @@ export function followUpDay(records: readonly AttendanceListItemDto[]): FollowUp
     if (r.status === 'late' || r.status === 'tardy') late.add(r.studentId)
     if (r.status !== 'absent' && r.status !== 'excused') continue
     out.add(r.studentId)
-    if (r.status === 'absent' && !r.excuseReason?.trim() && !r.notes?.trim()) noWord.set(r.studentId, r.studentName || r.studentNumber || '')
+    if (r.status === 'absent' && !r.excuseReason?.trim() && !r.notes?.trim() && !onLeave.has(r.studentId)) noWord.set(r.studentId, r.studentName || r.studentNumber || '')
   }
   return {
     absent: out.size,

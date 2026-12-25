@@ -82,10 +82,13 @@ function followUpBlock(f: FollowUp, href: PlaceHref): LeaderTodayView['blocks'] 
   if (absent === 0 && late === 0) return [{ ...block, quiet: { text: 'No one is absent or late today.', done: true } }]
   const out = `${absent} ${absent === 1 ? 'is' : 'are'} absent`
   const students = href('students')
+  // Without the leave requests a family may have written, so only what the record says is claimed.
+  const unexplained = f.certain ? 'no word from home' : 'no reason recorded'
+  const explained = f.certain ? 'all with word from home' : 'all with a reason recorded'
   return [{
     ...block,
-    summary: absent === 0 ? 'No one is absent.' : noWord.length === 0 ? `${out}, all with word from home.` : `${out}, ${noWord.length} with no word from home.`,
-    rows: f.shown.map((s) => ({ key: s.studentId, round: true, lead: <Avatar name={s.name} personKind="student" />, title: s.grade ? `${s.name}, ${s.grade}` : s.name, sub: 'No word from home', subTone: 'warning' as const })),
+    summary: absent === 0 ? 'No one is absent.' : noWord.length === 0 ? `${out}, ${explained}.` : `${out}, ${noWord.length} with ${unexplained}.`,
+    rows: f.shown.map((s) => ({ key: s.studentId, round: true, lead: <Avatar name={s.name} personKind="student" />, title: s.grade ? `${s.name}, ${s.grade}` : s.name, sub: f.certain ? 'No word from home' : 'No reason recorded', subTone: 'warning' as const })),
     foot: students ? { text: late > 0 ? `${late} came in late` : undefined, label: 'See all', to: `${students}?show=today`, aria: 'See all students absent or late today' } : undefined,
   }]
 }

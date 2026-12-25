@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useSchoolAbsences, useSchoolDay } from '@edforge/api-client/hooks'
+import { useSchoolAbsences, useSchoolDay, useStudentLeaveToday } from '@edforge/api-client/hooks'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { schoolToday } from '@edforge/date-utils'
 import { absencesByStudent, attendanceTaken } from '../../../lib/school/absent-today'
@@ -13,8 +13,9 @@ export function useAbsentToday(schoolId: string, academicYearId: string | null, 
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
   const read = useSchoolAbsences(schoolId, today, { canRead })
   const day = useSchoolDay(schoolId, academicYearId, today, { canRead: canRead && shown })
-  const byStudent = useMemo(() => (read.data ? absencesByStudent(read.data.items) : null), [read.data])
+  const leave = useStudentLeaveToday(schoolId, today, { canRead })
+  const byStudent = useMemo(() => (read.data && !leave.loading ? absencesByStudent(read.data.items, leave) : null), [read.data, leave])
   const completion = day.data?.sectionCompletion
   const taken = useMemo(() => (completion && !completion.unavailable ? attendanceTaken(completion.sections) : null), [completion])
-  return { byStudent, taken, readAt: read.data?.readAt, loading: read.state === 'loading', failed: read.state === 'failed' || read.state === 'missing', retry: read.refetch }
+  return { byStudent, taken, readAt: read.data?.readAt, loading: read.state === 'loading' || leave.loading, failed: read.state === 'failed' || read.state === 'missing', retry: read.refetch }
 }

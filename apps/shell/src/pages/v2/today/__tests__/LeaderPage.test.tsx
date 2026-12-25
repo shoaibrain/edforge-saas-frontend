@@ -236,7 +236,7 @@ describe('LeaderPage (principal)', () => {
 
 describe('LeaderPage (vice principal), Students to follow up', () => {
   const vp = () => render(<LeaderPage persona="vice-principal" schoolId="s" href={(to) => `/${to}`} />)
-  const ready = (day: { absent: number; noWord: unknown[]; late: number }) => ({ state: 'ready', day, shown: [{ studentId: 'oe', name: 'Owen Edwards', grade: 'Kindergarten' }] })
+  const ready = (day: { absent: number; noWord: unknown[]; late: number }, certain = true) => ({ state: 'ready', day, certain, shown: [{ studentId: 'oe', name: 'Owen Edwards', grade: 'Kindergarten' }] })
 
   it('says how many are out and unexplained, names who to call, and opens Absent today', () => {
     followRead.value = ready({ absent: 24, noWord: new Array(17).fill({}), late: 6 })
@@ -257,6 +257,14 @@ describe('LeaderPage (vice principal), Students to follow up', () => {
     followRead.value = value
     vp()
     expect(screen.getByText(new RegExp(words))).toBeInTheDocument()
+  })
+
+  it('says only what is recorded when leave requests are unread', () => {
+    followRead.value = ready({ absent: 24, noWord: new Array(17).fill({}), late: 6 }, false)
+    vp()
+    expect(screen.getByText('24 are absent, 17 with no reason recorded.')).toBeInTheDocument()
+    expect(screen.getByText('No reason recorded')).toBeInTheDocument()
+    expect(screen.queryByText(/word from home/i)).toBeNull()
   })
 
   it('is the vice principal’s alone', () => {

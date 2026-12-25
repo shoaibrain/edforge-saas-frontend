@@ -1,12 +1,12 @@
 /**
  * The reads behind the vice principal's "Students to follow up": today's
- * records (no guardian contact), then the grade of each student shown. The day's
+ * records (no guardian contact) and leave requests, then the grade of each student shown. The day's
  * overview (already read by the page) says whether any class has taken attendance.
  */
 import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { apiGet } from '@edforge/api-client'
-import { useSchoolDay, useSchoolOutAndLate } from '@edforge/api-client/hooks'
+import { useSchoolDay, useSchoolOutAndLate, useStudentLeaveToday } from '@edforge/api-client/hooks'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import type { StudentResponseDto } from '@aibrains/shared-types'
 import { followUpDay, type FollowUpDay } from './model/follow-up'
@@ -19,13 +19,15 @@ export type FollowUp =
   | { state: 'failed'; retry: () => void }
   /** No class has taken attendance, so nobody is known to be in or out. */
   | { state: 'none-marked' }
-  | { state: 'ready'; day: FollowUpDay; shown: { studentId: string; name: string; grade?: string }[] }
+  /** `certain` false: leave couldn't be read, so only "no reason recorded" can be said. */
+  | { state: 'ready'; day: FollowUpDay; certain: boolean; shown: { studentId: string; name: string; grade?: string }[] }
 
 export function useFollowUp(schoolId: string, today: string, { canRead, yearId }: { canRead: boolean; yearId?: string }): FollowUp {
   const read = useSchoolOutAndLate(schoolId, today, { canRead })
   const register = useSchoolDay(schoolId, yearId, today, { canRead: canRead && !!yearId })
   const grading = useSchoolEnabledGradeOptions(canRead ? schoolId : null)
-  const day = useMemo(() => (read.data ? followUpDay(read.data) : undefined), [read.data])
+  const leave = useStudentLeaveToday(schoolId, today, { canRead })
+  const day = useMemo(() => (read.data && !leave.loading ? followUpDay(read.data, leave.by) : undefined), [read.data, leave])
   const first = useMemo(() => day?.noWord.slice(0, FOLLOW_UP_SHOWN) ?? [], [day])
   // A grade that can't be read is left off its row; the name still shows.
   const grades = useQueries({
@@ -48,5 +50,5 @@ export function useFollowUp(schoolId: string, today: string, { canRead, yearId }
     if (completion.sectionsWithAttendance === 0) return { state: 'none-marked' }
   }
   const gradeName = (code: string) => grading.labels[code]?.en ?? grading.options.find((o) => o.value === code)?.label ?? code
-  return { state: 'ready', day, shown: first.map((s, i) => ({ ...s, grade: grades[i]?.data ? gradeName(grades[i]!.data!) : undefined })) }
+  return { state: 'ready', day, certain: leave.certain, shown: first.map((s, i) => ({ ...s, grade: grades[i]?.data ? gradeName(grades[i]!.data!) : undefined })) }
 }

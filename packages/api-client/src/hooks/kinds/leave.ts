@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 /**
  * Leave, for staff and for students. A staff request is decided by a leader;
  * a student's by a leader or the class teacher. Own staff leave (ask for it,
@@ -18,6 +17,7 @@ import type {
   StaffSummaryDto,
   UpdateStudentLeaveDto,
 } from '@aibrains/shared-types'
+import { useMemo } from 'react'
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import type { RoleContext } from '../../index'
 import { apiGet, apiPatch, apiPost } from '../../index'
@@ -170,6 +170,29 @@ export function useCancelStaffLeave() {
 export function useStudentLeaveQueue(schoolId: Id, query: Omit<StudentLeaveQueueQuery, 'schoolId'> = {}, { canRead }: Access = {}) {
   const q = { ...query, schoolId: schoolId ?? '' }
   return useKindRead({ queryKey: studentLeaveKeys.queue(q), fetch: () => listLeaveQueue(q), ready: !!schoolId, feature: 'acadStudentLeave', canRead })
+}
+
+export interface StudentLeaveToday {
+  loading: boolean
+  /** False when the requests couldn't all be read, so "no word from home" can't be said. */
+  certain: boolean
+  /** Who has leave today: approved, or asked and still waiting. */
+  by: ReadonlyMap<string, 'asked' | 'approved'>
+}
+
+/** Today's student leave, for the lists that would otherwise say home sent no word. */
+export function useStudentLeaveToday(schoolId: Id, today: string, { canRead = true }: Access = {}): StudentLeaveToday {
+  const read = useStudentLeaveQueue(schoolId, { from: today, to: today }, { canRead })
+  return useMemo(() => {
+    const by = new Map<string, 'asked' | 'approved'>()
+    for (const l of read.data?.items ?? []) {
+      if (l.status === 'approved') by.set(l.studentId, 'approved')
+      else if (l.status === 'pending' && !by.has(l.studentId)) by.set(l.studentId, 'asked')
+    }
+    // Off means the school takes no leave requests, so there are none to miss.
+    const certain = read.state === 'off' || (read.state === 'ready' && !read.data?.partial)
+    return { loading: canRead && read.state === 'loading', certain, by }
+  }, [read.state, read.data, canRead])
 }
 
 export function useStudentLeave(schoolId: Id, studentId: Id, { canRead, role }: Access = {}) {

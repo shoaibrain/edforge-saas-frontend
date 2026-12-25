@@ -172,6 +172,7 @@ const leave = [
   write('useDeclineStaffLeave', () => kinds.useDeclineStaffLeave(), { staffId: 't1', leaveId: 'v1', rejectionReason: 'Exam week' }, 'PATCH', '/staff/t1/leave/v1/reject', { rejectionReason: 'Exam week' }),
   write('useCancelStaffLeave', () => kinds.useCancelStaffLeave(), { staffId: 't1', leaveId: 'v1' }, 'PATCH', '/staff/t1/leave/v1/cancel', {}),
   read('useStudentLeaveQueue', () => kinds.useStudentLeaveQueue(S), '/academics/leave-requests', { schoolId: S }),
+  read('useStudentLeaveToday', () => kinds.useStudentLeaveToday(S, DAY), '/academics/leave-requests', { schoolId: S, from: DAY, to: DAY }),
   read('useStudentLeave', () => kinds.useStudentLeave(S, 'st1'), '/academics/students/st1/leave-requests', { schoolId: S }),
   write('useAskStudentLeave', () => kinds.useAskStudentLeave(S, 'st1'), { startDate: DAY }, 'POST', '/academics/students/st1/leave-requests?schoolId=s1', { startDate: DAY }),
   write('useDecideStudentLeave', () => kinds.useDecideStudentLeave(S), { studentId: 'st1', leaveId: 'v1', status: 'approved', version: 1 }, 'PATCH', '/academics/students/st1/leave-requests/v1?schoolId=s1', { status: 'approved', version: 1 }),

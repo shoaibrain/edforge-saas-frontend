@@ -32,7 +32,27 @@ describe('useFollowUp', () => {
     expect(ready.day.late).toBe(SAMPLE.attendanceToday.late)
     expect(ready.shown).toHaveLength(3)
     expect(ready.shown.every((s) => s.grade)).toBe(true)
-    expect(asked.some((u) => u.searchParams.has('include'))).toBe(false)
+    expect(asked.filter((u) => u.pathname.endsWith('/attendance') && u.searchParams.has('include'))).toEqual([])
+  })
+
+  it('leaves out a student whose family asked for leave, and says so only as far as it knows', async () => {
+    const first = renderHook(() => useFollowUp(SAMPLE.school.id, TODAY, { canRead: true, yearId: SAMPLE.year.id }), { wrapper: wrapper() })
+    await waitFor(() => expect(first.result.current.state).toBe('ready'), { timeout: 8000 })
+    const before = first.result.current as Extract<typeof first.result.current, { state: 'ready' }>
+    const asker = before.shown[0]!.studentId
+    server.use(http.get('*/academics/leave-requests', () => HttpResponse.json({ items: [{ studentId: asker, status: 'pending', fromDate: TODAY, toDate: TODAY }] })))
+    const after = run()
+    await waitFor(() => expect(after.result.current.state).toBe('ready'), { timeout: 8000 })
+    const ready = after.result.current as Extract<typeof after.result.current, { state: 'ready' }>
+    expect(ready.day.noWord.map((s) => s.studentId)).not.toContain(asker)
+    expect(ready.certain).toBe(true)
+  })
+
+  it('claims no more than the record when the leave requests cannot be read', async () => {
+    server.use(http.get('*/academics/leave-requests', () => new HttpResponse(null, { status: 500 })))
+    const { result } = run()
+    await waitFor(() => expect(result.current.state).toBe('ready'), { timeout: 8000 })
+    expect((result.current as Extract<typeof result.current, { state: 'ready' }>).certain).toBe(false)
   })
 
   it('says the read failed rather than that nobody is out', async () => {

@@ -120,7 +120,8 @@ function toCall(r: StudentRow, a: Absence | undefined) {
 
 export function wordText(a: Absence | undefined, t: Translate): ReactNode {
   if (!a) return null
-  if (noWord(a)) return <span className="text-state-warning-fg">{t('studentsList.out.none')}</span>
+  if (noWord(a)) return <span className="text-state-warning-fg">{t(a.unsure ? 'studentsList.out.noReason' : 'studentsList.out.none')}</span>
+  if (!a.word && a.leave) return <span>{t(a.leave === 'approved' ? 'studentsList.out.leaveApproved' : 'studentsList.out.leaveAsked')}</span>
   return <span data-clarity-mask="true">{a.word ?? t('studentsList.out.excused')}</span>
 }
 

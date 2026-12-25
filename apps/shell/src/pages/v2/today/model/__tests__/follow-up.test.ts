@@ -21,6 +21,12 @@ describe('followUpDay', () => {
     expect(day.noWord.map((s) => s.name)).toEqual(['A', 'C'])
   })
 
+  it('does not call a family that asked for leave', () => {
+    const day = followUpDay([rec('a', 'absent'), rec('b', 'absent')], new Map([['b', 'asked']]))
+    expect(day.absent).toBe(2)
+    expect(day.noWord.map((s) => s.name)).toEqual(['A'])
+  })
+
   it('is all zeros when nobody is out', () => {
     expect(followUpDay([])).toEqual({ absent: 0, noWord: [], late: 0 })
   })

@@ -16,20 +16,28 @@ export interface Absence {
   word: string | null
   /** Marked excused with no words. */
   excused: boolean
+  /** Leave the family asked for today, when nothing is recorded. */
+  leave?: 'asked' | 'approved'
+  /** The leave requests couldn't be read, so "no word from home" can't be said. */
+  unsure?: boolean
   guardian: { name: string | null; phone: string | null } | null
 }
 
-export function absencesByStudent(records: readonly AbsenceRecord[]): Map<string, Absence> {
+export function absencesByStudent(
+  records: readonly AbsenceRecord[],
+  leave: { certain: boolean; by: ReadonlyMap<string, 'asked' | 'approved'> } = { certain: true, by: new Map() },
+): Map<string, Absence> {
   return new Map(
     records.map((r) => {
       const word = r.excuseReason?.trim() || r.notes?.trim() || null
-      return [r.studentId, { word, excused: !word && r.status === 'excused', guardian: r.guardianContact ?? null }]
+      const asked = word ? undefined : leave.by.get(r.studentId)
+      return [r.studentId, { word, excused: !word && r.status === 'excused', ...(asked && { leave: asked }), ...(!leave.certain && { unsure: true }), guardian: r.guardianContact ?? null }]
     }),
   )
 }
 
 /** Nobody has said why: the call to make. */
-export const noWord = (a: Absence) => !a.word && !a.excused
+export const noWord = (a: Absence) => !a.word && !a.excused && !a.leave
 
 /**
  * The guardian a list row names and whose number it may offer: the primary, else
