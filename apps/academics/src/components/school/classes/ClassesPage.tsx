@@ -216,7 +216,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const exportRows = useCallback(
     (targets: readonly ClassRow[]) => {
       const head = [t('classes.csv.class'), t('classes.csv.grade'), t('classes.csv.teacher'), t('classes.csv.room'), t('classes.csv.students'), t('classes.csv.capacity'), ...(counselor ? [] : [t('classes.csv.today')])]
-      const today = (r: ClassRow) => (r.today === 'notTaken' ? t('classes.notMarked') : r.today === 'taken' ? (r.present !== undefined ? t('classes.present', { present: r.present, total: r.students }) : t('classes.marked')) : '')
+      const today = (r: ClassRow) => (r.today === 'notTaken' ? t('classes.notMarked') : r.today === 'taken' ? (r.present !== undefined ? t('classes.present', { present: r.present, total: r.students }) : t('classes.marked')) : r.noneDue ? t('classes.noneToday') : '')
       const lines = [
         head,
         ...targets.map((r) => [r.name, r.grade ? gradeWord(r.grade, t, String) : '', r.teacherName ?? t('classes.noTeacher'), r.room ?? '', r.students, r.capacity ?? '', ...(counselor ? [] : [today(r)])]),
