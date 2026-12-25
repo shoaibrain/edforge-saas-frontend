@@ -98,7 +98,10 @@ function allowed(persona: string | undefined, state: ScoreSheetResponseDto['stat
   return []
 }
 
-export function unitSheets(persona: string | undefined): ScoreSheetResponseDto[] {
+/** The names edforge's sheet reads send beside their ids, ahead of the published types. */
+type NamedSheet = ScoreSheetResponseDto & { teachers?: { staffId: string; name: string }[]; submittedByName?: string; checkedByName?: string }
+
+export function unitSheets(persona: string | undefined): NamedSheet[] {
   return CLASSES.flatMap((classKey, row) => SUBJECTS.flatMap((subject, col) => {
     const cell = REGISTER[row][col]
     const c = classByKey(classKey)
@@ -108,7 +111,7 @@ export function unitSheets(persona: string | undefined): ScoreSheetResponseDto[]
     const size = c.size
     const scored = cell === 'X' ? 0 : cell === 'M' ? Math.round(size * (0.4 + ((row + col) % 5) / 10)) : size
     const parts = subject === 'Science' ? PARTS : [{ code: 'whole', label: undefined }]
-    return parts.map(({ code, label }): ScoreSheetResponseDto => {
+    return parts.map(({ code, label }): NamedSheet => {
       // The drawn figures: 10 A Science has 12 in Theory and 16 in Practical; 8 A Science one student absent.
       const entered = who === '10A Science' ? (code === 'theory' ? 12 : 16) : who === '8A Science' ? size - 1 : scored
       const submittedAt = SENT[who] ?? at('2027-02-09', '11:00')
@@ -117,8 +120,9 @@ export function unitSheets(persona: string | undefined): ScoreSheetResponseDto[]
       return {
         examId: UNIT_TEST.examId, examCourseId: ec.examCourseId, courseId: ec.courseId, courseName: subject, sectionId: sheetSectionId(classKey, subject), sectionName: `${c.gradeLevel} ${c.section}`,
         part: code, ...(label && { partLabel: label }), state, version: state === 'entering' ? 0 : state === 'submitted' ? 1 : 2,
-        ...(state !== 'entering' && { submittedBy, submittedAt }),
-        ...(state === 'checked' && { checkedBy: by(CHECKER), checkedAt }),
+        ...(state !== 'entering' && { submittedBy, submittedByName: teacherOf(classKey, subject), submittedAt }),
+        ...(state === 'checked' && { checkedBy: by(CHECKER), checkedByName: CHECKER, checkedAt }),
+        teachers: [{ staffId: staffNamed(teacherOf(classKey, subject)).id, name: teacherOf(classKey, subject) }],
         ...(state !== 'entering' && { updatedBy: state === 'checked' ? by(CHECKER) : submittedBy, updatedAt: state === 'checked' ? checkedAt : submittedAt }),
         progress: { students: size, entered, notTaking: 0, missing: size - entered },
         pendingChangeRequests: who === '8B English' ? 1 : 0,
@@ -156,11 +160,11 @@ const ASKED = row(unitPaper('8', 'English'), '8B', studentsOf(classByKey('8B')).
 
 export const UNIT_SCORES: readonly ExamScoreResponseDto[] = [...SCIENCE_SCORES, ...SCIENCE_8A_SCORES, ASKED]
 
-export const UNIT_CHANGE_REQUESTS: readonly ScoreChangeRequestResponseDto[] = [{
+export const UNIT_CHANGE_REQUESTS: readonly (ScoreChangeRequestResponseDto & { requestedByName?: string })[] = [{
   requestId: relatedId(ASKED.examScoreId, 'ec000001'), examId: UNIT_TEST.examId, examCourseId: ASKED.examCourseId, enrollmentId: ASKED.enrollmentId, studentId: ASKED.studentId,
   sectionIds: [sheetSectionId('8B', 'English')], parts: ['whole'], examScoreId: ASKED.examScoreId,
   current: { rawScore: 41, version: 1 }, proposed: { rawScore: 46 }, reason: 'Missed question 9 in the total.', status: 'pending',
-  requestedBy: by('Angelina Turner'), requestedAt: at(SAMPLE.now.date, '10:05'), version: 1,
+  requestedBy: by('Angelina Turner'), requestedByName: 'Angelina Turner', requestedAt: at(SAMPLE.now.date, '10:05'), version: 1,
 }]
 
 /** The courses of papers no timetabled classroom teaches, so every paper's grade can be read from the course list. */

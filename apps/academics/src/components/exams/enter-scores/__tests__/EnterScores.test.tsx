@@ -46,7 +46,7 @@ const STUDENTS = [
   ['st1', 'Dylan Brooks', '2022-0708'],
   ['st2', 'Blake Bennett', '2023-1004'],
   ['st3', 'Theo Richardson', '2023-2040'],
-].map(([studentId, studentName, studentNumber]) => ({ studentId, studentName, studentNumber, sectionId: 's10a', enrolledAt: '2026-08-24' }))
+].map(([studentId, studentName, studentNumber], i) => ({ studentId, studentName, studentNumber, rollNumber: String(1001 + i), sectionId: 's10a', enrolledAt: '2026-08-24' }))
 const ENROLMENTS = STUDENTS.map((s, i) => ({ enrollmentId: `en${i + 1}`, studentId: s.studentId, status: 'enrolled', gradeLevel: '10' }))
 const SAVED = [{ examScoreId: 'sc1', examCourseId: 'ec1', enrollmentId: 'en1', rawScore: 86, componentScores: { theory: 64, practical: 22 }, status: 'entered', version: 1, updatedAt: '2027-02-10T15:42:00Z' }]
 const POLICY = {
@@ -132,7 +132,13 @@ describe('Enter scores', () => {
     const dylan = screen.getByRole('row', { name: /Dylan Brooks/ })
     expect(within(dylan).getByText('86')).toBeInTheDocument()
     expect(screen.queryByText(/86 · |^GP /)).not.toBeInTheDocument()
-    expect(screen.getByText('ID 2022-0708')).toBeInTheDocument()
+    expect(screen.getByText('Exam no. 1001 · ID 2022-0708')).toBeInTheDocument()
+  })
+
+  it('draws the first part so far: the middle score and how many are under the passing score', async () => {
+    show(user('Principal', 'TenantAdmin'))
+    expect(await screen.findByRole('img', { name: '1 Theory score, middle 64, 0 under the passing score' })).toBeInTheDocument()
+    expect(screen.getByText('Middle score 64. Nobody under the passing score.')).toBeInTheDocument()
   })
 
   it('stops an impossible score on its box, says why, and never sends it', async () => {
@@ -290,6 +296,14 @@ describe('Enter scores', () => {
   })
 
   const sheet = (part: string, o: Record<string, unknown> = {}) => ({ examId: 'e1', examCourseId: 'ec1', courseId: 'sci', sectionId: 's10a', part, state: 'entering', version: 0, allowed: ['edit', 'submit'], history: [], ...o })
+
+  it('on a phone, the exam number off the cover finds the answer book', async () => {
+    setPhone(true)
+    show(user('Principal', 'TenantAdmin'))
+    fireEvent.input(await screen.findByRole('textbox', { name: 'Find by exam number' }), { target: { value: '1003' } })
+    expect(await screen.findByText('Exam no. 1003 · ID 2023-2040')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /Theory.*Theo Richardson/ })).toBeInTheDocument()
+  })
 
   it('asks before sending with scores missing, then sends each part', async () => {
     sheets.items = [sheet('theory'), sheet('practical', { version: 2 })]
