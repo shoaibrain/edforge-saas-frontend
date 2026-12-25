@@ -22,9 +22,12 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
     await mockSchoolAtScale(page, 'VicePrincipal', { today: SCHOOL_DAY })
     await page.setViewportSize(viewport)
     const asked: string[] = []
+    const records: string[] = []
     page.on('request', (r) => {
       const url = new URL(r.url())
       if (url.pathname.endsWith('/api/academics/attendance')) asked.push(url.search)
+      // The student record carries contacts and medical information: Today never reads one.
+      if (/\/api\/academics\/students\/[^/]+(\/profile|\/family)?$/.test(url.pathname)) records.push(url.pathname)
     })
     await page.goto('/home')
     const region = page.getByRole('region', { name: 'Students to follow up' })
@@ -35,6 +38,7 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
       await expect(region).toBeVisible()
       await page.waitForLoadState('networkidle')
       expect(asked).toHaveLength(1)
+      expect(records).toEqual([])
       expect(new URLSearchParams(asked[0]).get('status')).toBe('absent,excused,late,tardy')
       expect(new URLSearchParams(asked[0]).has('include')).toBe(false)
       await expect(region.getByText('2 are absent, 2 with no word from home.')).toBeVisible()

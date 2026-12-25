@@ -388,11 +388,14 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/schools/:schoolId/search', search(schoolSearch.identity)),
     http.get('/api/finance/schools/:schoolId/search', (info) => (readsMoney(persona) ? search(schoolSearch.finance)(info) : refused('SEARCH_NOT_PERMITTED'))),
 
-    http.get(`${A}/students/:studentId/sections`, ({ params, request }) =>
-      ethan && params.studentId === ethan.id
-        ? HttpResponse.json(ownSections())
-        // His sister's homework isn't drawn: she has none here.
-        : ownChildren?.has(String(params.studentId)) ? HttpResponse.json([]) : notFound(new URL(request.url).pathname)),
+    http.get(`${A}/students/:studentId/sections`, ({ params, request }) => {
+      if (ethan && params.studentId === ethan.id) return HttpResponse.json(ownSections())
+      // His sister's homework isn't drawn: she has none here.
+      if (ownChildren?.has(String(params.studentId))) return HttpResponse.json([])
+      // Staff see any student's classes; only the grade is read from them here.
+      const s = family ? undefined : students.find((x) => x.id === params.studentId)
+      return s ? HttpResponse.json([{ studentId: s.id, currentGradeLevel: studentDto(s).currentGradeLevel }]) : notFound(new URL(request.url).pathname)
+    }),
     // This morning's mark, for a parent's own children.
     http.get(`${A}/students/:studentId/attendance`, ({ params, request }) => {
       const mark = persona === 'parent' ? childMarks().get(String(params.studentId)) : undefined

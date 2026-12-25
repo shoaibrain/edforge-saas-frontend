@@ -1,6 +1,8 @@
 /**
  * The reads behind the vice principal's "Students to follow up": today's
- * records (no guardian contact) and leave requests, then the grade of each student shown. The day's
+ * records (no guardian contact) and leave requests, then the grade of each student
+ * shown, read from their classes: the student record itself carries contacts and medical
+ * information, so it is never read here. The day's
  * overview (already read by the page) says whether any class has taken attendance.
  */
 import { useMemo } from 'react'
@@ -8,7 +10,7 @@ import { useQueries } from '@tanstack/react-query'
 import { apiGet } from '@edforge/api-client'
 import { useSchoolDay, useSchoolOutAndLate, useStudentLeaveToday } from '@edforge/api-client/hooks'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
-import type { StudentResponseDto } from '@aibrains/shared-types'
+import type { StudentSectionResponseDto } from '@aibrains/shared-types'
 import { followUpDay, type FollowUpDay } from './model/follow-up'
 
 const FOLLOW_UP_SHOWN = 3
@@ -32,8 +34,9 @@ export function useFollowUp(schoolId: string, today: string, { canRead, yearId }
   // A grade that can't be read is left off its row; the name still shows.
   const grades = useQueries({
     queries: first.map(({ studentId }) => ({
-      queryKey: ['today', 'student-grade', schoolId, studentId],
-      queryFn: async () => (await apiGet<StudentResponseDto>(`/academics/students/${studentId}`, { schoolId })).currentGradeLevel ?? null,
+      queryKey: ['today', 'student-grade', schoolId, yearId, studentId],
+      queryFn: async () => (await apiGet<StudentSectionResponseDto[]>(`/academics/students/${studentId}/sections`, { schoolId, academicYearId: yearId })).find((c) => c.currentGradeLevel)?.currentGradeLevel ?? null,
+      enabled: !!yearId,
       staleTime: 5 * 60_000,
       retry: false,
     })),
