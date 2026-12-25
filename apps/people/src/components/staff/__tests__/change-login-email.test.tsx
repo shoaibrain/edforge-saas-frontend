@@ -362,16 +362,16 @@ describe('ChangeLoginEmailDialog submit', () => {
 })
 
 describe('GiveLoginDialog with a placeholder email', () => {
-  it('blocks Send login and points to Edit, without showing the placeholder', async () => {
+  it('blocks Send invite and points to Edit, without showing the placeholder', async () => {
     const user = userEvent.setup()
-    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} />)
-    const dialog = await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })
+    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={0} />)
+    const dialog = await screen.findByRole('dialog', { name: 'Give Asha a login' })
     expect(dialog).toHaveTextContent("Asha's email is a placeholder, so the invite would reach nobody.")
     expect(within(dialog).getByText('Add their real email first')).toBeInTheDocument()
     expect(within(dialog).queryByDisplayValue('asha.rai@pending.edforge.invalid')).not.toBeInTheDocument()
-    expect(within(dialog).queryByText("They'll get, now")).not.toBeInTheDocument()
-    expect(within(dialog).queryByText("They'll be able to")).not.toBeInTheDocument()
-    const send = within(dialog).getByRole('button', { name: 'Send login' })
+    expect(within(dialog).queryByText('Invite goes to')).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('They will be able to')).not.toBeInTheDocument()
+    const send = within(dialog).getByRole('button', { name: 'Send invite' })
     expect(send).toBeDisabled()
     await user.click(send)
     expect(apiPost).not.toHaveBeenCalled()
@@ -380,9 +380,9 @@ describe('GiveLoginDialog with a placeholder email', () => {
   it('words a 400 EMAIL_NOT_DELIVERABLE in place', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValue(refused(400, 'EMAIL_NOT_DELIVERABLE'))
-    wrap(<GiveLoginDialog staff={{ ...STAFF, email: 'asha@school.example' }} onClose={vi.fn()} />)
-    const dialog = await screen.findByRole('dialog', { name: 'Give Asha Rai a login' })
-    await user.click(within(dialog).getByRole('button', { name: 'Send login' }))
+    wrap(<GiveLoginDialog staff={{ ...STAFF, email: 'asha@school.example' }} onClose={vi.fn()} delayMs={0} />)
+    const dialog = await screen.findByRole('dialog', { name: 'Give Asha a login' })
+    await user.click(within(dialog).getByRole('button', { name: 'Send invite' }))
     expect(await within(dialog).findByText("Asha's email is a placeholder and can't receive the invite. Enter their real email address first.")).toBeInTheDocument()
   })
 })
