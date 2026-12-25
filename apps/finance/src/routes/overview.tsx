@@ -102,17 +102,17 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
   const loading = !ready || data.loading
 
   const head = (
-    <header className={phone ? 'mb-3' : 'flex items-start gap-3 pb-5 pt-2'}>
+    <header className={phone ? 'mb-3' : 'flex items-start gap-3 pb-5 pt-2 touch:pb-3.5 touch:pt-0'}>
       <div className="min-w-0 flex-1">
         {!phone && (
-          <h1 className={/* allow-arbitrary-spacing: the page title, kit .f-lt and .f-hd h1 (30/36) */ 'ef-display m-0 text-[30px] leading-9 tracking-[-0.02em] touch:mt-1'}>
+          <h1 className={/* allow-arbitrary-spacing: the page title, kit .f-lt and .f-hd h1 (30/36) */ 'ef-display m-0 text-[30px] leading-9 tracking-[-0.01em] touch:mt-1 touch:tracking-[-0.02em]'}>
             {title}
           </h1>
         )}
         <p className="m-0 mt-0.5 text-sm leading-5 text-text-secondary touch:text-phone-subhead">{dayLine}</p>
         {/* The sidebar names the school on a computer; a tablet names it here, when there is more than one. */}
-        {!phone && <PageSchoolLine className="hidden touch:flex" />}
-        {data.yearSummary.dataUpdatedAt > 0 && <p className="m-0 mt-0.5 text-phone-footnote leading-5.5 text-text-secondary">{k('asOf', { time: at(new Date(data.yearSummary.dataUpdatedAt).toISOString()) })}</p>}
+        {!phone && <PageSchoolLine className="-my-1 hidden touch:flex" />}
+        {data.yearSummary.dataUpdatedAt > 0 && <p className="m-0 mt-0.5 text-sm leading-5 text-text-secondary">{k('asOf', { time: at(new Date(data.yearSummary.dataUpdatedAt).toISOString()) })}</p>}
       </div>
       {!phone && <MoreMenu label={k('more')} items={[{ label: t('overviewPage.audit.action'), icon: <Download className="h-4 w-4" aria-hidden="true" />, onSelect: () => setAuditOpen(true) }]} />}
     </header>
@@ -156,9 +156,10 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
 
     const task = families && families.families.length > 0 && (
       <OverviewTask
+        className="mb-4 px-5 phone:p-5 [&_h2]:tracking-[-0.01em] [&_p]:text-phone-subhead [&_p]:leading-5.25"
         eyebrow={<span className="leading-5.5">{[k('needsYou'), data.late.dataUpdatedAt ? at(new Date(data.late.dataUpdatedAt).toISOString()) : undefined].filter(Boolean).join(' · ')}</span>}
         title={k('lateTitle', { count: families.families.length, days: CALL_AFTER_DAYS })}
-        line={<span className="text-phone-subhead leading-5.5">{k(mayRemind ? 'lateLine' : 'lateLineOthers', { amount: money(families.total) })}</span>}
+        line={k(mayRemind ? 'lateLine' : 'lateLineOthers', { amount: money(families.total) })}
         extra={
           <div className="mt-4 [&>*]:phone:w-full">
             {sends ? (
@@ -177,15 +178,15 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
     )
 
     const jobs = (mayTake || mayBill) && (
-      <div className="mb-5.5 flex flex-wrap gap-2.5" aria-label={k('jobs')} role="group">
+      <div className="mb-10.5 flex flex-wrap gap-2 phone:mb-2" aria-label={k('jobs')} role="group">
         {mayTake && <JobChip className={JOB_SIZE} icon={<Banknote aria-hidden="true" />} href="/finance/payments/record" onSelect={job('/payments/record')}>{k('takePayment')}</JobChip>}
         {mayBill && <JobChip className={JOB_SIZE} icon={<Receipt aria-hidden="true" />} href="/finance/invoices/generate" onSelect={job('/invoices/generate')}>{k('billStudents')}</JobChip>}
       </div>
     )
 
     const drawer = counter && (
-      <section aria-labelledby="drawer" className="mb-5 border-b-[0.5px] border-separator pb-4">
-        <h3 id="drawer" className="m-0 text-phone-footnote font-semibold leading-5.5 text-text-secondary">{k('counter')}</h3>
+      <section aria-labelledby="drawer" className="mb-10 border-b-[0.5px] border-separator pb-4 pt-0.5 phone:mb-5.5">
+        <h3 id="drawer" className="m-0 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{k('counter')}</h3>
         <p className={/* allow-arbitrary-spacing: the counter's figure, kit .ov-dv (22px) */ 'ef-display m-0 mt-0.5 text-[22px] leading-7 tabular-nums text-text-primary'}>{money(counter.total)}</p>
         <p className="m-0 mb-3 mt-0.5 text-phone-footnote leading-4.5 text-text-secondary">
           {[
@@ -200,7 +201,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
             {k('closeDrawer')}
           </Button>
         ) : (
-          <a className={cn('inline-flex min-h-6 items-center text-sm font-medium leading-5.5 text-tint-ink no-underline', focusRing)} href="/finance/payments" onClick={follow(job('/payments'))}>{k('seeToday')}</a>
+          <a className={cn('inline-flex min-h-6 items-center text-sm font-medium leading-5.5 text-tint no-underline', focusRing)} href="/finance/payments" onClick={follow(job('/payments'))}>{k('seeToday')}</a>
         )}
       </section>
     )
@@ -224,12 +225,12 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
     ) : data.taken.length > 0 ? (
       <Group id="received" title={receivedTitle} link={{ label: k('seeAll'), href: '/finance/payments', onSelect: job('/payments') }}>
         <div className="ef-group overflow-hidden rounded-xl bg-background-secondary">
-          {data.taken.map((p, i) => (
+          {data.taken.map((p) => (
             <a
               key={p.id}
               href={`/finance/payments/${p.id}/receipt`}
               onClick={follow(() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: p.id } }))}
-              className={cn('flex min-h-12 items-center gap-3 px-4 py-2 text-text-primary no-underline', i > 0 && 'border-t-[0.5px] border-separator', focusRing)}
+              className={cn('flex min-h-14 items-center gap-3 bg-background-secondary px-4 py-2 text-text-primary no-underline', focusRing)}
             >
               <Avatar name={p.studentName ?? p.receiptNumber ?? ''} decorative />
               <span className="min-w-0 flex-1">
@@ -259,7 +260,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
     }
     if (phone) return <>{task}{collected}{jobs}{drawer}{calls}{owed}{today}</>
     return (
-      <div className="mt-2 grid items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="min-w-0">{task}{collected}{jobs}{calls}</div>
         <div className="min-w-0">{drawer}{owed}{today}</div>
       </div>
@@ -281,7 +282,7 @@ function Collected({ amount, billed, term, money }: { amount: number; billed: nu
   const { num } = useLocalNumbers()
   const percent = Math.min(100, Math.round((amount / billed) * 100))
   return (
-    <div className="mx-1 mb-3.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-phone-subhead tabular-nums text-text-secondary">
+    <div className="mx-1 mb-8.5 flex flex-wrap items-center gap-x-3 gap-y-2 text-phone-subhead tabular-nums text-text-secondary phone:mb-3.5">
       <span className="phone:basis-full">
         <Emphasised text={t(term ? 'financeHome.collectedTerm' : 'financeHome.collectedYear', { amount: money(amount), billed: money(billed), term: term?.toLocaleLowerCase() })} part={money(amount)} />
       </span>
@@ -291,9 +292,9 @@ function Collected({ amount, billed, term, money }: { amount: number; billed: nu
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="block h-2 min-w-24 max-w-55 flex-1 overflow-hidden rounded-full bg-background-tertiary phone:max-w-none"
+        className="block h-2 min-w-24 max-w-55 flex-1 overflow-hidden rounded-full bg-[rgb(var(--track))] phone:max-w-none"
       >
-        <span className="block h-full bg-text-secondary" style={{ width: `${percent}%` }} />
+        <span className="block h-full rounded-full bg-text-secondary" style={{ width: `${percent}%` }} />
       </span>
       <b className="font-semibold text-text-primary">{term ? num(`${percent}%`) : <Figure name="paidSoFar" value={percent}>{num(`${percent}%`)}</Figure>}</b>
     </div>
@@ -315,11 +316,11 @@ function Emphasised({ text, part }: { text: string; part: string }) {
 /** A list under its heading and one link (kit `.f-gh` over `.ef-group`). */
 function Group({ id, title, link, children }: { id: string; title: ReactNode; link?: { label: ReactNode; href: string; onSelect: () => void }; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="mb-5.5">
+    <section aria-labelledby={id} className="mb-5">
       <div className="mb-2 flex items-center gap-3">
-        <h2 id={id} className="ef-display m-0 text-lg font-semibold leading-6.5">{title}</h2>
+        <h2 id={id} className="ef-display m-0 text-lg font-semibold leading-6.5 tracking-normal">{title}</h2>
         {link && (
-          <a className={cn('ml-auto inline-flex min-h-6 items-center text-sm font-medium leading-5.5 text-tint-ink no-underline', focusRing)} href={link.href} onClick={follow(link.onSelect)}>
+          <a className={cn('ml-auto inline-flex min-h-6 items-center text-sm font-medium leading-4.5 text-tint no-underline', focusRing)} href={link.href} onClick={follow(link.onSelect)}>
             {link.label}
           </a>
         )}
@@ -336,8 +337,8 @@ function CallFirst({ families, money, onAll }: { families: LateFamily[]; money: 
   return (
     <Group id="call-first" title={k('callFirst')} link={{ label: k('all', { count: families.length }), href: '/finance/accounts?chip=late', onSelect: onAll }}>
       <div className="ef-group overflow-hidden rounded-xl bg-background-secondary">
-        {families.slice(0, CALL_FIRST).map((f, i) => (
-          <div key={f.key} className={cn('flex min-h-15 items-center gap-3 py-2 pl-4 pr-3.5', i > 0 && 'border-t-[0.5px] border-separator')}>
+        {families.slice(0, CALL_FIRST).map((f) => (
+          <div key={f.key} className={'flex min-h-14 items-center gap-3 bg-background-secondary py-2 pl-4 pr-3.5'}>
             <Avatar name={f.guardian ?? f.child} />
             <span className="min-w-0 flex-1">
               <span className="block break-words text-base font-medium leading-5.5">
@@ -379,22 +380,22 @@ function Owed({ owed, previous, money, onOpen }: { owed: Extract<NonNullable<Fin
   ]
   const label = (key: string) => t(`financeHome.age.${key}`)
   return (
-    <section aria-labelledby="owed" className={cn(CARD, 'mb-5.5 p-5')}>
-      <h3 id="owed" className="m-0 text-lg font-semibold leading-6.5"><Figure name="owed" value={owed.owed}>{t('financeHome.stillToCome', { amount: money(owed.owed) })}</Figure></h3>
-      <div role="img" aria-label={ages.map((a) => `${label(a.key)} ${money(a.amount)}`).join(', ')} className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full bg-background-tertiary">
+    <section aria-labelledby="owed" className={cn(CARD, 'mb-10.5 p-5 phone:mb-5.5')}>
+      <h3 id="owed" className="m-0 text-lg font-semibold leading-6.5 tracking-normal"><Figure name="owed" value={owed.owed}>{t('financeHome.stillToCome', { amount: money(owed.owed) })}</Figure></h3>
+      <div role="img" aria-label={ages.map((a) => `${label(a.key)} ${money(a.amount)}`).join(', ')} className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full bg-[rgb(var(--track))]">
         {ages.filter((a) => a.amount > 0).map((a) => <span key={a.key} className={cn('block h-full', a.color)} style={{ flexGrow: a.amount, flexBasis: 0 }} />)}
       </div>
-      <div className="mt-3.5 flex flex-col items-start gap-2">
+      <div className="mt-3.5 flex flex-col items-stretch gap-2">
         {ages.map((a) => (
-            <button key={a.key} type="button" onClick={onOpen} className={cn('relative inline-flex min-h-6 items-center gap-1.5 rounded-md py-0.5 text-left text-phone-footnote touch:after:absolute touch:after:-inset-y-1 touch:after:inset-x-0 touch:after:content-[""]', focusRing)}>
+            <button key={a.key} type="button" onClick={onOpen} className={cn('relative inline-flex min-h-6 items-center gap-1.5 rounded-md py-0.5 text-left text-phone-footnote leading-5.5 text-text-secondary touch:after:absolute touch:after:-inset-y-1 touch:after:inset-x-0 touch:after:content-[""]', focusRing)}>
               <span aria-hidden="true" className={cn('h-2.5 w-2.5 flex-none rounded-[3px]', a.color)} />
               {label(a.key)}{' '}
-              <b className="font-semibold tabular-nums">{money(a.amount)}</b>
-              <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5 text-text-tertiary" />
+              <b className="font-semibold tabular-nums text-text-primary">{money(a.amount)}</b>
+              <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5" />
             </button>
         ))}
       </div>
-      {previous ? <p className="m-0 mt-2 text-phone-footnote text-text-secondary">{t('financeHome.previousDues', { amount: money(previous) })}</p> : null}
+      {previous ? <p className="m-0 mt-2 text-phone-footnote leading-5.5 text-text-secondary">{t('financeHome.previousDues', { amount: money(previous) })}</p> : null}
     </section>
   )
 }
@@ -436,7 +437,7 @@ function SendReminders({ schoolId, studentIds, families, online }: { schoolId: s
   const [asking, setAsking] = useState(false)
   return (
     <>
-      <Button variant="filled" aria-disabled={!online || undefined} aria-describedby={online ? undefined : 'offline-hint'} onClick={() => online && setAsking(true)}>
+      <Button variant="filled" className="phone:text-base phone:leading-5.5" aria-disabled={!online || undefined} aria-describedby={online ? undefined : 'offline-hint'} onClick={() => online && setAsking(true)}>
         <Send aria-hidden="true" />
         {k('sendReminders', { count: families })}
       </Button>
