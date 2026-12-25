@@ -3,7 +3,7 @@
  * en-US never switches a Nepali device back to English; a saved choice wins.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, waitFor } from '@testing-library/react'
+import { render, waitFor, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n, initI18n } from '@edforge/i18n'
 
@@ -51,7 +51,7 @@ describe('useSignInLanguage', () => {
     const change = vi.spyOn(i18n, 'changeLanguage')
     mount()
     await waitFor(() => expect(getPreferences).toHaveBeenCalled())
-    await new Promise((r) => setTimeout(r, 20))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
     expect(change).not.toHaveBeenCalledWith('en')
     expect(i18n.language).toBe('ne')
     change.mockRestore()

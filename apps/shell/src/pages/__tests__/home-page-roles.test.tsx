@@ -3,7 +3,7 @@
  * staff with no school Today's no-school frame, students their dashboard,
  * parents the widget layout. The roles are e2e's E2E_ROLES.
  */
-import { render, screen } from '@testing-library/react'
+import { render, screen, cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 import { E2E_ROLES } from '../../../../../e2e/fixtures/role-data.mjs'
@@ -72,6 +72,7 @@ describe('HomePage: a Home for every role', () => {
     layout.value = 'desktop'
   })
   afterEach(() => {
+    cleanup()
     useAuthStore.setState(saved.auth, true)
     useAppStore.setState(saved.app, true)
   })
@@ -87,7 +88,7 @@ describe('HomePage: a Home for every role', () => {
       signIn(role)
       const got = home()
       expect(got.kind).toBe(want.kind)
-      document.body.innerHTML = ''
+      cleanup()
     }
   })
 
