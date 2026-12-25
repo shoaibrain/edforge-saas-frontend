@@ -144,8 +144,7 @@ export function MonthStrip({ months, value, onChange, label, nowLabel, all, lege
               onKeyDown={(e) => move(e, i)}
               className={cell(picked)}
             >
-              {/* guardrail-allow style/uppercase-microlabel: the "Now" word was here before the large-text fix, which does not restyle the strip */}
-              <span aria-hidden="true" className={cn('h-4 text-xs font-bold uppercase tracking-wider', m.now ? INK[accent] : 'invisible')}>
+              <span aria-hidden="true" className={cn('h-4 text-xs font-bold', m.now ? INK[accent] : 'invisible')}>
                 {nowLabel}
               </span>
               <span aria-hidden="true" className={cn('flex h-14 items-end gap-0.5', marks === 'ticks' && 'flex-wrap content-end justify-center')}>

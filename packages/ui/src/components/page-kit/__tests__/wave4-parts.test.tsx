@@ -113,6 +113,8 @@ describe('chips, pager, strip, hero, cards, tabs', () => {
     expect(screen.getByRole('radio', { name: 'All year' }).className).toMatch(/\bsticky\b.*\bright-0\b/)
     // Never narrower than its own figure: at large text a fixed 88px cut the K off "$273.2K".
     expect(screen.getByRole('radio', { name: 'All year' }).style.minWidth).toBe('88px')
+    // "Now" as written: the approved screens set nothing in capitals
+    for (const el of screen.getAllByText('Now')) expect(el.className).not.toMatch(/uppercase|tracking-/)
   })
 
   it('hero shows a blocked primary with its reason', () => {
