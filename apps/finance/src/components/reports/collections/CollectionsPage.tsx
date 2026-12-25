@@ -53,6 +53,9 @@ function canNarrow(s: CollectionsSummary | undefined): boolean {
   return !!s?.notDueByFee && !!s.bySection && (s.byFeeType?.length ?? 0) > 1
 }
 
+/** The server names a term `termId`; older payloads carried `periodId`. */
+const idOf = (p: { termId?: string; periodId?: string; name: string }) => p.termId ?? p.periodId ?? p.name
+
 export function CollectionsPage() {
   const { t, i18n } = useTranslation('payments')
   const c = (key: string, o?: Record<string, unknown>) => t(`collectionsPage.${key}`, o)
@@ -76,15 +79,18 @@ export function CollectionsPage() {
   // null until the person chooses: the page then shows tuition, where the server can narrow to it.
   const [chosenFee, setFeeType] = useState<string | null>(null)
   const [everyClass, setEveryClass] = useState(false)
-  const [termId, setTermId] = useState('')
-  const periods = useGradingPeriods(schoolId, year?.yearId)
-  const today = isoDateInTimeZone(settings.timezone, new Date())
-  const terms = (periods.data ?? []).filter((p) => p.startDate.slice(0, 10) <= today)
-  const term = terms.find((p) => p.periodId === termId)
-  const range = term ? { from: term.startDate.slice(0, 10), to: term.endDate.slice(0, 10) } : {}
+  // null until the person chooses: the drawn table opens on the term the school is in.
+  const [chosenTerm, setTermId] = useState<string | null>(null)
   const schoolName = useSchoolName(schoolId)
   const base = { academicYear: year?.name, ...(contract && year ? { academicYearId: year.yearId } : {}) }
   const all = useDashboardSummary(schoolId, base, { enabled: !!year })
+  const periods = useGradingPeriods(schoolId, year?.yearId)
+  const today = isoDateInTimeZone(settings.timezone, new Date())
+  const terms = (periods.data ?? []).filter((p) => p.startDate.slice(0, 10) <= today)
+  const current = terms.length > 1 ? terms.find((p) => today <= p.endDate.slice(0, 10)) : undefined
+  const term = chosenTerm === null ? (canNarrow(all.data as CollectionsSummary | undefined) ? current : undefined) : terms.find((p) => idOf(p) === chosenTerm)
+  const chosenId = term && idOf(term)
+  const range = term ? { from: term.startDate.slice(0, 10), to: term.endDate.slice(0, 10) } : {}
   const preset = chosenFee === null && canNarrow(all.data as CollectionsSummary | undefined) ? 'tuition' : ''
   const wanted = chosenFee ?? preset
   // The fee and term filters narrow only the class table; the rest of the page stays on the whole year.
@@ -94,6 +100,8 @@ export function CollectionsPage() {
   const feeType = chosenFee ?? (preset && (echoed || (!narrowed.data && !narrowed.isError)) ? preset : '')
   const narrowing = !!feeType || !!term
 
+  // Nothing billed this year: on touch the drawing has no year choice or read time, only the way back a year.
+  const bare = !!year?.isCurrent && !!all.data && !all.isError && totals(all.data as CollectionsSummary).billed <= 0
   const yearChoice = years.length > 0 && year && (
     <PillSelect
       label={c('year')}
@@ -103,7 +111,7 @@ export function CollectionsPage() {
       onChange={(v) => {
         setYearId(v ?? '')
         setFeeType(null)
-        setTermId('')
+        setTermId(null)
         setEveryClass(false)
       }}
       options={years.map((y) => ({ value: y.yearId, label: y.isCurrent ? c('thisYear') : label(y) }))}
@@ -124,15 +132,15 @@ export function CollectionsPage() {
       <div className="min-w-0 flex-1">
         <h1 className={/* allow-arbitrary-spacing: the page title, kit .f-lt and .f-hd h1 (30/36) */ 'ef-display m-0 text-[30px] leading-9 tracking-[-0.01em] touch:mt-1 touch:tracking-[-0.02em]'}>{c('title')}</h1>
         {subLine && <p className={cn(SUB, 'm-0 mt-0.5 touch:text-phone-subhead')}>{subLine}</p>}
-        {schoolName && <p className={cn(SUB, 'm-0', !phone && 'hidden touch:block', 'touch:text-phone-subhead')}>{schoolName}</p>}
-        {!!all.dataUpdatedAt && <p className={cn(SUB, 'm-0 tabular-nums touch:text-phone-footnote touch:leading-4.5')}>{c('asOf', { date: asOfTime })}</p>}
+        {schoolName && <p className={cn(SUB, 'm-0', !phone && 'hidden touch:block', 'touch:text-phone-subhead touch:leading-[1.55]')}>{schoolName}</p>}
+        {!!all.dataUpdatedAt && !bare && <p className={cn(SUB, 'm-0 tabular-nums touch:text-phone-footnote touch:leading-4.5')}>{c('asOf', { date: asOfTime })}</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2 touch:hidden">
         {yearChoice}
         {actions}
       </div>
       {/* A phone or tablet keeps the year in the page; Export and Print are in its top bar. */}
-      {touch && years.length > 1 && yearChoice}
+      {touch && years.length > 1 && !bare && yearChoice}
     </header>
   )
   const page = (body: ReactNode, actions?: ReactNode) => (
@@ -166,7 +174,7 @@ export function CollectionsPage() {
   // A read that stopped short states no total and no "paid": part of a sum is not the sum.
   if (summary.truncated) return page(<InlineAlert variant="warning">{c('partial')}</InlineAlert>)
   if (billed <= 0) {
-    const earlier = years[years.findIndex((y) => y.yearId === year?.yearId) + 1]
+    const earlier = year?.isCurrent ? years[years.findIndex((y) => y.yearId === year.yearId) + 1] : undefined
     return page(
       <EmptyState
         icon={<ChartColumn />}
@@ -175,7 +183,7 @@ export function CollectionsPage() {
         action={
           earlier && (
             <Button variant="plain" onClick={() => setYearId(earlier.yearId)}>
-              {c('seeEarlier', { year: label(earlier) })}
+              {c('seeEarlier')}
             </Button>
           )
         }
@@ -275,14 +283,14 @@ export function CollectionsPage() {
       {terms.length > 1 &&
         [...terms].reverse().map((p) => (
           <button
-            key={p.periodId}
+            key={idOf(p)}
             type="button"
-            aria-pressed={p.periodId === termId}
+            aria-pressed={idOf(p) === chosenId}
             onClick={() => {
-              setTermId(p.periodId === termId ? '' : (p.periodId ?? ''))
+              setTermId(idOf(p) === chosenId ? '' : idOf(p))
               setEveryClass(false)
             }}
-            className={cn('h-8 touch:h-11 rounded-full px-3 text-sm/5.5 font-medium', p.periodId === termId ? 'bg-tint-soft text-tint-ink' : 'text-text-secondary', focusRing)}
+            className={cn('h-8 touch:h-11 rounded-full px-3 text-sm/5.5 font-medium', idOf(p) === chosenId ? 'bg-tint-soft text-tint-ink' : 'text-text-secondary', focusRing)}
           >
             {p.name}
           </button>

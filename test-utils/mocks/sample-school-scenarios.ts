@@ -9,7 +9,7 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf } from '../fixtures/sample-school'
+import { academicYearDto, SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf } from '../fixtures/sample-school'
 import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
@@ -305,7 +305,13 @@ const collectionsDashboard = (big: boolean) =>
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
-  'finance-reports-collections:empty': homeEmpty,
+  'finance-reports-collections:empty': [
+    ...homeEmpty,
+    http.get('/api/schools/:schoolId/academic-years', () => {
+      const year = academicYearDto()
+      return HttpResponse.json({ items: [year, { ...year, yearId: relatedId(year.yearId, 'ab000001'), name: '2025-2026', startDate: '2025-08-01', endDate: '2026-06-15', status: 'completed', isCurrent: false }], hasMore: false })
+    }),
+  ],
   'finance-reports-collections:loading': [http.get('/api/finance/schools/:schoolId/dashboard/summary', held)],
   'finance-reports-collections:error': [http.get('/api/finance/schools/:schoolId/dashboard/summary', failed('The report'))],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
