@@ -153,6 +153,23 @@ export function primaryGuardian(s: StudentLike): GuardianLike | null {
   return gs.find((g) => g.isPrimary) ?? gs[0] ?? null
 }
 
+/**
+ * The guardian to show and to call: the primary, else the first. A
+ * contact-restricted one steps aside for a guardian who may be called.
+ */
+export function guardianToShow<G extends { isPrimary?: boolean; contactRestricted?: boolean; phone?: string | null }>(guardians: readonly G[] | null | undefined): G | undefined {
+  const all = guardians ?? []
+  const first = all.find((g) => g.isPrimary) ?? all[0]
+  if (!first?.contactRestricted) return first
+  const open = all.filter((g) => !g.contactRestricted)
+  return open.find((g) => g.phone) ?? open[0] ?? first
+}
+
+/** The number a Call button may dial: never a contact-restricted guardian's. */
+export function callablePhone(g: { contactRestricted?: boolean; phone?: string | null } | null | undefined): string | undefined {
+  return g && !g.contactRestricted ? g.phone || undefined : undefined
+}
+
 /** Guardians for an avatar stack: primary first, at most `max`, and how many more. */
 export function guardianStack(s: StudentLike, max = 3): { shown: GuardianLike[]; more: number } {
   const gs = s.guardians ?? []

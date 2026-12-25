@@ -19,8 +19,8 @@ import { useState } from 'react'
 import type { Invoice } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useTranslation } from '@edforge/i18n'
-import { CreditCard, ShieldX, AlertTriangle } from 'lucide-react'
-import { WidgetErrorBoundaryV2, ContentSection } from '@edforge/ui'
+import { CreditCard, ShieldX } from 'lucide-react'
+import { WidgetErrorBoundaryV2, ContentSection, ErrorState } from '@edforge/ui'
 import { useSettings } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
 import { useParentPortal } from './ParentPortalLayout'
@@ -59,6 +59,7 @@ export default function FeePaymentPage() {
     data: allInvoiceData,
     isLoading: allInvoicesLoading,
     error: invoicesError,
+    refetch: refetchInvoices,
   } = useAllStudentInvoices(schoolId ?? '', activeChild?.studentId)
 
   const allInvoices: Invoice[] = Array.isArray(allInvoiceData)
@@ -112,17 +113,9 @@ export default function FeePaymentPage() {
     )
   }
 
-  // ---- Guard: other errors ----
-  if (invoicesError) {
-    return (
-      <div className="text-center py-16">
-        <AlertTriangle className="w-10 h-10 mx-auto mb-3 text-[rgb(var(--state-danger-fg))]" />
-        <p className="text-sm font-medium text-[rgb(var(--text-primary))]">
-          {t('error.failedToLoad')}
-        </p>
-      </div>
-    )
-  }
+  // ---- Guard: the bills never arrived (failed, or offline) ----
+  // Totals over nothing would tell a family that owes money it owes none. Bills already read stay on screen.
+  if (invoicesError && allInvoices.length === 0) return <ErrorState onRetry={() => void refetchInvoices()} />
 
   if (view === 'detail' && selectedInvoice) {
     return (

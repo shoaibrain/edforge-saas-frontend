@@ -4,6 +4,7 @@
 
 import { useState } from 'react'
 import { extractApiErrorMessage } from '@edforge/api-client'
+import { Field, Input, Stack } from '@edforge/ui'
 import type { AxiosError } from '@edforge/api-client'
 import { useShell } from '../../../lib/shell-context'
 import { usersService } from '../../../services/users.service'
@@ -89,18 +90,14 @@ export function IdentityStep({ data, setData, onNext, onSkip }: OnboardingStepPr
     }
   }
 
-  const inputBase = 'w-full px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 transition-colors'
-  const inputNormal = `${inputBase} border-[rgb(var(--border-primary))] focus:ring-[rgb(var(--border-focus)/0.40)]`
-  const inputError = `${inputBase} border-[rgb(var(--state-danger-border)/0.60)] ring-2 ring-[rgb(var(--state-danger-border)/0.30)] focus:ring-[rgb(var(--state-danger-border)/0.50)]`
-
   return (
     <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-9 border border-[rgb(var(--border-primary))]">
       <h2 className="text-xl font-bold text-[rgb(var(--text-primary))] mb-1">Your Profile</h2>
-      <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">How should we address you?</p>
+      <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">Your name, as others at the school see it.</p>
 
       {/* Avatar */}
       <div className="flex flex-col items-center mb-8">
-        <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[rgb(var(--tint))]/20 to-[rgb(var(--tint-hover))]/20 border-2 border-[rgb(var(--border-primary))] flex items-center justify-center">
+        <div className="w-20 h-20 rounded-full bg-[rgb(var(--tint))]/20 border-2 border-[rgb(var(--border-primary))] flex items-center justify-center">
           <span className="text-2xl font-bold text-[rgb(var(--action-secondary-fg))] ">
             {initials || '?'}
           </span>
@@ -108,52 +105,34 @@ export function IdentityStep({ data, setData, onNext, onSkip }: OnboardingStepPr
       </div>
 
       {/* Fields */}
-      <div className="space-y-4 mb-8">
+      <Stack space="md" className="mb-8">
         <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">
-              First Name
-            </label>
-            <input
+          <Field label="First Name" optionalText={null} error={fieldErrors.firstName}>
+            <Input
               type="text"
               value={firstName}
               onChange={(e) => { setFirstName(e.target.value); clearFieldError('firstName') }}
-              className={fieldErrors.firstName ? inputError : inputNormal}
               placeholder="First name"
             />
-            {fieldErrors.firstName && (
-              <p className="text-xs text-[rgb(var(--state-danger-fg))] mt-1.5">{fieldErrors.firstName}</p>
-            )}
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">
-              Last Name
-            </label>
-            <input
+          </Field>
+          <Field label="Last Name" optionalText={null} error={fieldErrors.lastName}>
+            <Input
               type="text"
               value={lastName}
               onChange={(e) => { setLastName(e.target.value); clearFieldError('lastName') }}
-              className={fieldErrors.lastName ? inputError : inputNormal}
               placeholder="Last name"
             />
-            {fieldErrors.lastName && (
-              <p className="text-xs text-[rgb(var(--state-danger-fg))] mt-1.5">{fieldErrors.lastName}</p>
-            )}
-          </div>
+          </Field>
         </div>
-        <div>
-          <label className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">
-            Display Name <span className="text-[rgb(var(--text-tertiary))]">(optional)</span>
-          </label>
-          <input
+        <Field label="Display Name">
+          <Input
             type="text"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            className={inputNormal}
-            placeholder="e.g. Dr. Smith"
+            placeholder="e.g. Sam"
           />
-        </div>
-      </div>
+        </Field>
+      </Stack>
 
       {generalError && (
         <p className="text-xs text-[rgb(var(--state-danger-fg))] mb-4">{generalError}</p>
