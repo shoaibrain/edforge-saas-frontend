@@ -79,7 +79,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const data = useStudentsList(schoolId)
   const calls = !!persona && callsAbsent(persona) && data.attendanceOn
   const absentView = calls && raw.show === 'today'
-  const out = useAbsentToday(schoolId, data.yearId, { canRead: absentView, shown: absentView })
+  // The quick look says who is out today too, on any view.
+  const out = useAbsentToday(schoolId, data.yearId, { canRead: absentView || (calls && !!raw.sel), shown: absentView })
 
   const shortGrade = useCallback((g: string) => (numeric(g) ? formatNumber(Number(g)) : gradeName(g, t)), [formatNumber, t])
   const nameOfSection = useCallback(
@@ -357,6 +358,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
                 <StudentQuickLook
                   row={openRow}
                   persona={persona!}
+                  absence={out.byStudent?.get(openRow.id)}
                   t={t}
                   formatNumber={formatNumber}
                   classOf={classNameOf}
