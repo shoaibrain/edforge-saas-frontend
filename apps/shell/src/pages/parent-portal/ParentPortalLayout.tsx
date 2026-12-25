@@ -16,6 +16,7 @@ import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
 import { PortalRoleProvider } from '../../lib/portal-role'
 import { PortalAccessError } from '../portal-shared/PortalAccessError'
 import '../../styles/family-portal.css'
+import '../../styles/family-portal-narrow.css'
 import { useFontStylesheets } from '../../lib/font-stylesheets'
 
 // ============================================================================
@@ -132,7 +133,7 @@ function ChildSelector({
       <div className="relative">
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[rgb(var(--background-secondary))] border border-[rgb(var(--border-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors text-sm"
+          className="flex max-w-full flex-wrap items-center gap-x-2 px-3 py-2 text-left rounded-lg bg-[rgb(var(--background-secondary))] border border-[rgb(var(--border-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors text-sm"
         >
           <span className="font-medium text-[rgb(var(--text-primary))]">
             {active ? `${active.firstName} ${active.lastName}` : 'Select child'}
@@ -148,7 +149,7 @@ function ChildSelector({
         {isOpen && (
           <>
             <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)} />
-            <div className="absolute top-full left-0 mt-1 z-20 bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-lg shadow-lg min-w-60">
+            <div className="absolute top-full left-0 mt-1 z-20 bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-lg shadow-lg min-w-[min(15rem,100%)] max-w-full">
               {children.map((child) => (
                 <button
                   key={child.studentId}

@@ -86,15 +86,18 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
                         'mt-0.75 text-[11px] not-italic leading-[13px]', r.date.now ? 'text-tint-ink' : 'text-text-secondary')}>{r.date.date}</i>
                     </span>
                   )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words text-phone-subhead font-semibold leading-5">{r.title}</span>
-                    {r.sub && (
-                      <span className={cn('block break-words text-phone-footnote leading-4.5', r.subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{r.sub}</span>
+                  {/* The value drops under the title before the title is squeezed into broken words. */}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                    <span className="min-w-[min(7em,100%)] flex-1">
+                      <span className="block break-words text-phone-subhead font-semibold leading-5">{r.title}</span>
+                      {r.sub && (
+                        <span className={cn('block break-words text-phone-footnote leading-4.5', r.subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{r.sub}</span>
+                      )}
+                    </span>
+                    {r.value != null && (
+                      <span className={cn('flex-none whitespace-nowrap text-sm leading-5 tabular-nums', r.strong ? 'font-semibold text-text-primary' : 'text-text-secondary')}>{r.value}</span>
                     )}
                   </span>
-                  {r.value != null && (
-                    <span className={cn('flex-none whitespace-nowrap text-sm leading-5 tabular-nums', r.strong ? 'font-semibold text-text-primary' : 'text-text-secondary')}>{r.value}</span>
-                  )}
                   {(r.href || r.onSelect) && <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5 flex-none text-text-tertiary" />}
                 </Go>
               ))}
