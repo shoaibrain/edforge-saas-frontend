@@ -961,6 +961,10 @@ export type DashboardSummaryFilters = {
   academicYearId?: string
   /** `YYYY-MM` (BS on a BS school); edforge#1768. */
   month?: string
+  /** `overview` also asks for the Finance overview's lists, where the school has that switch. */
+  include?: 'overview'
+  termFrom?: string
+  termTo?: string
 }
 
 export function useDashboardSummary(

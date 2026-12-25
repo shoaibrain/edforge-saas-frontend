@@ -58,7 +58,7 @@ export function Overview() {
   const data = useFinanceHome(schoolId, year, !!schoolId)
 
   if (!schoolId) return <p className="p-6 text-center text-sm text-text-tertiary">{t('overview.selectSchoolDescription')}</p>
-  if (data.years.isError) return <YearUnavailable error={data.years.error} onRetry={() => void data.years.refetch()} />
+  if (data.yearRead.isError) return <YearUnavailable error={data.yearRead.error} onRetry={() => void data.yearRead.refetch()} />
   return <OverviewPage schoolId={schoolId} data={data} personas={personas} />
 }
 
@@ -98,7 +98,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
   const nothingBilled = summary.data?.totalInvoiced === 0 && summary.data.outstanding === 0
   const fees = useFeeStructures(nothingBilled ? schoolId : '')
   const setUp = nothingBilled && fees.data?.length === 0
-  const loading = !ready || data.years.isLoading || (summary.isLoading && !summary.data)
+  const loading = !ready || data.loading
 
   const head = (
     <header className={phone ? 'mb-3' : 'flex items-start gap-3 pb-5 pt-2'}>
@@ -182,12 +182,12 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
 
     const drawer = counter && (
       <section aria-labelledby="drawer" className="mb-5 border-b-[0.5px] border-separator pb-4">
-        <h3 id="drawer" className="m-0 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{accountant ? k('yourDrawer') : k('counter')}</h3>
+        <h3 id="drawer" className="m-0 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{k('counter')}</h3>
         <p className={/* allow-arbitrary-spacing: the counter's figure, kit .ov-dv (22px) */ 'ef-display m-0 mt-0.5 text-[22px] font-semibold leading-7 tabular-nums text-text-primary'}>{money(counter.total)}</p>
         <p className="m-0 mb-3 mt-0.5 text-phone-footnote text-text-secondary">
           {[
             k('inPayments', { count: counter.count }),
-            counter.cash > 0 ? k('cashToCount', { amount: money(counter.cash) }) : undefined,
+            counter.cash > 0 ? k('inCash', { amount: money(counter.cash) }) : undefined,
             counter.since ? k('since', { time: at(counter.since) }) : undefined,
           ].filter(Boolean).join(' · ')}
         </p>

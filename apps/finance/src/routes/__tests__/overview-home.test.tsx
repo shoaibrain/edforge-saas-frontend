@@ -72,6 +72,7 @@ const reads: { year: unknown; term: unknown; late: unknown; periods: unknown[]; 
 const refused = () => Promise.reject(Object.assign(new Error('503'), { response: { status: 503, data: {} } }))
 
 function answer(url: string, params: Record<string, unknown> = {}) {
+  if (url.endsWith('/academic-years/current')) return Promise.resolve({ yearId: 'y', name: '2026-27', isCurrent: true, status: 'active', startDate: '2026-08-01', endDate: '2027-06-15' })
   if (url.endsWith('/academic-years')) return Promise.resolve([{ yearId: 'y', name: '2026-27', isCurrent: true, status: 'active', startDate: '2026-08-01', endDate: '2027-06-15' }])
   if (url.endsWith('/grading-periods')) return Promise.resolve(reads.periods)
   if (url.endsWith('/payments/summary')) return Promise.resolve(PAID_TODAY)
@@ -125,7 +126,7 @@ describe('Finance overview', () => {
   it('draws the counter, what is still to come and today’s payments', async () => {
     open()
     expect(await screen.findByText('Received today · 2 payments, $900')).toBeInTheDocument()
-    expect(page()).toContain('In 2 payments · $650 cash to count')
+    expect(page()).toContain('In 2 payments · $650 in cash')
     expect(page()).toContain('$1,000 still to come in')
     expect(page()).not.toContain('since ')
     expect(page()).toContain('Collected $3,000 of $4,000 this year')
@@ -146,7 +147,7 @@ describe('Finance overview', () => {
     reads.year = summary({ cashToday: undefined })
     open()
     await screen.findByText('$1,000 still to come in')
-    expect(screen.queryByText('Your drawer')).toBeNull()
+    expect(screen.queryByText('At the counter today')).toBeNull()
   })
 
   it('claims no count when the late list is short', async () => {
@@ -154,6 +155,29 @@ describe('Finance overview', () => {
     open()
     expect(await screen.findByText('The late families didn’t load')).toBeInTheDocument()
     expect(page()).not.toContain('more than 30 days late')
+  })
+
+  it('takes every list from the summary when the server sends them, and reads none of them again', async () => {
+    reads.periods = [{ termId: 't', yearId: 'y', name: 'Winter term', startDate: '2027-01-04', endDate: '2027-03-19' }]
+    reads.year = summary({
+      overview: { late: [late('1', 45, 600), late('2', 33, 100)], today: PAID_TODAY, latest: [PAYMENT], term: { collectedOnBills: 1200, totalInvoiced: 1500, truncated: false }, unread: [] },
+    })
+    open()
+    expect(await screen.findByText('2 families are more than 30 days late')).toBeInTheDocument()
+    expect(screen.getByText('Received today · 2 payments, $900')).toBeInTheDocument()
+    expect(page()).toContain('Collected $1,200 of $1,500 this winter term')
+    const urls = h.apiGet.mock.calls.map(([url]) => String(url))
+    expect(urls.filter((u) => /student-accounts|\/payments|academic-years$/.test(u))).toEqual([])
+    expect(urls.filter((u) => u.includes('dashboard'))).toHaveLength(1)
+  })
+
+  it('says which list the server could not read, never that nothing is owed or received', async () => {
+    reads.year = summary({ overview: { unread: ['late', 'today', 'latest'] } })
+    open()
+    expect(await screen.findByText('The late families didn’t load')).toBeInTheDocument()
+    expect(screen.getByText('Today’s payments didn’t load')).toBeInTheDocument()
+    expect(page()).not.toContain('more than 30 days late')
+    expect(screen.getByText('$1,000 still to come in')).toBeInTheDocument()
   })
 
   it('keeps the late families and today’s payments when the figures fail', async () => {

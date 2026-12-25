@@ -563,14 +563,11 @@ export async function mockSchoolAtScale(
     if (studentId) rows = rows.filter((p) => p.studentId === studentId)
     return paged(r, rows, PARITY.financePageLimit)
   }))
-  await page.route(api('/finance/schools/*/payments/summary'), get((r) => {
-    const params = new URL(r.request().url()).searchParams
-    const from = params.get('from') ?? '0000-00-00'
-    const to = params.get('to') ?? '9999-99-99'
+  const paymentsBetween = (from: string, to: string) => {
     const rows = PARITY_PAYMENTS.filter((p) => p.paidAt.slice(0, 10) >= from && p.paidAt.slice(0, 10) <= to)
     const amount = rows.reduce((a, p) => a + p.amount, 0)
     const none = { count: 0, amount: 0 }
-    return r.fulfill(json({
+    return {
       schoolId: SCHOOL_ID,
       completed: { count: rows.length, amount },
       partiallyRefunded: { ...none, refundedAmount: 0, netAmount: 0 },
@@ -583,7 +580,11 @@ export async function mockSchoolAtScale(
       totalCount: rows.length,
       generatedAt: NOW,
       truncated: false,
-    }))
+    }
+  }
+  await page.route(api('/finance/schools/*/payments/summary'), get((r) => {
+    const params = new URL(r.request().url()).searchParams
+    return r.fulfill(json(paymentsBetween(params.get('from') ?? '0000-00-00', params.get('to') ?? '9999-99-99')))
   }))
   await page.route(api('/finance/flags/my'), get((r) => r.fulfill(json({ switches: { finRemindSend: false, finDeliveryStatus: false } }))))
   await page.route(api('/finance/schools/*/student-accounts'), get((r) => {
@@ -644,9 +645,17 @@ export async function mockSchoolAtScale(
       truncated: false,
     }))
   }))
+  // The Finance overview's lists ride on this read where the school has that switch (include=overview).
+  const overviewLists = () => ({
+    late: PARITY_ACCOUNTS,
+    today: paymentsBetween(today(), today()),
+    latest: PARITY_PAYMENTS.filter((p) => p.paidAt.slice(0, 10) === today()).slice(0, 5),
+    unread: [],
+  })
   await page.route(api('/finance/schools/*/dashboard/summary'), get((r) =>
     r.fulfill(json({
       ...paritySummary(),
+      ...(new URL(r.request().url()).searchParams.get('include') === 'overview' ? { overview: overviewLists() } : {}),
       collectionRate: Math.round((PARITY.collectedYear / PARITY.billed) * 100),
       pastDuePartiallyPaid: { count: 0, amount: 0 },
       draftTotals: { count: 0, amount: 0 },

@@ -44,7 +44,7 @@ test.describe('Finance overview on a phone', () => {
     await expect(main).toContainText('Collected NPR 42,000 today, 9 payments')
     // What is late, as the server counts it.
     await expect(main).toContainText('1 invoice is lateNPR 90,000')
-    await expect(page.getByRole('heading', { name: 'Your drawer' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'At the counter today' })).toBeVisible()
 
     expect(requested.some((p) => /\/invoices$/.test(p))).toBe(false)
     expect(requested.some((p) => /\/academics\/students/.test(p))).toBe(false)
