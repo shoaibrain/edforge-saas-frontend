@@ -11,10 +11,14 @@ import { useNavigate } from '@tanstack/react-router'
 import { FileText, PenLine } from 'lucide-react'
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDate, useSchoolSettings } from '@edforge/date-utils'
-import { EmptyState, ErrorState, FactsLine, NoAccess, OfflineBanner, PageHead, RecordGroup, RecordRow, Segmented, SkeletonRows, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { EmptyState, ErrorState, FactsLine, NoAccess, OfflineBanner, PageHead, RecordGroup, RecordRow, Segmented, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import type { ClassPaper } from '../../../lib/exams/stage'
+import { gradeListLabel } from '../../../lib/exams/grades'
+import { ExamDock, Title } from './ExamHead'
 import { useAcademicsI18n } from '../../../lib/i18n'
+
+const TOUCH = '(pointer: coarse)'
 
 export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: string }) {
   const { t } = useAcademicsI18n()
@@ -24,10 +28,20 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
   const timeZone = useSchoolSettings()?.timezone
   const online = useOnlineStatus()
   useFramePage()
+  // Phones and tablets in the hand carry Back and the actions in the dock (N-8).
+  const docked = [useIsPhone(), useMediaQuery(TOUCH)].some(Boolean)
 
   const { exam, papers, ctx } = read
-  const grades = (exam?.gradeLevels ?? []).map(ctx.gradeLabel).join(', ')
-  const head = <PageHead title={exam?.examName ?? k('title')} sub={grades} back={{ label: k('back'), onPress: () => void navigate({ to: '/exams' }) }} />
+  const grades = exam?.gradeLevels?.length ? k('grades', { grades: gradeListLabel(exam.gradeLevels, ctx.gradeOrder, ctx.gradeLabel) }) : ''
+  const toList = () => void navigate({ to: '/exams' })
+  const head = docked ? (
+    <>
+      <ExamDock back={{ label: k('back'), href: '/academics/exams', onPress: toList }} />
+      <Title title={exam?.examName ?? k('title')} sub={grades} />
+    </>
+  ) : (
+    <PageHead title={exam?.examName ?? k('title')} sub={grades} back={{ label: k('back'), onPress: toList }} />
+  )
 
   if (read.denied) return <>{<NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/today' }} />}</>
   if (read.error) return <>{head}<ErrorState title={k('errorTitle')} onRetry={read.reload} size="card" /></>
@@ -71,11 +85,11 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
 
   const group = (heading: string, rows: ClassPaper[], job: boolean) =>
     rows.length ? (
-      <RecordGroup heading={heading}>
+      <RecordGroup heading={heading} className="[&>h2]:text-phone-subhead [&>h2]:font-bold [&>h2]:text-text-primary">
         {rows.map((p) => (
           <RecordRow
             key={p.key}
-            lead={phone ? undefined : <span className="w-13 flex-none font-bold">{p.sectionName}</span>}
+            lead={phone ? undefined : <span className="w-13 flex-none text-phone-headline font-bold">{p.sectionName}</span>}
             title={`${p.courseName} · ${p.sectionName}`}
             sub={line(p)}
             subTone={p.returned ? 'warn' : undefined}

@@ -12,7 +12,7 @@ const sheet = (course: string, section: string, state: string, o: Record<string,
   ({ examCourseId: course, sectionId: section, courseName: course, sectionName: section, part: 'whole', state, progress: { students: 18, entered: 12, notTaking: 0, missing: 6 }, allowed: [], history: [], ...o }) as never
 
 const read = (sheets: unknown[]) =>
-  ({ ctx: { gradeLabel: (g: string) => `Grade ${g}` }, exam: { examName: 'Unit test 2', gradeLevels: ['10'] }, papers: classPapers(sheets as never), loading: false, error: null, denied: false, reload: vi.fn() }) as unknown as ExamStageRead
+  ({ ctx: { gradeOrder: ['10'], gradeLabel: (g: string) => `Grade ${g}` }, exam: { examName: 'Unit test 2', gradeLevels: ['10'] }, papers: classPapers(sheets as never), loading: false, error: null, denied: false, reload: vi.fn() }) as unknown as ExamStageRead
 
 describe('TeacherScoring', () => {
   it('groups the papers and opens Enter scores for one still to finish', () => {
