@@ -44,6 +44,7 @@
   "threadFailed": "Couldn't load this conversation",
   "notHere": "That conversation isn't here",
   "allRead": "All read",
+  "offlineNote": "messages send when you are back online",
   "asOf": "As of {{time}}",
   "find": "Find a conversation or a person",
   "older": "Older conversations",

@@ -19,6 +19,7 @@ import {
   EmptyState,
   ErrorState,
   NoAccess,
+  OfflineLine,
   PAPER,
   SchoolCrest,
   brandFromSchool,
@@ -26,6 +27,7 @@ import {
   Tabs,
   cn,
   useConversationDevice,
+  useOnlineStatus,
 } from '@edforge/ui'
 import { useSchoolBranding } from '@edforge/identity-services'
 import { useDockPlace } from '@edforge/config/dock-place'
@@ -100,6 +102,15 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const notes: readonly SchoolMessage[] = shown === 'school' ? school.rows : []
   const paging = shown === 'school' ? school : talks
   const [find, setFind] = useState('')
+  const online = useOnlineStatus()
+  const [lastOnline, setLastOnline] = useState(() => new Date())
+  useEffect(() => {
+    if (!online) return
+    setLastOnline(new Date())
+    const tick = setInterval(() => setLastOnline(new Date()), 30_000)
+    return () => clearInterval(tick)
+  }, [online])
+  const readAt = formatSchoolTime(lastOnline, { timeZone: when.timeZone, language: when.language })
   const aboutOf = useAbout(schoolId, persona, list)
 
   const go = (next: { view?: string; c?: string; about?: string }) => void navigate({ to: '/messages', search: next as never, replace: false })
@@ -127,7 +138,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const startNew = newable && recipients.state === 'ready' && people.length > 0 ? () => setStarting(true) : undefined
   // Staff reach Messages from Today, so on a phone it is a pushed page: Back and New in the dock.
   const pushed = staff && device !== 'desktop'
-  useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs: phone && startNew && !openId ? { [t('newConversation')]: { onPress: startNew } } : undefined } : null)
+  useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs: phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew } } : undefined } : null)
   const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
 
@@ -222,11 +233,17 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     <ConversationEmpty
       title={t(`empty.${shown}.title`)}
       body={t(`empty.${shown}.body`)}
-      action={shown === 'office' && writeOffice ? { label: t('writeOffice'), onPress: writeOffice } : startNew ? { label: t('newConversation'), onPress: startNew } : undefined}
+      action={shown === 'office' && writeOffice ? { label: t('writeOffice'), onPress: writeOffice } : shown === 'colleagues' && startNew ? { label: t('newConversation'), onPress: startNew } : undefined}
     />
   )
+  // Offline, the figures are from the last moment there was a connection.
+  const offlineLine = online ? undefined : (
+    <div className={cn('py-2 [&>p]:m-0', phone ? 'px-1' : 'px-4.5')}>
+      <OfflineLine asOf={readAt} offline savesHere={false} note={t('offlineNote')} />
+    </div>
+  )
   const unreadCount = shown === 'school' ? unreadNotes : list.filter((c) => c.unread > 0).length
-  const summary = [unreadCount === 0 ? t('allRead') : null, t('asOf', { time: formatSchoolTime(new Date(), { timeZone: when.timeZone, language: when.language }) })].filter(Boolean).join(' · ')
+  const summary = [unreadCount === 0 ? t('allRead') : null, t('asOf', { time: readAt })].filter(Boolean).join(' · ')
 
   const rows =
     shown === 'school'
@@ -263,8 +280,10 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
           )
         })
 
+  const listTitle = t(`segment.${shown}`)
+  const newAction = startNew ? { label: t('newConversation'), shortLabel: t('new'), onPress: startNew } : undefined
   const listPane = loading ? (
-    <ConversationListSkeleton />
+    <ConversationListSkeleton title={listTitle} />
   ) : empty ? (
     phone ? (
       <>
@@ -272,14 +291,14 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
         {emptyPane}
       </>
     ) : (
-      <ConversationListGhost />
+      <ConversationListGhost title={listTitle} newAction={newAction} />
     )
   ) : (
     <ConversationList
       title={t(`segment.${shown}`)}
       label={t(`segment.${shown}`)}
       summary={summary}
-      newAction={startNew ? { label: t('newConversation'), shortLabel: t('new'), onPress: startNew } : undefined}
+      newAction={newAction}
       find={paging.hasMore || list.length + notes.length > 20 ? { label: t('find'), value: find, onChange: setFind } : undefined}
       more={paging.hasMore ? { label: t('older'), onPress: paging.loadMore } : undefined}
     >
@@ -294,7 +313,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   ) : note ? (
     <NotePane schoolId={schoolId} note={note} role={role} at={listTime(note.deliveredAt, when)} school={schoolName} onBack={back} onWriteOffice={writeOffice} />
   ) : conversation ? (
-    <ThreadPane key={conversation.conversationId} about={aboutOf(conversation)} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
+    <ThreadPane notice={offlineLine} key={conversation.conversationId} about={aboutOf(conversation)} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
   ) : openId ? (
     <div>
       <ErrorState size="card" title={t('notHere')} />
@@ -306,7 +325,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   const threadOpen = !!openId && !empty
   return (
-    <div>
+    // A page that says it is offline itself, or draws what the design draws, gets no banner from the frame.
+    <div data-page-offline={online ? undefined : ''}>
       {!(phone && threadOpen) && head}
       {phone && !pushed && !threadOpen && startNew && (
         <Button variant="plain" className="mb-2" onClick={startNew}>
@@ -314,6 +334,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
           {t('newConversation')}
         </Button>
       )}
+      {phone && !threadOpen && offlineLine}
       {starting && (
         <NewConversation
           schoolId={schoolId}

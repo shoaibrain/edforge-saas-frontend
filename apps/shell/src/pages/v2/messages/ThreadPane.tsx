@@ -20,6 +20,8 @@ interface Outgoing {
 }
 
 export interface ThreadPaneProps {
+  /** The offline line, under the head. */
+  notice?: React.ReactNode
   /** Whom a family conversation is about. */
   about?: string
   schoolId: string
@@ -39,7 +41,7 @@ const dayDate = (day: string, when: When) => {
   return day === when.today ? `${formatSchoolDate(day, 'weekday', style).split(',')[0]}, ${monthDay}` : monthDay
 }
 
-export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
+export function ThreadPane({ notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
   const { t } = useTranslation('messages')
   const id = conversation.conversationId
   const [before, setBefore] = useState<number | undefined>(undefined)
@@ -132,7 +134,16 @@ export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, 
   return (
     <ConversationThread
       title={title}
-      notice={role === 'Parent' && segment === 'office' ? <p className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--text-secondary))]">{t('whoReads')}</p> : undefined}
+      notice={
+        role === 'Parent' && segment === 'office' ? (
+          <>
+            {notice}
+            <p className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--text-secondary))]">{t('whoReads')}</p>
+          </>
+        ) : (
+          notice
+        )
+      }
       sub={conversation.kind === 'group' ? t('groupSub', { count: conversation.members.length, names: people.map((p) => p.name.split(' ')[0]).join(', ') }) : aboutLine}
       members={conversation.kind === 'group' ? people.map((p) => ({ id: partyKey(p.party), name: p.name })) : undefined}
       direct={conversation.kind === 'direct' && about ? { id: partyKey(about.party), name: about.name } : undefined}
