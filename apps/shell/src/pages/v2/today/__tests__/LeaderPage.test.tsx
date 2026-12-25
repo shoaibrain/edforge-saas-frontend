@@ -33,6 +33,7 @@ vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone
 const screenIs = vi.hoisted(() => ({ phone: false }))
 vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<object>()), useIsPhone: () => screenIs.phone }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
+vi.mock('../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [{ id: 's' }, { id: 't' }], isLoading: false }) }))
 vi.mock('../../../../components/home/phone/hooks', () => ({ useWholeMoney: () => (n: number) => `$${n.toLocaleString('en-US')}` }))
 vi.mock('../useLeaderDay', () => ({
   useLeaderDay: () => ({

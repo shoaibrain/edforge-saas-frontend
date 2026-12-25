@@ -130,6 +130,19 @@ export function rollEntryDay(days: readonly (string | undefined)[]): string | nu
   return null
 }
 
+/** How this year's enrollment began (edforge #2587, behind `acadStudentEntrySource`); not in shared-types yet. */
+export type EntrySource = 'admission' | 'transfer' | 'import'
+
+/**
+ * The day a student joined this year, or null. An imported record was already at the school. Where the
+ * read doesn't say how the enrollment began, the day most records share stands for the roll being entered.
+ */
+export function joinedDay(entered: string | undefined, source: EntrySource | undefined, yearStart: string, rollDay: string | null): string | null {
+  if (!yearStart || !entered || entered < yearStart) return null
+  const atSchoolBefore = source ? source === 'import' : entered === rollDay
+  return atSchoolBefore ? null : entered
+}
+
 export type StudentsPreset = 'review' | 'new' | 'left' | 'today' | 'absent' | 'tofix'
 
 /** Leaders: the admin, the principal and the vice principal. They select, move, export and fix. */
@@ -160,13 +173,10 @@ export interface PresetRow {
   duplicate: boolean
   /** Out today; unset for a reader who doesn't get the Absent today preset. */
   out?: boolean
-  /** The other record of a possible duplicate pair: it shows only under To fix, and no count includes it. */
-  second?: boolean
 }
 
 /** Does a row belong to a preset. `leftThisYear` is null while the year's exits are unknown. */
 export function inPreset(row: PresetRow, preset: StudentsPreset): boolean {
-  if (row.second && preset !== 'tofix') return false
   switch (preset) {
     case 'review':
       return row.review.some((r) => r !== 'duplicate')
