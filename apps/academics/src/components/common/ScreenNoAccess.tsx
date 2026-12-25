@@ -6,7 +6,7 @@
 import { useTranslation } from '@edforge/i18n'
 import { NoAccess } from '@edforge/ui'
 
-export type RefusingScreen = 'admit' | 'import' | 'classes'
+export type RefusingScreen = 'admit' | 'import' | 'classes' | 'leave'
 
 export function ScreenNoAccess({ screen }: { screen: RefusingScreen }) {
   const { t } = useTranslation('errors')

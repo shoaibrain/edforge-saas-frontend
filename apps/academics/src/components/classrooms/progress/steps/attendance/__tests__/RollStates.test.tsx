@@ -14,6 +14,7 @@ let records: Array<{ studentId: string; status: string; excuseReason?: string; n
 let locks: Array<{ studentId: string; lockedBySectionId: string; lockedBySectionName?: string; status: string }> = []
 let offlineState: Record<string, unknown> = {}
 let locksLoading = false
+let locksError = false
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }) }))
 const FOUR = [
@@ -35,7 +36,7 @@ vi.mock('../../../../../../hooks/useSectionAttendance', () => ({
 vi.mock('../../../../../../hooks/useAttendance', () => ({
   useCalendarDate: () => ({ data: { isInstructionalDay: true } }),
   useAttendancePolicy: () => ({ data: { effectiveMode: 'daily_presence' } }),
-  usePresenceLocks: () => (locksLoading ? { isLoading: true, data: undefined } : { data: { locks } }),
+  usePresenceLocks: () => (locksError ? { isError: true, data: undefined, refetch: vi.fn() } : locksLoading ? { isLoading: true, data: undefined } : { data: { locks } }),
 }))
 vi.mock('../../../../../../hooks/useOfflineAttendance', () => ({
   useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, pending: null, savedAt: null, lastAttemptAt: null, ...offlineState }),
@@ -78,6 +79,7 @@ describe('Roll call: marked and saved states, search above 30 (S11-03)', () => {
     locks = []
     offlineState = {}
     locksLoading = false
+    locksError = false
   })
   afterEach(async () => {
     const i18n = initI18n()
@@ -128,6 +130,14 @@ describe('Roll call: marked and saved states, search above 30 (S11-03)', () => {
       await user.click(screen.getByRole('button', { name: "Change this day's attendance" }))
       expect(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
       expect(screen.getByRole('button', { name: 'Save attendance' })).toBeDisabled()
+    })
+
+    it('a failed locks read offers no roll to save: the server would take a mark another classroom holds', () => {
+      locksError = true
+      render(<Harness />)
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Save attendance' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
     })
 
     it('shows no search at 30 students', () => {
