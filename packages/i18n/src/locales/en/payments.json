@@ -3808,7 +3808,9 @@
       "links": {
         "also": "Also in Finance",
         "setUp": "Set up",
+        "accounts": "Student accounts",
         "invoices": "Invoices",
+        "payments": "Payments",
         "agreements": "Agreements",
         "creditNotes": "Credit notes",
         "repeats": "Fees billed twice",
