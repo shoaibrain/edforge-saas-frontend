@@ -194,7 +194,9 @@ function ImportStudents() {
   const [dry, setDry] = useState<{ sent: ReadRow[]; result: GenericImportResult } | null>(null)
   const [left, setLeft] = useState<number[]>([])
   const [addDoubles, setAddDoubles] = useState(false)
-  const [stillRunning, setStillRunning] = useState(false)
+  /** Why the last press on Add sent nothing. */
+  const [notSent, setNotSent] = useState<'stillRunning' | 'runningUnknown' | 'listChanged' | null>(null)
+  const sending = useRef(false)
   const [selected, setSelected] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [checkError, setCheckError] = useState<string | null>(null)
@@ -238,7 +240,7 @@ function ImportStudents() {
     setStep('check')
     setCheckError(null)
     setAddDoubles(false)
-    setStillRunning(false)
+    setNotSent(null)
     const sent = read(s, c)
     const enroll = c.admit && year?.yearId ? year.yearId : undefined
     try {
@@ -535,6 +537,50 @@ function ImportStudents() {
     }
   }
 
+  /**
+   * Every send goes through here. The school may have changed since the check,
+   * so the rows are checked again, and nothing is sent while another import
+   * runs, while that can't be told, or when a row the office hasn't seen as a
+   * possible double now is one.
+   */
+  const sendChecked = async (all: ReadRow[], going: ReadRow[], accepted: ReadonlySet<number>) => {
+    if (sending.current) return
+    sending.current = true
+    const ticket = request.current
+    try {
+      setNotSent(null)
+      // Two imports running at once each miss what the other is adding.
+      const latest = await recent.refetch()
+      if (ticket !== request.current) return
+      if (latest.isError || !latest.data) return setNotSent('runningUnknown')
+      if (latest.data.items.some((j) => (j.status === 'queued' || j.status === 'running') && Date.now() - Date.parse(j.createdAt) < RUNNING_JOB_MS)) return setNotSent('stillRunning')
+      const enroll = choices?.admit && year?.yearId ? year.yearId : undefined
+      let result: GenericImportResult
+      try {
+        result = await dryRun.mutateAsync({ students: all.map((r) => importPayload(r, !!enroll)), schoolId, ...(enroll && { enrollInAcademicYearId: enroll }) })
+      } catch (err) {
+        if (ticket !== request.current) return
+        setCheckError(refusal(err))
+        return setStep('check')
+      }
+      if (ticket !== request.current) return
+      const fresh = new Map(serverRows(all, result.rows, (id) => numbers.get(id)).map((r) => [r.row, r]))
+      const unseen = going.some((r) => !accepted.has(r.row) && fresh.get(r.row)?.notes.some((n) => MAY_BE_DOUBLE.has(n.key)))
+      if (unseen) {
+        setDry({ sent: all, result })
+        setAddDoubles(false)
+        setStep('check')
+        return setNotSent('listChanged')
+      }
+      await send(going, !!choices?.admit)
+    } finally {
+      sending.current = false
+    }
+  }
+
+  /** A retry or a resume: rows the office already chose to add are checked again on their own. */
+  const sendAgain = (rows: ReadRow[]) => sendChecked(rows, rows, addDoubles ? new Set(doubles.map((r) => r.row)) : new Set())
+
   const add = async () => {
     if (register) {
       setStep('add')
@@ -547,15 +593,9 @@ function ImportStudents() {
       }
       return
     }
-    // Two imports running at once each miss what the other is adding.
-    setStillRunning(false)
-    const latest = await recent.refetch()
-    if (latest.data?.items.some((j) => (j.status === 'queued' || j.status === 'running') && Date.now() - Date.parse(j.createdAt) < RUNNING_JOB_MS)) {
-      setStillRunning(true)
-      return
-    }
     const rows = new Set(going.map((r) => r.row))
-    await send((dry?.sent ?? []).filter((r) => rows.has(r.row)), !!choices?.admit)
+    const all = dry?.sent ?? []
+    await sendChecked(all, all.filter((r) => rows.has(r.row)), addDoubles ? new Set(doubles.map((r) => r.row)) : new Set())
   }
 
   const outcome = register ? registerJob.data : job.data
@@ -721,7 +761,7 @@ function ImportStudents() {
                 onLeaveOut={leaveOut}
                 onLeaveAllOut={() => setLeft((l) => [...l, ...toFix.map((r) => r.rowNumber)])}
               />
-              {stillRunning && <ImportNotice tone="warning">{tr('stillRunning')}</ImportNotice>}
+              {notSent && <ImportNotice tone="warning">{tr(notSent)}</ImportNotice>}
               {doubles.length > 0 && (
                 <ImportNotice tone="warning" action={{ label: tr(addDoubles ? 'doubles.leave' : 'doubles.add', { count: doubles.length }), onSelect: () => setAddDoubles((v) => !v) }}>
                   {tr(addDoubles ? 'doubles.adding' : 'doubles.held', { count: doubles.length, n: number(doubles.length) })}
@@ -772,7 +812,7 @@ function ImportStudents() {
                 : // Only a long one is worth telling to walk away from.
                   tr(total > GENERIC_IMPORT_SYNC_MAX_ROWS ? 'leaveNote' : 'progressNote', { done: number(done), total: number(total) })
             }
-            resume={stopped && !register ? { label: tr('checkAgain'), onSelect: () => void send(payload, !!choices?.admit) } : undefined}
+            resume={stopped && !register ? { label: tr('checkAgain'), onSelect: () => void sendAgain(payload) } : undefined}
           />
         </>
       )
@@ -796,7 +836,7 @@ function ImportStudents() {
             .filter(Boolean)
             .join(' · ')}
           actions={[
-            ...(failedRows.length ? [{ label: tr('tryThose', { count: failedRows.length, n: number(failedRows.length) }), onSelect: () => void send(failedRows.map((r) => payload[r.row - 1]), !!choices?.admit) }] : []),
+            ...(failedRows.length ? [{ label: tr('tryThose', { count: failedRows.length, n: number(failedRows.length) }), onSelect: () => void sendAgain(failedRows.map((r) => payload[r.row - 1])) }] : []),
             { label: tr('viewStudents'), onSelect: () => void navigate({ to: '/students' }) },
             ...(notAdded.length ? [{ label: tr('downloadLeftOut'), onSelect: () => downloadLeftOut(notAdded) }] : []),
             { label: tr('reviewSiblings'), onSelect: () => void navigate({ to: '/students', search: { tab: 'families' } as never }) },

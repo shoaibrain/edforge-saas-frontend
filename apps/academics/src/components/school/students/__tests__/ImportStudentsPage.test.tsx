@@ -195,6 +195,43 @@ describe('ImportStudentsPage', () => {
     expect(bodies()).toHaveLength(sent)
   })
 
+  it('checks again on Add, and shows a child who has since become a possible double instead of adding', async () => {
+    render(page())
+    await drop(FILE)
+    const add = await screen.findByRole('button', { name: /Add 2/ })
+    apiPost.mockImplementationOnce(async () => result(true, ROWS.map((r) => (r.row === 2 ? { ...r, reasons: [{ code: 'possible_duplicate', message: 'm', studentIds: ['p'] }] } : r))))
+    await userEvent.click(add)
+    expect(await screen.findByText(/list changed/)).toBeInTheDocument()
+    expect(bodies().filter((b) => b.background)).toHaveLength(0)
+    expect(screen.getByRole('button', { name: /Add 1/ })).toBeInTheDocument()
+  })
+
+  it('sends nothing when it cannot tell whether another import is running', async () => {
+    render(page())
+    await drop(FILE)
+    const add = await screen.findByRole('button', { name: /Add 2/ })
+    apiGet.mockImplementation(async (url: string) => {
+      if (url === '/academics/students/import/jobs') throw new Error('offline')
+      return { items: [] }
+    })
+    await userEvent.click(add)
+    expect(await screen.findByText(/nothing was sent/)).toBeInTheDocument()
+    expect(bodies().filter((b) => b.background)).toHaveLength(0)
+  })
+
+  it('checks the rows again before trying the ones that failed', async () => {
+    job = finished({ status: 'succeeded', studentsCreated: 1, failed: 1, rowOutcomes: [{ row: 1, outcome: 'new', studentId: 'n1', reasons: [] }, { row: 2, outcome: 'fix', reasons: [] }] })
+    render(page())
+    await drop(FILE)
+    await userEvent.click(await screen.findByRole('button', { name: /Add 2/ }))
+    const retry = await screen.findByRole('button', { name: /Try th/ })
+    apiPost.mockImplementationOnce(async () => result(true, [{ row: 1, outcome: 'new', reasons: [{ code: 'possible_duplicate', message: 'm', studentIds: ['p'] }] }]))
+    const sent = bodies().filter((b) => b.background).length
+    await userEvent.click(retry)
+    expect(await screen.findByText(/list changed/)).toBeInTheDocument()
+    expect(bodies().filter((b) => b.background)).toHaveLength(sent)
+  })
+
   it('checks again with the answer to a grade question', async () => {
     render(page())
     await drop(FILE)

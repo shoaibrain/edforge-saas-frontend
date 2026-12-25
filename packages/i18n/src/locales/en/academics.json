@@ -5717,6 +5717,8 @@
         "addShort": "Add {{n}}",
         "checkShort": "Check",
         "leftByYou": "Left out",
+        "listChanged": "The school's student list changed since this was checked. Look through it again, then add.",
+        "runningUnknown": "Couldn't check whether another import is still running, so nothing was sent. Try again.",
         "stillRunning": "An import for this school is still running. Add these rows when it ends.",
         "doubles": {
           "held": "{{n}} row may be a child who is already here or listed twice. It is not being added.",
