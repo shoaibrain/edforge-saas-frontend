@@ -111,8 +111,8 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
         )}
         <p className="m-0 mt-0.5 text-sm leading-5 text-text-secondary touch:text-phone-subhead">{dayLine}</p>
         {/* The sidebar names the school on a computer; a tablet names it here, when there is more than one. */}
-        {!phone && <PageSchoolLine className="-my-1 hidden touch:flex" />}
-        {data.yearSummary.dataUpdatedAt > 0 && <p className="m-0 mt-0.5 text-sm leading-5 text-text-secondary">{k('asOf', { time: at(new Date(data.yearSummary.dataUpdatedAt).toISOString()) })}</p>}
+        <PageSchoolLine plain className={phone ? undefined : 'hidden touch:flex'} />
+        {data.yearSummary.dataUpdatedAt > 0 && <p className={/* kit .f-hd p: 14px on a computer, the fresh line's 13px on a phone or tablet */ 'm-0 mt-0.5 text-sm leading-5 tabular-nums text-text-secondary touch:text-phone-footnote touch:leading-4.5'}>{k('asOf', { time: at(new Date(data.yearSummary.dataUpdatedAt).toISOString()) })}</p>}
       </div>
       {/* A computer has Reports here; a phone or tablet has it among the jobs. */}
       {!phone && (
@@ -171,7 +171,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
 
     const task = families && families.families.length > 0 && (
       <OverviewTask
-        className="mb-4 px-5 phone:p-5 [&_h2]:tracking-[-0.01em] [&_p]:text-phone-subhead [&_p]:leading-5.25"
+        className="mb-4 px-5 phone:p-5 dark:border-0 dark:shadow-raised [&_h2]:tracking-[-0.01em] [&_p]:text-phone-subhead [&_p]:leading-5.25"
         eyebrow={<span className="leading-5.5">{[k('needsYou'), data.late.dataUpdatedAt ? at(new Date(data.late.dataUpdatedAt).toISOString()) : undefined].filter(Boolean).join(' · ')}</span>}
         title={k('lateTitle', { count: families.families.length, days: CALL_AFTER_DAYS })}
         line={k(mayRemind ? 'lateLine' : 'lateLineOthers', { amount: money(families.total) })}
