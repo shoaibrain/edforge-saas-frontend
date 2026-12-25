@@ -1,6 +1,6 @@
 // @vitest-environment node
 // What the Payments screen is drawn on, and what each of its states changes.
-import { billingAccountResponseSchema, paymentResponseSchema, refundRequestResponseSchema, type Payment } from '@aibrains/shared-types'
+import { billingAccountResponseSchema, ledgerAuditEntrySchema, paymentResponseSchema, refundRequestResponseSchema, type Payment } from '@aibrains/shared-types'
 import { getResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, studentNamed } from '../fixtures/sample-school'
@@ -46,6 +46,13 @@ describe('payments', () => {
     for (const r of (await ask(`${F}/refunds`)).items) refundRequestResponseSchema.parse(r)
     expect((await ask(`${F}/refunds?status=pending_approval`)).items).toMatchObject([{ amount: 1140, reason: 'Bus fee paid twice', studentId: studentNamed('Blake Bennett').id }])
     expect((await ask(`${F}/refunds?status=completed`)).items.map((r: { approvedBy: string }) => r.approvedBy)).toEqual(Array(2).fill(SAMPLE.personas.find((p) => p.id === 'principal')!.userId))
+  })
+  it('the audit trail says who voided, and nothing about a refund', async () => {
+    const ask = world()
+    const trail = async (status: string) => (await ask(`${F}/audit?entityType=PAYMENT&entityId=${(await ask(`${F}/payments?status=${status}`)).items[0].id}`)).items
+    expect(await trail('refunded')).toEqual([])
+    const [entry] = await trail('cancelled')
+    expect(ledgerAuditEntrySchema.parse(entry)).toMatchObject({ action: 'payment.voided', actorId: SAMPLE.personas.find((p) => p.id === 'accountant')!.userId, amount: 5100 })
   })
   it("two of today's receipts haven't gone to the parent, $13,050", async () => {
     const ask = world('unsent', 'accountant')

@@ -83,6 +83,10 @@ export const PAYMENTS_REVERSED: readonly Payment[] = REVERSED_IN_FEBRUARY.map((r
   if (r.kind === 'voided') return { ...p, status: 'cancelled', updatedAt: undone, metadata: { voidedAt: undone, voidReason: r.why } }
   return { ...p, status: 'refunded', updatedAt: undone, refunds: [{ id: relatedId(p.id, 'c6000000'), paymentId: p.id, amount: r.amount, reason: r.why, status: 'completed', refundedAt: undone, createdAt: undone }] }
 })
+/** Kevin Doyle voided June Jordan's himself, the same day. */
+export const PAYMENTS_AUDIT = PAYMENTS_REVERSED.filter((p) => p.status === 'cancelled').map((p) => ({
+  id: relatedId(p.id, 'c9000000'), action: 'payment.voided', subjectType: 'PAYMENT', subjectId: p.id, schoolId: SCHOOL, studentId: p.studentId, actorId: cashier().userId, reason: p.metadata.voidReason as string, amount: p.amount, occurredAt: p.updatedAt,
+}))
 /** The two refunds' requests: Kevin Doyle asked, Margaret Whitfield approved. */
 export const REFUNDS_DONE: readonly RefundRequest[] = PAYMENTS_REVERSED.filter((p) => p.status === 'refunded').map((p): RefundRequest => ({
   id: relatedId(p.id, 'c7000000'), paymentId: p.id, invoiceId: p.invoiceId!, studentId: p.studentId!, schoolId: SCHOOL, amount: p.amount, currency, reason: p.refunds[0].reason, status: 'completed',
