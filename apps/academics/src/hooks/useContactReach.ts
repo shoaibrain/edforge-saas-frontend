@@ -18,5 +18,5 @@ export function useContactReach(studentIds: readonly string[]) {
   })
   const known = ids.length > 0 && reads.every((r) => !!r.data)
   const guardians = known ? reads.flatMap((r) => r.data!.guardians ?? []) : undefined
-  return { mayReach: (contact: ContactSnapshot) => mayReachContact(contact, guardians) }
+  return { known, mayReach: (contact: ContactSnapshot) => mayReachContact(contact, guardians) }
 }
