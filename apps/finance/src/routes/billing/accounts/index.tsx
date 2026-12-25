@@ -8,6 +8,7 @@
  * table (`?sel=`); a phone opens the account. The address holds the view.
  * Route: /finance/accounts.
  */
+import { schoolDayOf } from '@edforge/date-utils'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronRight, Download } from 'lucide-react'
@@ -165,7 +166,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
   // Every row of the view, once every page is loaded: an export of a part would read as the whole.
   const exportRows = () => {
     const head = ['Student', 'Grade', 'Owed', 'Late', 'Previous dues', 'Days late', 'Parent', 'Phone', 'Last contact', 'Last payment']
-    const cells = rows.map((r) => [r.name, r.grade ?? '', r.owed, r.late ?? '', r.previous, r.daysLate ?? '', r.contact?.name ?? '', r.contact?.phone ?? '', lastContact(r, t, day) ?? '', r.account.lastPaymentDate ?? ''])
+    const cells = rows.map((r) => [r.name, r.grade ?? '', r.owed, r.late ?? '', r.previous, r.daysLate ?? '', r.contact?.name ?? '', r.contact?.phone ?? '', lastContact(r, t, day) ?? '', schoolDayOf(r.account.lastPaymentDate) ?? ''])
     const csv = [head, ...cells].map((row) => row.map(csvCell).join(',')).join('\n')
     const href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
