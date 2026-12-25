@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@edforge/finance-services', () => ({
   useStudentAccounts: () => ({ data: [h.account], isLoading: false, error: null }),
+  getStudentAccounts: async () => ({ items: [{ ...h.account }], hasMore: false }),
   useSetOpeningBalance: () => ({ mutateAsync: h.setOB, isPending: false }),
 }))
 // Keys come back as themselves; an amount is appended so the formatted figure is still checked.
@@ -30,7 +31,7 @@ vi.mock('@edforge/config/school-context-channel', () => ({
 vi.mock('../../../hooks', () => ({ useUpdateStudent: () => ({ mutateAsync: h.updateStudent }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 's-1' }))
 vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()), useSchoolEnabledGradeOptions: () => ({ options: [{ value: '5', label: 'Grade 5' }] }) }))
-vi.mock('../../../services/academics.service', () => ({ parseApiError: () => ({}) }))
+vi.mock('../../../services/academics.service', () => ({ parseApiError: () => ({}), getStudent: async () => ({ contactInfo: {} }) }))
 
 import { EditStudentModal } from '../EditStudentModal'
 
@@ -271,3 +272,28 @@ describe('previous-balance editor (FIN-6.6)', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 })
+
+describe('previous dues someone else has changed', () => {
+  const opened = () => render(<EditStudentModal open onClose={() => {}} student={student} />)
+
+  it('a note-only save keeps the amount as it is now', async () => {
+    h.setOB.mockResolvedValue({})
+    opened()
+    h.account.openingBalance = 1200
+    fireEvent.change(field('openingBalanceNote'), { target: { value: 'checked' } })
+    await save()
+    expect(sent()[0].payload).toMatchObject({ amount: 1200, note: 'checked' })
+    h.account.openingBalance = 2000
+  })
+
+  it('an amount typed over an old one is not sent', async () => {
+    opened()
+    h.account.openingBalance = 1200
+    fireEvent.change(field('openingBalance'), { target: { value: '2500' } })
+    await save()
+    expect(h.setOB).not.toHaveBeenCalled()
+    expect(screen.getByText('studentsModule.previousDues.refused.changed')).toBeTruthy()
+    h.account.openingBalance = 2000
+  })
+})
+
