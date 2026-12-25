@@ -10,7 +10,8 @@ import { useId, type ElementType, type MouseEvent, type ReactNode } from 'react'
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { Avatar } from '../Avatar'
-import { StatusBadge, type StatusTone } from '../StatusBadge'
+import type { StatusTone } from '../StatusBadge'
+import { StatusWord } from '../StatusWord'
 import { IconChip } from './IconChip'
 import type { CrayonHue } from './tones'
 
@@ -90,8 +91,7 @@ export function GroupedListSkeleton({ header, label, rows = 2, className }: Grou
           {header}
         </p>
       )}
-      {/* guardrail-allow style/looping-skeleton: already in uat; this change is the row's wrapping only. */}
-      <div aria-hidden="true" className="flex animate-pulse flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
+      <div aria-hidden="true" className="flex flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex min-h-11 items-center gap-3 px-4 py-3">
             <span className="h-4 flex-1 rounded-md bg-[rgb(var(--track))]" />
@@ -280,10 +280,7 @@ export function ListRow({
           )}
           {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
           {status && (
-            // guardrail-allow ui/legacy-status-chip: already in uat; changing it would restyle every row that has a status.
-            <StatusBadge tone={status.tone} size="sm" className="flex-none phone:rounded-full phone:px-2.25 phone:py-1 phone:font-semibold">
-              {status.label}
-            </StatusBadge>
+            <StatusWord tone={status.tone} label={status.label} glyph={null} className="rounded-full phone:px-2.25" />
           )}
         </span>
         {shown === 'chevron' && (
