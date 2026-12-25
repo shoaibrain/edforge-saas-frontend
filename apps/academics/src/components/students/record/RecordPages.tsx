@@ -18,6 +18,7 @@ import { AddGuardianModal } from '../profile/AddGuardianModal'
 import { EditGuardianModal } from '../profile/EditGuardianModal'
 import { usePrintReportCard } from './usePrintReportCard'
 import { useRecordFormat } from './StudentRecord'
+import { useGuardianReach } from './useGuardianReach'
 import type { StudentRecordData } from './useStudentRecord'
 
 export interface RecordSubPageProps {
@@ -203,6 +204,7 @@ function Family({ student, data, canEdit, onOpen }: RecordSubPageProps) {
   const { k, t } = useRecordFormat()
   const family = useStudentFamily(student.studentId, student.schoolId, { enabled: !data.sees.family })
   const siblings = (family.data?.siblings ?? []).filter((s) => s.studentId !== student.studentId)
+  const reach = useGuardianReach(student, data.sees.family)
   const address = student.contactInfo?.address
   const home = address ? [address.street1, address.city].filter(Boolean).join(', ') : ''
   return (
@@ -213,15 +215,19 @@ function Family({ student, data, canEdit, onOpen }: RecordSubPageProps) {
         </RecordGroup>
       ) : (
         <RecordGroup heading={k('parents')}>
-          {(student.guardians ?? []).map((g) => (
-            <RecordRow
-              key={g.guardianId ?? `${g.firstName} ${g.lastName}`}
-              title={`${g.firstName} ${g.lastName}`}
-              // A contact-restricted guardian never gets Call.
-              sub={[relationshipLabel(g.relationship, t), g.contactRestricted ? k('contactRestricted') : g.phone].filter(Boolean).join(' · ')}
-              job={!data.sees.family && g.phone && !g.contactRestricted ? { label: k('call'), icon: <Phone aria-hidden="true" />, onPress: () => window.location.assign(`tel:${g.phone}`) } : undefined}
-            />
-          ))}
+          {(student.guardians ?? []).map((g) => {
+            // A contact-restricted guardian never gets Call or a number.
+            const open = reach(g)
+            const phone = open === 'open' ? g.phone : undefined
+            return (
+              <RecordRow
+                key={g.guardianId ?? `${g.firstName} ${g.lastName}`}
+                title={`${g.firstName} ${g.lastName}`}
+                sub={[relationshipLabel(g.relationship, t), open === 'restricted' ? k('contactRestricted') : phone].filter(Boolean).join(' · ')}
+                job={!data.sees.family && phone ? { label: k('call'), icon: <Phone aria-hidden="true" />, onPress: () => window.location.assign(`tel:${phone}`) } : undefined}
+              />
+            )
+          })}
         </RecordGroup>
       )}
       {siblings.length > 0 && (

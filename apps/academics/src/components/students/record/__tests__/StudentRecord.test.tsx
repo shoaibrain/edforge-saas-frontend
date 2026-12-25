@@ -13,7 +13,13 @@ vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), Link: ({ 
 vi.mock('../../../../lib/i18n', () => ({
   useAcademicsI18n: () => ({ t: (key: string) => key, i18n: { t: (key: string) => key, language: 'en' }, formatDate: (d: string) => d, formatNumber: (n: number) => String(n), locale: 'en' }),
 }))
-vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: undefined }) }))
+vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: { siblings: [] } }) }))
+// The guardian records of the whole family, as `useContactReach` would have read them.
+const family = vi.hoisted(() => ({ known: true, guardians: [] as { phone?: string; firstName?: string; lastName?: string; contactRestricted?: boolean }[] }))
+vi.mock('../../../../hooks/useContactReach', async () => {
+  const { mayReachContact } = await import('@edforge/types')
+  return { useContactReach: () => ({ known: family.known, mayReach: (c: Parameters<typeof mayReachContact>[0]) => mayReachContact(c, family.known ? family.guardians : undefined) }) }
+})
 
 import { StudentRecord } from '../StudentRecord'
 
@@ -84,5 +90,16 @@ describe('student record', () => {
     show('principal', 'family')
     expect(screen.getAllByRole('button', { name: /studentRecord.call/ })).toHaveLength(1)
     expect(screen.queryByText(/555-0101/)).not.toBeInTheDocument()
+  })
+
+  it('offers no Call or number while a sister’s record marks the same person no contact, or before the records are read', () => {
+    for (const state of [{ known: true, guardians: [{ phone: '555-0100', firstName: 'Sarah', lastName: 'Carter', contactRestricted: true }] }, { known: false, guardians: [] }]) {
+      Object.assign(family, state)
+      const { unmount } = show('teacher', 'family')
+      expect(screen.queryByRole('button', { name: /studentRecord.call/ })).not.toBeInTheDocument()
+      expect(screen.queryByText(/555-010/)).not.toBeInTheDocument()
+      unmount()
+    }
+    Object.assign(family, { known: true, guardians: [] })
   })
 })

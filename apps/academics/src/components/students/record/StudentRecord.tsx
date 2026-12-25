@@ -24,6 +24,7 @@ import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRec
 import { unexplained, type RecordPageId } from '../../../lib/school/record'
 import { gradeName } from '../../school/curriculum/labels'
 import { RecordSubPage } from './RecordPages'
+import { useGuardianReach } from './useGuardianReach'
 import type { StudentRecordData } from './useStudentRecord'
 
 /** One entry of the record's More menu; the dock and the desktop menu draw it. */
@@ -108,7 +109,10 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
   })
 
   const home = homeClassroom(student.classrooms)
-  const primary = student.guardians?.find((g) => g.isPrimary && !g.contactRestricted) ?? student.guardians?.find((g) => !g.contactRestricted)
+  const reach = useGuardianReach(student, sees.family)
+  const pick = (of: NonNullable<typeof student.guardians>) => of.find((g) => g.isPrimary) ?? of[0]
+  const callee = pick(student.guardians?.filter((g) => reach(g) === 'open') ?? [])
+  const primary = callee ?? pick(student.guardians?.filter((g) => !g.contactRestricted) ?? [])
   const primaryName = primary ? `${primary.firstName} ${primary.lastName}` : ''
   const fullName = student.fullName ?? `${student.firstName} ${student.lastName}`
 
@@ -124,7 +128,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
         context={[statusGroup(student.status) === 'left' ? t('school.students.status.left') : '', gradeName(student.currentGradeLevel, t), home?.teacherName ? k('homeroom', { name: home.teacherName }) : ''].filter(Boolean).join(' · ')}
         line={!sees.family && primary ? k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }) : undefined}
         contactLabel={primary ? k('contact', { name: primaryName }) : undefined}
-        contact={!sees.family && primary?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${primary.phone}` }] : undefined}
+        contact={!sees.family && callee?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${callee.phone}` }] : undefined}
         actions={
           <>
             {pays && (
