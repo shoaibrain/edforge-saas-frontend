@@ -24,6 +24,7 @@ const h = vi.hoisted(() => ({
   dashboard: {} as Record<string, unknown>,
   listArgs: [] as unknown[][],
   hasMore: false,
+  items: null as unknown[] | null,
   loadMore: vi.fn(),
   payablesArgs: [] as unknown[][],
   summaryArgs: [] as unknown[][],
@@ -34,7 +35,7 @@ vi.mock('@edforge/finance-services', async () => ({
   useCreateCollectionNote: () => ({ mutateAsync: vi.fn() }),
   useStudentAccountsInfinite: (...args: unknown[]) => {
     h.listArgs.push(args)
-    return { items: ACCOUNTS, isLoading: false, error: null, hasMore: h.hasMore, loadMore: h.loadMore, isFetchingNextPage: false, refetch: vi.fn() }
+    return { items: h.items ?? ACCOUNTS, isLoading: false, error: null, hasMore: h.hasMore, loadMore: h.loadMore, isFetchingNextPage: false, refetch: vi.fn() }
   },
   useStudentAccountSummary: (...args: unknown[]) => (h.summaryArgs.push(args), { data: { totalAccounts: 40, accountsWithBalance: 12, accountsFullyPaid: 20, totalOutstanding: 1, totalPaid: 0, truncated: false } }),
   useAccountFamilies: () => ({ items: [], isLoading: false, hasMore: false, isFetchingNextPage: false, partial: false, loadMore: vi.fn() }),
@@ -74,6 +75,7 @@ beforeEach(() => {
   h.payablesArgs = []
   h.summaryArgs = []
   h.hasMore = false
+  h.items = null
 })
 afterEach(cleanup)
 
@@ -194,5 +196,17 @@ describe('Student accounts', () => {
   it('shows previous dues (the carried-forward balance) inside what the child owes', () => {
     render(<Page />)
     expect(screen.getByText(/accountsList\.table\.inclPrevious:\{"amount":"[^"]*9,000/)).toBeInTheDocument()
+  })
+})
+
+describe('pages left and nothing found', () => {
+  it('says none found yet, not that nobody matches, and offers the next page', () => {
+    h.items = []
+    h.hasMore = true
+    render(<Page />)
+    expect(screen.getByText('accountsList.empty.soFar')).toBeTruthy()
+    expect(screen.queryByText(/accountsList\.empty\.(none|filtered|noneLate)/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /accountsList\.phone\.loadMore/ }))
+    expect(h.loadMore).toHaveBeenCalled()
   })
 })

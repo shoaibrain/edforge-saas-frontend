@@ -108,7 +108,8 @@ function DesktopStudentAccounts() {
   const gradeOnLoaded = !contract && !!search.grade && list.hasMore
   const showing = searching ? k('showing.search') : chip === 'owes' ? k('showing.owes') : k('showing.chip', { what: k(`chips.${chip}`).toLowerCase() })
   const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
-  const emptyText = ranked && !search.grade ? k('empty.noneLate') : list.items.length === 0 && !filtered ? k('empty.none') : k('empty.filtered')
+  // While pages are left, an empty view is "none found yet", never "none".
+  const emptyText = list.hasMore && view.rows.length === 0 ? k('empty.soFar') : ranked && !search.grade ? k('empty.noneLate') : list.items.length === 0 && !filtered ? k('empty.none') : k('empty.filtered')
   // One declaration of the list (S8-05): the table's columns here, the card slots on a phone.
   // Follow up first (edforge#1875): rows carry the server's ranking; a server without it keeps the plain Late list.
   const followUpRows = contract && ranked && list.items.some((a) => a.followUp)
