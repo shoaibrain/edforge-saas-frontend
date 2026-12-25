@@ -121,6 +121,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const late = to === 'accounts/by-bill#late' && placed('accounts') ? '/finance/invoices?late=true' : null
     return placed(to, params) ?? late ?? (drawn ? '#' : null)
   }, [placed, findCover, messageParents, assignWriters])
+  // The attendance sentence opens today's absent students, with a guardian to call, for the admin and the principal.
+  const students = persona === 'vice-principal' ? null : placed('students')
+  const absentToday = students && `${students}?show=today`
   const check = usePermissionCheck()
   const settings = useSettings()
   const today = schoolToday(settings.timezone)
@@ -190,6 +193,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
       eyebrow: leaderEyebrow(now) ?? '',
       sentence: allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
+      sentenceHref: absentToday ?? undefined,
       figures: [
         // Its place is held while it is read, so the line doesn't move under the eye.
         ...(collecting ? [{ value: <Skeleton className="w-20" />, label: 'collected this week' }] : []),
@@ -217,7 +221,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
     }
-  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href, quiet, onDock])
+  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href, quiet, onDock, absentToday])
 
   return (
     <>
