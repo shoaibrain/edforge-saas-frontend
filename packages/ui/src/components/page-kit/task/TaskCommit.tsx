@@ -15,7 +15,7 @@
  *   no foot, the outcome's own buttons carry on.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { CircleAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn, focusRingInset } from "../../../utils";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
@@ -97,7 +97,18 @@ export function TaskCommit({
   const tablet = !phone && (touch || bp === "tablet");
   const keyboard = useKeyboardOpen();
   const kbInset = useKeyboardInset(keyboard && (phone || tablet));
-  const line = finished ? null : (failed ?? blocked ?? outcome);
+  const line = finished ? null : failed ? (
+    <>
+      <CircleAlert
+        aria-hidden="true"
+        strokeWidth={1.75}
+        className="mt-0.5 h-4.5 w-4.5 flex-none"
+      />
+      <span className="min-w-0">{failed}</span>
+    </>
+  ) : (
+    (blocked ?? outcome)
+  );
   const enabled = commit?.enabled !== false && !blocked && !busy;
   const lineId = failed
     ? "task-commit-failed"
@@ -191,8 +202,14 @@ export function TaskCommit({
             id={lineId}
             role={failed ? "alert" : undefined}
             className={cn(
-              "order-first basis-full px-2.5 text-center leading-4.5 [&_b]:text-[rgb(var(--text-primary))]",
+              "order-first basis-full leading-4.5",
               footnote ? "text-phone-footnote" : "text-sm tabular-nums",
+              failed
+                ? cn(
+                    "flex items-start gap-1.5 rounded-[var(--radius-lg)] px-4 py-3 text-start",
+                    phone && "ef-glass",
+                  )
+                : "px-2.5 text-center [&_b]:text-[rgb(var(--text-primary))]",
               lineTone,
             )}
           >
@@ -221,7 +238,10 @@ export function TaskCommit({
         id={lineId}
         role={failed ? "alert" : undefined}
         className={cn(
-          "min-w-0 flex-1 text-sm leading-4.5 tabular-nums [&_b]:text-[rgb(var(--text-primary))]",
+          "min-w-0 flex-1 text-sm leading-4.5 tabular-nums",
+          failed
+            ? "flex items-start gap-1.5"
+            : "[&_b]:text-[rgb(var(--text-primary))]",
           lineTone,
         )}
       >

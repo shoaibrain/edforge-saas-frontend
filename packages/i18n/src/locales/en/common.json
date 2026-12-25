@@ -54,6 +54,8 @@
   "importKit": {
     "stage": "Stage",
     "stepOf": "step {{n}} of {{total}}",
+    "stepsFinished": "Finished",
+    "allSteps": "all {{total}} steps",
     "stepDone": "done",
     "steps": {
       "bring": "Bring",
@@ -66,6 +68,7 @@
     "rowsWord_one": "row",
     "rowsWord_other": "rows",
     "tabsWord_one": "tab",
+    "keptAsSent": "kept as sent",
     "tabsWord_other": "tabs",
     "bring": {
       "chooseFile": "Choose a file",
@@ -105,7 +108,8 @@
       "leftOutIfAdd_one": "{{n}} row left out if you add now",
       "leftOutIfAdd_other": "{{n}} rows left out if you add now",
       "undoFor_one": "Undo for {{n}} day",
-      "undoFor_other": "Undo for {{n}} days"
+      "undoFor_other": "Undo for {{n}} days",
+      "nextCheck": "Next: check the rows"
     }
   },
   "refresh": "Refresh",
