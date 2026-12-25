@@ -10,7 +10,7 @@ const search: { tab?: string } = {}
 const apiGet = vi.fn()
 const navigate = vi.fn()
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: perms.create, edit: false }) }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, useResourcePermissions: () => ({ create: perms.create, edit: false }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a) }))
 vi.mock('../../../components/school/curriculum/CoursesTab', () => ({ CoursesTab: () => <div>courses tab</div> }))
