@@ -263,8 +263,19 @@ describe('Take attendance', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByText('Leave without saving?')).toBeInTheDocument()
     expect(screen.getByText("You marked Simon Myers absent. Nothing is saved yet, and parents aren't told.")).toBeInTheDocument()
+    expect(screen.queryByText(/for this day yet/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Keep marking' }))
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('Cancel on a past day with nothing saved says nothing is saved for that day', async () => {
+    search.value = { day: '2027-02-09' }
+    records.value = []
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'Ethan Carter, Not marked' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0])
+    expect(screen.getByText('You marked Ethan Carter here. Nothing is saved for this day yet.')).toBeInTheDocument()
+    expect(screen.queryByText(/parents aren't told/)).toBeNull()
   })
 
   it('a failed save keeps the marks and says so; when the retry gets through, the page is saved', async () => {
