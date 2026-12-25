@@ -15,7 +15,7 @@ export function useSchoolChoices() {
   const isTransitioning = useAppStore((s) => s.isSchoolTransitioning)
   const { setActiveSchool } = useShell()
 
-  const { data: allSchools = [], isLoading } = useQuery({
+  const { data: allSchools, isLoading } = useQuery({
     queryKey: ['schools', user?.tenantId],
     queryFn: () => tenantService.getSchools(user?.tenantId || ''),
     enabled: !!user?.tenantId,
@@ -43,6 +43,8 @@ export function useSchoolChoices() {
   return {
     user,
     schools,
+    /** False until the list has arrived: an empty one before that says nothing about this person. */
+    schoolsKnown: allSchools !== undefined,
     hasAnySchool: schoolsArray.length > 0,
     activeSchool,
     activeSchoolId,
