@@ -4,7 +4,7 @@
  * and add or take off one event. These are the staff reads: the server sends a
  * family only the places of events, which is a different answer.
  */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { apiDelete, apiGet, apiPost, apiPut } from '../../index'
 import { IDEMPOTENCY_HEADER, IdempotencyKeys } from '../../idempotency'
 import { seg, useKindRead, useKindWrite, type Access, type Id } from './read'
@@ -13,7 +13,7 @@ import type { AddCalendarEvent, DayEvent, DayEventDetail, DayEvents, RangeEvents
 export const dayEventKeys = {
   /** Under 'calendar', so a save on the Calendar refreshes the day too. */
   day: (schoolId: Id, date: string) => ['calendar', 'day-events', schoolId, date] as const,
-  range: (schoolId: Id, from: string, to: string) => ['calendar', 'range-events', schoolId, from, to] as const,
+  range: (schoolId: Id, from: string, to: string) => ['calendar', 'day-events', schoolId, from, to] as const,
 }
 
 const DETAIL = 'acadCalendarEventDetail'
@@ -31,13 +31,22 @@ export function useDayEvents(schoolId: Id, date: string, { canRead }: Access = {
   })
 }
 
-/** Every event from `from` to `to`, 42 days at most, each with its `date`: one read where a week of `useDayEvents` is seven. */
-export function useEventsBetween(schoolId: Id, from: string, to: string, { canRead }: Access = {}) {
-  return useKindRead({
+/**
+ * Every event from `from` to `to`, 42 days at most, in one read, each with its
+ * date. Every section of a page that asks for the same span shares the request.
+ */
+export function useRangeEvents(schoolId: Id, from: string, to: string, { canRead }: Access = {}) {
+  const read = useKindRead({
     queryKey: dayEventKeys.range(schoolId, from, to),
     fetch: () => apiGet<RangeEvents>(rangePath(schoolId), { from, to }, { meta: { gracefulDegradation: true } }),
-    ready: !!schoolId && !!from && !!to, feature: DETAIL, canRead,
+    ready: !!schoolId && !!from && !!to, canRead, awaitsRelease: true,
   })
+  const byDate = useMemo(() => {
+    const days = new Map<string, DayEvent[]>()
+    for (const e of read.data?.items ?? []) days.set(e.date, [...(days.get(e.date) ?? []), e])
+    return days
+  }, [read.data])
+  return useMemo(() => ({ ...read, byDate }), [read, byDate])
 }
 
 /** Replaces the whole detail, so send every field: one left out is cleared. */
@@ -50,7 +59,7 @@ export function useSaveDayEventDetail(schoolId: Id, date: string) {
 
 /** The signed-in person has seen the event as it is now. A later change makes it unseen again. */
 export function useMarkDayEventSeen(schoolId: Id, date: string) {
-  return useKindWrite((eventKey: string) => apiPost<Pick<DayEvent, 'eventKey' | 'changeStamp'> & { seenAt: string }>(`${path(schoolId, date)}/${seg(eventKey)}/seen`), touched(schoolId))
+  return useKindWrite((eventKey: string) => apiPost<Pick<DayEvent, 'eventKey' | 'changeStamp'> & { seenAt: string }>(`${path(schoolId, date)}/${seg(eventKey)}/seen`), [['calendar', 'day-events', schoolId]])
 }
 
 /**

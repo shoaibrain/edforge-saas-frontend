@@ -66,6 +66,13 @@ export interface AddCalendarEvent {
   audience: 'whole_school' | 'staff'
 }
 
+export interface RangeEvents {
+  schoolId: string
+  from: string
+  to: string
+  items: (DayEvent & { date: string })[]
+}
+
 /** `nobody`: everyone has read it. `disabled`: messages from the school are off. */
 export type NoticeReminded = NoticeRemindResultDto & {
   /** Reminded just now, and left out because today's reminder already reached them. PR 2495, below. */
