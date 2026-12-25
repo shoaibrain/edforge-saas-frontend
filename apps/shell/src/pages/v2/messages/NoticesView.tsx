@@ -201,7 +201,7 @@ function Acknowledge({ schoolId, notice, role, when }: { schoolId: string; notic
   const doneAt = notice.acknowledgedAt ?? ack.data?.acknowledgedAt
   if (doneAt) {
     return (
-      <p role="status" className="m-0 mt-4 flex items-center gap-2.5 rounded-[var(--radius-md)] bg-[var(--state-success-bg)] px-3.5 py-3 text-[var(--state-success-fg)]">
+      <p role="status" className="m-0 mt-4 flex items-center gap-2.5 rounded-[var(--radius-md)] bg-[rgb(var(--state-success-bg))] px-3.5 py-3 text-[rgb(var(--state-success-fg))]">
         <Check aria-hidden="true" className="size-5 flex-none" />
         <span>{t('notice.done', { time: formatSchoolTime(doneAt, { timeZone: when.timeZone, language: when.language }) })}</span>
       </p>
