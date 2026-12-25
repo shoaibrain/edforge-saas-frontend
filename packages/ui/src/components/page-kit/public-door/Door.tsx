@@ -131,7 +131,12 @@ export function DoorPeek({
 
 export function DoorTitle({ children }: { children: ReactNode }) {
   return (
-    <h1 className="ef-display m-0 mb-2.5 text-[2rem] leading-9.5 tracking-[-0.015em] text-balance text-[rgb(var(--text-primary))] phone:text-[1.75rem] phone:leading-8.5">
+    <h1
+      className={
+        /* allow-arbitrary-spacing: the drawing's public-page title is 32px (28px on a phone), between the scale's steps */
+        "ef-display m-0 mb-2.5 text-[2rem] leading-9.5 tracking-[-0.015em] text-balance text-[rgb(var(--text-primary))] phone:text-[1.75rem] phone:leading-8.5"
+      }
+    >
       {children}
     </h1>
   );
