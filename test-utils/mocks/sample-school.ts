@@ -70,6 +70,7 @@ import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtu
 import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
+import { tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
 
 const A = '/api/academics'
 const TODAY = SAMPLE.now.date
@@ -140,6 +141,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
 export const SWITCHES_ON = {
   acadStudentLeave: true,
   acadNotices: true,
+  acadGuardianForms: true,
   acadApprovalsInbox: true,
   acadCalendarEventDetail: true,
   acadFamilyCount: true,
@@ -267,6 +269,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
 
   return [
     http.get(`${A}/notices`, () => HttpResponse.json(boardList())),
+    http.get(`${A}/forms/:formId`, () => HttpResponse.json(tripForm())),
+    http.get(`${A}/forms/:formId/responses`, ({ request }) => HttpResponse.json(tripResponses(new URL(request.url).searchParams.get('state') ?? 'answered'))),
     http.get(`${A}/notices/:noticeId/receipts`, ({ params }) => HttpResponse.json(boardReceipts(String(params.noticeId)))),
     http.get('/api/schools/:schoolId', ({ params, request }) => (params.schoolId === SAMPLE.school.id ? HttpResponse.json(schoolDto()) : notFound(new URL(request.url).pathname))),
     http.get('/api/schools/:schoolId/academic-years', () => HttpResponse.json({ items: [academicYearDto()], hasMore: false })),
