@@ -182,7 +182,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   )
 
   if (search.view === 'form') {
-    return <AnswerForm schoolId={schoolId} formId={openId} childId={search.about || undefined} when={when} onOpen={(c, about) => go({ view: 'form', c, about })} />
+    return <AnswerForm schoolId={schoolId} formId={openId} childId={typeof search.about === 'string' && search.about ? search.about : undefined} when={when} onOpen={(c, about) => go({ view: 'form', c, about })} />
   }
 
   if (search.view === 'notice') {
