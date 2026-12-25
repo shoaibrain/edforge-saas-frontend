@@ -46,7 +46,7 @@ const ROUTE: AssignedRoute = {
 
 function state(over: Record<string, unknown> = {}) {
   return {
-    off: false, refused: false, loading: false, failed: false, route: ROUTE, granted: true, run: null, stale: false,
+    off: false, refused: false, loading: false, failed: false, route: ROUTE, granted: true, run: null, stale: false, sharing: true, keepSharing: vi.fn(),
     endedAt: null, place: 'unknown', notice: null, moving: true, busy: false,
     agree: vi.fn(async () => undefined), start: vi.fn(async () => undefined), finish: vi.fn(async () => undefined), retry: vi.fn(),
     ...over,
@@ -210,5 +210,29 @@ describe('the page switch', () => {
     gate.status = 'loading'
     renderPage()
     expect(screen.queryByText('went to /home')).not.toBeInTheDocument()
+  })
+})
+
+describe('a trip this phone did not start', () => {
+  it('shares nothing until the driver taps Keep sharing, with End trip beside it', async () => {
+    const value = state({ run: RUN, sharing: false })
+    drive.value = value
+    renderPage()
+    expect(screen.getByText('Trip still running. Keep sharing?')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /end trip/i })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /keep sharing/i }))
+    expect(value.keepSharing).toHaveBeenCalled()
+  })
+})
+
+describe('the agreement', () => {
+  it('says so when it did not save, and starts nothing', async () => {
+    const value = state({ granted: false, agree: vi.fn(async () => Promise.reject(new Error('down'))) })
+    drive.value = value
+    renderPage()
+    await userEvent.click(screen.getByRole('button', { name: /start trip/i }))
+    await userEvent.click(screen.getByRole('button', { name: /share during trips/i }))
+    expect(await screen.findByText('Your agreement didn’t save. Try again.')).toBeInTheDocument()
+    expect(value.start).not.toHaveBeenCalled()
   })
 })

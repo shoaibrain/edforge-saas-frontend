@@ -2007,6 +2007,9 @@
     "noAccess": "Drive mode is for the bus driver",
     "noAccessWho": "Ask the office to name you as the driver on a route.",
     "lastStop": "Last stop {{stop}}",
-    "startedKicker": "Started"
+    "startedKicker": "Started",
+    "stillRunning": "Trip still running. Keep sharing?",
+    "keepSharing": "Keep sharing",
+    "consentFailed": "Your agreement didn’t save. Try again."
   }
 }

@@ -2,7 +2,8 @@
  * Drive mode's state: the routes this driver drives, the trip running now,
  * the agreement to share the bus's place, and the positions sent while the
  * trip runs. Location is read and sent only between start and end (TR-1):
- * nothing watches the position before Start trip or after End trip.
+ * nothing watches the position before Start trip or after End trip, and a trip
+ * picked up after a reload or from another phone waits for Keep sharing.
  */
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -27,6 +28,9 @@ import { consentKey, getConsent, grantConsent, sendFixes } from './drive-api'
 
 export type Place = 'unknown' | 'asking' | 'denied' | 'unavailable'
 export type Notice = 'not-driver' | 'running' | 'start-failed' | 'offline' | null
+
+/** The server calls a bus stale once its last fix is this old, so no warning comes sooner. */
+const FIRST_FIX_DUE_MS = 2 * 60 * 1000
 
 /** Below this the bus counts as stopped, read from the phone's own speed. */
 const STOPPED_KMH = 3
@@ -62,14 +66,19 @@ export function useDrive(schoolId: string | null) {
   // Moving only once the phone reports a speed: a phone that reports none can still end the trip.
   const [moving, setMoving] = useState(false)
   const [busy, setBusy] = useState(false)
+  // When the driver last tapped to share from this phone. Null: nothing is read or sent here (ruling, 25 Dec).
+  const [sharedSince, setSharedSince] = useState<number | null>(null)
+  const [, setTick] = useState(0)
 
   const queue = useRef<DriveFix[]>([])
   const sending = useRef(false)
   const resumed = useRef(false)
+  const seenLive = useRef<string | null>(null)
 
   const stopRun = useCallback(() => {
     sessionStorage.removeItem(RUN_STORAGE_KEY)
     queue.current = []
+    setSharedSince(null)
     setRun(null)
   }, [])
 
@@ -83,6 +92,26 @@ export function useDrive(schoolId: string | null) {
     const running = live.data.items.find((trip) => trip.routeId === route.routeId)
     if (running) setRun({ routeId: running.routeId, tripId: running.tripId, direction: running.direction, startedAt: running.startedAt })
   }, [live.data, route])
+
+  // While a trip is on screen, read it again: the server may have ended it, and `stale` moves.
+  useEffect(() => {
+    if (!run) return
+    const timer = window.setInterval(() => {
+      setTick((n) => n + 1)
+      void client.invalidateQueries({ queryKey: ['transport-live'] })
+    }, SEND_EVERY_MS)
+    return () => window.clearInterval(timer)
+  }, [run, client])
+
+  // A trip the server showed and no longer does has ended. One it never showed yet was just started.
+  useEffect(() => {
+    if (!run || !live.data) return
+    if (live.data.items.some((trip) => trip.tripId === run.tripId)) seenLive.current = run.tripId
+    else if (seenLive.current === run.tripId) {
+      stopRun()
+      setEndedAt(new Date().toISOString())
+    }
+  }, [live.data, run, stopRun])
 
   const flush = useCallback(async () => {
     if (!run || !schoolId || sending.current || queue.current.length === 0) return
@@ -103,9 +132,10 @@ export function useDrive(schoolId: string | null) {
     }
   }, [run, schoolId, stopRun])
 
-  // While a trip runs: watch the position, send what was gathered, keep the screen on.
+  // While the driver shares: watch the position, send what was gathered, keep the screen on.
+  const sharing = sharedSince !== null
   useEffect(() => {
-    if (!run) return
+    if (!run || !sharing) return
     let wake: WakeLockSentinel | null = null
     const keepAwake = async () => {
       try {
@@ -139,7 +169,7 @@ export function useDrive(schoolId: string | null) {
       document.removeEventListener('visibilitychange', onVisible)
       void wake?.release().catch(() => undefined)
     }
-  }, [run, flush])
+  }, [run, sharing, flush])
 
   const granted = consent.data?.consent?.status === 'granted' && consent.data.consent.consentVersion === consent.data.consentVersion
 
@@ -172,6 +202,7 @@ export function useDrive(schoolId: string | null) {
         const next: DriveRun = { routeId: route.routeId, tripId: trip.tripId, direction, startedAt: trip.startedAt }
         sessionStorage.setItem(RUN_STORAGE_KEY, JSON.stringify(next))
         setMoving(false)
+        setSharedSince(Date.now())
         setRun(next)
       } catch (error) {
         const failure = classifyFailure(error)
@@ -203,6 +234,11 @@ export function useDrive(schoolId: string | null) {
     }
   }, [run, schoolId, busy, endWrite, stopRun])
 
+  const keepSharing = useCallback(() => {
+    setPlace('unknown')
+    setSharedSince(Date.now())
+  }, [])
+
   const reads = [routes, buses, live]
   const liveTrip = run ? live.data?.items.find((t) => t.tripId === run.tripId) : undefined
   return {
@@ -216,8 +252,10 @@ export function useDrive(schoolId: string | null) {
     me: profile.data ? { id: profile.data.staffId ?? profile.data.userId, name: [profile.data.firstName, profile.data.lastName].filter(Boolean).join(' '), photoUrl: profile.data.photoUrl } : null,
     granted,
     run,
-    /** The server has no fix from this trip in the last two minutes. */
-    stale: liveTrip?.stale ?? false,
+    /** This phone is sharing, and the server has had no fix for two minutes. */
+    stale: sharedSince !== null && Date.now() - sharedSince >= FIRST_FIX_DUE_MS && (liveTrip?.stale ?? false),
+    sharing,
+    keepSharing,
     endedAt,
     place,
     notice,

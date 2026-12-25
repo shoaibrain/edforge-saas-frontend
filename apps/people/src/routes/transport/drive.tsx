@@ -82,6 +82,7 @@ function DrivePage() {
 
   const direction = useMemo<Direction>(() => defaultDirection(new Date(), timeZone), [timeZone])
   const [asking, setAsking] = useState(false)
+  const [agreeFailed, setAgreeFailed] = useState(false)
   const runDirection = drive.run?.direction ?? direction
   const title = runDirection === 'to_school' ? t('drive.morning') : t('drive.afternoon')
   const route = drive.route
@@ -168,6 +169,7 @@ function DrivePage() {
     const first = ordered[0]
     const leaves = ordered.map(timeAt).find(Boolean)
     const start = () => {
+      setAgreeFailed(false)
       if (!drive.granted) setAsking(true)
       else void drive.start(direction)
     }
@@ -175,6 +177,7 @@ function DrivePage() {
       <>
         {placeLine && <LiveNotice tone="error">{placeLine}</LiveNotice>}
         {notice && <LiveNotice tone="error">{notice}</LiveNotice>}
+        {agreeFailed && <LiveNotice tone="error">{t('drive.consentFailed')}</LiveNotice>}
         {drive.notice === 'offline' && <LiveNotice>{t('drive.offlineStart')}</LiveNotice>}
         {route.vehicle && <LiveCrew faces={drive.me ? [drive.me] : []} title={t('drive.youDrive')} plate={route.vehicle.registrationNumber} className="mb-4" />}
         <LiveSign
@@ -195,10 +198,16 @@ function DrivePage() {
           busy={drive.busy}
           onCancel={() => setAsking(false)}
           onConfirm={() => {
-            void drive.agree().then(() => {
-              setAsking(false)
-              void drive.start(direction)
-            })
+            void drive
+              .agree()
+              .then(() => {
+                setAsking(false)
+                void drive.start(direction)
+              })
+              .catch(() => {
+                setAsking(false)
+                setAgreeFailed(true)
+              })
           }}
         />
       </>
@@ -214,7 +223,24 @@ function DrivePage() {
   const started = instant.format(new Date(drive.run!.startedAt))
   // No time on the sign while the trip runs: the server has no live times yet, and a timetable time there would read as one.
   const last = ordered.at(-1)
-  const main = (
+  const end = { label: t('drive.end'), icon: <Square aria-hidden="true" />, onPress: () => void drive.finish(), disabled: drive.busy }
+  // Picked up after a reload or from another phone: nothing is shared until the driver says so.
+  const resume = (
+    <>
+      {drive.notice === 'offline' && <LiveNotice>{t('drive.offline')}</LiveNotice>}
+      <LiveSign kicker={t('drive.startedKicker')} title={started} meta={t('drive.stillRunning')} />
+      <LiveActions quiet={end} main={{ label: t('drive.keepSharing'), icon: <Navigation aria-hidden="true" />, onPress: drive.keepSharing }} />
+      {help && (
+        <a className="ef-btn touch mt-2 w-full" href={`tel:${help}`}>
+          <Phone aria-hidden="true" />
+          {t('drive.help')}
+        </a>
+      )}
+    </>
+  )
+  const main = !drive.sharing ? (
+    resume
+  ) : (
     <>
       {drive.notice === 'offline' && <LiveNotice>{t('drive.offline')}</LiveNotice>}
       {placeLine && <LiveNotice tone="error">{placeLine}</LiveNotice>}
@@ -226,7 +252,7 @@ function DrivePage() {
         note={drive.moving ? { text: t('drive.moving') } : { text: t('drive.stoppedNote'), icon: <CircleCheck aria-hidden="true" /> }}
       />
       <LiveActions
-        quiet={drive.moving ? undefined : { label: t('drive.end'), icon: <Square aria-hidden="true" />, onPress: () => void drive.finish(), disabled: drive.busy }}
+        quiet={drive.moving ? undefined : end}
         main={{ label: t('drive.help'), icon: <Phone aria-hidden="true" />, href: help ? `tel:${help}` : undefined, disabled: !help }}
       />
     </>
