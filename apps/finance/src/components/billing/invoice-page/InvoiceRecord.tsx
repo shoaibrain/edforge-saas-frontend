@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { AlertCircle, Banknote, Clock, Phone, Printer, Send, Share, WifiOff, type LucideProps } from 'lucide-react'
+import { AlertCircle, Banknote, Check, Clock, Phone, Printer, Send, Share, WifiOff, type LucideProps } from 'lucide-react'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { carryName } from '@edforge/config/carried-name'
 import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/dock-place'
@@ -167,6 +167,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       <div className="mt-1 flex items-center gap-2.5">
         <span className="rcp-badge" data-tone={paid ? 'paid' : late > 0 ? 'warn' : undefined}>
           {late > 0 && !paid && !voided && <Clock aria-hidden="true" size={14} strokeWidth={2.25} />}
+          {paid && <Check aria-hidden="true" size={14} strokeWidth={2.25} />}
           {badge}
         </span>
         {/* Beside the badge on touch only: with a pointer the number is the page title above. */}
@@ -193,7 +194,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       )}
       {onRetryPayments && (
         <div className="rcp-note mt-3" data-tone="error" role="alert">
-          <AlertCircle aria-hidden="true" size={18} strokeWidth={1.75} />
+          <AlertCircle aria-hidden="true" size={20} strokeWidth={1.75} />
           <div>
             <b>{k('paymentsFailed')}</b>
             <p>{k('paymentsFailedDetail')}</p>
