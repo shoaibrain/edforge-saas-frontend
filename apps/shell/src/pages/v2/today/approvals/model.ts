@@ -42,9 +42,11 @@ export interface Row {
 const day = (d: string) => new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`))
 const count = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 
-export function dates(from: string, to: string, days: number, today: string): string {
+function dates(from: string, to: string, days: number, today: string): string {
   const one = (d: string) => (d === today ? 'today' : day(d))
   if (from === to) return `${one(from)}, ${count(days)}`
+  // Two days are both named; days apart with no school between them are counted as school days.
+  if (days === 2) return `${one(from)} and ${day(to)}, ${Date.parse(to) - Date.parse(from) > 86_400_000 ? '2 school days' : count(days)}`
   return `${one(from)} to ${day(to)}, ${count(days)}`
 }
 

@@ -8,6 +8,7 @@ import { CircleAlert, CircleCheck, FileText, Undo2, Wallet, Check, ChevronRight,
 import { useApprovalsInbox, useStudentRecord } from '@edforge/api-client/hooks'
 import { retrySave, discardSave } from '@edforge/api-client/save-queue'
 import { Avatar, Button, Drawer, Skeleton, WaitingNote, useOnlineStatus } from '@edforge/ui'
+import { Textarea } from '@edforge/ui/forms'
 import { decide, forgetSent, undo, useDecisions, type Decision } from './decisions'
 import { GROUPS, rowsOf, uncounted, type Row } from './model'
 
@@ -107,7 +108,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   const id = useId()
   return (
     <section aria-labelledby={id} className="mb-4">
-      <h3 id={id} className="ef-group-label">{title}</h3>
+      <h3 id={id} className="m-0 border-b border-[rgb(var(--border-subtle))] pb-2 pt-2 text-sm font-semibold">{title}</h3>
       <ul className="divide-y divide-[rgb(var(--border-subtle))]">{children}</ul>
     </section>
   )
@@ -189,16 +190,7 @@ function Item({ row, schoolId, decision, save, online, href, formatMoney }: Item
           }}
         >
           <label className="block text-sm font-medium" htmlFor={noteId}>Why, for {row.decline.reader}</label>
-          <textarea
-            id={noteId}
-            autoFocus
-            required
-            maxLength={500}
-            rows={3}
-            className="ef-field mt-1 w-full rounded-[var(--radius-md)] border border-[rgb(var(--border-default))] bg-transparent p-3 text-base"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
+          <Textarea id={noteId} autoFocus required maxLength={500} rows={3} className="mt-1" value={note} onChange={(e) => setNote(e.target.value)} />
           <p className="mt-1 text-xs text-text-secondary">{row.decline.reader === 'whoever asked' ? 'Whoever asked' : row.decline.reader === 'the family' ? 'The family' : row.decline.reader} reads this note. A decline can’t be sent without one.</p>
           <div className="mt-2 flex gap-2">
             <Button type="submit" variant="gray" disabled={!note.trim()}>Decline with this note</Button>

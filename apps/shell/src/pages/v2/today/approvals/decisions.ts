@@ -8,7 +8,7 @@ import { apiPatch, apiPost } from '@edforge/api-client'
 import { enqueueSave, queuedSaves, registerSaveHandler, useWaitingSaves, type WaitingSave } from '@edforge/api-client/save-queue'
 import type { Row, Send } from './model'
 
-export const DECISION_KIND = 'ApprovalDecision'
+const DECISION_KIND = 'ApprovalDecision'
 export const UNDO_MS = 6000
 
 const staff = { meta: { roleContext: 'Staff' as const } }
