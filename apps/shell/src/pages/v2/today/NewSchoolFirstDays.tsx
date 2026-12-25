@@ -6,7 +6,8 @@
  */
 import { useEffect, type ReactNode } from 'react'
 import { useRemindAttendance, useSchoolDay, useSectionsSummary, useStaffList } from '@edforge/api-client/hooks'
-import { Board, Button, ErrorState, Strip, buttonVariants, useIsPhone, type DayClass } from '@edforge/ui'
+import { ClipboardCheck, Phone } from 'lucide-react'
+import { Board, ErrorState, Hours, Lines, OverviewNeeds, OverviewPill, Strip, buttonVariants, useIsPhone, type DayClass } from '@edforge/ui'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { useHomeAcademicYear } from '../../../hooks/useHomeData'
 import { countdownWords, morningWords, shortDay, signedIn, weekday } from './model/first-days'
@@ -15,6 +16,8 @@ import { Headline, Loading, NewSchoolPage } from './NewSchoolSetup'
 import type { NewSchool } from './useNewSchool'
 
 const listed = (items: readonly string[]) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : items.join(''))
+const HEADING = 'm-0 mb-3 text-lg font-semibold leading-6.5 tracking-normal'
+const STRIP_HEADING = 'ef-display m-0 mb-3 text-lg font-semibold leading-6.5 tracking-[-0.01em]'
 
 export function Countdown({ school, schoolId, today, now }: {
   school: Extract<NewSchool, { state: 'countdown' }>
@@ -48,20 +51,22 @@ export function Countdown({ school, schoolId, today, now }: {
 
   const away = waiting.length > 0 && (
     <section aria-labelledby="not-signed-in">
-      <h2 id="not-signed-in" className="m-0 mb-4 text-phone-body font-semibold">Not signed in yet</h2>
-      {waiting.map((p) => (
-        <div key={p.staffId} className="flex items-center gap-3 border-t-[0.5px] border-separator py-3">
-          <div className="min-w-0 flex-1">
-            <b className="text-phone-subhead font-semibold">{p.name}</b>
-            {p.line && <p className="m-0 text-sm leading-5 text-text-secondary">{p.line}</p>}
-          </div>
-          {p.phone && (
-            <a href={`tel:${p.phone}`} aria-label={`Call ${p.name}`} className={`${buttonVariants({ variant: 'gray' })} no-underline`}>
+      <h2 id="not-signed-in" className={HEADING}>Not signed in yet</h2>
+      <Lines
+        kind="staff"
+        rows={waiting.map((p) => ({
+          key: p.staffId,
+          person: { name: p.name, personId: p.staffId },
+          name: p.name,
+          line: p.line,
+          after: p.phone && (
+            <a href={`tel:${p.phone}`} aria-label={`Call ${p.name}`} className={`${buttonVariants({ variant: 'gray' })} gap-2 no-underline [&_svg]:size-5`}>
+              <Phone aria-hidden="true" strokeWidth={1.75} />
               Call
             </a>
-          )}
-        </div>
-      ))}
+          ),
+        }))}
+      />
     </section>
   )
 
@@ -74,7 +79,7 @@ export function Countdown({ school, schoolId, today, now }: {
           <div className="mt-4">
             {phone ? (
               <>
-                <h2 className="m-0 mb-3 text-phone-body font-semibold">Homerooms</h2>
+                <h2 className={STRIP_HEADING}>Homerooms</h2>
                 <Strip classes={board} label={label} />
               </>
             ) : (
@@ -85,18 +90,15 @@ export function Countdown({ school, schoolId, today, now }: {
       </section>
       <div className="grid items-start gap-16 xl:grid-cols-2">
         {phone ? null : away}
-        <section aria-labelledby="until-then">
-          <h2 id="until-then" className="m-0 mb-4 text-phone-body font-semibold">Until then</h2>
-          <div className="flex gap-4 border-t-[0.5px] border-separator py-3">
-            <span className="w-14 shrink-0 text-phone-subhead font-semibold">{shortDay(school.firstDay)}</span>
-            <div className="min-w-0">
-              <b className="text-phone-subhead font-semibold">First attendance</b>
-              <p className="m-0 text-sm leading-5 text-text-secondary">
-                {[`${weekday(school.firstDay)}${school.firstBell ? `, ${clock(school.firstBell)}` : ''}`, plural(school.students, 'student')].join('. ')}
-              </p>
-            </div>
-          </div>
-        </section>
+        <Hours
+          id="until-then"
+          title="Until then"
+          rows={[{
+            time: shortDay(school.firstDay),
+            what: 'First attendance',
+            where: [`${weekday(school.firstDay)}${school.firstBell ? `, ${clock(school.firstBell)}` : ''}`, plural(school.students, 'student')].join('. '),
+          }]}
+        />
       </div>
     </div>,
   )
@@ -139,23 +141,26 @@ export function FirstMorning({ schoolId, today, now, children }: { schoolId: str
   const teachers = new Set(words.waiting.map((id) => byId.get(id)?.primaryTeacherId).filter(Boolean)).size
   const label = 'Classes and whether their attendance is in'
 
+  const remindLabel = teachers ? `Remind ${plural(teachers, 'teacher')}` : 'Send a reminder'
+  const send = () => {
+    if (!remind.isPending && !remind.isSuccess) remind.mutate({ date: today, sectionIds: words.waiting })
+  }
   const due = overdue && (
-    <section aria-labelledby="needs-you" className="rounded-2xl bg-[rgb(var(--background-secondary))] p-4">
-      <h2 id="needs-you" className="m-0 text-phone-body font-semibold">
-        {listed(lateNames)} {lateNames.length === 1 ? "hasn't" : "haven't"} taken attendance
-      </h2>
-      <p className="mb-3 mt-1 text-sm text-text-secondary">The first period ended at {clock(firstLesson.endTime)}</p>
-      {remind.isSuccess ? (
-        <p role="status" className="m-0 text-sm font-semibold">Reminder sent</p>
-      ) : (
-        <>
-          <Button variant="gray" disabled={remind.isPending} onClick={() => remind.mutate({ date: today, sectionIds: words.waiting })}>
-            {teachers ? `Remind ${plural(teachers, 'teacher')}` : 'Send a reminder'}
-          </Button>
-          {remind.isError && <p role="alert" className="mb-0 mt-2 text-sm text-[rgb(var(--state-danger-fg))]">The reminder didn't send. Try again.</p>}
-        </>
-      )}
-    </section>
+    <OverviewNeeds
+      title="Needs you"
+      rows={[{
+        key: 'attendance',
+        tile: (
+          <span className="grid size-9 place-items-center rounded-[10px] bg-area-academics-soft text-area-academics-ink">
+            <ClipboardCheck strokeWidth={1.75} />
+          </span>
+        ),
+        title: `${listed(lateNames)} ${lateNames.length === 1 ? "hasn't" : "haven't"} taken attendance`,
+        sub: remind.isError ? <span role="alert">The reminder didn't send. Try again.</span> : `The first period ended at ${clock(firstLesson.endTime)}`,
+        action: remind.isSuccess ? <span role="status" className="text-sm font-semibold">Reminder sent</span> : <OverviewPill onSelect={send}>{remindLabel}</OverviewPill>,
+        open: remind.isSuccess ? undefined : { href: '#needs', label: remindLabel, onSelect: send },
+      }]}
+    />
   )
 
   return (
@@ -164,7 +169,16 @@ export function FirstMorning({ schoolId, today, now, children }: { schoolId: str
         <section aria-labelledby="first-morning">
           <Headline id="first-morning" title={words.headline} line={words.line} />
           {phone && due ? <div className="mt-5">{due}</div> : null}
-          <div className="mt-4">{phone ? <Strip classes={board} label={label} /> : <Board classes={board} label={label} fill />}</div>
+          <div className="mt-4">
+            {phone ? (
+              <>
+                <h2 className={STRIP_HEADING}>Homerooms</h2>
+                <Strip classes={board} label={label} />
+              </>
+            ) : (
+              <Board classes={board} label={label} fill />
+            )}
+          </div>
         </section>
         {phone ? null : due}
       </div>

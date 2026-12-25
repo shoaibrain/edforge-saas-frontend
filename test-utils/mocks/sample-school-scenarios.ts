@@ -212,8 +212,9 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     http.get('/api/finance/schools/:schoolId/fee-structures', () => HttpResponse.json({ items: [{ feeStructureId: 'tuition' }], hasMore: false })),
     http.get('/api/staff', () => {
       const homerooms = sectionsSummary().items.filter((c) => !c.courseId && c.primaryTeacherId)
-      const away = new Set([homerooms.at(-1)?.primaryTeacherId, homerooms.at(-9)?.primaryTeacherId])
-      const items = SAMPLE.staff.map((p, i) => ({ staffId: p.id, firstName: p.firstName, lastSurname: p.lastName, employmentStatus: 'active', telephones: [{ telephoneNumber: '555-0142', telephoneNumberTypeDescriptor: 'mobile' }], accessStatus: away.has(p.id) || i >= SAMPLE.staff.length - 2 ? 'invited' : 'active' }))
+      const teacherOf = (room: string) => homerooms.find((c) => c.sectionName?.endsWith(` ${room}`))?.primaryTeacherId
+      const away = new Set([teacherOf('11 A'), teacherOf('6 B'), ...SAMPLE.staff.filter((p) => ['Gary Patterson', 'Mary Bennett'].includes(`${p.firstName} ${p.lastName}`)).map((p) => p.id)])
+      const items = SAMPLE.staff.map((p) => ({ staffId: p.id, firstName: p.firstName, lastSurname: p.lastName, employmentStatus: 'active', telephones: [{ telephoneNumber: '555-0142', telephoneNumberTypeDescriptor: 'mobile' }], accessStatus: away.has(p.id) ? 'invited' : 'active' }))
       return HttpResponse.json({ items, hasMore: false, total: items.length })
     }),
   ],
@@ -222,9 +223,9 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     http.get(`${A}/sections/summary`, ({ request }) => HttpResponse.json({ ...sectionsSummary(), date: new URL(request.url).searchParams.get('date') })),
     http.get(`${A}/attendance/overview`, () => {
       const day = attendanceOverview()
-      let n = 0
+      const names = new Map(sectionsSummary().items.map((c) => [c.sectionId, c.sectionName ?? '']))
       const sections = day.sectionCompletion.sections.map((s) => {
-        const out = s.keepsDailyRegister && n++ % 9 === 4
+        const out = s.keepsDailyRegister && [' 5 B', ' 10 B', ' 12 A'].some((room) => names.get(s.sectionId)?.endsWith(room))
         return { ...s, recordedCount: out ? 0 : s.studentCount, presentCount: out ? 0 : s.studentCount }
       })
       return HttpResponse.json({ ...day, isInstructionalDay: true, sectionCompletion: { ...day.sectionCompletion, sections } })
