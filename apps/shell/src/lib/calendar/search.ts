@@ -55,7 +55,8 @@ export function formatLayers(ids: readonly LayerId[]): string {
 const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined)
 
 export function validateCalendarSearch(raw: Record<string, unknown>): CalendarSearch {
-  const view = CALENDAR_VIEWS.find((v) => v === raw.view)
+  // `term` is a view of the approved Calendar only (pages/v2/calendar); the router must not drop it on the way there.
+  const view = raw.view === 'term' ? (raw.view as CalendarPageView) : CALENDAR_VIEWS.find((v) => v === raw.view)
   const day = text(raw.day)
   const date = text(raw.date)
   const layers = text(raw.layers)

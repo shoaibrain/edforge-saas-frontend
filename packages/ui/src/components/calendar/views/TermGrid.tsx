@@ -121,7 +121,9 @@ function Day({ day, today, number, words }: { day: TermDay; today: string; numbe
         'grid h-8 place-items-center rounded-lg text-phone-footnote leading-none tabular-nums phone:h-7.5',
         day.outside ? 'text-text-tertiary' : (day.closed || day.date < today) && 'text-text-secondary',
         day.closed && 'bg-background-tertiary',
-        now ? 'bg-tint font-bold text-on-tint' : day.exam && 'shadow-[inset_0_-3px_0_rgb(var(--area-academics-mark))]',
+        now && 'bg-tint font-bold text-on-tint',
+        // The line runs on across the days of a run, so it reaches half the gap on each side.
+        !now && day.exam && "relative after:absolute after:-inset-x-[3px] after:-bottom-px after:h-[3px] after:bg-[rgb(var(--area-academics-mark))] after:content-['']",
       )}
     >
       {number}
