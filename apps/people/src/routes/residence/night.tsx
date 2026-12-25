@@ -19,7 +19,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { countNight, nightRooms, nightSaveBody, type NightMark, type NightRoom } from '../../lib/care-transport/night-attendance'
 import { clockLabel, dayLabel, isOverdue } from '../../lib/care-transport/pass-words'
 import { sheetLine } from '../../lib/care-transport/pass-words'
-import { useNightDraft } from './useNightDraft'
+import { discardNight, unsentNight, useNightDraft } from './useNightDraft'
 
 const online = {
   subscribe: (cb: () => void) => {
@@ -52,6 +52,10 @@ export default function NightAttendanceRoute() {
   const [picked, setPicked] = useState<string>()
   const residence = mine.find((r) => r.residenceId === picked) ?? mine.find((r) => staffId && r.wardenStaffIds?.includes(staffId)) ?? mine[0]
   const title = t('night.title')
+  // A count that never left this device comes before tonight's.
+  const [, setCleared] = useState(0)
+  const earlier = schoolId && residence ? unsentNight(`${schoolId}:${residence.residenceId}`, today) : undefined
+  const night = earlier ?? today
 
   if (residences.state === 'loading' || account.state === 'loading') return <Page title={title}><LoadingState label={t('night.loading')} size="page" /></Page>
   if (residences.state === 'off') return <Page title={title}><EmptyState title={t('night.off')} /></Page>
@@ -60,7 +64,7 @@ export default function NightAttendanceRoute() {
   }
   if (!residence || !schoolId) return <Page title={title}><ErrorState title={t('night.error')} onRetry={() => void residences.refetch()} /></Page>
 
-  const day = new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${today}T00:00:00Z`))
+  const day = new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${night}T00:00:00Z`))
   return (
     <Page title={title} sub={sheetLine(residence.name, day, isSampleCapture(() => user?.tenantId) ? t('night.opened', { time: '8:00 PM' }) : undefined)}>
       {mine.length > 1 && (
@@ -71,7 +75,30 @@ export default function NightAttendanceRoute() {
           options={mine.map((r) => ({ value: r.residenceId, label: r.name }))}
         />
       )}
-      <Sheet key={`${residence.residenceId}:${today}`} schoolId={schoolId} residenceId={residence.residenceId} name={residence.name} date={today} timeZone={timeZone} />
+      {earlier && (
+        <div role="status" className="flex flex-col items-start gap-1">
+          <p className="m-0 font-semibold">{t('night.unsent', { day })}</p>
+          <button
+            type="button"
+            className="ef-btn plain"
+            onClick={() => {
+              discardNight(`${schoolId}:${residence.residenceId}:${earlier}`)
+              setCleared((n) => n + 1)
+            }}
+          >
+            {t('night.discard')}
+          </button>
+        </div>
+      )}
+      <Sheet
+        key={`${residence.residenceId}:${night}`}
+        schoolId={schoolId}
+        residenceId={residence.residenceId}
+        name={residence.name}
+        date={night}
+        timeZone={timeZone}
+        onSent={() => setCleared((n) => n + 1)}
+      />
     </Page>
   )
 }
@@ -85,7 +112,7 @@ function Page({ title, sub, children }: { title: string; sub?: string; children:
   )
 }
 
-function Sheet({ schoolId, residenceId, name, date, timeZone }: { schoolId: string; residenceId: string; name: string; date: string; timeZone?: string }) {
+function Sheet({ schoolId, residenceId, name, date, timeZone, onSent }: { schoolId: string; residenceId: string; name: string; date: string; timeZone?: string; onSent: () => void }) {
   const { t, i18n } = useTranslation('people')
   const key = { date, session: 'night' as const }
   const sheet = useNightAttendance(schoolId, residenceId, key)
@@ -133,6 +160,9 @@ function Sheet({ schoolId, residenceId, name, date, timeZone }: { schoolId: stri
     try {
       await save.mutateAsync(nightSaveBody(sheet.data.version, rooms))
       draft.clear()
+      // Once the kept copy is gone, an earlier night makes way for tonight.
+      discardNight(`${schoolId}:${residenceId}:${date}`)
+      onSent()
       toast.success(count.missing ? t('night.savedMissing', { n: count.missing }) : t('night.savedAll'))
     } catch (error) {
       setFailed(readApiError(error).code === 'ROLL_CALL_CHANGED' ? t('night.changed') : t('night.saveFailed'))

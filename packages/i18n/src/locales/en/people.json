@@ -1980,6 +1980,8 @@
     }
   },
   "night": {
+    "unsent": "The count for {{day}} has not been sent. Check it and save it before tonight’s.",
+    "discard": "Discard that count",
     "title": "Tonight’s attendance",
     "loading": "Loading tonight’s list",
     "off": "Night attendance isn’t turned on",
