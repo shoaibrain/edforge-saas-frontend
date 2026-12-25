@@ -170,6 +170,43 @@ describe('FamiliesTab', () => {
     expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/families/search', { q: '9801567', limit: 20, cursor: 'c2' })
   })
 
+  it('keeps the box and the households while a search typed letter by letter loads', async () => {
+    const user = userEvent.setup()
+    render(tab())
+    const box = screen.getByRole('searchbox')
+    expect(screen.getAllByText('Gupta family').length).toBeGreaterThan(0)
+    let answer: (page: unknown) => void = () => {}
+    apiGet.mockImplementation(async (url: string) =>
+      url.endsWith('/families/search') ? new Promise((resolve) => (answer = resolve)) : { items: [], total: 0 },
+    )
+    await user.type(box, 'zz')
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/families/search', { q: 'zz', limit: 20 }))
+    expect(box).toHaveFocus()
+    expect(box).toHaveValue('zz')
+    expect(screen.getAllByText('Gupta family').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/^Searching/)).not.toBeInTheDocument()
+    answer({ items: [], hasMore: false, total: 0 })
+    expect(await screen.findByText('No family matches.')).toBeInTheDocument()
+  })
+
+  it('gives a restricted guardian found by search no number', async () => {
+    searchPages = {
+      first: {
+        items: [{ family: null, children: [{ studentId: 'e', firstName: 'Ram', lastName: 'Thapa', gradeLevel: '3', status: 'active' }], guardians: [{ key: 'k', firstName: 'Hari', lastName: 'Thapa', phone: '9841000009', contactMasked: false, contactRestricted: true, linkStatus: 'missing', students: [] }], matchedOn: ['child_name'] }],
+        hasMore: false,
+        total: 1,
+      },
+    }
+    const user = userEvent.setup()
+    render(tab())
+    await user.type(screen.getByLabelText('Search families'), 'thapa')
+    const item = (await screen.findByText('Ram Thapa', { selector: 'b' })).closest('li') as HTMLElement
+    expect(item).toHaveTextContent('Hari Thapa')
+    expect(within(item).getByText('guardian.contactRestricted')).toBeInTheDocument()
+    expect(item).not.toHaveTextContent('9841000009')
+    expect(item.querySelector('a[href^="tel:"]')).toBeNull()
+  })
+
   it('says when the search is refused', async () => {
     searchPages = { first: envelope(403, { code: 'FAMILY_SEARCH_STAFF_ONLY', message: 'Family search is for school staff' }) }
     const user = userEvent.setup()

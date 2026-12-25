@@ -109,7 +109,7 @@ export function FamiliesTab() {
     [dismissals.isLoading, data.students, data.familyOf, data.duplicates, dismissed],
   )
   const hits = useMemo(() => familySearchViews(found.data?.pages.flatMap((p) => p.items) ?? []), [found.data])
-  const shown = (searching ? hits : views).filter((f) => matchesSize(f, size))
+  const shown = (searching && !found.isLoading ? hits : views).filter((f) => matchesSize(f, size))
   const current = data.students.filter((s) => statusGroup(s.status) !== 'left')
   const toCheck = focus === 'no_guardian' ? current.filter((s) => (s.guardians ?? []).length === 0) : focus === 'no_phone' ? current.filter((s) => noGuardianPhone(s) === true) : []
 
@@ -164,7 +164,7 @@ export function FamiliesTab() {
     { key: 'no_guardian' as const, count: stats.noGuardian, tone: 'red' as const },
   ].filter((f) => f.count > 0)
 
-  const loading = data.loading.roster || data.loading.families || (searching && found.isLoading)
+  const loading = data.loading.roster || data.loading.families
 
   return (
     <div className="flex flex-col gap-4">
@@ -302,7 +302,7 @@ export function FamiliesTab() {
                 </span>
               </InlineAlert>
             ) : loading ? (
-              <p className="text-sm text-[rgb(var(--text-tertiary))]">{t(searching ? 'school.students.families.searching' : 'school.students.families.loading')}</p>
+              <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('school.students.families.loading')}</p>
             ) : shown.length === 0 ? (
               <p className="rounded-2xl bg-[rgb(var(--background-secondary))] px-5 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">
                 {searching ? t('school.students.families.noMatch') : views.length === 0 ? t('school.students.families.none') : t('school.students.families.noneOfSize')}
@@ -329,8 +329,8 @@ export function FamiliesTab() {
                         <b className="truncate font-semibold text-[rgb(var(--text-primary))]">{f.contact.name}</b>
                         <span className="text-xs text-[rgb(var(--text-secondary))]">{t('school.students.families.primaryContact')}</span>
                       </span>
-                      {f.contact.masked ? (
-                        <GuardianContactMarker guardian={{ contactMasked: true }} />
+                      {f.contact.masked || f.contact.restricted ? (
+                        <GuardianContactMarker guardian={f.contact.restricted ?? { contactMasked: true }} />
                       ) : f.contact.phone ? (
                         <a href={`tel:${f.contact.phone}`} className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--tint-ink))] hover:underline">
                           <Phone className="h-3.5 w-3.5" aria-hidden="true" />
@@ -355,7 +355,7 @@ export function FamiliesTab() {
                 ))}
               </ul>
             ))}
-          {focus !== 'suggest' && searching && found.hasNextPage && (
+          {focus !== 'suggest' && searching && !found.isPlaceholderData && found.hasNextPage && (
             <p className="text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
               {t('school.students.families.partial', { count: hits.length, total: found.data?.pages[0]?.total ?? hits.length })}{' '}
               <Button variant="link" size="sm" className="h-auto px-0" onClick={() => void found.fetchNextPage()} isLoading={found.isFetchingNextPage}>

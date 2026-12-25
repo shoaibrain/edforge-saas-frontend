@@ -145,7 +145,7 @@ export function GuardiansTab() {
         <ContactList contacts={contacts} t={t} />
       )}
 
-      {contacts.length > 0 &&
+      {contacts.length > 0 && !list.isPlaceholderData &&
         (list.hasNextPage ? (
           <p className="text-sm text-[rgb(var(--text-secondary))]" aria-live="polite">
             {t('school.students.guardians.partial', { count: contacts.length, total: total ?? contacts.length })}{' '}
@@ -182,7 +182,7 @@ function ContactList({ contacts, t }: { contacts: readonly ContactResponseDto[];
                 <TableCell className="max-w-72 px-4 py-3">
                   <span className="flex flex-col gap-1">
                     <b className="font-semibold text-[rgb(var(--text-primary))]">{name}</b>
-                    {phone || email ? (
+                    {restricted ? null : phone || email ? (
                       <span className="text-xs text-[rgb(var(--text-secondary))]">{[phone, email].filter(Boolean).join(' · ')}</span>
                     ) : (
                       !c.contactMasked && <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('school.students.guardians.noContact')}</span>
