@@ -1,7 +1,9 @@
 import type { V2Role } from '../../../config/nav-v2'
 
-/**
- * Everyone the shell can sign in as: the office and the school's leaders write
- * notices, and the page itself tells anyone else that only they do.
- */
-export const roles: V2Role[] = ['admin', 'principal', 'vice-principal', 'staff', 'teacher', 'accountant', 'nurse', 'counselor', 'parent', 'student']
+/** Who writes notices: the office and the school’s leaders. The route draws the refusal for everyone else. */
+export const roles: V2Role[] = ['admin', 'principal', 'vice-principal', 'staff']
+
+/** The form view joins when it is built. */
+export const units = {
+  'final-notices-compose': ['admin', 'principal', 'vice-principal', 'staff'],
+}

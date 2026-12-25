@@ -736,11 +736,13 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
-// Write a notice (design place send-to-families, view notice): a v2 page only.
+// Write a notice (design place send-to-families, view notice): a v2 page only. roles.ts lists who
+// writes one; anyone else reaches the same page, which tells them only they do.
+const SendToFamiliesBefore = lazy(() => import('./pages/v2/send-to-families'))
 const sendToFamiliesRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/messages/send',
-  component: placePage('send-to-families', NotFound),
+  component: placePage('send-to-families', SendToFamiliesBefore),
 })
 
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
