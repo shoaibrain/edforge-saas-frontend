@@ -3,69 +3,29 @@
  * child's record asks whether the new child is their brother or sister; a
  * family is never matched on a surname. A new family is named by its parents.
  */
-import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
 import { Link2 } from 'lucide-react'
 import { Avatar, Button, Checkbox, Input, Segmented } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../../lib/i18n'
-import { searchFamilies } from '../../../../services/academics.service'
-import type { FamilySearchItem } from '../../../../types/wave1'
 import { gradeName } from '../../curriculum/labels'
 import type { AdmitForm } from './useAdmitDraft'
 import { Field, Grid } from './fields'
-
-export const digits = (v: string) => v.replace(/\D/g, '')
-
-export interface PhoneMatch {
-  parent: string
-  relationship: string
-  child: { studentId: string; firstName: string; lastName: string; gradeLevel?: string }
-}
-
-function phoneMatch(items: readonly FamilySearchItem[], phone: string): PhoneMatch | null {
-  const q = digits(phone)
-  for (const item of items) {
-    if (!item.matchedOn.includes('guardian_phone')) continue
-    const child = item.children.find((c) => c.status !== 'withdrawn') ?? item.children[0]
-    const parent = item.guardians.find((g) => digits(g.phone ?? '').endsWith(q.slice(-7))) ?? item.guardians[0]
-    if (!child || !parent) continue
-    const relationship = parent.students.find((s) => s.studentId === child.studentId)?.relationship ?? 'guardian'
-    return { parent: `${parent.firstName} ${parent.lastName}`, relationship, child }
-  }
-  return null
-}
-
-/** The family behind a number, asked once it is long enough to be one. */
-export function usePhoneMatch(schoolId: string, phone: string) {
-  const [settled, setSettled] = useState('')
-  useEffect(() => {
-    const id = setTimeout(() => setSettled(digits(phone).length >= 7 ? phone.trim() : ''), 400)
-    return () => clearTimeout(id)
-  }, [phone])
-  const query = useQuery({
-    queryKey: ['academics', 'family-by-phone', schoolId, settled],
-    queryFn: () => searchFamilies(schoolId, { q: settled, limit: 5 }),
-    enabled: !!schoolId && !!settled,
-    staleTime: 60 * 1000,
-    retry: false,
-  })
-  const match = settled ? phoneMatch(query.data?.items ?? [], settled) : null
-  return { match, asked: !!settled && (query.isSuccess || query.isError), failed: query.isError }
-}
+import { digits, type PhoneMatch } from './usePhoneMatch'
 
 export function FamilyStep({ form, match, failed }: { form: AdmitForm; match: PhoneMatch | null; failed: boolean }) {
   const { t } = useAcademicsI18n()
-  const { draft, set, unlink, phone, setPhone, linked, setLinked, owner, setOwner } = form
+  const { draft, set, unlink, phone, typeNumber, linked, setLinked, owner, setOwner } = form
   const first = draft.firstName.trim() || t('school.students.admit.theChild')
-  const named = match && linked !== 'different'
-  const carried = linked === 'linked' && !!draft.siblingId
+  // Opened from a sibling's record, a number that points at another child is not put to the office as a question.
+  const named = match && linked !== 'different' && (!form.openedWithSibling || match.child.studentId === draft.siblingId)
+  const siblingName = form.siblingData?.firstName ?? ''
+  const carried = linked === 'linked' && !!draft.siblingId && form.parents === 'read'
   /** A parent who comes with the family is read from their record, not typed over. */
   const fromRecord = (relationship: 'father' | 'mother') => carried && draft.guardians.some((g) => g.fromFamily && g.relationship === relationship)
   return (
     <>
-      <Field label={t('school.students.admit.mobile')} htmlFor="admit-mobile" hint={failed ? t('school.students.admit.lookupFailed') : match ? undefined : t('school.students.admit.mobileHint')} error={form.fieldErrors.guardians}>
-        <Input id="admit-mobile" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => { setPhone(e.target.value); setLinked(null); unlink() }} />
+      <Field label={t('school.students.admit.mobile')} htmlFor="admit-mobile" hint={failed ? t('school.students.admit.lookupFailed') : form.withheld(phone) ? t('school.students.admit.numberRestricted') : match ? undefined : t('school.students.admit.mobileHint')} error={form.fieldErrors.guardians}>
+        <Input id="admit-mobile" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => typeNumber(e.target.value)} />
       </Field>
 
       {named && match && (
@@ -77,10 +37,11 @@ export function FamilyStep({ form, match, failed }: { form: AdmitForm; match: Ph
               <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">
                 {t('school.students.admit.numberOf', { relationship: t(`school.students.relationship.${match.relationship}`), child: `${match.child.firstName} ${match.child.lastName}`, grade: match.child.gradeLevel ? gradeName(match.child.gradeLevel, t) : '' })}
               </span>
+              {match.restricted && <span className="block text-phone-footnote font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.report.contactRestricted')}</span>}
             </div>
           </div>
           {linked === 'linked' ? (
-            <p className="mt-3 mb-0 text-phone-footnote font-semibold text-[rgb(var(--text-primary))]">{t('school.students.admit.linked', { child: match.child.firstName })}</p>
+            form.parents === 'read' && <p className="mt-3 mb-0 text-phone-footnote font-semibold text-[rgb(var(--text-primary))]">{t('school.students.admit.linked', { child: match.child.firstName })}</p>
           ) : (
             <>
               <p className="mt-3 mb-2 text-phone-footnote text-[rgb(var(--text-primary))]">{t('school.students.admit.sibling', { child: first, sibling: match.child.firstName })}</p>
@@ -97,16 +58,30 @@ export function FamilyStep({ form, match, failed }: { form: AdmitForm; match: Ph
         </div>
       )}
 
+      {linked === 'linked' && form.parents === 'reading' && (
+        <p role="status" className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('school.students.admit.parentsReading')}</p>
+      )}
+
+      {linked === 'linked' && form.parents === 'failed' && (
+        <div role="alert" className="flex flex-col gap-2 rounded-[var(--radius-lg)] bg-[rgb(var(--state-warning-bg))] p-4 text-phone-footnote text-[rgb(var(--state-warning-fg))]">
+          <span>{t('school.students.admit.parentsFailed')}</span>
+          <span className="flex flex-wrap gap-2">
+            <Button variant="gray" size="sm" onClick={form.readParentsAgain}>{t('school.students.admit.tryAgain')}</Button>
+            <Button variant="plain" size="sm" onClick={() => { setLinked('different'); unlink() }}>{t('school.students.admit.different')}</Button>
+          </span>
+        </div>
+      )}
+
       {carried && draft.guardians.some((g) => g.fromFamily) && (
         <CarriedGuardians form={form} />
       )}
 
       {digits(phone).length >= 7 && (!match || linked !== null) && (
         <Grid>
-          <Field label={t('school.students.admit.father')} htmlFor="admit-father" hint={linked === 'linked' && draft.fatherName ? t('school.students.admit.fromRecord', { child: match?.child.firstName ?? '' }) : undefined}>
+          <Field label={t('school.students.admit.father')} htmlFor="admit-father" hint={linked === 'linked' && draft.fatherName ? t('school.students.admit.fromRecord', { child: siblingName }) : undefined}>
             <Input id="admit-father" value={draft.fatherName} readOnly={fromRecord('father')} onChange={(e) => set({ fatherName: e.target.value })} />
           </Field>
-          <Field label={t('school.students.admit.mother')} htmlFor="admit-mother" hint={linked === 'linked' && draft.motherName ? t('school.students.admit.fromRecord', { child: match?.child.firstName ?? '' }) : undefined}>
+          <Field label={t('school.students.admit.mother')} htmlFor="admit-mother" hint={linked === 'linked' && draft.motherName ? t('school.students.admit.fromRecord', { child: siblingName }) : undefined}>
             <Input id="admit-mother" value={draft.motherName} readOnly={fromRecord('mother')} onChange={(e) => set({ motherName: e.target.value })} />
           </Field>
           {linked !== 'linked' && draft.fatherName.trim() && draft.motherName.trim() && (
@@ -135,7 +110,7 @@ function CarriedGuardians({ form }: { form: AdmitForm }) {
       {form.draft.guardians.map((g, i) => {
         if (!g.fromFamily) return null
         const name = `${g.firstName} ${g.lastName}`
-        const facts = [t(`school.students.relationship.${g.relationship}`), g.contactRestricted ? null : g.phone, g.canPickup && !g.contactRestricted ? t('school.students.ql.pickup') : t('school.students.admit.noPickup')]
+        const facts = [t(`school.students.relationship.${g.relationship}`), g.contactRestricted || form.withheld(g.phone) ? null : g.phone, g.canPickup && !g.contactRestricted ? t('school.students.ql.pickup') : t('school.students.admit.noPickup')]
         return (
           <li key={`${g.relationship}:${name}`} className="border-t border-[rgb(var(--separator))] px-4 py-2.5 first:border-t-0">
             <Checkbox

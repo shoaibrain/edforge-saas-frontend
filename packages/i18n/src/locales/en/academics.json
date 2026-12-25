@@ -6369,7 +6369,11 @@
           "another": "Admit another",
           "done": "Done"
         },
-        "noHealth": "Nothing noted"
+        "noHealth": "Nothing noted",
+        "numberRestricted": "This number belongs to a parent marked no contact. It isn't used or printed.",
+        "parentsReading": "Reading the parents…",
+        "parentsFailed": "The brother or sister's parents and family couldn't be read. The admission can't go on without them.",
+        "finishFailed": "This student's record couldn't be read. The admission can't go on without it."
       }
     },
     "promotionRules": {
