@@ -93,7 +93,7 @@ export function DrawnYearPage({ schoolId, yearId }: { schoolId: string; yearId?:
             </SettingsRule>
             {data.terms.length > 0 && (
               <SettingsRule icon={Layers}>
-                {sentence(t('year.drawn.has', { terms: '[[terms]]' }), { terms: value(t('year.terms_other', { count: data.terms.length, n: n(data.terms.length) })) })}
+                {sentence(t('year.drawn.has', { terms: '[[terms]]' }), { terms: value(t('year.terms', { count: data.terms.length, n: n(data.terms.length) })) })}
               </SettingsRule>
             )}
             {data.ledger && closed !== null && (
