@@ -68,7 +68,8 @@ function RoutePage() {
   const free = bus ? bus.seats - ridersThisWay(lines) : undefined
   const tab = (d: Direction) => (
     <button type="button" role="radio" aria-checked={direction === d} className={`ef-btn touch ${direction === d ? 'filled' : 'plain'}`} onClick={() => setDirection(d)}>
-      {t(`route.${d}`, { count: ridersThisWay(routeStops(r.stops, all, d)) })}
+      {/* No count until the riders are read: a zero would claim an empty bus. */}
+      {riders.state === 'ready' ? t(`route.${d}`, { count: ridersThisWay(routeStops(r.stops, all, d)) }) : t(`route.${d}Only`)}
     </button>
   )
 

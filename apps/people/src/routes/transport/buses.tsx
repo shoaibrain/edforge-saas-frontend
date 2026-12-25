@@ -34,11 +34,13 @@ interface CardProps {
   bus: TransportVehicleResponseDto
   route: TransportRouteResponseDto | undefined
   trip: TripViewDto | undefined
+  /** The live read answered: without it, a bus with no trip is not known to be in. */
+  liveKnown: boolean
   manage: boolean
   back: () => void
 }
 
-function BusCard({ schoolId, bus, route, trip, manage, back }: CardProps) {
+function BusCard({ schoolId, bus, route, trip, liveKnown, manage, back }: CardProps) {
   const { t } = useTranslation('people')
   const update = useUpdateBus(schoolId, bus.vehicleId)
   const [asking, setAsking] = useState(false)
@@ -81,7 +83,7 @@ function BusCard({ schoolId, bus, route, trip, manage, back }: CardProps) {
           )}
         </p>
       </header>
-      {group(t('buses.today'), [trip ? t(trip.direction === 'to_school' ? 'buses.morningOn' : 'buses.afternoonOn') : t('buses.notOut')])}
+      {group(t('buses.today'), [trip ? t(trip.direction === 'to_school' ? 'buses.morningOn' : 'buses.afternoonOn') : liveKnown ? t('buses.notOut') : t('buses.liveUnknown')])}
       {group(t('buses.crew'), [
         driver ? (
           <>
@@ -203,7 +205,7 @@ function BusesPage() {
   const chosen = items.find((b) => b.vehicleId === busId)
   if (chosen) {
     const route = routeOf(chosen)
-    return <BusCard schoolId={schoolId} bus={chosen} route={route} trip={live.data?.items.find((x) => x.routeId === route?.routeId)} manage={manage} back={() => open()} />
+    return <BusCard schoolId={schoolId} bus={chosen} route={route} trip={live.data?.items.find((x) => x.routeId === route?.routeId)} liveKnown={live.state === 'ready'} manage={manage} back={() => open()} />
   }
 
   return (

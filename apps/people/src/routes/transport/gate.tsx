@@ -55,6 +55,9 @@ type Rider = {
   otherCollector?: { date: string; name: string }[]
 }
 
+/** How many are still to board, when the bus's riders are known. */
+type Left = number | 'loading' | 'failed'
+
 interface BayProps {
   schoolId: string
   route: TransportRouteResponseDto
@@ -63,7 +66,7 @@ interface BayProps {
   names: Names
   /** On board by the server's last answer. */
   seen: readonly string[]
-  onLeft: (routeId: string, left: number) => void
+  onLeft: (routeId: string, left: Left) => void
 }
 
 function Bay({ schoolId, route, trip, today, names, seen, onLeft }: BayProps) {
@@ -76,7 +79,7 @@ function Bay({ schoolId, route, trip, today, names, seen, onLeft }: BayProps) {
   const due = riders.filter((r) => !excused(r))
   const waiting = new Map(queue.taps.map((s) => [s.studentId, s.event === 'boarded']))
   const on = new Set(due.map((r) => r.studentId).filter((id) => waiting.get(id) ?? mine[id] ?? seen.includes(id)))
-  const left = read.state === 'ready' ? due.length - on.size : 0
+  const left: Left = read.state === 'ready' ? due.length - on.size : read.state === 'loading' ? 'loading' : 'failed'
   useEffect(() => onLeft(route.routeId, left), [onLeft, route.routeId, left])
 
   const nameOf = (id: string) => names.get(id) ?? t('trips.aChild')
@@ -162,8 +165,8 @@ function GatePage() {
     refetchInterval: 30_000,
   })
 
-  const [leftBy, setLeftBy] = useState<Record<string, number>>({})
-  const onLeft = useCallback((routeId: string, left: number) => setLeftBy((all) => (all[routeId] === left ? all : { ...all, [routeId]: left })), [])
+  const [leftBy, setLeftBy] = useState<Record<string, Left>>({})
+  const onLeft = useCallback((routeId: string, left: Left) => setLeftBy((all) => (all[routeId] === left ? all : { ...all, [routeId]: left })), [])
 
   const title = <h1 className="m-0">{t('gate.title')}</h1>
   const active = (routes.data?.items ?? []).filter((r) => r.isActive)
@@ -195,7 +198,11 @@ function GatePage() {
     )
   }
 
-  const left = active.reduce((n, r) => n + (leftBy[r.routeId] ?? 0), 0)
+  // Nobody is said to be on board until every bus's riders are read.
+  const counts = active.map((r) => leftBy[r.routeId] ?? 'loading')
+  const known = counts.every((n) => typeof n === 'number')
+  const left = counts.reduce<number>((n, c) => n + (typeof c === 'number' ? c : 0), 0)
+  const headline = known ? (left ? t('gate.left', { count: left }) : t('gate.allOn')) : counts.includes('failed') ? t('gate.unknown') : undefined
   const date = new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'short', day: 'numeric', timeZone }).format(new Date())
   return (
     <div>
@@ -203,7 +210,7 @@ function GatePage() {
         {title}
         <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{t('gate.sub', { date, count: active.length })}</p>
       </header>
-      <h2 className="m-0 mb-4 text-xl font-semibold">{left ? t('gate.left', { count: left }) : t('gate.allOn')}</h2>
+      {headline && <h2 className="m-0 mb-4 text-xl font-semibold">{headline}</h2>}
       {saved.unsent > 0 && saved.offline && <LiveNotice>{t('gate.offline', { count: saved.unsent })}</LiveNotice>}
       <div className="grid gap-4 lg:grid-cols-2">
         {active.map((route) => {
@@ -228,7 +235,7 @@ function GatePage() {
               <NotByBus key={r.routeId} schoolId={schoolId} routeId={r.routeId} today={today} names={names} />
             ))}
           </ul>
-          <p className={`m-0 hidden text-sm ${quiet}`}>{t('gate.allByBus')}</p>
+          {known && <p className={`m-0 hidden text-sm ${quiet}`}>{t('gate.allByBus')}</p>}
         </section>
       </div>
       <p className={`m-0 mt-4 text-sm ${quiet}`}>{t('gate.hint')}</p>
