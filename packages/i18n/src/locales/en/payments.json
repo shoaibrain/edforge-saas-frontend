@@ -3182,7 +3182,8 @@
       "filtered": "No account matches.",
       "clear": "Show every account",
       "noneLate": "No one is late.",
-      "latePartial": "Some invoices could not be read just now, so the late list is incomplete."
+      "latePartial": "Some invoices could not be read just now, so the late list is incomplete.",
+      "lateByAmountCut": "Ordered by amount, only the first 50 late accounts show. Order by days late to see them all."
     },
     "table": {
       "child": "Child",
