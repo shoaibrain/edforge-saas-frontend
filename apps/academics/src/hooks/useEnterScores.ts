@@ -2,7 +2,8 @@
  * Enter scores for one class (design `academics-classes-marks`): the class,
  * the exam paper it scores now (the exam asked for, else the first in
  * progress with a paper for its course), its students' enrolments, and the
- * paper's saved scores. A row saves on its own as soon as every part is in;
+ * paper's saved scores. A row saves on its own as soon as every part the
+ * reader scores is in, so two scorers of one split paper each save their own;
  * until then, and until the server has it, it is kept on this device
  * (score-draft). One write per row runs at a time. A row someone else saved
  * after this page read it is not written over: it waits for the reader to
@@ -21,7 +22,7 @@ import { createBulkExamScores, getEnrollments, getExam, getExamCourses, getExams
 import { deleteReadScore } from '../services/exam-score-delete'
 import { mapLimit, newUuid, readAllPages } from '../lib/exams/paging'
 import { changedByOthers, editFromSaved, markSheetDiff, type MarkEdit, type MarkPaper, type SavedScore } from '../lib/exams/marks'
-import { isIn, partsOf, pickPaper, scoreProblem, typedOf, withTyped, type ScorePart } from '../lib/exams/enter-scores'
+import { isIn, overSaved, partsOf, pickPaper, scoreProblem, typedOf, withTyped, type ScorePart } from '../lib/exams/enter-scores'
 import { partOpen, returnedNote, sentAt, stageOf, toSend } from '../lib/exams/sheets'
 import { readKept, scoreDraftKey, sortKept, versionOf, writeKept, type KeptRow } from '../lib/exams/score-draft'
 
@@ -128,6 +129,12 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
   const hasSheets = sheetRead.state === 'ready' && sheets.length > 0
   const canEdit =
     !!exam && exam.status === 'in_progress' && perms.enterMarks && !reader && teachesHere && scores.isComplete && (!hasSheets || sheets.some((x) => x.allowed.includes('edit')))
+  /** The parts the reader scores: all of them, unless the sheets give them only some. */
+  const mine = useMemo(() => {
+    const open = hasSheets ? parts.filter((p) => partOpen(sheets, p.code)) : parts
+    return open.length ? open : parts
+  }, [hasSheets, sheets, parts])
+  const sheetsSettled = sheetRead.state !== 'loading'
 
   const [edits, setEditState] = useState<Record<string, MarkEdit>>({})
   // Read by writes and by a second change to a row before the next render.
@@ -170,29 +177,38 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     (id: string, edit: MarkEdit | null) => {
       const next = { ...kept.current }
       // A row already kept stays typed over the version it was first typed over.
-      if (edit) next[id] = { edit, version: next[id] ? next[id].version : versionOf(base.current.get(id)), at: Date.now() }
+      if (edit) {
+        const had = base.current.get(id)
+        next[id] = { edit, version: next[id] ? next[id].version : versionOf(had), over: next[id] ? next[id].over : mp ? editFromSaved(had, mp) : undefined, at: Date.now() }
+      }
       else delete next[id]
       putKept(next)
     },
-    [putKept],
+    [putKept, mp],
   )
 
   // Seed once per paper: saved scores, then rows kept on this device that the server doesn't hold.
   const seedKey = `${exam?.examId}|${paper?.examCourseId}|${order.join(',')}`
   useEffect(() => {
-    if (!mp || !scores.isComplete || !order.length || seeded.current === seedKey) return
+    if (!mp || !scores.isComplete || !sheetsSettled || !order.length || seeded.current === seedKey) return
     seeded.current = seedKey
-    const { unsent, clashed } = sortKept(draft ? readKept(draft) : {}, saved, (s, edit) => sameEdit(editFromSaved(s, mp), edit, parts))
+    const { unsent, clashed } = sortKept(
+      draft ? readKept(draft) : {},
+      saved,
+      (s, edit) => sameEdit(editFromSaved(s, mp), edit, mine),
+      (s, over) => mine.length < parts.length && sameEdit(editFromSaved(s, mp), over ?? editFromSaved(undefined, mp), mine),
+    )
     putKept({ ...unsent, ...clashed })
     const next: Record<string, MarkEdit> = {}
     for (const id of order) {
       base.current.set(id, saved.get(id))
-      next[id] = kept.current[id]?.edit ?? editFromSaved(saved.get(id), mp)
+      const row = kept.current[id]
+      next[id] = row ? overSaved(row.edit, editFromSaved(saved.get(id), mp), mine, parts) : editFromSaved(saved.get(id), mp)
     }
     setEdits(() => next)
     setConflicts(() => Object.fromEntries(Object.entries(clashed).map(([id, row]) => [id, { theirs: editFromSaved(saved.get(id), mp), mine: row.edit, at: saved.get(id)?.updatedAt }])))
     setReady(seedKey)
-  }, [seedKey, mp, scores.isComplete, order, saved, draft, parts, putKept, setEdits, setConflicts])
+  }, [seedKey, mp, scores.isComplete, sheetsSettled, order, saved, draft, parts, mine, putKept, setEdits, setConflicts])
 
   // A newer read: rows this page wrote, or hasn't touched, take it; a touched row someone else changed waits.
   useEffect(() => {
@@ -202,14 +218,24 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     if (!moved.length) return
     const quiet: Record<string, MarkEdit> = {}
     const clash: Record<string, Conflict> = {}
+    const merged: Record<string, MarkEdit> = {}
     for (const id of moved) {
       const theirs = editFromSaved(saved.get(id), mp)
       const was = editFromSaved(base.current.get(id), mp)
       base.current.set(id, saved.get(id))
       if (own.current.has(id)) continue
-      const mine = editsRef.current[id]
-      if (sameEdit(mine, theirs, parts) || (!kept.current[id] && sameEdit(mine, was, parts))) quiet[id] = theirs
-      else clash[id] = { theirs, mine: mine ?? theirs, at: saved.get(id)?.updatedAt }
+      const typed = editsRef.current[id]
+      if (sameEdit(typed, theirs, parts) || (!kept.current[id] && sameEdit(typed, was, parts))) quiet[id] = theirs
+      // Another scorer's parts moved and the reader's didn't: theirs come in beside what is typed here.
+      else if (typed && mine.length < parts.length && sameEdit(theirs, was, mine)) merged[id] = overSaved(typed, theirs, mine, parts)
+      else clash[id] = { theirs, mine: typed ?? theirs, at: saved.get(id)?.updatedAt }
+    }
+    if (Object.keys(merged).length) {
+      setEdits((cur) => ({ ...cur, ...merged }))
+      const next = { ...kept.current }
+      for (const [id, edit] of Object.entries(merged)) if (next[id]) next[id] = { ...next[id], edit, version: versionOf(base.current.get(id)), over: editFromSaved(base.current.get(id), mp) }
+      putKept(next)
+      bump(Object.keys(merged))
     }
     if (Object.keys(quiet).length) {
       setEdits((cur) => ({ ...cur, ...quiet }))
@@ -233,37 +259,44 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
   const sendRow = useCallback(
     async (id: string, edit: MarkEdit) => {
       if (!exam || !mp) return
-      const had = base.current.get(id)
-      const diff = markSheetDiff({ [id]: edit }, new Map(had ? [[id, had]] : []), mp)
-      if (!diff.creates.length && !diff.patches.length && !diff.deletes.length) return
       const reread = () => queryClient.invalidateQueries({ queryKey: ['exam-scores', exam.examId] })
-      try {
-        if (diff.creates.length) {
-          const r = await createBulkExamScores(exam.examId, schoolId, {
-            correlationId: newUuid(),
-            scores: diff.creates.map((c) =>
-              c.notTaking
-                ? { examCourseId: mp.examCourseId, enrollmentId: c.enrollmentId, notTaking: true }
-                : { examCourseId: mp.examCourseId, enrollmentId: c.enrollmentId, rawScore: c.rawScore, ...(c.componentScores ? { componentScores: c.componentScores } : {}) },
-            ),
-          })
-          if (r.totalFailed > 0) throw new Error('refused')
+      const latest = () => (queryClient.getQueryData<AllExamScores>(examScoreKeys.everything(exam.examId, schoolId))?.byPaper.get(mp.examCourseId) as Map<string, SavedScore> | undefined)?.get(id)
+      // A second attempt when the only save in between was another scorer's part.
+      for (let again = mine.length < parts.length; ; again = false) {
+        const had = base.current.get(id)
+        const row = overSaved(edit, editFromSaved(had, mp), mine, parts)
+        const diff = markSheetDiff({ [id]: row }, new Map(had ? [[id, had]] : []), mp, mine.length < parts.length)
+        if (!diff.creates.length && !diff.patches.length && !diff.deletes.length) return
+        try {
+          if (diff.creates.length) {
+            const r = await createBulkExamScores(exam.examId, schoolId, {
+              correlationId: newUuid(),
+              scores: diff.creates.map((c) =>
+                c.notTaking
+                  ? { examCourseId: mp.examCourseId, enrollmentId: c.enrollmentId, notTaking: true }
+                  : { examCourseId: mp.examCourseId, enrollmentId: c.enrollmentId, rawScore: c.rawScore, ...(c.componentScores ? { componentScores: c.componentScores } : {}) },
+              ),
+            })
+            if (r.totalFailed > 0) throw new Error('refused')
+          }
+          // With sheets on, a change names the version it read, so it can't land over one this page never saw.
+          const read = hasSheets ? had?.version : undefined
+          for (const p of diff.patches) await updateExamScore(exam.examId, schoolId, p.scoreId, { ...markPatchBody(p), ...(read ? { expectedVersion: read } : {}) })
+          for (const d of diff.deletes) await deleteReadScore(exam.examId, d.scoreId, schoolId, read)
+          break
+        } catch (error) {
+          await reread()
+          const now = latest()
+          if (!again || versionOf(now) === versionOf(had) || !sameEdit(editFromSaved(now, mp), editFromSaved(had, mp), mine)) throw error
+          base.current.set(id, now)
         }
-        // With sheets on, a change names the version it read, so it can't land over one this page never saw.
-        const read = hasSheets ? had?.version : undefined
-        for (const p of diff.patches) await updateExamScore(exam.examId, schoolId, p.scoreId, { ...markPatchBody(p), ...(read ? { expectedVersion: read } : {}) })
-        for (const d of diff.deletes) await deleteReadScore(exam.examId, d.scoreId, schoolId, read)
-      } catch (error) {
-        await reread()
-        throw error
       }
       own.current.add(id)
       await reread()
-      const now = queryClient.getQueryData<AllExamScores>(examScoreKeys.everything(exam.examId, schoolId))
-      if (now) base.current.set(id, (now.byPaper.get(mp.examCourseId) as Map<string, SavedScore> | undefined)?.get(id))
+      if (queryClient.getQueryData(examScoreKeys.everything(exam.examId, schoolId))) base.current.set(id, latest())
       own.current.delete(id)
     },
-    [exam, mp, schoolId, queryClient, hasSheets],
+    [exam, mp, schoolId, queryClient, hasSheets, mine, parts],
   )
 
   /** Writes a row, one write at a time; a change made meanwhile goes after it. */
@@ -295,9 +328,15 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     [keep, putKept, sendRow, parts],
   )
 
+  /** Every part the reader scores is in, or they emptied theirs on a saved row. */
   const sendable = useCallback(
-    (id: string, edit: MarkEdit) => isIn(edit, parts) || (!!base.current.get(id) && !edit.notTaking && parts.every((p) => typedOf(edit, p.code).trim() === '')),
-    [parts],
+    (id: string, edit: MarkEdit) => {
+      if (isIn(edit, mine)) return true
+      const had = base.current.get(id)
+      if (!had || !mp || edit.notTaking || !mine.every((p) => typedOf(edit, p.code).trim() === '')) return false
+      return mine.length === parts.length || mine.some((p) => typedOf(editFromSaved(had, mp), p.code) !== '')
+    },
+    [mine, parts, mp],
   )
   const unsaved: Record<string, Unsaved> = {}
   for (const [id, row] of Object.entries(keptRows)) {
@@ -330,11 +369,11 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
       } else if (sendable(id, edit)) {
         void write(id, edit)
       } else {
-        const empty = !edit.notTaking && parts.every((p) => typedOf(edit, p.code).trim() === '')
+        const empty = !edit.notTaking && mine.every((p) => typedOf(edit, p.code).trim() === '')
         keep(id, empty ? null : edit)
       }
     },
-    [parts, write, keep, sendable, setEdits, setConflicts],
+    [mine, write, keep, sendable, setEdits, setConflicts],
   )
 
   const setScore = useCallback((id: string, code: string, value: string) => setRow(id, withTyped(editsRef.current[id], code, value)), [setRow])

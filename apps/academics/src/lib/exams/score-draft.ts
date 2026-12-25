@@ -14,6 +14,8 @@ export interface KeptRow {
   edit: MarkEdit
   /** Version of the saved row it was typed over; null when there was none. */
   version: number | null
+  /** That row's scores as they were then. */
+  over?: MarkEdit
   at: number
 }
 
@@ -52,20 +54,24 @@ export const versionOf = (row: SavedScore | undefined): number | null => (row ? 
 /**
  * Kept rows against what is saved now: those the server already holds drop
  * out, those typed over the row as it still stands are `unsent`, and those
- * whose saved row has changed since are `clashed`. Versions are compared,
- * never this device's clock with the server's.
+ * whose saved row has changed since are `clashed`. A save that left the
+ * reader's own parts as they were (another scorer's) is not a clash. Versions
+ * are compared, never this device's clock with the server's.
  */
 export function sortKept(
   kept: Readonly<Record<string, KeptRow>>,
   saved: ReadonlyMap<string, SavedScore>,
   holds: (saved: SavedScore, edit: MarkEdit) => boolean,
+  left: (saved: SavedScore | undefined, over: MarkEdit | undefined) => boolean = () => false,
 ): { unsent: Record<string, KeptRow>; clashed: Record<string, KeptRow> } {
   const unsent: Record<string, KeptRow> = {}
   const clashed: Record<string, KeptRow> = {}
   for (const [id, row] of Object.entries(kept)) {
     const s = saved.get(id)
     if (s && holds(s, row.edit)) continue
-    ;(versionOf(s) === row.version ? unsent : clashed)[id] = row
+    if (versionOf(s) === row.version) unsent[id] = row
+    else if (left(s, row.over)) unsent[id] = { ...row, version: versionOf(s) }
+    else clashed[id] = row
   }
   return { unsent, clashed }
 }
