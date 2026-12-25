@@ -6,8 +6,8 @@
  *
  * Test only: never import this from application code.
  */
-import type { StreamCommentDto, StreamPostDto } from '@aibrains/shared-types'
-import { SAMPLE, classByKey, relatedId, staffNamed, studentNamed } from '.'
+import type { NoticeReadersDto, StreamCommentDto, StreamPostDto } from '@aibrains/shared-types'
+import { SAMPLE, classByKey, relatedId, sampleFamily, sampleStudent, staffNamed, studentNamed } from '.'
 
 const homeroom = classByKey('8B')
 const postId = (n: number) => relatedId(homeroom.id, `e${n.toString(16).padStart(7, '0')}`)
@@ -71,4 +71,16 @@ export function classroomGradebook() {
     assignments: [scored(postId(20), 'Ratios quiz', ratiosScore, ratios), scored(postId(21), 'Fractions quiz', fractionsScore, fractions)],
     numericGrade: ratiosScore * 5, letterGrade: '', gpaPoints: 0, isFinal: false, createdAt: fractions, updatedAt: ratios,
   }))
+}
+
+/** Who of Grade 8 B's families has acknowledged the conference day notice: all but two, as drawn. */
+export function classroomNoticeReaders(noticeId: string): NoticeReadersDto | undefined {
+  if (noticeId !== postId(2)) return undefined
+  const people = classroomGradebook().map((g) => {
+    const [guardian] = sampleFamily(sampleStudent(g.studentId).familyId).guardians
+    return { party: `guardian:${guardian.id}`, kind: 'guardian' as const, name: `${guardian.firstName} ${guardian.lastName}`, students: [{ studentId: g.studentId, name: g.studentName }] }
+  })
+  const read = people.slice(0, -2).map((person) => ({ ...person, readAt: at('2027-02-10', '09:00'), acknowledgedAt: at('2027-02-10', '09:00') }))
+  const notRead = people.slice(-2)
+  return { noticeId, audience: 'families', requiresAck: true, audienceCount: people.length, readCount: read.length, notReadCount: notRead.length, acknowledgedCount: read.length, read, notRead, otherReadCount: 0 }
 }
