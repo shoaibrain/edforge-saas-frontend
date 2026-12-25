@@ -24,6 +24,7 @@ const h = vi.hoisted(() => ({
   search: {} as Record<string, string>,
   payables: { openInvoices: [] as unknown[], previousBalanceRemaining: 0 },
   owingError: false,
+  owing: [] as unknown[],
   history: [] as unknown[],
   archetype: null as string | null,
   approver: false,
@@ -38,9 +39,10 @@ vi.mock('@edforge/finance-services', async (importOriginal) => ({
   useFamiliesMembers: () => [],
   useStudent: () => ({ data: { studentId: 'stu-1', fullName: 'Ava Morris' } }),
   useSearchStudents: () => ({ data: [], isError: false, isLoading: false, refetch: vi.fn() }),
-  useStudentAccountsInfinite: () => ({ items: [], isLoading: false, error: h.owingError ? new Error('down') : null, refetch: vi.fn() }),
+  useStudentAccountsInfinite: () => ({ items: h.owing, isLoading: false, error: h.owingError ? new Error('down') : null, refetch: vi.fn() }),
   useSchoolPaymentsInfinite: () => ({ items: [], isLoading: false, error: null, refetch: vi.fn() }),
   usePayerPayments: () => ({ data: h.history, refetch: vi.fn(async () => ({ data: h.history, isError: false })) }),
+  useCollectionNotes: () => ({ data: [{ id: 'p1', text: 'coming in today' }] }),
   useCounterMethods: () => ({ data: undefined }),
   useCloseDrawer: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useDownloadReceiptPdf: () => ({ mutate: vi.fn() }),
@@ -83,6 +85,7 @@ beforeEach(() => {
   h.search = { studentId: 'stu-1' }
   h.payables = { openInvoices: [bill('a', '2027-01-01', 200), bill('b', '2027-02-01', 100)], previousBalanceRemaining: 0 }
   h.owingError = false
+  h.owing = []
   h.history = []
   h.archetype = null
   h.approver = false
@@ -107,6 +110,13 @@ describe('finding the payer', () => {
 })
 
 describe('taking the money', () => {
+  it('shows who is coming and what they said for a family expected today', () => {
+    h.owing = [{ studentId: 'stu-1', studentName: 'Ava Morris', balance: 500, payerContact: { name: 'Dana Morris', source: 'guardian' }, promise: { id: 'p1', state: 'pending', promisedDate: '2027-02-10', amount: 500 } }]
+    h.search = {}
+    show()
+    expect(screen.getByText('Dana Morris · Coming in today')).toBeInTheDocument()
+  })
+
   it('records both ticked bills, oldest first, with a key', async () => {
     show()
     type('300')

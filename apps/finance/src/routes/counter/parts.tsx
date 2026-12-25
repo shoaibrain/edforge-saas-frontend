@@ -33,8 +33,8 @@ export function Row({ lead, title, sub, trailing, onPress }: RowProps) {
     >
       {lead}
       <span className="min-w-0 flex-1" data-clarity-mask="true">
-        <span className="block truncate text-phone-subhead font-medium text-[rgb(var(--text-primary))]">{title}</span>
-        {sub ? <span className="block truncate text-phone-footnote text-[rgb(var(--text-secondary))]">{sub}</span> : null}
+        <span className="block break-words text-phone-subhead font-medium text-[rgb(var(--text-primary))]">{title}</span>
+        {sub ? <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{sub}</span> : null}
       </span>
       {trailing ? (
         <span className="text-phone-subhead tabular-nums text-[rgb(var(--text-primary))]" data-clarity-mask="true">

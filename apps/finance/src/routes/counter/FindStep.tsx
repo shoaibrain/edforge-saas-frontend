@@ -12,6 +12,7 @@ import { Avatar, Input, Skeleton, useIsPhone } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import {
   useCloseDrawer,
+  useCollectionNotes,
   useSchoolPaymentsInfinite,
   useSearchStudents,
   useStudentAccountsInfinite,
@@ -42,7 +43,7 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
   const phone = useIsPhone()
   const [query, setQuery] = useState('')
   const found = useSearchStudents(schoolId, query.trim())
-  const owing = useStudentAccountsInfinite(schoolId, { hasOutstandingBalance: true, enrollment: 'active', sort: 'daysLate' })
+  const owing = useStudentAccountsInfinite(schoolId, { hasOutstandingBalance: true, enrollment: 'active', sort: 'daysLate', include: 'payerContact' })
   const expected = useMemo(
     () => owing.items.filter((a) => a.promise?.state === 'pending' && a.promise.promisedDate.slice(0, 10) === today),
     [owing.items, today],
@@ -106,7 +107,7 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
           {expected.length > 0 && (
             <>
               <SectionTitle>{k('expected')}</SectionTitle>
-              <Card>{expected.map((a) => account(a))}</Card>
+              <Card>{expected.map((a) => <ExpectedRow key={a.studentId} schoolId={schoolId} account={a} onPick={onPick} />)}</Card>
             </>
           )}
           <SectionTitle>{k('owes')}</SectionTitle>
@@ -128,6 +129,25 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
         <ReadFailed message={k('drawerFailed')} onRetry={() => window.location.reload()} />
       ) : own === undefined ? <Skeleton className="h-60 w-full" /> : <Drawer schoolId={schoolId} today={today} own={own} expected={expected} />}
     </div>
+  )
+}
+
+/** A family expected today: who is coming and what they said, as written on the account. */
+function ExpectedRow({ schoolId, account: a, onPick }: { schoolId: string; account: StudentAccount; onPick: (studentId: string) => void }) {
+  const { money } = useCounterWords()
+  const { t } = useTranslation('payments')
+  const notes = useCollectionNotes(schoolId, a.studentId)
+  const words = notes.data?.find((n) => n.id === a.promise?.id)?.text
+  const said = words ? words[0].toLocaleUpperCase() + words.slice(1) : undefined
+  const sub = [a.payerContact?.name, said].filter(Boolean).join(' · ')
+  return (
+    <Row
+      lead={<Avatar name={a.studentFullName ?? a.studentName} src={personPicture('student', a.studentId)} size="md" decorative />}
+      title={a.studentFullName ?? a.studentName}
+      sub={sub || (a.gradeLevel ? gradeLabelOf(a.gradeLevel, t) : undefined)}
+      trailing={money(a.balance)}
+      onPress={() => onPick(a.studentId)}
+    />
   )
 }
 
@@ -194,6 +214,13 @@ function Drawer({ schoolId, today, own, expected }: { schoolId: string; today: s
       {view.last?.receiptNumber && (
         <p className="mt-2.5 mb-0 text-phone-footnote text-[rgb(var(--text-secondary))]">
           {k('lastReceipt')} <b className="text-[rgb(var(--text-primary))]">{view.last.receiptNumber}</b> · {view.last.studentName}
+          <Link
+            to="/payments/$paymentId/receipt"
+            params={{ paymentId: view.last.id }}
+            className="float-right font-semibold text-[rgb(var(--tint))]"
+          >
+            {k('printAgain')}
+          </Link>
         </p>
       )}
       {own && contract && (
