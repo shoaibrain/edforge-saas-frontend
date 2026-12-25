@@ -6,11 +6,11 @@ import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import { AsPersona } from '../../../__tests__/as-persona'
 
-const m = vi.hoisted(() => ({ search: {} as { bus?: string }, navigate: vi.fn(), create: vi.fn(), update: vi.fn() }))
+const m = vi.hoisted(() => ({ search: {} as { bus?: string }, navigate: vi.fn(), create: vi.fn(), update: vi.fn(), live: 'ready' }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useBuses: () => ({ state: 'ready', data: { items: [{ vehicleId: 'v2', label: 'Bus 2', registrationNumber: 'SBX 4417', seats: 32, isActive: true, version: 3 }] }, refetch: vi.fn() }),
   useRoutes: () => ({ data: { items: [{ routeId: 'r2', name: 'Mill Creek', vehicleId: 'v2', isActive: true, stops: [] }] } }),
-  useLiveTrips: () => ({ data: { items: [] } }),
+  useLiveTrips: () => ({ state: m.live, data: m.live === 'ready' ? { items: [] } : undefined }),
   useCreateBus: () => ({ mutateAsync: m.create, isError: false, isPending: false }),
   useUpdateBus: () => ({ mutateAsync: m.update, isError: false, isPending: false }),
 }))
@@ -40,6 +40,7 @@ beforeAll(async () => {
 })
 beforeEach(() => {
   m.search = {}
+  m.live = 'ready'
   m.navigate.mockReset()
   m.create.mockReset().mockResolvedValue({})
   m.update.mockReset().mockResolvedValue({})
@@ -61,6 +62,13 @@ describe('Buses', () => {
     await userEvent.type(screen.getByLabelText('Seats'), '40')
     await userEvent.click(screen.getByRole('button', { name: 'Add bus' }))
     expect(m.create).toHaveBeenCalledWith({ label: 'Bus 4', registrationNumber: 'SBX 9', seats: 40 })
+  })
+
+  it('does not say a bus is in when the live read failed', () => {
+    m.search = { bus: 'v2' }
+    m.live = 'failed'
+    open()
+    expect(screen.getByText('Can’t tell right now whether this bus is out')).toBeInTheDocument()
   })
 
   it('retires a bus only after asking', async () => {

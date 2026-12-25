@@ -2133,6 +2133,7 @@
     "offline_other": "No signal. {{count}} taps are saved on this device and send by themselves."
   },
   "buses": {
+    "liveUnknown": "Can’t tell right now whether this bus is out",
     "title": "Buses",
     "noAccess": "Buses aren't yours to open",
     "noAccessWho": "The transport office and school leaders can open them.",
