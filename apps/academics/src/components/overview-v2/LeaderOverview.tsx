@@ -135,12 +135,12 @@ export function LeaderOverview() {
   const loading = year.isLoading || (!!yearId && ((canAttendance && attendance.isLoading) || (examPerms.view && exams.isLoading)))
   const failed = year.isError || attendance.isError || exams.isError
   const refused = [year.error, attendance.error, exams.error].some((e) => readApiError(e)?.status === 403)
-  if (refused) return <NoAccess page="Academics" title="Academics isn't part of your work here" who="You can still open Students. Ask your school admin if you need more." />
-
   /** A school with a year and no classes yet: the first thing to do stands where the list would. */
   const noClasses = attendance.data?.sectionCompletion.totalSections === 0 && !attendance.data.sectionCompletion.unavailable
   const retry = () => void Promise.all([year.refetch(), attendance.refetch(), exams.refetch()])
-  const body = failed ? (
+  const body = refused ? (
+    <NoAccess title="Academics isn't part of your work here" who="You can still open Students. Ask your school admin if you need more." />
+  ) : failed ? (
     <ErrorState title="Today's Academics couldn't load" description="The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again." onRetry={retry} />
   ) : year.isSuccess && !year.data ? (
     <NoCurrentAcademicYearEmptyState />
@@ -180,7 +180,7 @@ export function LeaderOverview() {
   }
   return (
     <div data-page="academics-overview" className="min-h-full px-8 pb-8 pt-2">
-      <h1 className="ef-display m-0 text-3xl font-[650] leading-9">Academics</h1>
+      <h1 className="ef-display m-0 text-3xl font-[650] leading-9 touch:text-2xl touch:leading-7.5">Academics</h1>
       <p className="mb-5 mt-1 text-sm text-text-secondary">{line}</p>
       {banner}
       {body}
