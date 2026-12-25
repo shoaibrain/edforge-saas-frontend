@@ -17,7 +17,7 @@ export interface DraftQuestion {
   required: boolean
 }
 
-export type Audience = 'school' | 'grades' | 'classrooms'
+type Audience = 'school' | 'grades' | 'classrooms'
 
 export interface FormDraft {
   title: string
