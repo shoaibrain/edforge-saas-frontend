@@ -56,5 +56,13 @@
       "academics-classes-list",
       "academics-classes-add-section"
     ]
+  },
+  {
+    "pr": 1961,
+    "head": "7383c3db280447f55ba22a0a6668cc5cbc8d5c77",
+    "verdict": "PR-1961-7383c3d.md",
+    "pages": [
+      "academics-classes-rollcall"
+    ]
   }
 ]
