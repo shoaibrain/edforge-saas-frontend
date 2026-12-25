@@ -60,3 +60,19 @@ describe('foldQuiet', () => {
     expect(rows.some((r) => r.key === 'Period 6')).toBe(true)
   })
 })
+
+describe('a school with shifts', () => {
+  const p = (periodId: string, startTime: string, endTime: string, periodSet?: string) => ({ periodId, classPeriodName: periodId, startTime, endTime, periodType: 'instructional' as const, periodSet })
+  const periods = [p('m1', '06:00', '07:00', 'Morning'), p('m2', '07:00', '11:00', 'Morning'), p('d1', '11:00', '17:00', 'Day'), p('x', '10:00', '11:35')]
+  const names = (now: string) => daySpine(periods, now).map((r) => r.end)
+
+  it('draws the shift on now, and leaves out periods in no set', () => {
+    expect(names('08:30')).toEqual(['07:00', '11:00', '11:00'])
+    expect(names('12:00')).toEqual(['17:00', '17:00'])
+  })
+
+  it('draws the next shift before the day and the last one after it', () => {
+    expect(names('05:00')).toEqual(['07:00', '11:00', '11:00'])
+    expect(names('19:00')).toEqual(['17:00', '17:00'])
+  })
+})

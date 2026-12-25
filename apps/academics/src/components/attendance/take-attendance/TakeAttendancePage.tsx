@@ -24,7 +24,7 @@ import { listLeaveQueue, studentLeaveKeys } from '@edforge/api-client/school-lif
 import { usePermission, useAcadFlag } from '@edforge/abac'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
-import { Lock, PenLine, UserCheck, Users, WifiOff, X } from 'lucide-react'
+import { Lock, PenLine, RefreshCw, UserCheck, Users, WifiOff, X } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
 import { periodClockLabel, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import {
@@ -80,6 +80,7 @@ export function TakeAttendancePage() {
   const title = section.data ? t('takeAttendance.title', { name: classroomTitle(section.data as SectionResponseDto) }) : t('takeAttendance.titleLoading')
   const today = useSchoolToday()
   const search = useSearch({ strict: false }) as TakeAttendanceSearch
+  const touch = useTouchTask()
 
   // Switched off, the address answers with the attendance page everyone has today.
   if (!on) {
@@ -90,11 +91,11 @@ export function TakeAttendancePage() {
   }
   if (section.isError) {
     return (
-      <Frame title={title} sectionId={sectionId}>
+      <Frame title={title} sectionId={sectionId} retry={readApiError(section.error).status === 403 ? undefined : () => void section.refetch()}>
         {readApiError(section.error).status === 403 ? (
-          <NoAccess className="bg-transparent shadow-none" title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
+          <NoAccess title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
         ) : (
-          <ErrorState title={t('takeAttendance.error')} description={t('common:states.error.body')} onRetry={() => void section.refetch()} />
+          <ErrorState title={t('takeAttendance.error')} description={t('common:states.error.body')} onRetry={touch ? undefined : () => void section.refetch()} />
         )}
       </Frame>
     )
@@ -115,14 +116,20 @@ export function TakeAttendancePage() {
 }
 
 /** The page around a state with no roll. On touch it is still the task: its short title, the day, and Cancel at the foot. */
-function Frame({ title, sub, code, sectionId, children }: { title: string; sub?: string; code?: string; sectionId: string; children: React.ReactNode }) {
+/** On a phone or a touch screen the state's one button sits at the foot, beside Cancel. */
+function useTouchTask() {
+  const phone = useIsPhone()
+  const coarse = useMediaQuery('(hover: none) and (pointer: coarse)')
+  return phone || coarse
+}
+
+function Frame({ title, sub, code, sectionId, retry, children }: { title: string; sub?: string; code?: string; sectionId: string; retry?: () => void; children: React.ReactNode }) {
   useFramePage()
   const { t } = useAcademicsI18n()
   const navigate = useNavigate()
   const phone = useIsPhone()
-  const coarse = useMediaQuery('(hover: none) and (pointer: coarse)')
   const taskBar = useShellTaskBarShown()
-  const touch = phone || coarse
+  const touch = useTouchTask()
   const cancel = useCallback(() => void navigate({ to: '/classrooms/$sectionId', params: { sectionId } }), [navigate, sectionId])
   return (
     <div className="mx-auto w-full touch:max-w-190 md:[--attendance-bleed:2rem]">
@@ -141,6 +148,12 @@ function Frame({ title, sub, code, sectionId, children }: { title: string; sub?:
               <X aria-hidden="true" />
               <span className="nm">{t('takeAttendance.cancel')}</span>
             </button>
+            {retry && (
+              <button type="button" className="ef-btn filled" onClick={retry}>
+                <RefreshCw aria-hidden="true" className="h-4.5 w-4.5" />
+                {t('common:states.tryAgain')}
+              </button>
+            )}
           </div>
         </>
       )}
@@ -196,6 +209,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const { t, locale } = useAcademicsI18n()
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as TakeAttendanceSearch
+  const touch = useTouchTask()
   const past = day < today
   const closed = section.status === 'closed'
   const canEdit = usePermission('edit', 'attendance')
@@ -478,11 +492,11 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   }
   if (roll.failed) {
     return (
-      <Frame title={title} sub={sub} code={code} sectionId={section.sectionId}>
+      <Frame title={title} sub={sub} code={code} sectionId={section.sectionId} retry={roll.forbidden ? undefined : roll.retry}>
         {roll.forbidden ? (
-          <NoAccess className="bg-transparent shadow-none" title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWho', { name })} />
+          <NoAccess title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWho', { name })} />
         ) : (
-          <ErrorState title={t('takeAttendance.errorOf', { name })} description={t('common:states.error.body')} onRetry={roll.retry} />
+          <ErrorState title={t('takeAttendance.errorOf', { name })} description={t('common:states.error.body')} onRetry={touch ? undefined : roll.retry} />
         )}
       </Frame>
     )
@@ -521,7 +535,6 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const empty = roll.students.length === 0
   const body = empty ? (
     <EmptyState
-      size="inline"
       icon={<UserCheck />}
       title={t('takeAttendance.empty.title', { name })}
       description={t(canMoveIn ? 'takeAttendance.empty.lead' : 'takeAttendance.empty.teacher', { code })}

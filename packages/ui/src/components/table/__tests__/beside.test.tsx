@@ -96,7 +96,7 @@ describe('Quick look beside the grid', () => {
   it('↑ ↓ on the grid carry the open card through the rows', () => {
     render(<WithQuickLook />)
     fireEvent.click(rowOf('Bina Gurung'))
-    rowOf('Bina Gurung').focus()
+    act(() => rowOf('Bina Gurung').focus())
     fireEvent.keyDown(rowOf('Bina Gurung'), { key: 'ArrowDown' })
     expect(screen.getByRole('complementary', { name: 'Quick look' })).toHaveTextContent('Chiran Thapa')
     fireEvent.keyDown(rowOf('Chiran Thapa'), { key: 'ArrowUp' })
