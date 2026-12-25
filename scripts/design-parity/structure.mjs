@@ -495,7 +495,10 @@ export function compareStructure(d, r, opt) {
   check('page ground', dist(d.ground, r.ground) <= T.colour, d.ground.join(','), r.ground.join(','))
   check('cards on the page', d.cards === r.cards, d.cards, r.cards)
 
-  const sameType = (a, b) => a.role === b.role && a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight) && tint(a.color, b.color) <= T.colour && a.transform === b.transform && near(a.spacing, b.spacing, 0.3) && a.italic === b.italic && (a.leading === b.leading || (typeof a.leading === 'number' && typeof b.leading === 'number' && near(a.leading, b.leading, 0.05))) && near(a.opacity ?? 1, b.opacity ?? 1, 0.05)
+  // `a` is the design's look, `b` the app's. The design draws a reason box as plain text, where the app
+  // needs a real textarea; the other way round (a drawn textarea built as plain text) still fails.
+  const sameRole = (a, b) => a === b || (a === 'text' && b === 'textarea')
+  const sameType = (a, b) => sameRole(a.role, b.role) && a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight) && tint(a.color, b.color) <= T.colour && a.transform === b.transform && near(a.spacing, b.spacing, 0.3) && a.italic === b.italic && (a.leading === b.leading || (typeof a.leading === 'number' && typeof b.leading === 'number' && near(a.leading, b.leading, 0.05))) && near(a.opacity ?? 1, b.opacity ?? 1, 0.05)
   const sameShadow = (a, b) => (!a || !b ? a === b : a.px.length === b.px.length && a.px.every((v, i) => near(v, b.px[i], 1)) && a.colors.length === b.colors.length && a.colors.every((c, i) => tint(c, b.colors[i]) <= T.colour))
   const sameColours = (a = [], b = []) => a.length === b.length && a.every((c, i) => tint(c, b[i]) <= T.colour)
   const sameSurface = (a, b) => tint(a.fill, b.fill) <= T.colour && a.image === b.image && (a.radius === b.radius || (typeof a.radius === 'number' && typeof b.radius === 'number' && near(a.radius, b.radius, 1))) && sameShadow(a.shadow, b.shadow) && a.border === b.border && sameColours(a.borderColors, b.borderColors) && near(a.opacity ?? 1, b.opacity ?? 1, 0.05)
