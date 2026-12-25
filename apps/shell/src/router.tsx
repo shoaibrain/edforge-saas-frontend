@@ -5,7 +5,7 @@
  * Uses proper layout routes with Outlet for nested routing.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useState, useCallback, useEffect } from 'react'
 import {
   createRootRoute,
   createRoute,
@@ -14,7 +14,7 @@ import {
   Outlet,
   Navigate,
   redirect,
-  useNavigate,
+  useNavigate, useRouter,
   useRouterState,
   type AnyRoute,
 } from '@tanstack/react-router'
@@ -42,6 +42,7 @@ import { phonePersona, phoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
 import { loadNamespaces, loadSettingsWords, useLocaleEffect } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
+import { useInAppLinks } from './hooks/useInAppLinks'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
 import { usePresenceHeartbeat } from './hooks/usePresence'
 import { LOADING_DELAY_MS, useBreakpoint } from '@edforge/ui'
@@ -201,6 +202,8 @@ function ProtectedLayout() {
   const isAuthLoading = useAuthStore((s) => s.isLoading)
   const { onboardingRequired, isLoading: onboardingLoading } = useOnboardingRequired()
   const navigate = useNavigate()
+  const router = useRouter()
+  useInAppLinks(useCallback((href: string) => router.history.push(href), [router]))
 
   // Register + heartbeat the caller's session (SR.1/SR.3) while authenticated.
   useSessionLifecycle()
@@ -548,6 +551,7 @@ const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/',
   component: () => null, // SettingsPage renders the phone list or opens Your profile
+  validateSearch: (search: Record<string, unknown>): { view?: 'student-photos' } => (search.view === 'student-photos' ? { view: 'student-photos' } : {}),
 })
 
 const settingsAccountRoute = createRoute({
@@ -751,6 +755,15 @@ const messagesRoute = createRoute({
   }),
 })
 
+// The design's address for a parent's Fees. A role with no v2 page goes to the old one's address.
+const OldFees = () => <Navigate to="/parent-portal/fees" replace />
+const feesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/fees',
+  component: placePage('family-fees', OldFees),
+  errorComponent: RouteErrorBoundary,
+})
+
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
 // roles, and this stops a typed /finance URL from loading the module for them.
 // On a phone an accountant's Finance overview is their Today (#765).
@@ -876,7 +889,7 @@ const parentPortalScheduleRoute = createRoute({
 const parentPortalFeesRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/fees',
-  component: FeePaymentPage,
+  component: placePage('family-fees', FeePaymentPage),
   errorComponent: RouteErrorBoundary,
 })
 
@@ -944,7 +957,7 @@ const routeTree = rootRoute.addChildren([
   ]),
   protectedRoute.addChildren([
     homeRoute,
-    schoolsRoute,
+      schoolsRoute,
     ...devRoutes,
     settingsRoute.addChildren([
       settingsIndexRoute,
@@ -973,6 +986,7 @@ const routeTree = rootRoute.addChildren([
     academicsRoute,
     calendarRoute,
     messagesRoute,
+    feesRoute,
     financeRoute,
     ...shellLegacyRoutes,
     peopleRoute,
