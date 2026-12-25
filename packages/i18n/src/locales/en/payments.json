@@ -783,7 +783,9 @@
       "linkExpired": "Download link expired — your files are safe on the server.",
       "whatsInside": "What's inside · {{count}} files",
       "failedBoxTitle": "{{count}} couldn't be generated",
+      "retryFailed_one": "Try the {{count}} failed PDF again",
       "retryFailed": "Try the {{count}} failed again",
+      "failedBoxFoot_one": "You can still download the {{count}} PDF that succeeded.",
       "failedBoxFoot": "You can still download the {{count}} that succeeded.",
       "completedAt": "Completed {{time}}",
       "took": "took {{seconds}}s",
@@ -791,6 +793,7 @@
       "copyJobId": "Copy job ID for support",
       "jobShort": "job {{id}}",
       "failedTitle": "Export failed",
+      "failedBody_one": "The PDF could not be generated. Nothing was changed on any account.",
       "failedBody": "None of the {{count}} PDFs could be generated. Nothing was changed on any account.",
       "supportNote": "If this keeps happening, share this job id with support:",
       "format": {
@@ -2062,6 +2065,7 @@
         "billed": "Already billed",
         "not_applicable": "Doesn't apply to {{who}}"
       },
+      "have_one": "{{count}} already has it",
       "have": "{{count}} already have it",
       "notAssigned": "not assigned to this student",
       "optInEach": "billed to each assigned student"
@@ -2646,6 +2650,7 @@
       "collectOne": "Collect {{amount}} for {{name}}.",
       "bill": "{{amount}} still to bill under it.",
       "billed": "Nothing more to bill: every child is billed for the term.",
+      "ends_one": "Ends {{date}}, in {{count}} day. Renew it before then if the family carries on.",
       "ends": "Ends {{date}}, in {{count}} days. Renew it before then if the family carries on.",
       "approve": "Waiting for approval. Nothing bills until it is approved.",
       "runs": "Runs until {{date}}."
@@ -4067,6 +4072,7 @@
         "staff_child": "Staff child",
         "manual": "Manual"
       },
+      "named_one": "{{count}} named student",
       "named": "{{count}} named students"
     },
     "tags": {
