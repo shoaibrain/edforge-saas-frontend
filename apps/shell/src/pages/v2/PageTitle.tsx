@@ -4,14 +4,18 @@
  * draws the title and the school, so the page adds only its line.
  */
 import type { ReactNode } from 'react'
-import { useIsPhone } from '@edforge/ui'
+import { cn, useIsPhone } from '@edforge/ui'
 import { SchoolLine } from '@/components/layout/SchoolLine'
+import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { useTouchWide } from '@/hooks/useTouchWide'
 
 export function PageTitle({ title, line }: { title: ReactNode; line?: ReactNode }) {
   const phone = useIsPhone()
   const tablet = useTouchWide()
-  if (phone) return line ? <p className="mb-3 mt-0 text-phone-subhead leading-5.5 text-text-secondary">{line}</p> : null
+  const { schools, isLoading } = useSchoolChoices()
+  // With one school no school line stands above, so the line takes its own space (kit .lsub under .ltitle).
+  const alone = !isLoading && schools.length < 2
+  if (phone) return line ? <p className={cn('text-phone-subhead leading-5.5 text-text-secondary', alone ? 'mb-4 mt-2.5' : 'mb-3 mt-0')}>{line}</p> : null
   return (
     <div className="pb-5 pt-2">
       <h1

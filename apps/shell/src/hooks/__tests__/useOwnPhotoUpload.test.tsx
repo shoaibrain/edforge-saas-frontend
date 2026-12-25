@@ -4,7 +4,7 @@
  * school turned `features.studentSelfPhotoUpload` on. Anything unknown is no.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { renderHook, waitFor, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { UserIdentity } from '@edforge/types'
@@ -34,7 +34,7 @@ function run() {
   return renderHook(() => useOwnPhotoUploadAllowed(), { wrapper })
 }
 
-const settle = () => new Promise((r) => setTimeout(r, 20))
+const settle = () => act(() => new Promise((r) => setTimeout(r, 20)))
 
 beforeEach(() => {
   getSchoolConfiguration.mockReset()
