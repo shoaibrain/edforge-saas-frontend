@@ -258,7 +258,7 @@ export default function AgreementDetailPage() {
 
   const detail = agreement as AgreementDetail
   const isDraft = detail.status === 'draft'
-  const canActivate = isDraft
+  const canActivate = isDraft && can('bill-students')
   const totals = agreementTotals(detail)
   const everInForce =
     detail.status === 'active' || detail.status === 'expired' || detail.status === 'superseded'
@@ -340,7 +340,7 @@ export default function AgreementDetailPage() {
               {t('agreementPage.actions.invoices')}
             </Link>
           )}
-          {(detail.status === 'active' || isDraft) && (
+          {(detail.status === 'active' || isDraft) && can('bill-students') && (
             <Link to="/agreements/$agreementId/change" params={{ agreementId: detail.id }} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
               {pg('actions.change')}
             </Link>
@@ -348,7 +348,7 @@ export default function AgreementDetailPage() {
           <Button variant="outline" onClick={() => backendPending(t('agreementPage.actions.letterPending'), ['GET /finance/schools/:s/agreements/:id/letter/pdf · agreement letter (edforge#1491)'])}>
             {t('agreementPage.actions.letter')}
           </Button>
-          {isDraft && (
+          {isDraft && can('bill-students') && (
             <Button variant="outline" onClick={() => setShowCancel(true)}>
               {t('agreement.page.menu.cancelDraft')}
             </Button>
