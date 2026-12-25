@@ -11,6 +11,7 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { useCurrency } from '@edforge/types/use-currency'
+import { useShellTaskBarShown } from '@edforge/ui'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useNewAgreement } from '../../../components/billing/agreement-new/useNewAgreement'
@@ -35,6 +36,8 @@ function NewAgreement({ schoolId }: { schoolId: string }) {
   const { t, i18n } = useTranslation('payments')
   const n = (key: string) => t(`agreementNew.${key}`)
   const navigate = useNavigate()
+  // On a phone or tablet the shell's task bar already has Cancel.
+  const taskBar = useShellTaskBarShown()
   const search = useSearch({ strict: false }) as CreateAgreementSearch
   const settings = useFinanceSettings()
   const { format } = useCurrency(settings, { platformLanguage: i18n.language })
@@ -55,7 +58,7 @@ function NewAgreement({ schoolId }: { schoolId: string }) {
           <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{n('title')}</h1>
           <p className="mt-1 max-w-2xl text-sm text-[rgb(var(--text-secondary))]">{n('lede')}</p>
         </div>
-        <Link to="/agreements" className="rounded-lg border border-[rgb(var(--border-primary))] px-4 py-2 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">{n('cancel')}</Link>
+        {!taskBar && <Link to="/agreements" className="rounded-lg border border-[rgb(var(--border-primary))] px-4 py-2 text-sm font-semibold text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]">{n('cancel')}</Link>}
       </div>
       <div className="flex flex-wrap items-start gap-5">
         <form className="flex min-w-0 flex-[999_1_560px] flex-col gap-4" aria-label={n('title')} onSubmit={(e) => e.preventDefault()}>
