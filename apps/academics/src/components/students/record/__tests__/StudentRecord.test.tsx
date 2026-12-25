@@ -45,6 +45,8 @@ const data = (persona: StudentRecordData['persona']): StudentRecordData => ({
   cardsFailed: false,
   alert: null,
   alertFailed: false,
+  writesAlert: false,
+  alertLoading: false,
 })
 
 const show = (persona: StudentRecordData['persona'], page: Parameters<typeof StudentRecord>[0]['page'], record = student) =>

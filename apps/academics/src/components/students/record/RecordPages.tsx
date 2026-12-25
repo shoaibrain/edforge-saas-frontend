@@ -19,6 +19,7 @@ import { useStudentProfileActions } from '../../../hooks'
 import { useGuardianLinkRepair } from '../profile/useGuardianLinkRepair'
 import { AddGuardianModal } from '../profile/AddGuardianModal'
 import { EditGuardianModal } from '../profile/EditGuardianModal'
+import { HealthAlert } from './HealthAlert'
 import { usePrintReportCard } from './usePrintReportCard'
 import { useRecordFormat } from './StudentRecord'
 import type { StudentRecordData } from './useStudentRecord'
@@ -325,7 +326,10 @@ function GuardianDialogs({ student, actions }: { student: StudentProfileResponse
 
 function Health({ student, data }: RecordSubPageProps) {
   const { k } = useRecordFormat()
-  const alert = data.alert ? (
+  // Until the line is read, the nurse is not offered to write over it.
+  const alert = data.writesAlert && !data.alertFailed && !data.alertLoading ? (
+    <HealthAlert student={student} alert={data.alert} />
+  ) : data.alert ? (
     <RecordGroup heading={k('staffMustKnow')}>
       <Fact label={data.alert.alert} sub={data.alert.source === 'record' ? k('fromRecord') : data.alert.updatedByName} />
     </RecordGroup>
@@ -356,6 +360,7 @@ function Health({ student, data }: RecordSubPageProps) {
   return (
     <>
       {alert}
+      {data.writesAlert && data.alertFailed && <Note>{k('loadFailed')}</Note>}
       <RecordGroup aria-label={k('health')}>
         {said.length ? said.map(([key, value]) => <Fact key={key} label={k(key)} sub={value} />) : <Fact label={k('nothingRecorded')} />}
       </RecordGroup>

@@ -5,8 +5,7 @@
  * "Not shown to you", never "No" or "None".
  *
  * Not drawn here, for want of a read or a write: Coming up (homework and exam
- * dates for one student), the nurse's alert
- * editing, the ID card and the Remind job.
+ * dates for one student), the ID card and the Remind job.
  */
 import { useTakesPaymentFromRecord } from '../../../lib/school/counter'
 import { useContext, useEffect, useState } from 'react'

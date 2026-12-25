@@ -13,7 +13,10 @@ import { isOmitted } from '../../../lib/school/optional-fields'
 import { money, recordPersona, recordSees, term } from '../../../lib/school/record'
 
 export function useStudentRecord(student: StudentProfileResponseDto, schoolId: string) {
-  const persona = recordPersona(usePersonas(undefined, schoolId))
+  const personas = usePersonas(undefined, schoolId)
+  const persona = recordPersona(personas)
+  // Only the school nurse writes the line staff read, whatever else they are.
+  const writesAlert = useFeature('acadHealthAlert') && personas.includes('nurse')
   // A parent is shown papers only where the school has turned that on; the server refuses them otherwise.
   const guardianPapers = useFeature('acadGuardianDocuments')
   const may = recordSees(persona)
@@ -36,7 +39,7 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
   const invoices = useInvoices(sees.fees ? schoolId : '', { studentId })
 
   // A health reader whose medical fields were left out reads the line instead.
-  const wantsAlert = sees.alert || (sees.health && !sees.family && isOmitted(student, 'medicalInfo'))
+  const wantsAlert = writesAlert || sees.alert || (sees.health && !sees.family && isOmitted(student, 'medicalInfo'))
   const alert = useQuery({
     queryKey: ['students', 'health-alert', schoolId, studentId],
     queryFn: () => getHealthAlert(schoolId, studentId),
@@ -56,6 +59,8 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
     money: sees.fees && invoices.data ? money(invoices.data.items, today) : null,
     alert: wantsAlert ? alert.data ?? null : null,
     alertFailed: wantsAlert && alert.isError,
+    writesAlert,
+    alertLoading: wantsAlert && alert.isPending,
   }
 }
 

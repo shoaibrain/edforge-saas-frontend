@@ -41,6 +41,7 @@ export const FEATURE_KEYS = [
   'acadMessagePrefs',
   'acadSmsWallet',
   'acadStudentLeave',
+  'acadHealthAlert',
   'acadDayState',
   'acadGuardianForms',
   'acadResidential',
