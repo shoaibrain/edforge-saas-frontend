@@ -1441,8 +1441,9 @@ function PhoneRows<Row>({
           </span>
         )}
         {p.face?.(row)}
-        <span className="grid min-w-0 flex-1 grid-cols-[minmax(20%,auto)_minmax(0,auto)] items-center justify-between gap-x-3">
-          <span className="min-w-0" data-clarity-mask="true">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
+          {/* With large text the figure drops under the name rather than squeezing either. */}
+          <span className="min-w-0 flex-[1_1_8em]" data-clarity-mask="true">
             <span
               className={cn(
                 "block break-words text-base font-medium leading-5.5",
@@ -1458,7 +1459,7 @@ function PhoneRows<Row>({
             )}
           </span>
           {p.value && (
-            <span className="flex min-w-0 justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate [&>[data-tone]]:leading-5.5">
+            <span className="ms-auto flex min-w-0 max-w-full justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate [&>[data-tone]]:leading-5.5">
               {p.value(row)}
             </span>
           )}

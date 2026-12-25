@@ -50,7 +50,7 @@ import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 import { usePrincipalName } from '../../../hooks/usePrincipalName'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { NOT_CASH, calendarKind, dayLabel, moneyIn, monthName, monthOf, paidAndTakenBy, paymentDay, paymentMoment, takenBack, type PaymentPreset, type PaymentRow, type PaymentsSearch } from '../../../lib/finance'
+import { NOT_CASH, calendarKind, dayLabel, moneyIn, monthKey, monthName, monthOf, monthsPeriod, paidAndTakenBy, parseMonthKey, paymentDay, paymentMoment, takenBack, type PaymentPreset, type PaymentRow, type PaymentsSearch } from '../../../lib/finance'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { decides, isFinancePersona, moneyRight } from '../../../lib/money/rights'
 import { paymentStudentLine } from '../../../lib/payment-targets'
@@ -86,7 +86,6 @@ function Payments({ schoolId }: { schoolId: string }) {
   const today = useSchoolToday()
   const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const money = (n: number) => (Number.isInteger(n) ? formatWhole(n) : format(n)).replace(/^\$\s/, '$')
-  const monthLabel = monthName(monthOf(today, calendar), calendar, lang)
 
   const me = useContext(ABACContext)?.user?.id
   const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
@@ -102,14 +101,23 @@ function Payments({ schoolId }: { schoolId: string }) {
   // ── What the address asks for ──
   const raw = useSearch({ strict: false }) as PaymentsSearch
   const first: PaymentPreset = accountant ? 'mine' : 'reversed'
-  const offered: readonly PaymentPreset[] = accountant ? ['today', 'month', 'reversed', ...(seesWaiting ? (['waiting'] as const) : []), 'unsent'] : [...(seesWaiting ? (['waiting'] as const) : []), 'today', 'month']
+  const offered: readonly PaymentPreset[] = accountant ? ['today', 'month', 'reversed', ...(seesWaiting ? (['waiting'] as const) : []), 'unsent', 'all'] : [...(seesWaiting ? (['waiting'] as const) : []), 'today', 'month', 'all']
   const show = raw.show && offered.includes(raw.show) ? raw.show : undefined
   const preset = show ?? first
+  const thisMonth = monthOf(today, calendar)
+  const named = preset === 'month' && raw.month && raw.month !== monthKey(thisMonth) ? parseMonthKey(raw.month) : null
+  // The Bikram Sambat tables hold 2000 to 2090; a month outside them opens this one.
+  const linked = named && (calendar === 'ad' || (named.year >= 2000 && named.year < 2090)) ? named : null
+  const linkedKey = linked ? monthKey(linked) : undefined
+  const asked = useMemo(() => (linkedKey ? monthsPeriod([parseMonthKey(linkedKey)!], calendar) : undefined), [linkedKey, calendar])
+  const monthLabel = linked ? `${monthName(linked, calendar, lang)} ${num(linked.year)}` : monthName(thisMonth, calendar, lang)
   const typed = raw.q?.trim() ?? ''
   const search = typed.length >= 2 ? typed : ''
   const shown: RowsShown = search ? 'received' : preset === 'waiting' || preset === 'reversed' ? preset : 'received'
 
-  const data = usePaymentsData({ schoolId, today, timeZone, calendar, me, reversals: preset === 'reversed', waiting: seesWaiting, delivery, methods: !phone, wallets, search })
+  const narrowed = !!raw.method || (!accountant && !!raw.by)
+
+  const data = usePaymentsData({ schoolId, today, timeZone, calendar, me, reversals: preset === 'reversed', waiting: seesWaiting, delivery, methods: !phone, wallets, search, asked, everything: preset === 'all' && narrowed && !search })
   const askLive = seesWaiting && data.waitingReady
 
   // ── Words ──
@@ -128,12 +136,11 @@ function Payments({ schoolId }: { schoolId: string }) {
   const gradeOf = (r: PaymentRow) => (r.payment?.gradeLevel ? num(gradeLabelOf(r.payment.gradeLevel, t)) : undefined)
 
   // ── Rows ──
-  const picked = paidAndTakenBy(search ? data.found.items : preset === 'mine' ? data.payments.mine : preset === 'unsent' ? data.unsent : preset === 'waiting' ? [] : data.payments[preset], raw.method, accountant ? undefined : raw.by)
+  const picked = paidAndTakenBy(search ? data.found.items : preset === 'mine' ? data.payments.mine : preset === 'unsent' ? data.unsent : preset === 'waiting' ? [] : data.payments[asked ? 'asked' : preset], raw.method, accountant ? undefined : raw.by)
   const rows: PaymentRow[] =
     shown === 'waiting' ? data.waiting.filter((r) => !r.payment || paidAndTakenBy([r.payment], raw.method, accountant ? undefined : raw.by).length > 0) : picked.map(rowOf)
-  const narrowed = !!raw.method || (!accountant && !!raw.by)
 
-  const onPages = [...data.payments.month, ...data.payments.reversed]
+  const onPages = [...(preset === 'all' ? data.payments.all : data.payments.month), ...data.payments.asked, ...data.payments.reversed]
   const gateways = [...new Set(onPages.map((p) => p.gateway as string).concat(raw.method && raw.method !== NOT_CASH ? raw.method : []))].sort()
   const takers = [...new Map(onPages.flatMap((p) => (p.paidBy && p.createdByName ? [[p.paidBy, p.createdByName] as const] : [])))].map(([value, label]) => ({ value, label }))
 
@@ -178,6 +185,7 @@ function Payments({ schoolId }: { schoolId: string }) {
     accountant,
     rows: shown,
     month: monthLabel,
+    all: preset === 'all',
     waits: !askLive && !(seesWaiting && data.waits.failed) ? undefined : decides(refundRight) ? 'yours' : 'theirs',
     unsent: data.unsent.length > 0 || preset === 'unsent',
     methods: gateways.map((value) => ({ value, label: methodOf(value) })),
@@ -187,7 +195,7 @@ function Payments({ schoolId }: { schoolId: string }) {
     money,
     figure: (n) => money(n).replace(/^\D+/, ''),
     methodOf: (p) => methodOf(p.gateway),
-    whenOf: (p) => (paymentDay(p, timeZone) === today ? timeOf(paymentMoment(p)) : dayOf(paymentDay(p, timeZone))),
+    whenOf: (p) => (paymentDay(p, timeZone) === today ? timeOf(paymentMoment(p)) : dayOf(paymentDay(p, timeZone), paymentDay(p, timeZone).slice(0, 4) !== today.slice(0, 4))),
     dayOf,
     staffName,
     onPrint: print,
@@ -195,18 +203,20 @@ function Payments({ schoolId }: { schoolId: string }) {
     busy: sendPapers.isPending,
     online,
   })
-  const go = useCallback((next: ListSearch) => void navigate({ to: '/payments', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }), [navigate])
-  const asked = useMemo(() => ({ ...raw, show }) as Record<string, unknown>, [raw, show])
-  const url = useTableUrlState(asked, go, sheet)
+  // Another preset leaves a link's month behind.
+  const go = useCallback((next: ListSearch) => void navigate({ to: '/payments', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next, month: next.show === 'month' ? prev.month : undefined })) as never, replace: true }), [navigate])
+  const address = useMemo(() => ({ ...raw, show }) as Record<string, unknown>, [raw, show])
+  const url = useTableUrlState(address, go, sheet)
 
   const reading = data.list.loading && !data.today
   const count = (value: number | undefined) => (value === undefined ? {} : { count: value })
   const countOf = (entries: Record<string, number | undefined>) => Object.fromEntries(Object.entries(entries).filter((e): e is [string, number] => e[1] !== undefined))
   const waits = askLive ? data.waiting.length : undefined
+  const monthSums = asked ? data.askedMonth : data.thisMonth
   const counts = countOf(
     accountant
-      ? { '': data.todayRead ? data.payments.mine.length : undefined, today: data.today?.count, month: data.thisMonth?.count, reversed: data.takenBack?.count, waiting: waits, unsent: data.todayRead ? data.unsent.length : undefined }
-      : { '': data.takenBack?.count, waiting: waits, today: data.today?.count, month: data.thisMonth?.count },
+      ? { '': data.todayRead ? data.payments.mine.length : undefined, today: data.today?.count, month: monthSums?.count, reversed: data.takenBack?.count, waiting: waits, unsent: data.todayRead ? data.unsent.length : undefined }
+      : { '': data.takenBack?.count, waiting: waits, today: data.today?.count, month: monthSums?.count },
   )
 
   // Opening the waiting preset on a desktop opens the first request with it, until it is closed.
@@ -225,15 +235,17 @@ function Payments({ schoolId }: { schoolId: string }) {
   const source = search ? data.found : shown === 'reversed' ? data.reversed : shown === 'waiting' ? data.waits : data.list
   const ownDay = !search && (preset === 'mine' || preset === 'unsent')
   const failed = source.failed || (ownDay && data.list.earlierFailed && !data.todayRead)
-  const nothingYet = data.today?.count === 0 && data.thisMonth?.count === 0 && data.takenBack?.count === 0
-  const state: ListStateKind | null = rows.length > 0 ? null : source.loading ? 'loading' : failed ? 'error' : narrowed || search ? 'filtered' : 'empty'
+  // A link to every payment, or to another month, opens the table even before this month's first payment.
+  const further = !search && (preset === 'all' || !!asked)
+  const nothingYet = preset !== 'all' && !asked && data.today?.count === 0 && data.thisMonth?.count === 0 && data.takenBack?.count === 0
+  const state: ListStateKind | null = rows.length > 0 ? null : source.loading ? 'loading' : failed ? 'error' : further && !data.list.reached && !data.list.earlierFailed ? 'loading' : narrowed || search ? 'filtered' : 'empty'
   const none =
     shown === 'waiting' ? (
       <>
         <b className="font-semibold text-text-primary">{k('none.waits')}</b> {decides(refundRight) ? k('none.waitsForYou') : k('none.waitsForName', { name: approver })}
       </>
     ) : (
-      k(preset === 'unsent' ? 'line.allSent' : preset === 'reversed' ? 'none.reversed' : preset === 'month' ? 'none.month' : 'none.mine')
+      k(preset === 'unsent' ? 'line.allSent' : preset === 'reversed' ? 'none.reversed' : preset === 'month' && !asked ? 'none.month' : preset === 'month' || preset === 'all' ? 'none.ever' : 'none.mine')
     )
   const stateView =
     state === 'error' ? (
@@ -251,11 +263,12 @@ function Payments({ schoolId }: { schoolId: string }) {
   const total = shown === 'reversed' ? roundMoney(rows.reduce((n, r) => n + (r.payment ? (takenBack(r.payment)?.amount ?? 0) : 0), 0)) : moneyIn(picked)
   const lineOf = (): string | undefined => {
     if (search) return k('line.found')
+    if (preset === 'all') return narrowed ? undefined : k('line.all')
     if (shown === 'waiting') return decides(refundRight) ? k('line.waitsForYou') : k('line.waits', { name: approver })
-    if (narrowed) return data.list.complete ? paymentsLine(shown === 'reversed' ? 'reversed' : 'payments', rows.length, total) : undefined
+    if (narrowed) return data.list.reached ? paymentsLine(shown === 'reversed' ? 'reversed' : 'payments', rows.length, total) : undefined
     if (shown === 'reversed') return data.takenBack && paymentsLine('reversed', data.takenBack.count, data.takenBack.amount)
     if (ownDay) return !data.todayRead ? undefined : paymentsLine(preset, rows.length, total)
-    const sums = preset === 'today' ? data.today : data.thisMonth
+    const sums = preset === 'today' ? data.today : monthSums
     return sums && paymentsLine('payments', sums.count, sums.net)
   }
 
@@ -373,7 +386,7 @@ function Payments({ schoolId }: { schoolId: string }) {
         state={state}
         stateView={stateView}
         note={state ? undefined : lineOf()}
-        onEndReached={search && data.found.hasMore ? data.found.loadMore : undefined}
+        onEndReached={search ? (data.found.hasMore ? data.found.loadMore : undefined) : preset === 'all' && data.list.hasMore ? data.list.loadMore : undefined}
       />
     </TableBeside>
   )

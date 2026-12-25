@@ -657,7 +657,8 @@
       "reversed": "Refunds and voids",
       "waits": "Waits for approval",
       "waitsForYou": "Waits for you",
-      "unsent": "Receipt not sent"
+      "unsent": "Receipt not sent",
+      "all": "All payments"
     },
     "line": {
       "mine_one": "{{n}} payment, {{amount}}, taken by you",
@@ -670,12 +671,14 @@
       "allSent": "Every receipt today has been sent.",
       "waits": "No money goes back until {{name}} approves.",
       "waitsForYou": "No money goes back until you approve.",
-      "found": "Search results across all payments"
+      "found": "Search results across all payments",
+      "all": "Every payment, the latest first."
     },
     "none": {
       "mine": "No payments yet today.",
       "reversed": "Nothing refunded or voided this month.",
       "month": "No payments yet this month.",
+      "ever": "No payments here.",
       "filtered": "No payment matches.",
       "showAll": "Show all",
       "waits": "Nothing waits.",

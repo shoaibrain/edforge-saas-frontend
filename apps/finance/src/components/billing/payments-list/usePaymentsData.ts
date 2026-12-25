@@ -2,7 +2,7 @@
  * What the Payments page reads. The counts and the sums are the server's own
  * summaries, so a busy month is right before its rows are here. The rows come
  * a page at a time, the latest first, only as far back as this month's first
- * day. When the first page doesn't hold the month, refunds and voids are asked
+ * day, unless a link asks for an earlier month or for every payment. When the first page doesn't hold the month, refunds and voids are asked
  * for by status too, so they are never lost behind a page that didn't load.
  * A read that failed says so: it is never a none or a 0.
  */
@@ -10,17 +10,19 @@ import { useEffect, useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { getPayment, paymentKeys, useDashboardSummary, useMoneyRequests, usePaperDelivery, usePaymentsSummary, useRefundRequests, useSchoolPaymentsInfinite } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
-import { keptAmount, monthsPeriod, monthOf, reachesPast, receivedIn, receivedOf, takenBackIn, type CalendarKind, type PaymentRow, type Span, type WaitingMoney } from '../../../lib/finance'
+import { everReceived, keptAmount, monthsPeriod, monthOf, reachesPast, receivedIn, receivedOf, takenBackIn, type CalendarKind, type PaymentRow, type Span, type WaitingMoney } from '../../../lib/finance'
 import { roundMoney } from '../../../utils/amount'
 
 const PAGE = 100
 type PaymentPages = ReturnType<typeof useSchoolPaymentsInfinite>
 
+/** The rows read hold every payment since `day`. */
+const readBackTo = ({ hasMore, error, items }: PaymentPages, day: string, timeZone: string | undefined): boolean => (!hasMore && !(error && items.length === 0)) || reachesPast(items, day, timeZone)
+
 /** Reads on, a page at a time, until the rows reach back past `day`; a page that fails stops it. */
 function useReadBackTo(list: PaymentPages, day: string, timeZone: string | undefined): boolean {
-  const { hasMore, isFetchingNextPage, error, loadMore, items } = list
-  const nothingRead = !!error && items.length === 0
-  const there = (!hasMore && !nothingRead) || reachesPast(items, day, timeZone)
+  const { isFetchingNextPage, error, loadMore } = list
+  const there = readBackTo(list, day, timeZone)
   useEffect(() => {
     if (!there && !isFetchingNextPage && !error) loadMore()
   }, [there, isFetchingNextPage, error, loadMore])
@@ -46,6 +48,10 @@ export interface PaymentsWanted {
   wallets: boolean
   /** Two letters or more: every payment the server finds, whatever its day. */
   search: string
+  /** The month a link asks for, when it isn't this one. */
+  asked?: Span
+  /** Read every payment there is, not only the pages scrolled to. */
+  everything: boolean
 }
 
 const named = (p: Payment): Payment => (typeof p.metadata?.wallet === 'string' ? { ...p, gateway: p.metadata.wallet as Payment['gateway'] } : p)
@@ -59,7 +65,10 @@ export function usePaymentsData(o: PaymentsWanted) {
   const monthSummary = usePaymentsSummary(schoolId, month)
 
   const list = useSchoolPaymentsInfinite(schoolId, undefined, { limit: PAGE })
-  const complete = useReadBackTo(list, month.from, timeZone)
+  const askedSummary = usePaymentsSummary(schoolId, o.asked, { enabled: !!o.asked })
+  const back = o.everything ? '' : o.asked && o.asked.from < month.from ? o.asked.from : month.from
+  const reached = useReadBackTo(list, back, timeZone)
+  const complete = readBackTo(list, month.from, timeZone)
   const reversedAt = o.reversals && !list.isLoading && !complete ? schoolId : ''
   const voided = useSchoolPaymentsInfinite(reversedAt, { status: 'cancelled' }, { limit: PAGE })
   const refunded = useSchoolPaymentsInfinite(reversedAt, { status: 'refunded' }, { limit: PAGE })
@@ -72,8 +81,8 @@ export function usePaymentsData(o: PaymentsWanted) {
 
   const payments = useMemo(() => {
     const received = (span: Span, by?: string) => receivedIn(list.items, span, timeZone, by).map(way)
-    return { today: received(day), month: received(month), mine: o.me ? received(day, o.me) : [], reversed: takenBackIn([...list.items, ...voided.items, ...refunded.items, ...partly.items], month, timeZone).map(way) }
-  }, [list.items, voided.items, refunded.items, partly.items, day, month, timeZone, o.me, way])
+    return { today: received(day), month: received(month), asked: o.asked ? received(o.asked) : [], all: everReceived(list.items).map(way), mine: o.me ? received(day, o.me) : [], reversed: takenBackIn([...list.items, ...voided.items, ...refunded.items, ...partly.items], month, timeZone).map(way) }
+  }, [list.items, voided.items, refunded.items, partly.items, day, month, o.asked, timeZone, o.me, way])
 
   const refunds = useRefundRequests(o.waiting ? schoolId : undefined, { status: 'pending_approval' })
   const voids = useMoneyRequests(o.waiting ? schoolId : undefined, { status: 'pending', kind: 'payment_void' })
@@ -135,6 +144,7 @@ export function usePaymentsData(o: PaymentsWanted) {
     month,
     today: dayTotals,
     thisMonth: m ? receivedOf(m) : undefined,
+    askedMonth: askedSummary.data ? receivedOf(askedSummary.data) : undefined,
     takenBack: m ? { count: m.voided.count + m.refunded.count + m.partiallyRefunded.count, amount: roundMoney(m.voided.amount + m.refunded.amount + m.partiallyRefunded.refundedAmount) } : undefined,
     /** When the figures were read. */
     readAt: daySummary.dataUpdatedAt || undefined,
@@ -148,7 +158,7 @@ export function usePaymentsData(o: PaymentsWanted) {
     waits: { loading: waits.some((r) => r.state === 'loading'), failed: waitsFailed.length > 0, retry: () => waitsFailed.forEach((r) => r.refetch()) },
     unsent,
     delivery: sent.data,
-    list: { loading: list.isLoading, failed: !!list.error && list.items.length === 0, earlierFailed: !!list.error && list.items.length > 0, complete, retry: () => (list.items.length > 0 ? list.loadMore() : list.refetch()) },
+    list: { loading: list.isLoading, failed: !!list.error && list.items.length === 0, earlierFailed: !!list.error && list.items.length > 0, complete, reached, hasMore: list.hasMore, loadMore: list.loadMore, retry: () => (list.items.length > 0 ? list.loadMore() : list.refetch()) },
     reversed: { loading: list.isLoading || reversedReads.some((r) => r.isLoading), failed: reversedReads.some((r) => !!r.error), retry: () => [list, ...reversedReads].filter((r) => r.error).forEach((r) => r.refetch()) },
     found: { items: found.items.map(way), loading: found.isLoading, failed: !!found.error && found.items.length === 0, hasMore: found.hasMore, loadMore: found.loadMore, loadingMore: found.isFetchingNextPage, retry: found.refetch },
   }

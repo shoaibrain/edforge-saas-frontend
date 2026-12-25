@@ -18,7 +18,15 @@ describe('invoices search', () => {
 describe('payments search', () => {
   it('keeps a known preset, the filters and the open row, and drops what the old page asked for', () => {
     expect(validatePaymentsSearch({ show: 'waiting', method: 'cheque', by: 'u-1', sel: 'p-1' })).toEqual({ show: 'waiting', method: 'cheque', by: 'u-1', q: undefined, sel: 'p-1' })
-    expect(validatePaymentsSearch({ show: 'yesterday', month: '2083-08', flag: 'twice' })).toEqual({ show: undefined, method: undefined, by: undefined, q: undefined, sel: undefined })
+    expect(validatePaymentsSearch({ show: 'yesterday', flag: 'twice' })).toEqual({})
+  })
+
+  it('opens a saved month link on that month, and month=all on every payment', () => {
+    expect(validatePaymentsSearch({ month: 'all', q: 'sita' })).toEqual({ show: 'all', q: 'sita' })
+    expect(validatePaymentsSearch({ month: '2083-08' })).toEqual({ show: 'month', month: '2083-08' })
+    expect(validatePaymentsSearch({ show: 'today', month: '2083-08' })).toEqual({ show: 'today' })
+    expect(validatePaymentsSearch({ show: 'month', month: 'all' })).toEqual({ show: 'month' })
+    expect(validatePaymentsSearch({ month: '2083-13' })).toEqual({})
   })
 })
 

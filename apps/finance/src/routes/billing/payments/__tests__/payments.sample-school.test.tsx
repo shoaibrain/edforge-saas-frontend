@@ -133,6 +133,37 @@ describe('Payments on the sample school', () => {
     expect(screen.getAllByRole('row').length).toBeGreaterThan(10)
   })
 
+  it('a link to every payment lists them all, voided ones named, and leaving it drops the link’s month', async () => {
+    open('accountant', { show: 'all' })
+    expect(await seen('Every payment, the latest first.')).toBeTruthy()
+    expect(button(/^All payments$/)?.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getAllByText(/· Voided$/).length).toBeGreaterThan(0)
+    fireEvent.click(button(/^Today, everyone/)!)
+    const { search } = h.navigate.mock.lastCall![0]
+    expect(search({ show: 'month', month: '2027-01' })).toMatchObject({ show: 'today', month: undefined })
+  })
+
+  it('a link to every payment opens the table even in a month with none yet', async () => {
+    open('accountant', { show: 'all' }, 'empty')
+    expect(await seen('No payments here.')).toBeTruthy()
+    expect(screen.queryByText('Expected today')).toBeNull()
+  })
+
+  it('a link to another month lists that month under its name', async () => {
+    const old = { id: 'old-1', schoolId: SAMPLE.school.id, studentName: 'Nora Vance', status: 'completed', amount: 75, gateway: 'cash', receiptNumber: 'R-0001', paidAt: '2026-11-12T17:00:00.000Z', createdAt: '2026-11-12T17:00:00.000Z', refunds: [] }
+    open('admin', { show: 'month', month: '2026-11' })
+    server.use(
+      http.get('/api/finance/schools/:schoolId/payments', ({ request }) => {
+        const second = new URL(request.url).searchParams.has('cursor')
+        return HttpResponse.json(second ? { items: [old], hasMore: false } : { items: [{ ...old, id: 'jan', studentName: 'June Jordan', paidAt: '2027-01-20T17:00:00.000Z', createdAt: '2027-01-20T17:00:00.000Z' }], hasMore: true, lastEvaluatedKey: '1' })
+      }),
+    )
+    expect(await seen('Nora Vance')).toBeTruthy()
+    expect(screen.getByText('Nov 12, 2026')).toBeTruthy()
+    expect(button(/^November 2026/)).toBeTruthy()
+    expect(screen.queryByText('June Jordan')).toBeNull()
+  })
+
   it('phone: a row opens the receipt itself', async () => {
     setPhone()
     open('accountant')

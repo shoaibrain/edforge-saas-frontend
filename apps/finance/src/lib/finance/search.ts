@@ -96,6 +96,8 @@ export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
 export interface PaymentsSearch {
   /** The preset, when it isn't the person's own first one. */
   show?: PaymentPreset
+  /** The month of `show=month`, when a link names one; absent = this month. */
+  month?: string
   /** The server's name for how it was paid. */
   method?: string
   /** Who took it. */
@@ -105,8 +107,11 @@ export interface PaymentsSearch {
   sel?: string
 }
 
+/** A saved link's `month=all` opens every payment, and `month=2083-08` that month. */
 export function validatePaymentsSearch(raw: Raw): PaymentsSearch {
-  return { show: oneOf(raw.show, PAYMENT_PRESETS), method: str(raw.method), by: str(raw.by), q: typed(raw.q), sel: str(raw.sel) }
+  const asked = month(raw.month)
+  const show = oneOf(raw.show, PAYMENT_PRESETS) ?? (asked === 'all' ? 'all' : asked ? 'month' : undefined)
+  return { show, month: show === 'month' && asked !== 'all' ? asked : undefined, method: str(raw.method), by: str(raw.by), q: typed(raw.q), sel: str(raw.sel) }
 }
 
 /**

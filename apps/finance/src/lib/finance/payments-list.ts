@@ -7,7 +7,7 @@ import { isReceived, isVoided, keptAmount, paymentDay, paymentMoment, type Refun
 import { roundMoney } from '../../utils/amount'
 
 /** `mine` and `reversed` are each a person's own first preset, and so carry no value in the address. */
-export const PAYMENT_PRESETS = ['mine', 'today', 'month', 'reversed', 'waiting', 'unsent'] as const
+export const PAYMENT_PRESETS = ['mine', 'today', 'month', 'reversed', 'waiting', 'unsent', 'all'] as const
 export type PaymentPreset = (typeof PAYMENT_PRESETS)[number]
 
 /** "Paid by" anything but cash: what the band's second link adds up. */
@@ -59,6 +59,11 @@ const latestFirst = (a: Payment, b: Payment) => paymentMoment(b).localeCompare(p
 /** The money that came in over `span`, the latest first; `by` keeps what one person took. */
 export function receivedIn(payments: readonly Payment[], span: Span, timeZone: string | undefined, by?: string): Payment[] {
   return payments.filter((p) => isReceived(p) && within(paymentDay(p, timeZone), span) && (by === undefined || p.paidBy === by)).sort(latestFirst)
+}
+
+/** Every payment that came in, whatever its day, one since voided included, the latest first. */
+export function everReceived(payments: readonly Payment[]): Payment[] {
+  return payments.filter((p) => isReceived(p) || isVoided(p)).sort(latestFirst)
 }
 
 /** The payments of `span` that were voided or refunded, the latest taken back first. */

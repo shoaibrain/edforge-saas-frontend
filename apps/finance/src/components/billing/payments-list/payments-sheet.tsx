@@ -19,8 +19,10 @@ export interface PaymentsSheetOptions {
   accountant: boolean
   /** The rows on screen, which choose the columns. */
   rows: RowsShown
-  /** This month, by name. */
+  /** The month on offer, by name: this one, or the one a link asks for. */
   month: string
+  /** A link asked for every payment. */
+  all: boolean
   /** The waiting preset's words; none for someone who may not reverse money. */
   waits?: 'yours' | 'theirs'
   /** Payments of today whose receipt hasn't gone out. */
@@ -107,6 +109,7 @@ export function paymentsSheet(o: PaymentsSheetOptions): TableSheet<PaymentRow> {
   const preset = (value: PaymentPreset, label: string): SheetChoice => ({ value, label })
   const waits = o.waits ? [preset('waiting', k(o.waits === 'yours' ? 'preset.waitsForYou' : 'preset.waits'))] : []
   const month = preset('month', o.month)
+  const all = o.all ? [preset('all', k('preset.all'))] : []
   const filters: SheetFilter[] = [
     { key: 'method', label: k('paidBy'), all: k('paidByAll'), choices: [...o.methods, { value: NOT_CASH, label: k('notCash') }] },
     ...(o.accountant ? [] : [{ key: 'by', label: k('takenBy'), all: k('takenByAll'), choices: o.takers }]),
@@ -126,14 +129,14 @@ export function paymentsSheet(o: PaymentsSheetOptions): TableSheet<PaymentRow> {
       face: (r) => face(r, 'md'),
       title: (r) => <span data-clarity-mask="true">{o.nameOf(r)}</span>,
       sub: phoneSub[o.rows],
-      value: (r) => <b className="font-bold tabular-nums text-text-secondary" data-clarity-mask="true">{o.money(amountOf(r))}</b>,
+      value: (r) => <b className="font-bold tabular-nums text-text-secondary whitespace-normal!" data-clarity-mask="true">{o.money(amountOf(r))}</b>,
       href: (r) => `/finance/payments/${encodeURIComponent(r.waiting?.paymentId ?? r.id)}/receipt`,
     },
     search: { placeholder: k('search') },
     presets: {
       key: 'show',
       all: k(o.accountant ? 'preset.mine' : 'preset.reversed'),
-      choices: o.accountant ? [preset('today', k('preset.everyone')), month, preset('reversed', k('preset.reversed')), ...waits, ...(o.unsent ? [{ value: 'unsent', label: k('preset.unsent'), dot: true }] : [])] : [...waits, preset('today', k('preset.today')), month],
+      choices: o.accountant ? [preset('today', k('preset.everyone')), month, preset('reversed', k('preset.reversed')), ...waits, ...(o.unsent ? [{ value: 'unsent', label: k('preset.unsent'), dot: true }] : []), ...all] : [...waits, preset('today', k('preset.today')), month, ...all],
     },
     filters,
     action:

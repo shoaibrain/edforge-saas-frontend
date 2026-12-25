@@ -7,6 +7,7 @@ const options = (o: Partial<PaymentsSheetOptions> = {}): PaymentsSheetOptions =>
   accountant: false,
   rows: 'received',
   month: 'February',
+  all: false,
   unsent: false,
   methods: [{ value: 'cash', label: 'Cash' }],
   takers: [],
@@ -35,6 +36,11 @@ describe('the payments sheet', () => {
     expect(presets({ accountant: true, waits: 'theirs', unsent: true })).toEqual(['today', 'month', 'reversed', 'waiting', 'unsent'])
     expect(paymentsSheet(options()).presets!.all).toBe('paymentsPage.preset.reversed')
     expect(presets({ waits: 'yours' })).toEqual(['waiting', 'today', 'month'])
+  })
+
+  it('offers every payment only to a link that asked for it', () => {
+    expect(presets({ all: true })).toEqual(['today', 'month', 'all'])
+    expect(presets({ accountant: true, all: true })).toEqual(['today', 'month', 'reversed', 'all'])
   })
 
   it('offers what waits only where the server holds requests', () => {

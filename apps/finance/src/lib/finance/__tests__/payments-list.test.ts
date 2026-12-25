@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Payment } from '@edforge/types'
-import { NOT_CASH, moneyIn, paidAndTakenBy, reachesPast, receivedIn, refundReason, takenBack, takenBackIn } from '../payments-list'
+import { NOT_CASH, everReceived, moneyIn, paidAndTakenBy, reachesPast, receivedIn, refundReason, takenBack, takenBackIn } from '../payments-list'
 
 const TZ = 'America/Denver'
 const pay = (id: string, o: Record<string, unknown> = {}) =>
@@ -24,6 +24,12 @@ describe('what came in', () => {
     expect(paidAndTakenBy(rows, NOT_CASH, undefined).map((p) => p.id)).toEqual(['card', 'cheque'])
     expect(paidAndTakenBy(rows, NOT_CASH, 'maria').map((p) => p.id)).toEqual(['cheque'])
     expect(moneyIn(rows)).toBe(300)
+  })
+
+  it('keeps every day, and a payment since voided, but not one that never came in', () => {
+    const old = pay('old', { createdAt: '2025-05-01T16:00:00.000Z' })
+    const voided = pay('v', { status: 'cancelled', metadata: { voidedAt: '2027-02-09T18:00:00.000Z' }, createdAt: '2027-02-09T16:00:00.000Z' })
+    expect(everReceived([old, voided, pay('failed', { status: 'failed' }), pay('new')]).map((p) => p.id)).toEqual(['new', 'v', 'old'])
   })
 
   it('knows when the pages read go back past a day', () => {
