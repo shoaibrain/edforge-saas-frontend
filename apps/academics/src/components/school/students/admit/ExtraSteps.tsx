@@ -1,5 +1,5 @@
 /** Steps 4 and 5: how the child attends and what is charged, then the papers in hand. */
-import { Button, Segmented } from '@edforge/ui'
+import { Button, Input, NativeSelect, Segmented } from '@edforge/ui'
 import { FileText } from 'lucide-react'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { documentAccept } from '../../../../lib/file-checks'
@@ -51,6 +51,29 @@ export function PapersStep({ docs, transfer, onPick }: { docs: readonly QueuedUp
           </div>
         )
       })}
+    </>
+  )
+}
+
+const BLOOD = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+
+/**
+ * Health, kept from the earlier admit page: no other page can add an allergy
+ * yet, and a child must not arrive on the first day without it.
+ */
+export function HealthStep({ form }: { form: AdmitForm }) {
+  const { t } = useAcademicsI18n()
+  const { draft, set } = form
+  return (
+    <>
+      {(['allergies', 'conditions', 'medicines'] as const).map((k) => (
+        <Field key={k} label={t(`school.students.add.${k}`)} htmlFor={`admit-${k}`} hint={t('school.students.add.commaHint')}>
+          <Input id={`admit-${k}`} value={draft[k]} onChange={(e) => set({ [k]: e.target.value })} />
+        </Field>
+      ))}
+      <Field label={t('school.students.add.blood')}>
+        <NativeSelect value={draft.bloodType} onChange={(v) => set({ bloodType: v ?? '' })} clearable placeholder={t('school.students.admit.choose')} aria-label={t('school.students.add.blood')} options={BLOOD.map((b) => ({ value: b, label: b }))} />
+      </Field>
     </>
   )
 }

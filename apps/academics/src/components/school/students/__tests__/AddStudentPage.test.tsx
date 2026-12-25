@@ -218,6 +218,17 @@ describe('Admit a student', () => {
     expect(screen.getByLabelText('Given name')).toHaveValue('Asha')
   })
 
+  it('keeps health: an allergy typed at admission is saved with the student', async () => {
+    const user = userEvent.setup()
+    show()
+    await ready(user)
+    await open(user, 'Health')
+    await user.type(screen.getByLabelText('Allergies'), 'Peanuts, Dust')
+    await user.click(admit())
+    await waitFor(() => expect(admitStudent).toHaveBeenCalled())
+    expect(admitStudent.mock.calls[0][0].body.student.medicalInfo).toEqual({ allergies: ['Peanuts', 'Dust'] })
+  })
+
   it('finishing a pending student enrolls its record', async () => {
     search = { finish: 'pend-1' }
     const user = userEvent.setup()

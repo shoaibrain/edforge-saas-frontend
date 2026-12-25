@@ -6195,7 +6195,8 @@
           "child": "Child",
           "class": "Class and section",
           "services": "Services and money",
-          "papers": "Papers"
+          "papers": "Papers",
+          "health": "Health"
         },
         "mobile": "Parent's mobile",
         "mobileHint": "A family already at school is found by this number.",
@@ -6306,7 +6307,8 @@
           "open": "Open {{name}}'s record",
           "another": "Admit another",
           "done": "Done"
-        }
+        },
+        "noHealth": "Nothing noted"
       }
     },
     "promotionRules": {

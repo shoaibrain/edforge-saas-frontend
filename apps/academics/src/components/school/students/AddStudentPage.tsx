@@ -54,7 +54,7 @@ import { useAdmitDraft } from './admit/useAdmitDraft'
 import { digits, FamilyStep, usePhoneMatch } from './admit/FamilyStep'
 import { ChildStep } from './admit/ChildStep'
 import { ClassStep } from './admit/ClassStep'
-import { PapersStep, ServicesStep } from './admit/ExtraSteps'
+import { PapersStep, HealthStep, ServicesStep } from './admit/ExtraSteps'
 import { AdmitPreview, checkLead, idCardFields } from './admit/AdmitPreview'
 import { classCode, openSeats, registerSections } from './admit/classes'
 import type { StudentDocumentType } from '../../../types/wave1'
@@ -255,7 +255,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
     )
   }
 
-  const step = (n: number, key: 'family' | 'child' | 'class' | 'services' | 'papers', answer: string, children: React.ReactNode) => (
+  const step = (n: number, key: 'family' | 'child' | 'class' | 'services' | 'papers' | 'health', answer: string, children: React.ReactNode) => (
     <TaskStep
       id={`admit-${key}`}
       n={n}
@@ -316,6 +316,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
         {step(3, 'class', section ? [classCode(section), section.primaryTeacherName].filter(Boolean).join(' · ') : draft.gradeLevel ? gradeName(draft.gradeLevel, t) : '', <ClassStep form={form} grades={grades} sections={sections} seatsFailed={allSections.isError} onRetrySeats={allSections.retry} />)}
         {step(4, 'services', [t(draft.stay === 'day' ? 'school.students.admit.day' : 'school.students.admit.boarder'), fees.length ? formatWhole(feeTotal) : null].filter(Boolean).join(' · '), <ServicesStep form={form} lines={fees} money={formatWhole} />)}
         {docsOn && step(5, 'papers', docs.filter((d) => d.tag !== 'photo').map((d) => t(`school.students.admit.paper.${d.tag}`)).join(', ') || t('school.students.admit.noPapers'), <PapersStep docs={docs} transfer={draft.joinedAs === 'transfer_in'} onPick={pickDoc} />)}
+        {step(docsOn ? 6 : 5, 'health', [draft.allergies, draft.conditions, draft.medicines, draft.bloodType].map((v) => v.trim()).filter(Boolean).join(' · ') || t('school.students.admit.noHealth'), <HealthStep form={form} />)}
 
         {form.possible && (
           <div role="alert" className="mb-3 flex flex-col gap-2 rounded-[var(--radius-lg)] bg-[rgb(var(--state-warning-bg))] p-4 text-sm text-[rgb(var(--state-warning-fg))]">
