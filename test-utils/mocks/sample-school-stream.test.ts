@@ -3,6 +3,7 @@ import { classroomStreamSchema, streamCommentListSchema } from '@aibrains/shared
 import { getResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { classByKey } from '../fixtures/sample-school'
+import type { classroomGradebook } from '../fixtures/sample-school/stream'
 import { sampleSchoolHandlers } from './sample-school'
 
 const handlers = sampleSchoolHandlers({ persona: 'admin' })
@@ -15,6 +16,12 @@ describe("Grade 8 B's classroom posts", () => {
     const homework = stream.items[0]
     const comments = streamCommentListSchema.parse(await read(`${classByKey('8B').id}/stream/classwork/${homework.postId}/comments`))
     expect(comments.items).toHaveLength(homework.commentCount)
+  })
+
+  it('serves the class two quizzes, a score each for all seventeen', async () => {
+    const book = (await (await getResponse(handlers, new Request(`http://localhost/api/academics/grades/section/${classByKey('8B').id}`), { baseUrl: 'http://localhost' }))!.json()) as ReturnType<typeof classroomGradebook>
+    const average = (quiz: number) => book.reduce((sum, g) => sum + g.assignments[quiz]!.earnedPoints, 0) / book.length
+    expect([book.length, average(0).toFixed(1), average(1).toFixed(1)]).toEqual([17, '14.0', '14.6'])
   })
 
   it('has nothing for a classroom the story says nothing about', async () => {

@@ -62,7 +62,7 @@ import {
   absences,
 } from '../fixtures/sample-school/day'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
-import { classroomComments, classroomPosts } from '../fixtures/sample-school/stream'
+import { classroomComments, classroomGradebook, classroomPosts } from '../fixtures/sample-school/stream'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
 import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
@@ -315,7 +315,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const items = []
       for (let at = Date.parse(`${from}T00:00:00Z`); at <= Date.parse(`${to}T00:00:00Z`); at += 86_400_000) {
         const date = new Date(at).toISOString().slice(0, 10)
-        items.push(...dayEvents(date).map((e) => ({ date, ...e })))
+        // A closed day holds its own event, as the server's calendar does.
+        const closed = isSchoolDay(date) ? [] : calendarDate(date).calendarEvents.filter((e) => e.eventType !== 'non_instructional_day')
+        items.push(...closed.map((e) => ({ date, eventKey: `${e.eventType}.${date.replaceAll('-', '')}00.0`, ...e })), ...dayEvents(date).map((e) => ({ date, ...e })))
       }
       return HttpResponse.json({ schoolId: params.schoolId, from, to, items })
     }),
@@ -451,6 +453,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     http.get(`${A}/sections/:sectionId/stream`, ({ params }) => HttpResponse.json({ sectionId: params.sectionId, items: params.sectionId === classByKey('8B').id ? classroomPosts(persona) : [] })),
     http.get(`${A}/sections/:sectionId/stream/:kind/:postId/comments`, ({ params }) => HttpResponse.json({ items: classroomComments(String(params.postId)) })),
+    // The quizzes on the class page, read by the homeroom teacher and leaders. Nothing is shared from them yet.
+    http.get(`${A}/grades/section/:sectionId`, ({ params, request }) =>
+      params.sectionId !== classByKey('8B').id ? notFound(new URL(request.url).pathname) : family ? refused('FORBIDDEN') : HttpResponse.json(classroomGradebook())),
+    http.get(`${A}/grades/section/:sectionId/shares`, ({ params, request }) => (params.sectionId !== classByKey('8B').id ? notFound(new URL(request.url).pathname) : HttpResponse.json({ items: [] }))),
     http.get(`${A}/sections/:sectionId/lessons`, ({ params }) => {
       const s = sectionById(params.sectionId)
       return s && !family ? HttpResponse.json(lessonList(s)) : refused('FORBIDDEN')

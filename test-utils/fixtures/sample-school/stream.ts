@@ -7,7 +7,7 @@
  * Test only: never import this from application code.
  */
 import type { StreamCommentDto, StreamPostDto } from '@aibrains/shared-types'
-import { classByKey, relatedId, staffNamed, studentNamed } from '.'
+import { SAMPLE, classByKey, relatedId, staffNamed, studentNamed } from '.'
 
 const homeroom = classByKey('8B')
 const postId = (n: number) => relatedId(homeroom.id, `e${n.toString(16).padStart(7, '0')}`)
@@ -52,3 +52,23 @@ export function classroomComments(post: string): StreamCommentDto[] {
   ]
 }
 
+
+/** Out of 20, the ratios quiz as the design's score card draws it, then the fractions quiz before it. */
+const QUIZ_SCORES: ReadonlyArray<readonly [student: string, ratios: number, fractions: number]> = [
+  ['Ethan Carter', 18, 19], ['Penelope Cooper', 15, 16], ['Zoe Morris', 14, 15], ['Damian Russell', 13, 14], ['Olivia Gordon', 12, 13], ['Owen Wright', 18, 19],
+  ['Aurora Singh', 11, 12], ['Simon Myers', 14, 15], ['Ava Hernandez', 17, 18], ['Wyatt Campbell', 9, 10], ['Naomi Thompson', 10, 10], ['Omar White', 15, 15],
+  ['Jack Morgan', 11, 11], ['Rafael Barnes', 12, 12], ['Gabriel Ortiz', 14, 14], ['Damian Collins', 16, 16], ['Isaac Powell', 19, 19],
+]
+
+/** The class's gradebook, as `GET /grades/section/:sectionId` answers it. */
+export function classroomGradebook() {
+  const scored = (assignmentId: string, assignmentName: string, earnedPoints: number, gradedAt: string) => ({
+    assignmentId, assignmentName, assignmentType: 'quiz', categoryId: 'quizzes', possiblePoints: 20, earnedPoints, gradedAt,
+  })
+  const [ratios, fractions] = [at('2027-02-09', '14:20'), at('2027-01-29', '14:00')]
+  return QUIZ_SCORES.map(([who, ratiosScore, fractionsScore], i) => ({
+    gradeId: postId(0x100 + i), studentId: studentNamed(who).id, studentName: who, courseId: '', sectionId: homeroom.id, termId: SAMPLE.year.terms[1]!.id,
+    assignments: [scored(postId(20), 'Ratios quiz', ratiosScore, ratios), scored(postId(21), 'Fractions quiz', fractionsScore, fractions)],
+    numericGrade: ratiosScore * 5, letterGrade: '', gpaPoints: 0, isFinal: false, createdAt: fractions, updatedAt: ratios,
+  }))
+}
