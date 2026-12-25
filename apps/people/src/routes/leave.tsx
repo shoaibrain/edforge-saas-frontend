@@ -82,11 +82,12 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const loading = !failed && !read.isSuccess
   // Nothing asked and nobody away from this month on: one line says so.
   const nothing = !failed && !loading && month.from === now.from && !rows.some((r) => r.state === 'wait' || leaveEnd(r.leave) >= now.from)
-  // An error asks to try again first, so recording steps down (P-2). Offline the panel still opens; its button is off.
-  const asks = failed
+  // The page asks for something else first (try again, or save the form), so recording steps down (P-2).
+  const asks = failed || recording
+  // Offline the form still opens; its save waits (RecordLeave).
   // On an iPad the dock carries Record leave, except under an error or just after an answer, where the header does.
   const offDock = device === 'ipad' && (failed || !!settling)
-  useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave && !offDock ? { 'Record leave': { onPress: record, icon: Plus } } : {} })
+  useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave && !offDock ? { 'Record leave': { label: t('leaveBoard.record.open'), onPress: record, icon: Plus } } : {} })
 
   const sub =
     failed || loading || nothing
