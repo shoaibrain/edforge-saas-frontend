@@ -90,9 +90,6 @@
   font-family: var(--fp-font-display); font-weight: 300; font-size: clamp(44px,5.8vw,78px); line-height: .95; letter-spacing: -.035em; margin: 0; font-variation-settings: "SOFT" 50, "opsz" 144;
   color: var(--fp-ink);
 }
-/* `margin: 0` above outranks the utility, so the pages' own spacing is restated here. */
-[data-family-portal] .fp-page-title.mb-4 { margin-bottom: 1rem; }
-[data-family-portal] .fp-page-title.mb-10 { margin-bottom: 2.5rem; }
 [data-family-portal] .fp-page-title em {
   font-style: italic; font-weight: 400; color: var(--fp-sage);
 }

@@ -106,9 +106,11 @@ function ParentAttendanceContent({
   if ((recordsError && !records) || (summaryError && !summary)) {
     return (
       <div className="fp-content">
-        <h1 className="fp-page-title mb-10">
-          {childName}'s <em>attendance.</em>
-        </h1>
+        <div className="mb-10">
+          <h1 className="fp-page-title">
+            {childName}'s <em>attendance.</em>
+          </h1>
+        </div>
         <PortalLoadFailed onRetry={() => { void refetchRecords(); void refetchSummary() }} />
       </div>
     )
@@ -117,9 +119,11 @@ function ParentAttendanceContent({
   return (
     <div className="fp-content">
       {/* Editorial Page Head */}
-      <h1 className="fp-page-title mb-10">
-        {childName}'s <em>attendance.</em>
-      </h1>
+      <div className="mb-10">
+        <h1 className="fp-page-title">
+          {childName}'s <em>attendance.</em>
+        </h1>
+      </div>
       
       {/* Action Banner (Dynamic parsing of unexplained absences) */}
       {unexplainedRecord && (
