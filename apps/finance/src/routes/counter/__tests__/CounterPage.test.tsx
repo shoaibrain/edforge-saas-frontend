@@ -26,9 +26,10 @@ const h = vi.hoisted(() => ({
   owingError: false,
   history: [] as unknown[],
   archetype: null as string | null,
+  approver: false,
 }))
 
-vi.mock('@edforge/abac', async (importOriginal) => ({ ...(await importOriginal<typeof Abac>()), usePersonas: () => h.personas, useFinanceFlag: () => false }))
+vi.mock('@edforge/abac', async (importOriginal) => ({ ...(await importOriginal<typeof Abac>()), usePersonas: () => h.personas, useFinanceFlag: () => false, useIsConcessionApprover: () => h.approver }))
 vi.mock('@edforge/finance-services', async (importOriginal) => ({
   ...(await importOriginal<typeof FinanceServices>()),
   useRecordManualPayment: () => ({ mutateAsync: h.record }),
@@ -84,6 +85,7 @@ beforeEach(() => {
   h.owingError = false
   h.history = []
   h.archetype = null
+  h.approver = false
 })
 
 describe('who may use it', () => {
@@ -172,5 +174,47 @@ describe('the bills and the ways to pay', () => {
     h.archetype = 'PABSON'
     show()
     expect(screen.getByRole('radio', { name: /eSewa/i })).toBeTruthy()
+  })
+})
+
+describe('the jobs the office could already do', () => {
+  it('records an earlier day and a note with the payment', async () => {
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Paid today' }))
+    fireEvent.change(screen.getByLabelText('Paid on'), { target: { value: '2027-02-09' } })
+    fireEvent.change(screen.getByRole('textbox', { name: /Note/ }), { target: { value: 'Banked yesterday' } })
+    fireEvent.click(take())
+    await waitFor(() => expect(h.record).toHaveBeenCalledTimes(1))
+    expect(h.record.mock.calls[0]![0]).toMatchObject({ paidDate: '2027-02-09', notes: 'Banked yesterday' })
+  })
+
+  it('will not take money dated after today', () => {
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Paid today' }))
+    fireEvent.change(screen.getByLabelText('Paid on'), { target: { value: '2027-02-11' } })
+    expect(screen.getByText('Choose the day it was paid')).toBeTruthy()
+    expect(take().disabled).toBe(true)
+  })
+
+  it('an approver gives a discount, with its reason, and the bill drops by it', async () => {
+    h.approver = true
+    h.payables = {
+      openInvoices: [{ ...bill('a', '2027-01-01', 200), lineItems: [{ id: 'l1', feeStructureId: 'f1', description: 'Tuition', amount: 200, quantity: 1, total: 200 }] }],
+      previousBalanceRemaining: 0,
+    }
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Discount' }))
+    fireEvent.change(screen.getByLabelText('Discount on Tuition'), { target: { value: '50' } })
+    expect(screen.getByText('Finish the discount')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Reason, printed on the receipt'), { target: { value: 'Sibling' } })
+    expect(take().textContent).toBe('Take $150')
+    fireEvent.click(take())
+    await waitFor(() => expect(h.record).toHaveBeenCalledTimes(1))
+    expect(h.record.mock.calls[0]![0]).toMatchObject({ invoiceId: 'a', amount: 150, discounts: [{ lineItemId: 'l1', amount: 50 }], discountReason: 'Sibling' })
+  })
+
+  it('offers no discount to someone who cannot give one', () => {
+    show()
+    expect(screen.queryByRole('button', { name: 'Discount' })).toBeNull()
   })
 })

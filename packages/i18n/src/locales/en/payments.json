@@ -4661,7 +4661,7 @@
     "referenceHint": "Printed on the receipt, so it matches your statement.",
     "giveExtraBack": "Give {{amount}} back in cash",
     "receiptIsFor": "The receipt is for {{amount}}.",
-    "nothingOver": "{{amount}} is over the ticked bills, and extra money can’t be kept yet. Tick another bill or enter less.",
+    "nothingOver": "{{amount}} is over the ticked bills. Extra money can’t yet be kept as credit or recorded as sent back, and only cash can be given back as change. Tick another bill or enter less.",
     "paidMinutes_one": "Paid {{count}} minute ago",
     "paidMinutes_other": "Paid {{count}} minutes ago",
     "takeOnlyIfSecond": "{{amount}} was taken for one of these bills, receipt {{receipt}}. Take it again only if this is a second payment.",
@@ -4682,7 +4682,9 @@
       "amount": "Enter the amount received",
       "place": "Choose where the {{amount}} goes",
       "given": "Enter the cash given",
-      "reference": "Enter the number from their slip"
+      "reference": "Enter the number from their slip",
+      "discount": "Finish the discount",
+      "date": "Choose the day it was paid"
     },
     "checkRecorded": "Check if it was recorded",
     "take": "Take {{amount}}",
@@ -4708,6 +4710,14 @@
     "partRecorded": "{{amount}} of it was recorded. Check what is still owed before taking the rest.",
     "takenToday": "Taken today",
     "allTaken": "All {{count}}",
-    "shareTitle": "Receipt {{number}} for {{name}}"
+    "shareTitle": "Receipt {{number}} for {{name}}",
+    "paidToday": "Paid today",
+    "paidOnDay": "Paid {{date}}",
+    "paidOn": "Paid on",
+    "note": "Note",
+    "noteHint": "Kept with the payment on the bill.",
+    "noteAdded": "note added",
+    "discount": "Discount",
+    "discounted": "{{amount}} off"
   }
 }

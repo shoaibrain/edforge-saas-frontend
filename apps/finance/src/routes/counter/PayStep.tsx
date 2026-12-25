@@ -3,6 +3,7 @@
  * steps with the receipt beside them; a phone shows them in one column with
  * Take in the foot.
  */
+import { Fragment, useState } from 'react'
 import { Banknote, AlertTriangle, RefreshCw, WifiOff } from 'lucide-react'
 import {
   Avatar,
@@ -19,12 +20,15 @@ import {
   useOnlineStatus,
 } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
+import { DiscountEditor } from '../../components/billing/take-payment/DiscountEditor'
+import { discountTotal } from '../../components/billing/take-payment/counter-discount'
 import { referenceRequired } from '../../lib/finance'
 import type { Counter } from './useCounter'
 import { useCounterWords } from './words'
 import { CounterReceipt } from './CounterReceipt'
 import { TakeCard } from './Take'
 import { ReadFailed } from './parts'
+import { PaidOn } from './PaidOn'
 
 export function PayStep({ c }: { c: Counter }) {
   const { k, money, day, method } = useCounterWords()
@@ -33,6 +37,7 @@ export function PayStep({ c }: { c: Counter }) {
   const name = c.student?.fullName ?? c.lines.find((l) => !l.sibling)?.studentName ?? ''
   const contact = c.family?.primaryContact.name
   const first = name.split(' ')[0] ?? name
+  const [discounting, setDiscounting] = useState<string | null>(null)
 
   if (c.loading) {
     return (
@@ -49,9 +54,12 @@ export function PayStep({ c }: { c: Counter }) {
   const held = c.state === 'unsure' || c.state === 'checking'
   const { sums } = c
 
-  const bill = (l: (typeof c.lines)[number], lead?: React.ReactNode) => (
+  const bill = (l: (typeof c.lines)[number], lead?: React.ReactNode) => {
+    const invoiceId = c.canDiscount && c.ticked.has(l.key) && l.items?.length ? l.invoiceId : undefined
+    const off = l.discount ?? (invoiceId ? discountTotal(c.discounts.get(invoiceId)) : 0)
+    return (
+    <Fragment key={l.key}>
     <TaskLine
-      key={l.key}
       lead={
         <>
           <Checkbox
@@ -79,9 +87,29 @@ export function PayStep({ c }: { c: Counter }) {
           {l.duplicate ? ` · ${k('billedTwice')}` : ''}
         </>
       }
-      trailing={money(l.owed)}
+      trailing={
+        <span className="flex flex-col items-end">
+          {money(l.owed)}
+          {invoiceId ? (
+            <button
+              type="button"
+              onClick={() => setDiscounting(discounting === l.key ? null : l.key)}
+              aria-expanded={discounting === l.key}
+              disabled={held}
+              className="ef-press min-h-8 text-phone-footnote font-semibold text-[rgb(var(--tint))] disabled:opacity-45"
+            >
+              {off > 0 ? k('discounted', { amount: money(off) }) : k('discount')}
+            </button>
+          ) : null}
+        </span>
+      }
     />
-  )
+    {invoiceId && discounting === l.key && !held ? (
+      <DiscountEditor line={l} value={c.discounts.get(invoiceId)} onChange={(d) => c.setDiscount(invoiceId, d)} onDone={() => setDiscounting(null)} money={money} />
+    ) : null}
+    </Fragment>
+    )
+  }
 
   const amount = (
     <div>
@@ -283,6 +311,7 @@ export function PayStep({ c }: { c: Counter }) {
             {amount}
             {second}
             {choice}
+            <PaidOn c={c} />
             {notices}
           </>
         )}
@@ -316,6 +345,7 @@ export function PayStep({ c }: { c: Counter }) {
                 {second}
                 <div className="col-span-2 space-y-3">
                   {choice}
+                  <PaidOn c={c} />
                   {notices}
                 </div>
               </div>

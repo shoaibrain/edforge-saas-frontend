@@ -40,7 +40,7 @@ export function CounterReceipt({ c, studentName }: { c: Counter; studentName: st
       numberLabel={k('receipt')}
       number={taken?.map((p) => p.receiptNumber).filter(Boolean).join(', ') || k('onTake')}
       dateLabel={k('date')}
-      date={day(c.today)}
+      date={day(paid?.date ?? c.paidDate)}
       fromLabel={k('receivedFrom')}
       from={
         <>

@@ -26,6 +26,10 @@ export function useTakeHold(c: Counter) {
       return k('short', { amount: money(c.sums.cashShort) })
     case 'reference':
       return k('hold.reference')
+    case 'discount':
+      return k('hold.discount')
+    case 'date':
+      return k('hold.date')
   }
 }
 

@@ -8,7 +8,7 @@
  * the extra are not offered until it can hold them.
  */
 import { useMemo, useRef, useState } from 'react'
-import { useFinanceFlag, usePersonas } from '@edforge/abac'
+import { useFinanceFlag, useIsConcessionApprover, usePersonas } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
 import {
   useCounterMethods,
@@ -28,8 +28,10 @@ import { manualMethodsFor, referenceRequired, spreadOldestFirst, type ManualMeth
 import { counterSums, readAmount, type CounterMethod } from '../../lib/money/counter'
 import { extraMoneyChoices, isFinancePersona, moneyRight, type ExtraMoneyChoice } from '../../lib/money/rights'
 import { owedLines, requestsFor, type Child } from '../../components/billing/take-payment/pay-model'
+import { discountProblem, discountRefusal, withDiscounts, type InvoiceDiscount } from '../../components/billing/take-payment/counter-discount'
 import { roundMoney } from '../../utils/amount'
 import { justPaid, tickedByDefault, type TickedLine } from './model'
+import { useCounterWords } from './words'
 
 export interface CounterSearch {
   studentId?: string
@@ -56,6 +58,8 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
   const allowed = moneyRight(personas, 'take-payment') === 'do'
   const multiLeg = useFinanceFlag('finS5Contracts')
+  const approver = useIsConcessionApprover(schoolId)
+  const { money } = useCounterWords()
 
   const [studentId, setStudentId] = useState<string | null>(search.studentId ?? null)
   // A link to a family opens on its first child; the others come with them.
@@ -70,7 +74,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const payables = useStudentsPayables(schoolId, people)
 
   const stamp = payables.map((q) => q.dataUpdatedAt).join(',')
-  const lines = useMemo<Array<TickedLine & { title: string; studentName: string }>>(() => {
+  const owed = useMemo<Array<TickedLine & { title: string; studentName: string }>>(() => {
     const children: Child[] = people.map((id, i) => {
       const invoices = (payables[i]?.data?.openInvoices ?? []) as Invoice[]
       return {
@@ -91,13 +95,26 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- payables changes with `stamp`
   }, [studentId, stamp, today, siblings.length])
 
+  const [discounts, setDiscounts] = useState<Map<string, InvoiceDiscount>>(new Map())
+  // The server said counter discounts are off for this school: the control goes.
+  const [discountsOff, setDiscountsOff] = useState(false)
+  const canDiscount = approver && !discountsOff
+
   const [chosen, setChosen] = useState<ReadonlySet<string> | null>(null)
   // A link to one bill opens with only that bill ticked.
   const ticked = useMemo(() => {
     if (chosen) return chosen
-    if (search.invoiceId && lines.some((l) => l.key === search.invoiceId)) return new Set([search.invoiceId])
-    return new Set(lines.filter((l) => l.ticked).map((l) => l.key))
-  }, [chosen, lines, search.invoiceId])
+    if (search.invoiceId && owed.some((l) => l.key === search.invoiceId)) return new Set([search.invoiceId])
+    return new Set(owed.filter((l) => l.ticked).map((l) => l.key))
+  }, [chosen, owed, search.invoiceId])
+  // Only a ticked bill's discount counts; one the bill can't take is not shown off the totals.
+  const given = owed.flatMap((l) => {
+    const d = l.invoiceId && ticked.has(l.key) && canDiscount ? discounts.get(l.invoiceId) : undefined
+    return d ? [{ id: l.invoiceId!, d, problem: discountProblem(l.owed, l.items ?? [], d) }] : []
+  })
+  const active = new Map(given.filter((g) => !g.problem || g.problem.kind === 'reason').map((g) => [g.id, g.d]))
+  const net = new Map(withDiscounts(owed, active).map((l) => [l.key, l]))
+  const lines = owed.map((l) => ({ ...l, ...net.get(l.key) }))
   const tickedLines = lines.filter((l) => ticked.has(l.key))
   const tickedTotal = roundMoney(tickedLines.reduce((n, l) => n + l.owed, 0))
 
@@ -115,6 +132,10 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const [givenText, setGivenText] = useState<string | null>(null)
   const [placed, setPlaced] = useState<ExtraMoneyChoice | null>(null)
   const [reference, setReference] = useState('')
+  /** Null is today; an office records yesterday's deposit with its own date. */
+  const [paidDate, setPaidDate] = useState<string | null>(null)
+  const date = paidDate ?? today
+  const [notes, setNotes] = useState('')
 
   const sums = counterSums({ ticked: tickedTotal, amountText, method: ruleMethod, givenText, placed })
   const extraChoices = tickedTotal > 0 && ruleMethod === 'cash' ? extraMoneyChoices(personas, true).filter((c) => c === 'change') : []
@@ -132,16 +153,17 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const [partRecorded, setPartRecorded] = useState(0)
   const [taken, setTaken] = useState<Payment[] | null>(null)
   /** What was on screen when the money was taken: the paid view must not move when the bills re-read. */
-  const [settled, setSettled] = useState<{ lines: typeof lines; sums: typeof sums; method: ManualMethod } | null>(null)
+  const [settled, setSettled] = useState<{ lines: typeof lines; sums: typeof sums; method: ManualMethod; date: string } | null>(null)
   const sentAt = useRef(0)
 
   const loading = !!studentId && (family.isLoading || payables.some((q) => q.isLoading))
   const failedToLoad = !!studentId && (family.isError || payables.some((q) => q.isError))
   const referenceMissing = referenceRequired(method) && !reference.trim()
-  const hold =
-    sums.hold === 'place-extra' && extraChoices.length === 0
+  const hold = given.some((g) => g.problem)
+    ? 'discount'
+    : sums.hold === 'place-extra' && extraChoices.length === 0
       ? 'nothing-over'
-      : (sums.hold ?? (referenceMissing ? 'reference' : null))
+      : (sums.hold ?? (referenceMissing ? 'reference' : !date || date > today ? 'date' : null))
 
   const reread = () => {
     void family.refetch()
@@ -159,13 +181,14 @@ export function useCounter(schoolId: string, search: CounterSearch) {
       tickedLines.map((l) => ({ key: l.key, owed: l.owed, dueDate: l.dueDate, order: l.invoiceNumber ?? '' })),
       sums.taken,
     )
-    const requests = requestsFor(lines, paying, new Map(), multiLeg)
+    const requests = requestsFor(lines, paying, active, multiLeg)
     const recorded: Payment[] = []
     for (const req of requests) {
       const dto: RecordManualPaymentDto = {
         ...req,
         gateway: method,
-        paidDate: today,
+        paidDate: date,
+        ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(reference.trim() ? { referenceNumber: reference.trim() } : {}),
         ...(family.data?.family && 'applications' in req && people.length > 1 ? { familyId: family.data.family.id } : {}),
       }
@@ -180,14 +203,16 @@ export function useCounter(schoolId: string, search: CounterSearch) {
           return
         }
         if (!keepsIdempotencyKey(err)) keys.current.delete(signature)
-        setRefusal(paidDateRefusal(err, t) ?? financeErrorMessage(err, t) ?? t('takePayment.failed'))
+        const refused = discountRefusal(err, lines, t, money)
+        if (refused?.disabled) setDiscountsOff(true)
+        setRefusal(refused?.message ?? paidDateRefusal(err, t) ?? financeErrorMessage(err, t) ?? t('takePayment.failed'))
         reread()
         break
       }
     }
     setState('idle')
     if (recorded.length) {
-      setSettled({ lines: tickedLines, sums, method })
+      setSettled({ lines: tickedLines, sums, method, date })
       setTaken(recorded)
     }
   }
@@ -206,7 +231,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     const total = roundMoney(found.reduce((n, p) => n + p.amount, 0))
     setState('idle')
     if (total === sums.taken) {
-      setSettled({ lines: tickedLines, sums, method })
+      setSettled({ lines: tickedLines, sums, method, date })
       setTaken(found)
     } else {
       if (total > 0) {
@@ -214,6 +239,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
         setChosen(null)
         setAmountText(null)
         setGivenText(null)
+        setDiscounts(new Map())
         setPartRecorded(total)
       } else setNotRecorded(true)
       reread()
@@ -226,6 +252,9 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     setGivenText(null)
     setPlaced(null)
     setReference('')
+    setPaidDate(null)
+    setNotes('')
+    setDiscounts(new Map())
     setRefusal(null)
     setNotRecorded(false)
     setPartRecorded(0)
@@ -280,6 +309,19 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     extraChoices,
     reference,
     setReference,
+    paidDate: date,
+    setPaidDate,
+    notes,
+    setNotes,
+    canDiscount,
+    discounts,
+    setDiscount: (invoiceId: string, d: InvoiceDiscount | null) => {
+      const next = new Map(discounts)
+      if (d) next.set(invoiceId, d)
+      else next.delete(invoiceId)
+      setDiscounts(next)
+      setPlaced(null)
+    },
     sums,
     hold,
     recent,
