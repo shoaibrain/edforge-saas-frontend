@@ -52,7 +52,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   const title = exam ? k('title', { exam: exam.examName }) : k('results')
   const whole = cards.data?.complete ?? false
   const sub = !exam || !whole ? '' : published
-    ? [exam.publishedAt ? k('publishedOn', { date: formatSchoolDate(exam.publishedAt, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) }) : '', k('cards', { count: all.length, value: formatNumber(all.length) })].filter(Boolean).join(' · ')
+    ? [exam.publishedAt ? k('publishedOn', { date: formatSchoolDate(exam.publishedAt, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) }) : '', k(all.every((c) => c.status === 'published') ? 'withFamilies' : 'cards', { count: all.length, value: formatNumber(all.length) })].filter(Boolean).join(' · ')
     : k('cards', { count: all.length, value: formatNumber(all.length) })
   const toList = () => void navigate({ to: '/exams' })
   const publish = exam && whole && all.length && ctx.perms.publishCards && online ? <PublishResults exam={exam} count={all.length} /> : null

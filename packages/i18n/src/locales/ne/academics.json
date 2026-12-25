@@ -6953,6 +6953,8 @@
     "errorTitle": "Results couldn't load",
     "offline": "No internet. Showing the results as last loaded.",
     "denyTitle": "Results open here once they're published",
-    "denyWho": "Families see published report cards on Today."
+    "denyWho": "Families see published report cards on Today.",
+    "withFamilies_one": "{{value}} report card with the family",
+    "withFamilies_other": "all {{value}} with families"
   }
 }
