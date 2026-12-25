@@ -10,7 +10,7 @@ import { useFinanceFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, ConfirmSheet, ErrorState, OfflineBanner, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, buttonVariants, cn, type NeedRow, useOnlineStatus } from '@edforge/ui'
 import { PlainInput } from '@edforge/ui/forms'
 import { useFramePage } from '@edforge/config/dock-place'
-import { localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
+import { formatSchoolTime, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useAuthStore } from '../../../stores/auth.store'
@@ -30,15 +30,15 @@ const LATEST = 3
 
 const tile = (icon: ReactNode) => <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-finance-soft text-area-finance-ink">{icon}</span>
 
-function useStamps(timeZone: string | undefined) {
+function useStamps(timeZone: string | undefined, language: string) {
   return useMemo(() => {
     const day = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone })
     const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })
     return {
       dayOf: (iso: string) => day.format(new Date(iso)),
-      timeOf: (iso: string) => clock(time.format(new Date(iso))),
+      timeOf: (iso: string) => (language.startsWith('ne') ? formatSchoolTime(iso, { timeZone, language }) : clock(time.format(new Date(iso)))),
     }
-  }, [timeZone])
+  }, [timeZone, language])
 }
 
 function Counter({ counter, accounts }: { counter: string; accounts: string | null }) {
@@ -88,7 +88,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
   const now = useSchoolClock(zone)
   const term = useTermName(schoolId, today)
   const money = useWholeMoney()
-  const { dayOf, timeOf } = useStamps(zone)
+  const { dayOf, timeOf } = useStamps(zone, i18n.language)
   const check = usePermissionCheck()
   const canMoney = check({ action: 'view', resource: 'billing', schoolId })
   const userId = useAuthStore((s) => s.user?.id)
@@ -170,7 +170,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
 
   return (
     <>
-      <PageTitle title={t('familyToday.title')} line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title={t('familyToday.title')} line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
       </div>
