@@ -209,7 +209,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false
             <motion.div variants={fadeInUp} className="lg:col-span-2 space-y-5">
                 {/* Demographics */}
                 <div className="rounded-xl border border-[rgb(var(--border-secondary))] p-5">
-                    <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] mb-4 flex items-center gap-2">
                         <User className="w-3.5 h-3.5" />
                         Demographics
                     </h3>
@@ -267,7 +267,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false
 
                 {/* Employment Information */}
                 <div className="rounded-xl border border-[rgb(var(--border-secondary))] p-5">
-                    <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] mb-4 flex items-center gap-2">
                         <Briefcase className="w-3.5 h-3.5" />
                         Employment Information
                     </h3>
@@ -326,7 +326,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false
 
                 {/* Contact Information */}
                 <div className="rounded-xl border border-[rgb(var(--border-secondary))] p-5">
-                    <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] mb-4 flex items-center gap-2">
                         <Mail className="w-3.5 h-3.5" />
                         Contact Information
                     </h3>
@@ -402,7 +402,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false
                 {/* Emergency Contacts */}
                 {emergencyContacts && emergencyContacts.length > 0 && (
                     <div className="rounded-xl border border-[rgb(var(--border-secondary))] p-5">
-                        <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] mb-4 flex items-center gap-2">
                             <Heart className="w-3.5 h-3.5" />
                             Emergency Contacts
                         </h3>
@@ -439,7 +439,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false
 
                 {/* Staff Identity & System Access */}
                 <div className="rounded-xl border border-[rgb(var(--border-secondary))] p-5">
-                    <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] mb-4 flex items-center gap-2">
                         <Activity className="w-3.5 h-3.5" />
                         Staff Identity & System Access
                     </h3>
@@ -447,7 +447,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false
                         {/* Staff Unique ID — Ed-Fi identifier (prominent) */}
                         <div className="p-3 rounded-lg bg-[rgb(var(--state-info-bg)/0.12)] border border-[rgb(var(--border-focus)/0.35)]">
                             <div className="flex items-center justify-between mb-1">
-                                <span className="text-xs font-medium text-[rgb(var(--action-secondary-fg))]  uppercase tracking-wider">
+                                <span className="text-xs font-medium text-[rgb(var(--action-secondary-fg))] ">
                                     Staff Unique ID
                                 </span>
                                 <span className="text-xs text-[rgb(var(--text-tertiary))]">Ed-Fi Identifier</span>
@@ -501,7 +501,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false
                 {/* Security Summary — only if staff has linked user */}
                 {staff.userId && (
                     <div className="rounded-xl border border-[rgb(var(--border-secondary))] p-5">
-                        <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider mb-4 flex items-center gap-2">
+                        <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] mb-4 flex items-center gap-2">
                             <Shield className="w-3.5 h-3.5" />
                             Security Summary
                         </h3>
@@ -543,7 +543,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false
 
                 {/* Employment Status */}
                 <div className="rounded-xl border border-[rgb(var(--border-secondary))] p-5">
-                    <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider mb-4 flex items-center gap-2">
+                    <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] mb-4 flex items-center gap-2">
                         <Clock className="w-3.5 h-3.5" />
                         Employment Status
                     </h3>
@@ -658,7 +658,7 @@ export function AssignmentsTab({
         >
             {/* Section Label */}
             <motion.div variants={fadeInUp}>
-                <h3 className="text-sm font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('sections.schoolAssignments')}</h3>
+                <h3 className="text-sm font-semibold text-[rgb(var(--text-tertiary))]">{t('sections.schoolAssignments')}</h3>
             </motion.div>
 
             {/* FTE Indicator */}
@@ -690,7 +690,7 @@ export function AssignmentsTab({
                 {isLoading ? (
                     <div className="space-y-2">
                         {[1, 2].map((i) => (
-                            <div key={i} className="animate-pulse h-14 bg-[rgb(var(--background-secondary))] rounded-lg" />
+                            <div key={i} className="h-14 bg-[rgb(var(--background-secondary))] rounded-lg" />
                         ))}
                     </div>
                 ) : !hasAssignments ? (
@@ -798,7 +798,7 @@ export function AssignmentsTab({
             {rooms.length > 0 ? (
                 <motion.div variants={fadeInUp} className="mt-6 space-y-3">
                     <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-[rgb(var(--text-tertiary))] uppercase tracking-wider">{t('assignments.teachingSections')}</h3>
+                        <h3 className="text-sm font-semibold text-[rgb(var(--text-tertiary))]">{t('assignments.teachingSections')}</h3>
                         <div className="flex items-center gap-3 text-xs text-[rgb(var(--text-tertiary))]">
                             <span>{yearName ? t('profile.rooms.caption', { year: yearName, n: localDigits(rooms.length, i18n.language), students: localDigits(teaching.students, i18n.language) }) : t('profile.rooms.captionNoYear', { n: localDigits(rooms.length, i18n.language), students: localDigits(teaching.students, i18n.language) })}</span>
                         </div>
@@ -842,8 +842,8 @@ function SecurityTab({
         >
             {isLoading ? (
                 <div className="space-y-6">
-                    <div className="animate-pulse h-48 bg-[rgb(var(--background-secondary))] rounded-xl" />
-                    <div className="animate-pulse h-64 bg-[rgb(var(--background-secondary))] rounded-xl" />
+                    <div className="h-48 bg-[rgb(var(--background-secondary))] rounded-xl" />
+                    <div className="h-64 bg-[rgb(var(--background-secondary))] rounded-xl" />
                 </div>
             ) : (
                 <>
@@ -851,8 +851,8 @@ function SecurityTab({
                         {/* Security Status */}
                         <div className="bg-[rgb(var(--background-secondary))] rounded-xl border border-[rgb(var(--border-primary))] p-6">
                             <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))] mb-4">Security Status</h3>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div className="flex items-center gap-3 p-3 rounded-lg bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-secondary))]">
+                            <div className="divide-y divide-[rgb(var(--border-secondary))]">
+                                <div className="flex items-center gap-3 py-3">
                                     <div className={`p-2 rounded-lg ${security?.mfaEnabled ? 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]' : 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'}`}>
                                         <Shield className="w-5 h-5" />
                                     </div>
@@ -865,7 +865,7 @@ function SecurityTab({
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3 p-3 rounded-lg bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-secondary))]">
+                                <div className="flex items-center gap-3 py-3">
                                     <div className="p-2 rounded-lg bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]">
                                         <Monitor className="w-5 h-5" />
                                     </div>
@@ -878,7 +878,7 @@ function SecurityTab({
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3 p-3 rounded-lg bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-secondary))]">
+                                <div className="flex items-center gap-3 py-3">
                                     <div className="p-2 rounded-lg bg-[rgb(var(--state-info-bg)/0.18)] text-[rgb(var(--state-info-fg))]">
                                         <Key className="w-5 h-5" />
                                     </div>
@@ -893,7 +893,7 @@ function SecurityTab({
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3 p-3 rounded-lg bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-secondary))]">
+                                <div className="flex items-center gap-3 py-3">
                                     <div className={`p-2 rounded-lg ${(security?.failedLoginAttempts ?? 0) > 0 ? 'bg-[rgb(var(--state-danger-bg)/0.18)] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--state-success-bg)/0.18)] text-[rgb(var(--state-success-fg))]'}`}>
                                         <AlertTriangle className="w-5 h-5" />
                                     </div>
@@ -942,14 +942,11 @@ function SecurityTab({
                             )}
                         </div>
                         {sessions && sessions.length > 0 ? (
-                            <div className="space-y-3">
+                            <div className="divide-y divide-[rgb(var(--border-secondary))]">
                                 {sessions.map((session) => (
                                     <div
                                         key={session.sessionId}
-                                        className={`flex items-center justify-between p-4 rounded-lg border ${session.isCurrent
-                                            ? 'border-[rgb(var(--border-focus)/0.35)] bg-[rgb(var(--state-info-bg)/0.12)]'
-                                            : 'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))]'
-                                            }`}
+                                        className="flex items-center justify-between py-4"
                                     >
                                         <div className="flex items-center gap-3">
                                             <div className="p-2 rounded-lg bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
