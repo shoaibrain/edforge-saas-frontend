@@ -66,6 +66,8 @@ export interface UseSchoolGradeOptionsResult {
   gradeCodes: string[]
   isLoading: boolean
   source: 'enabledGradeLevels' | 'gradeRange' | 'fallback'
+  /** For a sheet that goes to paper; undefined until the school is read. */
+  schoolName?: string
 }
 
 export interface UseSchoolGradeOptionsArgs {
@@ -105,6 +107,15 @@ export function listedSchool(queryClient: QueryClient, schoolId: string | null):
   return undefined
 }
 
+function listedName(queryClient: QueryClient, schoolId: string | null): string | undefined {
+  for (const [, data] of queryClient.getQueriesData<unknown>({ queryKey: ['schools'] })) {
+    if (!Array.isArray(data)) continue
+    const row = (data as Array<{ id?: string; schoolId?: string; name?: string; schoolName?: string } | null>).find((s) => !!schoolId && (s?.id === schoolId || s?.schoolId === schoolId))
+    if (row) return row.schoolName ?? row.name
+  }
+  return undefined
+}
+
 export function useSchoolGradeOptions(
   schoolId: string | null,
   args: UseSchoolGradeOptionsArgs = {},
@@ -125,6 +136,7 @@ export function useSchoolGradeOptions(
     staleTime: 10 * 60 * 1000,
   })
   const school = record ?? listed
+  const schoolName = record?.name ?? listedName(queryClient, schoolId)
 
   const { gradeCodes, source } = useMemo<{
     gradeCodes: string[]
@@ -175,5 +187,5 @@ export function useSchoolGradeOptions(
     return base
   }, [gradeCodes, includeUnknownOption])
 
-  return { options, gradeCodes, isLoading, source }
+  return { options, gradeCodes, isLoading, source, schoolName }
 }
