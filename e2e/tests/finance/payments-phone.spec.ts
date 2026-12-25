@@ -36,6 +36,19 @@ test.describe('Payments on a phone', () => {
     await expectNoHorizontalOverflow(page)
     await expectTapTargets(page.getByRole('button', { name: /^(Today|Refunds)/ }))
   })
+
+  test('with no internet the rows stay with their time and Take payment is off @phone', async ({ page, context }) => {
+    await mockFinanceApi(page, { payments })
+    await page.goto('/finance/payments')
+    await expect(page.getByRole('link', { name: /Aarav Sharma/ })).toHaveCount(1)
+    const take = page.getByRole('button', { name: 'Take payment' })
+    await expect(take).toBeEnabled()
+    await context.setOffline(true)
+    await expect(page.getByText(/^As of .+ · offline$/)).toBeVisible()
+    await expect(page.getByText('Taking a payment needs a connection.')).toBeVisible()
+    await expect(take).toBeDisabled()
+    await expect(page.getByRole('link', { name: /Aarav Sharma/ })).toHaveCount(1)
+  })
 })
 
 // The server lets the principal void with money approvals off; the receipt offers it under "Something wrong?".

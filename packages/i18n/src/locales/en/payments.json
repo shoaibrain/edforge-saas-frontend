@@ -628,8 +628,7 @@
     },
     "offline": {
       "title": "No internet.",
-      "figures": "Showing figures from {{time}}.",
-      "kept": "Payments you take are kept on this device and sent when you are back."
+      "take": "Taking a payment needs a connection."
     },
     "earlier": {
       "title": "Earlier payments didn’t load",

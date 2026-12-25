@@ -3,7 +3,7 @@
  * day (Wednesday, February 10, 2027 at 10:48 AM): 14 payments today, 96 this month, three taken back.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -52,6 +52,11 @@ function open(id: keyof typeof ROLE, search: Record<string, unknown> = {}, state
 const fail = (...paths: string[]) =>
   server.use(...paths.map((path) => http.get(`/api/finance/schools/:schoolId/${path}`, () => HttpResponse.json({ message: 'Could not be read' }, { status: 500 }))))
 const failedView = () => screen.findByText('Payments didn’t load', {}, { timeout: 15_000 })
+const goOffline = () =>
+  act(() => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    window.dispatchEvent(new Event('offline'))
+  })
 const heads = () => screen.getAllByRole('columnheader').map((c) => c.textContent?.trim()).filter(Boolean)
 const seen = (text: string | RegExp) => screen.findByText(text, {}, { timeout: 5000 })
 const button = (name: RegExp) => screen.queryByRole('button', { name })
@@ -63,9 +68,12 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(SAMPLE.now.iso) })
   setDesktop()
   h.navigate.mockReset()
-  h.flags = new Set(['finMoneyApprovals', 'finWalletNames', 'finCounterOffline'])
+  h.flags = new Set(['finMoneyApprovals', 'finWalletNames'])
 })
 afterEach(() => {
+  // React Query stops listening once nothing is mounted, so it hears this first.
+  vi.restoreAllMocks()
+  act(() => void window.dispatchEvent(new Event('online')))
   cleanup()
   resetViewport()
   vi.useRealTimers()
@@ -172,5 +180,36 @@ describe('Payments on the sample school', () => {
     expect(await failedView()).toBeTruthy()
     expect(button(/^Today, everyone\W*14$/)).toBeTruthy()
     expect(button(/^Today, mine$/)).toBeTruthy()
+  })
+
+  it('no internet: the last figures stay with their time, and Take payment is off and says why', async () => {
+    open('admin')
+    await seen('June Jordan')
+    expect((button(/^Take payment$/) as HTMLButtonElement).disabled).toBe(false)
+    goOffline()
+    expect(screen.getByText('As of 10:48 AM · offline')).toBeTruthy()
+    expect(document.querySelector('[data-page-offline]')?.textContent).toBe('No internet. Taking a payment needs a connection.')
+    expect((button(/^Take payment$/) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('June Jordan')).toBeTruthy()
+    expect(screen.queryByText(/kept on this device|waiting to send/i)).toBeNull()
+  })
+
+  it('no internet: a vice principal, who takes no payment, is not told about taking one', async () => {
+    open('vice-principal')
+    await seen('June Jordan')
+    goOffline()
+    expect(screen.getByText('As of 10:48 AM · offline')).toBeTruthy()
+    expect(button(/^Take payment$/)).toBeNull()
+    expect(screen.queryByText(/Taking a payment/)).toBeNull()
+  })
+
+  it('no internet: the counter before the first payment takes none', async () => {
+    open('admin', {}, 'empty')
+    await seen('Expected today')
+    expect(screen.getByRole('combobox')).toBeTruthy()
+    goOffline()
+    expect(screen.getByText(/Taking a payment needs a connection\.$/)).toBeTruthy()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(document.querySelector('a[href*="/payments/record"]')).toBeNull()
   })
 })

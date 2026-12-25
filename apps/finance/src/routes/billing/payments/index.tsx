@@ -95,7 +95,6 @@ function Payments({ schoolId }: { schoolId: string }) {
   const refundRight = moneyRight(personas, 'refund')
   const rulesOn = useFinanceFlag('finMoneyApprovals')
   const seesWaiting = rulesOn && refundRight !== 'none'
-  const keepsOffline = useFinanceFlag('finCounterOffline')
   const wallets = useFinanceFlag('finWalletNames')
   const delivery = useFinanceSwitches(accountant ? schoolId : undefined).data?.finDeliveryStatus === true
   const approver = usePrincipalName(schoolId) || t('receiptPage.thePrincipal')
@@ -263,9 +262,9 @@ function Payments({ schoolId }: { schoolId: string }) {
   const deciderHere = shown === 'waiting' && decides(refundRight) && rows.length > 0
   const sendAll = preset === 'unsent' && !search && data.unsent.length > 0
   const action = sendAll
-    ? { label: k('sendReceipts', { count: data.unsent.length, n: num(data.unsent.length) }), icon: Send, onPress: () => void send(data.unsent) }
+    ? { label: k('sendReceipts', { count: data.unsent.length, n: num(data.unsent.length) }), icon: Send, onPress: () => void send(data.unsent), enabled: true }
     : canTake && !deciderHere
-      ? { label: k('take'), icon: Banknote, onPress: take }
+      ? { label: k('take'), icon: Banknote, onPress: take, enabled: online }
       : null
   const asks = state === 'error'
   const sheetReady = !!data.today && data.today.count > 0 && (data.payments.today.length >= data.today.count || (data.list.complete && !data.list.failed))
@@ -280,25 +279,27 @@ function Payments({ schoolId }: { schoolId: string }) {
       onChange: (value) => url.set({ q: value || undefined }),
       matches: search && !data.found.loading ? rows.length : undefined,
     },
-    jobs: action ? { [action.label]: { onPress: action.onPress, icon: action.icon } } : {},
+    jobs: action ? { [action.label]: { onPress: action.onPress, icon: action.icon, enabled: action.enabled } } : {},
   })
   usePageActions(
     inDock
       ? null
       : [
           ...(sheetReady ? [{ label: k('daySheet'), short: k('daySheet'), kind: 'plain' as const, icon: Download, onPress: daySheet }] : []),
-          ...(action ? [{ label: action.label, short: action.label, kind: asks ? ('plain' as const) : ('filled' as const), icon: action.icon, onPress: action.onPress }] : []),
+          ...(action ? [{ label: action.label, short: action.label, kind: asks ? ('plain' as const) : ('filled' as const), icon: action.icon, onPress: action.onPress, enabled: action.enabled }] : []),
         ],
   )
 
   // ── The head ──
   const sub = data.today && !nothingYet ? k('today', { ...count(data.today.count), n: num(data.today.count), amount: money(data.today.net) }) : k('todayDate', { date: dayOf(today, true) })
-  const fresh = online && !reading && !nothingYet && !data.list.failed && !data.list.earlierFailed ? <FreshLine asOf={data.readAt} timeZone={timeZone} /> : null
+  const readWell = !reading && !nothingYet && !data.list.failed && !data.list.earlierFailed
+  // Nothing on this page is kept to send later, so another page's waiting saves aren't counted here.
+  const fresh = !online || readWell ? <FreshLine asOf={data.readAt} timeZone={timeZone} waiting={0} /> : null
   const offline = !online && (
     <div role="status" data-page-offline="" className="phone:-mb-2 flex items-center gap-2.5 rounded-xl bg-background-secondary px-3.5 py-2.5 text-sm leading-5.5 text-text-secondary shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]">
       <WifiOff aria-hidden="true" className="h-5 w-5 flex-none" strokeWidth={1.75} />
       <span>
-        <b className="font-semibold text-text-primary">{k('offline.title')}</b> {[data.readAt && k('offline.figures', { time: timeOf(new Date(data.readAt).toISOString()) }), keepsOffline && canTake && k('offline.kept')].filter(Boolean).join(' ')}
+        <b className="font-semibold text-text-primary">{k('offline.title')}</b> {canTake && k('offline.take')}
       </span>
     </div>
   )
@@ -388,7 +389,10 @@ function Payments({ schoolId }: { schoolId: string }) {
   )
 
   const body = nothingYet ? (
-    <CounterOpen schoolId={schoolId} today={today} money={money} canTake={canTake} />
+    <>
+      {offline}
+      <CounterOpen schoolId={schoolId} today={today} money={money} canTake={canTake && online} />
+    </>
   ) : (
     <>
       {offline}
@@ -430,7 +434,7 @@ function Payments({ schoolId }: { schoolId: string }) {
                   </Button>
                 )}
                 {action && (
-                  <Button variant={asks ? 'plain' : 'filled'} onClick={action.onPress} disabled={sendAll && sendPapers.isPending}>
+                  <Button variant={asks ? 'plain' : 'filled'} onClick={action.onPress} disabled={!action.enabled || (sendAll && sendPapers.isPending)}>
                     <action.icon aria-hidden="true" />
                     {action.label}
                   </Button>

@@ -18,8 +18,6 @@
  *   it"). No field on the server's delivery record yet.
  * - `finWalletNames`: which wallet a card payment came by (Apple Pay). The
  *   server records the card gateway only.
- * - `finCounterOffline`: a payment taken with no connection is kept on the
- *   device and sent later. The counter does not keep one yet.
  * - `finFamilyPay`: a parent pays from Today (edforge#2366, gateways #1937).
  *   Families pay at the school office until online payment is switched on.
  *
@@ -39,7 +37,6 @@ export const FINANCE_UI_FLAGS = {
   finCheques: 'internal',
   finMoneyApprovals: 'sample',
   finDeliveryReason: 'sample',
-  finCounterOffline: 'sample',
   finWalletNames: 'sample',
   finFamilyPay: 'sample',
 } as const satisfies Record<string, FinanceFlagState>
