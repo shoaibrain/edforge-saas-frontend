@@ -10,6 +10,7 @@ import {
   formatSchoolTime,
   isoDateInTimeZone,
   localDigits,
+  schoolDateParts,
   schoolDateRangeParts,
   schoolDayOf,
   schoolToday,
@@ -223,5 +224,19 @@ describe('schoolPartOfDay (#752 CAL-3)', () => {
     expect([at('04'), at('05'), at('11'), at('12'), at('16'), at('17'), at('23')]).toEqual([
       'evening', 'morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening',
     ])
+  })
+})
+
+describe('Gregorian dates in Nepali, and the school’s second-date setting', () => {
+  it('writes its own month names, which Chrome has none of', () => {
+    expect(formatSchoolDate('2026-11-24', 'medium', { calendar: 'gregorian', language: 'ne' })).toBe('२०२६ नोभेम्बर २४')
+    expect(formatSchoolDate('2026-02-04', 'monthDay', { calendar: 'gregorian', language: 'ne' })).toBe('फेब्रुअरी ४')
+    expect(formatSchoolDate('2026-11-24', 'weekday', { calendar: 'gregorian', language: 'ne' })).toBe('मंगलबार, २०२६ नोभेम्बर २४')
+  })
+
+  it('leaves out the second date when the school shows one, and a preview can ask for both', () => {
+    const options = { calendar: 'bikram_sambat', secondary: true }
+    expect(schoolDateParts('2026-11-24', 'medium', { ...options, dualDisplay: false })?.secondary).toBeNull()
+    expect(schoolDateParts('2026-11-24', 'medium', { ...options, dualDisplay: true })?.secondary).toBe('Nov 24, 2026')
   })
 })

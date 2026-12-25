@@ -322,7 +322,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
           size="inline"
           icon={<Users />}
           title={t('studentsList.emptyTitle')}
-          description={t('studentsList.emptyBody')}
+          description={t(data.sections.size > 0 ? 'studentsList.emptyBody' : 'studentsList.emptyBodyNoClasses')}
           action={
             perms.create ? (
               // The frame keeps both on one line at 390px, past the card's padding.

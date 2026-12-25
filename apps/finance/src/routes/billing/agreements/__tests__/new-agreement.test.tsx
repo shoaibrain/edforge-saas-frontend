@@ -40,6 +40,7 @@ const STRUCTURES = [
 ]
 
 vi.mock('@edforge/finance-services', () => ({
+  useContactReach: () => ({ known: true, mayReach: () => true }),
   agreementKeys: { studentSummary: (s: string, id: string) => ['sum', s, id] },
   getStudentAgreementSummary: async () => ({ items: [] }),
   useCreateAgreement: () => ({ mutateAsync: h.create, isPending: false }),
