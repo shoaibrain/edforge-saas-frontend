@@ -180,7 +180,7 @@ function Bills({ schoolId }: { schoolId: string }) {
       {' · '}
       <span data-clarity-mask="true" className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{money(counted.owed)}</span> {k('band.left')}
       {' · '}
-      <button type="button" className="font-semibold text-[rgb(var(--text-primary))] underline-offset-2 hover:underline" onClick={() => url.set({ preset: 'late' })}>
+      <button type="button" className="font-semibold text-[rgb(var(--text-primary))] underline-offset-2 hover:underline" onClick={() => go({ preset: 'late' })}>
         {k('band.late', { count: counted.late.count })}
       </button>
     </p>
