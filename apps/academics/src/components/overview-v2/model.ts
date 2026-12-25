@@ -46,13 +46,16 @@ export interface Track {
   /** The exam days, as grid lines. */
   exam: [from: number, to: number]
   says: string
+  /** The same on a phone's width: "Exams, Feb 12 to 22". */
+  brief: string
 }
 
 export function track(exam: ExamWindow, today: string): Track {
   const from = daysBetween(today, exam.start) + 1
   const to = daysBetween(today, exam.end) + 2
   const dated = (date: string) => `${weekdayOf(date)} ${shortDate(date)}`
-  return { days: to + 1, exam: [from, to], says: `${/exams?$/i.test(exam.name) ? exam.name : `${exam.name} exams`}, ${dated(exam.start)} to ${dated(exam.end)}` }
+  const until = exam.end.slice(0, 7) === exam.start.slice(0, 7) ? String(Number(exam.end.slice(8, 10))) : shortDate(exam.end)
+  return { days: to + 1, exam: [from, to], brief: `Exams, ${shortDate(exam.start)} to ${until}`, says: `${/exams?$/i.test(exam.name) ? exam.name : `${exam.name} exams`}, ${dated(exam.start)} to ${dated(exam.end)}` }
 }
 
 /** The classes due to take attendance today that haven't. */

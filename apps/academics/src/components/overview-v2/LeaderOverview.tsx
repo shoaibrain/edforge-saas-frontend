@@ -23,18 +23,20 @@ import { FirstSteps } from './FirstSteps'
 import { NeedList, type Need } from './NeedList'
 import { classList, firstPeriodEnded, headline, longDate, missingClasses, nextExam, openInquiries, shortDate, track, weekdayOf, type Track } from './model'
 
-function ExamLine({ line, from }: { line: Track; from: string }) {
+function ExamLine({ line, from, brief }: { line: Track; from: string; brief: boolean }) {
   const columns = { gridTemplateColumns: `repeat(${line.days}, minmax(0, 1fr))` }
   const exam = { gridColumn: `${line.exam[0]} / ${line.exam[1]}` }
   return (
     <div role="img" aria-label={`Today is ${shortDate(from)}. ${line.says}.`} className="mb-7 pt-1">
       <div className="grid h-1.5 gap-0.75" style={columns}>
-        <i className="col-start-1 rounded-full bg-text-primary" />
-        <i className="rounded-full bg-tint" style={exam} />
+        <i className="col-start-1 row-start-1 rounded-full bg-text-primary" />
+        {line.exam[0] > 2 && <i className="row-start-1 rounded-full bg-background-tertiary" style={{ gridColumn: `2 / ${line.exam[0]}` }} />}
+        <i className="row-start-1 rounded-full bg-tint" style={exam} />
+        <i className="row-start-1 rounded-full bg-background-tertiary" style={{ gridColumn: `${line.exam[1]} / -1` }} />
       </div>
-      <div className="mt-2 grid gap-0.75 whitespace-nowrap text-sm leading-4.5 text-text-secondary" style={columns}>
+      <div className="mt-2 grid gap-0.75 whitespace-nowrap text-phone-footnote leading-4.5 text-text-secondary" style={columns}>
         <b className="col-start-1 font-semibold text-text-primary">Today</b>
-        <span className="min-w-0 truncate" style={exam}>{line.says}</span>
+        <span className="min-w-0 truncate" style={exam}>{brief ? line.brief : line.says}</span>
       </div>
     </div>
   )
@@ -111,7 +113,7 @@ export function LeaderOverview() {
         key: 'attendance',
         when: { time: 'Now', day: 'Today', now: true },
         title: missing.length === 1 ? '1 class hasn’t taken attendance' : `${missing.length} classes haven’t taken attendance`,
-        sub: [classList(described), ended].filter(Boolean).join(' '),
+        sub: phone ? classList(missing).replace(/\.$/, '') : [classList(described), ended].filter(Boolean).join(' '),
         action: canRemind
           ? { label: reminded ? 'Reminded' : missing.length === 1 ? 'Remind' : missing.length === 2 ? 'Remind both' : `Remind all ${missing.length}`, onPress: remindAll, busy: remind.isPending, done: reminded }
           : { label: 'See which', onPress: open('/classrooms') },
@@ -153,13 +155,13 @@ export function LeaderOverview() {
     <FirstSteps students={enrolled === undefined || enrolled === null ? undefined : enrolled > 0} exam={exams.data ? exams.data.items.length > 0 : undefined} onAddClasses={open('/classrooms/create')} />
   ) : (
     <>
-      <h2 className="ef-display mb-4 mt-1 text-3xl font-bold leading-9 tracking-[-0.02em] max-md:text-2xl max-md:leading-7.5">{headline(needs.length, exam, today, canAttendance && !unavailable)}</h2>
+      <h2 className="ef-display mb-4 mt-1 text-3xl font-bold leading-9 tracking-[-0.02em] max-md:mt-0 max-md:text-2xl max-md:leading-7.5">{headline(needs.length, exam, today, canAttendance && !unavailable)}</h2>
       {unchecked.length > 0 && (
         <p role="status" className="mb-4 mt-0 text-phone-footnote text-text-secondary">
           Couldn’t check just now: {new Intl.ListFormat('en-US').format(unchecked).replace(/^./, (c) => c.toUpperCase())}.
         </p>
       )}
-      {exam && <ExamLine line={track(exam, today)} from={today} />}
+      {exam && <ExamLine line={track(exam, today)} from={today} brief={phone} />}
       {needs.length > 0 && <NeedList title="Needs you" rows={needs} lead />}
       {also.length > 0 && <NeedList title="Also waiting" rows={also} />}
     </>
@@ -169,7 +171,7 @@ export function LeaderOverview() {
   if (phone) {
     return (
       <MobilePageFrame title="Academics" chrome="root">
-        <p className="m-0 text-text-secondary">{line}</p>
+        <p className="m-0 text-phone-subhead leading-5.5 text-text-secondary">{line}</p>
         {banner}
         {body}
       </MobilePageFrame>
