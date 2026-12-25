@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, ChevronLeft, Lock, PenLine } from 'lucide-react'
 import { Button, EmptyState, ErrorState, NoAccess, SaveBar, SaveBarRoom, Skeleton, cn, useIsPhone } from '@edforge/ui'
+import { PlainInput, PlainTextarea } from '@edforge/ui/forms'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useNavigate } from '@tanstack/react-router'
 import { useForm, useFormResponse, useForms, useSendForm } from '@edforge/api-client/hooks'
@@ -224,7 +225,7 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
             {changed(q) && <span className="ml-2 rounded-full bg-[rgb(var(--tint-soft))] px-2 py-0.5 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('form.changed')}</span>}
           </legend>
           {q.type === 'text' ? (
-            <textarea aria-label={q.label} data-clarity-mask="true" rows={3} maxLength={2000} placeholder={t('form.writeHere')} value={String(answers[q.id] ?? '')} onChange={(e) => set(q.id, e.target.value)} className="w-full rounded-[var(--radius-md)] border border-[rgb(var(--separator))] bg-transparent p-3 text-base text-[rgb(var(--text-primary))]" />
+            <PlainTextarea aria-label={q.label} data-clarity-mask="true" rows={3} maxLength={2000} placeholder={t('form.writeHere')} value={String(answers[q.id] ?? '')} onChange={(e) => set(q.id, e.target.value)} className="w-full resize-y rounded-[var(--radius-md)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-3 text-base text-[rgb(var(--text-primary))] focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))]" />
           ) : (
             <div role="radiogroup" aria-label={q.label} className={q.type === 'yes_no' ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-2'}>
               {(q.type === 'yes_no' ? [true, false] : (q.options ?? [])).map((v) => (
@@ -246,7 +247,7 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
         <div className={card}>
           <label className="block">
             <span className="font-semibold">{t('form.sign')}</span>
-            <input value={name} maxLength={150} autoComplete="name" placeholder={t('form.yourName')} data-clarity-mask="true" onChange={(e) => setName(e.target.value)} className="mt-2 w-full border-0 border-b-2 border-[rgb(var(--text-primary))] bg-transparent px-1 py-2 text-3xl text-[rgb(var(--text-primary))]" />
+            <PlainInput value={name} maxLength={150} autoComplete="name" placeholder={t('form.yourName')} data-clarity-mask="true" onChange={(e) => setName(e.target.value)} className="mt-2 w-full border-0 border-b-2 border-[rgb(var(--text-primary))] bg-transparent px-1 py-2 text-3xl text-[rgb(var(--text-primary))] focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))]" />
           </label>
           <p className={cn('m-0 mt-1 text-sm', quiet)}>{t('form.signing', { name: who })}</p>
           {tried && unsigned && <p className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('form.signNeeded')}</p>}
