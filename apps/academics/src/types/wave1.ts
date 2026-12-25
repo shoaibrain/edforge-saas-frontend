@@ -32,8 +32,7 @@ import type {
   StudentSectionResponseDto,
   StudentStatus,
   UpdateCourseDto,
-  UpdateSectionDto,
-} from '@aibrains/shared-types'
+  UpdateSectionDto, StudentDocumentResponseDto } from '@aibrains/shared-types'
 
 export type CourseRequirement = 'compulsory' | 'optional' | 'school_added'
 
@@ -712,6 +711,10 @@ export type ImportRowReasonCode =
   | 'returning_needs_year'
   | 'ambiguous_match'
   | 'reenroll_failed'
+  | 'section_needs_year'
+  | 'section_not_found'
+  | 'section_enroll_failed'
+  | 'relationship_unknown'
 
 export interface ImportRowReason {
   code: ImportRowReasonCode
@@ -1055,7 +1058,7 @@ export const ACADEMIC_FILE_MAX_BYTES = 20 * 1024 * 1024
 export const STUDENT_DOCUMENT_TYPES = ['photo', 'birth_certificate', 'transfer_certificate', 'other'] as const
 export type StudentDocumentType = (typeof STUDENT_DOCUMENT_TYPES)[number]
 
-export const STUDENT_DOCUMENT_CONTENT_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'] as const
+export const STUDENT_DOCUMENT_CONTENT_TYPES = ['application/pdf', 'image/png', 'image/jpeg'] as const
 
 /** A photo is an image and has no number. */
 export interface AddStudentDocumentBody {
@@ -1072,13 +1075,14 @@ export interface StudentDocument {
   documentId: string
   studentId: string
   schoolId: string
-  documentType: StudentDocumentType
+  /** Every kind the server can list; this app adds only `STUDENT_DOCUMENT_TYPES`. */
+  documentType: StudentDocumentResponseDto['documentType']
   fileName: string
   fileType: string
   fileSize: number
   issuerDocumentIdentificationCode?: string
   documentTitle?: string
-  status: 'pending' | 'ready'
+  status: StudentDocumentResponseDto['status']
   uploadedAt: string
   uploadedBy: string
   /** Signed for ten minutes on the list. */
