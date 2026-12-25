@@ -1702,9 +1702,9 @@
       "someone": "Someone",
       "changed": "Someone changed this; here’s the latest.",
       "by": {
-        "approved": "{{name}} approved it at {{time}}.",
-        "rejected": "{{name}} turned it down at {{time}}.",
-        "cancelled": "{{name}} cancelled it at {{time}}."
+        "approved": "{{name}} approved it at {{time}}, while you had it open.",
+        "rejected": "{{name}} turned it down at {{time}}, while you had it open.",
+        "cancelled": "{{name}} cancelled it at {{time}}, while you had it open."
       },
       "status": {
         "approved": "Approved",
@@ -1712,7 +1712,9 @@
         "cancelled": "Cancelled"
       },
       "byLine": "by {{name}} · {{time}}",
-      "note": "Note: “{{note}}”"
+      "note": "Note: “{{note}}”",
+      "nothingNow": "Nothing for you to decide now.",
+      "noAttendance": "Approving doesn’t mark attendance."
     },
     "studentRecord": {
       "who": "Who",

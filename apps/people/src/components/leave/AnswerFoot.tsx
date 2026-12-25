@@ -3,7 +3,7 @@
  * say why it is turned down first. The person reads the reason. Staff leave can't be
  * turned down without one; a student's can, as the server has it.
  */
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { showHigToast, useOnlineStatus } from '@edforge/ui'
@@ -17,6 +17,8 @@ export interface AnswerFootProps {
   state: 'idle' | 'sending' | 'failed'
   /** "Approve 2 days". */
   approveLabel: string
+  /** What approving does, over the buttons. */
+  sum?: ReactNode
   /** Who reads the reason: "Angelina sees this". */
   whySeen: string
   /** Turning down waits for a reason. */
@@ -33,7 +35,7 @@ export interface AnswerFootProps {
   onClose: () => void
 }
 
-export function AnswerFoot({ state, approveLabel, whySeen, needsWhy = false, unchanged, approved, approve, turnDown, clear, onClose }: AnswerFootProps) {
+export function AnswerFoot({ state, approveLabel, sum, whySeen, needsWhy = false, unchanged, approved, approve, turnDown, clear, onClose }: AnswerFootProps) {
   const { t } = useTranslation('people')
   const online = useOnlineStatus()
   const [turning, setTurning] = useState(false)
@@ -72,7 +74,7 @@ export function AnswerFoot({ state, approveLabel, whySeen, needsWhy = false, unc
     )
   }
   return (
-    <PanelFoot {...foot}>
+    <PanelFoot {...foot} sum={sum}>
       <div className="flex gap-2">
         <button ref={turnDownRef} type="button" className={QUIET} disabled={sending} onClick={() => step(true)}>{t('leaveBoard.decide.turnDown')}</button>
         <button {...main} onClick={() => void answer(approve, approved)}>

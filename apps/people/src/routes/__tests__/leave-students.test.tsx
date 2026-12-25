@@ -216,7 +216,7 @@ describe('what it says', () => {
       const panel = await answeredBy('someone-else')
       await userEvent.click(within(panel).getByRole('button', { name: 'Turn down' }))
       await userEvent.click(within(panel).getByRole('button', { name: 'Turn down' }))
-      await waitFor(() => expect(within(panel).getByRole('status')).toHaveTextContent('Someone changed this; here’s the latest. Daniel Okafor approved it at 7:52 AM.'))
+      await waitFor(() => expect(within(panel).getByRole('status')).toHaveTextContent('Someone changed this; here’s the latest. Daniel Okafor approved it at 7:52 AM, while you had it open.'))
       expect(panel).toHaveTextContent('by Daniel Okafor · 7:52 AM')
       expect(within(panel).queryByRole('button', { name: /^Approve|^Turn down|^Try again/ })).toBeNull()
     })

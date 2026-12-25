@@ -15,6 +15,7 @@ import { DecidePanel, DecideWho, StatusWord } from '@edforge/ui'
 import { useUserName } from '../../hooks/useUserName'
 import { weekdayOf, type StudentLeaveRow } from '../../lib/people'
 import { AnswerFoot } from './AnswerFoot'
+import { PanelFoot } from './PanelFoot'
 import { useLeaveWords } from './leave-words'
 
 export function DecideStudentLeave({ schoolId, row, onClose }: { schoolId: string; row: StudentLeaveRow; onClose: () => void }) {
@@ -69,7 +70,8 @@ export function DecideStudentLeave({ schoolId, row, onClose }: { schoolId: strin
       closeLabel={t('leaveBoard.ask.close')}
       busy={state === 'sending'}
       foot={
-        !settled && <AnswerFoot
+        settled ? <PanelFoot sum={t('leaveBoard.decide.nothingNow')} /> : <AnswerFoot
+          sum={t('leaveBoard.decide.noAttendance')}
           state={state}
           approveLabel={t('leaveBoard.decide.approve', { count: days, n: n(days) })}
           whySeen={t('leaveBoard.decide.whySeenFamily')}
