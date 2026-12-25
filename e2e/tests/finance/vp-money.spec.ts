@@ -16,3 +16,11 @@ for (const path of ['/finance', '/finance/accounts']) {
     await expect(page.getByRole('button', { name: /Bill students|Take a payment/ })).toHaveCount(0)
   })
 }
+
+test('an invoice offers the vice principal no money action', async ({ page }) => {
+  await page.goto('/finance/invoices')
+  await page.locator('a[href*="/finance/invoices/"]:not([href$="/generate"]):not([href$="/repeats"])').first().click()
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  await page.waitForTimeout(1500)
+  await expect(page.getByRole('button', { name: /Take a payment|Record payment|Record the first payment/i })).toHaveCount(0)
+})

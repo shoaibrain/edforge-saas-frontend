@@ -44,6 +44,7 @@ import {
   RecordPaymentDrawer,
   paymentsHeldOn,
 } from '../../../components/billing/invoice-detail'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { GeneratedBanner } from '../../../components/billing/generate-invoice'
 import { AgreementCoversDraftDialog } from '../../../components/billing/AgreementCoversDraftDialog'
 import { parseAgreementCoversDraft, type AgreementCoversDraftError } from '../../../lib/agreement-errors'
@@ -84,6 +85,7 @@ export default function InvoiceDetailPage() {
   const [showCancelDialog, setShowCancelDialog] = useState(false)
   const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
+  const takePayment = useCanMoney(schoolId)('take-payment') ? () => setRecordPaymentOpen(true) : undefined
   const [adjustOpen, setAdjustOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
   // Per invoice on this page until a success, so a reopened dialog replays.
@@ -197,7 +199,7 @@ export default function InvoiceDetailPage() {
           onApplyCreditNote={
             adjustmentsOn && canManage && (invoice.amountDue ?? 0) > 0 ? () => setApplyOpen(true) : undefined
           }
-          onRecordPayment={() => setRecordPaymentOpen(true)}
+          onRecordPayment={takePayment}
           onSendReminder={() =>
             backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
           }
@@ -218,7 +220,7 @@ export default function InvoiceDetailPage() {
             <InvoicePaymentsCard
               invoice={invoice}
               payments={paymentsList}
-              onRecordPayment={() => setRecordPaymentOpen(true)}
+              onRecordPayment={takePayment}
               settings={settings}
               format={format}
             />
@@ -308,7 +310,7 @@ export default function InvoiceDetailPage() {
         {/* Record Payment drawer */}
         {schoolId && (
           <RecordPaymentDrawer
-            open={recordPaymentOpen}
+            open={recordPaymentOpen && !!takePayment}
             onClose={() => setRecordPaymentOpen(false)}
             invoice={invoice}
             schoolId={schoolId}

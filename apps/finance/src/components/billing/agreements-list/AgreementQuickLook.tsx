@@ -82,7 +82,7 @@ export function AgreementQuickLook({ row, calendar, lang, money, approverName, o
         </div>
       )}
       <div>
-        <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{k('quick.eachChild')}</p>
+        <p className="mb-1.5 text-xs font-semibold text-[rgb(var(--text-secondary))]">{k('quick.eachChild')}</p>
         <ul className="flex flex-col gap-1.5 text-sm">
           {row.kids.map((kid) => (
             <li key={kid.studentId} className="flex justify-between gap-3">

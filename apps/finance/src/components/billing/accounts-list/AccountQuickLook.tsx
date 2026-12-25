@@ -68,7 +68,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
       }
     >
       <div>
-        <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{k('quick.oldest')}</p>
+        <p className="mb-1.5 text-xs font-semibold text-[rgb(var(--text-secondary))]">{k('quick.oldest')}</p>
         <ul className="flex flex-col gap-1.5 text-sm">
           {row.previous > 0 && (
             <li className="flex justify-between gap-3"><span className="text-[rgb(var(--text-primary))]">{k('quick.previous')}</span><span className="tabular-nums">{money(row.previous)}</span></li>
@@ -92,7 +92,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
       </div>
       {family?.family && (
         <div>
-          <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{k('quick.family', { name: family.family.name })}</p>
+          <p className="mb-1.5 text-xs font-semibold text-[rgb(var(--text-secondary))]">{k('quick.family', { name: family.family.name })}</p>
           <ul className="flex flex-col gap-1 text-sm">
             {siblings.length === 0 && <li className="text-[rgb(var(--text-tertiary))]">{k('quick.onlyChild')}</li>}
             {siblings.map((s) => (

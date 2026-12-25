@@ -27,7 +27,8 @@ export interface InvoiceDetailHeaderProps {
   onIssue: () => void
   issuePending: boolean
   onCancel: () => void
-  onRecordPayment: () => void
+  /** Absent for people who take no payments. */
+  onRecordPayment?: () => void
   onSendReminder: () => void
   /** Present only when the user may lower this invoice's charge (FIN-5.9). */
   onAdjustCharge?: () => void
@@ -138,20 +139,17 @@ export function InvoiceDetailHeader({
             })
           }
         />
-        {invoice.status === 'draft' && (
-          <Button onClick={onIssue} disabled={issuePending}>
-            {issuePending ? (
+        {/* A draft is never payable, so the bill has one filled action. */}
+        {(invoice.status === 'draft' || (payable && onRecordPayment)) && (
+          <Button onClick={invoice.status === 'draft' ? onIssue : onRecordPayment} disabled={invoice.status === 'draft' && issuePending}>
+            {invoice.status !== 'draft' ? (
+              <Wallet className="mr-1.5 h-4 w-4" />
+            ) : issuePending ? (
               <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
             ) : (
               <Check className="mr-1.5 h-4 w-4" />
             )}
-            {t('invoiceDetail.actions.issueInvoice')}
-          </Button>
-        )}
-        {payable && (
-          <Button onClick={onRecordPayment}>
-            <Wallet className="mr-1.5 h-4 w-4" />
-            {t('recordPayment.title')}
+            {invoice.status === 'draft' ? t('invoiceDetail.actions.issueInvoice') : t('recordPayment.title')}
           </Button>
         )}
         <ActionsMenu items={menuItems} label={t('invoiceDetail.actions.moreActions')} />
