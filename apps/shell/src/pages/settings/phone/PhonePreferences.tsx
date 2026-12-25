@@ -12,7 +12,8 @@
  */
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { featureSwitchesQuery, switchIsOn } from '@edforge/api-client/features'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { LANGUAGE_LABELS, normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { GroupedList, ListRow, MobilePageFrame, PickerSheet, SegmentedControl, Switch, useAccountBack } from '@edforge/ui'
@@ -64,6 +65,7 @@ export function PhonePreferences() {
 function PhonePreferencesList() {
   const { t, i18n } = useTranslation('settings')
   const navigate = useNavigate()
+  const devicePrefs = switchIsOn(useQuery(featureSwitchesQuery()).data, 'acadMessagePrefs')
   const user = useAuthStore((s) => s.user)
   const { theme, setTheme, contrast, setContrast } = useThemeStore()
   const { availableSchools } = useShell()
@@ -190,6 +192,16 @@ function PhonePreferencesList() {
             }
             href="/settings/preferences?view=topics"
             onPress={() => void navigate({ to: '/settings/preferences', search: { view: 'topics' } as never })}
+          />
+        </GroupedList>
+      )}
+
+      {devicePrefs && (
+        <GroupedList aria-label={t('notificationSettings.title')}>
+          <ListRow
+            title={t('notificationSettings.title')}
+            href="/settings/preferences?view=notifications"
+            onPress={() => void navigate({ to: '/settings/preferences', search: { view: 'notifications' } as never })}
           />
         </GroupedList>
       )}

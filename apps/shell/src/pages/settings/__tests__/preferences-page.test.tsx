@@ -95,10 +95,10 @@ describe('Preferences', () => {
 
   it('offers the schools the person works at to start in, and no "none" it can’t save', async () => {
     renderPage()
-    fireEvent.click(within(await row('Start in')).getByRole('button'))
-    const names = screen.getAllByRole('option').map((o) => o.textContent)
+    const select = within(await row('Start in')).getByRole('combobox')
+    const names = within(select).getAllByRole('option').filter((o) => !(o as HTMLOptionElement).disabled).map((o) => o.textContent)
     expect(names).toEqual(['Himalayan Model School', 'Scoggins Middle School'])
-    fireEvent.click(screen.getByRole('option', { name: 'Scoggins Middle School' }))
+    fireEvent.change(select, { target: { value: 'school-sm' } })
     await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.principalOfTwo.id, { defaultSchoolId: 'school-sm' }))
   })
 

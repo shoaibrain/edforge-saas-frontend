@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { Moon } from 'lucide-react'
 
-export interface PreviewNote {
+interface PreviewNote {
   id: string
   title: string
 }

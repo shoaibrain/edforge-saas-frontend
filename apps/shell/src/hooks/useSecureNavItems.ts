@@ -14,9 +14,8 @@ import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
 import { schoolsWithRole } from '../lib/school-roles'
 import { tenantService } from '../services/tenant.service'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
-import { featureSwitchesQuery, switchIsOn } from '@edforge/api-client/features'
 
-function useNavItemVisible(needsSwitches: boolean): (item: NavItem) => boolean {
+function useNavItemVisible(): (item: NavItem) => boolean {
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const checkPermission = usePermissionCheck()
@@ -26,8 +25,6 @@ function useNavItemVisible(needsSwitches: boolean): (item: NavItem) => boolean {
     queryFn: () => tenantService.getSchoolConfiguration(activeSchoolId!),
     enabled: false,
   }).data as { features?: Record<string, boolean | undefined> } | undefined
-
-  const switches = useQuery({ ...featureSwitchesQuery(), enabled: needsSwitches }).data
 
   return useCallback(
     (item: NavItem) => {
@@ -47,12 +44,10 @@ function useNavItemVisible(needsSwitches: boolean): (item: NavItem) => boolean {
       if (item.visibleTo && !item.visibleTo(user, activeSchoolId)) return false
       if (item.requiresSchoolFeature && schoolConfig?.features?.[item.requiresSchoolFeature] !== true) return false
 
-      if (item.requiresSwitch && !switchIsOn(switches, item.requiresSwitch)) return false
-
       // Check school context requirement
       return !(item.requiresActiveSchool && !activeSchoolId)
     },
-    [user, activeSchoolId, checkPermission, schoolConfig, switches]
+    [user, activeSchoolId, checkPermission, schoolConfig]
   )
 }
 
@@ -61,7 +56,7 @@ function useNavItemVisible(needsSwitches: boolean): (item: NavItem) => boolean {
  * Returns only items the current user is allowed to see.
  */
 export function useSecureNavItems(items: NavItem[]): NavItem[] {
-  const visible = useNavItemVisible(items.some((i) => !!i.requiresSwitch))
+  const visible = useNavItemVisible()
   return useMemo(() => items.filter(visible), [items, visible])
 }
 
@@ -69,7 +64,7 @@ export function useSecureNavItems(items: NavItem[]): NavItem[] {
  * Hook to filter an entire group structure, removing empty groups
  */
 export function useSecureNavGroups(groups: NavItemGroup[]): NavItemGroup[] {
-  const visible = useNavItemVisible(groups.some((g) => g.items.some((i) => !!i.requiresSwitch)))
+  const visible = useNavItemVisible()
   return useMemo(
     () =>
       groups

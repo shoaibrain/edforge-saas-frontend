@@ -1,5 +1,5 @@
 /**
- * Notification settings (/settings/notifications): what may reach this device,
+ * Notification settings (/settings/preferences?view=notifications): what may reach this device,
  * and what its lock screen will show. Every control saves as it changes.
  */
 import { useEffect, useState, type ReactNode } from 'react'
@@ -9,6 +9,7 @@ import type { RoleContext } from '@edforge/api-client'
 import { formatSchoolDate, formatSchoolTime, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { Button, EmptyState, ErrorState, GroupedList, GroupedListSkeleton, InlineAlert, ListRow, Switch, useBreakpoint, useOnlineStatus } from '@edforge/ui'
+import { Input } from '@edforge/ui/forms'
 import { Bell } from 'lucide-react'
 import { toast } from 'sonner'
 import { SettingsFrame } from '../../../components/settings/SettingsShared'
@@ -16,7 +17,7 @@ import { v2Role } from '../../../config/nav-v2'
 import { useSettings } from '../../../lib/shell-context'
 import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
-import { useSettingsBack } from '../../settings/phone/shared'
+import { useBack } from '../../settings/phone/shared'
 import { LockScreenPreview } from './LockScreenPreview'
 import { categoriesFor, DEFAULT_QUIET, examplesOf, isQuiet, notifyPersona, type NotifyPersona } from './model'
 import { usePushDevice } from './use-push-device'
@@ -29,7 +30,7 @@ export default function NotificationSettingsPage() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const { t } = useTranslation('settings')
-  const back = useSettingsBack()
+  const back = useBack(t('preferences.title'), '/settings/preferences', {})
   const persona = notifyPersona(v2Role(user, schoolId))
   return (
     <SettingsFrame title={t('notificationSettings.title')} back={back}>
@@ -270,14 +271,14 @@ function TimeInput({ label, value, disabled, onCommit }: { label: string; value:
   const [draft, setDraft] = useState(value)
   useEffect(() => setDraft(value), [value])
   return (
-    <input
+    <Input
       type="time"
       aria-label={label}
       value={draft}
       disabled={disabled}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => (draft && draft !== value ? onCommit(draft) : setDraft(value))}
-      className="min-h-11 rounded-lg border border-[rgb(var(--border-primary)/0.55)] bg-[rgb(var(--background-secondary))] px-3 text-base text-[rgb(var(--text-primary))] disabled:opacity-50"
+      className="w-auto"
     />
   )
 }

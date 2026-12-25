@@ -14,10 +14,12 @@
  */
 
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
+import { featureSwitchesQuery, switchIsOn } from '@edforge/api-client/features'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
-import { Button, SegmentedControl, Select, Switch, useBreakpoint } from '@edforge/ui'
+import { Button, NativeSelect, SegmentedControl, Switch, useBreakpoint } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore, type Contrast, type Theme } from '@/stores/theme.store'
@@ -108,6 +110,7 @@ function DesktopPreferences() {
   const saveLanguage = useSaveLanguage()
   const preferences = usePreferencesQuery()
   const [saved, setSaved] = useState(false)
+  const devicePrefs = switchIsOn(useQuery(featureSwitchesQuery()).data, 'acadMessagePrefs')
 
   const save = useMutation({
     mutationFn: (dto: UpdatePreferencesDto) => usersService.updatePreferences(user!.id, dto),
@@ -205,7 +208,7 @@ function DesktopPreferences() {
             title={t('preferences.page.startIn')}
             description={t('preferences.page.startInSub')}
             action={
-              <Select
+              <NativeSelect
                 aria-label={t('preferences.page.startIn')}
                 className="min-w-60"
                 // No "none" choice: the server's way to clear it isn't known, and an empty body would only look saved.
@@ -229,6 +232,20 @@ function DesktopPreferences() {
           />
         </div>
       </SettingsCard>
+
+      {devicePrefs && (
+        <SettingsCard label={t('notificationSettings.title')}>
+          <SettingsRow
+            title={t('notificationSettings.title')}
+            description={t('notificationSettings.entry')}
+            action={
+              <Link to="/settings/preferences" search={{ view: 'notifications' } as never} className="inline-flex min-h-11 items-center text-sm font-semibold text-[rgb(var(--tint-ink))]">
+                {t('notificationSettings.open')}
+              </Link>
+            }
+          />
+        </SettingsCard>
+      )}
 
       {notificationsCardEnabled() && <NotificationsCard save={write} />}
     </SettingsFrame>

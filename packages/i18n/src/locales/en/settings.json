@@ -2403,6 +2403,8 @@
     "failed": "Staff attendance could not be changed. Try again."
   },
   "notificationSettings": {
+    "entry": "Choose what may reach your devices",
+    "open": "Open",
     "title": "Notifications",
     "loading": "Loading your notification settings",
     "failed": "Couldn't load your notification settings",
