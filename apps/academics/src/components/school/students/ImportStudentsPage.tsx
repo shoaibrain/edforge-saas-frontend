@@ -93,7 +93,7 @@ import {
   type ReadRow,
   type RowNote,
 } from '../../../lib/school/import'
-import { GENERIC_IMPORT_MAX_ROWS, type GenericImportResult, type ImportRowResult } from '../../../types/wave1'
+import { GENERIC_IMPORT_MAX_ROWS, GENERIC_IMPORT_SYNC_MAX_ROWS, type GenericImportResult, type ImportJobStatus, type ImportRowResult } from '../../../types/wave1'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
 import { readBook, readPasted, type Book, type Sheet } from './import/files'
@@ -103,6 +103,7 @@ import { useUndoStudentImport } from './import/undo'
 const MAX_ROWS = GENERIC_IMPORT_MAX_ROWS
 const RECENT_JOBS = 5
 const LEAVE = 'out'
+const ENDED: readonly ImportJobStatus[] = ['succeeded', 'failed']
 const PREFIX = 'school.students.import.'
 
 type Step = 'bring' | 'sheet' | 'match' | 'check' | 'add'
@@ -354,7 +355,7 @@ function ImportStudents() {
     setDry(null)
     setLeft([])
     const template = TEMPLATE_FIELDS.every((f) => s.headers.includes(fieldLabels[f]))
-    const saved = mappings.data?.items.find((x) => x.source === (template ? 'template' : 'other'))
+    const saved = mappings.data?.items?.find((x) => x.source === (template ? 'template' : 'other'))
     const matches = saved ? savedMatches(s.headers, saved.columns, fieldLabels) : guessMatches(s.headers, fieldLabels)
     const c: Choices = { matches, admit: false, ...EMPTY_ANSWERS }
     setChoices(c)
@@ -373,11 +374,9 @@ function ImportStudents() {
   const onFiles = async (files: File[]) => {
     if (!files[0]) return
     reset()
-    try {
-      bring(await readBook(files[0]))
-    } catch {
-      setError(tr('unreadable'))
-    }
+    const read = await readBook(files[0]).catch((err) => (console.error(err), null))
+    if (read) bring(read)
+    else setError(tr('unreadable'))
   }
 
   const onPaste = async () => {
@@ -473,7 +472,7 @@ function ImportStudents() {
   }
 
   const outcome = register ? registerJob.data : job.data
-  const ended = outcome?.status === 'succeeded' || outcome?.status === 'failed'
+  const ended = !!outcome && ENDED.includes(outcome.status)
   const total = outcome?.totalRows ?? (register ? register.parsed.rowCount : payload.length)
   const done = outcome ? outcome.studentsCreated + outcome.failed + outcome.skipped : 0
   const rowOutcomes: ImportRowResult[] = (!register && job.data?.rowOutcomes) || []
@@ -663,7 +662,12 @@ function ImportStudents() {
             done={done}
             total={total}
             stopped={stopped}
-            note={stopped ? tr('jobFailed', { error: outcome.error ?? '' }) : tr('leaveNote', { done: number(done), total: number(total) })}
+            note={
+              stopped
+                ? tr('jobFailed', { error: outcome.error ?? '' })
+                : // Only a long one is worth telling to walk away from.
+                  tr(total > GENERIC_IMPORT_SYNC_MAX_ROWS ? 'leaveNote' : 'progressNote', { done: number(done), total: number(total) })
+            }
             resume={stopped && !register ? { label: tr('checkAgain'), onSelect: () => void send(payload, !!choices?.admit) } : undefined}
           />
         </>

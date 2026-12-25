@@ -100,7 +100,11 @@
       "cellLabel": "{{column}}, row {{n}}",
       "saveFix": "Save the fix",
       "leaveThisRowOut": "Leave this row out",
-      "notBroughtIn": "Not brought in: {{columns}}"
+      "notBroughtIn": "Not brought in: {{columns}}",
+      "rowsLeft_one": "{{rows}} row to fix",
+      "rowsLeft_other": "{{rows}} rows to fix",
+      "questionThenRows_one": "{{questions}} question, then {{rows}} row",
+      "questionThenRows_other": "{{questions}} question, then {{rows}} rows"
     },
     "add": {
       "progress": "Added so far",

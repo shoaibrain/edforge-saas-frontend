@@ -13,7 +13,7 @@ export interface Book {
 const blank = (row: readonly unknown[]) => row.every((c) => String(c ?? '').trim() === '')
 
 /** A header row and at least one row under it, or nothing. */
-export function toSheet(tab: string, all: unknown[][]): Sheet | null {
+function toSheet(tab: string, all: unknown[][]): Sheet | null {
   const [head, ...cells] = all
   while (cells.length && blank(cells[cells.length - 1])) cells.pop()
   if (!head || blank(head) || cells.length === 0) return null

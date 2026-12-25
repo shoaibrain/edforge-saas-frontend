@@ -14,7 +14,7 @@ test.describe('Import students: SheetJS loads on file pick only', () => {
       if (/\/sheetjs(\.[^/]*)?\.js$/.test(new URL(req.url()).pathname)) sheetjs.push(req.url())
     })
     await page.goto('/academics/students/import')
-    const input = page.locator('input[type="file"]')
+    const input = page.locator('input[type="file"]:not([data-testid])')
     await expect(input).toBeAttached()
     await page.waitForLoadState('networkidle')
     expect(sheetjs, 'SheetJS loaded with the page').toEqual([])

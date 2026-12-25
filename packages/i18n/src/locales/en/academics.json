@@ -5728,7 +5728,8 @@
           "done": "Removed {{n}} student",
           "done_other": "Removed {{n}} students",
           "failed": "The import couldn't be undone: {{message}}"
-        }
+        },
+        "progressNote": "{{done}} of {{total}} done."
       },
       "report": {
         "title": "Student reports",

@@ -236,8 +236,6 @@ export function readRows(rows: readonly (readonly unknown[])[], m: Matches, grad
 /** The server's outcomes: added, re-enrolled (a returning student), held back until fixed, or left as is. */
 export type RowKind = 'new' | 'update' | 'fix' | 'skip'
 
-export const ROW_KINDS: readonly RowKind[] = ['new', 'update', 'fix', 'skip']
-
 export interface RowNote {
   /** A key under `school.students.import.note`, or `server` for the server's own words in `values.message`. */
   key: string
