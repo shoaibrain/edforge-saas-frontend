@@ -21,7 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { useNavigate } from '@tanstack/react-router'
 import {
   FormProvider,
-  SelectField,
+  NativeSelectField,
   TextField,
   ToggleField,
   useFieldArray,
@@ -799,7 +799,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                 </>
               ) : (
                 <>
-                <SelectField
+                <NativeSelectField
                   name="courseId"
                   label={tp('fields.course')}
                   placeholder={tp('fields.coursePlaceholder')}
@@ -830,13 +830,13 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                   </button>
                 )}
                 <div className="grid gap-4 md:grid-cols-2">
-                  <SelectField
+                  <NativeSelectField
                     name="academicYearId"
                     label={tp('fields.year')}
                     options={years.map((y) => ({ value: y.yearId, label: y.isCurrent ? tp('fields.currentYear', { name: yearLabel(y) }) : yearLabel(y) }))}
                     required
                   />
-                  <SelectField
+                  <NativeSelectField
                     name="termId"
                     label={tp('fields.term')}
                     placeholder={tp('fields.fullYear')}
@@ -953,12 +953,12 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                   helperText={room?.capacity ? tp('fields.capacityRoom', { seats: room.capacity }) : tp('fields.capacityHelp')}
                   required
                 />
-                <SelectField
+                <NativeSelectField
                   name="educationalEnvironment"
                   label={tp('fields.environment')}
                   options={EDUCATIONAL_ENVIRONMENTS.map((e) => ({ value: e, label: tp(`environments.${ENVIRONMENT_KEY[e]}`) }))}
                 />
-                <SelectField
+                <NativeSelectField
                   name="instructionLanguage"
                   label={tp('fields.language')}
                   placeholder={tp('fields.languagePlaceholder')}
@@ -982,7 +982,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
               stateLabels={stateLabels}
             >
               <div>
-                <SelectField
+                <NativeSelectField
                   name="primaryTeacherId"
                   label={tp('fields.teacherOfRecord')}
                   placeholder={tp('fields.teacherPlaceholder')}
@@ -1005,7 +1005,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                 {coTeacherRows.fields.map((row, index) => (
                   <div key={row.id} className="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_12rem_auto]">
                     <div>
-                      <SelectField
+                      <NativeSelectField
                         name={`coTeachers.${index}.staffId`}
                         label={tp('fields.coTeacher', { number: index + 1 })}
                         placeholder={tp('fields.teacherPlaceholder')}
@@ -1015,7 +1015,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                         <LoadLine periods={loadOf(values.coTeachers[index].staffId)} tp={tp} />
                       )}
                     </div>
-                    <SelectField
+                    <NativeSelectField
                       name={`coTeachers.${index}.role`}
                       label={tp('fields.role')}
                       options={CO_TEACHER_ROLES.map((r) => ({ value: r, label: tp(`roles.${r}`) }))}
@@ -1059,7 +1059,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
             >
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <SelectField
+                  <NativeSelectField
                     name="locationId"
                     label={tp('fields.room')}
                     placeholder={tp('fields.roomPlaceholder')}
