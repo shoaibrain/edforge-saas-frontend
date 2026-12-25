@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { Payment, Receipt } from '@edforge/types'
 
 const h = vi.hoisted(() => ({
+  zone: 'America/Denver',
   personas: ['accountant'] as string[],
   askFlag: false,
   today: '2027-02-10',
@@ -48,7 +49,7 @@ vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n
 vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ paymentId: 'p1' }), useNavigate: () => vi.fn() }))
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activeSchoolId: string }) => unknown) => pick({ activeSchoolId: 's1' }) }))
-vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: 'America/Denver', calendarSystem: 'gregorian' }) }))
+vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: h.zone, calendarSystem: 'gregorian' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => h.today }))
 vi.mock('../../../../hooks/useCurrentUserName', () => ({ useCurrentUserName: () => 'Kevin Doyle' }))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareReceipt: () => idle }))
@@ -85,7 +86,7 @@ const paid = { id: 'p1', invoiceId: 'i1', studentId: 'st1', status: 'completed',
 const has = (name: RegExp) => screen.queryByRole('button', { name }) !== null
 
 beforeEach(() => {
-  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', payment: paid, waiting: [], invoice: undefined, online: true })
+  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', zone: 'America/Denver', payment: paid, waiting: [], invoice: undefined, online: true })
 })
 afterEach(cleanup)
 
@@ -149,6 +150,23 @@ describe('receipt money rules', () => {
     expect(has(/receiptPage\.approveAmount/)).toBe(true)
     expect(has(/receiptPage\.decline/)).toBe(true)
     expect(has(/receiptPage\.(refund|askRefund|void|askVoid)/)).toBe(false)
+  })
+})
+
+describe('the day a recorded moment falls on', () => {
+  // Accountant may void on the day the money was taken: the school's day, either side of its midnight.
+  it.each([
+    ['America/Denver', '2027-02-11T06:59:00.000Z', true],
+    ['America/Denver', '2027-02-10T06:59:00.000Z', false],
+    ['Asia/Kathmandu', '2027-02-09T18:16:00.000Z', true],
+    ['Asia/Kathmandu', '2027-02-09T18:14:00.000Z', false],
+  ])('at a school in %s, a payment at %s', (zone, paidDate, takenToday) => {
+    h.zone = zone
+    const typed = receipt.paidDate
+    receipt.paidDate = paidDate
+    render(<FinanceReceiptPage />)
+    expect(has(/receiptPage\.void/)).toBe(takenToday)
+    receipt.paidDate = typed
   })
 })
 
