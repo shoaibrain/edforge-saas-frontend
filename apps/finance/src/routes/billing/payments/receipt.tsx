@@ -79,7 +79,7 @@ export default function FinanceReceiptPage() {
 
   if (receipt.isLoading || receipt.isPending || payment.isLoading) return <Loading />
   if (!receipt.data || !payment.data) return <Failed error={receipt.error ?? payment.error} onRetry={() => void Promise.all([receipt.refetch(), payment.refetch()])} />
-  return <ReceiptView schoolId={schoolId ?? ''} receipt={receipt.data} payment={payment.data} />
+  return <ReceiptView schoolId={schoolId ?? ''} receipt={receipt.data} payment={payment.data} readAt={receipt.dataUpdatedAt} />
 }
 
 /** A receipt is one level down: on a phone the shell draws no bar above it, and the dock carries the way back. */
@@ -123,7 +123,7 @@ function Failed({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return <ErrorState title={t(key)} onRetry={onRetry} />
 }
 
-function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt: Receipt; payment: Payment }) {
+function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string; receipt: Receipt; payment: Payment; readAt: number }) {
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`receiptPage.${key}`, o)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -196,7 +196,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       { onSuccess: (outcome) => outcome === 'downloaded' && toast.success(k('downloaded')) },
     )
 
-  // Offline, a money decision says why it waits and sends nothing.
+  // A decision button is off with no connection; this also holds one already under way, such as an open dialog.
   const whenOnline = (act: () => void) => () => (online ? act() : void toast(k('offlineDetail')))
   const approveWaiting = whenOnline(
     () =>
@@ -219,16 +219,17 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       })
     : ''
 
-  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet' }
+  // The paper is a PDF the server makes, so printing and sharing need a connection too.
+  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: online }
   useDockPlace({
     shape: 'record',
     kind: 'Payment',
     back: { label: k('payments'), href: '/finance/payments' },
     values: deciding ? { amount: money(waiting!.amount) } : undefined,
     jobs: deciding
-      ? { [k('decline')]: { onPress: declineWaiting, style: 'quiet' }, [k('approveAmount', { amount: money(waiting!.amount) })]: { onPress: approveWaiting, style: 'filled' } }
-      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'filled' } },
-    more: deciding ? [{ label: k('printReceipt'), icon: Printer, onPress: print }, { label: k('shareReceipt'), icon: Share, onPress: sharePdf }] : undefined,
+      ? { [k('decline')]: { onPress: declineWaiting, style: 'quiet', enabled: online }, [k('approveAmount', { amount: money(waiting!.amount) })]: { onPress: approveWaiting, style: 'filled', enabled: online } }
+      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'filled', enabled: online } },
+    more: deciding && online ? [{ label: k('printReceipt'), icon: Printer, onPress: print }, { label: k('shareReceipt'), icon: Share, onPress: sharePdf }] : undefined,
   })
 
   const status = payment.status
@@ -344,6 +345,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
           <WifiOff aria-hidden="true" size={20} strokeWidth={1.75} />
           <span>
             <b>{k('offline')}</b> {k('offlineDetail')}
+            {readAt && settings.timezone ? ` ${k('offlineAsOf', { time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: settings.timezone }).format(new Date(readAt)) })}` : ''}
           </span>
         </div>
       )}
@@ -375,7 +377,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
           onApprove={deciding ? approveWaiting : undefined}
           onDecline={deciding ? declineWaiting : undefined}
           onWithdraw={mine ? withdrawWaiting : undefined}
-          busy={approve.isPending || decline.isPending || withdraw.isPending}
+          busy={!online || approve.isPending || decline.isPending || withdraw.isPending}
         />
       )}
 
@@ -437,14 +439,16 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
             <DangerRow
               title={refundMode === 'ask' ? k('askRefund') : k('refund')}
               sub={refundMode === 'ask' ? k('askRefundDetail', { name: approver }) : k('refundDetail')}
-              onPress={() => (online ? setRefunding(refundMode) : toast(k('offlineDetail')))}
+              disabled={!online}
+              onPress={() => setRefunding(refundMode)}
             />
           )}
           {voidMode && (
             <DangerRow
               title={voidMode === 'ask' ? k('askVoid') : k('void')}
               sub={voidMode === 'ask' ? k('askVoidDetail', { name: approver }) : k('voidDetail')}
-              onPress={() => (online ? setVoiding(voidMode) : toast(k('offlineDetail')))}
+              disabled={!online}
+              onPress={() => setVoiding(voidMode)}
             />
           )}
         </Section>
@@ -461,11 +465,11 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
             <h1 className="rcp-title" data-head-at-rest="">{k('title', { number })}</h1>
             <p>{k('payments')}</p>
           </div>
-          <button type="button" className="rcp-headbtn" onClick={sharePdf}>
+          <button type="button" className="rcp-headbtn" disabled={!online} onClick={sharePdf}>
             <Share aria-hidden="true" size={18} strokeWidth={1.75} />
             {k('share')}
           </button>
-          <button type="button" className="rcp-headbtn" onClick={print}>
+          <button type="button" className="rcp-headbtn" disabled={!online} onClick={print}>
             <Printer aria-hidden="true" size={18} strokeWidth={1.75} />
             {k('print')}
           </button>

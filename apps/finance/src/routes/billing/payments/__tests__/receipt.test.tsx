@@ -27,7 +27,7 @@ vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: { principalNa
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: vi.fn(), useFramePage: vi.fn() }))
 vi.mock('@edforge/config/phone-chrome', () => ({ publishPhoneChrome: () => ({ release: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
-  usePaymentReceipt: () => ({ data: receipt, isLoading: false, isPending: false, refetch: vi.fn() }),
+  usePaymentReceipt: () => ({ dataUpdatedAt: 1, data: receipt, isLoading: false, isPending: false, refetch: vi.fn() }),
   usePayment: () => ({ data: h.payment, isLoading: false, refetch: vi.fn() }),
   useInvoice: () => ({ data: h.invoice }),
   useMoneyRequests: () => ({ state: h.askFlag ? 'ready' : 'off' }),
@@ -229,7 +229,12 @@ describe('receipt money facts', () => {
   it('holds the principal’s decision while offline', () => {
     Object.assign(h, { askFlag: true, personas: ['principal'], online: false, waiting: [{ id: 'r1', paymentId: 'p1', amount: 1140, reason: 'Paid twice', requestedBy: 'cashier', createdAt: '2027-02-09T22:20:00Z' }] })
     render(<FinanceReceiptPage />)
-    fireEvent.click(screen.getByRole('button', { name: /receiptPage\.approveAmount/ }))
+    const approve = screen.getByRole('button', { name: /receiptPage\.approveAmount/ })
+    expect(approve).toBeDisabled()
+    for (const b of screen.getAllByRole('button', { name: /receiptPage\.(share|print)/ })) expect(b).toBeDisabled()
+    fireEvent.click(approve)
     expect(idle.mutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByText(/receiptPage\.offlineAsOf/)).toBeTruthy()
+    h.online = true
   })
 })
