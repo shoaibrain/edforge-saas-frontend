@@ -28,7 +28,7 @@ import { backStatus, nextStatus, transitionCopyKey } from '../../../lib/exams/st
 import type { ExamDay, ScheduledPaper } from '../../../lib/exams/schedule'
 import { examPdf } from '../../../services/exam-papers.service'
 import { saveFile } from '../../../lib/download'
-import { ExamDock, Title } from './ExamHead'
+import { ExamDock, Title, useExamTrail } from './ExamHead'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 const TOUCH = '(pointer: coarse)'
@@ -40,6 +40,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
   const phone = useIsPhone()
   const online = useOnlineStatus()
   useFramePage()
+  useExamTrail(examId, read.exam?.examName)
   // Phones and tablets in the hand carry Back and the actions in the dock (N-8).
   const docked = [useIsPhone(), useMediaQuery(TOUCH)].some(Boolean)
 
@@ -129,13 +130,13 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
   const card = (p: ScheduledPaper) => (
     <li key={p.key} className="border-b border-border-secondary py-2.5 last:border-0">
       <span className="block text-phone-footnote font-semibold text-text-primary">{[p.name, p.grades.map(ctx.gradeLabel).join(', ')].filter(Boolean).join(' · ')}</span>
-      <span className="block text-phone-caption text-text-secondary tabular-nums">{times(p)}</span>
+      <span className="block text-xs text-text-secondary tabular-nums">{times(p)}</span>
     </li>
   )
   const dayHead = (d: ExamDay) => (
     <h3 className="m-0">
       <span className="block text-phone-subhead font-bold text-text-primary">{d.date ? weekday(d.date) : k('noDay')}</span>
-      <span className="block text-phone-caption font-normal text-text-secondary">{[d.date ? day(d.date, 'monthDay') : '', k('papersOnDay', { count: d.papers.length })].filter(Boolean).join(' · ')}</span>
+      <span className="block text-xs font-normal text-text-secondary">{[d.date ? day(d.date, 'monthDay') : '', k('papersOnDay', { count: d.papers.length })].filter(Boolean).join(' · ')}</span>
     </h3>
   )
 
@@ -179,11 +180,11 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
                 >
                   {d.date ? (
                     <>
-                      <span className="text-phone-caption">{weekday(d.date).slice(0, 3)}</span>
+                      <span className="text-xs">{weekday(d.date).slice(0, 3)}</span>
                       <span className="text-phone-footnote font-bold">{day(d.date, 'monthDay')}</span>
                     </>
                   ) : (
-                    <span className="text-phone-caption">{k('noDay')}</span>
+                    <span className="text-xs">{k('noDay')}</span>
                   )}
                 </button>
               ))}
@@ -211,7 +212,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
           <Title title={exam.examName} sub={sub} />
         </>
       ) : (
-        <PageHead title={exam.examName} sub={sub} back={back} actions={actions} />
+        <PageHead title={exam.examName} sub={sub} actions={actions} />
       )}
       {online ? null : <OfflineBanner offline message={k('offline')} className="mb-3.5" />}
       {printFailed ? <p role="alert" className="mb-3 text-phone-footnote text-state-danger-fg">{k('printFailed')}</p> : null}
