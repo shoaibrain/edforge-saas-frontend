@@ -455,6 +455,11 @@ export async function mockSchoolAtScale(
     return r.fulfill(json({ items, hasMore: false }))
   }))
   // #1628 R4B-4: the past school days with classrooms not marked: yesterday, the first two classrooms.
+  // Students' "Absent today" list; this school names nobody absent one by one.
+  await page.route(api('/academics/attendance'), get((r) => {
+    if (new URL(r.request().url()).searchParams.get('status') !== 'absent,excused') return r.fallback()
+    return r.fulfill(json({ items: [], hasMore: false }))
+  }))
   await page.route(api('/academics/attendance/summary'), get((r) => {
     if (new URL(r.request().url()).searchParams.get('view') !== 'backlog') return r.fallback()
     const d = new Date(`${today()}T00:00:00Z`)
