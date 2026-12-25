@@ -21,13 +21,13 @@
         "page": "Students"
       },
       "admit": {
-        "title": "Only the office admits students",
+        "title": "Only the principal or school admin admits students",
         "who": "Your principal or school admin can admit a student, or give you access.",
         "page": "Admit a student"
       },
       "import": {
-        "title": "Only the office imports students",
-        "who": "Your school admin can import a list, or give you access.",
+        "title": "Only the principal or school admin imports students",
+        "who": "Your principal or school admin can import a list, or give you access.",
         "page": "Import students"
       },
       "classes": {

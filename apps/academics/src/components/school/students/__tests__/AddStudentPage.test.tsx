@@ -491,7 +491,7 @@ describe('AddStudentPage', () => {
     canCreateStudent = false
     render(<AddStudentPage />)
     expect(screen.getByRole('heading', { level: 1, name: 'Admit a student' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: 'Only the office admits students' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Only the principal or school admin admits students' })).toBeInTheDocument()
     expect(screen.getByText('Your principal or school admin can admit a student, or give you access.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to Today' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Admit / })).not.toBeInTheDocument()

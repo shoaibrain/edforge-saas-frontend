@@ -315,7 +315,7 @@ describe('ImportStudentsPage', () => {
     try {
       render(<ImportStudentsPage />)
       expect(screen.getByRole('heading', { level: 1, name: 'Import students' })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { level: 2, name: 'Only the office imports students' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 2, name: 'Only the principal or school admin imports students' })).toBeInTheDocument()
       expect(screen.getByText('Your school admin can import a list, or give you access.')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /template/i })).not.toBeInTheDocument()
       expect(apiGet).not.toHaveBeenCalled()
