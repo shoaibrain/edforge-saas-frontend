@@ -209,6 +209,7 @@
     "label": "Your account, {{name}}",
     "labelWithRole": "Your account, {{name}}, {{role}}",
     "roleAt": "{{role}} · {{school}}",
+    "schoolNurse": "School nurse",
     "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
   },
   "schoolSwitcher": {
@@ -399,7 +400,18 @@
       "accountsOverdue30_one": "{{n}} account is more than 30 days late",
       "accountsOverdue30_other": "{{n}} accounts are more than 30 days late",
       "invoicesToIssue_one": "{{n}} invoice is waiting to be sent",
-      "invoicesToIssue_other": "{{n}} invoices are waiting to be sent"
+      "invoicesToIssue_other": "{{n}} invoices are waiting to be sent",
+      "leave_one": "{{count}} leave request is waiting",
+      "leave_other": "{{count}} leave requests are waiting",
+      "leaveWho": "{{staff}} staff and {{students}} students",
+      "classes_one": "{{n}} class hasn’t taken attendance",
+      "classes_other": "{{n}} classes haven’t taken attendance",
+      "lateInvoices_one": "{{count}} invoice is late",
+      "lateInvoices_other": "{{count}} invoices are late",
+      "inFinance": "Finance · {{amount}}",
+      "and": "{{a}} and {{b}}",
+      "andMore_one": "{{count}} more",
+      "andMore_other": "{{count}} more"
     },
     "action": {
       "leave": "Approve leave",
@@ -423,15 +435,28 @@
       "home-parent": "Portal"
     },
     "about": {
-      "academics": "Students, classes and exams",
+      "calendar": "Classes, exams and school events",
       "finance": "Payments, invoices and accounts"
     },
     "words": {
       "twoStep": "2FA, MFA, code, authenticator, password",
-      "access": "users, roles, permissions, invite",
-      "appearance": "dark, light, theme"
+      "access": "users, roles, permissions, invite"
     },
-    "settingUnder": "Settings › {{page}}"
+    "settingUnder": "Settings › {{page}}",
+    "noneHelpV2": "Check the spelling, or try a phone number or a class like 8B.",
+    "everywhere": "Search everywhere for “{{query}}”",
+    "didYouMean": "Did you mean “{{name}}”?",
+    "studentsIn": "Students in {{name}}",
+    "forRecord": "For {{name}}",
+    "countIn_one": "{{n}} result in {{what}}",
+    "countIn_other": "{{n}} results in {{what}}",
+    "payTeacher": "Payments are taken at the accounts office.",
+    "settingsNone": "Nothing called “{{query}}” that you can open.",
+    "settingsNoneHelp": "School settings are for the organization admin. Your own sign-in is under Your account.",
+    "daysLate_one": "{{count}} day late",
+    "daysLate_other": "{{count}} days late",
+    "viaParent": "Parent: {{name}}",
+    "fieldLabel": "Search for a student, parent, teacher, class or invoice"
   },
   "account": {
     "title": "Your account",

@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MonthlyReport } from '../MonthlyReport'
@@ -146,7 +146,7 @@ describe('MonthlyReport', () => {
     const { container } = wrap()
     await screen.findByRole('table', { name: '2 · Grades and students' })
     const a = container.querySelector<HTMLButtonElement>('[data-ad="2026-11-03"]')!
-    a.focus()
+    act(() => a.focus())
     await userEvent.keyboard('{ArrowRight}')
     expect(document.activeElement?.getAttribute('data-ad')).toBe('2026-11-04')
   })

@@ -141,6 +141,24 @@ export interface RollCallProps {
   compact?: boolean
   /** The Faces / List switch (RC-8). @default true */
   viewSwitch?: boolean
+  /** The roll is only read: seats and their menu take no marks (a closed classroom). */
+  readOnly?: boolean
+  /**
+   * A seat with no mark (`null`) on an everyday roll reads "Not marked": its own tray group, a count beside
+   * the others, and a saved row with no reason to give (a reason would mark them absent).
+   */
+  showNotMarked?: boolean
+  /** Nothing to save yet: the everyday Save is drawn off and does nothing. */
+  saveBlocked?: boolean
+  /** The empty tray's "Tap the face of anyone who is missing"; off where a tap does not mark someone missing. @default true */
+  trayHint?: boolean
+  /** Adds "Clear saved mark" to the menu of the seats in `clearable`; the menu then names the person and ticks their mark. */
+  onClear?: (personId: string) => void
+  clearable?: ReadonlySet<string>
+  /** "Came in" beside an absent person in the tray; off for a day that has passed. @default true */
+  cameInAction?: boolean
+  /** The heading over the saved rows, in place of "Add a reason (optional)". */
+  savedTitle?: ReactNode
   /** For tests and fixtures. */
   now?: () => Date
   className?: string
@@ -198,6 +216,14 @@ export function RollCall({
   groupOf,
   compact = false,
   viewSwitch = true,
+  readOnly = false,
+  showNotMarked = false,
+  saveBlocked = false,
+  trayHint = true,
+  onClear,
+  clearable,
+  cameInAction = true,
+  savedTitle,
   now = () => new Date(),
   className,
 }: RollCallProps) {
@@ -260,7 +286,7 @@ export function RollCall({
   const mark = useCallback(
     (personId: string, next: AttendanceEventCategoryDescriptor | null) => {
       const entry = rollRef.current.find((e) => e.personId === personId)
-      if (!entry || entry.away) return
+      if (!entry || entry.away || readOnly) return
       const face = next !== null && next !== 'In Attendance' ? seatEls.current.get(personId)?.querySelector('[data-seat-face]') : null
       if (face) flyFrom.current.set(personId, face)
       const change: AttendanceMarkChange = {
@@ -275,7 +301,7 @@ export function RollCall({
         setHeard(issued)
       })
     },
-    [seats],
+    [seats, readOnly],
   )
 
   const tap = useCallback(
@@ -293,7 +319,7 @@ export function RollCall({
   )
 
   const [menu, setMenu] = useState<MenuState | null>(null)
-  const openMenu = useCallback((personId: string, x: number, y: number) => setMenu({ personId, x, y }), [])
+  const openMenu = useCallback((personId: string, x: number, y: number) => !readOnly && setMenu({ personId, x, y }), [readOnly])
 
   const focus = useState(() => createFocusStore(markable[0]?.personId, seatEls.current))[0]
   useEffect(() => {
@@ -320,9 +346,10 @@ export function RollCall({
         const at = entry.arrivalTime ? new Date(entry.arrivalTime) : undefined
         return at && !Number.isNaN(at.getTime()) ? t('attendanceRoll.lateAt', { late: words.late, time: time.format(at) }) : words.late
       }
+      if (state === 'uncounted' && showNotMarked) return t('attendanceRoll.notMarked')
       return entry.note ?? ''
     },
-    [t, time, words],
+    [t, time, words, showNotMarked],
   )
 
   const seatText = useMemo(() => {
@@ -332,13 +359,13 @@ export function RollCall({
       if (!hit) {
         const state = seatStateOf(entry)
         const word = wordFor(entry, state)
-        const unsaid = state === 'uncounted' ? words.uncounted : state === 'here' ? words.here : ''
+        const unsaid = state === 'uncounted' ? (showNotMarked ? '' : words.uncounted) : state === 'here' ? words.here : ''
         hit = { state, word, unsaid: word && state !== 'here' ? '' : unsaid }
         cache.set(entry, hit)
       }
       return hit
     }
-  }, [wordFor, words])
+  }, [wordFor, words, showNotMarked])
 
   const groups = useMemo(() => {
     const out: { key: string; heading?: string; entries: AttendanceRollEntry[] }[] = []
@@ -360,7 +387,7 @@ export function RollCall({
   const reasonId = useRef(`ef-att-reason-${Math.random().toString(36).slice(2)}`).current
 
   const save = () => {
-    if (blocked || saving) return
+    if (blocked || saving || saveBlocked) return
     if (safety && count.absent > 0) return setConfirmMissing(true)
     onSave()
   }
@@ -394,6 +421,7 @@ export function RollCall({
     ),
     [t, num, count.here, count.absent, count.late],
   )
+  const notMarked = showNotMarked && !safety && count.uncounted > 0 ? uncounted : NONE
 
   const failLine = saveFail && (
     <span role="alert" className="flex items-start gap-1.5 text-[rgb(var(--state-danger-fg))]">
@@ -447,12 +475,20 @@ export function RollCall({
     )
   ) : (
     <>
-      <span className="block whitespace-nowrap">{everydayCount}</span>
+      <span className="block whitespace-nowrap">
+        {everydayCount}
+        {notMarked.length > 0 && (
+          <>
+            {' · '}
+            <Trans t={t} i18nKey="attendanceRoll.notMarkedCount" values={{ n: n(notMarked.length) }} components={{ b: <b className="font-bold" /> }} />
+          </>
+        )}
+      </span>
     </>
   )
 
   const menuEntry = menu ? roll.find((e) => e.personId === menu.personId) : undefined
-  const handlers = { focus, seats, textOf: seatText, register: registerSeat, onTap: tap, onChoose: choose, onMove: move, onFocusSeat: focus.set, onMenu: openMenu }
+  const handlers = { plainUncounted: showNotMarked, focus, seats, textOf: seatText, register: registerSeat, onTap: tap, onChoose: choose, onMove: move, onFocusSeat: focus.set, onMenu: openMenu }
 
   return (
     <div className={cn('relative flex flex-col', className)} data-attendance-kind={kind} data-attendance-saved={saved || undefined}>
@@ -473,7 +509,7 @@ export function RollCall({
           {viewSwitch && !saved && <ViewSwitch view={view} onChange={chooseView} t={t} />}
         </div>
       ) : saved ? (
-        <Reasons entries={notHere} wordFor={wordFor} note={savedNote} onAddReason={onAddReason} t={t} />
+        <Reasons entries={showNotMarked ? roll.filter((e) => !e.away && seatStateOf(e) !== 'here') : notHere} wordFor={wordFor} note={savedNote} title={savedTitle} onAddReason={onAddReason} t={t} />
       ) : (
         <>
           {pending && <Banner icon="offline">{t('attendanceRoll.offlineBanner')}</Banner>}
@@ -492,7 +528,7 @@ export function RollCall({
               ))}
             </div>
           )}
-          <Tray inert={saving} entries={notHere} names={names} wordFor={wordFor} count={n(notHere.length)} flyFrom={flyFrom} onUndo={undo} onCameIn={cameIn} t={t} />
+          <Tray inert={saving} entries={notHere} notMarked={notMarked} names={names} wordFor={wordFor} num={num} flyFrom={flyFrom} onUndo={undo} onCameIn={cameInAction ? cameIn : undefined} trayHint={trayHint} t={t} />
         </>
       )}
 
@@ -594,7 +630,7 @@ export function RollCall({
                     {t('attendanceRoll.cancel')}
                   </button>
                 )}
-                <button type="button" className="ef-btn filled" onClick={save} aria-busy={saving || undefined} aria-disabled={saving || undefined}>
+                <button type="button" className={cn('ef-btn filled', saveBlocked && 'cursor-not-allowed opacity-50')} onClick={save} aria-busy={saving || undefined} aria-disabled={saving || saveBlocked || undefined}>
                   {saving ? (
                     t('attendanceRoll.saving')
                   ) : (
@@ -616,6 +652,16 @@ export function RollCall({
           y={menu.y}
           label={t('attendanceRoll.marksFor', { name: menuEntry.name })}
           words={words}
+          current={seatStateOf(menuEntry)}
+          heading={onClear ? menuEntry.name : undefined}
+          onClear={
+            onClear && clearable?.has(menu.personId)
+              ? () => {
+                  setMenu(null)
+                  onClear(menu.personId)
+                }
+              : undefined
+          }
           onChoose={(choice) => {
             choose(menu.personId, choice)
             setMenu(null)
@@ -668,6 +714,8 @@ export function RollCall({
     </div>
   )
 }
+
+const NONE: readonly AttendanceRollEntry[] = []
 
 const FILLED = cn(
   'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] transition-transform duration-[var(--duration-fast)] ease-[var(--ease-spring)] active:scale-[0.96] motion-reduce:transition-none',
@@ -771,6 +819,7 @@ const ViewSwitch = memo(function ViewSwitch({ view, onChange, t }: { view: Atten
 })
 
 interface SeatHandlers {
+  plainUncounted: boolean
   focus: FocusStore
   seats: SeatStore
   textOf: (entry: AttendanceRollEntry) => { state: AttendanceSeatState; word: string; unsaid: string }
@@ -865,6 +914,8 @@ const FACE: Record<AttendanceSeatState, string> = {
   uncounted: 'opacity-[0.42] grayscale-[0.7] outline-dashed outline-[1.5px] outline-offset-[3px] outline-[rgb(var(--text-tertiary))]',
 }
 
+const QUIET_WORD = 'text-[rgb(var(--text-secondary))]'
+
 const WORD_TONE: Record<AttendanceSeatState, string> = {
   here: '',
   uncounted: '',
@@ -908,7 +959,7 @@ const Seat = memo(function Seat({ entry: given, shownName, compact, ...handlers 
             photoUrl={entry.photoUrl}
             schoolPhotoUrl={entry.schoolPhotoUrl}
             className={cn(
-              compact ? 'h-15 w-15 text-xl md:h-18 md:w-18 md:text-phone-title3' : 'h-16 w-16 text-phone-title3 md:h-18 md:w-18',
+              compact ? 'h-15 w-15 text-xl md:h-18 md:w-18 md:text-phone-title2' : 'h-16 w-16 text-phone-title3 md:h-18 md:w-18 md:text-phone-title2',
               'scale-100 transition-[opacity,filter,scale] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-active:scale-[0.96] motion-reduce:transition-none',
               FACE[state],
             )}
@@ -916,7 +967,7 @@ const Seat = memo(function Seat({ entry: given, shownName, compact, ...handlers 
         </span>
         <span className="sr-only">{spoken(shownName === entry.name || entry.name.startsWith(shownName) ? entry.name : `${shownName}, ${entry.name}`, word, unsaid)}</span>
         <span aria-hidden="true">{shownName}</span>
-        <span aria-hidden="true" className={cn('min-h-4 text-xs font-semibold leading-4', WORD_TONE[state])}>
+        <span aria-hidden="true" className={cn('min-h-4 text-xs font-semibold leading-4', state === 'uncounted' && handlers.plainUncounted ? QUIET_WORD : WORD_TONE[state])}>
           {word}
         </span>
       </button>
@@ -966,7 +1017,7 @@ const Row = memo(function Row({ entry: given, ...handlers }: RowProps) {
         <span aria-hidden="true" className="min-w-0 flex-1 text-phone-subhead text-[rgb(var(--text-primary))]">
           {entry.name}
         </span>
-        <span aria-hidden="true" className={cn('text-phone-footnote font-semibold', WORD_TONE[state])}>
+        <span aria-hidden="true" className={cn('text-phone-footnote font-semibold', state === 'uncounted' && handlers.plainUncounted ? QUIET_WORD : WORD_TONE[state])}>
           {word}
         </span>
       </button>
@@ -976,29 +1027,74 @@ const Row = memo(function Row({ entry: given, ...handlers }: RowProps) {
 
 interface TrayProps {
   entries: readonly AttendanceRollEntry[]
+  /** People with no mark, listed apart from those not here. */
+  notMarked: readonly AttendanceRollEntry[]
   names: Map<string, string>
   wordFor: (entry: AttendanceRollEntry, state: AttendanceSeatState) => string
-  count: string
+  num: Intl.NumberFormat
   flyFrom: React.MutableRefObject<Map<string, Element>>
   onUndo: (personId: string) => void
-  onCameIn: (personId: string) => void
+  onCameIn?: (personId: string) => void
   /** While saving, the tray stops taking taps like the seats (T-1). */
   inert?: boolean
   t: Translate
+  trayHint: boolean
 }
 
-function Tray({ entries, names, wordFor, count, flyFrom, onUndo, onCameIn, inert, t }: TrayProps) {
+/** "Not marked" names its students only once this many or fewer are left; until then the count says it. */
+const NOT_MARKED_NAMES = 8
+
+function Tray({ entries, notMarked, inert, ...part }: TrayProps) {
+  const { t } = part
   const allLate = entries.length > 0 && entries.every((e) => seatStateOf(e) === 'late')
+  const split = notMarked.length > 0
+  const notHere = <TrayPart id="ef-att-tray" title={allLate && !split ? t('attendanceRoll.cameInLate') : t('attendanceRoll.notHere')} entries={entries} {...part} />
   return (
-    <section aria-labelledby="ef-att-tray" inert={inert || undefined} className="mb-3 border-b-[0.5px] border-[rgb(var(--separator))]">
+    <section
+      aria-labelledby="ef-att-tray"
+      inert={inert || undefined}
+      className={cn('mb-3 border-b-[0.5px] border-[rgb(var(--separator))]', split && 'flex flex-wrap items-start gap-6')}
+    >
+      {split ? (
+        <>
+          {/* With no hint to give (a past day with nothing saved), an empty "Not here" is left out. */}
+          {(entries.length > 0 || part.trayHint) && <div>{notHere}</div>}
+          <div>
+            <TrayPart id="ef-att-tray-unmarked" title={t('attendanceRoll.notMarked')} entries={notMarked} namesUpTo={NOT_MARKED_NAMES} {...part} />
+          </div>
+        </>
+      ) : (
+        notHere
+      )}
+    </section>
+  )
+}
+
+function TrayPart({
+  id,
+  title,
+  entries,
+  names,
+  wordFor,
+  num,
+  flyFrom,
+  onUndo,
+  onCameIn,
+  trayHint,
+  t,
+  namesUpTo,
+}: Omit<TrayProps, 'notMarked' | 'inert'> & { id: string; title: string; namesUpTo?: number }) {
+  const named = namesUpTo === undefined || entries.length <= namesUpTo
+  return (
+    <>
       <div className="flex items-baseline gap-2 px-1">
-        <h2 id="ef-att-tray" className="ef-display m-0 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">
-          {allLate ? t('attendanceRoll.cameInLate') : t('attendanceRoll.notHere')}
+        <h2 id={id} className="ef-display m-0 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">
+          {title}
         </h2>
-        <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{entries.length ? count : t('attendanceRoll.nobodyYet')}</span>
+        <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{entries.length ? num.format(entries.length) : t('attendanceRoll.nobodyYet')}</span>
       </div>
-      <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
-        {entries.length === 0 && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
+      {named && <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
+        {entries.length === 0 && trayHint && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
         {entries.map((entry) => {
           const state = seatStateOf(entry)
           return (
@@ -1007,16 +1103,15 @@ function Tray({ entries, names, wordFor, count, flyFrom, onUndo, onCameIn, inert
               entry={entry}
               shownName={names.get(entry.personId) ?? entry.firstName}
               word={wordFor(entry, state)}
-              late={state === 'late'}
               flyFrom={flyFrom}
               onUndo={onUndo}
-              onCameIn={onCameIn}
+              onCameIn={state === 'absent' ? onCameIn : undefined}
               t={t}
             />
           )
         })}
-      </div>
-    </section>
+      </div>}
+    </>
   )
 }
 
@@ -1024,7 +1119,6 @@ const TrayItem = memo(function TrayItem({
   entry,
   shownName,
   word,
-  late,
   flyFrom,
   onUndo,
   onCameIn,
@@ -1033,10 +1127,9 @@ const TrayItem = memo(function TrayItem({
   entry: AttendanceRollEntry
   shownName: string
   word: string
-  late: boolean
   flyFrom: React.MutableRefObject<Map<string, Element>>
   onUndo: (personId: string) => void
-  onCameIn: (personId: string) => void
+  onCameIn?: (personId: string) => void
   t: Translate
 }) {
   const scope = useRef<HTMLSpanElement>(null)
@@ -1095,7 +1188,7 @@ const TrayItem = memo(function TrayItem({
         {shownName}
         <small className="block text-xs leading-4 tabular-nums text-[rgb(var(--text-secondary))]">{word}</small>
       </div>
-      {!late && (
+      {onCameIn && (
         <button
           type="button"
           onClick={() => onCameIn(entry.personId)}
@@ -1124,12 +1217,14 @@ function Reasons({
   entries,
   wordFor,
   note,
+  title,
   onAddReason,
   t,
 }: {
   entries: readonly AttendanceRollEntry[]
   wordFor: (entry: AttendanceRollEntry, state: AttendanceSeatState) => string
   note?: ReactNode
+  title?: ReactNode
   onAddReason?: (personId: string) => void
   t: Translate
 }) {
@@ -1139,7 +1234,7 @@ function Reasons({
       {entries.length > 0 && (
         <section aria-labelledby="ef-att-reasons" className="mb-6 flex flex-col gap-2">
           <h2 id="ef-att-reasons" className="ef-display m-0 px-1 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">
-            {t('attendanceRoll.addReasonTitle')}
+            {title ?? t('attendanceRoll.addReasonTitle')}
           </h2>
           <div className="flex flex-col overflow-hidden rounded-[12px] bg-[rgb(var(--background-secondary))]">
             {entries.map((entry) => (
@@ -1159,7 +1254,7 @@ function Reasons({
                     {entry.reason ? `${wordFor(entry, seatStateOf(entry))} · ${entry.reason}` : wordFor(entry, seatStateOf(entry))}
                   </span>
                 </span>
-                {onAddReason && (
+                {onAddReason && seatStateOf(entry) !== 'uncounted' && (
                   <button
                     type="button"
                     onClick={() => onAddReason(entry.personId)}
@@ -1193,6 +1288,9 @@ function MarkMenu({
   y,
   label,
   words,
+  current,
+  heading,
+  onClear,
   onChoose,
   onClose,
 }: {
@@ -1200,12 +1298,17 @@ function MarkMenu({
   y: number
   label: string
   words: AttendanceMarkWords
+  /** The seat's mark, ticked when the menu carries a heading. */
+  current: AttendanceSeatState
+  heading?: string
+  onClear?: () => void
   onChoose: (choice: 'here' | 'absent' | 'late') => void
   onClose: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const { t } = useTranslation('common')
   useEffect(() => {
-    ref.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    ref.current?.querySelector<HTMLElement>('[role^="menuitem"]')?.focus()
     const away = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) onClose()
     }
@@ -1214,7 +1317,7 @@ function MarkMenu({
   }, [onClose])
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const items = Array.from(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])
+    const items = Array.from(ref.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])
     const i = items.indexOf(document.activeElement as HTMLElement)
     if (e.key === 'Escape' || e.key === 'Tab') {
       e.preventDefault()
@@ -1229,7 +1332,7 @@ function MarkMenu({
   }
 
   const left = typeof window === 'undefined' ? x : Math.min(x, window.innerWidth - 176)
-  const top = typeof window === 'undefined' ? y : Math.min(y, window.innerHeight - 160)
+  const top = typeof window === 'undefined' ? y : Math.min(y, window.innerHeight - (heading ? 232 : 160))
   return (
     <div
       ref={ref}
@@ -1240,6 +1343,7 @@ function MarkMenu({
       style={{ left, top }}
       className="fixed z-50 flex min-w-40 flex-col rounded-[var(--radius-lg)] bg-[rgb(var(--background-elevated))] p-1.5 shadow-[var(--shadow-float)]"
     >
+      {heading && <div className="px-3 py-1.5 text-phone-footnote text-[rgb(var(--text-secondary))]">{heading}</div>}
       {(
         [
           ['here', words.menuHere],
@@ -1250,13 +1354,29 @@ function MarkMenu({
         <button
           key={choice}
           type="button"
-          role="menuitem"
+          role={heading ? 'menuitemradio' : 'menuitem'}
+          aria-checked={heading ? current === choice : undefined}
           onClick={() => onChoose(choice)}
-          className="flex min-h-10 items-center rounded-[var(--radius-md)] px-3 text-left text-sm font-semibold text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--tint-soft))] focus-visible:bg-[rgb(var(--tint-soft))] focus-visible:outline-none"
+          className={MENU_ITEM}
         >
+          {heading && <span className="inline-flex w-4">{current === choice && <Check aria-hidden="true" className="h-4 w-4" />}</span>}
           {text}
         </button>
       ))}
+      {onClear && (
+        <>
+          <div role="separator" className="my-1 border-t-[0.5px] border-[rgb(var(--separator))]" />
+          <button type="button" role="menuitem" onClick={onClear} className={cn(MENU_ITEM, 'text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))] focus-visible:bg-[rgb(var(--state-danger-bg))]')}>
+            <span className="inline-flex w-4">
+              <X aria-hidden="true" className="h-4 w-4" />
+            </span>
+            {t('attendanceRoll.clearMark')}
+          </button>
+        </>
+      )}
     </div>
   )
 }
+
+const MENU_ITEM =
+  'flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] px-3 text-left text-sm font-semibold text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--tint-soft))] focus-visible:bg-[rgb(var(--tint-soft))] focus-visible:outline-none'

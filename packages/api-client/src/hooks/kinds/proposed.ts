@@ -5,6 +5,7 @@
  * answers that switch. When the backend builds one, its type moves to
  * `unpublished.ts` (or comes from @aibrains/shared-types) and leaves this file.
  */
+import type { NoticeReadersDto } from '@aibrains/shared-types'
 import { apiGet } from '../../index'
 import { useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
@@ -33,18 +34,8 @@ export interface ExamWritersProposed {
   papersWithoutWriter?: number
 }
 
-/** edforge #2479 (built, unmerged), switch `acadNoticeReaders`: who of a notice's audience has read it. */
-interface NoticeReaders {
-  noticeId: string
-  audience: string
-  audienceCount: number
-  readCount: number
-  notReadCount: number
-  /** The staff part of the audience couldn't be listed in full. */
-  partial?: boolean
-}
-
-const notReadCounts = (reads: readonly { data?: NoticeReaders }[]) => reads.map((r) => (r.data && !r.data.partial ? r.data.notReadCount : undefined))
+/** `partial`: the staff part of the audience couldn't be listed in full. */
+const notReadCounts = (reads: readonly { data?: NoticeReadersDto }[]) => reads.map((r) => (r.data && !r.data.partial ? r.data.notReadCount : undefined))
 
 /** How many of each notice's audience haven't read it, by notice id; empty while the switch is off or a read hasn't answered. */
 export function useNoticesNotRead(schoolId: Id, noticeIds: readonly string[], { canRead = true }: Access = {}): ReadonlyMap<string, number> {
@@ -54,7 +45,7 @@ export function useNoticesNotRead(schoolId: Id, noticeIds: readonly string[], { 
   const notRead = useQueries({
     queries: noticeIds.map((noticeId) => ({
       queryKey: ['notices', schoolId, 'readers', noticeId] as const,
-      queryFn: () => apiGet<NoticeReaders>(`/academics/notices/${seg(noticeId)}/readers`, { schoolId }, asStaff),
+      queryFn: () => apiGet<NoticeReadersDto>(`/academics/notices/${seg(noticeId)}/readers`, { schoolId }, asStaff),
       enabled: on,
       staleTime: FRESH_MS,
     })),

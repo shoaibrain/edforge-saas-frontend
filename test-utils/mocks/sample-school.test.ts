@@ -16,6 +16,7 @@ import {
   movementsResponseSchema,
   paymentResponseSchema,
   schoolConfigResponseSchema,
+  leaveListResponseSchema,
   schoolLeaveListResponseSchema,
   lessonListSchema,
   ptmListSchema,
@@ -44,6 +45,7 @@ import { getResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, classByKey, sectionDto, staffNamed, studentNamed } from '../fixtures/sample-school'
 import { daysBetween } from '../fixtures/sample-school/day'
+import { WINTER_EXAM } from '../fixtures/sample-school/exam-sheets'
 import { MANY_EXAMS } from '../fixtures/sample-school/exams'
 import { sampleRoute } from '../../e2e/fixtures/sample-school'
 import { sampleSchoolHandlers } from './sample-school'
@@ -139,6 +141,33 @@ describe('Take attendance', () => {
     const { items } = studentLeaveListSchema.parse(await leader('/api/academics/leave-requests?status=pending'))
     expect(items).toHaveLength(5)
     expect(items.find((l) => l.studentId === studentNamed('Zoe Morris').id)).toMatchObject({ category: 'sick', toDate: '2027-02-12' })
+  })
+  it('two more are approved, a teacher reads her homeroom and 11 A, and the reason only on the ones she decides', async () => {
+    const all = studentLeaveListSchema.parse(await leader('/api/academics/leave-requests')).items
+    expect(all.filter((l) => l.status === 'approved').map((l) => [l.studentId, l.fromDate, l.days])).toEqual([[studentNamed('Susanna Lindgren').id, TODAY, 2], [studentNamed('Owen Wright').id, '2027-02-25', 2]])
+    const hers = studentLeaveListSchema.parse(await world('teacher')('/api/academics/leave-requests')).items
+    const reasons = (people: string[]) => people.map((n) => hers.find((l) => l.studentId === studentNamed(n).id)?.reason !== undefined)
+    expect(hers).toHaveLength(4)
+    expect(reasons(['Zoe Morris', 'Olivia Gordon', 'Andre King'])).toEqual([true, true, false])
+  })
+  it('a person reads their own leave this year as My leave draws it, the latest ask first', async () => {
+    const me = SAMPLE.personas.find((p) => p.id === 'accountant')!
+    const { items } = leaveListResponseSchema.parse(await world('accountant')(`/api/staff/${me.staffId}/leave`))
+    expect(items.map((l) => [l.leaveType, l.startDate, l.totalDays, l.status])).toEqual([
+      ['personal', '2027-02-18', 1, 'pending'],
+      ['personal', '2027-02-02', 3, 'approved'],
+      ['annual', '2027-03-23', 3, 'approved'],
+      ['annual', '2026-12-14', 4, 'approved'],
+    ])
+    expect(new Set(items.map((l) => l.staffName))).toEqual(new Set(['Kevin Doyle']))
+  })
+
+  it('later in February three more staff are away, and Claire Greene asks for the 18th alone', async () => {
+    const { items } = await leader(`/api/schools/${S}/leave?from=2027-02-01&to=2027-02-28`)
+    const days = (n: string) => items.filter((l: { staffName: string }) => l.staffName === n).map((l: { startDate: string; endDate: string }) => [l.startDate, l.endDate])
+    expect([days('Paige Young'), days('Grace Holloway'), days('Priscilla Nguyen'), days('Claire Greene')]).toEqual([
+      [['2027-02-16', '2027-02-17']], [['2027-02-25', '2027-02-26']], [['2027-02-22', '2027-02-26']], [['2027-02-18', '2027-02-18']],
+    ])
   })
   it('a teacher\u2019s periods are marked one class at a time: two so far, 15 of 17 in and 17 of 18 in', async () => {
     const claire = world('teacher')
@@ -479,7 +508,9 @@ describe('the records the screens are drawn on', () => {
     ['academics-students-record', '/academics/students/$studentId', `/academics/students/${ethan.id}`],
     ['academics-classes-rollcall--as-teacher', '/academics/classrooms/$sectionId/attendance', `/academics/classrooms/${b8}/attendance`],
     ['people-staff-give-login--sent', '/people/staff/$staffId', `/people/staff/${staffNamed('Rebecca Sanders').id}`],
-    ['academics-exams-exam', '/academics/exams/$examId', '/academics/exams/$examId'],
+    ['academics-exams-exam', '/academics/exams/$examId', `/academics/exams/${WINTER_EXAM.examId}`],
+    ['shell-search-search--as-principal', '/search', '/home'],
+    ['shell-search-search--in-a-list@vice-principal', '/search', '/finance/invoices'],
   ])('%s', (screen, route, opens) => expect(sampleRoute(screen, route)).toBe(opens))
   it('attendance for a period opens on Math in 9 B', async () => {
     const id = sampleRoute('academics-classes-rollcall--period', '$sectionId')

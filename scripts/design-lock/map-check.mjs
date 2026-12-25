@@ -5,7 +5,7 @@
  * Rebuilds the captures the locked places.json gives (v2.mjs expected) from DESIGN_LOCKED_DIR, or
  * DESIGN_SOURCE_DIR, and fails on any capture missing from map.json, any capture the design does not
  * give, and any change to a locked field. A builder may change status, scenario(s) and gaps, and add
- * how React reaches the state (open, steps, interactions, expect, note, score, coverage, size), and `as`
+ * how React reaches the state (open, steps, interactions, expect, note, score, held, coverage, size), and `as`
  * (the other personas a state is also judged as).
  * A golden capture, keyed `<locked id>@golden-<name>`, scores a kit's golden page against the frame
  * it was built from: the same locked fields as that capture except the route, which is
@@ -48,6 +48,9 @@ function goldenProblems(id, { base, name }, h, want, exists) {
   return problems
 }
 
+/** The lock holds a place's path; a screen drawn at a view of it also carries that view's query. */
+const sameAddress = (locked, mapped) => mapped === locked || Boolean(locked && mapped?.startsWith(`${locked}?`))
+
 export function compareMap(want, have, exists = (f) => existsSync(join(APP, f))) {
   const problems = []
   const show = (v) => (v === undefined ? 'none' : JSON.stringify(v))
@@ -58,7 +61,7 @@ export function compareMap(want, have, exists = (f) => existsSync(join(APP, f)))
       problems.push(`${id}: missing (the locked design has it)`)
       continue
     }
-    for (const f of LOCKED_FIELDS) if (JSON.stringify(w[f]) !== JSON.stringify(h[f])) problems.push(`${id}: ${f} is ${show(h[f])}, the lock gives ${show(w[f])}`)
+    for (const f of LOCKED_FIELDS) if (!(f === 'route' ? sameAddress(w[f], h[f]) : JSON.stringify(w[f]) === JSON.stringify(h[f]))) problems.push(`${id}: ${f} is ${show(h[f])}, the lock gives ${show(w[f])}`)
   }
   for (const id of Object.keys(have.screens ?? {})) {
     const g = goldenKey(id)

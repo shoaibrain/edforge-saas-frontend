@@ -19,3 +19,19 @@ describe('DiscountRulesList', () => {
     expect(screen.getAllByText(/tuition/i).length).toBe(2)
   })
 })
+
+describe('DiscountRulesList, stored rules with nobody to apply to', () => {
+  const show = (r: ReturnType<typeof rule>) =>
+    render(<DiscountRulesList groups={yearGroups([r], YEARS)} rules={[r]} money={(n) => String(n)} onOpen={vi.fn()} empty="none" />)
+
+  it.each(['scholarship', 'staff_child'] as const)('says a %s rule with no student list names no students', (type) => {
+    show(rule({ condition: { type } as never }))
+    expect(screen.getByText('discountRules.tags.namesNobody')).toBeTruthy()
+    expect(screen.queryByText('discountRules.condition.named')).toBeNull()
+  })
+
+  it.each(['early_payment', 'manual'] as const)('says a stored %s rule is not applied', (type) => {
+    show(rule({ condition: { type } as never }))
+    expect(screen.getAllByText('discountRules.tags.notApplied')).toHaveLength(1)
+  })
+})

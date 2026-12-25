@@ -71,13 +71,27 @@ async function mockYear(page: Page) {
 test.describe('School year page — principal', () => {
   test.use({ role: 'Principal' })
 
+  test('the year dates wrap without printing over each other at 200% text @phone', async ({ page }) => {
+    await mockYear(page)
+    await page.goto('/academics/setup/year')
+    const lead = page.getByText(/school days$/).first()
+    await expect(lead).toBeVisible()
+    await page.addStyleTag({ content: 'html{font-size:200% !important}' })
+    const [line, size] = await lead.evaluate((el) => {
+      const s = getComputedStyle(el)
+      return [parseFloat(s.lineHeight), parseFloat(s.fontSize)]
+    })
+    expect(line).toBeGreaterThan(size)
+  })
+
   for (const width of [390, 360]) {
     test(`terms with Done and Now, the glance row, no sideways scroll at ${width} @phone`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       await mockYear(page)
       await page.goto('/academics/setup/year')
       await expect(page.getByRole('heading', { level: 1, name: 'School year 2083' })).toBeVisible()
-      await expect(page.getByRole('link', { name: 'Academics', exact: true })).toBeVisible()
+      // The way back is the dock's Back circle (DK-16, #1558).
+      await expect(page.locator('[data-dock] [data-dock-back]')).toHaveAccessibleName(/Academics/)
       const terms = page.getByRole('region', { name: 'Terms' })
       await expect(terms.getByText('Now')).toBeVisible()
       await expect(terms.getByText('Done')).toHaveCount(2)

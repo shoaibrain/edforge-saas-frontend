@@ -20,7 +20,6 @@ import { showErrorToast } from '../lib/requestIdToast'
 import { duplicateGroupsOf } from '../lib/school/students'
 import {
   getStudents,
-  getContacts,
   type ContactListQuery,
   type StudentListView,
   type StudentPhoneReadFilters,
@@ -48,21 +47,13 @@ import {
   getStudentAtSchool,
   getDuplicateCandidates,
   mergeStudents,
-  setStudentTestRecord,
   admitStudent,
   parseApiError,
   type StudentDescriptorPatchInput,
-  type StudentFilterDto,
-  type StudentResponseDto,
-  type StudentListResponseDto,
-  type StudentProfileResponseDto,
-  type CreateStudentDto,
-  type UpdateStudentDto,
-  type CreateEnrollmentDto,
-  type EnrollmentResponseDto,
   type DuplicateCheckParams,
   type DuplicateCheckResult,
 } from '../services/academics.service'
+import type { StudentFilterDto, StudentResponseDto, StudentListResponseDto, StudentProfileResponseDto, CreateStudentDto, UpdateStudentDto, CreateEnrollmentDto, EnrollmentResponseDto } from '@aibrains/shared-types'
 import type {
   AdmissionBody,
   AdmissionResponse,
@@ -74,7 +65,6 @@ import type {
   StudentLoginResult,
   StudentMergeBody,
   StudentMergeResult,
-  StudentTestRecordBody,
   StudentWave1,
   GenericImportJob,
   GenericImportJobAck,
@@ -85,9 +75,8 @@ import type {
   SharedContact,
   SharedContactMember,
 } from '../types/wave1'
-import type { ContactListPageDto, GuardianDirectoryQueryDto, GuardianLinkResultDto } from '@aibrains/shared-types'
+import type { GuardianDirectoryQueryDto, GuardianLinkResultDto } from '@aibrains/shared-types'
 import { enrollmentKeys } from './useEnrollments'
-import { overviewKeys } from './useAcademicsOverview'
 import { familyKeys } from './useFamily'
 
 // ============================================================================
@@ -204,16 +193,18 @@ export function useStudentTotal(schoolId: string, filters: Omit<StudentFilterDto
 
 interface UseStudentOptions {
   studentId: string
+  schoolId?: string
   enabled?: boolean
 }
 
 /**
  * Hook to fetch a single student by ID
  */
-export function useStudent({ studentId, enabled = true }: UseStudentOptions) {
+export function useStudent({ studentId, schoolId, enabled = true }: UseStudentOptions) {
   return useQuery<StudentResponseDto, Error>({
-    queryKey: studentKeys.detail(studentId),
-    queryFn: () => getStudent(studentId),
+    queryKey: schoolId ? [...studentKeys.detail(studentId), schoolId] : studentKeys.detail(studentId),
+    // The server refuses a school-scoped reader who names no school.
+    queryFn: () => getStudent(studentId, schoolId),
     enabled: enabled && !!studentId,
     staleTime: 5 * 60 * 1000, // 5 minutes
   })
@@ -230,27 +221,11 @@ export function useStudentAtSchool(studentId: string, schoolId: string | null | 
   })
 }
 
-/**
- * The ids of students the server matches for a search, guardian phones
- * included (the list carries no phones). Asked only when the term has at
- * least three digits; null otherwise or until the answer arrives.
- */
-export function useStudentSearchIds(schoolId: string, term: string): ReadonlySet<string> | null {
-  const asks = term.replace(/\D/g, '').length >= 3
-  const query = useQuery<StudentListResponseDto, Error>({
-    queryKey: studentKeys.search(schoolId, term),
-    queryFn: () => getStudents({ schoolId, searchTerm: term, limit: 200 }),
-    enabled: !!schoolId && asks,
-    staleTime: 60 * 1000,
-  })
-  return useMemo(() => (asks && query.data ? new Set(query.data.items.map((s) => s.studentId)) : null), [asks, query.data])
-}
-
 // ============================================================================
 // DUPLICATE CANDIDATES AND MERGE
 // ============================================================================
 
-/** Every group of the school's records that may be the same child (every page). Empty for a reader who can't add students. */
+/** Every group of the school's records that may be the same child (every page). Empty for a reader who can't edit students. */
 export function useDuplicateCandidates(schoolId: string, enabled = true) {
   const query = useInfiniteQuery<DuplicateCandidatesResponse, Error>({
     queryKey: studentKeys.duplicates(schoolId),
@@ -286,19 +261,6 @@ export function useMergeStudents() {
       queryClient.invalidateQueries({ queryKey: familyKeys.all })
       queryClient.invalidateQueries({ queryKey: ['sections'] })
       queryClient.removeQueries({ queryKey: studentKeys.detail(result.duplicateStudentId) })
-    },
-  })
-}
-
-/** Marks or unmarks a test record, which changes the enrolled counts. Refusals are the caller's to show. */
-export function useSetTestRecord() {
-  const queryClient = useQueryClient()
-  return useMutation<StudentWave1, Error, { studentId: string; body: StudentTestRecordBody }>({
-    mutationFn: ({ studentId, body }) => setStudentTestRecord(studentId, body),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: studentKeys.all })
-      queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
-      queryClient.invalidateQueries({ queryKey: overviewKeys.all })
     },
   })
 }
@@ -677,32 +639,6 @@ export function useSaveImportMapping(schoolId: string) {
 // ============================================================================
 // GUARDIANS: directory, portal link repair, shared contacts
 // ============================================================================
-
-const GUARDIAN_PAGE_SIZE = 50
-
-/** The school's contacts (Ed-Fi Contact), 50 a page; projection rows included. */
-export function useContacts(schoolId: string, query: Omit<ContactListQuery, 'cursor' | 'limit'>, enabled = true) {
-  return useInfiniteQuery<ContactListPageDto, Error>({
-    queryKey: studentKeys.contacts(schoolId, query),
-    queryFn: ({ pageParam }) => getContacts(schoolId, { ...query, limit: GUARDIAN_PAGE_SIZE, ...(pageParam ? { cursor: pageParam as string } : {}) }),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => (last.hasMore ? last.lastEvaluatedKey : undefined),
-    enabled: enabled && !!schoolId,
-    staleTime: 60 * 1000,
-    retry: false,
-  })
-}
-
-/** How many contacts match, from the server's total. */
-export function useContactTotal(schoolId: string, query: Pick<ContactListQuery, 'missingPhone' | 'portalLink'>, enabled = true) {
-  return useQuery({
-    queryKey: [...studentKeys.contacts(schoolId, query), 'total'],
-    queryFn: () => getContacts(schoolId, { ...query, limit: 1 }).then((p) => p.total),
-    enabled: enabled && !!schoolId,
-    staleTime: 60 * 1000,
-    retry: false,
-  })
-}
 
 /** Link (or make and invite) a guardian's portal account, then reload the student. Refusals are the caller's to show. */
 export function useRepairGuardianLink() {

@@ -109,12 +109,14 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/academics/meeting-day': null,
   '/academics/print': null,
   '/academics/timetable': null,
-  '/academics/students/$studentId/leave': null,
   '/home/bus/$studentId': null,
   '/settings/leave-edforge': null,
 }
 
-/** A role's own pages on uat: a family's Today is the family overview, and its calendar isn't there yet (/calendar sends a parent to attendance). */
+/**
+ * A role's own pages on uat: a family's Today is the family overview, and its
+ * calendar isn't there yet (/calendar sends a parent to attendance).
+ */
 const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: null } }
 
 /** Routes on uat that no design place names, and the place that owns them until their pages go. */
@@ -279,7 +281,7 @@ const drawn = (entries: NavEntry[], role: V2Role, every: boolean) => entries.map
 const LAST = new Set(['calendar', 'messages', 'settings'])
 
 export interface V2RolePlaces {
-  /** The dock: at most three places, then Calendar (DK-15). */
+  /** The dock, as the design lists it (app/host.js): at most four places, Calendar last where it is one. */
   dock: V2Place[]
   /** Under the dock's places in the sidebar, in press and hold, in search. */
   more: V2Place[]
@@ -295,9 +297,7 @@ export function rolePlaces(role: V2Role): V2RolePlaces {
   let places = ROLE_PLACES.get(key)
   if (!places) {
     const nav = PERSONAS[role]
-    const all = drawn(nav.dock, role, every)
-    const calendar = all.find((p) => p.id === 'calendar')
-    const dock = [...all.filter((p) => p.id !== 'calendar').slice(0, 3), ...(calendar ? [calendar] : [])]
+    const dock = drawn(nav.dock, role, every)
     const more = drawn(nav.more, role, every)
     places = { dock, more: more.filter((p) => !LAST.has(p.id)), last: more.filter((p) => LAST.has(p.id)) }
     ROLE_PLACES.set(key, places)

@@ -111,6 +111,8 @@ export interface DataTableProps<Row> {
   sortOnDevice?: boolean;
   /** Words under the list. */
   foot?: ReactNode;
+  /** A line under the toolbar, where the screen draws one; it takes the place of the spoken count. */
+  note?: ReactNode;
   /** A list the server pages: called as the end of the drawn rows comes near, to load the next page (FS-15). */
   onEndReached?: () => void;
   /** Words while the next page loads ("Loading more students…"); leave out when nothing is loading. */
@@ -123,6 +125,9 @@ export interface DataTableProps<Row> {
 const CONTROLS = "button, a[href], input, select, textarea";
 /** The grid width (px) from which a wideOnly fifth column fits without cutting a word. */
 const WIDE_GRID = 1100;
+
+// On a selected or open row, faint text takes the secondary colour: tertiary falls below 4.5:1 on those fills.
+const LIFT_FAINT = "[--text-tertiary:var(--text-secondary)]";
 
 /** The grid's nearest box: its wrappers may be `display: contents`, which have no width. */
 function boxOf(el: HTMLElement | null) {
@@ -167,6 +172,7 @@ export function DataTable<Row>({
   bulkNote,
   sortOnDevice = true,
   foot,
+  note,
   onEndReached,
   loadingMoreLabel,
   searchDebounceMs = 300,
@@ -509,8 +515,11 @@ export function DataTable<Row>({
   // The count while a preset, a filter or a search narrows the list (DT-3) is spoken, not drawn: the locked
   // lists draw no count line (RULINGS 22:22), and the pressed preset, filter or search text is the way back.
   const shown = matching ?? rows.length;
-  const countLine =
-    url.narrowed && total !== undefined && !state ? (
+  const countLine = note ? (
+    <p className="mx-1 -mt-1 mb-2 text-phone-footnote leading-5.5 text-text-secondary" aria-live="polite" data-table-note="">
+      {note}
+    </p>
+  ) : url.narrowed && total !== undefined && !state ? (
       <p className="sr-only" aria-live="polite" data-table-count="">
         {labels.countLine(shown, total, sheet.noun)}
       </p>
@@ -894,6 +903,7 @@ export function DataTable<Row>({
                                   }
                                   className={cn(
                                     "group relative flex min-h-28 cursor-pointer flex-col gap-3 rounded-xl px-4 py-3.5 shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]",
+                                    (on || openId === id) && LIFT_FAINT,
                                     on
                                       ? "bg-tint-soft"
                                       : openId === id
@@ -1064,7 +1074,10 @@ export function DataTable<Row>({
                         <th
                           colSpan={ncol}
                           scope="rowgroup"
-                          className="sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 pt-2.5 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary"
+                          className={cn(
+                            "sticky top-[calc(var(--ef-table-top,var(--ef-bar-h,0px))+var(--ef-table-bar-h,60px)+39px)] z-[1] border-b border-separator bg-background-secondary px-3 pb-1.5 text-start text-phone-footnote font-semibold leading-4.5 text-text-primary",
+                            e.g.at === 0 ? "pt-2.5" : "pt-4",
+                          )}
                         >
                           <GroupLabel g={e.g} />
                         </th>
@@ -1110,6 +1123,7 @@ export function DataTable<Row>({
                           className={cn(
                             "outline-none transition-colors duration-100 focus-visible:shadow-[inset_0_0_0_2px_rgb(var(--border-focus))]",
                             canOpen && "cursor-pointer",
+                            (on || current) && LIFT_FAINT,
                             on
                               ? "bg-tint-soft"
                               : current
@@ -1454,6 +1468,7 @@ function PhoneRows<Row>({
     const cls = cn(
       "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start transition-colors duration-100",
       on && "bg-tint-soft",
+      on && LIFT_FAINT,
     );
     const pressable = canPick
       ? {
@@ -1480,8 +1495,10 @@ function PhoneRows<Row>({
       focusRingInset,
     );
     const href = onOpen ? p.href?.(row) : undefined;
+    // A control of its own, never inside the row's link.
+    const act = !picking && sheet.action?.onPhone ? sheet.action.cell(row) : null;
     return (
-      <Item key={id} data-row-id={id} {...item}>
+      <Item key={id} data-row-id={id} {...item} {...(act ? { className: cn(item.className as string | undefined, "flex items-center [&>:first-child]:min-w-0 [&>:first-child]:flex-1") } : {})}>
         {picking ? (
           <button
             type="button"
@@ -1516,6 +1533,7 @@ function PhoneRows<Row>({
         ) : (
           <div className={cls}>{inner}</div>
         )}
+        {act && <span className="flex-none pe-4">{act}</span>}
       </Item>
     );
   };

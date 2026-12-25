@@ -50,7 +50,7 @@ const STAFF = {
   lastSurname: 'Rai',
   gender: 'female',
   birthDate: '1990-04-12',
-  email: 'sunita.rai@school.np',
+  email: 'sunita.rai@school.example',
   phone: '+977 9800001047',
   role: 'teacher',
   title: 'English · Head of English',
@@ -120,17 +120,16 @@ describe('Edit staff', () => {
     expect(screen.getByLabelText(/Job title/)).toHaveValue('Head of English')
     expect(screen.getByRole('checkbox', { name: /English/ })).toBeChecked()
     expect(screen.getByLabelText(/Mobile/)).toHaveValue('9800001047')
-    expect(screen.getByLabelText(/^Email/)).toHaveValue('sunita.rai@school.np')
+    expect(screen.getByLabelText(/^Email/)).toHaveValue('sunita.rai@school.example')
     expect(screen.getByLabelText(/Municipality/)).toHaveValue('Lalitpur')
     expect(screen.getByLabelText(/Ward and tole/)).toHaveValue('Pulchowk')
     expect(screen.getByLabelText(/Emergency contact/)).toHaveValue('Bikram Rai, husband, 98510 33021')
     const id = screen.getByLabelText(/Staff ID/)
     expect(id).toHaveValue('SR2047')
     expect(id).toHaveAttribute('readonly')
-    expect(within(screen.getByRole('complementary', { name: 'Their staff card' })).getByText('SR2047')).toBeInTheDocument()
-    // Same structure as Add staff: numbered sections, Ready on day one, the dock.
-    for (const h of ['Who', 'Job', 'Contact', 'Government register', 'Login']) expect(screen.getByRole('heading', { level: 2, name: h })).toBeInTheDocument()
-    expect(screen.getByText('Ready on day one')).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary', { name: 'What the ID card will look like' })).getByText('SR2047')).toBeInTheDocument()
+    // Same structure as Add staff: numbered sections, the card, the dock.
+    for (const h of ['Who is joining', 'What they do', 'How to reach them', 'Government register', 'Sign-in']) expect(screen.getByRole('heading', { level: 2, name: h })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
     expect(screen.queryByText('Add another after this')).not.toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: 'Send now' })).not.toBeInTheDocument()
@@ -161,7 +160,7 @@ describe('Edit staff', () => {
     const email = await screen.findByLabelText(/^Email/)
     expect(email).toHaveAttribute('readonly')
     expect(screen.getByText("This is their login's email. They've signed in with it, so it can't be changed yet.")).toBeInTheDocument()
-    const login = screen.getByRole('region', { name: 'Login' })
+    const login = screen.getByRole('region', { name: 'Sign-in' })
     expect(within(login).getByText('Signs in')).toBeInTheDocument()
     expect(within(login).getByRole('button', { name: 'Manage on the Access tab' })).toBeInTheDocument()
   })
@@ -171,7 +170,7 @@ describe('Edit staff', () => {
     renderPage()
     const email = await screen.findByLabelText(/^Email/)
     expect(email).not.toHaveAttribute('readonly')
-    const login = screen.getByRole('region', { name: 'Login' })
+    const login = screen.getByRole('region', { name: 'Sign-in' })
     expect(within(login).getByText('No login')).toBeInTheDocument()
     await user.click(within(login).getByRole('button', { name: 'Give login' }))
     expect(screen.getByRole('dialog', { name: 'Give Sunita a login' })).toBeInTheDocument()

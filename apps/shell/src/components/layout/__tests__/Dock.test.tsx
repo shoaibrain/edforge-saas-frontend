@@ -219,7 +219,7 @@ describe('Search (DK-13)', () => {
     renderDock('ipad')
     expect(dockOwnsSearch()).toBe(true)
     cleanup()
-    unregister()
+    act(() => unregister())
     renderDock()
     expect(dockOwnsSearch()).toBe(false)
   })
@@ -246,7 +246,7 @@ describe('Search (DK-13)', () => {
     renderDock()
     expect(document.querySelector('[data-dock]')).toBeNull()
     expect(dockOwnsSearch()).toBe(false)
-    unregister()
+    act(() => unregister())
   })
 
   it('reads "खोज्नुहोस्" in Nepali', async () => {
@@ -257,7 +257,7 @@ describe('Search (DK-13)', () => {
     const unregister = registerSearch(() => {})
     renderDock()
     expect(screen.getByRole('button', { name: 'खोज्नुहोस्' })).toBeInTheDocument()
-    unregister()
+    act(() => unregister())
   })
 })
 
@@ -591,6 +591,18 @@ describe('Hidden', () => {
 })
 
 describe('Students and parents', () => {
+  for (const [who, user] of [['parent', PARENT], ['student', STUDENT]] as const) {
+    for (const v2 of [true, false]) {
+      it(`a ${who} on a class opened by its address goes back to Today, never the staff list (v2 frame ${v2 ? 'on' : 'off'})`, () => {
+        at('/academics/classrooms/sec-1', user, { v2 })
+        renderDock()
+        fireEvent.click(screen.getByRole('button', { name: v2 ? 'Back to Today' : 'Back' }))
+        expect(router.navigate).toHaveBeenCalledWith({ to: '/home' })
+        expect(screen.queryByRole('button', { name: /Classes/ })).toBeNull()
+      })
+    }
+  }
+
   const glyphOf = (link: HTMLElement) => link.querySelector('svg.ef-dg')
   it('a parent: Today, Fees, Calendar with their glyphs, then search and you; no More, no Messages', () => {
     at('/parent-portal/fees', PARENT)
@@ -606,7 +618,7 @@ describe('Students and parents', () => {
     expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Your account, Pooja Parent' })).toBeInTheDocument()
     expect(row()).toHaveAttribute('data-dock', 'portal')
-    unregister()
+    act(() => unregister())
   })
 
   it('a student: Today and Calendar, with you', () => {
@@ -629,17 +641,26 @@ describe('The v2 frame (v2Frame): every role\'s places from the design, Calendar
   const PRINCIPAL = { userId: 'u-5', name: 'Grace Principal', displayName: 'Grace Principal', globalRole: 'StandardUser', assignments: { 'school-1': 'Principal' } }
   const v2 = (path: string, user: Record<string, unknown>, extra: Partial<typeof state> = {}) => at(path, user, { v2: true, ...extra })
 
-  it('an admin on Today: Today, People, Finance, Calendar, then search and you', () => {
+  it('an admin on Today: Today, Academics, People, Finance, then search and you', () => {
     v2('/home', ADMIN)
     renderDock()
     const dock = screen.getByRole('navigation', { name: 'Main' })
-    expect(linkNames(dock)).toEqual(['Today', 'People', 'Finance', 'Calendar'])
+    expect(linkNames(dock)).toEqual(['Today', 'Academics', 'People', 'Finance'])
     expect(within(dock).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
+    expect(within(dock).getByRole('link', { name: 'Academics' })).toHaveAttribute('href', '/academics')
     expect(within(dock).getByRole('link', { name: 'People' })).toHaveAttribute('href', '/people/staff')
     expect(within(dock).getByRole('link', { name: 'Finance' })).toHaveAttribute('href', '/finance')
-    expect(within(dock).getByRole('link', { name: 'Calendar' })).toHaveAttribute('href', '/calendar')
     expect(screen.getByRole('button', { name: 'Your account, Asha Admin' })).toBeInTheDocument()
     expect(row()).toHaveAttribute('data-dock', 'root')
+  })
+
+  it('a principal on Finance, with no place lit, still has a dock that condenses on scroll (DK-4)', () => {
+    v2('/finance', PRINCIPAL)
+    renderDock()
+    const dock = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(dock).queryByRole('link', { current: 'page' })).toBeNull()
+    scrollPane(300)
+    expect(row()).toHaveAttribute('data-condensed')
   })
 
   it('a principal inside Academics: the Today circle, then Overview, Students, Classes, Exams', () => {
@@ -703,6 +724,7 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     unregister = registerSearch(() => {})
   })
   afterEach(() => {
+    cleanup()
     place?.release()
     place = null
     unregister?.()
@@ -751,6 +773,19 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     expect(names()).toEqual(['Today', 'Academics', 'Admit a student', 'Search', 'Your account, Grace Principal'])
     expect(screen.getByRole('button', { name: 'Admit a student' }).querySelector('svg')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Your account, Grace Principal' })).toHaveAttribute('data-dock-roomy')
+  })
+
+  it('a phone pill carries the job\'s glyph only where the page\'s phone button is drawn with one', () => {
+    v2('/academics/students', PRINCIPAL)
+    says({ shape: 'list', kind: 'Student', jobs: { 'Admit a student': { onPress: () => {}, icon: Check } } })
+    renderDock()
+    expect(screen.getByRole('button', { name: 'Admit a student' }).querySelector('svg')).toBeNull()
+    cleanup()
+    place?.release()
+    v2('/academics/students', PRINCIPAL)
+    says({ shape: 'list', kind: 'Conversation', places: false, back: { label: 'Today' }, jobs: { 'New conversation': { onPress: () => {}, icon: Check, phoneGlyph: true } } })
+    renderDock()
+    expect(screen.getByRole('button', { name: 'New conversation' }).querySelector('svg')).not.toBeNull()
   })
 
   it('a record: Back named with where it goes, the page\'s pair with its values, More; Back goes where the page says', () => {
@@ -852,6 +887,13 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     renderDock()
     expect(screen.queryByRole('button', { name: 'Take payment' })).toBeNull()
     expect(row()).not.toHaveAttribute('data-dock', 'context')
+  })
+
+  it('the vice principal keeps the job of a page about themselves (My leave)', () => {
+    v2('/people/leave', VP)
+    says({ shape: 'list', kind: 'Leave', self: true, jobs: { 'Ask for leave': { onPress: () => {} } } })
+    renderDock()
+    expect(screen.getByRole('button', { name: 'Ask for leave' })).toBeInTheDocument()
   })
 
   it('a task, a page that says nothing, or the v2 frame off: the dock as before', () => {
@@ -1028,6 +1070,7 @@ describe('Design 2.0.2: hold Today or Back, and a pushed screen in the v2 frame'
     resetPageTrail()
   })
   afterEach(() => {
+    cleanup()
     place?.release()
     place = null
     unregister?.()
@@ -1164,8 +1207,8 @@ describe('Design 2.0.2: hold Today or Back, and a pushed screen in the v2 frame'
     const card = screen.getByRole('dialog', { name: 'Go to' })
     expect(within(card).queryByRole('heading', { name: 'Everywhere' })).toBeNull()
     const rows = within(card).getAllByRole('button').map((b) => b.textContent)
-    // The design's host lists the role's dock and more places (places/nav.json), never Settings or Messages.
-    expect(rows).toEqual(['Today', 'People', 'Finance', 'Calendar', 'Academics'])
+    // The role's dock and more places (places/nav.json) and Calendar (DK-16), never Settings or Messages.
+    expect(rows).toEqual(['Today', 'Academics', 'People', 'Finance', 'Calendar'])
     expect(within(card).getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
     fireEvent.click(card.parentElement!.querySelector('[data-go-scrim]')!)
     expect(screen.queryByRole('dialog')).toBeNull()

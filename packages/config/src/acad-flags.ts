@@ -48,13 +48,24 @@ export const ACAD_UI_FLAGS = {
   acadStaffReminders: 'internal',
   acadExamReads: 'internal',
   acadPhoneReads: 'internal',
+  acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
+  /** Students on the Leave page: a request has no page to be answered on yet. */
+  acadStudentLeaveQueue: 'sample',
+  /** Asking for your own leave, and taking a request back: neither has a page yet. */
+  acadLeaveAsk: 'sample',
+  // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
+  peopleCover: 'sample',
+  peopleStaffImport: 'sample',
   // Today buttons the design draws with no page behind them yet.
   acadTodayFindCover: 'sample',
   acadTodayMessageParents: 'sample',
   acadTodayAssignWriters: 'sample',
   acadTodayEnterScores: 'sample',
   acadTodayAddPaper: 'sample',
+  // The v2 Take attendance page: drawn only for the captures until design 2.0.4 is pinned and its
+  // waiting states pass; the classroom's attendance step stays for everyone until then.
+  acadTakeAttendancePage: 'sample',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS

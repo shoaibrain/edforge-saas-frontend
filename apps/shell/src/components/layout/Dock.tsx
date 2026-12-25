@@ -41,7 +41,7 @@ import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
-import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, pushedFor, type DockModel, type DockPlace } from '../../lib/phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, familyParent, pushedFor, pushedParentV2, type DockModel, type DockPlace } from '../../lib/phone-dock'
 import { routeOnUat, v2FrameOn, v2NavGroups, v2Role, type V2Role } from '../../config/nav-v2'
 import { contextDock, type ContextBase, type ContextDock } from '../../lib/phone-context-dock'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
@@ -451,13 +451,16 @@ export function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefine
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, schoolId)
-  const parent = pushedFor(pathname, persona)
+  // The head must not offer a way back over a place the v2 dock already shows.
+  const routeParent = v2FrameOn() && v2Role(user, schoolId) ? pushedParentV2(pathname) : pushedFor(pathname, persona)
+  const parent = familyParent(routeParent, !!portalPersona(user, schoolId))
   const goBack = useGoBack(parent)
   const own = chrome?.chrome === 'pushed' || chrome?.taskDone ? chrome.pageBack : undefined
   if (own) return own
   if (!parent) return undefined
   const place = placeAt(parent, persona)
-  return { label: place ? t(`phoneTabs.${place.labelKey}`) : parent === '/settings' ? t('settings') : t('dock.back'), onPress: goBack }
+  const named = parent === '/settings' ? t('settings') : parent === '/home' ? t('phoneTabs.today') : t('dock.back')
+  return { label: place ? t(`phoneTabs.${place.labelKey}`) : named, onPress: goBack }
 }
 
 function PushedDock({ parent, device }: { parent: string; device: DockDevice }) {
@@ -530,9 +533,9 @@ function PortalDock({ pathname, tapAllowed, account }: { pathname: string; tapAl
   )
 }
 
-/** R-9: the vice principal never gets a money job. dock.json is the test: a job it does not give them is not drawn. */
+/** R-9: the vice principal never gets a money job. dock.json is the test: a job it does not give them is not drawn. Their own page (`self`: My leave) is no school job. */
 function heldToRules(place: PagePlace, role: V2Role, device: DockDevice): PagePlace {
-  if (role !== 'vice-principal' || !place.jobs || place.shape === 'task') return place
+  if (role !== 'vice-principal' || !place.jobs || place.shape === 'task' || place.self) return place
   const slots = dockFor({ shape: place.shape, kind: place.kind, role: 'vice-principal', device, state: place.state })
   if (!slots) return place
   const theirs = new Set(slots.flatMap((slot) => (slot.type === 'job' ? [slot.job] : [])))
@@ -696,8 +699,8 @@ function V2PushedDock({ today, device }: { today: string | null; device: DockDev
 
 function JobGlyph({ action, device }: { action: DockJobAction; device: DockDevice }) {
   const Icon = action.icon
-  // The phone shows the words alone; the iPad puts the job's glyph beside them.
-  return device === 'ipad' && Icon ? <Icon aria-hidden="true" /> : null
+  // The pill keeps the glyph of the page's own button (kit `pill`): an iPad's always has one, a phone's only where it is drawn.
+  return Icon && (device === 'ipad' || action.phoneGlyph) ? <Icon aria-hidden="true" /> : null
 }
 
 /** The pieces a list or a record lays in the dock (lib/phone-context-dock), drawn in order. */
@@ -835,10 +838,11 @@ export function Dock({ device, onFinding }: {
   )
   // In the v2 frame a page that says it is pushed, with its way back, is a pushed screen on any route (design 2.0.2).
   const pagePushed = !!role && chrome?.chrome === 'pushed' && !!chrome.pageBack
-  const model = useMemo<DockModel>(
-    () => (derived.level !== 'hidden' && (selecting || (pagePushed && derived.level !== 'pushed')) ? { level: 'pushed', parent: pathname } : derived),
-    [selecting, pagePushed, derived, pathname],
-  )
+  const family = !!portalPersona(user, schoolId)
+  const model = useMemo<DockModel>(() => {
+    if (derived.level !== 'hidden' && (selecting || (pagePushed && derived.level !== 'pushed'))) return { level: 'pushed', parent: pathname }
+    return derived.level === 'pushed' ? { level: 'pushed', parent: familyParent(derived.parent, family)! } : derived
+  }, [selecting, pagePushed, derived, pathname, family])
   // A v2 list or record lays its own pieces in the dock (DK-16); a page that says nothing keeps the places dock.
   const page = useDockPlaceValue()
   const place = useMemo(() => (role && page && page.shape !== 'task' ? heldToRules(page, role, device) : null), [role, page, device])
@@ -856,8 +860,9 @@ export function Dock({ device, onFinding }: {
     onFinding?.(finding)
     return () => onFinding?.(false)
   }, [finding, onFinding])
-  // Only a dock with a place to keep condenses; a pushed screen never does (§4.3).
-  const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && model.activeId !== null)
+  // A pushed screen never condenses (§4.3). In the v2 frame every places dock does, lit or not (DK-4; the
+  // kit pins only a page's own dock); the old frame keeps a dock with nothing lit at rest.
+  const keeps = model.level === 'portal' || ((model.level === 'root' || model.level === 'module') && (!!role || model.activeId !== null))
   // A list or record dock stays as it is while the page scrolls (kit: a dock the page made is pinned).
   const condensed = useShellScroll((s) => s.condensed) && keeps && !ctx
   const tapAllowed = useCallback(() => dockTapAllowed(performance.now(), shellScroll.lastScrollAt()), [])

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -40,6 +41,8 @@ describe('design 2 lock and map (v2.mjs)', () => {
     expect(lock.design).toEqual({ repo: 'owner/design', commit: 'a'.repeat(40), name: 'v2.0.0', approvedProposals: [] })
     expect(Object.keys(lock.modules.shell.files)).toEqual(['modules/shell/manifest.json', 'modules/shell/today/today.html'])
     expect(lock.modules.foundation.files).toHaveProperty(['places/places.json'])
+    // The approved place's route alone, as the sha256 of its shape.
+    expect(lock.routes).toEqual([createHash('sha256').update('/home').digest('hex')])
     expect(JSON.stringify(lock)).not.toContain('<p>')
   })
 
@@ -103,6 +106,18 @@ describe('design 2 lock and map (v2.mjs)', () => {
       '"null--as-teacher": not a screen id (a capture is keyed by its design screen id, e.g. academics-students-list--empty)',
       '"null": not a screen id (a capture is keyed by its design screen id, e.g. academics-students-list--empty)',
     ])
+  })
+
+  it('map check lets a screen add a query to its place route, and nothing else', async () => {
+    const { map } = await build(design(), record)
+    const at = (route: string) => {
+      const m = structuredClone(map)
+      m.screens['shell-today-today'] = { ...m.screens['shell-today-today'], route }
+      return compareMap(map, m)
+    }
+    expect(at('/home?view=form')).toEqual([])
+    expect(at('/home/form')).toHaveLength(1)
+    expect(at('/other?view=form')).toHaveLength(1)
   })
 
   it('map check takes a golden capture only as its frame at a golden route, mapped, with its page', async () => {

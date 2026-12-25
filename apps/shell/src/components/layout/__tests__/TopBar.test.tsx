@@ -8,7 +8,7 @@
  * sidebar toggle (desktop only) and, once a surface registers, search.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within, cleanup, act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import type { School } from '@edforge/types'
@@ -31,6 +31,8 @@ const state = vi.hoisted(() => ({
   persona: 'principal' as string,
   titled: false,
   canGoBack: false,
+  v2: false,
+  globalRole: undefined as string | undefined,
 }))
 const historyBack = vi.hoisted(() => vi.fn())
 
@@ -68,8 +70,9 @@ vi.mock('../../../hooks/useSchoolChoices', () => ({
   }),
 }))
 vi.mock('../../../stores/auth.store', () => ({
-  useAuthStore: (select: (s: unknown) => unknown) => select({ user: { name: 'Ada Park', displayName: 'Ada Park' } }),
+  useAuthStore: (select: (s: unknown) => unknown) => select({ user: { name: 'Ada Park', displayName: 'Ada Park', globalRole: state.globalRole, assignments: {} } }),
 }))
+vi.mock('../../../config/nav-v2', async (actual) => ({ ...(await actual<object>()), v2FrameOn: () => state.v2 }))
 vi.mock('../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserAvatar: () => undefined }))
 vi.mock('../../../lib/phone-persona', async (importOriginal) => ({
   ...(await importOriginal<typeof PhonePersonaModule>()),
@@ -104,6 +107,7 @@ beforeEach(() => {
 
 const published: PageActionsHandle[] = []
 afterEach(() => {
+  cleanup()
   published.splice(0).forEach((h) => h.release())
   resetViewport()
 })
@@ -230,10 +234,10 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     expect(document.querySelector('[data-crumb]')).toBeNull()
     expect(screen.getByRole('button', { name: 'Hide sidebar' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search for a name: student, parent, teacher, class or invoice' })).toBeInTheDocument()
-    task.release()
+    act(() => task.release())
     rerender(<TopBar kind="wide" chrome={null} sidebar={{ collapsed: false, onToggle: vi.fn() }} />)
     expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
-    unregister()
+    act(() => unregister())
     main.remove()
   })
 
@@ -244,7 +248,7 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     const task = publishDockPlace({ shape: 'task', kind: 'Section' })
     render(<TopBar kind="wide" chrome={null} />)
     expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
-    task.release()
+    act(() => task.release())
     main.remove()
   })
 
@@ -252,7 +256,7 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     const list = publishDockPlace({ shape: 'list', kind: 'students' })
     render(<TopBar kind="wide" chrome={null} />)
     expect(screen.getByRole('navigation', { name: 'Breadcrumb navigation' })).toBeInTheDocument()
-    list.release()
+    act(() => list.release())
   })
 
   it('once a search surface registers, the field opens it', () => {
@@ -262,7 +266,7 @@ describe('the wide bar (Round 4 C-01, C-10, FS-7)', () => {
     const field = screen.getByRole('button', { name: 'Search for a name: student, parent, teacher, class or invoice' })
     fireEvent.click(field)
     expect(handler).toHaveBeenCalledTimes(1)
-    unregister()
+    act(() => unregister())
   })
 })
 
@@ -292,7 +296,7 @@ describe('the iPad head (FS-7)', () => {
       expect(head).toHaveClass('pointer-events-none')
       expect(head).not.toHaveClass('-mb-10')
     } finally {
-      setDockOwnsBack(false)
+      act(() => setDockOwnsBack(false))
     }
   })
 
@@ -319,6 +323,23 @@ describe('the iPad head (FS-7)', () => {
     afterEach(() => {
       state.pathname = '/home'
       state.canGoBack = false
+      state.v2 = false
+      state.globalRole = undefined
+    })
+
+    it('draws no "‹ Today" over the calendar in the v2 frame, where the dock holds it as a place', () => {
+      state.pathname = '/calendar'
+      state.v2 = true
+      state.globalRole = 'TenantAdmin'
+      const { container } = render(<TopBar kind="ipad" chrome={null} />)
+      expect(container.querySelector('[data-back-pill]')).toBeNull()
+      expect(container.querySelector('[data-top-bar="ipad"]')).toHaveClass('-mb-10', 'pointer-events-none')
+    })
+
+    it('keeps "‹ Today" over the calendar in the older frame, whose dock has no calendar for a principal', () => {
+      state.pathname = '/calendar'
+      const { container } = render(<TopBar kind="ipad" chrome={null} />)
+      expect(within(container.querySelector('[data-top-bar="ipad"]') as HTMLElement).getByRole('button', { name: 'Today' })).toBeInTheDocument()
     })
 
     it('holds the glass "‹ Settings" pill at rest, named for the place it returns to; with no history it goes there', () => {
@@ -517,7 +538,7 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     const head = container.querySelector('[data-top-bar="ipad"]') as HTMLElement
     expect(within(head).getByRole('button', { name: 'Select students' })).toBeInTheDocument()
     expect(within(head).queryByRole('button', { name: 'Admit a student' })).not.toBeInTheDocument()
-    list.release()
+    act(() => list.release())
   })
 
   it('the desktop bar carries none: they stay in the page head', () => {

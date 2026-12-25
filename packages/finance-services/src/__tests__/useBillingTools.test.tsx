@@ -1,4 +1,5 @@
 /** Billing tools against the drafts of edforge #2358, #2361, #2362, #2365 and #2366. */
+import type { BilledTwiceDecisionView } from '@aibrains/shared-types'
 import { createElement, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -17,7 +18,6 @@ import {
   useOwedBySection,
   usePayBills,
   useSaveCounterMethods,
-  type BilledTwiceDecision,
 } from '../hooks/useBillingTools'
 import { paymentKeys, useDashboardSummary } from '../hooks/usePayments'
 
@@ -91,7 +91,7 @@ describe('duplicates among a run of drafts', () => {
 
 describe('billed twice', () => {
   const pair = { studentId: 'st1', feeStructureId: 'f1', invoiceIds: ['b', 'a'] }
-  const decided = { ...pair, invoiceIds: ['a', 'b'], decision: 'keep_both', state: 'settled' } as BilledTwiceDecision
+  const decided = { ...pair, invoiceIds: ['a', 'b'], decision: 'keep_both', state: 'settled' } as BilledTwiceDecisionView
 
   it('finds the decision in any order of bills, and none once a third bill appears', () => {
     expect(decisionFor([decided], pair)).toBe(decided)

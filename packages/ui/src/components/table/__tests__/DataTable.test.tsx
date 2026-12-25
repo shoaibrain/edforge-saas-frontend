@@ -255,6 +255,11 @@ describe('DataTable: toolbar, count line, states', () => {
     expect(address.search).toEqual({ status: 'draft' })
   })
 
+  it('draws no divider when the preset after it has stepped out', () => {
+    render(<Pupils counts={{ '': 5, in: 5, absent: 0 }} />)
+    expect(screen.getByRole('group', { name: 'Show' }).querySelector('[aria-hidden="true"].bg-separator')).toBeNull()
+  })
+
   it('the header is quiet on iPad and desktop (DT-6): an empty preset steps out, counts read in the word\'s weight', () => {
     render(<Pupils counts={{ '': 5, in: 5, absent: 0 }} />)
     const show = screen.getByRole('group', { name: 'Show' })
@@ -342,6 +347,9 @@ describe('DataTable: toolbar, count line, states', () => {
     render(<Pupils groups={[{ at: 0, label: 'Grade 6', sub: '3 students' }, { at: 3, label: 'Grade 7' }]} />)
     const head = screen.getByText('Grade 6', { selector: 'th' })
     expect(head).toHaveAttribute('scope', 'rowgroup')
+    // The design gives every group after the first more room above its name.
+    expect(head).toHaveClass('pt-2.5')
+    expect(screen.getByText('Grade 7', { selector: 'th' })).toHaveClass('pt-4')
   })
 })
 
@@ -453,5 +461,41 @@ describe('DataTable: cards and phone', () => {
     const sheet = { ...pupilSheet, presets: { ...pupilSheet.presets!, waiting: ['absent'] } }
     render(<Pupils sheet={sheet} counts={{ '': 5, in: 3, absent: 2 }} />)
     expect(screen.getByRole('button', { name: 'Show: All, 5. Absent 2. Change' })).toBeInTheDocument()
+  })
+})
+
+describe('DataTable: faint text on a selected or open row', () => {
+  const SECONDARY = '[--text-tertiary:var(--text-secondary)]'
+  const cardOf = (name: string) => screen.getByRole('button', { name }).closest('[role="listitem"]') as HTMLElement
+
+  it('takes the secondary colour on a selected or open table row, and nowhere else', () => {
+    render(<Pupils />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bina Gurung' }))
+    fireEvent.click(screen.getByText('Diya Rai'))
+    expect(rowOf('Bina Gurung')).toHaveClass(SECONDARY)
+    expect(rowOf('Diya Rai')).toHaveClass(SECONDARY)
+    expect(rowOf('Aarav Sharma')).not.toHaveClass(SECONDARY)
+  })
+
+  it('does the same on a card', () => {
+    render(<Pupils view="cards" />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bina Gurung' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Diya Rai' }))
+    expect(cardOf('Bina Gurung')).toHaveClass(SECONDARY)
+    expect(cardOf('Diya Rai')).toHaveClass(SECONDARY)
+    expect(cardOf('Aarav Sharma')).not.toHaveClass(SECONDARY)
+  })
+
+  it('does the same on a selected phone row', () => {
+    setPhone()
+    function Picked() {
+      const url = useTableUrlState({}, () => {}, pupilSheet)
+      const selection = useListSelection({ pageIds: PUPILS.map((p) => p.id), resetKey: '', phone: true })
+      return <DataTable sheet={pupilSheet} rows={PUPILS} url={url} total={PUPILS.length} selection={selection} selecting onSelecting={() => {}} searchDebounceMs={0} />
+    }
+    render(<Picked />)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Bina Gurung/ }))
+    expect(screen.getByRole('checkbox', { name: /Bina Gurung/ })).toHaveClass(SECONDARY)
+    expect(screen.getByRole('checkbox', { name: /Aarav Sharma/ })).not.toHaveClass(SECONDARY)
   })
 })

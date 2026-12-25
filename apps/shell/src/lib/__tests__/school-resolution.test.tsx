@@ -7,7 +7,7 @@
  * isBootstrapping gate that holds until resolution completes.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, cleanup } from '@testing-library/react'
+import { act, render, screen, waitFor, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 await vi.hoisted(async () => {
@@ -43,6 +43,7 @@ import { useContext } from 'react'
 import { ABACContext, usePermission } from '@edforge/abac'
 import { ShellProvider, useShell } from '../shell-context'
 import { tenantService } from '../../services/tenant.service'
+import { useOnboardingRequired } from '../../hooks/useOnboardingRequired'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore, setSchoolSessionOwner, getSchoolSessionOwner } from '../../stores/app.store'
 
@@ -101,12 +102,12 @@ function Probe() {
       <span data-testid="school">{activeSchoolId ?? 'none'}</span>
       <span data-testid="bootstrapping">{String(isBootstrapping)}</span>
       <span data-testid="currency">{resolvedSettings.currency}</span>
+      <span data-testid="onboarding-loading">{String(useOnboardingRequired().isLoading)}</span>
     </div>
   )
 }
 
-function renderShell() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+function renderShell(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return render(
     <QueryClientProvider client={client}>
       <ShellProvider>
@@ -131,6 +132,27 @@ beforeEach(() => {
   localStorage.clear()
   useAppStore.setState({ activeSchoolId: null, activeSchoolStatus: null, isSchoolTransitioning: false })
   seedAuthenticatedUser()
+})
+
+describe('the gate after bootstrap', () => {
+  // A refetch on reconnect puts a read that failed back to pending. The gate must not close on it:
+  // that takes every page off the screen, with whatever it was holding.
+  it.each(['getCurrentUser', 'getMyPermissions', 'getTenant', 'getWorkspaceSettings'] as const)('stays open while a failed %s is tried again', async (read) => {
+    mockServices()
+    vi.mocked(tenantService.getWorkspaceSettings).mockResolvedValue({ regional: { defaultCurrency: 'USD' } } as never)
+    vi.mocked(tenantService[read]).mockRejectedValue(new Error('down'))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    renderShell(client)
+    await waitForResolution()
+    vi.mocked(tenantService[read]).mockReturnValue(new Promise<never>(() => {}))
+    act(() => {
+      void client.refetchQueries({ type: 'active' })
+    })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(screen.getByTestId('bootstrapping').textContent).toBe('false')
+    // The layout also holds its loader on this one.
+    expect(screen.getByTestId('onboarding-loading').textContent).toBe('false')
+  })
 })
 
 describe('active-school resolution at bootstrap', () => {
@@ -203,7 +225,7 @@ describe('active-school resolution at bootstrap', () => {
       </QueryClientProvider>
     )
     await waitForResolution()
-    screen.getByText('switch').click()
+    act(() => screen.getByText('switch').click())
     await waitFor(() => {
       expect(localStorage.getItem(`edforge-active-school-${USER_ID}`)).toBe('s-gamma')
     })
@@ -372,7 +394,7 @@ describe('server permissions in the ABAC context', () => {
     await waitForResolution()
     expect(tenantService.getMyPermissions).toHaveBeenCalledTimes(1)
 
-    screen.getByText('switch').click()
+    act(() => screen.getByText('switch').click())
     await waitFor(() => expect(tenantService.getMyPermissions).toHaveBeenCalledTimes(2))
     expect(screen.getByTestId('students').textContent).toBe('false')
   })
@@ -408,7 +430,7 @@ describe("the server's switches reach the flag hooks", () => {
         </ShellProvider>
       </QueryClientProvider>
     )
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
     expect(serverAnswer).not.toHaveBeenCalled()
     expect(shown()).toBe('unknown')
   })
@@ -428,7 +450,7 @@ describe("the server's switches reach the flag hooks", () => {
   it('knows nothing when the request fails', async () => {
     serverAnswer.mockRejectedValue(new Error('down'))
     await renderSwitches()
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
     expect(shown()).toBe('unknown')
   })
 })

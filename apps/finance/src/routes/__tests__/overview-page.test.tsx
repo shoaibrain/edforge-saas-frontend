@@ -11,7 +11,7 @@
 import type * as OwedModule from '../../../../../packages/finance-services/src/utils/owed'
 import type * as UiModule from '@edforge/ui'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Overview from '../overview'
 import { paymentsSummaryOf, summaryOf } from '../../lib/finance/__tests__/summary-fixture'
 
@@ -46,7 +46,7 @@ vi.mock('@edforge/ui', async (original) => ({
   ...(await original<typeof UiModule>()),
   useIsPhone: () => h.phone,
 }))
-vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePermission: (action: string) => action !== 'manage' || h.manages }))
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePersonas: () => ['accountant'], usePermission: (action: string) => action !== 'manage' || h.manages }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22', useSchoolTimeZone: () => 'Asia/Kathmandu' }))
 vi.mock('../../layouts/FinanceLayout', () => ({
@@ -111,7 +111,7 @@ describe('Finance overview (S10-02)', () => {
     render(<Overview />)
     expect(text(band())).toContain('overviewPage.hero.billed')
     expect(text(band())).toMatch(/18,500/)
-    expect(text(band())).toContain('overviewPage.hero.definition')
+    expect(text(band())).not.toContain('overviewPage.hero.definition')
   })
 
   it("draws the year's collection against what was billed in the band", () => {
@@ -282,11 +282,11 @@ describe('Finance overview (S10-02)', () => {
     expect(screen.getByRole('link', { name: /links\.agreements/ })).toHaveAttribute('href', '/finance/agreements')
   })
 
-  it('Export audit opens the export dialog; Bill students opens Bill students', () => {
+  it('Export audit opens the export dialog; Bill students opens Bill students', async () => {
     render(<Overview />)
     expect(screen.getByRole('link', { name: 'overviewPage.bill' })).toHaveAttribute('href', '/finance/invoices/generate')
     expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'overviewPage.audit.action' }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'overviewPage.audit.action' })) })
     expect(screen.getByRole('dialog')).toHaveTextContent('overviewPage.audit.description')
   })
 

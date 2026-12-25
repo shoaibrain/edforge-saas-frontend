@@ -128,8 +128,17 @@ export const landmarks = (arg) => {
 
   const cell = rowEls[0] && [...rowEls[0].querySelectorAll('*')].find((el) => !el.children.length && el.textContent.trim() && visible(el))
   const crumbNav = all(document.body, '[aria-label*=readcrumb i]')[0]
-  const crumbs = crumbNav ? Math.max(1, [...crumbNav.querySelectorAll('li')].filter(visible).length || [...crumbNav.querySelectorAll('a, [aria-current]')].filter(visible).length) : 0
-  const crumbIds = crumbNav ? [...crumbNav.querySelectorAll('a, li, [aria-current]')].filter(visible).map((el) => el.textContent.trim()).filter((t) => /\b[0-9a-f]{8}-[0-9a-f]{4}-|\b[a-z]{2,5}[- _]0\d{1,}\b/i.test(t)) : []
+  // A level is a list item or, without a list, any element holding words: the design writes the page
+  // you are on as a bare <b> or <span> after the links.
+  const levels = (nav) => {
+    const items = [...nav.querySelectorAll('li')].filter(visible)
+    if (items.length) return items
+    const worded = [...nav.querySelectorAll('*')].filter((el) => visible(el) && !el.closest('[aria-hidden=true], svg') && [...el.childNodes].some((n) => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.textContent)))
+    return [...new Set(worded.map((el) => el.closest('a, [aria-current]') ?? el))]
+  }
+  const crumbLevels = crumbNav ? levels(crumbNav) : []
+  const crumbs = crumbNav ? Math.max(1, crumbLevels.length) : 0
+  const crumbIds = crumbLevels.map((el) => el.textContent.trim()).filter((t) => /\b[0-9a-f]{8}-[0-9a-f]{4}-|\b[a-z]{2,5}[- _]0\d{1,}\b/i.test(t))
   const navLinks = all(document.body, 'nav a, aside a, nav button, aside button, [role=navigation] a, [role=tablist] [role=tab], .dock a, .dock button, [data-dock] a, [data-dock] button').filter((el) => !el.closest('[aria-label*=readcrumb i]') && !el.closest(MAIN))
   // Text nodes joined with spaces, so "All" + "12" in two spans reads as one would say it.
   const spoken = (el) => {
@@ -163,7 +172,17 @@ export const landmarks = (arg) => {
   // design names them by view (month cell, event, Schedule row, own day, all-day chip, Day items, class wall).
   const inRow = (el) => !!el.closest('tbody tr, [role=row], [data-row-id], [role=listitem], li, [data-item], .cal-mc, .cal-ev, .cal-ag, .cal-orow, .cal-chip, .bd-ev, .bd-ad, .cal-exr, .cal-cc') && !el.closest('th, [role=columnheader]')
   const wordRoots = [main, ...sheets]
-  const fixed = wordRoots.flatMap((root) => all(root, 'h1, h2, h3, button, [role=button], [role=tab], [aria-pressed], th, [role=columnheader], [role=status], [role=alert]'))
+  // A link filled like a button ("Open full page") reads as the button the design draws: it goes to a
+  // page, so the app writes it as a link.
+  const buttonLink = (el) => {
+    if (!el.matches('a[href]') || el.closest('nav, .dock, [data-dock], [role=navigation]') || el.querySelector('h1, h2, h3, p, div')) return false
+    // A list row that opens its record is a row, however it is filled: the design lists it in a group, the app in a list.
+    if (inRow(el) || el.matches('.ef-group > a, .ef-rowitem')) return false
+    const c = rgb(getComputedStyle(el).backgroundColor)
+    const { height } = el.getBoundingClientRect()
+    return c.length >= 3 && (c[3] ?? 1) > 0.05 && height >= 28 && height <= 56
+  }
+  const fixed = wordRoots.flatMap((root) => all(root, 'h1, h2, h3, a, button, [role=button], [role=tab], [aria-pressed], th, [role=columnheader], [role=status], [role=alert]').filter((el) => !el.matches('a:not([role], [aria-pressed])') || buttonLink(el)))
     .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest('nav, .dock, [data-dock], [role=navigation]'))
     .map(word)
     .filter((w) => w && w !== '#')
@@ -197,6 +216,7 @@ export const landmarks = (arg) => {
     if (r?.matches('.dock button.tab')) return 'a'
     // The kit's scrolled phone title is a span that opens the list's sheet on a tap; the app draws a button.
     if (!r && el.closest('.pbar.pl-sub.glassy .inl')) return 'button'
+    if (r && buttonLink(r)) return 'button'
     return r ? (r.getAttribute('role') ?? r.tagName.toLowerCase()) : 'text'
   }
   // A person's circle, photo or initials, is a face: whose it is and how it is dimmed is data.
@@ -224,8 +244,18 @@ export const landmarks = (arg) => {
     counted.set(key, { kind, look, n: (counted.get(key)?.n ?? 0) + 1 })
   }
   const SIDES = ['Top', 'Right', 'Bottom', 'Left']
-  const surface = (cs, w, h, animated, opacity) => {
-    const bg = rgba(cs.backgroundColor)
+  // The opaque colour an element is painted on.
+  const behind = (el) => {
+    for (let up = el.parentElement; up; up = up.parentElement) {
+      const c = rgba(getComputedStyle(up).backgroundColor)
+      if (c[3] > 0.99) return c
+      // A tint in between changes what shows behind, so the fill is not the colour already there.
+      if (c[3] >= 0.05) return null
+    }
+    return null
+  }
+  const surface = (cs, w, h, animated, opacity, on) => {
+    let bg = rgba(cs.backgroundColor)
     // A gradient by its stops, so one gradient swapped for another is a new look; a picture is not a look.
     const image = /gradient/.test(cs.backgroundImage) ? cs.backgroundImage.replace(/url\([^)]*\)/g, 'url').replace(/\s+/g, ' ') : null
     // A running animation (a live dot's pulse) moves its shadow from frame to frame.
@@ -240,6 +270,8 @@ export const landmarks = (arg) => {
     const shadow = layers.length ? layers.join(',') : null
     const sides = SIDES.map((s) => (cs[`border${s}Style`] === 'none' ? 0 : px(cs[`border${s}Width`])))
     if (bg[3] < 0.05 && !image && !shadow && !sides.some(Boolean)) return null
+    // A boxed control filled with the colour already behind it looks as one with no fill does.
+    if (on && sides.some(Boolean) && String(bg) === String(on())) bg = [0, 0, 0, 0]
     const radius = parseFloat(cs.borderTopLeftRadius) || 0
     return {
       fill: bg[3] < 0.05 ? null : bg,
@@ -269,36 +301,45 @@ export const landmarks = (arg) => {
     iconLooks.set(JSON.stringify(look), look)
     tally('icon', look, el)
   }
+  const generated = (el, content) => {
+    const attr = /^attr\(([\w-]+)\)$/.exec(content)
+    if (attr) return el.getAttribute(attr[1]) ?? ''
+    return /^"(.*)"$/.exec(content)?.[1] ?? ''
+  }
   for (const el of document.body.querySelectorAll('*')) {
     if (el.closest(`script, style, template, svg, ${FACE}`) || !visible(el)) continue
     const cs = getComputedStyle(el)
     const running = el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && a.effect?.target === el).map((a) => a.effect.pseudoElement ?? null)
-    for (const pseudo of ['::before', '::after']) {
-      const ps = getComputedStyle(el, pseudo)
-      if (ps.content === 'none' || ps.display === 'none' || ps.visibility === 'hidden') continue
-      const look = surface(ps, parseFloat(ps.width) || 0, parseFloat(ps.height) || 0, running.includes(pseudo), Math.round(fade(el) * parseFloat(ps.opacity) * 20) / 20)
-      if (!look) continue
-      surfaceLooks.set(JSON.stringify(look), look)
-      tally('surface', look, el)
-    }
-    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+    const type = (style, opacity) => {
       const t = {
         role: roleOf(el),
-        family: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase(),
-        size: Math.round(parseFloat(cs.fontSize) * 2) / 2,
-        weight: +cs.fontWeight,
-        color: rgba(cs.color),
-        transform: cs.textTransform,
-        spacing: cs.letterSpacing === 'normal' ? 0 : Math.round(parseFloat(cs.letterSpacing) * 10) / 10,
-        italic: cs.fontStyle !== 'normal',
-        leading: cs.lineHeight === 'normal' ? 'normal' : Math.round((parseFloat(cs.lineHeight) / parseFloat(cs.fontSize)) * 20) / 20,
-        opacity: fade(el),
+        family: style.fontFamily.split(',')[0].replace(/["']/g, '').trim().toLowerCase(),
+        size: Math.round(parseFloat(style.fontSize) * 2) / 2,
+        weight: +style.fontWeight,
+        color: rgba(style.color),
+        transform: style.textTransform,
+        spacing: style.letterSpacing === 'normal' ? 0 : Math.round(parseFloat(style.letterSpacing) * 10) / 10,
+        italic: style.fontStyle !== 'normal',
+        leading: style.lineHeight === 'normal' ? 'normal' : Math.round((parseFloat(style.lineHeight) / parseFloat(style.fontSize)) * 20) / 20,
+        opacity,
       }
       typeLooks.set(JSON.stringify(t), t)
       tally('text', t, el)
     }
+    for (const pseudo of ['::before', '::after']) {
+      const ps = getComputedStyle(el, pseudo)
+      if (ps.content === 'none' || ps.display === 'none' || ps.visibility === 'hidden') continue
+      const opacity = Math.round(fade(el) * parseFloat(ps.opacity) * 20) / 20
+      // Words drawn by CSS (a shortcut kept out of a button's text) are words on the screen.
+      if (/[\p{L}\p{N}]/u.test(generated(el, ps.content))) type(ps, opacity)
+      const look = surface(ps, parseFloat(ps.width) || 0, parseFloat(ps.height) || 0, running.includes(pseudo), opacity)
+      if (!look) continue
+      surfaceLooks.set(JSON.stringify(look), look)
+      tally('surface', look, el)
+    }
+    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) type(cs, fade(el))
     const r = el.getBoundingClientRect()
-    const look = surface(cs, r.width, r.height, running.includes(null), fade(el))
+    const look = surface(cs, r.width, r.height, running.includes(null), fade(el), () => behind(el))
     if (!look) continue
     surfaceLooks.set(JSON.stringify(look), look)
     tally('surface', look, el)
@@ -346,7 +387,7 @@ const CRITICAL = new Set([
   'title font', 'section heading font', 'column header font', 'row text font', 'page ground',
   'filled buttons', 'filled button names', 'breadcrumb', 'breadcrumb shows an id', 'navigation entries', 'navigation names',
   'columns', 'presets', 'tabs in the page', 'segments', 'sheets', 'cards on the page', 'section headings', 'fixed words',
-  'text styles', 'surface styles', 'icon styles', 'looks outside rows', 'row pitch', 'People figure',
+  'text styles', 'surface styles', 'icon styles', 'looks outside rows', 'row pitch', 'place figure',
 ])
 
 /** What one multiset has that the other lacks, both ways, for a readable finding. */
@@ -389,7 +430,8 @@ const showIcon = (i) => `icon ${i.w}x${i.h} ${i.paint.map(showColour).join(' ') 
 /** Checks the two landmark sets; score = share passed. `opt` is calibration.json `structure`. */
 export function compareStructure(d, r, opt) {
   const checks = []
-  const check = (name, ok, design, react) => checks.push({ name, ok: !!ok, design, react, critical: CRITICAL.has(name) })
+  // `full`: the whole lists behind a shortened message, for telling one failure from a worse one.
+  const check = (name, ok, design, react, full) => checks.push({ name, ok: !!ok, design, react, critical: CRITICAL.has(name), ...(full && !ok ? { full } : {}) })
   const sameFont = (name, a, b) => check(name, a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight), `${a.family} ${a.size}/${a.weight}`, `${b.family} ${b.size}/${b.weight}`)
   const both = (name, a, b, fn) => {
     if (a == null && b == null) return
@@ -405,14 +447,14 @@ export function compareStructure(d, r, opt) {
   })
   const counted = (name, a, b) => {
     const { missing, extra } = delta(a, b)
-    check(name, !missing.length && !extra.length, missing.length || extra.length ? `has ${say(missing)}` : a.length, missing.length || extra.length ? `has ${say(extra)}` : b.length)
+    check(name, !missing.length && !extra.length, missing.length || extra.length ? `has ${say(missing)}` : a.length, missing.length || extra.length ? `has ${say(extra)}` : b.length, [missing, extra])
   }
   check('breadcrumb', d.crumbs === r.crumbs, d.crumbs ? `${d.crumbs} levels` : 'none', r.crumbs ? `${r.crumbs} levels` : 'none')
   if (r.crumbIds.length) check('breadcrumb shows an id', false, 'names', say(r.crumbIds))
   check('navigation entries', d.nav === r.nav, d.nav, r.nav)
   counted('navigation names', d.navLabels, r.navLabels)
-  // Numbers in names are data, so the one figure a leader acts on is compared by itself.
-  if (d.peopleFigure != null && r.peopleFigure != null) check('People figure', d.peopleFigure === r.peopleFigure, d.peopleFigure, r.peopleFigure)
+  // Numbers in names are data, so the one figure a role acts on is compared by itself.
+  if (d.figure != null && r.figure != null) check('place figure', d.figure === r.figure, d.figure, r.figure)
   check('filled buttons', d.filled === r.filled, d.filled, r.filled)
   if (d.filled === r.filled) counted('filled button names', d.filledLabels, r.filledLabels)
   if (d.tabs.length || r.tabs.length) counted('tabs in the page', d.tabs, r.tabs)
@@ -454,7 +496,10 @@ export function compareStructure(d, r, opt) {
   check('page ground', dist(d.ground, r.ground) <= T.colour, d.ground.join(','), r.ground.join(','))
   check('cards on the page', d.cards === r.cards, d.cards, r.cards)
 
-  const sameType = (a, b) => a.role === b.role && a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight) && tint(a.color, b.color) <= T.colour && a.transform === b.transform && near(a.spacing, b.spacing, 0.3) && a.italic === b.italic && (a.leading === b.leading || (typeof a.leading === 'number' && typeof b.leading === 'number' && near(a.leading, b.leading, 0.05))) && near(a.opacity ?? 1, b.opacity ?? 1, 0.05)
+  // `a` is the design's look, `b` the app's. The design draws a reason box as plain text, where the app
+  // needs a real textarea; the other way round (a drawn textarea built as plain text) still fails.
+  const sameRole = (a, b) => a === b || (a === 'text' && b === 'textarea')
+  const sameType = (a, b) => sameRole(a.role, b.role) && a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight) && tint(a.color, b.color) <= T.colour && a.transform === b.transform && near(a.spacing, b.spacing, 0.3) && a.italic === b.italic && (a.leading === b.leading || (typeof a.leading === 'number' && typeof b.leading === 'number' && near(a.leading, b.leading, 0.05))) && near(a.opacity ?? 1, b.opacity ?? 1, 0.05)
   const sameShadow = (a, b) => (!a || !b ? a === b : a.px.length === b.px.length && a.px.every((v, i) => near(v, b.px[i], 1)) && a.colors.length === b.colors.length && a.colors.every((c, i) => tint(c, b.colors[i]) <= T.colour))
   const sameColours = (a = [], b = []) => a.length === b.length && a.every((c, i) => tint(c, b[i]) <= T.colour)
   const sameSurface = (a, b) => tint(a.fill, b.fill) <= T.colour && a.image === b.image && (a.radius === b.radius || (typeof a.radius === 'number' && typeof b.radius === 'number' && near(a.radius, b.radius, 1))) && sameShadow(a.shadow, b.shadow) && a.border === b.border && sameColours(a.borderColors, b.borderColors) && near(a.opacity ?? 1, b.opacity ?? 1, 0.05)
@@ -463,8 +508,8 @@ export function compareStructure(d, r, opt) {
     const extra = B.filter((b) => !A.some((a) => same(a, b)))
     const missing = A.filter((a) => !B.some((b) => same(a, b)))
     const list = (xs) => xs.slice(0, 6).map(show).join('; ') + (xs.length > 6 ? ` and ${xs.length - 6} more` : '')
-    check(name, !extra.length, `${A.length} looks`, extra.length ? `adds ${list(extra)}` : `${B.length} looks`)
-    check(`${name} the design uses`, !missing.length, missing.length ? list(missing) : `${A.length} looks`, missing.length ? 'not drawn' : `${B.length} looks`)
+    check(name, !extra.length, `${A.length} looks`, extra.length ? `adds ${list(extra)}` : `${B.length} looks`, extra.map(show))
+    check(`${name} the design uses`, !missing.length, missing.length ? list(missing) : `${A.length} looks`, missing.length ? 'not drawn' : `${B.length} looks`, missing.map(show))
   }
   vocabulary('text styles', d.typeLooks ?? [], r.typeLooks ?? [], sameType, showType)
   vocabulary('surface styles', d.surfaceLooks ?? [], r.surfaceLooks ?? [], sameSurface, showSurface)
@@ -481,7 +526,7 @@ export function compareStructure(d, r, opt) {
     else over.push(`${SHOW[rl.kind](rl.look)} ${rl.n} times, not outside rows in the design`)
   }
   over.push(...DL.filter((dl) => seen.get(dl) > dl.n).map((dl) => `${SHOW[dl.kind](dl.look)} ${seen.get(dl)} times, not ${dl.n}`))
-  check('looks outside rows', !over.length, `${(d.lookCounts ?? []).length} looks`, over.length ? over.slice(0, 6).join('; ') + (over.length > 6 ? ` and ${over.length - 6} more` : '') : 'as counted')
+  check('looks outside rows', !over.length, `${(d.lookCounts ?? []).length} looks`, over.length ? over.slice(0, 6).join('; ') + (over.length > 6 ? ` and ${over.length - 6} more` : '') : 'as counted', over)
 
   const passed = checks.filter((c) => c.ok).length
   const failed = checks.filter((c) => !c.ok)
@@ -506,24 +551,29 @@ export const flattenFaces = () => {
   }
 }
 /**
- * The one known gap the judge excuses: the leave figure on a leader's People.
- * The app draws it only once the frame can get it from a combined count
- * (edforge#2555), so a page opened directly has none. Excused only when it is
- * absent; a figure that differs, and every other missing one, still fails.
+ * The known gaps the judge excuses: the figure on a leader's People (leave
+ * waiting) and on a teacher's Classes (not yet marked). The app draws each only
+ * from what a page has already read, until the frame can get it from a combined
+ * count (edforge#2555), so a page opened directly has none. Excused only when it
+ * is absent; a figure that differs, and every other missing one, still fails.
  */
-export const PEOPLE_GAP = "the leave figure on a leader's People (edforge#2555)"
+export const FIGURE_GAPS = 'figures the frame has no count for yet (edforge#2555)'
 const LEADERS = ['admin', 'principal', 'vice-principal', 'vp']
-export const peopleGap = (persona, design, app) => LEADERS.includes(persona) && design != null && app == null
+export const figureGap = (persona) => {
+  if (persona === 'teacher') return { place: 'Classes', known: "the not-marked figure on a teacher's Classes (edforge#2555)" }
+  return LEADERS.includes(persona) ? { place: 'People', known: "the leave figure on a leader's People (edforge#2555)" } : null
+}
+export const excusedFigure = (persona, design, app) => !!figureGap(persona) && design != null && app == null
 
 /**
- * The figure on the People place, or null. `hide` takes it and the name that says
- * it off the page so the rest can be compared without it; `restore` puts both
- * back. Self-contained (it is serialized).
+ * The figure on a place, or null. `hide` takes it and the name that says it off
+ * the page so the rest can be compared without it; `restore` puts both back.
+ * Self-contained (it is serialized).
  */
-export const peopleFigure = (mode) => {
+export const placeFigure = ({ place, mode }) => {
   if (mode === 'restore') {
-    for (const undo of window.__peopleGap ?? []) undo()
-    window.__peopleGap = []
+    for (const undo of window.__figureGap ?? []) undo()
+    window.__figureGap = []
     return null
   }
   const BADGE = '.sbcount, .dbadge, [data-sidebar-badge], [data-dock-badge]'
@@ -531,11 +581,11 @@ export const peopleFigure = (mode) => {
     const entry = badge.closest('a, button')
     const rest = entry?.cloneNode(true)
     rest?.querySelectorAll(BADGE).forEach((b) => b.remove())
-    return rest?.textContent.trim() === 'People' && badge.getBoundingClientRect().width > 0 ? [{ entry, badge }] : []
+    return rest?.textContent.trim() === place && badge.getBoundingClientRect().width > 0 ? [{ entry, badge }] : []
   })
   const figure = found[0]?.badge.textContent.trim() ?? null
   if (mode === 'hide') {
-    window.__peopleGap = found.map(({ entry, badge }) => {
+    window.__figureGap = found.map(({ entry, badge }) => {
       const name = entry.getAttribute('aria-label')
       const next = badge.nextSibling
       const parent = badge.parentNode
@@ -549,6 +599,17 @@ export const peopleFigure = (mode) => {
   }
   return figure
 }
+
+/**
+ * Has the design page read its surroundings again before it is captured. Its dock picks its look
+ * only on load, scroll and resize, so content drawn after load (an error over the paper) can leave
+ * it on the look for what was there before. Never run on the app: a stale look there must fail.
+ * Self-contained (it is serialized).
+ */
+export const readAgain = () => new Promise((done) => {
+  window.dispatchEvent(new Event('resize'))
+  requestAnimationFrame(() => requestAnimationFrame(() => done()))
+})
 
 /**
  * Wait out the motion on screen before anything is read: a backdrop read while it

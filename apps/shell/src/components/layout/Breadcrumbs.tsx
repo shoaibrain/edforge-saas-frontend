@@ -27,7 +27,7 @@ import { useTranslation } from '@edforge/i18n'
 import { cn } from '../../lib/utils'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
-import { phonePersona } from '../../lib/phone-persona'
+import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { LEVEL_1, MODULE_PLACES, PORTAL_PLACES, hasModuleLevel, wideNavGroups } from '../../lib/persona-places'
 import type { PhonePersona } from '../../lib/phone-persona'
 import { isPlacePage, placeRouteAt, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
@@ -184,6 +184,9 @@ const SPLAT_PARAMS = new Set(['*', '_splat'])
  */
 const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)[^/]+$/]
 
+/** Records whose approved frame draws no trail: the page names its way back itself. */
+const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/]
+
 /**
  * Id segments whose own path has no page; the crumb is left out of the trail.
  */
@@ -209,6 +212,31 @@ interface BreadcrumbItem {
 
 /** A remote names one URL segment (a person, a classroom) with `edforge:crumb` { segment, label }. */
 const CRUMB_EVENT = 'edforge:crumb'
+
+/**
+ * A page that lives under one place and belongs to another (Enter scores is
+ * under its class and reads "Exams › Unit test 2 › Science · 10 A") sends its
+ * whole trail: `edforge:trail` { path, items }, the last item being the page.
+ */
+const TRAIL_EVENT = 'edforge:trail'
+
+interface SentTrail {
+  path: string
+  items: { label: string; path?: string }[]
+}
+
+function useSentTrail(): SentTrail | null {
+  const [sent, setSent] = useState<SentTrail | null>(null)
+  useEffect(() => {
+    const onTrail = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<SentTrail>>).detail
+      setSent(detail?.path && detail.items?.length ? { path: detail.path, items: detail.items } : null)
+    }
+    window.addEventListener(TRAIL_EVENT, onTrail)
+    return () => window.removeEventListener(TRAIL_EVENT, onTrail)
+  }, [])
+  return sent
+}
 
 function useCrumbLabels(): Record<string, string> {
   const [labels, setLabels] = useState<Record<string, string>>({})
@@ -276,6 +304,7 @@ export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
   const named = useCrumbLabels()
+  const sent = useSentTrail()
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, activeSchoolId)
@@ -319,7 +348,7 @@ export function Breadcrumbs() {
     const currentMatch = matches[matches.length - 1]
     const pathname = currentMatch?.pathname || '/'
 
-    if (pathname === '/' || TOP_PAGES.has(pathname.replace(/\/+$/, ''))) {
+    if (pathname === '/' || TOP_PAGES.has(pathname.replace(/\/+$/, '')) || NO_TRAIL.some((re) => re.test(pathname))) {
       return []
     }
 
@@ -404,13 +433,25 @@ export function Breadcrumbs() {
 
   const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
   const pathname = matches[matches.length - 1]?.pathname ?? '/'
-  const breadcrumbs = useMemo(
-    () => (role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)),
-    [trail, pathname, role, persona, tNav],
-  )
+  const breadcrumbs = useMemo(() => {
+    if (sent && pathname.endsWith(sent.path)) {
+      return sent.items.map((item, index) => ({
+        id: `crumb-sent-${index}`,
+        label: item.label,
+        path: item.path ?? '',
+        isCurrentPage: index === sent.items.length - 1,
+        isDynamic: false,
+        isNonNavigable: !item.path,
+      }))
+    }
+    return role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
+  }, [trail, pathname, role, persona, tNav, sent])
+
+  // A family's class page hangs off no list they can open ("Classrooms" is for teaching staff).
+  const familyClass = !!portalPersona(user, activeSchoolId) && /^\/academics\/classrooms\/[^/]+$/.test(pathname)
 
   // A trail of the page alone says nothing the title does not.
-  if (breadcrumbs.length < 2) {
+  if (familyClass || breadcrumbs.length < 2) {
     return null
   }
 

@@ -18,13 +18,19 @@ export interface TeacherContext {
   periodAt: (hhmm: string) => string | undefined
 }
 
-export type TeacherToday = { state: 'loading' } | { state: 'failed'; retry: () => void } | { state: 'no-school' } | { state: 'ready'; view: TeacherTodayView; homeroom: { sectionId: string; view: YourClassView } | null; context: TeacherContext }
+/** The homeroom and what "Coming up" needs don't come from the timetable, so they stand when it fails. */
+interface Around {
+  homeroom: { sectionId: string; view: YourClassView } | null
+  context: TeacherContext
+}
+
+export type TeacherToday = { state: 'loading' } | { state: 'no-school' } | ({ state: 'failed'; retry: () => void } & Around) | ({ state: 'ready'; view: TeacherTodayView } & Around)
 
 function hhmm(iso: string, timeZone: string | undefined): string {
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
 }
 
-export function useTeacherToday(schoolId: string, today: string, now: string, timeZone?: string): TeacherToday {
+export function useTeacherToday(schoolId: string, today: string, now: string, timeZone?: string, timeless = false): TeacherToday {
   const own = useTimetable(schoolId, { mine: true }, today)
   const { data: bellData, isLoading: bellLoading, refetch: refetchBell } = useClassPeriods(schoolId)
   const classes = useSectionsSummary(schoolId, { mine: true, date: today })
@@ -47,9 +53,9 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
 
   return useMemo<TeacherToday>(() => {
     if (own.state === 'loading' || bellLoading) return { state: 'loading' }
-    if (own.state !== 'ready' || !own.data) return { state: 'failed', retry: () => { own.refetch(); void refetchBell() } }
-    if (own.data.isSchoolDay === false) return { state: 'no-school' }
-    const periods = own.data.periods
+    const timetable = own.state === 'ready' ? own.data : undefined
+    if (timetable?.isSchoolDay === false) return { state: 'no-school' }
+    const periods = timetable?.periods ?? []
     const slots = withDatedTimes(bellData?.items ?? [], periods).map((p) => ({ periodId: p.periodId, name: p.classPeriodName, startTime: p.startTime, endTime: p.endTime, pause: PAUSES.has(p.periodType) }))
     const attendance = new Map<string, ClassAttendance>(
       classes.state === 'ready' && classes.data
@@ -74,6 +80,8 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
         : undefined,
       periodAt: (at) => periodAt(slots, at),
     }
-    return { state: 'ready', view: teacherToday({ periods, bell: slots, attendance, now, lessons }), homeroom: home && view ? { sectionId: home.sectionId, view } : null, context }
-  }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons])
+    const around = { homeroom: home && view ? { sectionId: home.sectionId, view } : null, context }
+    if (!timetable) return { state: 'failed', retry: () => { own.refetch(); void refetchBell() }, ...around }
+    return { state: 'ready', view: teacherToday({ periods, bell: slots, attendance, now, lessons, coverUnavailable: timetable.coverUnavailable, timeless }), ...around }
+  }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons, timeless])
 }

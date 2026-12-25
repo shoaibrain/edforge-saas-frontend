@@ -81,6 +81,7 @@ import type { PaymentsSummaryPeriod } from '../services/payments.service'
 import { searchStudents, listAllStudents, getStudent, getStudentFamily, getGradeCounts } from '../services/students.service'
 import { usePdfErrorToast } from './usePdfErrorToast'
 import { drainPages } from '../utils/drain-pages'
+import { downloadBlob } from '../utils/download-blob'
 import {
   trackPdfDownloadStarted,
   trackPdfDownloadSucceeded,
@@ -161,7 +162,7 @@ export function useInvoices(schoolId: string, filters?: InvoiceFilterDto) {
   const paginated = useInvoicesInfinite(schoolId, filters)
   return {
     data:
-      paginated.isLoading && paginated.items.length === 0
+      (paginated.isLoading || paginated.error) && paginated.items.length === 0
         ? undefined
         : { items: paginated.items, hasMore: paginated.hasMore },
     isLoading: paginated.isLoading,
@@ -603,17 +604,7 @@ export function useDownloadStatementPdf() {
         : vars.accountId.slice(0, 8)
       const filename = `statement-${who}${vars.to ? `-${vars.to}` : ''}.pdf`
       const pdfBlob = new Blob([blob], { type: 'application/pdf' })
-      const url = URL.createObjectURL(pdfBlob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.style.display = 'none'
-      document.body.appendChild(a)
-      a.click()
-      setTimeout(() => {
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
-      }, 100)
+      downloadBlob(pdfBlob, filename)
     },
     onError: (error, vars) => {
       trackPdfDownloadFailed({ docType: 'statement', schoolId: vars.schoolId, error })
@@ -1103,18 +1094,7 @@ export function useExportInvoicesCsv() {
       const dateStr = new Date().toISOString().slice(0, 10)
       const filename = `invoices-${schoolId}-${dateStr}.csv`
       const csvBlob = new Blob([blob], { type: 'text/csv;charset=utf-8' })
-      const url = URL.createObjectURL(csvBlob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.style.display = 'none'
-      document.body.appendChild(a)
-      a.click()
-      // Clean up after a short delay to ensure download starts
-      setTimeout(() => {
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
-      }, 100)
+      downloadBlob(csvBlob, filename)
     },
     onError: (error) => {
       throw error instanceof Error
@@ -1135,17 +1115,7 @@ export function useExportPaymentsCsv() {
       const dateStr = new Date().toISOString().slice(0, 10)
       const filename = `payments-${schoolId}-${dateStr}.csv`
       const csvBlob = new Blob([blob], { type: 'text/csv;charset=utf-8' })
-      const url = URL.createObjectURL(csvBlob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.style.display = 'none'
-      document.body.appendChild(a)
-      a.click()
-      setTimeout(() => {
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
-      }, 100)
+      downloadBlob(csvBlob, filename)
     },
     onError: (error) => {
       throw error instanceof Error
@@ -1170,9 +1140,8 @@ export function useExportPaymentsCsv() {
  * none of which the raster approach could produce.
  *
  * Mirrors `useExportInvoicesCsv` blob-anchor pattern: mutationFn fetches
- * the Blob, onSuccess creates a temporary `<a download>` and clicks it,
- * cleanup after 100ms. Print button on the receipt stays as a fallback
- * through C.5.
+ * the Blob, onSuccess hands it to `downloadBlob`. Print button on the receipt
+ * stays as a fallback through C.5.
  *
  * @example
  *   const downloadReceipt = useDownloadReceiptPdf()
@@ -1204,18 +1173,7 @@ export function useDownloadReceiptPdf() {
       // Content-Type: application/pdf but the Blob constructor here
       // controls the client-side download MIME independent of network.
       const pdfBlob = new Blob([blob], { type: 'application/pdf' })
-      const url = URL.createObjectURL(pdfBlob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.style.display = 'none'
-      document.body.appendChild(a)
-      a.click()
-      // Same cleanup window as the CSV export hooks above.
-      setTimeout(() => {
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
-      }, 100)
+      downloadBlob(pdfBlob, filename)
     },
     onError: (error, vars) => {
       trackPdfDownloadFailed({ docType: 'receipt', schoolId: vars.schoolId, error })
@@ -1278,22 +1236,7 @@ export function useDownloadInvoicePdf() {
       // the .pdf extension on save — same reasoning as the receipt
       // hook above.
       const pdfBlob = new Blob([blob], { type: 'application/pdf' })
-      const url = URL.createObjectURL(pdfBlob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.style.display = 'none'
-      document.body.appendChild(a)
-      a.click()
-      // Mirror the receipt hook's cleanup window. Revoking immediately
-      // races Safari's download-initiation; 100ms is the documented
-      // safe window across browsers.
-      setTimeout(() => {
-        if (typeof document !== 'undefined' && document.body.contains(a)) {
-          document.body.removeChild(a)
-        }
-        URL.revokeObjectURL(url)
-      }, 100)
+      downloadBlob(pdfBlob, filename)
     },
     onError: (error, vars) => {
       trackPdfDownloadFailed({ docType: 'invoice', schoolId: vars.schoolId, error })

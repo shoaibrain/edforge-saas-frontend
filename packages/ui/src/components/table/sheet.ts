@@ -72,6 +72,8 @@ export interface SheetChoice {
   value: string
   /** The school's word (ED-5). */
   label: string
+  /** A status dot before the word, on the alert preset of a screen that draws one. */
+  dot?: boolean
 }
 
 /**
@@ -93,6 +95,8 @@ export interface SheetPresets {
   after?: readonly SheetChoice[]
   /** Presets that are work waiting (Needs review, Late): while one has a count and is not shown, the phone's Show button carries a dot. */
   waiting?: readonly string[]
+  /** So many presets that the screen draws a shorter search and closer words, to keep each one whole. */
+  tight?: boolean
 }
 
 /** A dropdown filter pill (D-17): grade, class, school, role. */
@@ -131,6 +135,8 @@ export interface SheetAction<Row> {
   /** The column's name for screen readers; the head shows nothing. */
   label: string
   cell: (row: Row) => ReactNode
+  /** The phone row ends with it too, beside the row's link, where the screen draws it there. */
+  onPhone?: boolean
 }
 
 /** What a row tap does: open the quick look, push the record, or nothing. */

@@ -332,11 +332,39 @@ export function runtimeRole(persona, personas) {
   return ROLE_OF.get(personas?.[persona] ?? '') ?? null
 }
 
+/**
+ * Why a capture's `"waitsForRole"` mark does not count, or null when it does. The mark is for a persona the
+ * design draws and the app has no role for yet, signing them in as Staff (a librarian, a driver). It is
+ * void once the app's role switch names them. `shown` is the role the app shows the persona.
+ */
+export function waitProblem(e, personas, shown = runtimeRole) {
+  if (e.waitsForRole !== e.persona) return `"waitsForRole" must name the capture's own persona (${e.persona})`
+  if (e.status !== 'not built yet') return '"waitsForRole" is only for a capture that is "not built yet"'
+  const role = shown(e.persona, personas)
+  if (role === e.persona) return `the app has the ${e.persona} role: build the capture and remove "waitsForRole"`
+  if (role !== 'staff') return `"waitsForRole" is only for a persona the app shows as staff; it shows ${e.persona} as ${role}`
+  return null
+}
+
+const waits = (e, personas, shown) => e.waitsForRole !== undefined && waitProblem(e, personas, shown) === null
+
+/** The captures waiting for a role, one line each for every gate report: they are unbuilt, not passed. */
+export function waitingCaptures(map, shown) {
+  return Object.entries(map.screens)
+    .filter(([, e]) => waits(e, map.personas, shown))
+    .map(([id, e]) => `${id}: waits for a ${e.waitsForRole} role (${(e.devices ?? []).join(', ')}; ${(e.themes ?? []).join(', ')}). Not built, not scored`)
+}
+
+/** Design places the app frame draws over whichever page is open. */
+const SURFACES = new Set(['search/search'])
+/** Such a place opened over a page's route (`open` or `steps`) is no unit of that page, so roles.ts doesn't hold it. It is still scored. */
+const overPage = (e) => SURFACES.has(e.place) && !!(e.open || e.steps?.length)
+
 const PAGE_STATES = ['empty', 'error', 'loading', 'offline']
 
 /** map.json's captures with each `as` persona as its own capture, `<id>@<persona>` with its own status (the parity run's ids). */
 export function capturesWithAs(map) {
-  return Object.entries(map.screens).flatMap(([id, e]) => [[id, e], ...Object.entries(e.as ?? {}).map(([p, status]) => [`${id}@${p}`, { ...e, persona: p, status, as: undefined }])])
+  return Object.entries(map.screens).flatMap(([id, e]) => [[id, e], ...Object.entries(e.as ?? {}).map(([p, status]) => [`${id}@${p}`, { ...e, persona: p, status, as: undefined, waitsForRole: undefined }])])
 }
 
 /** Whether the capture's unit (its screen, for the role the app shows it) is switched on in the place's v2 page. */
@@ -355,13 +383,18 @@ function pageOf(pages, route) {
  * is either on and every capture of it mapped (scored at the pass mark), or off with every capture still
  * "not built yet" (offUnits lists those a live role could reach, for the gate to prove they still don't show).
  */
-export function roleProblems(map, contractOf = placeContract) {
+export function roleProblems(map, contractOf = placeContract, shown = runtimeRole, waived = new Set(), noted = []) {
   const pages = pageFiles()
   const out = []
   const places = new Map()
   const judged = new Map()
   for (const [id, e] of capturesWithAs(map)) {
-    if (!e.route || !e.persona || e.route.startsWith('/dev/') || goldenKey(id)) continue
+    if (e.waitsForRole !== undefined) {
+      const why = waitProblem(e, map.personas, shown)
+      if (!why) continue
+      out.push(`${id}: ${why}`)
+    }
+    if (!e.route || !e.persona || e.route.startsWith('/dev/') || goldenKey(id) || overPage(e)) continue
     const page = pageOf(pages, shape(e.route.split('?')[0]))
     if (!page?.place) continue
     const c = contractOf(page.place)
@@ -371,8 +404,10 @@ export function roleProblems(map, contractOf = placeContract) {
     const where = `pages/v2/${page.place}/roles.ts`
     const who = role && role !== e.persona ? `${e.persona} (the app shows ${role})` : e.persona
     if (!places.has(page.place)) places.set(page.place, { c, where, mapped: new Set() })
-    if (built && on) places.get(page.place).mapped.add(role)
-    if (on && !built) out.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
+    const screen = id.split('--')[0].split('@')[0]
+    const open = waived.has(screen) ? noted : out
+    if (on && (built || waived.has(screen))) places.get(page.place).mapped.add(role)
+    if (on && !built) open.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
     if (built && !on) out.push(`${id}: mapped, but ${id.split('--')[0]} is not on for ${who} in ${where}, so ${e.route} doesn't draw it from the v2 page`)
     const unit = `${id.split('--')[0].split('@')[0]}|${page.place}`
     if (!judged.has(unit)) judged.set(unit, { states: new Set(), roles: new Map(), where })
@@ -389,7 +424,7 @@ export function roleProblems(map, contractOf = placeContract) {
   for (const [unit, { states, roles, where }] of judged) {
     for (const [, r] of roles) {
       const missing = [...states].filter((st) => PAGE_STATES.includes(st) && !r.states.has(st))
-      if (missing.length) out.push(`${unit.split('|')[0]}: on for ${r.who} in ${where}, but not judged as them in ${missing.join(', ')}. Add "${r.who.split(' ')[0]}" to "as" on ${missing.map((st) => `${unit.split('|')[0]}--${st}`).join(', ')}`)
+      if (missing.length) (waived.has(unit.split('|')[0]) ? noted : out).push(`${unit.split('|')[0]}: on for ${r.who} in ${where}, but not judged as them in ${missing.join(', ')}. Add "${r.who.split(' ')[0]}" to "as" on ${missing.map((st) => `${unit.split('|')[0]}--${st}`).join(', ')}`)
     }
   }
   const v2 = join(ROOT, 'apps/shell/src/pages/v2')
@@ -406,7 +441,7 @@ export function roleProblems(map, contractOf = placeContract) {
 export function offUnits(map, contractOf = placeContract) {
   const pages = pageFiles()
   return capturesWithAs(map)
-    .filter(([id, e]) => e.route && e.persona && !goldenKey(id) && e.status === 'not built yet')
+    .filter(([id, e]) => e.route && e.persona && !goldenKey(id) && !overPage(e) && e.status === 'not built yet')
     .filter(([id, e]) => {
       const page = pageOf(pages, shape(e.route.split('?')[0]))
       if (!page?.place) return false
@@ -415,6 +450,16 @@ export function offUnits(map, contractOf = placeContract) {
       return !!role && c.roles.includes(role) && !unitOn(c, id, role)
     })
     .map(([id]) => id)
+}
+
+/** The units on for the role an off capture is opened as, at its route: what the v2 page may draw there instead. */
+export function onUnits(map, id, contractOf = placeContract) {
+  const e = Object.fromEntries(capturesWithAs(map))[id]
+  const page = e && pageOf(pageFiles(), shape(e.route.split('?')[0]))
+  if (!page?.place) return []
+  const c = contractOf(page.place)
+  const role = runtimeRole(e.persona, map.personas)
+  return Object.keys(c.units ?? {}).filter((unit) => unitOn(c, unit, role))
 }
 
 /** map.json capture ids reached by `changed` (repo-relative paths), each with its chain. */
@@ -435,6 +480,7 @@ export function reached(changed, map, contractOf = placeContract) {
     const route = shape(e.route.split('?')[0])
     const page = pageOf(pages, route)
     if (!page) continue
+    if (waits(e, map.personas)) continue
     if (e.status === 'not built yet') {
       // Not built to its frame yet: only a change to the page's own files counts (the route's component,
       // what it loads from its folder under pages/, routes/ or features/, and any app file only this page

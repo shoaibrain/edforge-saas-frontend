@@ -12,6 +12,8 @@
  */
 
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/fixtures/test'
 import { mockSchoolAtScale } from '../../e2e/fixtures/scale'
@@ -40,7 +42,7 @@ export interface MapEntry {
   state?: string
   size?: string
   open?: { role: 'button' | 'link' | 'tab'; name: string }
-  /** After `open`: more clicks, or typing into a field found by its label, in order. */
+  /** After `open`: more clicks, typing into a field found by its label, or choosing a sample file, in order. */
   steps?: Step[]
   /**
    * Other personas this state is also judged as (not locked): the lock gives a screen's states for its
@@ -71,6 +73,11 @@ export interface MapEntry {
    * placeholders (a loading state) instead of settled; the report shows it beside the design.
    */
   score?: false
+  /**
+   * A saving or sending state: the scenario holds the write, so the page never settles after the last
+   * step. It is captured, and scored, while that request is still in flight; if none is, it fails.
+   */
+  held?: true
   /** coverage.mjs: "built", or the manifest states this entry's screen has built. */
   coverage?: 'built' | string[]
 }
@@ -79,11 +86,30 @@ export interface MapEntry {
  * A step after `open`. `selector` (CSS) finds the element whatever the language; `name` and
  * `label` are matched as written, so a screen captured in Nepali needs `selector`.
  */
-export type Step =
-  | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
+export type Step = (
+  | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string }; button?: 'right' }
   | { fill: ({ label: string } | { selector: string }) & { text: string } }
+  /** Gives a file input (hidden ones too) a file kept in scripts/design-parity/samples, named without a path. */
+  | { upload: { selector: string; file: string } }
   /** The signal goes, after what came before: the page keeps what it read and hears the browser's offline event. */
   | { offline: true }
+  /** Back to the top with the pointer away, after presses that scrolled or left a button hovered: the frame is drawn at rest. */
+  | { top: true }
+) & {
+  /** Only on these devices: a step the frame draws on some widths (a quick look beside the list, never on a phone). */
+  devices?: Device[]
+}
+
+const SAMPLES = fileURLToPath(new URL('./samples', import.meta.url))
+
+/**
+ * A sample file for an `upload` step. Only a bare name: map.json comes from the pull request under
+ * judgement, and any other path would hand a file of the judging machine to its app.
+ */
+export function sampleFile(name: string): string {
+  if (!/^[a-z0-9][a-z0-9-]*\.(csv|xlsx)$/.test(name)) throw new Error(`not a sample file name: ${name}`)
+  return join(SAMPLES, name)
+}
 
 /** Takes the browser offline the way a lost signal does: requests fail, navigator.onLine is false, `offline` fires. */
 export async function goOffline(page: Page): Promise<void> {
@@ -236,11 +262,11 @@ export const hostNavigation = async ({ key, persona, device, theme, size }: { ke
 }
 
 /**
- * One property of the reference corrected where the prototype leaks a page style into the kit: the dock's
- * place names are the kit's size (14px on iPad, 12px on a phone), but a page's own `.nm` (a row name,
- * 15px in Academics) reaches the kit's `.nm` label inside a dock tab.
+ * The reference corrected where the prototype leaks a page style into the kit: the dock's place names take
+ * their tab's size and colour (14px on iPad, 12px on a phone; the current place in tint ink, DK-3), but a
+ * page's own `.nm` (a row name, 15px primary ink in Academics) reaches the kit's `.nm` label inside a tab.
  */
-const REFERENCE_FIXES = '.dock .cap .tab > .nm { font-size: inherit !important; line-height: inherit !important; }'
+const REFERENCE_FIXES = '.dock .cap .tab > .nm { font-size: inherit !important; line-height: inherit !important; color: inherit !important; }'
 
 /** sweep.js's settle: load, two frames, SETTLE ms (default 200), plus webfonts. With the capture, the screen
  * is shown as the prototype's walk-through shows it (hostNavigation). */
@@ -364,7 +390,7 @@ const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
  */
 export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   // Classes is drawn as of 10:20 AM, and at 10:48 AM only once the late classes are asked for (not-marked, reminded). A teacher's cards count to 11:00 AM from 10:48.
-  ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),
+  ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked', 'no-classwork'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),
   'academics-classes-list:default:teacher': '2027-02-10T17:48:00.000Z',
   // Grade 8 B's roll before its 9:41 AM save, as Owen Wright comes in late; then Simon Myers coming in at 10:46 AM.
   'academics-classes-rollcall:cancel-ask': '2027-02-10T16:36:00.000Z',
@@ -393,6 +419,8 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'people-transport-parent-bus:default': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:late': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:not-riding': '2027-02-10T15:04:00.000Z',
+  // The night count is drawn at 8 PM at school: a pass due at 5 PM reads late.
+  'people-residence-warden-roll-call:default': '2027-02-11T03:00:00.000Z',
   'people-transport-parent-bus:two-children': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:offline': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:loading': '2027-02-10T15:04:00.000Z',
@@ -458,22 +486,38 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   // The offline states are drawn on what the page had read before the signal went.
   if (s.state === 'offline' && s.school === 'review' && !s.steps?.some((step) => 'offline' in step)) await goOffline(page)
   const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
-  for (const step of steps) {
+  for (const [i, step] of steps.entries()) {
+    if (step.devices && !step.devices.includes(d)) continue
     try {
       if ('offline' in step) await goOffline(page)
-      else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
+      else if ('top' in step) {
+        await page.mouse.move(0, 0)
+        await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('main, main *').forEach((el) => { el.scrollTop = 0 }) })
+      }
+      else if ('upload' in step) await page.locator(step.upload.selector).first().setInputFiles(sampleFile(step.upload.file), { timeout: 5_000 })
+      else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000, button: step.button })
       else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
       await page.waitForTimeout(400)
     } catch {
       if ('offline' in step) return 'could not take the page offline'
+      if ('upload' in step) return `could not choose ${step.upload.file} in ${step.upload.selector}`
       return 'click' in step
         ? `could not open: ${'selector' in step.click ? step.click.selector : `${step.click.role} /${step.click.name}/`}`
         : `could not type into ${'selector' in step.fill ? step.fill.selector : `/${step.fill.label}/`}`
     }
-    await settle(page)
-    await page.waitForTimeout(300)
+    if (s.held && i === steps.length - 1) await stillHeld(page)
+    else {
+      await settle(page)
+      await page.waitForTimeout(300)
+    }
   }
   return undefined
+}
+
+/** Passes while the page is still waiting for a request it sent (see Screen.held). */
+export async function stillHeld(page: Page): Promise<void> {
+  await page.waitForTimeout(CALIBRATION.settle.stableMs)
+  if (!inflight.get(page)?.size) throw new Error('FAILED (load): "held" is set but no request is in flight after the last step')
 }
 
 /** The gap masks for one side: each selector's locator and how many elements it matched (it must be 1). */

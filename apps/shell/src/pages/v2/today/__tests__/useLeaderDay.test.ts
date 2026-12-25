@@ -8,8 +8,8 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useSectionsSummary: () => reads.classes,
   useSchoolDay: () => reads.register ?? { state: 'loading' },
   useStaffAttendance: () => reads.marks,
-  useStaffLeave: (_s: string, r: { status?: string }) => (r.status === 'pending' ? reads.waiting : reads.away),
-  useDayEvents: () => reads.events ?? { state: 'off' },
+  useLeaveForToday: () => ({ away: reads.away, waiting: reads.waiting }),
+  useRangeEvents: () => reads.events?.data ? { ...reads.events, byDate: new Map([['2027-02-10', reads.events.data.items]]) } : reads.events ?? { state: 'off', byDate: new Map() },
   useStaffList: () => ({ rows: [] }),
   useBusAideGaps: () => (switches.has('acadBusAideGaps') ? [{ routeId: 'r3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] : []),
   useNoticesNotRead: () => (switches.has('acadNoticeReaders') ? new Map([['n1', 3]]) : new Map()),
@@ -48,6 +48,12 @@ describe('useLeaderDay', () => {
     expect(result.current.inSession).toBe(1)
   })
 
+  it('counts no classes in session when there is no clock to go by', () => {
+    const { result } = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { timeless: true }))
+    expect(result.current.state).toBe('ready')
+    expect(result.current.inSession).toBeUndefined()
+  })
+
   it('leaves out a subject class the overview says takes no attendance (a school that marks once a day)', () => {
     reads.classes = { state: 'ready', data: { items: [
       ...(reads.classes.data as { items: unknown[] }).items,
@@ -66,6 +72,14 @@ describe('useLeaderDay', () => {
     expect(quiet()).toEqual([['Period 1', 'Every class took attendance by 10:15 AM.'], ['Period 2', undefined], ['Dismissal', 'Nothing is waiting for you before dismissal.']])
     reads.waiting = { state: 'failed' }
     expect(quiet().at(-1)).toEqual(['Dismissal', undefined])
+  })
+
+  it('hangs no leave decision, and claims nothing about one, for who doesn’t decide leave (R-9)', () => {
+    reads.waiting = { state: 'ready', data: { items: [{ leaveId: 'l1', staffId: 's1', staffName: 'Claire Greene', leaveType: 'personal', status: 'pending', startDate: '2027-02-12', endDate: '2027-02-12', createdAt: '2027-02-08T00:00:00Z' }] } }
+    const keys = (decidesLeave: boolean) => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { decidesLeave })).result.current.rows.flatMap((r) => [r.quiet, ...r.items.map((i) => i.key)])
+    expect(keys(true)).toContain('leave-waiting')
+    expect(keys(false)).not.toContain('leave-waiting')
+    expect(keys(false)).not.toContain('Nothing is waiting for you before dismissal.')
   })
 
   it('says the day failed, never that nothing needs you, when the timetable can’t be read', () => {

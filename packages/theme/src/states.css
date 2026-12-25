@@ -24,9 +24,10 @@
   .ef-btn.plain:hover { background: rgb(var(--tint-soft)); color: rgb(var(--tint-ink)); }
   .ef-btn[disabled], .ef-btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; transform: none; }
   .ef-btn.touch { min-height: var(--tap-min); font-size: 16px; }
-  @media (max-width: 1023px), (pointer: coarse) { :is(.ef-state, .ef-blockerr, .ef-savebar) .ef-btn { min-height: var(--tap-min); font-size: 16px; } }
+  @media (max-width: 1023px), (pointer: coarse) { :is(.ef-state, .ef-blockerr, .ef-savebar) .ef-btn { min-height: var(--tap-min); } :is(.ef-state, .ef-savebar) .ef-btn { font-size: 16px; } }
   .ef-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: ef-spin .8s linear infinite; }
   @keyframes ef-spin { to { transform: rotate(360deg); } }
+  @keyframes ef-breathe { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, rgb(var(--state-success-mark)) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
   @media (prefers-reduced-motion: reduce) {
     .ef-btn { transition: background-color var(--duration-fast) var(--ease-out); }
     .ef-btn:active { transform: none; }
@@ -82,7 +83,7 @@
   .ef-blockerr > span { flex: 1; }
 
   /* The one-line empty (.oneline, R-19). */
-  .ef-oneline { font-size: 14px; color: rgb(var(--text-secondary)); padding: 14px 16px; background: rgb(var(--background-secondary)); border-radius: var(--radius-md); margin: 0; }
+  .ef-oneline { font-size: 14px; line-height: 22px; color: rgb(var(--text-secondary)); padding: 14px 16px; background: rgb(var(--background-secondary)); border-radius: var(--radius-md); margin: 0; }
 
   /* A text link inside a line (.tlink); on touch its tap area grows to 44px without moving the words. */
   .ef-tlink { appearance: none; border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; font-size: 14px; color: rgb(var(--tint)); text-decoration: none; font-weight: 500; }
@@ -107,7 +108,7 @@
   .ef-readonly > svg { width: 18px; height: 18px; stroke-width: 1.75; flex: none; }
 
   /* The save bar (BB-2): flat on the foot of the screen, on its own scroll edge, the outcome beside one filled button. */
-  .ef-savebar, .ef-state, .ef-blockerr, .ef-skrows { font-size: 14px; line-height: 22px; }
+  .ef-savebar, .ef-state, .ef-skrows { font-size: 14px; line-height: 22px; }
   .ef-savebar { position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 10px 16px 30px; }
   .ef-savebar::before {
     content: ""; position: absolute; left: 0; right: 0; bottom: 0; top: -20px; z-index: -1; pointer-events: none;

@@ -130,7 +130,7 @@ export function matchesStatus(status: string, filter: StatusFilter): boolean {
 // People
 // ---------------------------------------------------------------------------
 
-export function fullName(p: { firstName: string; middleName?: string; lastName: string }): string {
+function fullName(p: { firstName: string; middleName?: string; lastName: string }): string {
   return [p.firstName, p.middleName, p.lastName].filter(Boolean).join(' ')
 }
 
@@ -151,6 +151,23 @@ export function ageOn(dateOfBirth: string | undefined, today: string): number | 
 export function primaryGuardian(s: StudentLike): GuardianLike | null {
   const gs = s.guardians ?? []
   return gs.find((g) => g.isPrimary) ?? gs[0] ?? null
+}
+
+/**
+ * The guardian to show and to call: the primary, else the first. A
+ * contact-restricted one steps aside for a guardian who may be called.
+ */
+export function guardianToShow<G extends { isPrimary?: boolean; contactRestricted?: boolean; phone?: string | null }>(guardians: readonly G[] | null | undefined): G | undefined {
+  const all = guardians ?? []
+  const first = all.find((g) => g.isPrimary) ?? all[0]
+  if (!first?.contactRestricted) return first
+  const open = all.filter((g) => !g.contactRestricted)
+  return open.find((g) => g.phone) ?? open[0] ?? first
+}
+
+/** The number a Call button may dial: never a contact-restricted guardian's. */
+export function callablePhone(g: { contactRestricted?: boolean; phone?: string | null } | null | undefined): string | undefined {
+  return g && !g.contactRestricted ? g.phone || undefined : undefined
 }
 
 /** Guardians for an avatar stack: primary first, at most `max`, and how many more. */
@@ -249,11 +266,11 @@ export function looksLikeTest(s: StudentLike): boolean {
 // ---------------------------------------------------------------------------
 
 // The app's one definition of low attendance, passed on to the Students tabs.
-export { ATTENDANCE_TREND_DAYS, LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
+export { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 
 export type StudentCheck = 'low_attendance' | 'no_classroom' | 'duplicate' | 'no_phone' | 'test'
 
-export const STUDENT_CHECKS: readonly StudentCheck[] = ['low_attendance', 'no_classroom', 'duplicate', 'no_phone', 'test']
+const STUDENT_CHECKS: readonly StudentCheck[] = ['low_attendance', 'no_classroom', 'duplicate', 'no_phone', 'test']
 
 export interface CheckContext {
   rates: ReadonlyMap<string, number>
@@ -334,11 +351,7 @@ export interface StudentGroup<S extends StudentLike> {
   students: S[]
 }
 
-/** The desktop list's rows a page by default (25 / 50 / 100, the list board); NET-4 / A11Y-1 keep the page small. */
-export const STUDENTS_PAGE_SIZE = 25
-
-/** The rows a page the Rows per page menu offers. */
-export const STUDENTS_PAGE_SIZES = [25, 50, 100] as const
+const STUDENTS_PAGE_SIZE = 25
 
 /**
  * Group rows only from a full page up: a list shorter than a page reads as

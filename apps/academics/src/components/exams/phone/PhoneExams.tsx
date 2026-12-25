@@ -109,7 +109,8 @@ export function PhoneExams() {
     const flags = view.flagsOf.get(e.examId) ?? []
     const built = resultsBuilt(e)
     const failed = e.status === 'closed' && e.resultGenerationStatus === 'failed'
-    const warn = (text: string) => <span className="text-[rgb(var(--state-warning-fg))]">{text}</span>
+    // A warning says what to do, so it wraps where a row's other second lines are cut to one.
+    const warn = (text: string) => <span className="whitespace-normal text-[rgb(var(--state-warning-fg))]">{text}</span>
     const subtitle = built
       ? t('phoneLists.exams.resultsReady')
       : failed

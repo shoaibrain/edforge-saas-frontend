@@ -13,22 +13,30 @@ import { expectNoTable, expectTapTargets } from '../../fixtures/hig'
 test.describe('Settings on phones — organization admin', () => {
   test.use({ role: 'TenantAdmin' })
 
-  test('the root is a grouped list of nine rows, each at least 44px, no link twice @phone', async ({ page }) => {
+  test('the root is a grouped list of eight rows, each at least 44px, no link twice @phone', async ({ page }) => {
     await page.goto('/settings')
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
     for (const group of ['YOU', 'THIS SCHOOL', 'ORGANIZATION']) {
       await expect(page.getByRole('heading', { level: 2, name: group })).toBeVisible()
     }
     const rows = page.getByRole('main').getByRole('listitem').getByRole('link')
-    // The school year is set up in Academics (S2-12), so Settings lists nine rows for an admin.
-    await expect(rows).toHaveCount(9)
-    const hrefs = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('href')))
-    expect(new Set(hrefs).size).toBe(hrefs.length)
+    // The school year is set up in Academics (S2-12). A dev server adds an Auth Debug row that no build ships.
+    await expect.poll(async () => (await rows.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).filter((h) => h !== '/settings/auth-debug')).toEqual([
+      '/settings/account',
+      '/settings/preferences',
+      '/settings/security',
+      '/settings/school',
+      '/settings/workspace',
+      '/settings/organization',
+      '/settings/organization/access',
+      '/settings/audit',
+    ])
     for (const box of await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
       expect(box).toBeGreaterThanOrEqual(44)
     }
     await expect(page.getByText('Applies to every school in your organization.')).toBeVisible()
-    await expect(page.getByRole('main').getByRole('link', { name: 'Today' })).toBeVisible()
+    // The way back to Today is the dock's Back circle (DK-16, #1558).
+    await expect(page.locator('[data-dock] [data-dock-back]')).toHaveAccessibleName(/Today/)
     await expect(page.getByText(/Asia\/Kathmandu/)).toHaveCount(0)
     await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
@@ -60,18 +68,23 @@ test.describe('Settings on phones — teacher', () => {
 test.describe('Settings sub-pages on phones (#711 PR-7)', () => {
   test.use({ role: 'TenantAdmin' })
 
-  // Every sub-page draws its own bar (A1), which names the parent.
-  const pages: [string, string][] = [
-    ['/settings/account', 'Settings'],
-    ['/settings/preferences', 'Settings'],
-    ['/settings/security', 'Settings'],
-    ['/settings/workspace', 'Settings'],
-    ['/settings/school', 'Settings'],
+  // Every sub-page names its way back to Settings: in its bar ("‹ Settings"), or, where the
+  // page keeps the dock, as the dock's Back circle (DK-16, #1558). Either way it lands on Settings.
+  const pages: [string, 'bar' | 'dock'][] = [
+    ['/settings/account', 'dock'],
+    ['/settings/preferences', 'bar'],
+    ['/settings/security', 'dock'],
+    ['/settings/workspace', 'bar'],
+    ['/settings/school', 'bar'],
   ]
-  for (const [path, backName] of pages) {
+  for (const [path, where] of pages) {
     test(`${path}: no sideways scroll, 16px fields, 44px buttons @phone`, async ({ page }) => {
       await page.goto(path)
-      await expect(page.getByRole('link', { name: backName, exact: true })).toBeVisible()
+      const back =
+        where === 'bar'
+          ? page.getByRole('link', { name: 'Settings', exact: true })
+          : page.locator('[data-dock] [data-dock-back]')
+      await expect(back).toBeVisible()
       await expectNoTable(page)
       await expectNoHorizontalOverflow(page)
       const main = page.getByRole('main')
@@ -84,6 +97,8 @@ test.describe('Settings sub-pages on phones (#711 PR-7)', () => {
         // A visually hidden file input (tabindex -1, opened by its visible button) is not a tap target.
         .evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent && !e.classList.contains('sr-only')).map((e) => e.getBoundingClientRect().height))
       for (const height of heights) expect(height).toBeGreaterThanOrEqual(44)
+      await back.click()
+      await expect(page).toHaveURL(/\/settings$/)
     })
   }
 })
@@ -93,7 +108,7 @@ test.describe('Settings A1 screens on phones (#717)', () => {
 
   test('Preferences: segmented controls are 44px and Tell me about pushes the topics @phone', async ({ page }) => {
     await page.goto('/settings/preferences')
-    await expectTapTargets(page.getByRole('group', { name: 'Appearance' }))
+    await expectTapTargets(page.getByRole('group', { name: 'Language' }))
     const topics = page.getByRole('link', { name: /Tell me about/ })
     if (await topics.count()) {
       await topics.click()

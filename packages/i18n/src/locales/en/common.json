@@ -168,8 +168,8 @@
     "notSaved": "Not saved: check your connection",
     "tryAgain": "Try again",
     "undo": "Undo",
-    "offline": "No internet. Your work is kept on this phone.",
-    "offlineWide": "No internet. Changes are saved once you are back online.",
+    "offline": "No internet. Some things won't load or save until you are back online.",
+    "offlineWide": "No internet. Some things won't load or save until you are back online.",
     "loading": "Loading",
     "stepDone": "done",
     "done": "Done",
@@ -181,6 +181,9 @@
     "clearFilters": "Clear filters"
   },
   "attendanceRoll": {
+    "notMarked": "Not marked",
+    "notMarkedCount": "<b>{{n}}</b> not marked",
+    "clearMark": "Clear saved mark",
     "faces": "Faces",
     "list": "List",
     "showAs": "Show the class as",
@@ -455,8 +458,15 @@
   },
   "states": {
     "loading": "Loading",
+    "offline": {
+      "now": "No internet. Some things won't load or save until you are back online.",
+      "since": "No internet. Showing what was here at {{since}}."
+    },
     "tryAgain": "Try again",
     "back": "Back",
+    "route": {
+      "body": "Something went wrong on this page. Nothing you saved is lost. Try again, or go back."
+    },
     "error": {
       "title": "This page couldn't open",
       "body": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again."
@@ -466,7 +476,21 @@
       "who": "Your school admin can give you access.",
       "back": "Back to Today"
     },
-    "emptyRegion": "Nothing here yet"
+    "emptyRegion": "Nothing here yet",
+    "fresh": {
+      "asOf": "As of {{asOf}}",
+      "offline": "As of {{asOf}} · offline · changes save on this phone",
+      "noInternet": "No internet · as of {{asOf}} · {{note}}"
+    },
+    "load": {
+      "title": "Couldn't load this page",
+      "body": "Check your connection and try again. Nothing you saved is lost."
+    }
+  },
+  "settingsKit": {
+    "setByOrganization": "Set by your organization · the same at all {{schools}} schools",
+    "changedBySchool": "Changed by this school",
+    "useOrganization": "Use the organization’s"
   },
   "conversation": {
     "conversations": "Conversations",
@@ -539,5 +563,6 @@
     "save": "Save",
     "findByName": "Find by name",
     "noOneByThatName": "No one by that name here."
-  }
+  },
+  "unanswered": "No answer came back, so this may have been saved. Check before trying again."
 }

@@ -2,7 +2,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { offUnits, placeContract, reached, roleProblems, runtimeRole, unfollowed } from './reach.mjs'
+import { viewProblem } from '../design-parity/off-view.mjs'
+import { offUnits, onUnits, placeContract, reached, roleProblems, runtimeRole, unfollowed, waitingCaptures, waitProblem } from './reach.mjs'
 
 /** A map with two built captures and one not built yet, on real routes, so the test doesn't follow map.json's build progress. */
 const map = {
@@ -188,6 +189,7 @@ describe('a place page built role by role (pages/v2/<place>/roles.ts)', { timeou
 
   it('a unit switched off for a role the page is shown to is proven not drawn', () => {
     expect(offUnits(today, leaders)).toEqual(['shell-today-approvals'])
+    expect(onUnits(today, 'shell-today-approvals', leaders)).toEqual(['shell-today-today'])
   })
 
   it('a role switched on is judged in every page state, through "as" with its own status', () => {
@@ -269,5 +271,83 @@ describe('a capture is held to the role the app shows its persona', () => {
       const user = role === 'TenantAdmin' ? { globalRole: 'TenantAdmin', assignments: {} } : { globalRole: 'User', assignments: { s1: role } }
       expect(runtimeRole(persona, map.personas), persona).toBe(v2Role(user as never, 's1'))
     }
+  })
+})
+
+describe('a capture that waits for a role', { timeout: 30_000 }, () => {
+  const personas = { admin: 'TenantAdmin', librarian: 'Staff', staff: 'Staff', teacher: 'Teacher' }
+  const capture = (persona: string, more: object = {}) => ({ status: 'not built yet', route: '/home', persona, waitsForRole: persona, devices: ['phone'], themes: ['light'], ...more })
+  const map = (waiting: object) => ({ personas, screens: { 'shell-today-today': { status: 'mapped', route: '/home', persona: 'admin' }, 'shell-today-today--as-staff': { status: 'mapped', route: '/home', persona: 'staff' }, waiting } })
+  const on = (place?: string) => (place !== 'today' ? { roles: [] as string[], units: null, problems: [] } : { roles: ['admin', 'staff'], units: null, problems: [] })
+
+  it('is listed as unbuilt and neither fails nor holds the page', () => {
+    const m = map(capture('librarian'))
+    expect(roleProblems(m, on)).toEqual([])
+    expect(waitingCaptures(m)).toEqual(['waiting: waits for a librarian role (phone; light). Not built, not scored'])
+    expect((reached(['apps/shell/src/pages/HomePage.tsx'], m, on) as Hit[]).map((r) => r.id)).not.toContain('waiting')
+  })
+
+  it('is refused for a role the app does have', () => {
+    for (const persona of ['teacher', 'staff', 'admin']) {
+      expect(waitProblem(capture(persona), personas)).toBe(`the app has the ${persona} role: build the capture and remove "waitsForRole"`)
+    }
+    expect(waitingCaptures(map(capture('teacher')))).toEqual([])
+    expect(roleProblems(map(capture('staff')), on)).toContain('waiting: the app has the staff role: build the capture and remove "waitsForRole"')
+  })
+
+  it('stops counting once the app gains the role', () => {
+    const gained = (persona: string) => persona
+    expect(waitProblem(capture('librarian'), personas, gained)).toBe('the app has the librarian role: build the capture and remove "waitsForRole"')
+    expect(waitingCaptures(map(capture('librarian')), gained)).toEqual([])
+    expect(roleProblems(map(capture('librarian')), on, (p: string) => (p === 'librarian' ? p : runtimeRole(p, personas)))).toContain('waiting: the app has the librarian role: build the capture and remove "waitsForRole"')
+  })
+
+  it('cannot sit on a mapped capture or name another persona', () => {
+    expect(waitProblem(capture('librarian', { status: 'mapped' }), personas)).toMatch(/only for a capture that is "not built yet"/)
+    expect(waitProblem(capture('librarian', { waitsForRole: 'driver' }), personas)).toMatch(/must name the capture's own persona/)
+  })
+})
+
+describe('a surface the frame draws over a page', { timeout: 30_000 }, () => {
+  const off = () => ({ roles: [] as string[], units: null, problems: [] as string[] })
+  const on = (place?: string) => (place !== 'today' ? off() : { roles: ['admin'], units: { 'shell-today-today': ['admin'] }, problems: [] as string[] })
+  const capture = (place: string, more: object = {}) => ({ status: 'mapped', route: '/home', persona: 'admin', place, ...more })
+  const map = (screens: object) => ({ personas: { admin: 'TenantAdmin' }, screens: { 'shell-today-today': capture('today/today'), ...screens } })
+  const open = { open: { role: 'button', name: '^Search' } }
+
+  it('is not held to the page under it', () => {
+    expect(roleProblems(map({ 'shell-search-search': capture('search/search', open) }), on)).toEqual([])
+    expect(offUnits(map({ 'shell-search-search': capture('search/search', { ...open, status: 'not built yet' }) }), on)).toEqual([])
+  })
+
+  it('still holds a unit of the page itself, opened or not, and a surface capture that opens nothing', () => {
+    for (const [id, c] of [['shell-today-approvals', capture('today/approvals', open)], ['shell-today-counts', capture('today/counts')], ['shell-search-search', capture('search/search')]] as const) {
+      expect(roleProblems(map({ [id]: c }), on)).toContain(`${id}: mapped, but ${id} is not on for admin in pages/v2/today/roles.ts, so /home doesn't draw it from the v2 page`)
+    }
+    expect(offUnits(map({ 'shell-today-approvals': capture('today/approvals', { ...open, status: 'not built yet' }) }), on)).toEqual(['shell-today-approvals'])
+  })
+})
+
+describe('a switched-off view that shares its address with a page that is on', () => {
+  const view = { unit: 'shell-today-approvals', v2: 'today', on: ['shell-today-today'] }
+  const drew = (...units: string[]) => ({ ...view, marks: units, shown: units })
+
+  it('passes when the v2 page says it drew a unit that is on', () => {
+    expect(viewProblem(drew('shell-today-today'))).toBeNull()
+  })
+
+  it('passes when the old page draws it', () => {
+    expect(viewProblem({ ...drew(), v2: null })).toBeNull()
+  })
+
+  it('fails when the v2 page draws the switched-off view, beside an on unit or alone', () => {
+    for (const units of [['shell-today-approvals'], ['shell-today-today', 'shell-today-approvals']]) {
+      expect(viewProblem(drew(...units))).toBe('the v2 page draws shell-today-approvals (data-unit)')
+    }
+  })
+
+  it('fails when the v2 page does not say what it drew, or only says it out of sight', () => {
+    for (const marks of [[], ['shell-today-counts']]) expect(viewProblem(drew(...marks))).toContain('draws this view, not the old page')
+    expect(viewProblem({ ...view, marks: ['shell-today-today'], shown: [] })).toContain('draws this view, not the old page')
   })
 })
