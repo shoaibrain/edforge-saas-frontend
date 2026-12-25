@@ -52,8 +52,12 @@ export function whoFor(f: GuardianFormResponseDto, roomName: (sectionId: string)
   return list(codes.map((c) => getGradeLevelLabel(c)))
 }
 
+/** A school day as the family form pages say it: "Monday, Mar 1". */
+export function dayWords(date: string): string {
+  const day = date.slice(0, 10)
+  return `${formatSchoolDate(day, 'weekday').split(',')[0]}, ${formatSchoolDate(day, 'monthDay')}`
+}
+
 export function whenLine(f: GuardianFormResponseDto): string {
-  const day = f.dueDate.slice(0, 10)
-  const words = `${formatSchoolDate(day, 'weekday').split(',')[0]}, ${formatSchoolDate(day, 'monthDay')}`
-  return f.status === 'closed' ? `Closed ${words}` : `Answer by ${words}`
+  return f.status === 'closed' ? `Closed ${dayWords(f.dueDate)}` : `Answer by ${dayWords(f.dueDate)}`
 }

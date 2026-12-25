@@ -20,6 +20,7 @@ import { useAppStore } from '../../../../stores/app.store'
 import { useAuthStore } from '../../../../stores/auth.store'
 import { useSchoolChoices } from '../../../../hooks/useSchoolChoices'
 import { PageTitle } from '../../PageTitle'
+import { useFormsCrumb } from './useFormsCrumb'
 import { forClasses, grouped, whenLine, whoFor } from './model'
 
 const MAKERS = new Set(['admin', 'principal', 'vice-principal', 'staff'])
@@ -28,6 +29,7 @@ const DAYS = 90
 
 export function FormsList() {
   useFramePage()
+  useFormsCrumb()
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const zone = useSettings().timezone

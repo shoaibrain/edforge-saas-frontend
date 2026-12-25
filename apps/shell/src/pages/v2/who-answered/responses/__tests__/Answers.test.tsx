@@ -20,13 +20,14 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
   useFormUnanswered: () => (state.missing === 'ready' ? pages(['b'], { total: 1 }) : pages([], { state: state.missing })),
 }))
 vi.mock('../useRooms', () => ({
-  useRooms: () => ({ failed: state.roomsFailed, loading: false, retry: vi.fn(), rooms: [{ sectionId: 's', name: 'Grade 8 B', students: [{ studentId: 'a', name: 'Ethan Carter' }, { studentId: 'b', name: 'Owen Wright' }] }] }),
+  useRooms: () => ({ failed: state.roomsFailed, loading: false, retry: vi.fn(), rooms: [{ sectionId: 's', name: '8 B', students: [{ studentId: 'a', name: 'Ethan Carter' }, { studentId: 'b', name: 'Owen Wright' }] }] }),
 }))
 vi.mock('../../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
 vi.mock('../../../../../stores/app.store', () => ({ useAppStore: (pick: (s: object) => unknown) => pick({ activeSchoolId: 'sc' }) }))
 vi.mock('../../../../../stores/auth.store', () => ({ useAuthStore: (pick: (s: object) => unknown) => pick({ user: {} }) }))
 vi.mock('../../../../../config/nav-v2', () => ({ v2Role: () => 'admin', placeHref: () => null }))
 vi.mock('../../../PageTitle', () => ({ PageTitle: ({ title }: { title: string }) => <h1>{title}</h1> }))
+vi.mock('../../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [], activeSchool: undefined }) }))
 
 beforeEach(() => {
   cleanup()
@@ -39,7 +40,7 @@ describe('a form’s answers', () => {
     expect(screen.getByText('1 of 2 families said yes · 0 said no · 1 hasn’t answered')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Ethan Carter, Yes' })).toBeTruthy()
     fireEvent.click(screen.getByRole('radio', { name: /Not yet/ }))
-    const room = within(screen.getByRole('region', { name: 'Grade 8 B' }))
+    const room = within(screen.getByRole('region', { name: '8 B' }))
     expect(room.getByRole('button', { name: 'Owen Wright, Not yet' })).toBeTruthy()
     expect(room.queryByRole('button', { name: 'Ethan Carter, Yes' })).toBeNull()
   })
@@ -47,7 +48,7 @@ describe('a form’s answers', () => {
   it('counts nothing when who has not answered could not be read', () => {
     state.missing = 'failed'
     render(<Answers formId="f" />)
-    expect(screen.getByText('Couldn’t load the answers')).toBeTruthy()
+    expect(screen.getByText('Couldn\'t load the answers')).toBeTruthy()
     expect(screen.queryByText(/families said/)).toBeNull()
   })
 

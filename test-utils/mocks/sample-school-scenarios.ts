@@ -19,6 +19,7 @@ import { CHANGED_BODY, DRAWN_NOTICE, drawnNotice, sampleTags } from '../fixtures
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 import { formsList } from '../fixtures/sample-school/forms-list'
+import { tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
 import { DRAWN_INVOICE, askedVoid, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { scoresAsked } from './sample-school'
 
@@ -303,6 +304,19 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'pending-forms-list:error': [http.get(`${A}/forms`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
   'pending-forms-list:offline': [],
   'pending-forms-list:big': [http.get(`${A}/forms`, () => HttpResponse.json({ items: formsList(true) }))],
+  'pending-forms-responses:default': [],
+  'pending-forms-responses:offline': [],
+  'pending-forms-responses:closed': [http.get(`${A}/forms/:formId`, () => HttpResponse.json({ ...tripForm(), status: 'closed' }))],
+  'pending-forms-responses:empty': [http.get(`${A}/forms/:formId/responses`, ({ request }) => {
+    const all = tripResponses('missing')
+    const asked = tripResponses('answered')
+    return HttpResponse.json(new URL(request.url).searchParams.get('state') === 'missing' && all.state === 'missing' && asked.state === 'answered'
+      ? { state: 'missing', missingStudentIds: [...all.missingStudentIds, ...asked.items.map((i) => i.studentId)], missingTotal: all.missingTotal + asked.items.length }
+      : { state: 'answered', items: [] })
+  })],
+  'pending-forms-responses:error': [http.get(`${A}/forms/:formId/responses`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
+  'pending-forms-responses:loading': [http.get(`${A}/forms/:formId/responses`, held)],
+  'pending-forms-responses:off': [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadGuardianForms: false } }))],
   'pending-forms-compose:default': [http.get(`${A}/forms/${DRAFT_FORM}`, () => HttpResponse.json(draftForm()))],
   'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
   'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],

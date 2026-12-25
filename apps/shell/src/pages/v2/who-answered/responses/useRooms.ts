@@ -13,9 +13,12 @@ export function useRooms(schoolId: string, form: GuardianFormResponseDto | undef
   const items = sections.data?.items ?? []
   // Homerooms are the classes that are not a course's lessons, so a child is listed under their classroom.
   const own = items.filter((s) => !s.courseId)
-  const wanted = (own.length ? own : items)
+  // A teacher also reads the classes they teach a subject to, each once, under the classroom where they have it.
+  const taught = mine ? items.filter((s) => s.courseId && !own.some((h) => h.sectionName === s.sectionName)) : []
+  const listed = own.length || taught.length ? [...own, ...taught.filter((s, i) => taught.findIndex((t) => t.sectionName === s.sectionName) === i)] : items
+  const wanted = listed
     .filter((s) => (form?.sectionIds?.length ? form.sectionIds.includes(s.sectionId) : form?.gradeLevels?.length ? !!s.gradeLevel && form.gradeLevels.includes(s.gradeLevel) : true))
-    .map((s) => ({ sectionId: s.sectionId, name: s.sectionName ?? s.courseName ?? 'Classroom' }))
+    .map((s) => ({ sectionId: s.sectionId, name: (s.sectionName ?? s.courseName ?? 'Classroom').replace(/^Grade /, '') }))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
   const rosters = useQueries({
     queries: wanted.map((s) => ({
