@@ -29,7 +29,7 @@ const HELPERS = { apiGet: 'GET', apiPost: 'POST', apiPostWithStatus: 'POST', api
 const SHORT = { get: 'GET', post: 'POST', put: 'PUT', patch: 'PATCH', del: 'DELETE', delete: 'DELETE' }
 const CLIENT = /(^|\.)(api|apiClient|client|http)$/i
 /** A value the source doesn't spell out, kept in the path as its own marker. */
-const HOLE = /\u0001[^\u0002]*\u0002/g
+const HOLE = /«[^»]*»/g
 const GATE = /(!!\s*|Boolean\()[\w.?]*[sS]chool(Id)?\b|[\w.?]*[sS]choolId\s*!==?\s*(''|undefined|null)/
 
 function callee(node) {
@@ -58,7 +58,7 @@ function scan(dir, seen, found) {
   }
 
   const text = (node, depth = 0) => {
-    const hole = () => `\u0001${node.getText()}\u0002`
+    const hole = () => `«${node.getText()}»`
     if (depth > 8) return hole()
     if (ts.isStringLiteralLike(node)) return node.text
     if (ts.isTemplateExpression(node)) return node.head.text + node.templateSpans.map((s) => text(s.expression, depth + 1) + s.literal.text).join('')
@@ -142,7 +142,7 @@ function scan(dir, seen, found) {
     let query = rest.join('?')
     let built = ''
     // A value glued to the last segment is a query string built elsewhere.
-    const glued = path.match(/^(.*[^/])(\u0001[^\u0002]*\u0002)$/)
+    const glued = path.match(/^(.*[^/])(«[^»]*»)$/)
     if (glued) [, path, built] = glued
     const parts = path.replace(HOLE, ':x').replace(/^\/api(?=\/)/, '').split('/').filter(Boolean)
     const route = routes
@@ -164,9 +164,15 @@ function scan(dir, seen, found) {
       inQuery.push(member(value, 'params'))
       inBody.push(member(value, 'data'))
     }
-    if (method === 'GET') raw ? fromConfig(first) : inQuery.push(first)
+    if (method === 'GET') {
+      if (raw) fromConfig(first)
+      else inQuery.push(first)
+    }
     // The academics helper takes a delete's body where the shared one takes a config.
-    else if (method === 'DELETE') !raw && file.startsWith('apps/academics/') ? inBody.push(first) : fromConfig(first)
+    else if (method === 'DELETE') {
+      if (!raw && file.startsWith('apps/academics/')) inBody.push(first)
+      else fromConfig(first)
+    }
     else {
       inBody.push(first)
       fromConfig(second)
@@ -176,8 +182,8 @@ function scan(dir, seen, found) {
     states.push(...inQuery.filter(Boolean).map(schoolIn))
     if (route.where === 'query-or-body') states.push(...inBody.filter(Boolean).map(schoolIn))
     if (states.includes('always')) return 'named'
-    if ((states.includes('maybe') || states.includes('open') || query.includes('\u0001') || built) && waitsForSchool(node)) return 'named'
-    if (states.includes('maybe') || states.includes('open') || query.includes('\u0001') || built) return 'unjudged'
+    if ((states.includes('maybe') || states.includes('open') || query.includes('«') || built) && waitsForSchool(node)) return 'named'
+    if (states.includes('maybe') || states.includes('open') || query.includes('«') || built) return 'unjudged'
     return 'missing'
   }
 
@@ -190,7 +196,7 @@ function scan(dir, seen, found) {
       if (ts.isCallExpression(node) && node.arguments.length) {
         const call = callee(node)
         const url = call.method ? text(node.arguments[0]) : ''
-        if (url.startsWith('/') || (url.startsWith('\u0001') && call.helper)) {
+        if (url.startsWith('/') || (url.startsWith('«') && call.helper)) {
           const verdict = judge(node, call, url, file)
           const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1
           if (verdict !== 'named') found.push({ verdict, line, key: `${call.method} ${file} ${url.replace(HOLE, '·')}` })

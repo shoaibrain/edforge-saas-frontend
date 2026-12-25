@@ -1309,12 +1309,12 @@ export async function getAttendanceSummary(
  */
 export async function getStudentAttendance(
   studentId: string,
-  params: { schoolId: string; startDate?: string; endDate?: string }
+  params?: { schoolId?: string; startDate?: string; endDate?: string }
 ): Promise<AttendanceRecord[]> {
   const queryParams: Record<string, unknown> = {}
-  queryParams.schoolId = params.schoolId
-  if (params.startDate) queryParams.startDate = params.startDate
-  if (params.endDate) queryParams.endDate = params.endDate
+  if (params?.schoolId) queryParams.schoolId = params.schoolId
+  if (params?.startDate) queryParams.startDate = params.startDate
+  if (params?.endDate) queryParams.endDate = params.endDate
   return apiGet<AttendanceRecord[]>(`/academics/attendance/student/${studentId}`, queryParams)
 }
 
@@ -1330,10 +1330,11 @@ export interface AttendanceRange {
  */
 export async function getStudentAttendanceSummary(
   studentId: string,
-  schoolId: string,
+  schoolId?: string,
   range: AttendanceRange = {},
 ): Promise<StudentAttendanceSummary> {
-  const params: Record<string, string> = { schoolId }
+  const params: Record<string, string> = {}
+  if (schoolId) params.schoolId = schoolId
   for (const [key, value] of Object.entries(range)) if (value) params[key] = value
   return apiGet<StudentAttendanceSummary>(`/academics/attendance/student/${studentId}/summary`, params)
 }
@@ -1917,7 +1918,7 @@ export type BulkFinalizeParams = BulkFinalizeParamsDto
  */
 export async function getStudentGrades(
   studentId: string,
-  params: { schoolId: string; academicYearId?: string; termId?: string }
+  params?: { schoolId?: string; academicYearId?: string; termId?: string }
 ): Promise<StudentGrades> {
   return apiGet<StudentGrades>(`/academics/students/${studentId}/grades`, params)
 }

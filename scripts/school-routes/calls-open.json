@@ -16,6 +16,7 @@
     "GET apps/academics/src/services/academics.service.ts /academics/result-cards": 1,
     "GET apps/academics/src/services/academics.service.ts /academics/sections": 1,
     "GET apps/academics/src/services/academics.service.ts /academics/students": 2,
+    "GET apps/academics/src/services/academics.service.ts /academics/students/·/grades": 1,
     "GET apps/academics/src/services/health-alert.service.ts /academics/schools/·/health-alerts": 1,
     "GET apps/shell/src/services/audit.service.ts /finance/audit/bulk-export": 1,
     "GET apps/shell/src/services/home.service.ts /academics/sections": 1,
