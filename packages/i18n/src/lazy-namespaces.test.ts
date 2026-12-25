@@ -36,3 +36,22 @@ describe("Nepali core namespaces", () => {
     expect(i18n.t("common:language", { lng: "ne" })).toBe("भाषा");
   });
 });
+
+describe("Settings page words", () => {
+  it("stay out of the first load, arrive when asked, and follow a language change", async () => {
+    vi.resetModules();
+    const { initI18n, loadSettingsWords } = await import("./config");
+    const i18n = initI18n();
+    await i18n.changeLanguage("en");
+    expect(i18n.exists("settings:security.title")).toBe(true);
+    expect(i18n.exists("settings:wizard.steps")).toBe(false);
+
+    await loadSettingsWords();
+    expect(i18n.exists("settings:wizard.header")).toBe(true);
+    expect(i18n.exists("settings:security.title")).toBe(true);
+
+    await i18n.changeLanguage("ne");
+    await vi.waitFor(() => expect(i18n.getResource("ne", "settings", "wizard")).toBeDefined());
+    expect(i18n.getResource("ne", "settings", "security")).toBeDefined();
+  });
+});

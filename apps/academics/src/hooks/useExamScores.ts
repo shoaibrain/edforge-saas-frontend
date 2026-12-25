@@ -36,7 +36,7 @@ import {
 import { scoreErrorKey, type ScoreErrorCode } from '../lib/exams/score-errors'
 import { useAcademicsI18n } from '../lib/i18n'
 
-const examScoreKeys = {
+export const examScoreKeys = {
   all: ['exam-scores'] as const,
   list: (examId: string, filter: ExamScoresFilter) =>
     [...examScoreKeys.all, examId, filter] as const,

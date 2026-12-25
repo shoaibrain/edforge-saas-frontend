@@ -100,7 +100,7 @@ export const voidedInvoice = (): Invoice => ({ ...DRAWN_INVOICE, status: 'cancel
 /** The same bill with a void the cashier asked for that morning, waiting for the principal. */
 export const askedVoid = () => ({
   id: relatedId(DRAWN_INVOICE.id, 'd1000000'), schoolId: SCHOOL, kind: 'invoice_void' as const, status: 'pending' as const,
-  reason: 'Billed at the wrong grade’s tuition', amount: DRAWN_INVOICE.amountDue, currency: DRAWN_INVOICE.currency,
+  reason: 'Billed at the wrong grade’s tuition.', amount: DRAWN_INVOICE.amountDue, currency: DRAWN_INVOICE.currency,
   studentIds: [DRAWN_INVOICE.studentId], targetId: DRAWN_INVOICE.id,
   requestedBy: SAMPLE.personas.find((p) => p.staffId === staffNamed('Kevin Doyle').id)!.userId,
   requestedAt: at(TODAY, '10:20'), updatedAt: at(TODAY, '10:20'),

@@ -18,7 +18,7 @@ import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
 import { DRAWN_INVOICE, askedVoid, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
-import { scoresAsked, switchesOn } from './sample-school'
+import { SWITCHES_ON, scoresAsked, switchesOn } from './sample-school'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -205,6 +205,45 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+// Notification settings: each persona's own categories and the titles the design prints for them.
+const PREFS = 'pending-messages-preferences'
+const NOTES: Record<string, ReadonlyArray<readonly [string, string, string]>> = {
+  parent: [['transport', 'Got on Bus 2 at Mill Creek plaza', '2027-02-10T15:12:00.000Z'], ['reminder', 'Winter term exams begin Friday', '2027-02-10T13:30:00.000Z'], ['billing', 'January tuition is 11 days late', '2027-02-09T17:00:00.000Z'], ['general', 'Photo day moved to Feb 25', '2027-02-08T17:00:00.000Z'], ['attendance', 'Marked late in Grade 5 A', '2027-02-05T17:00:00.000Z'], ['notice', 'School closed on Feb 19', '2027-02-04T17:00:00.000Z']],
+  student: [['reminder', 'Winter term exams begin Friday', '2027-02-10T16:30:00.000Z'], ['general', 'Sports week sign-up closes Friday', '2027-02-10T15:15:00.000Z'], ['attendance', 'Marked late for period 5', '2027-02-09T17:00:00.000Z'], ['notice', 'School closed on Feb 19', '2027-02-04T17:00:00.000Z']],
+  staff: [['reminder', 'Staff meeting on Friday at 3:00 PM', '2027-02-10T16:30:00.000Z'], ['notice', 'School closed on Feb 19', '2027-02-09T17:00:00.000Z'], ['general', 'Photo day moved to Feb 25', '2027-02-08T17:00:00.000Z']],
+  teacher: [['reminder', 'No note yet for Simon Myers', '2027-02-10T17:10:00.000Z'], ['notice', 'School closed on Feb 19', '2027-02-09T17:00:00.000Z'], ['general', 'Photo day moved to Feb 25', '2027-02-08T17:00:00.000Z']],
+  principal: [['reminder', 'Unit test 2 results are ready to publish', '2027-02-10T16:45:00.000Z'], ['notice', 'School closed on Feb 19', '2027-02-09T17:00:00.000Z'], ['general', 'Photo day moved to Feb 25', '2027-02-08T17:00:00.000Z']],
+}
+const prefsSwitches = (on: boolean) =>
+  http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadMessagePrefs: on, acadSystemMessages: on } }))
+const prefsRead = (answer: Parameters<typeof http.get>[1]) => http.get('/api/messages/preferences', answer)
+const prefs = (persona: string, over: { push?: boolean; saved?: boolean } = {}) =>
+  prefsRead(() =>
+    HttpResponse.json({
+      push: over.push ?? true,
+      quietHours: { start: '21:00', end: '06:00' },
+      mutedCategories: persona === 'parent' ? ['general'] : [],
+    }),
+  )
+const prefsSaved = (answer: Parameters<typeof http.put>[1]) => http.put('/api/messages/preferences', answer)
+function prefsScenario(state: string, persona: string): HttpHandler[] {
+  const own =
+    state === 'loading' ? prefsRead(held) : state === 'error' ? prefsRead(failed('Notification settings')) : prefs(persona, { push: state !== 'push-off' })
+  return [
+    prefsSwitches(state !== 'off'),
+    own,
+    prefsSaved(state === 'save-error' ? failed('The setting') : async ({ request }) => HttpResponse.json((await request.json()) as object)),
+    http.get('/api/messages/push/key', state === 'unavailable' ? failed('The push key') : () => HttpResponse.json({ publicKey: 'BPk0' })),
+    http.post('/api/messages/push/subscriptions', () =>
+      state === 'five-devices' ? HttpResponse.json({ code: 'PUSH_SUBSCRIPTION_LIMIT', message: 'Five devices already' }, { status: 409 }) : HttpResponse.json({ subscribed: true }),
+    ),
+    http.get('/api/messages/system/inbox', () =>
+      HttpResponse.json({ items: NOTES[persona]!.map(([category, title, deliveredAt], i) => ({ sendId: `note-${i + 1}`, category, title, body: title, deliveredAt, read: false })) }),
+    ),
+  ]
+}
+const PREFS_STATES = ['default', 'saved', 'save-error', 'push-off', 'quiet-now', 'blocked', 'unavailable', 'five-devices', 'empty', 'loading', 'error', 'offline', 'off']
+
 const FINANCE_HOME = 'finance-overview-home'
 /** The overview's money as the approved screen draws it: owed by age (day spans), this term and the counter. */
 const DRAWN_MONEY = {
@@ -269,7 +308,7 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
-const NOTES = 'final-whatsapp-absence-notes'
+const ABSENCE = 'final-whatsapp-absence-notes'
 const TEXT_QUEUE = 'final-whatsapp-queue'
 const homeroomId = (classroom: string) => SECTIONS.find((s) => !s.lesson && s.class.name === classroom)?.dto.sectionId
 /** The teacher's classes as the screen draws them: four of the absent children are theirs. */
@@ -304,14 +343,15 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'final-notices-board:default': [],
   'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
   'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
-  [`${NOTES}:default`]: absentMorning,
+  [`${ABSENCE}:default`]: absentMorning,
   [`${TEXT_QUEUE}:default`]: absentMorning,
   // Nobody absent, or a read that failed.
-  [`${NOTES}:empty`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? HttpResponse.json({ items: [], hasMore: false }) : undefined)), ...absentMorning],
-  [`${NOTES}:error`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? failed('Attendance')() : undefined)), ...absentMorning],
+  [`${ABSENCE}:empty`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? HttpResponse.json({ items: [], hasMore: false }) : undefined)), ...absentMorning],
+  [`${ABSENCE}:error`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? failed('Attendance')() : undefined)), ...absentMorning],
   [`${TEXT_QUEUE}:empty`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: [], pending: 0 }))],
   [`${TEXT_QUEUE}:error`]: [http.get('/api/messages/whatsapp/queue', failed('The text queue'))],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
+  ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),
   [`${STAFF}:empty`]: [staffList(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
@@ -390,6 +430,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STUDENTS}:loading`]: [students(held)],
   [`${STUDENTS}:offline`]: [savedThenOffline],
 
+  'academics-classes-marks:check': [],
   [`${SCORES}:default`]: [],
   [`${SCORES}:empty`]: [scores(() => HttpResponse.json({ items: [], hasMore: false }))],
   [`${SCORES}:done`]: [scores(({ request }) => HttpResponse.json(scoresAsked(SCIENCE_SCORES_ALL, new URL(request.url))))],
