@@ -1,11 +1,18 @@
 /** Bus and route: the school's buses, its routes and riders, and the trip being driven. */
 import { useMemo } from 'react'
 import type {
+  AssignTransportDto,
+  BoardingScansDto,
+  BoardingScansResponseDto,
   BusTripDirection,
   CreateRouteDto,
   CreateVehicleDto,
+  MyTripDto,
   StartTripDto,
   StudentBusViewDto,
+  TransportAssignmentResponseDto,
+  TransportRiderDto,
+  TransportRouteResponseDto,
   TransportVehicleResponseDto,
   TripViewDto,
   UpdateRouteDto,
@@ -14,20 +21,10 @@ import type {
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { countKeys } from '../useCounts'
 import { asStaff, given, metaFor, seg, SLOW_MS, useKindRead, useKindWrite, withSchool, type Access, type Id, type KindRead } from './read'
-import type { BusRoute, MyTrip, PutOnRoute, RiderScan, RouteRider, StudentRoute } from './unpublished'
 
 const BASE = '/academics/transport'
 type Items<T> = { items: T[] }
 type WithoutSchool<T> = Omit<T, 'schoolId'>
-
-/** What the server did with one scan. The type is not in shared-types yet (service: bus-tracking). */
-export interface BoardingScanResult {
-  mutationId: string
-  studentId?: string
-  /** `kept`: an earlier boarding, or a later drop, was already there. */
-  result: 'recorded' | 'kept' | 'refused'
-  code?: string
-}
 
 export interface RidersOn {
   direction?: BusTripDirection
@@ -84,7 +81,7 @@ export function useUpdateBus(schoolId: Id, vehicleId: Id) {
 export function useRoutes(schoolId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: transportKeys.routes(schoolId),
-    fetch: () => apiGet<Items<BusRoute>>(`${BASE}/routes`, { schoolId }, asStaff),
+    fetch: () => apiGet<Items<TransportRouteResponseDto>>(`${BASE}/routes`, { schoolId }, asStaff),
     ready: !!schoolId, feature: 'acadTransport', canRead, staleTime: SLOW_MS,
   })
 }
@@ -92,7 +89,7 @@ export function useRoutes(schoolId: Id, { canRead }: Access = {}) {
 export function useRoute(schoolId: Id, routeId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: transportKeys.route(schoolId, routeId),
-    fetch: () => apiGet<BusRoute>(`${BASE}/routes/${seg(routeId ?? '')}`, { schoolId }, asStaff),
+    fetch: () => apiGet<TransportRouteResponseDto>(`${BASE}/routes/${seg(routeId ?? '')}`, { schoolId }, asStaff),
     ready: !!schoolId && !!routeId, feature: 'acadTransport', canRead,
   })
 }
@@ -101,18 +98,18 @@ export function useRoute(schoolId: Id, routeId: Id, { canRead }: Access = {}) {
 export function useRouteRiders(schoolId: Id, routeId: Id, { canRead, direction, date }: Access & RidersOn = {}) {
   return useKindRead({
     queryKey: transportKeys.riders(schoolId, routeId, { direction, date }),
-    fetch: () => apiGet<Items<RouteRider> & { route: BusRoute }>(`${BASE}/routes/${seg(routeId ?? '')}/riders`, given({ schoolId, direction, date }), asStaff),
+    fetch: () => apiGet<Items<TransportRiderDto> & { route: TransportRouteResponseDto }>(`${BASE}/routes/${seg(routeId ?? '')}/riders`, given({ schoolId, direction, date }), asStaff),
     ready: !!schoolId && !!routeId, feature: 'acadTransport', canRead,
   })
 }
 
 export function useCreateRoute(schoolId: Id) {
-  return useKindWrite((body: WithoutSchool<CreateRouteDto>) => apiPost<BusRoute>(`${BASE}/routes`, { ...body, schoolId }, asStaff), setup(schoolId))
+  return useKindWrite((body: WithoutSchool<CreateRouteDto>) => apiPost<TransportRouteResponseDto>(`${BASE}/routes`, { ...body, schoolId }, asStaff), setup(schoolId))
 }
 
 export function useUpdateRoute(schoolId: Id, routeId: Id) {
   return useKindWrite(
-    (body: UpdateRouteDto) => apiPatch<BusRoute>(withSchool(`${BASE}/routes/${seg(routeId ?? '')}`, schoolId ?? ''), body, asStaff),
+    (body: UpdateRouteDto) => apiPatch<TransportRouteResponseDto>(withSchool(`${BASE}/routes/${seg(routeId ?? '')}`, schoolId ?? ''), body, asStaff),
     [...setup(schoolId), ...trip(schoolId)],
   )
 }
@@ -121,7 +118,7 @@ export function useUpdateRoute(schoolId: Id, routeId: Id) {
 export function useStudentRoute(schoolId: Id, studentId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: transportKeys.assignment(schoolId, studentId),
-    fetch: () => apiGet<{ assignment: StudentRoute | null }>(`${BASE}/assignments/${seg(studentId ?? '')}`, { schoolId }, asStaff),
+    fetch: () => apiGet<{ assignment: TransportAssignmentResponseDto | null }>(`${BASE}/assignments/${seg(studentId ?? '')}`, { schoolId }, asStaff),
     ready: !!schoolId && !!studentId, feature: 'acadTransport', canRead,
   })
 }
@@ -131,8 +128,8 @@ const riding = (schoolId: Id) => [...setup(schoolId), ['transport-assignment', s
 /** Send directions and days only while the school has `acadTransportRiderDays`: without it the server refuses the save. */
 export function usePutOnRoute(schoolId: Id) {
   return useKindWrite(
-    ({ studentId, ...body }: WithoutSchool<PutOnRoute> & { studentId: string }) =>
-      apiPut<StudentRoute>(`${BASE}/assignments/${seg(studentId)}`, { ...body, schoolId }, asStaff),
+    ({ studentId, ...body }: WithoutSchool<AssignTransportDto> & { studentId: string }) =>
+      apiPut<TransportAssignmentResponseDto>(`${BASE}/assignments/${seg(studentId)}`, { ...body, schoolId }, asStaff),
     riding(schoolId),
   )
 }
@@ -154,7 +151,7 @@ export function useLiveTrips(schoolId: Id, { canRead }: Access = {}) {
 export function useMyTrips(schoolId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: transportKeys.mine(schoolId),
-    fetch: () => apiGet<Items<MyTrip>>(`${BASE}/my-trips`, { schoolId }, asStaff),
+    fetch: () => apiGet<Items<MyTripDto>>(`${BASE}/my-trips`, { schoolId }, asStaff),
     ready: !!schoolId, feature: TRACKING, canRead, staleTime: 15 * 1000, awaitsRelease: true,
   })
 }
@@ -174,8 +171,8 @@ export function useEndTrip(schoolId: Id, routeId: Id) {
 /** Students on and off the bus. Each scan carries its own `mutationId`, so sending one again changes nothing. A tap on a student, not a card, needs `useMyTrips` to be ready. */
 export function useBoardStudents(schoolId: Id, routeId: Id, tripId: Id) {
   return useKindWrite(
-    (scans: RiderScan[]) =>
-      apiPost<{ results: BoardingScanResult[] }>(`${BASE}/routes/${seg(routeId ?? '')}/trips/${seg(tripId ?? '')}/scans`, { schoolId, scans }, asStaff),
+    (scans: BoardingScansDto['scans']) =>
+      apiPost<BoardingScansResponseDto>(`${BASE}/routes/${seg(routeId ?? '')}/trips/${seg(tripId ?? '')}/scans`, { schoolId, scans }, asStaff),
     trip(schoolId),
   )
 }

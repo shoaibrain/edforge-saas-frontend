@@ -130,6 +130,8 @@ export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, 
 
 /** A quiet morning: every class took attendance, no leave is waiting, every exam paper is written. */
 const QUIET_MORNING: readonly HttpHandler[] = [
+  // A parent with nothing to pay.
+  http.get('/api/finance/schools/:schoolId/invoices', ({ request }) => (new URL(request.url).searchParams.has('studentId') ? HttpResponse.json({ items: [], hasMore: false }) : undefined)),
   http.get(`${A}/sections/summary`, () => {
     const day = sectionsSummary()
     // A class that meets only later today hasn't taken its attendance yet.
@@ -176,7 +178,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STAFF}:empty`]: [staffList(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
   [`${STAFF}:loading`]: [staffList(held)],
   [`${STAFF}:error`]: [staffList(failed('The staff list'))],
-  [`${TODAY_PAGE}:loading`]: [http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined))],
+  [`${TODAY_PAGE}:loading`]: [
+    http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined)),
+    students(({ request }) => (request.headers.get('x-role-context') === 'Parent' ? held() : undefined)),
+  ],
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
   ['shell-today-counselor:default']: [],
   ['shell-today-counselor:offline']: [],
@@ -194,6 +199,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ...Object.fromEntries(['big', 'offline', 'panel', 'returned'].map((s) => [`${TODAY_PAGE}:${s}`, []])),
   // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.
   [`${TODAY_PAGE}:error`]: [
+    // A parent's second child can't be read; the first still draws.
+    http.get(`${A}/students/:studentId/attendance`, ({ params }) => (params.studentId === studentNamed('Anna Carter').id ? failed('Attendance')() : undefined)),
     http.get(`${A}/sections`, ({ request }) => {
       const q = new URL(request.url).searchParams
       return q.get('view') === 'timetable' && q.get('teacher') === 'me' ? failed('Timetable')() : undefined

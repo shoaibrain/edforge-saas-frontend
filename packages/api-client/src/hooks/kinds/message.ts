@@ -6,21 +6,26 @@
  */
 import type {
   AbsenceTemplateDto,
+  AbsenceTextSendDto,
   ConversationAttachmentDownloadDto,
+  ConversationAttachmentThumbnailDto,
   ConversationAttachmentUploadDto,
   ConversationMessageDto,
   MarkSystemMessageReadDto,
   MarkWhatsappDto,
+  MessageAttachmentDto,
   SendAbsenceTextDto,
   SendConversationMessageDto,
+  StartConversationDto,
   StartConversationResultDto,
   UpdateAbsenceTemplateDto,
+  WhatsappQueueDto,
 } from '@aibrains/shared-types'
 import type { RoleContext } from '../../index'
 import { apiGet, apiPost, apiPut } from '../../index'
 import { asStaff, given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id, type ListPage } from './read'
 import { store } from './store'
-import type { AbsenceAutoNotice, AbsenceNoteQueue, AbsenceNotesSent, Conversation, ConversationPage, FirstMessage, MessageFile, MessageThumbnail, Recipient, SchoolMessage } from './unpublished'
+import type { AbsenceAutoNotice, Conversation, ConversationPage, Recipient, SchoolMessage } from './unpublished'
 
 const BASE = '/messages/conversations'
 const ABSENCE = '/messages/guardians/absence'
@@ -76,7 +81,7 @@ export function useConversationMessages(schoolId: Id, conversationId: Id, { befo
 
 /** Starts a conversation. The server refuses files on it until its next release. */
 export function useStartConversation(schoolId: Id, role?: RoleContext) {
-  return useKindWrite((body: FirstMessage) => apiPost<StartConversationResultDto>(BASE, { ...body, schoolId }, metaFor(role)), touched)
+  return useKindWrite((body: Omit<StartConversationDto, 'schoolId'>) => apiPost<StartConversationResultDto>(BASE, { ...body, schoolId }, metaFor(role)), touched)
 }
 
 export function useSendMessage(schoolId: Id, conversationId: Id, role?: RoleContext) {
@@ -183,7 +188,7 @@ export function useUploadMessageFile(schoolId: Id, conversationId: string | null
 export function useMessageFile(schoolId: Id, conversationId: string | null, attachmentId: Id, { canRead, role }: Access = {}) {
   return useKindRead({
     queryKey: messageKeys.file(schoolId, conversationId, attachmentId, 'file', role),
-    fetch: () => apiGet<ConversationAttachmentDownloadDto & MessageFile>(`${filesOf(conversationId)}/${seg(attachmentId ?? '')}`, { schoolId }, metaFor(role)),
+    fetch: () => apiGet<ConversationAttachmentDownloadDto & MessageAttachmentDto>(`${filesOf(conversationId)}/${seg(attachmentId ?? '')}`, { schoolId }, metaFor(role)),
     ready: !!schoolId && !!attachmentId, feature: ['acadConversations', 'acadMessageAttachments'], canRead, staleTime: 0, awaitsRelease: conversationId === null,
   })
 }
@@ -192,7 +197,7 @@ export function useMessageFile(schoolId: Id, conversationId: string | null, atta
 export function useMessageThumbnail(schoolId: Id, conversationId: Id, attachmentId: Id, { canRead, role }: Access = {}) {
   return useKindRead({
     queryKey: messageKeys.file(schoolId, conversationId, attachmentId, 'thumbnail', role),
-    fetch: () => apiGet<MessageThumbnail>(`${filesOf(conversationId)}/${seg(attachmentId ?? '')}/thumbnail`, { schoolId }, metaFor(role)),
+    fetch: () => apiGet<ConversationAttachmentThumbnailDto>(`${filesOf(conversationId)}/${seg(attachmentId ?? '')}/thumbnail`, { schoolId }, metaFor(role)),
     ready: !!schoolId && !!conversationId && !!attachmentId, feature: ['acadConversations', 'acadMessageAttachments'], canRead, staleTime: SLOW_MS, awaitsRelease: true,
   })
 }
@@ -222,19 +227,19 @@ type AbsentStudents = Pick<SendAbsenceTextDto, 'date' | 'studentIds'>
  * and `counts` are about text messages, which EdForge doesn't send: never show them.
  */
 export function useCheckAbsenceNotes(schoolId: Id) {
-  return useKindWrite((students: AbsentStudents) => apiPost<AbsenceNotesSent>(ABSENCE, { ...students, schoolId, dryRun: true, whatsapp: true }, asStaff), [])
+  return useKindWrite((students: AbsentStudents) => apiPost<AbsenceTextSendDto>(ABSENCE, { ...students, schoolId, dryRun: true, whatsapp: true }, asStaff), [])
 }
 
 /** Puts the families of absent students on the queue. Sending the same `requestId` again queues nobody twice. */
 export function useQueueAbsenceNotes(schoolId: Id) {
-  return useKindWrite((students: AbsentStudents & { requestId: string }) => apiPost<AbsenceNotesSent>(ABSENCE, { ...students, schoolId, whatsapp: true }, asStaff), [messageKeys.textQueue(schoolId)])
+  return useKindWrite((students: AbsentStudents & { requestId: string }) => apiPost<AbsenceTextSendDto>(ABSENCE, { ...students, schoolId, whatsapp: true }, asStaff), [messageKeys.textQueue(schoolId)])
 }
 
 /** One round of absence notes. A teacher gets only their own students. */
 export function useAbsenceNotes(schoolId: Id, sendId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: messageKeys.absenceNotes(schoolId, sendId),
-    fetch: () => apiGet<AbsenceNotesSent>(`${ABSENCE}/${seg(sendId ?? '')}`, { schoolId }, asStaff),
+    fetch: () => apiGet<AbsenceTextSendDto>(`${ABSENCE}/${seg(sendId ?? '')}`, { schoolId }, asStaff),
     ready: !!schoolId && !!sendId, feature: 'acadAbsenceTexts', canRead,
   })
 }
@@ -248,7 +253,7 @@ export function useAbsenceNotes(schoolId: Id, sendId: Id, { canRead }: Access = 
 export function useAbsenceNoteQueue(schoolId: Id, { canRead }: Access = {}) {
   return useKindRead({
     queryKey: messageKeys.textQueue(schoolId),
-    fetch: () => apiGet<AbsenceNoteQueue>('/messages/whatsapp/queue', { schoolId }, asStaff),
+    fetch: () => apiGet<WhatsappQueueDto>('/messages/whatsapp/queue', { schoolId }, asStaff),
     ready: !!schoolId, feature: 'acadWhatsappQueue', canRead,
   })
 }

@@ -3,15 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 
 const state = vi.hoisted(() => ({ path: '/home', leave: 3 as number | undefined, notMarked: 2 as number | undefined }))
-const reads = vi.hoisted(() => ({ approvals: vi.fn(), notMarked: vi.fn() }))
+const reads = vi.hoisted(() => ({ leave: vi.fn(), notMarked: vi.fn() }))
 
 vi.mock('@tanstack/react-router', () => ({ useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: state.path } }) }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
+vi.mock('../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
 vi.mock('../useAttendanceMode', () => ({ useAttendanceMode: () => 'daily_presence' }))
 vi.mock('@edforge/api-client/hooks', () => ({
-  useApprovalsHeld: (_school: string, access: { canRead: boolean }) => {
-    reads.approvals(access.canRead)
-    return access.canRead && state.leave !== undefined ? { groups: { staffLeave: { state: 'known', value: state.leave } } } : undefined
+  useStaffLeaveWaitingHeld: (_school: string, _today: string, access: { canRead: boolean }) => {
+    reads.leave(access.canRead)
+    return access.canRead ? state.leave : undefined
   },
 }))
 vi.mock('../useHomeData', () => ({
@@ -28,29 +29,29 @@ const needs = (role: V2Role | null, peopleOpen = true) => Object.fromEntries(ren
 
 beforeEach(() => {
   Object.assign(state, { path: '/home', leave: 3, notMarked: 2 })
-  reads.approvals.mockClear()
+  reads.leave.mockClear()
   reads.notMarked.mockClear()
 })
 
 describe('useV2Needs', () => {
-  it.each(['admin', 'principal', 'vice-principal'] as const)('%s: leave waiting on People', (role) => {
+  it.each(['admin', 'principal'] as const)('%s: leave waiting on People', (role) => {
     expect(needs(role)).toEqual({ people: 3 })
   })
 
-  it('a teacher: classes not marked on Classes, and no approvals read', () => {
+  it('a teacher: classes not marked on Classes, and no leave read', () => {
     expect(needs('teacher')).toEqual({ classes: 2 })
-    expect(reads.approvals).toHaveBeenLastCalledWith(false)
+    expect(reads.leave).toHaveBeenLastCalledWith(false)
   })
 
-  it.each([null, 'staff', 'accountant', 'nurse', 'counselor', 'parent', 'student'] as const)('%s: nothing, and nothing read for it', (role) => {
+  it.each([null, 'vice-principal', 'staff', 'accountant', 'nurse', 'counselor', 'parent', 'student'] as const)('%s: nothing, and nothing read for it', (role) => {
     expect(needs(role)).toEqual({})
-    expect(reads.approvals).toHaveBeenLastCalledWith(false)
+    expect(reads.leave).toHaveBeenLastCalledWith(false)
     expect(reads.notMarked).toHaveBeenLastCalledWith(null)
   })
 
   it('a leader who may not open People reads nothing', () => {
     expect(needs('principal', false)).toEqual({})
-    expect(reads.approvals).toHaveBeenLastCalledWith(false)
+    expect(reads.leave).toHaveBeenLastCalledWith(false)
   })
 
   it('no figure until a page has read what it counts', () => {

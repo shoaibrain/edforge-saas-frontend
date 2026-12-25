@@ -7,6 +7,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { placeHref, v2Role } from '../../../config/nav-v2'
 import { LeaderPage } from './LeaderPage'
+import { ParentPage } from './ParentPage'
 import { StaffLensPage } from './StaffLensPage'
 import { StudentPage } from './StudentPage'
 import { TeacherPage } from './TeacherPage'
@@ -22,5 +23,6 @@ export default function TodayV2() {
   if (role === 'teacher') return <TeacherPage schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
   if (role === 'nurse' || role === 'counselor') return <StaffLensPage lens={role} schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
   if (role === 'student') return <StudentPage schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
+  if (role === 'parent') return <ParentPage schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
   return null
 }

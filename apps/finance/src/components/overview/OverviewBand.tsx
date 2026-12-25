@@ -12,7 +12,7 @@
  */
 import type { ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { Figure, ProgressBarChart, PulseBand, PulseSection } from '@edforge/ui'
+import { Figure, ProgressBarChart, PulseBand, PulseSection, Skeleton } from '@edforge/ui'
 import type { OwedFigures, OwedSummary } from '@edforge/finance-services'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 import { PHONE_SURFACE, type BandColumns } from './overview-view'
@@ -39,11 +39,10 @@ function CollectedStrip({ owed, short }: { owed: OwedFigures; short: (n: number)
 
 /** The band while the year's summary is on its first read: its shape, no numbers. */
 function BandSkeleton({ label }: { label: string }) {
-  const bar = 'block rounded-md bg-[rgb(var(--background-tertiary))]'
   return (
-    <div role="status" aria-label={label} className="flex animate-pulse flex-col gap-3">
-      <span className={`${bar} h-4.5 w-full`} />
-      <span className={`${bar} h-3 w-2/3`} />
+    <div role="status" aria-label={label} className="flex flex-col gap-3">
+      <Skeleton className="h-4.5 w-full" />
+      <Skeleton className="h-3 w-2/3" />
     </div>
   )
 }
@@ -81,10 +80,6 @@ export function OverviewBand({ owed, columns, billed, loading, year, short, go, 
             {billed !== null && !loading && <b className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{short(billed)}</b>}
           </span>
           {year}
-          <span className="max-md:basis-full">
-            <span aria-hidden="true" className="max-md:hidden">· </span>
-            {k('definition')}
-          </span>
         </>
       }
       strip={loading ? <BandSkeleton label={k('loading')} /> : o ? <CollectedStrip owed={o} short={short} /> : owed && !owed.ok ? <p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{t(`overviewPage.owedModel.${owed.reason}`)}</p> : undefined}
