@@ -7,7 +7,7 @@
  * Test only: never import this from application code.
  */
 import type { StreamCommentDto, StreamPostDto } from '@aibrains/shared-types'
-import { SAMPLE, classByKey, relatedId, staffNamed, studentNamed } from '.'
+import { classByKey, relatedId, staffNamed, studentNamed } from '.'
 
 const homeroom = classByKey('8B')
 const postId = (n: number) => relatedId(homeroom.id, `e${n.toString(16).padStart(7, '0')}`)
