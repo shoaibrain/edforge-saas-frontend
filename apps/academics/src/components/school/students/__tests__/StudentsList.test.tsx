@@ -207,6 +207,8 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     search.value = { sel: '0412' }
     await show()
     expect(screen.getByText(/^Absent today ·/)).toHaveTextContent('Absent today · Fever')
+    // Reading it for the quick look doesn't add the list's own view.
+    expect(preset(/^Absent today/)).toBeNull()
   })
 
   it('the quick look never calls a restricted parent: it names and calls another, or nobody', async () => {
