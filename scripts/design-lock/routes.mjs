@@ -241,7 +241,7 @@ function readRouter(file, src) {
     const up = route.parent ? named.get(route.parent) : null
     return `${up ? full(up, depth + 1) : ''}/${route.path.replace(/^\/|\/$/g, '')}`.replace(/\/+/g, '/')
   }
-  const entries = all.filter((r) => !r.root && r.path).map((r) => ({ route: `${basepath}${full(r)}`.replace(/\/+/g, '/').replace(/(.)\/$/, '$1'), component: r.component, place: r.place, wrapper: r.wrapper, switched: !!r.switched }))
+  const entries = all.filter((r) => !r.root && r.path).map((r) => ({ route: `${basepath}${full(r)}`.replace(/\/+/g, '/').replace(/(.)\/$/, '$1'), component: r.component, place: r.place, wrapper: r.wrapper, ...(r.switched ? { switched: true } : {}) }))
   return { entries, unreadable: unread }
 }
 
