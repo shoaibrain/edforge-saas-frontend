@@ -4,7 +4,7 @@
  * guardian never gets Call.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { recordSees, term } from '../../../../lib/school/record'
 import type { StudentRecordData } from '../useStudentRecord'
@@ -51,6 +51,11 @@ const data = (persona: StudentRecordData['persona']): StudentRecordData => ({
 
 const show = (persona: StudentRecordData['persona'], page: Parameters<typeof StudentRecord>[0]['page'], record = student) =>
   render(<StudentRecord student={record} data={data(persona)} page={page} actions={[]} canEdit={false} />)
+
+const papers = vi.hoisted(() => ({ items: [] as unknown[] }))
+vi.mock('../../../../hooks/useStudentDocuments', () => ({
+  useStudentDocuments: () => ({ data: { items: papers.items }, isError: false }),
+}))
 
 describe('student record', () => {
   it('gives a teacher no fees row and says who reads health', () => {
@@ -135,5 +140,28 @@ describe('student record', () => {
     render(<StudentRecord student={student} data={data('admin')} page="details" actions={[]} canEdit onLeave={leave} />)
     fireEvent.click(screen.getByRole('button', { name: 'studentRecord.isLeaving' }))
     expect(leave).toHaveBeenCalled()
+  })
+
+  it('puts conditions and allergies under Health only for a reader of health', () => {
+    const ill = { ...(student as object), medicalInfo: { conditions: ['Asthma'], allergies: ['Peanut'] } } as never
+    show('nurse', null, ill)
+    expect(screen.getByText(/Asthma · studentRecord.allergyLine/)).toBeInTheDocument()
+    cleanup()
+    show('teacher', null, ill)
+    expect(screen.queryByText(/Asthma/)).not.toBeInTheDocument()
+  })
+
+  it('says nothing under Health when the medical fields were left out', () => {
+    show('nurse', null, { ...(student as object), withheldFields: ['medicalInfo'] } as never)
+    expect(screen.queryByText('studentRecord.nothingRecorded')).not.toBeInTheDocument()
+  })
+
+  it('counts only finished papers', () => {
+    papers.items = [
+      { documentId: 'a', documentType: 'other', documentTitle: 'Consent form', status: 'ready' },
+      { documentId: 'b', documentType: 'other', status: 'pending' },
+    ]
+    show('parent', null)
+    expect(screen.getByText('studentRecord.papersReady')).toBeInTheDocument()
   })
 })

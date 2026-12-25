@@ -22,6 +22,8 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { statusGroup } from '../../../lib/school/students'
 import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRecord'
 import { unexplained, type RecordPageId } from '../../../lib/school/record'
+import { isOmitted } from '../../../lib/school/optional-fields'
+import { useStudentDocuments } from '../../../hooks/useStudentDocuments'
 import { gradeName } from '../../school/curriculum/labels'
 import { RecordSubPage } from './RecordPages'
 import { AbsenceReasonSheet } from './AbsenceReasonSheet'
@@ -210,7 +212,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
               {sees.attendance && (
                 <RecordRow title={k('attendance')} sub={attendanceLine(data, k, day)} after={<TermStrip data={data} />} onPress={() => open('attendance')} />
               )}
-              {sees.grades && <RecordRow title={k('grades')} sub={data.cardsFailed ? k('loadFailed') : data.cards.length ? k('gradesPublished') : k('gradesNone')} onPress={() => open('grades')} />}
+              {sees.grades && <RecordRow title={k('grades')} sub={gradesLine(data, k, day)} onPress={() => open('grades')} />}
               {sees.fees && <RecordRow title={k('fees')} sub={data.moneyFailed ? k('loadFailed') : data.money ? (owing > 0 ? k('owing', { amount: money(owing) }) : k('nothingOwing')) : undefined} onPress={() => open('fees')} />}
             </RecordGroup>
           </>
@@ -223,12 +225,12 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
                 sub={familyWords || undefined}
                 onPress={() => open('family')}
               />
-              <HealthRow data={data} onOpen={open} />
+              <HealthRow student={student} data={data} onOpen={open} />
             </RecordGroup>
             <RecordGroup heading={k('record')} tone="quiet">
               <RecordRow title={k('details')} sub={student.studentNumber ? k('studentId', { id: student.studentNumber }) : undefined} onPress={() => open('details')} />
-              {sees.papers && <RecordRow title={k('papers')} onPress={() => open('documents')} />}
-              {!sees.family && <RecordRow title={k('whatChanged')} onPress={() => open('history')} />}
+              {sees.papers && <PapersRow student={student} family={sees.family} onPress={() => open('documents')} />}
+              {!sees.family && <RecordRow title={k('whatChanged')} sub={changeLine(student, k, t, day)} onPress={() => open('history')} />}
             </RecordGroup>
           </>
         }
@@ -239,6 +241,49 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
 }
 
 type Words = ReturnType<typeof useRecordFormat>['k']
+
+/** The latest published results, by the day they came out: a card carries no term name. */
+function gradesLine(data: StudentRecordData, k: Words, day: (date: string) => string): string {
+  if (data.cardsFailed) return k('loadFailed')
+  const card = data.cards[data.cards.length - 1]
+  if (!card) return k('gradesNone')
+  return card.publishedAt ? k('published', { date: day(card.publishedAt.slice(0, 10)) }) : k('gradesPublished')
+}
+
+/** Conditions and allergies only; nothing for a reader whose medical fields were left out. */
+function healthLine(student: StudentProfileResponseDto, k: Words): string | undefined {
+  if (isOmitted(student, 'medicalInfo')) return undefined
+  const m = student.medicalInfo
+  const allergies = m?.allergies?.join(', ')
+  return [m?.conditions?.join(', '), allergies ? k('allergyLine', { names: allergies }) : ''].filter(Boolean).join(' · ') || k('nothingRecorded')
+}
+
+/** The newest entry on the What changed page. */
+function changeLine(student: StudentProfileResponseDto, k: Words, t: Parameters<typeof gradeName>[1], day: (date: string) => string): string | undefined {
+  const last = [...(student.enrollmentHistory ?? [])].sort((a, b) => b.enrollmentDate.localeCompare(a.enrollmentDate))[0]
+  return last && `${k('enteredGrade', { grade: gradeName(last.gradeLevel, t) })} · ${day(last.enrollmentDate.slice(0, 10))}`
+}
+
+/** What is on file, read only for someone the papers are shown to. */
+function PapersRow({ student, family, onPress }: { student: StudentProfileResponseDto; family: boolean; onPress: () => void }) {
+  const { k, t } = useRecordFormat()
+  const list = useStudentDocuments(student.studentId, student.schoolId ?? '')
+  const ready = (list.data?.items ?? []).filter((d) => d.status === 'ready')
+  const first = ready.find((d) => d.documentType === 'birth_certificate') ?? ready[0]
+  const name = first && ((first.documentType === 'other' && first.documentTitle) || t(`school.students.documents.type.${first.documentType}`))
+  const sub = list.isError && !list.data
+    ? k('loadFailed')
+    : !list.data
+      ? undefined
+      : !first
+        ? k('papersNone')
+        : family
+          ? k('papersReady', { count: ready.length })
+          : ready.length === 1
+            ? name
+            : k('papersAndMore', { first: name, count: ready.length - 1 })
+  return <RecordRow title={k('papers')} sub={sub} onPress={onPress} />
+}
 
 function attendanceLine(data: StudentRecordData, k: Words, day: (date: string) => string): string | undefined {
   if (data.marksFailed) return k('loadFailed')
@@ -276,9 +321,12 @@ function Attention({ data, onOpen }: { data: StudentRecordData; onOpen: (page: R
   )
 }
 
-function HealthRow({ data, onOpen }: { data: StudentRecordData; onOpen: (page: RecordPageId) => void }) {
+function HealthRow({ student, data, onOpen }: { student: StudentProfileResponseDto; data: StudentRecordData; onOpen: (page: RecordPageId) => void }) {
   const { k } = useRecordFormat()
-  if (data.sees.health) return <RecordRow title={k('health')} onPress={() => onOpen('health')} />
+  if (data.sees.health) {
+    const line = healthLine(student, k)
+    return <RecordRow title={k('health')} sub={line && <span data-clarity-mask="true">{line}</span>} onPress={() => onOpen('health')} />
+  }
   if (data.alert) return <RecordRow title={k('staffMustKnow')} sub={data.alert.alert} subTone="warn" />
   // No line is not the same as knowing there is none.
   if (data.alertFailed) return <RecordRow title={k('staffMustKnow')} sub={k('loadFailed')} />
