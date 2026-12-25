@@ -29,10 +29,12 @@ export interface DueWork {
 export interface StudentTodayView {
   card: { eyebrow: string; title: string; line: string } | null
   bell: { periods: OverviewBellPeriod[]; now: number; current?: string; next?: string; end: string; label: string } | null
-  day: { summary: string; rows: { key: string; time: string; per: string; now?: boolean; title: string; sub: string }[]; more: number } | null
+  day: { summary: string; rows: DayRow[]; all: DayRow[]; more: number } | null
 }
 
 const DAY_ROWS = 4
+
+type DayRow = { key: string; time: string; per: string; now?: boolean; title: string; sub: string }
 
 function inWords(mins: number): string {
   return mins < 60 ? `in ${plural(mins, 'minute')}` : `in ${plural(Math.round(mins / 60), 'hour')}`
@@ -64,6 +66,18 @@ export function studentToday(o: {
   const from = Math.max(done - 1, 0)
   const shown = timed.slice(from, from + DAY_ROWS)
 
+  const row = (p: (typeof timed)[number]): DayRow => {
+    const now = p === current
+    return {
+      key: `${p.sectionId}-${p.classPeriodId}`,
+      time: clock(p.startTime!),
+      per: now ? 'Now' : p.periodName ?? '',
+      now: now || undefined,
+      title: p.title,
+      sub: [p.end <= at ? 'Done' : null, ...placeOf(p)].filter(Boolean).join(' · '),
+    }
+  }
+
   return {
     card: next
       ? { eyebrow: `Next · ${inWords(next.start - at)}`, title: next.title, line: [clock(next.startTime!), next.periodName, ...placeOf(next)].filter(Boolean).join(' · ') }
@@ -85,18 +99,9 @@ export function studentToday(o: {
     day: timed.length
       ? {
           summary: `${plural(timed.length, 'class', 'classes')} today, ${done} done.`,
-          rows: shown.map((p) => {
-            const now = p === current
-            return {
-              key: `${p.sectionId}-${p.classPeriodId}`,
-              time: clock(p.startTime!),
-              per: now ? 'Now' : p.periodName ?? '',
-              now: now || undefined,
-              title: p.title,
-              sub: [p.end <= at ? 'Done' : null, ...placeOf(p)].filter(Boolean).join(' · '),
-            }
-          }),
-          more: Math.max(timed.length - from - shown.length, 0),
+          rows: shown.map(row),
+          all: timed.map(row),
+          more: timed.length - shown.length,
         }
       : null,
   }
@@ -123,4 +128,36 @@ export function dueDays(work: readonly DueWork[], today: string): DueDay[] {
     title: titles.length === 1 ? '1 assignment is due' : `${titles.length} assignments are due`,
     sub: titles.length > 2 ? andList(titles) : titles.join(' · '),
   }))
+}
+
+export interface CourseMark {
+  courseId: string
+  courseName?: string
+  termId: string
+  isFinal?: boolean
+  letterGrade?: string
+  numericGrade?: number | null
+  publishedAt?: string
+}
+
+export interface ScoreRow {
+  key: string
+  title: string
+  termId: string
+  /** The day it was published, in the school's calendar; absent when the server doesn't say. */
+  day?: string
+  value: string
+}
+
+/** The two latest final marks, newest first. A mark still being worked on is never shown. */
+export function latestScores(marks: readonly CourseMark[], dayOf: (at: string) => string): ScoreRow[] {
+  return marks
+    .filter((m) => m.isFinal === true && !!m.courseName)
+    .flatMap((m) => {
+      const value = m.letterGrade || (typeof m.numericGrade === 'number' ? `${Math.round(m.numericGrade)}%` : '')
+      return value ? [{ mark: m, value }] : []
+    })
+    .sort((a, b) => (b.mark.publishedAt ?? '').localeCompare(a.mark.publishedAt ?? '') || a.mark.courseName!.localeCompare(b.mark.courseName!))
+    .slice(0, 2)
+    .map(({ mark, value }) => ({ key: `${mark.courseId}-${mark.termId}`, title: mark.courseName!, termId: mark.termId, day: mark.publishedAt ? dayOf(mark.publishedAt) : undefined, value }))
 }
