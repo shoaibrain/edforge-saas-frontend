@@ -120,6 +120,10 @@ const STUDENTS_STALE_MS = 5 * 60 * 1000
 /** The roster's page: a 600-student school loads in two pages, not four (students have no server cap). */
 const STUDENT_PAGE = 500
 
+/** A list row whose brothers' and sisters' "no contact" marks are still being read, or couldn't be. */
+export type FamilyMarksState = 'pending' | 'failed'
+export const familyMarksOf = (student: object): FamilyMarksState | undefined => (student as { familyMarks?: FamilyMarksState }).familyMarks
+
 /**
  * Every student in the school (all pages, every status, in name order), from
  * the same cache entry the Students tabs read. The Reports page needs only
@@ -140,11 +144,19 @@ export function useAllStudents(
   const anyMarked = useMemo(() => listed.some((s) => s.guardians?.some((g) => g.contactRestricted)), [listed])
   const families = useEveryFamily(schoolId, { enabled, staleTime: STUDENTS_STALE_MS, all: anyMarked })
   const familyItems = families.items
+  // Rows carry no number until every child and family is in, or where that check failed.
+  const checks = useCanListFamilies(schoolId)
+  const unchecked: FamilyMarksState | undefined = !checks
+    ? undefined
+    : families.isError || roster.isFetchNextPageError
+      ? 'failed'
+      : families.isLoading || hasNextPage
+        ? 'pending'
+        : undefined
   const students = useMemo(() => {
     const marked = withFamilyMarks(listed, familyItems ?? [])
-    // A printed list gives no number while brothers' and sisters' marks can't be checked.
-    return families.isError ? marked.map((s) => ({ ...s, marksUnchecked: true })) : marked
-  }, [listed, familyItems, families.isError])
+    return unchecked ? marked.map((s) => ({ ...s, familyMarks: unchecked })) : marked
+  }, [listed, familyItems, unchecked])
   const loading = !enabled || roster.isLoading || families.isLoading || (!!hasNextPage && !roster.isError)
   return { students, total: getTotalFromPages(roster.data) ?? null, loading, today, error: roster.error, retry: () => void roster.refetch(), updatedAt: roster.dataUpdatedAt }
 }

@@ -138,7 +138,7 @@ export function guardianContactsCsv(students: readonly StudentLike[], labels: Co
     for (const g of guardians) {
       const listed = g.guardianId ? phones.get(phoneKey(s.studentId, g.guardianId)) : undefined
       const restricted = !!g.contactRestricted || listed === null
-      const phone = restricted || (s as { marksUnchecked?: boolean }).marksUnchecked ? '' : (g.phone ?? listed ?? '')
+      const phone = restricted || (s as { familyMarks?: string }).familyMarks ? '' : (g.phone ?? listed ?? '')
       if (!phone && !restricted) withoutPhone++
       rows.push([
         labels.grade(s.currentGradeLevel),
