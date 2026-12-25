@@ -351,6 +351,20 @@
       "label": "{{here}} of {{count}} here; {{away}} away",
       "absent": "Absent",
       "excused": "Excused"
+    },
+    "receipts": {
+      "seen_one": "Seen by {{done}} of {{count}} family",
+      "seen_other": "Seen by {{done}} of {{count}} families",
+      "acknowledged_one": "{{done}} of {{count}} family acknowledged",
+      "acknowledged_other": "{{done}} of {{count}} families acknowledged",
+      "remind_one": "Remind the {{count}}",
+      "remind_other": "Remind the {{count}}",
+      "remindedToday": "Reminded today",
+      "sent": "Reminder sent in the app",
+      "already_sent": "A reminder already went today",
+      "nobody": "Everyone has seen it",
+      "disabled": "Reminders are not turned on",
+      "failed": "The reminder didn't send. Try again."
     }
   },
   "homework": {

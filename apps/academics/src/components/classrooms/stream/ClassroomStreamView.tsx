@@ -45,6 +45,7 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
         schoolId={schoolId}
         sectionId={section.sectionId}
         extras={[...register, ...scores]}
+        receipts={kinds.length > 0}
         comingUp={<ClassComingUp section={section} schoolId={schoolId} />}
         now={day.periods.length > 0 ? clock(minutes, i18n.language) : undefined}
         teacher={{ teacherName: section.primaryTeacherName, courseName: section.courseName ?? '' }}

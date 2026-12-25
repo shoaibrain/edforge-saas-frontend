@@ -30,6 +30,7 @@ import type { StreamPostDto } from '@aibrains/shared-types'
 import type { RoleContext } from '@edforge/api-client'
 import { useFamilyScoreCards, type ScoreReader, type StreamExtra } from './useFamilyScoreCards'
 import { dayWords, weekday } from './dayWords'
+import { NoticeReceipts } from './NoticeReceipts'
 
 export interface ClassTeacher {
   /** The classroom's teacher, named on homework and diary notes. */
@@ -37,7 +38,7 @@ export interface ClassTeacher {
   courseName: string
 }
 
-export function ClassStream({ schoolId, sectionId, teacher, role, composer, extras, reader, comingUp, now }: { schoolId: string; sectionId: string; teacher: ClassTeacher; role?: RoleContext; composer?: ReactNode; extras?: StreamExtra[]; reader?: ScoreReader; comingUp?: ReactNode; /** The clock now ("10:48 AM"), on a school day: draws the now line at the top of Today. */ now?: string }) {
+export function ClassStream({ schoolId, sectionId, teacher, role, composer, extras, reader, comingUp, now, receipts }: { schoolId: string; sectionId: string; teacher: ClassTeacher; role?: RoleContext; composer?: ReactNode; extras?: StreamExtra[]; reader?: ScoreReader; comingUp?: ReactNode; /** The clock now ("10:48 AM"), on a school day: draws the now line at the top of Today. */ now?: string; /** Staff who may see who has read a notice. */ receipts?: boolean }) {
   const { t, i18n } = useTranslation('portal')
   const posts = useClassPosts(schoolId, sectionId, { role })
   const own = useFamilyScoreCards(schoolId, sectionId, teacher, role, reader)
@@ -53,7 +54,7 @@ export function ClassStream({ schoolId, sectionId, teacher, role, composer, extr
   const entries = [
     ...posts.rows.map((post: StreamPostDto) => ({
       at: post.postedAt,
-      node: <Post key={`${post.kind}:${post.postId}`} post={post} schoolId={schoolId} sectionId={sectionId} teacher={teacher} role={role} />,
+      node: <Post key={`${post.kind}:${post.postId}`} post={post} schoolId={schoolId} sectionId={sectionId} teacher={teacher} role={role} receipts={receipts} />,
     })),
     ...[...(extras ?? []), ...own].filter((e) => !oldest || e.at >= oldest),
   ].sort((a, b) => b.at.localeCompare(a.at))
@@ -89,7 +90,7 @@ export function ClassStream({ schoolId, sectionId, teacher, role, composer, extr
   )
 }
 
-function Post({ post, schoolId, sectionId, teacher, role }: { post: StreamPostDto; schoolId: string; sectionId: string; teacher: ClassTeacher; role?: RoleContext}) {
+function Post({ post, schoolId, sectionId, teacher, role, receipts }: { post: StreamPostDto; schoolId: string; sectionId: string; teacher: ClassTeacher; role?: RoleContext; receipts?: boolean }) {
   const { t, i18n } = useTranslation('portal')
   const time = formatSchoolTime(post.postedAt, { language: i18n.language })
   const notice = post.kind === 'notice'
@@ -105,7 +106,12 @@ function Post({ post, schoolId, sectionId, teacher, role }: { post: StreamPostDt
         tag={notice ? { kind: 'notice', label: t('classroom.notice') } : post.kind === 'classwork' && post.classwork?.type !== 'material' ? { kind: 'homework', label: t('classroom.tag.homework') } : undefined}
         timeLabel={time}
         title={post.title}
-        footer={post.commentsOpen && (post.commentCount > 0 || post.canComment) ? <Comments post={post} schoolId={schoolId} sectionId={sectionId} role={role} /> : undefined}
+        footer={
+          <>
+            {notice && receipts && <NoticeReceipts schoolId={schoolId} noticeId={post.postId} />}
+            {post.commentsOpen && (post.commentCount > 0 || post.canComment) && <Comments post={post} schoolId={schoolId} sectionId={sectionId} role={role} />}
+          </>
+        }
       >
         {post.text && <StreamBody className="whitespace-pre-line">{post.text}</StreamBody>}
         {post.diary?.homework && <StreamBody>{post.diary.homework}</StreamBody>}

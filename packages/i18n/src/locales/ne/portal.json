@@ -351,6 +351,20 @@
       "label": "{{count}} मध्ये {{here}} उपस्थित; {{away}} अनुपस्थित",
       "absent": "अनुपस्थित",
       "excused": "अनुमति लिएको"
+    },
+    "receipts": {
+      "seen_one": "{{count}} मध्ये {{done}} परिवारले हेरे",
+      "seen_other": "{{count}} मध्ये {{done}} परिवारले हेरे",
+      "acknowledged_one": "{{count}} मध्ये {{done}} परिवारले स्वीकार गरे",
+      "acknowledged_other": "{{count}} मध्ये {{done}} परिवारले स्वीकार गरे",
+      "remind_one": "बाँकी {{count}} लाई सम्झाउनुहोस्",
+      "remind_other": "बाँकी {{count}} लाई सम्झाउनुहोस्",
+      "remindedToday": "आज सम्झाइयो",
+      "sent": "एपमा सम्झना पठाइयो",
+      "already_sent": "आज सम्झना पठाइसकिएको छ",
+      "nobody": "सबैले हेरिसके",
+      "disabled": "सम्झना पठाउने सुविधा खुला छैन",
+      "failed": "सम्झना पठाइएन। फेरि प्रयास गर्नुहोस्।"
     }
   },
   "homework": {
