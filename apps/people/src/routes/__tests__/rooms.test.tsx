@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import type * as AbacModule from '@edforge/abac'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { initI18n } from '@edforge/i18n'
 import RoomsRoute from '../residence/rooms'
 
 const state = vi.hoisted(() => ({
@@ -33,6 +34,10 @@ vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10', useS
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
 
 describe('Rooms and beds: who sees what', () => {
+  // The words are asserted, so they have to be the real ones.
+  beforeAll(async () => {
+    await initI18n({ lng: 'en' })
+  })
   beforeEach(() => {
     Object.assign(state, { personas: ['admin'], admin: true, staffId: 'st-head' })
   })
