@@ -753,6 +753,11 @@ const calendarRoute = createRoute({
 
 // Who answered and the notice board (design place who-answered); /messages/sent/all is the board with nothing chosen.
 const WhoAnsweredBefore = lazy(() => import('./pages/v2/who-answered'))
+const messagesSentRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages/sent',
+  component: placePage('who-answered', WhoAnsweredBefore),
+})
 const messagesSentOneRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/messages/sent/$sendId',
@@ -1001,6 +1006,7 @@ const routeTree = rootRoute.addChildren([
     academicsClassroomRoute,
     academicsRoute,
     calendarRoute,
+    messagesSentRoute,
     messagesSentOneRoute,
     messagesRoute,
     sendToFamiliesRoute,
