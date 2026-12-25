@@ -41,7 +41,7 @@ export interface NeedWords {
   title: string
   sub?: string
   subTone?: 'warning'
-  action?: { label: string; to: string }
+  action?: { label: string; to: string; params?: Readonly<Record<string, string>> }
 }
 
 /** "24 invoices are late · $143,280". Only when both the count and what is owed were read. */

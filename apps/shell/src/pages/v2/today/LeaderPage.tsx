@@ -5,7 +5,7 @@
  */
 import { useCurrentUserProfile } from '../../../hooks/useCurrentUserAvatar'
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
-import { Banknote, CalendarPlus, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
+import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
@@ -21,6 +21,7 @@ import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useTouchWide } from '../../../hooks/useTouchWide'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
 import { COUNTER_TITLE, counterWords, latestAtCounter, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
+import { useWaitingDecisions } from './useWaitingDecisions'
 import { useExamsToWrite } from './useExamsToWrite'
 import { allMarkedSentence, clock, leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
@@ -47,6 +48,9 @@ const GLYPH: Record<JobGlyph, ReactNode> = {
 const FINANCE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-finance-soft text-area-finance-ink"><FileText aria-hidden="true" /></span>
 const ACADEMICS_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-academics-soft text-area-academics-ink"><FileText aria-hidden="true" /></span>
 
+const RESULTS_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-academics-soft text-area-academics-ink"><ClipboardCheck aria-hidden="true" /></span>
+const REFUND_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-finance-soft text-area-finance-ink"><Banknote aria-hidden="true" /></span>
+
 /** Where a design link opens on uat (placeHref); null while nothing there opens it, and then the button stays off (TD-1). */
 export type PlaceHref = (to: string, params?: Readonly<Record<string, string>>) => string | null
 
@@ -55,13 +59,13 @@ function withHref<A extends { to: string; params?: Readonly<Record<string, strin
   return a && to ? { ...a, to } : undefined
 }
 
-function pill(a: { label: string; to: string } | undefined, href: PlaceHref) {
-  const to = a && href(a.to)
+function pill(a: NeedWords['action'], href: PlaceHref) {
+  const to = a && href(a.to, a.params)
   return a && to ? <OverviewPill href={to}>{a.label}</OverviewPill> : undefined
 }
 
-function openOf(a: { label: string; to: string } | undefined, href: PlaceHref) {
-  const to = a && href(a.to)
+function openOf(a: NeedWords['action'], href: PlaceHref) {
+  const to = a && href(a.to, a.params)
   return a && to ? { href: to, label: a.label } : undefined
 }
 
@@ -120,8 +124,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const drawn = (to === 'timetable/cover' && findCover) || (to === 'send-to-families/notice' && messageParents) || (to === 'exam' && assignWriters)
     // The By bill view isn't built yet, so the late invoices open on the Invoices list, narrowed to them.
     const late = to === 'accounts/by-bill#late' && placed('accounts') ? '/finance/invoices?late=true' : null
-    if (to === 'leave/leave' && inboxOn) return DECISIONS_HREF
-    return placed(to, params) ?? late ?? (drawn ? '#' : null)
+    if ((to === 'leave/leave' || to === 'approvals') && inboxOn) return DECISIONS_HREF
+    // Results with no page of their own yet are published from the panel.
+    return placed(to, params) ?? late ?? (drawn ? '#' : to === 'exam' && inboxOn ? DECISIONS_HREF : null)
   }, [placed, findCover, messageParents, assignWriters, inboxOn])
   // The attendance sentence opens today's absent students, with a guardian to call, for the admin and the principal.
   const students = persona === 'vice-principal' ? null : placed('students')
@@ -170,6 +175,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const late = useLateBills(schoolId, { canRead: desked })
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' && usable })
   const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' && usable })
+  const waiting = useWaitingDecisions(schoolId, { canRead: inboxOn && usable, refunds: persona === 'principal' && sees, money, today, timeZone: zone })
   // An admin's morning is quiet once everyone is marked: nothing is chased, and the side column looks ahead.
   const quiet = persona === 'admin' && allMarkedSentence(attendance, enrolled) !== null
   // On a phone or iPad it always does: This week is the visible way to the calendar, which the dock no longer carries (design 2.0.5).
@@ -188,7 +194,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const office = canMoney && persona === 'admin'
     const exams = persona !== 'admin' && toWrite ? examsToWriteNeed(toWrite, today) : null
     // Nothing on the day asks anything of the leader, and every exam paper is known to be written.
-    const calm = !!toWrite && !exams && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
+    const calm = !!toWrite && !exams && !waiting.results && !waiting.refunds && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
@@ -214,7 +220,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         const to = j.key === 'event' ? (canEditCalendar ? NEW_EVENT : null) : href(j.to)
         return to ? [{ key: j.key, label: j.label, to, icon: GLYPH[j.glyph] }] : []
       }),
-      needs: ([[exams, ACADEMICS_TILE], [need, FINANCE_TILE]] as const).flatMap(([n, tile]: readonly [NeedWords | null, ReactNode]) =>
+      needs: ([[waiting.results, RESULTS_TILE], [waiting.refunds, REFUND_TILE], [exams, ACADEMICS_TILE], [need, FINANCE_TILE]] as const).flatMap(([n, tile]: readonly [NeedWords | null, ReactNode]) =>
         n ? [{ key: n.key, tile, title: n.key === 'late-bills' ? <Figure name="late" value={figureValue(late.amount) ?? null}>{n.title}</Figure> : n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href), open: openOf(n.action, href) }] : []),
       blocks: desk
         ? [{
@@ -227,7 +233,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
     }
-  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday])
+  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting])
 
   return (
     <>

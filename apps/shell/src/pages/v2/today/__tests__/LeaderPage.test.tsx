@@ -56,6 +56,15 @@ vi.mock('../useThisWeek', () => ({
 vi.mock('../useExamsToWrite', () => ({
   useExamsToWrite: (_s: string, _d: string, { canRead }: { canRead: boolean }) => (!canRead ? null : attendance.quiet ? [] : [{ examName: 'Winter term exams', startDate: '2027-02-12', papersNotWritten: 4, papersWithoutWriter: 4 }]),
 }))
+const waits = vi.hoisted(() => ({ asked: [] as { canRead: boolean; refunds: boolean }[], on: false }))
+vi.mock('../useWaitingDecisions', () => ({
+  useWaitingDecisions: (_s: string, { canRead, refunds }: { canRead: boolean; refunds: boolean }) => {
+    waits.asked.push({ canRead, refunds })
+    return canRead && waits.on
+      ? { results: { key: 'results-to-publish', title: 'Unit test 2 results are ready to publish', action: { label: 'Check and publish', to: 'exam', params: { examId: 'e' } } }, refunds: refunds ? { key: 'refunds-waiting', title: '1 refund is waiting', action: { label: 'Review 1 refund', to: 'approvals' } } : null }
+      : { results: null, refunds: null }
+  },
+}))
 vi.mock('../useStaffAway', () => ({
   useStaffAway: (_s: string, _d: string, { canRead }: { canRead: boolean }) => !canRead ? { state: 'off' } : awayRead.failed ? { state: 'failed', retry: awayRead.retry } : {
     state: 'ready',
@@ -234,5 +243,31 @@ describe('LeaderPage (principal)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(awayRead.retry).toHaveBeenCalled()
     awayRead.failed = false
+  })
+})
+
+describe('LeaderPage, decisions with no hour', () => {
+  const draw = (persona: 'admin' | 'principal' | 'vice-principal') => {
+    inbox.on = true
+    waits.on = true
+    waits.asked = []
+    render(<LeaderPage persona={persona} schoolId="s" href={(to) => (to === 'exam' ? '/exam/e' : null)} />)
+    inbox.on = false
+    waits.on = false
+  }
+  it('gives the principal results and refunds, each with its way in', () => {
+    draw('principal')
+    expect(screen.getByRole('link', { name: 'Check and publish' })).toHaveAttribute('href', '/exam/e')
+    expect(screen.getByRole('link', { name: 'Review 1 refund' })).toHaveAttribute('href', '#decisions')
+  })
+  it('gives a vice principal no refunds', () => {
+    draw('vice-principal')
+    expect(screen.getByText('Unit test 2 results are ready to publish')).toBeTruthy()
+    expect(screen.queryByText('1 refund is waiting')).toBeNull()
+  })
+  it('gives the admin results to publish and no refunds', () => {
+    draw('admin')
+    expect(screen.getByRole('link', { name: 'Check and publish' })).toBeTruthy()
+    expect(screen.queryByText('1 refund is waiting')).toBeNull()
   })
 })
