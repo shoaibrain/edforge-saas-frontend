@@ -181,6 +181,7 @@ export function TeacherClasses({ c, schoolDays }: { c: Classes; schoolDays: read
                   )}
                 </span>
               )}
+              {!due && !scores && row.noneDue && <span className="text-phone-footnote leading-4.5 text-text-secondary">{t('classes.noneToday')}</span>}
               {!due && !scores && row.today === 'taken' && row.present !== undefined && (
                 <span className="text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{t('classes.teacher.presentToday', { present: num(row.present), total: num(row.students) })}</span>
               )}
