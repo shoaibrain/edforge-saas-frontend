@@ -43,7 +43,7 @@ function SchoolDay({ iso, calendar }: { iso: string; calendar: string }) {
 function Block({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
   return (
     <div className={cn('flex flex-col gap-2.5 border-b border-[rgb(var(--border-secondary))] px-5 py-4', className)}>
-      {title && <h4 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{title}</h4>}
+      {title && <h4 className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{title}</h4>}
       {children}
     </div>
   )
@@ -59,7 +59,7 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Placeholder() {
-  return <span className="h-4 w-2/3 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" aria-hidden="true" />
+  return <span className="h-4 w-2/3 rounded bg-[rgb(var(--background-tertiary))]" aria-hidden="true" />
 }
 
 function AttendanceBlock({ row, thresholds, t }: { row: PeopleRow; thresholds: PeopleThresholds; t: Translate }) {
@@ -108,7 +108,7 @@ function MarksBlock({ row, t }: { row: PeopleRow; t: Translate }) {
   return (
     <>
       <div className="flex items-center gap-3">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.marksTitle')}</h4>
+        <h4 className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.marksTitle')}</h4>
         <span className="flex-1" />
         <Mark row={row} t={t} />
       </div>

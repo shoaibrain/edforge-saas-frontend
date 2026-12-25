@@ -187,6 +187,7 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
       const view = await show()
       expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
       expect(screen.queryByText(/0110/)).toBeNull()
+      expect(screen.getByText('Restricted')).toBeInTheDocument()
       view.unmount()
     }
   })

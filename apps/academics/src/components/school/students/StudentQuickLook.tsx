@@ -9,6 +9,7 @@ import { Avatar, Button, QuickLookCard, SideAction, StatusWord } from '@edforge/
 import { useStudent } from '../../../hooks/useStudents'
 import { callablePhone, guardianToShow, statusGroup } from '../../../lib/school/students'
 import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
+import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
 import type { StudentPair, StudentRow } from './useStudentsList'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -71,6 +72,7 @@ export function StudentQuickLook({ row, persona, t, formatNumber, classOf, onClo
                     <span className="text-text-secondary">{[relation, phone && !sees.fullPhone ? maskPhone(phone) : null].filter(Boolean).join(' · ')}</span>
                   </>
                 )}
+                {guardian.contactRestricted && <GuardianContactMarker guardian={guardian} className="ml-1.5" />}
               </span>
               {phone && sees.fullPhone && (
                 <SideAction icon={<Phone className="h-4 w-4" aria-hidden="true" />} href={`tel:${phone.replace(/[^\d+]/g, '')}`}>
