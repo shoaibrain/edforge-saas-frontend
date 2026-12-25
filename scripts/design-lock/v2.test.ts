@@ -108,6 +108,18 @@ describe('design 2 lock and map (v2.mjs)', () => {
     ])
   })
 
+  it('map check lets a screen add a query to its place route, and nothing else', async () => {
+    const { map } = await build(design(), record)
+    const at = (route: string) => {
+      const m = structuredClone(map)
+      m.screens['shell-today-today'] = { ...m.screens['shell-today-today'], route }
+      return compareMap(map, m)
+    }
+    expect(at('/home?view=form')).toEqual([])
+    expect(at('/home/form')).toHaveLength(1)
+    expect(at('/other?view=form')).toHaveLength(1)
+  })
+
   it('map check takes a golden capture only as its frame at a golden route, mapped, with its page', async () => {
     const { map } = await build(design(), record)
     const base = map.screens['shell-today-today']
