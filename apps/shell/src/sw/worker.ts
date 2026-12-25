@@ -16,6 +16,7 @@ import {
   precacheUrls,
   runtimeName,
 } from './strategy'
+import { lockScreenOf } from './push'
 
 interface ExtendableEventLike {
   waitUntil(p: Promise<unknown>): void
