@@ -48,6 +48,7 @@ export const ACAD_UI_FLAGS = {
   acadStaffReminders: 'internal',
   acadExamReads: 'internal',
   acadPhoneReads: 'internal',
+  acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
   /** Students on the Leave page: a request has no page to be answered on yet. */
   acadStudentLeaveQueue: 'sample',

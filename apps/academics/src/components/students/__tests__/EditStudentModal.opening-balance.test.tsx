@@ -244,8 +244,9 @@ describe('previous-balance editor (FIN-6.6)', () => {
     expect(confirmsShown).toBe(0)
   })
 
-  it('labels the section and the amount "Previous dues"', () => {
+  it('labels the section and the amount "Previous dues"', async () => {
     renderModal()
+    await act(async () => {})
     expect(screen.getByText('studentsModule.previousDues.title')).toBeTruthy()
     expect(screen.getByText('studentsModule.previousDues.amount')).toBeTruthy()
   })

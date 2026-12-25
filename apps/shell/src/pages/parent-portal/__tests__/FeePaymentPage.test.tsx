@@ -22,8 +22,9 @@ vi.mock('../../../lib/shell-context', () => ({ useSettings: () => ({}) }))
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (select: (s: { activeSchoolId: string }) => unknown) => select({ activeSchoolId: 'school-1' }),
 }))
+const portal = vi.hoisted(() => ({ children: [] as { studentId: string }[] }))
 vi.mock('../ParentPortalLayout', () => ({
-  useParentPortal: () => ({ activeChild: { studentId: 'stu-1', firstName: 'Aarav' } }),
+  useParentPortal: () => ({ activeChild: { studentId: 'stu-1', firstName: 'Aarav' }, children: portal.children }),
 }))
 vi.mock('@edforge/finance-services', () => ({
   useEnabledGateways: () => useEnabledGateways(),
@@ -63,6 +64,16 @@ describe('FeePaymentPage (parent)', () => {
     expect(screen.getAllByText('INV-ISSUED').length).toBeGreaterThan(0)
     expect(screen.queryAllByRole('button', { name: 'Pay' })).toHaveLength(0)
     expect(useEnabledGateways).not.toHaveBeenCalled()
+  })
+
+  it('reads each sibling’s bills too, so the figure on Fees counts every child', () => {
+    portal.children = [{ studentId: 'stu-1' }, { studentId: 'stu-2' }]
+    useInvoices.mockClear()
+    useInvoices.mockReturnValue({ data: { items: [] }, isLoading: false, error: null })
+    render(<FeePaymentPage />)
+
+    expect([...new Set(useInvoices.mock.calls.map((c) => c[1].studentId))].sort()).toEqual(['stu-1', 'stu-2'])
+    portal.children = []
   })
 
   it('an owed invoice says to pay at the school office and offers no Pay now button', () => {
