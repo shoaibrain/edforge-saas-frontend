@@ -20,6 +20,20 @@ describe('a read with no connection', () => {
     stop()
   })
 
+  // Pages that check for an error first would swap a loaded screen for it.
+  it('keeps what was read, without an error', async () => {
+    const queryFn = vi.fn().mockResolvedValueOnce(['Ethan']).mockRejectedValue(new Error('Network Error'))
+    const options = { queryKey: ['students'], queryFn, retry: false, staleTime: 0 }
+    await queryClient.fetchQuery(options)
+    onlineManager.setOnline(false)
+    const observer = new QueryObserver(queryClient, options)
+    const stop = observer.subscribe(() => {})
+    await queryClient.invalidateQueries({ queryKey: ['students'] }, { cancelRefetch: false }).catch(() => {})
+    expect(observer.getCurrentResult()).toMatchObject({ status: 'success', isError: false, data: ['Ethan'] })
+    expect(queryFn).toHaveBeenCalledTimes(1)
+    stop()
+  }, 2000)
+
   it('reads again when the connection returns', () => {
     expect(queryClient.getDefaultOptions().queries?.refetchOnReconnect).toBe(true)
   })
