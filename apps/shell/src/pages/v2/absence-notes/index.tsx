@@ -3,15 +3,16 @@
  * /academics/absence-notes; the queue is `?view=queue`). The office (admin,
  * staff) sends; leaders and teachers read the notes, a teacher their own classes.
  */
-import { NoAccess, OfflineBanner } from '@edforge/ui'
+import { NoAccess, OfflineBanner, useConversationDevice } from '@edforge/ui'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { schoolToday } from '@edforge/date-utils'
-import { useFramePage } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useSettings } from '../../../lib/shell-context'
 import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { v2Role } from '../../../config/nav-v2'
 import { PageTitle } from '../PageTitle'
+import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { NotesView } from './NotesView'
 import { QueueView } from './QueueView'
 
@@ -22,15 +23,27 @@ export default function AbsenceNotesPage() {
   const navigate = useNavigate()
   const view = useRouterState({ select: (s) => (s.location.search as { view?: string }).view })
   useFramePage()
+  // Reached from Messages: a pushed page on phone and iPad, Back and the page's one button in the dock.
+  const device = useConversationDevice()
+  useDockPlace(device === 'desktop' ? null : { shape: 'list', kind: 'Student', places: false, back: { label: 'Messages', href: '/messages' } })
   const role = v2Role(user, schoolId)
   if (!schoolId || !role) return null
   const queue = view === 'queue'
   const sends = role === 'admin' || role === 'staff'
   const reads = sends || role === 'principal' || role === 'vice-principal' || role === 'teacher'
+  const title = queue ? 'Text queue' : 'Today’s absence notes'
   const go = (next: 'queue' | undefined) => void navigate({ to: '/academics/absence-notes', search: { view: next } as never })
   return (
     <>
-      <PageTitle title={queue ? 'Text queue' : 'Today’s absence notes'} />
+      {/* The frame draws no title on a phone yet, so the page draws it and the school under it. */}
+      {device === 'phone' ? (
+        <div className="pb-3">
+          <h1 className="ef-display m-0 text-3xl leading-9 font-[650]">{title}</h1>
+          <SchoolLine />
+        </div>
+      ) : (
+        <PageTitle title={title} />
+      )}
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>

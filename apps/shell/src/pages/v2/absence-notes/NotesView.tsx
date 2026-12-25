@@ -10,12 +10,11 @@ import { useAbsenceNoteTemplate, useCheckAbsenceNotes, useQueueAbsenceNotes } fr
 import { readApiError } from '@edforge/api-client/errors'
 import { Avatar, Button, EmptyState, ErrorState, NoAccess, SaveBar, SaveBarRoom, Skeleton, useOnlineStatus, cn } from '@edforge/ui'
 import { formatSchoolTime } from '@edforge/date-utils'
-import { longDay } from '../long-day'
 import { AbsentRegister } from './AbsentRegister'
 import { NotePanel } from './NotePanel'
 import { Calm, card, quiet } from './parts'
 import { useAbsenceDay } from './useAbsenceDay'
-import { children, classGroups, families, firstName, holdsOf, sendPlan } from './model'
+import { children, classGroups, noteDay, families, firstName, holdsOf, sendPlan } from './model'
 
 export function NotesView({ schoolId, date, sends, mine, onOpenQueue }: {
   schoolId: string
@@ -146,7 +145,7 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue }: {
   return (
     <>
       <p className="m-0 mb-4 text-phone-body">
-        <b className="font-semibold">{`${children(absentNow)}${mine ? ' in your classes' : ''} ${absentNow === 1 ? 'is' : 'are'} absent ${waiting.size ? 'so far' : 'today'},`}</b> {longDay(date)}.
+        <b className="font-semibold">{`${children(absentNow)}${mine ? ' in your classes' : ''} ${absentNow === 1 ? 'is' : 'are'} absent ${waiting.size ? 'so far' : 'today'},`}</b> {noteDay(date)}.
       </p>
       {day.stale && <p role="status" className="mb-4 text-sm leading-5 text-state-warning-fg">{`Couldn’t refresh. This is attendance as of ${asOf}.`}</p>}
       {!sends && <p className={cn('-mt-2 mb-5', quiet)}>The school office sends these notes each morning from its text queue.</p>}
@@ -171,14 +170,14 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue }: {
         </Note>
       )}
       <div className={cn('grid items-start gap-7', !mine && 'lg:grid-cols-[minmax(0,1fr)_400px]')}>
-        {noTemplate && <div className="lg:order-first"><NotePanel schoolId={schoolId} template={null} sends={sends} sample={sample} date={longDay(date)} /></div>}
+        {noTemplate && <div className="lg:order-first"><NotePanel schoolId={schoolId} template={null} sends={sends} sample={sample} date={noteDay(date)} /></div>}
         <AbsentRegister
           groups={groups}
           leftOut={leftOut}
           asOf={asOf}
           onToggle={mayQueue ? (id) => setLeftOut((s) => { const next = new Set(s); if (!next.delete(id)) next.add(id); return next }) : undefined}
         />
-        {!mine && !noTemplate && <NotePanel schoolId={schoolId} template={template.data ?? null} sends={sends} sample={sample} date={longDay(date)} />}
+        {!mine && !noTemplate && <NotePanel schoolId={schoolId} template={template.data ?? null} sends={sends} sample={sample} date={noteDay(date)} />}
       </div>
       {mayQueue && (
         <>

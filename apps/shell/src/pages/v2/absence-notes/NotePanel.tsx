@@ -86,7 +86,7 @@ export function NotePanel({ schoolId, template, sends, sample, date }: {
           >
             Change the note
           </Button>
-          <ol className={cn('mt-2.5 border-t-[0.5px] border-separator ps-5 pt-3 [&>li+li]:mt-1.5', quiet)}>
+          <ol className={cn('list-decimal mt-2.5 border-t-[0.5px] border-separator ps-5 pt-3 [&>li+li]:mt-1.5', quiet)}>
             <li>Each family goes on your text queue about two minutes after you put them there.</li>
             <li>From the queue you open the text to one family at a time and press send there.</li>
             <li>EdForge sees only that you opened it, never whether it arrived.</li>

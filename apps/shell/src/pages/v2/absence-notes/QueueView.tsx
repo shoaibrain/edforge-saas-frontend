@@ -102,6 +102,8 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
   }
 
   const { current, waiting, blocked } = view
+  const firstQueued = items.map((i) => i.queuedAt).sort()[0]
+  const from = firstQueued ? `Absence notes from ${formatSchoolTime(new Date(firstQueued))}` : null
   const opened = done.filter((d) => d.status === 'opened').length
   const finished = !current && blocked.length === 0 && pending === 0 && !queue.stale
   const strip = [...done.map((d) => ({ item: d.item, at: d.status as string })), ...(current ? [{ item: current, at: 'current' }] : []), ...waiting.map((item) => ({ item, at: 'waiting' })), ...blocked.map((item) => ({ item, at: 'blocked' }))]
@@ -114,7 +116,7 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
         <b className="font-semibold">{finished ? `All ${families(done.length)} done.` : `${opened} of ${families(view.openable)} opened.`}</b>{' '}
         {finished
           ? `${opened} ${opened === 1 ? 'text' : 'texts'} opened, ${done.length - opened} skipped. EdForge knows only that each text was opened; your phone shows whether it arrived.`
-          : blocked.length > 0 ? `${families(blocked.length)} can’t be reached by text.` : ''}
+          : [from, blocked.length > 0 && `${families(blocked.length)} can’t be reached by text`].filter(Boolean).join('; ') + (from || blocked.length ? '.' : '')}
       </p>
       {queue.stale && <p role="status" className="mb-2 text-sm leading-5 text-state-warning-fg">Couldn’t refresh the queue, so it may be out of date.</p>}
       <ol aria-label="Families on the queue, in order" className="mb-4.5 mt-2.5 flex list-none flex-wrap gap-1.5 p-0">
@@ -142,7 +144,10 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
             )}
             <p className="m-0 mb-3 text-phone-footnote font-semibold text-text-secondary">{`Family ${view.position} of ${view.openable}`}</p>
             <div data-clarity-mask="true" className="flex items-center gap-3.5">
-              <Avatar decorative name={current.guardianName ?? '?'} className="h-14 w-14 flex-none text-lg" />
+              <span aria-hidden="true" className="relative h-15 w-15 flex-none">
+                <Avatar decorative name={current.guardianName ?? '?'} className="h-11 w-11 text-sm" />
+                <Avatar decorative name={current.studentName ?? '?'} personKind="student" className="absolute bottom-0 end-0 h-8 w-8 text-xs ring-2 ring-[rgb(var(--background-secondary))]" />
+              </span>
               <div className="min-w-0">
                 <h2 className="ef-display m-0 text-2xl leading-7.5">{current.guardianName}</h2>
                 <p className={cn('m-0 mt-0.5 tabular-nums', quiet)}>{`For ${current.studentName}`}</p>

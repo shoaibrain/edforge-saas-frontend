@@ -156,6 +156,9 @@ export function queueView(items: readonly WhatsappQueueItemDto[], done: readonly
   }
 }
 
+/** "Wednesday, Feb 10, 2027", as the notes page writes the day. */
+export const noteDay = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+
 export const firstName = (name: string | undefined) => name?.trim().split(/\s+/)[0] ?? ''
 export const families = (n: number) => `${n} ${n === 1 ? 'family' : 'families'}`
 export const children = (n: number) => `${n} ${n === 1 ? 'child' : 'children'}`
