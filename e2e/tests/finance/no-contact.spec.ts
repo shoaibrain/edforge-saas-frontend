@@ -86,7 +86,7 @@ for (const role of ['TenantAdmin', 'Principal', 'Teacher'] as const) {
   test.describe(`${role}, the student record`, () => {
     test.use({ role })
     for (const restricted of [true, false]) {
-      test(`the family panel ${restricted ? 'withholds' : 'shows'} the primary contact’s number`, async ({ page }) => {
+      test(`the record ${restricted ? 'withholds' : 'shows'} the parent’s number and Call`, async ({ page }) => {
         await mockAcademicsApi(page)
         await page.route(/\/api\/academics\/students\/[0-9a-f-]{36}(\/profile)?(\?|$)/, (route) => {
           const id = new URL(route.request().url()).pathname.split('/')[4]!
@@ -96,9 +96,24 @@ for (const role of ['TenantAdmin', 'Principal', 'Teacher'] as const) {
         await page.route(`**/api/academics/students/${CHILD}/family**`, (route) => route.fulfill({ json: family }))
         const sibling = page.waitForResponse((r) => r.url().includes(`/students/${SIBLING}`))
         await page.goto(`/academics/students/${CHILD}?tab=family`)
-        await expect(page.getByText('Primary contact: Ram Sharma')).toBeVisible()
+        await expect(page.getByText('Ram Sharma', { exact: true })).toBeVisible()
         await sibling
-        await expect(page.getByText(`(${NUMBER})`)).toHaveCount(restricted ? 0 : 1)
+        const call = page.getByRole('button', { name: /^Call/ })
+        if (restricted) {
+          await expect(page.getByText(/Do not contact/)).toBeVisible()
+          await expect(page.getByText(NUMBER)).toHaveCount(0)
+          await expect(call).toHaveCount(0)
+        } else {
+          await expect(page.getByText(NUMBER)).toBeVisible()
+          await expect(call.first()).toBeVisible()
+        }
+        // The record itself, above its pages.
+        const again = page.waitForResponse((r) => r.url().includes(`/students/${SIBLING}`))
+        await page.goto(`/academics/students/${CHILD}`)
+        await again
+        await expect(page.getByRole('heading', { level: 1, name: /Sam Example/ })).toBeVisible()
+        if (restricted) await expect(page.locator('a[href^="tel:"]')).toHaveCount(0)
+        else await expect(page.locator(`a[href="tel:${NUMBER}"]`).first()).toBeAttached()
       })
     }
   })

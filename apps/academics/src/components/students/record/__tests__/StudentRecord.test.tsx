@@ -4,7 +4,7 @@
  * guardian never gets Call.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { recordSees } from '../../../../lib/school/record'
 import type { StudentRecordData } from '../useStudentRecord'
@@ -13,7 +13,12 @@ vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), Link: ({ 
 vi.mock('../../../../lib/i18n', () => ({
   useAcademicsI18n: () => ({ t: (key: string) => key, i18n: { t: (key: string) => key, language: 'en' }, formatDate: (d: string) => d, formatNumber: (n: number) => String(n), locale: 'en' }),
 }))
-vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: undefined }) }))
+vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: { siblings: [] } }) }))
+const reads = vi.hoisted(() => ({ guardians: [] as object[], in: true }))
+vi.mock('../../../../hooks/useContactReach', async () => {
+  const { mayReachContact } = await import('@edforge/types')
+  return { useContactReach: () => ({ known: reads.in, mayReach: (c: object) => mayReachContact(c, reads.guardians) }) }
+})
 
 import { StudentRecord } from '../StudentRecord'
 
@@ -32,6 +37,7 @@ const student = {
 } as never
 
 const data = (persona: StudentRecordData['persona']): StudentRecordData => ({
+  schoolId: 'school-1',
   persona,
   sees: recordSees(persona),
   today: '2027-02-10',
@@ -96,6 +102,25 @@ describe('student record', () => {
     }
     show('principal', 'family')
     expect(screen.getByText(/contactRestricted/)).toBeInTheDocument()
+  })
+
+  it('offers no number or Call for a guardian marked no contact on a sibling’s record', () => {
+    reads.guardians = [{ firstName: 'Sarah', lastName: 'Carter', phone: '555-0100', contactRestricted: true }]
+    show('principal', 'family')
+    expect(screen.queryByRole('button', { name: /studentRecord.call/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/555-010/)).not.toBeInTheDocument()
+    cleanup()
+    const { container } = show('principal', null)
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull()
+    reads.guardians = []
+  })
+
+  it('offers no number or Call until the brothers’ and sisters’ records are in', () => {
+    reads.in = false
+    show('principal', 'family')
+    expect(screen.queryByRole('button', { name: /studentRecord.call/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/555-010/)).not.toBeInTheDocument()
+    reads.in = true
   })
 
   it('offers no Call for a guardian who must not be contacted', () => {
