@@ -134,8 +134,8 @@ function Body({ schoolId, formId, reads, mine, phone }: { schoolId: string; form
       {(answered.stale || unanswered.stale) && <p role="status" className="mb-3 text-sm text-state-warning-fg">Couldn’t refresh. These answers may be out of date.</p>}
       <div className="grid items-start gap-2 md:grid-cols-[minmax(0,1fr)_330px] md:gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
         <div className="min-w-0">
-          {/* allow-arbitrary-spacing: the answer sentence, 28px over 32 off the phone (design forms/responses .fmr-lead) */}
-          <p className="ef-display m-0 text-2xl leading-7.5 font-[650] text-text-primary md:text-[28px] md:leading-8">{leadLine(f.questions, answered.rows, missingCount, closed, mine ? rooms8 : undefined)}</p>
+          <p
+            className={/* allow-arbitrary-spacing: the answer sentence, 28px off the phone (forms/responses .fmr-lead) */ 'ef-display m-0 text-2xl leading-7.5 font-[650] text-text-primary md:text-[28px] md:leading-8'}>{leadLine(f.questions, answered.rows, missingCount, closed, mine ? rooms8 : undefined)}</p>
           {!closed && <p className="mt-1.5 mb-1 text-phone-subhead leading-5.5 text-text-secondary">{`Answers can change until ${due}.`}</p>}
           {online && <p className="ef-fresh mt-1">{`As of ${formatSchoolTime(readAt, { timeZone: zone })}`}</p>}
           <div className="mt-3 mb-4.5">
