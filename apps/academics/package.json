@@ -18,7 +18,6 @@
     "@aibrains/shared-types": "~0.129.0",
     "@edforge/abac": "workspace:*",
     "@edforge/api-client": "workspace:*",
-    "@edforge/archetype": "workspace:*",
     "@edforge/auth": "workspace:*",
     "@edforge/date-utils": "workspace:*",
     "@edforge/finance-services": "workspace:*",
