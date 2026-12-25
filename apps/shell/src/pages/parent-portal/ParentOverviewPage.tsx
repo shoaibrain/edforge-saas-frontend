@@ -9,7 +9,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { BookOpen, CircleCheck, CircleX, Clock, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { addIsoDays, formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
+import { addIsoDays, billingPeriodName, formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { useCurrency } from '@edforge/types/use-currency'
 import { Avatar, Button, GroupedList, ListRow, buttonVariants } from '@edforge/ui'
 import { cn } from '@/lib/utils'
@@ -81,7 +81,7 @@ function ChildCard({ child, schoolId, today, academicYearId }: { child: ChildPro
   const owed = open.reduce((sum, inv) => sum + (inv.amountDue ?? 0), 0)
   const oldest = [...open].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0]
   const late = oldest ? daysBetween(oldest.dueDate.slice(0, 10), today) : 0
-  const what = oldest?.billingPeriod || t('familyToday.fees')
+  const what = (oldest && billingPeriodName(oldest, language)) || t('familyToday.fees')
   const feesKnown = !invoices.isLoading && !invoices.error && !invoices.isPartialError
 
   return (

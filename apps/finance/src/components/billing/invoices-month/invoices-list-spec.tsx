@@ -10,6 +10,7 @@
  * which shows it in the panel. Nothing here fetches; the page owns its reads
  * (the list API's pages) and its URL.
  */
+import { billingPeriodName } from '@edforge/date-utils'
 import type { ReactNode } from 'react'
 import { Avatar, RowLink, cn, searchHref, type FieldSpec, type ListSpec } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
@@ -63,7 +64,7 @@ export function invoicesListSpec(c: InvoicesSpecContext): ListSpec<Invoice> {
             >
               {inv.invoiceNumber}
             </RowLink>
-            <span className="block text-xs text-[rgb(var(--text-secondary))]">{inv.billingPeriod || inv.lineItems?.[0]?.description || '—'}</span>
+            <span className="block text-xs text-[rgb(var(--text-secondary))]">{billingPeriodName(inv, c.lang) || inv.lineItems?.[0]?.description || '—'}</span>
           </>
         )
       },

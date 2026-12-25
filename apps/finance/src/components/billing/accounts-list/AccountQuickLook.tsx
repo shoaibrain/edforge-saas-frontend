@@ -7,6 +7,7 @@
 import { Link } from '@tanstack/react-router'
 import { personPicture } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
+import { billingPeriodName } from '@edforge/date-utils'
 import { Avatar, Button, QuickLookPanel, StackBar } from '@edforge/ui'
 import { useStudentFamily, useStudentPayables } from '@edforge/finance-services'
 import { ageBuckets, daysPastDue, dayLabel, type CalendarKind } from '../../../lib/finance'
@@ -80,7 +81,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
                 <span className="min-w-0">
                   <Link to="/invoices/$invoiceId" params={{ invoiceId: inv.id }} className="block truncate font-mono text-xs font-semibold text-[rgb(var(--tint-ink))] hover:underline">{inv.invoiceNumber}</Link>
                   <span className="block truncate text-xs text-[rgb(var(--text-tertiary))]">
-                    {[inv.billingPeriod, late > 0 ? k('table.daysLate', { count: late }) : k('quick.due', { date: dayLabel(inv.dueDate, calendar, lang) })].filter(Boolean).join(' · ')}
+                    {[billingPeriodName(inv, lang), late > 0 ? k('table.daysLate', { count: late }) : k('quick.due', { date: dayLabel(inv.dueDate, calendar, lang) })].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 <span className="tabular-nums">{money(inv.amountDue)}</span>

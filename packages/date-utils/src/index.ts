@@ -113,3 +113,4 @@ export type {
   TimetableSection,
   NowPeriod,
 } from './calendar'
+export { billingPeriodName, type BilledPeriod } from './billing-period'

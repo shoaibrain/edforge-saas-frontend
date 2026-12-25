@@ -7,7 +7,7 @@ import { useTranslation } from '@edforge/i18n'
 import { PdfAction, QuickLookBlock, QuickLookLine, QuickLookPanel, cn } from '@edforge/ui'
 import { useDownloadInvoicePdf } from '@edforge/finance-services'
 import { useSchoolTimeZone } from '../../../hooks/useSchoolToday'
-import { isoDateInTimeZone } from '@edforge/date-utils'
+import { billingPeriodName, isoDateInTimeZone } from '@edforge/date-utils'
 import type { Invoice } from '@edforge/types'
 import { adShort, canCancelFromList, dayLabel, daysPastDue, isLate, type CalendarKind } from '../../../lib/finance'
 
@@ -65,7 +65,7 @@ export function InvoiceQuickLook(p: InvoiceQuickLookProps) {
           <span className="text-sm text-[rgb(var(--text-secondary))]">
             <b className="font-semibold text-[rgb(var(--text-primary))]">{inv.studentName}</b>
             {p.grade && ` · ${p.gradeLabel(p.grade)}`}
-            {inv.billingPeriod && ` · ${inv.billingPeriod}`}
+            {inv.billingPeriod && ` · ${billingPeriodName(inv, p.lang)}`}
           </span>
           <span className="flex flex-wrap items-baseline gap-2">
             <b className="text-3xl font-bold tabular-nums tracking-tight text-[rgb(var(--text-primary))]">{draft ? p.money(inv.grandTotal) : p.money(inv.amountDue)}</b>
@@ -130,7 +130,7 @@ export function InvoiceQuickLook(p: InvoiceQuickLookProps) {
         {inv.lineItems?.length ? (
           inv.lineItems.map((l) => <QuickLookLine key={l.id} label={l.description} value={p.money(l.total)} />)
         ) : (
-          <QuickLookLine label={inv.billingPeriod ?? inv.invoiceNumber} value={p.money(inv.grandTotal)} />
+          <QuickLookLine label={billingPeriodName(inv, p.lang) ?? inv.invoiceNumber} value={p.money(inv.grandTotal)} />
         )}
         <span className="my-1 border-t border-[rgb(var(--border-secondary))]" />
         <QuickLookLine label={k('quick.billed')} value={p.money(inv.grandTotal)} strong />
