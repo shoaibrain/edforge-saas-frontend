@@ -124,11 +124,11 @@ function YouButton() {
 }
 
 /** A root screen's large title: it scrolls under the bar, which then carries it. */
-function LargeTitle({ title }: { title: string }) {
+function LargeTitle({ title, tight }: { title: string; tight?: boolean }) {
   const ref = useRef<HTMLHeadingElement>(null)
   useShellScrollPart('title', ref)
   return (
-    <h1 ref={ref} className="ef-ltitle">
+    <h1 ref={ref} className="ef-ltitle" data-tight={tight || undefined}>
       {title}
     </h1>
   )
@@ -182,7 +182,7 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
             trailing ? 'pb-4' : cn('pt-[calc(var(--safe-top)+4px)] [&>button]:mt-3.75', pageNamesSchool ? 'pb-3' : 'pb-1'),
           )}
         >
-          <LargeTitle title={rootTitle} />
+          <LargeTitle title={rootTitle} tight={moduleId === 'finance'} />
           {!pageNamesSchool && <SchoolLine />}
         </header>
       </>

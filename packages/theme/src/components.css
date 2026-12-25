@@ -216,6 +216,10 @@
   color: rgb(var(--text-primary));
   overflow-wrap: break-word;
 }
+/* The money pages set it tighter (kit Finance .f-lt). */
+.ef-ltitle[data-tight] {
+  letter-spacing: -0.02em;
+}
 
 /* Saving (M-11): where there is a leading icon the spinner takes its place,
    so the label and the width stay. */
