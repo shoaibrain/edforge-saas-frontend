@@ -283,7 +283,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const reader = persona === 'parent' || persona === 'student' ? persona : null
   const colleague = !reader && me?.staffId ? { staffId: me.staffId } : null
   // The office's inbox is shared: its staff and the school's leaders read it, teachers never do.
-  const answersForOffice = ['admin', 'principal', 'vp', 'vice-principal', 'staff'].includes(persona)
+  const answersForOffice = ['admin', 'principal', 'vp', 'vice-principal', 'staff'].includes(persona ?? '')
   const talks = reader ? sampleTalks(reader) : [...(answersForOffice ? sampleOfficeTalks() : []), ...(colleague ? sampleStaffTalks(colleague) : [])]
   const notices = sampleNotices(reader ?? 'teacher')
   const dayEvents = (date: string) =>
