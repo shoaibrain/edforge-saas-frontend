@@ -32,6 +32,7 @@ const h = vi.hoisted(() => ({
   dashboard: { outstanding: 425000, totalInvoiced: 900000, totalCollected: 475000, agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 40, amount: 300000 }, { label: '1-30', minDays: 1, maxDays: 30, count: 12, amount: 125000 }] } as Record<string, unknown>,
   dashboardArgs: [] as unknown[][],
   canViewStudents: true,
+  isAccountant: false,
 }))
 
 vi.mock('@edforge/finance-services', async () => ({
@@ -41,7 +42,11 @@ vi.mock('@edforge/finance-services', async () => ({
   useCurrentAcademicYear: () => ({ data: { yearId: 'y', name: '2083' } }),
   useDashboardSummary: (...args: unknown[]) => (h.dashboardArgs.push(args), { data: h.dashboard }),
 }))
-vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, usePermission: (_action: string, resource: string) => resource !== 'students' || h.canViewStudents }))
+vi.mock('@edforge/abac', () => ({
+  useFinanceFlag: () => false,
+  useIsSchoolAccountant: () => h.isAccountant,
+  usePermission: (_action: string, resource: string) => resource !== 'students' || h.canViewStudents,
+}))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-29' }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({ currency: 'NPR', timezone: 'Asia/Kathmandu', dateFormat: 'YYYY-MM-DD', calendarSystem: 'gregorian', numberFormat: 'south_asian', locale: 'en-US' }),
@@ -79,12 +84,13 @@ beforeEach(() => {
   h.dashboard = { outstanding: 425000, totalInvoiced: 900000, totalCollected: 475000, agingReport: [{ label: 'Current', minDays: 0, maxDays: 0, count: 40, amount: 300000 }, { label: '1-30', minDays: 1, maxDays: 30, count: 12, amount: 125000 }] }
   h.dashboardArgs = []
   h.canViewStudents = true
+  h.isAccountant = false
   h.items = [account('1', 'Asha Thakur', 12500, '5'), account('2', 'Bikash Rai', 0, '2'), account('3', 'Chandra Lama', -500), account('4', 'Dipa Shah', 900, '5')]
 })
 
 const navigatedSearch = () => (h.navigate.mock.calls.at(-1)?.[0] as { search: (p: Record<string, unknown>) => Record<string, unknown> }).search({})
 
-describe('the way to Students', () => {
+describe('the ways in from Accounts', () => {
   it('is one link on Accounts for whoever may see students, and nothing for whoever may not', () => {
     const page = render(<PhoneAccounts schoolId="s-1" search={{} as never} />)
     expect(screen.getByRole('link', { name: 'Students' })).toHaveAttribute('href', '/academics/students')
@@ -92,6 +98,17 @@ describe('the way to Students', () => {
     h.canViewStudents = false
     render(<PhoneAccounts schoolId="s-1" search={{} as never} />)
     expect(screen.queryByRole('link', { name: 'Students' })).toBeNull()
+  })
+
+  it('gives an accountant the money pages their phone has no tab for, and nobody else', () => {
+    const page = render(<PhoneAccounts schoolId="s-1" search={{} as never} />)
+    expect(screen.queryByRole('link', { name: 'Invoices' })).toBeNull()
+    page.unmount()
+    h.isAccountant = true
+    render(<PhoneAccounts schoolId="s-1" search={{} as never} />)
+    for (const [name, href] of [['Invoices', '/finance/invoices'], ['Agreements', '/finance/agreements'], ['Discount rules', '/finance/configuration/discount-rules']]) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', href)
+    }
   })
 })
 

@@ -10,6 +10,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Page from '../index'
 import { paritySummary } from '../../../../../../../test-utils/fixtures/parity-school'
+import type * as Abac from '@edforge/abac'
 
 /** The parity school's year summary: owed 2.00 crore = not due 1.686 crore + late 31.4 lakh. */
 const PARITY_SUMMARY = () => paritySummary() as Record<string, unknown>
@@ -45,6 +46,10 @@ vi.mock('@edforge/finance-services', async () => ({
     return { isSuccess: true, data: { openInvoices: [{ id: 'i1', invoiceNumber: 'INV-0004', studentId: 'aahil', status: 'overdue', dueDate: '2026-05-15', amountDue: 93200 }], previousBalanceRemaining: 0, billedFees: [], account: null } }
   },
   useStudentFamily: () => ({ data: { family: { id: 'f', name: 'Ansel' }, siblings: [] } }),
+}))
+vi.mock('@edforge/abac', async () => ({
+  ...(await vi.importActual<typeof Abac>('@edforge/abac')),
+  usePermission: () => true,
 }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-21' }))

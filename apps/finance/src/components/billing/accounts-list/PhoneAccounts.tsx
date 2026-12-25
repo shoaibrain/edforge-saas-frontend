@@ -27,7 +27,7 @@
  * fields the desktop table reads.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { useFinanceFlag, usePermission } from '@edforge/abac'
+import { useFinanceFlag, useIsSchoolAccountant, usePermission } from '@edforge/abac'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import { ChevronRight } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
@@ -87,6 +87,19 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   // A link to everyone (the desktop's All or Paid up) widens the list; it narrows nothing.
   const contract = useFinanceFlag('finS6Contracts')
   const canViewStudents = usePermission('view', 'students', schoolId)
+  // A phone sends an accountant from the Finance page to Today (`phoneRedirect`), so the pages
+  // that page links to, and no tab of theirs holds, are linked here.
+  const isAccountant = useIsSchoolAccountant(schoolId)
+  const ways = [
+    ...(canViewStudents ? [{ href: '/academics/students', label: t('accountsList.students') }] : []),
+    ...(isAccountant
+      ? [
+          { href: '/finance/invoices', label: t('overviewPage.hero.links.invoices') },
+          { href: '/finance/agreements', label: t('overviewPage.hero.links.agreements') },
+          { href: '/finance/configuration/discount-rules', label: t('overviewPage.hero.links.discounts') },
+        ]
+      : []),
+  ]
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   const today = useSchoolToday()
   const [remind, setRemind] = useState<AccountRow | null>(null)
@@ -216,15 +229,20 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
           />
         }
       >
-        {canViewStudents && (
-          <a
-            href="/academics/students"
-            onClick={appLinkClick('/academics/students')}
-            className="mb-1 inline-flex min-h-11 items-center gap-1 self-start text-phone-subhead font-medium text-[rgb(var(--tint-ink))]"
-          >
-            {t('accountsList.students')}
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </a>
+        {ways.length > 0 && (
+          <div className="mb-1 flex flex-wrap gap-x-5">
+            {ways.map((way) => (
+              <a
+                key={way.href}
+                href={way.href}
+                onClick={appLinkClick(way.href)}
+                className="inline-flex min-h-11 items-center gap-1 text-phone-subhead font-medium text-[rgb(var(--tint-ink))]"
+              >
+                {way.label}
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            ))}
+          </div>
         )}
         {state === 'empty' && (searching || filters.on) ? (
           <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined, grade: undefined, status: undefined, sel: undefined })} />
