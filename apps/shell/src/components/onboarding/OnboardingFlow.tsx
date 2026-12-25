@@ -32,7 +32,7 @@ interface SessionState {
 }
 
 export function OnboardingFlow() {
-  const { user } = useShell()
+  const { user, workspaceConfirmedAt } = useShell()
   const tenantId = user?.tenantId ?? ''
   const sessionKey = onboardingSessionKey(tenantId)
 
@@ -47,7 +47,8 @@ export function OnboardingFlow() {
         }
       }
     } catch { /* ignore */ }
-    return 0
+    // Left after confirming the workspace: go on at the school step.
+    return workspaceConfirmedAt ? 3 : 0
   })
 
   const [data, setDataState] = useState<OnboardingData>(() => {

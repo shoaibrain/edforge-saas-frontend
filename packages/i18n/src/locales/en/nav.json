@@ -309,10 +309,22 @@
   },
   "accountSheet": {
     "install": {
-      "row": "Install EdForge",
-      "iosTitle": "Add EdForge to your Home Screen",
-      "iosShare": "Tap Share in Safari's toolbar",
-      "iosAdd": "Choose Add to Home Screen"
+      "row": "Add to Home Screen",
+      "title": "Add EdForge to your Home Screen",
+      "body": "It opens straight to Today, full screen, like your other apps.",
+      "bodyAndroid": "It opens straight to Today, like your other apps.",
+      "showMe": "Show me how",
+      "install": "Install",
+      "notNow": "Not now",
+      "later": "You can add it later from your account menu.",
+      "inSafari": "In Safari, 3 steps",
+      "share": "Tap Share",
+      "shareWhere": "at the bottom of Safari",
+      "add": "Choose Add to Home Screen",
+      "addWhere": "scroll down the list if you don’t see it",
+      "tapAdd": "Tap Add",
+      "tapAddWhere": "EdForge appears next to your other apps",
+      "done": "Done"
     }
   },
   "routeError": {
