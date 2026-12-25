@@ -28,7 +28,8 @@ interface Sheet {
 
 async function cellsOf(file: File): Promise<{ shown: unknown[][]; held: unknown[][]; only?: string }> {
   const [XLSX, buffer] = await Promise.all([import('xlsx'), file.arrayBuffer()])
-  const book = XLSX.read(buffer, { type: 'array', codepage: 65001 })
+  // raw: a CSV cell stays the text typed, so "7,5" or "50%" is asked about rather than read as 75 or 0.5.
+  const book = XLSX.read(buffer, { type: 'array', codepage: 65001, raw: true })
   const name = book.SheetNames[0]!
   const first = book.Sheets[name]
   const read = (raw: boolean) => (first ? XLSX.utils.sheet_to_json<unknown[]>(first, { header: 1, raw, defval: '', blankrows: true }) : [])
@@ -138,7 +139,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
 
   const sub = [s.exam?.examName, title].filter(Boolean).join(' · ')
   const frame = (body: ReactNode, foot?: ReactNode) => (
-    <TaskPage>
+    <TaskPage className="px-0">
       <div className="flex flex-col gap-4">
         {desktop ? <PageHead title={k('title')} sub={sub} /> : <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub}</p>}
         {body}

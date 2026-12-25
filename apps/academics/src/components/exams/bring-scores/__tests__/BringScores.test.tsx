@@ -96,4 +96,11 @@ describe('Bring scores in', () => {
     bring('Name,Marks,Total\nAva Brooks,80,100\n')
     expect(await screen.findByText('Two columns could be Score: Marks, Total. Keep one and bring the sheet again.')).toBeInTheDocument()
   })
+
+  it.each(['"7,5"', '50%'])('asks about a CSV cell like %s instead of reading another number from it', async (cell) => {
+    render(<BringScores sectionId="sec1" />)
+    bring(`Name,Score\nAva Brooks,${cell}\n`)
+    expect(await screen.findByText('1 Score cell is not a score')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /add/i })).toBeDisabled()
+  })
 })
