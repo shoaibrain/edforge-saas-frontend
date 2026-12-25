@@ -212,6 +212,13 @@
     }
   },
   "studentProfile": {
+    "staffMustKnow": {
+      "title": "Staff must know",
+      "fromRecord": "From the allergy list, until the nurse writes one",
+      "loadFailed": "Couldn't load this.",
+      "retry": "Try again"
+    },
+    "notShown": "Not shown to you",
     "tabsAria": "Student profile sections",
     "overview": {
       "attendanceTrendAria": "Student attendance trend",

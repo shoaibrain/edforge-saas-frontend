@@ -212,6 +212,13 @@
     }
   },
   "studentProfile": {
+    "staffMustKnow": {
+      "title": "कर्मचारीले जान्नैपर्ने",
+      "fromRecord": "एलर्जी सूचीबाट, नर्सले नलेखेसम्म",
+      "loadFailed": "यो लोड हुन सकेन।",
+      "retry": "फेरि प्रयास गर्नुहोस्"
+    },
+    "notShown": "तपाईंलाई देखाइएको छैन",
     "tabsAria": "Student profile sections",
     "overview": {
       "attendanceTrendAria": "Student attendance trend",
