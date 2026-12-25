@@ -701,7 +701,7 @@ describe('feedback', () => {
   it('shows the offline banner only while offline', () => {
     const spy = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
     const { unmount } = render(<OfflineBanner />)
-    expect(screen.getByRole('status')).toHaveTextContent('No internet. Your work is kept on this phone.')
+    expect(screen.getByRole('status')).toHaveTextContent("No internet. Some things won't load or save until you are back online.")
     unmount()
     spy.mockReturnValue(true)
     render(<OfflineBanner />)
