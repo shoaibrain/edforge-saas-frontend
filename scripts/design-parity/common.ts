@@ -397,6 +397,8 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'academics-classes-rollcall:saving': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:save-error': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:changing': '2027-02-10T17:46:00.000Z',
+  // Payments offline shows figures from 9:40 AM.
+  'finance-payments-payments:offline': '2027-02-10T16:40:00.000Z',
   'shell-today-new-school:default': '2026-08-21T17:20:00.000Z',
   'shell-today-new-school:loading': '2026-08-21T17:20:00.000Z',
   'shell-today-new-school:error': '2026-08-21T17:20:00.000Z',
@@ -419,6 +421,8 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'people-transport-parent-bus:default': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:late': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:not-riding': '2027-02-10T15:04:00.000Z',
+  // The night count is drawn at 8 PM at school: a pass due at 5 PM reads late.
+  'people-residence-warden-roll-call:default': '2027-02-11T03:00:00.000Z',
   'people-transport-parent-bus:two-children': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:offline': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:loading': '2027-02-10T15:04:00.000Z',

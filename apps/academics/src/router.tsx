@@ -41,7 +41,7 @@ import { parseTakeAttendanceSearch } from './lib/take-attendance'
 
 // One chunk per area (named below), not one for the whole module: a phone on a slow
 // link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
-const StudentReportsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-student-reports" */ './components/school/students/StudentReportsPage'), 'StudentReportsPage')
+const StudentReportsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-student-reports" */ './components/school/students/StudentReportsRoute'), 'StudentReportsRoute')
 const ImportStudentsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-import-students" */ './components/school/students/ImportStudentsPage'), 'ImportStudentsPage')
 const AddStudentPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-add-student" */ './components/school/students/AddStudentPage'), 'AddStudentPage')
 const LeaveSchoolPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-leave-school" */ './components/school/students/LeaveSchoolPage'), 'LeaveSchoolPage')
@@ -57,6 +57,7 @@ const ExamEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "acade
 const CourseDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-course-detail" */ './routes/curriculum/$courseId'), 'CourseDetailPage')
 const CourseCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-course-create" */ './routes/curriculum/create'), 'CourseCreatePage')
 const CourseEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-course-edit" */ './routes/curriculum/$courseId.edit'), 'CourseEditPage')
+const EnterScoresPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-enter-scores" */ './routes/classrooms/$sectionId.marks'), 'EnterScoresPage')
 const ClassroomsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms'), 'ClassroomsModule')
 const ClassroomDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classroom-detail" */ './routes/classrooms/$sectionId'), 'ClassroomDetailPage')
 const SectionCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-section-create" */ './routes/classrooms/create'), 'SectionCreatePage')
@@ -195,6 +196,15 @@ const classroomEditRoute = createRoute({
     validateSearch: parseClassroomGuide,
 })
 
+// Enter scores: /classrooms/$sectionId/marks?exam=. A sibling of the detail route, as the edit page is.
+const classroomMarksRoute = createRoute({
+    getParentRoute: () => classroomsLayoutRoute,
+    path: '/$sectionId/marks',
+    component: EnterScoresPage,
+    validateSearch: (search: Record<string, unknown>): { exam?: string } =>
+        typeof search.exam === 'string' && search.exam.trim() ? { exam: search.exam.trim() } : {},
+})
+
 // Take attendance: /classrooms/$sectionId/attendance, a sibling of the detail route like edit.
 const takeAttendanceRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
@@ -295,6 +305,7 @@ const routeTree = rootRoute.addChildren([
         classroomsIndexRoute,
         classroomsCreateRoute,
         classroomEditRoute,
+        classroomMarksRoute,
         takeAttendanceRoute,
         classroomDetailRoute,
     ]),

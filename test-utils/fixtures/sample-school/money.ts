@@ -5,10 +5,10 @@
  * Test only: never import this from application code.
  */
 
-import type { BillingAccount, Invoice, Payment } from '@aibrains/shared-types'
+import type { BillingAccount, Invoice, Payment, Receipt, RefundRequest } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, sampleStudent, staffNamed, studentNamed } from '.'
 import { at } from './day'
-import { COUNTER_TODAY, LATEST_RECEIPT, LATE_BILLS } from './drawn'
+import { COUNTER_TODAY, EXPECTED_TODAY, FAMILY_PAID, LATEST_RECEIPT, LATE_BILLS, REVERSED_IN_FEBRUARY } from './drawn'
 
 const SCHOOL = SAMPLE.school.id
 const TODAY = SAMPLE.now.date
@@ -58,16 +58,99 @@ export const LATE_ACCOUNTS: readonly BillingAccount[] = LATE_BILLS.map(({ studen
 }).sort((a, b) => b.daysLate! - a.daysLate! || b.overdueAmount! - a.overdueAmount!)
 
 const GATEWAY = { card: 'stripe', apple_pay: 'stripe', cash: 'cash', check: 'cheque', bank: 'bank_transfer' } as const
-/** This morning's 14 payments, the latest first. */
-export const PAYMENTS_TODAY: readonly Payment[] = COUNTER_TODAY.map((p, i): Payment => {
-  const s = studentNamed(p.student)
-  const taken = at(TODAY, p.at)
-  const by = SAMPLE.personas.find((x) => x.staffId === staffNamed('Kevin Doyle').id)!
+const cashier = () => SAMPLE.personas.find((x) => x.staffId === staffNamed('Kevin Doyle').id)!
+const taken = (student: string, amount: number, by: keyof typeof GATEWAY, when: string, receiptNumber: string, prefix: string): Payment => {
+  const s = studentNamed(student)
   return {
-    id: relatedId(s.id, 'c0000000'), invoiceId: relatedId(s.id, 'b3000000'), studentAccountId: accountId(s.id), schoolId: SCHOOL, amount: p.amount, currency, gateway: GATEWAY[p.by], status: 'completed',
-    paidAt: taken, paidBy: by.userId, createdByName: name(by), payerName: name(sampleFamily(sampleStudent(s.id).familyId).guardians[0]), receiptNumber: `R-${LATEST_RECEIPT - i}`, metadata: {}, refunds: [],
-    studentId: s.id, studentName: name(s), gradeLevel: s.gradeLevel, createdAt: taken, updatedAt: taken,
+    id: relatedId(s.id, prefix), invoiceId: relatedId(s.id, 'b3000000'), studentAccountId: accountId(s.id), schoolId: SCHOOL, amount, currency, gateway: GATEWAY[by], status: 'completed',
+    paidAt: when, paidBy: cashier().userId, createdByName: name(cashier()), payerName: name(sampleFamily(sampleStudent(s.id).familyId).guardians[0]), receiptNumber, metadata: by === 'apple_pay' ? { wallet: by } : {}, refunds: [],
+    studentId: s.id, studentName: name(s), gradeLevel: s.gradeLevel, createdAt: when, updatedAt: when,
   }
+}
+/** This morning's 14 payments, the latest first. */
+export const PAYMENTS_TODAY: readonly Payment[] = COUNTER_TODAY.map((p, i) => taken(p.student, p.amount, p.by, at(TODAY, p.at), `R-${LATEST_RECEIPT - i}`, 'c0000000')).map((p, i) => (i === 0 ? { ...p, invoiceNumber: 'INV-2026-0428' } : p))
+const latest = PAYMENTS_TODAY[0]
+const latestDrawn: Partial<Receipt> = {
+  receiptNumber: latest.receiptNumber ?? undefined, paymentId: latest.id, invoiceNumber: 'INV-2026-0428', transactionId: latest.id, studentName: latest.studentName, studentId: latest.studentId, schoolName: SAMPLE.school.name, paidDate: TODAY,
+  amount: latest.amount, currency, gateway: latest.gateway, paidBy: latest.createdByName, lineItems: [{ description: 'January tuition', amount: latest.amount, discount: 0, taxAmount: 0, total: latest.amount }],
+}
+/** Blake Bennett's receipt, the only one of this morning's whose bill is drawn. */
+export const LATEST_PAPER = latestDrawn as Receipt
+
+/** February's three payments taken back, the latest first. */
+export const PAYMENTS_REVERSED: readonly Payment[] = REVERSED_IN_FEBRUARY.map((r): Payment => {
+  const p = taken(r.student, r.amount, r.by, at(r.day, '10:00'), r.receipt, 'c5000000')
+  const undone = at(r.day, '14:00')
+  if (r.kind === 'voided') return { ...p, status: 'cancelled', updatedAt: undone, metadata: { voidedAt: undone, voidReason: r.why } }
+  return { ...p, status: 'refunded', updatedAt: undone, refunds: [{ id: relatedId(p.id, 'c6000000'), paymentId: p.id, amount: r.amount, reason: r.why, status: 'completed', refundedAt: undone, createdAt: undone }] }
+})
+/** Kevin Doyle voided June Jordan's himself, the same day. */
+export const PAYMENTS_AUDIT = PAYMENTS_REVERSED.filter((p) => p.status === 'cancelled').map((p) => ({
+  id: relatedId(p.id, 'c9000000'), action: 'payment.voided', subjectType: 'PAYMENT', subjectId: p.id, schoolId: SCHOOL, studentId: p.studentId, actorId: cashier().userId, reason: p.metadata.voidReason as string, amount: p.amount, occurredAt: p.updatedAt,
+}))
+/** The two refunds' requests: Kevin Doyle asked, Margaret Whitfield approved. */
+export const REFUNDS_DONE: readonly RefundRequest[] = PAYMENTS_REVERSED.filter((p) => p.status === 'refunded').map((p): RefundRequest => ({
+  id: relatedId(p.id, 'c7000000'), paymentId: p.id, invoiceId: p.invoiceId!, studentId: p.studentId!, schoolId: SCHOOL, amount: p.amount, currency, reason: p.refunds[0].reason, status: 'completed',
+  requestedBy: cashier().userId, requestedAt: p.createdAt, approvedBy: SAMPLE.personas.find((x) => x.id === 'principal')!.userId, approvedAt: p.updatedAt, processedAt: p.updatedAt, createdAt: p.createdAt, updatedAt: p.updatedAt,
+}))
+
+const promiseOf = (e: (typeof EXPECTED_TODAY)[number]) => ({ id: relatedId(studentNamed(e.student).id, 'cb000000'), amount: e.amount, promisedDate: TODAY, state: 'pending' as const })
+/** The accounts whose families said they would pay today, in the drawn order. */
+export const EXPECTED_ACCOUNTS: readonly BillingAccount[] = EXPECTED_TODAY.map((e) => {
+  const studentId = studentNamed(e.student).id
+  const guardian = SAMPLE.families.find((f) => f.studentIds.includes(studentId))!.guardians[0]
+  return { ...LATE_ACCOUNTS.find((a) => a.studentId === studentId)!, promise: promiseOf(e), payerContact: { name: `${guardian.firstName} ${guardian.lastName}`, source: 'guardian' as const } }
+})
+/** What each of those families said, as it was written on the account. */
+export const expectedNotes = (studentId: string | null) =>
+  EXPECTED_TODAY.filter((e) => studentNamed(e.student).id === studentId).map((e) => {
+    const { id, amount, promisedDate, state } = promiseOf(e)
+    return { id, kind: 'promise', studentId, createdAt: at(TODAY, '08:05'), createdBy: cashier().userId, createdByName: name(cashier()), text: e.words, amount, promisedDate, promiseState: state }
+  })
+
+/** What the counter offers beside a brother's or sister's late bill: Anna Carter's spring activities fee, not due yet. */
+export const OPEN_INVOICES: readonly Invoice[] = [studentNamed('Anna Carter')].map((s): Invoice => ({
+  id: relatedId(s.id, 'b4000000'), invoiceNumber: 'INV-2026-0091', studentAccountId: accountId(s.id), studentId: s.id, studentName: name(s), schoolId: SCHOOL, schoolName: SAMPLE.school.name,
+  academicYear: SAMPLE.year.name, billingPeriod: 'February 2027', gradeLevel: s.gradeLevel,
+  lineItems: [{ id: relatedId(s.id, 'b5000000'), feeStructureId: relatedId(SCHOOL, 'fe000009'), description: 'Spring activities fee', amount: 350, quantity: 1, discount: 0, taxRate: 0, taxAmount: 0, total: 350, feeType: 'miscellaneous' }],
+  subtotal: 350, taxTotal: 0, discountTotal: 0, grandTotal: 350, amountPaid: 0, amountDue: 350, currency, dueDate: '2027-02-26', issuedDate: '2027-02-01', status: 'issued', createdAt: at('2027-02-01', '09:00'), updatedAt: at('2027-02-01', '09:00'),
+}))
+
+/** One student's account, whether something on it is late or only owed. */
+export function accountOf(studentId: string): BillingAccount | undefined {
+  const late = LATE_ACCOUNTS.find((a) => a.studentId === studentId)
+  if (late) return late
+  const open = OPEN_INVOICES.filter((i) => i.studentId === studentId)
+  if (!open.length) return undefined
+  const owed = open.reduce((n, i) => n + i.amountDue, 0)
+  const s = sampleStudent(studentId)
+  return {
+    id: accountId(studentId), studentId, schoolId: SCHOOL, studentName: name(s), studentFullName: name(s), studentNumber: s.studentNumber, gradeLevel: s.gradeLevel, studentStatus: 'active',
+    balance: owed, totalPaid: 0, lastPaymentDate: null, overdueAmount: 0, openInvoiceCount: open.length, oldestDueDate: open[0].dueDate, daysLate: 0, createdAt: at(SAMPLE.year.startDate, '08:00'), updatedAt: at(TODAY, '08:00'),
+  }
+}
+
+const PAID_BY = { card: 'stripe', bank: 'bank_transfer' } as const
+/** The Carters' paid bills and the payment that settled each. */
+export const FAMILY_BILLS_PAID: readonly { invoice: Invoice; payment: Payment }[] = FAMILY_PAID.map((p) => {
+  const s = studentNamed(p.student)
+  const month = MONTHS[p.month]
+  const id = relatedId(s.id, month.id)
+  const payer = sampleFamily(sampleStudent(s.id).familyId).guardians[0]
+  const paidAt = at(p.paidOn, '18:05')
+  const invoice: Invoice = {
+    id, invoiceNumber: `INV-2026-${p.receipt.slice(2)}`, studentAccountId: accountId(s.id), studentId: s.id, studentName: name(s), schoolId: SCHOOL, schoolName: SAMPLE.school.name,
+    academicYear: SAMPLE.year.name, billingPeriod: `${month.name} ${month.due.slice(0, 4)}`, gradeLevel: s.gradeLevel,
+    lineItems: [{ id: relatedId(id, 'b2000000'), feeStructureId: relatedId(SCHOOL, 'fe000000'), description: `${month.name} tuition`, amount: p.amount, quantity: 1, discount: 0, taxRate: 0, taxAmount: 0, total: p.amount, feeType: 'tuition' }],
+    subtotal: p.amount, taxTotal: 0, discountTotal: 0, grandTotal: p.amount, amountPaid: p.amount, amountDue: 0, currency, dueDate: month.due, issuedDate: month.issued, status: 'paid',
+    createdAt: at(month.issued, '09:00'), updatedAt: paidAt,
+  }
+  const payment: Payment = {
+    id: relatedId(id, 'c4000000'), invoiceId: id, studentAccountId: accountId(s.id), schoolId: SCHOOL, amount: p.amount, currency, gateway: PAID_BY[p.by], status: 'completed',
+    paidAt, paidBy: payer.id, payerName: name(payer), receiptNumber: p.receipt, metadata: {}, refunds: [],
+    studentId: s.id, studentName: name(s), gradeLevel: s.gradeLevel, createdAt: paidAt, updatedAt: paidAt,
+  }
+  return { invoice, payment }
 })
 
 /** The bill the invoice page is drawn with, and the three times it went to the family. */
@@ -100,7 +183,7 @@ export const voidedInvoice = (): Invoice => ({ ...DRAWN_INVOICE, status: 'cancel
 /** The same bill with a void the cashier asked for that morning, waiting for the principal. */
 export const askedVoid = () => ({
   id: relatedId(DRAWN_INVOICE.id, 'd1000000'), schoolId: SCHOOL, kind: 'invoice_void' as const, status: 'pending' as const,
-  reason: 'Billed at the wrong grade’s tuition', amount: DRAWN_INVOICE.amountDue, currency: DRAWN_INVOICE.currency,
+  reason: 'Billed at the wrong grade’s tuition.', amount: DRAWN_INVOICE.amountDue, currency: DRAWN_INVOICE.currency,
   studentIds: [DRAWN_INVOICE.studentId], targetId: DRAWN_INVOICE.id,
   requestedBy: SAMPLE.personas.find((p) => p.staffId === staffNamed('Kevin Doyle').id)!.userId,
   requestedAt: at(TODAY, '10:20'), updatedAt: at(TODAY, '10:20'),

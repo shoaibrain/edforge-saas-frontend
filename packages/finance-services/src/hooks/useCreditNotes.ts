@@ -110,7 +110,8 @@ export function useStudentCreditNotes(schoolId: string, studentId: string | null
 
 export function useCreateCreditNote(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<CreditNote, Error, CreateCreditNoteDto>({
+  // The published DTO has no `idempotencyKey` yet; the server reads it.
+  return useMutation<CreditNote, Error, CreateCreditNoteDto & { idempotencyKey: string }>({
     mutationFn: (data) => createCreditNote(schoolId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: creditNoteKeys.lists(schoolId) })
