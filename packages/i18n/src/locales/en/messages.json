@@ -9,7 +9,6 @@
     "colleagues": "Colleagues"
   },
   "empty": {
-    "officeStudent": { "title": "No messages with the office yet", "body": "Ask the school office something here. Everyone at the office reads it." },
     "school": {
       "title": "Nothing from the school yet",
       "body": "Notes about attendance, buses, fees and school days arrive here as they happen."

@@ -35,7 +35,7 @@ const SEGMENTS: Readonly<Record<MessagesPersona, readonly Segment[]>> = {
   warden: ['colleagues'],
 }
 
-/** A student has Office only while the school takes their messages, or once they have written to it. */
+/** A student has Office only once they have written to it. */
 export function segmentsFor(persona: MessagesPersona, studentOffice = false): readonly Segment[] {
   return persona === 'student' && studentOffice ? [...SEGMENTS.student, 'office'] : SEGMENTS[persona]
 }

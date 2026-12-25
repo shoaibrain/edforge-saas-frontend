@@ -304,7 +304,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
               // A teacher may also write to the families of the students they teach.
               ...(persona === 'teacher' ? SAMPLE.families.flatMap((f) => f.guardians).slice(0, 6).map((g) => ({ party: { kind: 'guardian', id: g.id }, kind: 'guardian', name: `${g.firstName} ${g.lastName}` })) : []),
             ]
-          : [], hasMore: false }),
+          : reader === 'student'
+            ? [{ party: { kind: 'office', id: SAMPLE.school.id }, kind: 'office', name: 'School office' }]
+            : [], hasMore: false }),
     ),
     http.get('/api/academics/notices', () => HttpResponse.json({ items: notices, count: notices.length })),
     http.get('/api/academics/notices/:id', ({ params, request }) => {

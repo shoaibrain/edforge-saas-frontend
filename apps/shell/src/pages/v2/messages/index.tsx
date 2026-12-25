@@ -98,7 +98,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const offered = useRecipients(schoolId, { role, canRead: isStudent })
   const officeAllowed = isStudent && offered.state === 'ready' && offered.rows.some((r) => r.party.kind === 'office')
   const officeThread = isStudent ? sorted.bySegment.office[0] : undefined
-  const studentOffice = officeAllowed || !!officeThread
+  // As the design draws it, a student starts from "Write to the office"; the tab holds the thread once there is one.
+  const studentOffice = !!officeThread
   const segments = segmentsFor(persona, studentOffice)
   const segment = openingSegment(persona, typeof search.view === 'string' ? search.view : null, studentOffice)
   const unreadNotes = school.rows.filter((n) => !n.readAt).length
@@ -252,7 +253,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     return (
       <div>
         <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('office')}</h1>
-        <StudentWriteOffice schoolId={schoolId} me={me} onBack={() => go({ view: 'office' })} />
+        <StudentWriteOffice schoolId={schoolId} me={me} onBack={() => go({})} />
       </div>
     )
   }
@@ -261,8 +262,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const empty = !loading && !q && (shown === 'school' ? notes.length === 0 : list.length === 0)
   const emptyPane = (
     <ConversationEmpty
-      title={t(`empty.${isStudent && shown === 'office' ? 'officeStudent' : shown}.title`)}
-      body={t(`empty.${isStudent && shown === 'office' ? 'officeStudent' : shown}.body`)}
+      title={t(`empty.${shown}.title`)}
+      body={t(`empty.${shown}.body`)}
       action={shown === 'office' && writeOffice ? { label: t('writeOffice'), onPress: writeOffice } : shown === 'colleagues' && startNew ? { label: t('newConversation'), onPress: startNew } : undefined}
     />
   )

@@ -250,6 +250,7 @@ describe('Messages', () => {
     fireEvent.change(box, { target: { value: 'My bus pass is torn.' } })
     fireEvent.click(screen.getByRole('button', { name: /send/i }))
     expect(calls.writes).toContain('start:Student')
+    expect(screen.queryByRole('tab', { name: /Office/ })).toBeNull()
     expect(calls.started).toHaveBeenCalledWith(expect.objectContaining({ kind: 'direct', parties: [{ kind: 'office', id: 'sc' }], studentId: 'st1', text: 'My bus pass is torn.' }))
   })
 
