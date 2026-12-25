@@ -63,6 +63,9 @@ export function searchProblems(id, h) {
   return problems
 }
 
+/** The lock holds a place's path; a screen drawn at a view of it also carries that view's query. */
+const sameAddress = (locked, mapped) => mapped === locked || Boolean(locked && mapped?.startsWith(`${locked}?`))
+
 export function compareMap(want, have, exists = (f) => existsSync(join(APP, f))) {
   const problems = []
   const show = (v) => (v === undefined ? 'none' : JSON.stringify(v))
@@ -73,7 +76,7 @@ export function compareMap(want, have, exists = (f) => existsSync(join(APP, f)))
       problems.push(`${id}: missing (the locked design has it)`)
       continue
     }
-    for (const f of LOCKED_FIELDS) if (JSON.stringify(w[f]) !== JSON.stringify(h[f])) problems.push(`${id}: ${f} is ${show(h[f])}, the lock gives ${show(w[f])}`)
+    for (const f of LOCKED_FIELDS) if (!(f === 'route' ? sameAddress(w[f], h[f]) : JSON.stringify(w[f]) === JSON.stringify(h[f]))) problems.push(`${id}: ${f} is ${show(h[f])}, the lock gives ${show(w[f])}`)
     problems.push(...searchProblems(id, h))
   }
   for (const id of Object.keys(have.screens ?? {})) {
