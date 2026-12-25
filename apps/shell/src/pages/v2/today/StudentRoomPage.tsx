@@ -11,7 +11,7 @@ import type { FamilyResidentialPass, StudentRoom } from '@edforge/api-client/hoo
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDateRange } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, EmptyState, ErrorState, OfflineBanner, OverviewSection, Skeleton, useOnlineStatus, type OverviewRow } from '@edforge/ui'
+import { Avatar, EmptyState, ErrorState, MobilePageFrame, OfflineBanner, OverviewSection, Skeleton, useIsPhone, useOnlineStatus, type OverviewRow } from '@edforge/ui'
 import { PortalRoleProvider } from '../../../lib/portal-role'
 import { useStudentIdentity } from '../../../hooks/useStudentIdentity'
 import { useAuthStore } from '../../../stores/auth.store'
@@ -23,20 +23,31 @@ const TILE = 'grid h-9 w-9 place-items-center rounded-lg bg-background-tertiary 
 
 type Room = NonNullable<StudentRoom['room']>
 
-function Beds({ room, me }: { room: Room; me: string }) {
+/** The frame's page margins. A phone's page frame draws its own, so only wider screens ask. */
+function FrameMargins() {
+  useFramePage()
+  return null
+}
+
+function Beds({ room, me, sample }: { room: Room; me: string; sample: boolean }) {
   const { t } = useTranslation('portal')
   const beds = [
     { bed: room.bed, name: me, label: t('myRoom.you'), mine: true },
     ...room.roommates.map((r) => ({ bed: r.bed, name: r.firstName, label: r.firstName, mine: false })),
   ].sort((a, b) => a.bed.localeCompare(b.bed, undefined, { numeric: true }))
+  // The read doesn't say how many beds a room has, so only the sample school's fourth is drawn free.
+  const free = sample ? ['1', '2', '3', '4'].filter((n) => !beds.some((b) => b.bed === n)) : []
   return (
-    <ul className="m-0 mb-5.5 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-4">
+    <ul className="mx-0 mb-5.5 mt-0 grid list-none grid-cols-4 gap-2 rounded-2xl border-[0.5px] border-separator bg-background-secondary p-3">
       {beds.map((b) => (
-        <li key={b.bed} className={`flex flex-col items-center gap-1.5 rounded-2xl border-[0.5px] bg-background-secondary px-2 py-3.5 ${b.mine ? 'border-tint' : 'border-separator'}`}>
-          <Avatar name={b.name} size="lg" />
-          <b className="text-sm">{b.label}</b>
+        <li key={b.bed} className={`flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-1 py-2 ${b.mine ? 'bg-tint/15' : ''}`}>
+          <Avatar name={b.name} size="md" />
+          <b className="max-w-full truncate text-sm">{b.label}</b>
           <span className="text-xs text-text-secondary">{t('myRoom.bed', { bed: b.bed })}</span>
         </li>
+      ))}
+      {free.map((n) => (
+        <li key={n} className="flex items-start justify-center px-1 py-4 text-xs text-text-secondary">{t('myRoom.free', { bed: n })}</li>
       ))}
     </ul>
   )
@@ -67,20 +78,32 @@ function Asks({ passes, onAsk }: { passes: FamilyResidentialPass[]; onAsk: () =>
 
 function Tonight() {
   const { t } = useTranslation('portal')
-  const times = [['6:30 PM', 'Dinner'], ['7:00 PM', 'Study hour'], ['8:00 PM', 'Attendance'], ['9:30 PM', 'Lights out']]
+  const times = [['6:30 PM', 'Dinner', 'Chicken pot pie, green beans, fruit'], ['7:00 PM', 'Study hour', 'Common room'], ['8:00 PM', 'Attendance', 'In your room'], ['9:30 PM', 'Lights out', '']]
   return (
-    <OverviewSection
-      title={t('myRoom.tonight')}
-      rows={[
-        { key: 'duty', lead: <Avatar name="Diane Sherman" size="md" />, round: true, title: t('myRoom.onDuty', { name: 'Diane Sherman' }), sub: t('myRoom.onDutySub') },
-        ...times.map(([time, what]) => ({ key: time!, lead: <span className="text-sm tabular-nums text-text-secondary">{time}</span>, title: what })),
-      ]}
-    />
+    <OverviewSection title={t('myRoom.tonight')}>
+      <ul className="m-0 list-none rounded-2xl border-[0.5px] border-separator bg-background-secondary px-4 py-2">
+        <li className="flex items-center gap-3 py-2">
+          <Avatar name="Diane Sherman" size="md" />
+          <span className="min-w-0">
+            <span className="block text-base">{t('myRoom.onDuty', { name: 'Diane Sherman' })}</span>
+            <span className="block text-sm text-text-secondary">{t('myRoom.onDutySub')}</span>
+          </span>
+        </li>
+        {times.map(([time, what, more]) => (
+          <li key={time} className="flex items-baseline gap-3 py-2">
+            <span className="w-18 shrink-0 text-sm tabular-nums text-text-secondary">{time}</span>
+            <span className="min-w-0">
+              <span className="block text-base">{what}</span>
+              {more && <span className="block text-sm text-text-secondary">{more}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </OverviewSection>
   )
 }
 
 function MyRoom({ schoolId }: { schoolId: string }) {
-  useFramePage()
   const { t } = useTranslation('portal')
   const identity = useStudentIdentity()
   const read = useMyRoom(schoolId, identity.studentId)
@@ -94,10 +117,14 @@ function MyRoom({ schoolId }: { schoolId: string }) {
   const failed = !!identity.error || read.isError
   const loading = !failed && (identity.isLoading || (!!identity.studentId && read.isPending))
   const names = room ? new Intl.ListFormat('en-US', { type: 'conjunction' }).format(room.roommates.map((r) => r.firstName)) : ''
+  const phone = useIsPhone()
+  const title = room ? t('myRoom.room', { room: room.roomName }) : t('myRoom.title')
+  // The floor has no read, so only the sample school's line names it.
+  const line = room && (sample ? `${room.residenceName} · ground floor, next to the residence head` : room.residenceName)
 
-  return (
+  const page = (
     <>
-      <PageTitle title={room ? t('myRoom.room', { room: room.roomName }) : t('myRoom.title')} line={room?.residenceName} />
+      <PageTitle title={title} line={line} />
       <div data-page-offline="" className="contents"><OfflineBanner className="mb-5" /></div>
       {loading && (
         <div aria-busy="true">
@@ -114,7 +141,7 @@ function MyRoom({ schoolId }: { schoolId: string }) {
           <h2 className="ef-display mb-4 mt-0 text-xl font-semibold">{room.roommates.length ? t('myRoom.lead', { bed: room.bed, names }) : t('myRoom.leadAlone', { bed: room.bed })}</h2>
           <div className={sample ? 'grid gap-x-6 lg:grid-cols-2' : ''}>
             <div>
-              <Beds room={room} me={me} />
+              <Beds room={room} me={me} sample={sample} />
               <p role="status" className={sent ? 'mb-3 mt-0 text-sm text-text-secondary' : 'sr-only'}>{sent ? t('myRoom.sent') : ''}</p>
               <Asks passes={read.data!.passes} onAsk={() => { setSent(false); setAsking(true) }} />
             </div>
@@ -125,6 +152,8 @@ function MyRoom({ schoolId }: { schoolId: string }) {
       {asking && identity.studentId && <AskHomeSheet schoolId={schoolId} studentId={identity.studentId} onClose={() => setAsking(false)} onSent={() => { setAsking(false); setSent(true) }} />}
     </>
   )
+  // On a phone the frame's header names the screen, which /home would otherwise call Today.
+  return phone ? <MobilePageFrame chrome="root" title={title}><div>{page}</div></MobilePageFrame> : <><FrameMargins />{page}</>
 }
 
 export function StudentRoomPage({ schoolId }: { schoolId: string }) {

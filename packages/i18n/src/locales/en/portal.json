@@ -250,6 +250,7 @@
     "title": "My room",
     "room": "Room {{room}}",
     "bed": "Bed {{bed}}",
+    "free": "Bed {{bed}} · free",
     "you": "You",
     "lead": "Bed {{bed}}, with {{names}}.",
     "leadAlone": "Bed {{bed}}. No one else is in the room.",
