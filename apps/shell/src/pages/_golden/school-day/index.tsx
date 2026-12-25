@@ -286,7 +286,7 @@ export default function SchoolDayGolden() {
         busy={state === "loading"}
         banner={
           state === "offline" ? (
-            <OfflineBanner offline since="10:40 AM" />
+            <OfflineBanner offline message="No internet. Showing what was here at 10:40 AM. Changes wait on this device and send by themselves." />
           ) : undefined
         }
       >
