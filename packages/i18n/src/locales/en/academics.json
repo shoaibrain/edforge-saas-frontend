@@ -7098,7 +7098,9 @@
       "mismatch": "Grade mismatch",
       "studentId": "ID {{number}}",
       "mismatchBody": "The enrollment says {{enrolled}}, but the student sits in {{class}} and takes {{grade}} courses. Report cards and the state report read the enrollment, so one of the two is wrong.",
-      "remindedAt": "Reminded at {{time}}"
+      "remindedAt": "Reminded at {{time}}",
+      "changeGrade": "Change enrollment to {{grade}}",
+      "moveGrade": "Move to a {{grade}} class"
     },
     "teacher": {
       "yourClass": "Your class",
@@ -7136,6 +7138,27 @@
     "offline": "You're offline. Showing what was saved at {{time}}.",
     "offlineNoTime": "You're offline. Showing what was saved last.",
     "reminded": "Reminded {{time}}",
+    "fix": {
+      "gradeTitle": "Change {{name}}'s enrollment to {{grade}}?",
+      "gradeBody": "The student record, report cards and the state report will say {{grade}}, the same as {{class}} and its courses. The record keeps the old entry in its history. The family isn't told.",
+      "gradeConfirm": "Change to {{grade}}",
+      "gradeDone": "{{name}} is enrolled in {{grade}} now",
+      "moveTitle": "Move {{name}} to a {{grade}} class?",
+      "moveBody": "{{name}}'s {{own}} courses end and the new class's {{grade}} courses start on the next school day. The timetable and homeroom teacher change.",
+      "pick": "{{grade}} class",
+      "moveConfirm": "Move to {{class}}",
+      "moveDone": "{{name}} is in {{class}} now. Courses start {{date}}.",
+      "seats": "{{students}} of {{capacity}} students",
+      "students_one": "{{value}} student",
+      "students_other": "{{value}} students",
+      "refused": "That couldn't be done. Nothing changed.",
+      "unsure": "Couldn't confirm that. Try again; it won't be done twice.",
+      "stale": "This has changed since the list was read. Close and look again.",
+      "full": "{{class}} is full. Nothing changed.",
+      "clash": "{{class}} meets at the same time as another class {{name}} takes. Nothing changed.",
+      "taken": "{{name}} already takes one of the courses in {{class}}. Nothing changed.",
+      "was": "{{name}} has already been in {{class}} this year, so this can't move them back. Nothing changed."
+    },
     "noWork": {
       "classrooms_one": "{{value}} classroom has no classwork this term",
       "classrooms_other": "{{value}} classrooms have no classwork this term",

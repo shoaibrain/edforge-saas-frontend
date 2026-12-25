@@ -43,6 +43,9 @@ export interface ClassQuickLookProps {
   remindedAt?: string
   /** The student this class is under To fix for, when To fix is the preset. */
   mismatch?: GradeMismatch
+  /** The two answers to a mismatch, when this person may give them. */
+  onFixGrade?: () => void
+  onMoveGrade?: () => void
   /** "Choose a homeroom teacher", when this person may change the class. */
   onChoose?: () => void
   onRemind: () => void
@@ -58,7 +61,7 @@ function addDays(day: string, n: number): string {
 
 const H3 = 'm-0 text-phone-footnote font-semibold leading-4.5 text-text-secondary'
 
-export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, digits, asOf, counselor, canRemind, remindedAt, mismatch, onChoose, onRemind, onOpenClass, onClose }: ClassQuickLookProps) {
+export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, digits, asOf, counselor, canRemind, remindedAt, mismatch, onFixGrade, onMoveGrade, onChoose, onRemind, onOpenClass, onClose }: ClassQuickLookProps) {
   const { t, i18n } = useAcademicsI18n()
   const calendarSystem = getSchoolContext().resolvedSettings?.calendarSystem
   const days = useMemo(() => {
@@ -111,8 +114,21 @@ export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, d
             </span>
           </div>
           <p className="m-0 text-phone-footnote leading-4.5 text-text-primary">{t('classes.ql.mismatchBody', { enrolled, class: row.name, grade: own })}</p>
-          {/* Change the enrollment / Move to another class: the asks are drawn in design 2.0.2 (fix-confirm, fix-move); built when it lands. */}
         </div>
+        {(onFixGrade || onMoveGrade) && (
+          <div className="mt-4 flex flex-col items-start gap-2">
+            {onFixGrade && (
+              <Button variant="gray" onClick={onFixGrade}>
+                {t('classes.ql.changeGrade', { grade: own })}
+              </Button>
+            )}
+            {onMoveGrade && (
+              <Button variant="plain" onClick={onMoveGrade}>
+                {t('classes.ql.moveGrade', { grade: enrolled })}
+              </Button>
+            )}
+          </div>
+        )}
       </QuickLookCard>
     )
   }
