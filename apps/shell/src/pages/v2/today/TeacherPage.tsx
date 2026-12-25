@@ -10,11 +10,11 @@ import { useSchoolDocuments } from '@edforge/api-client/hooks'
 import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus, cn } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
-import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from './useSchoolClock'
 import { useTeacherToday } from './useTeacherToday'
 import { useTermName } from './useTermName'
 import type { PlaceHref } from './LeaderPage'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useAuthStore } from '../../../stores/auth.store'
@@ -23,6 +23,7 @@ import { PAPERS_TITLE, yourPapers } from './model/your-papers'
 import { COMING_UP_TITLE } from './model/coming-up'
 import { useComingUp } from './useComingUp'
 import { clock } from './model/words'
+import { dayHref } from './day-href'
 
 const DAY_TITLE = 'Your day'
 
@@ -33,15 +34,15 @@ const PEOPLE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 
 export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
+  const { zone, unread } = useSchoolZone()
+  const today = schoolToday(zone)
   useFramePage()
-  const now = useSchoolClock(settings.timezone)
+  const now = useSchoolClock(zone)
   // Parts with no page behind them yet: drawn only where their flag is on (the capture build), leading nowhere there.
   const scores = useAcadFlag('acadTodayEnterScores') ? '#' : null
   const messageParents = useAcadFlag('acadTodayMessageParents') ? '#' : null
   const addPaper = useAcadFlag('acadTodayAddPaper') ? '#' : null
-  const read = useTeacherToday(schoolId, today, now, settings.timezone ?? undefined)
+  const read = useTeacherToday(schoolId, today, now, zone, unread)
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
@@ -66,6 +67,15 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
             {[0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead="tile" />)}
           </div>
         </div>
+      )
+    }
+    if ((read.state === 'ready' || read.state === 'no-school') && read.noClasses) {
+      return (
+        <OverviewTask
+          eyebrow={<><span aria-hidden="true" className={EYEBROW_TILE}><Presentation /></span>Your classes</>}
+          title="You have no classes yet"
+          line="Each class shows here with its time and room, and you take attendance from here. The principal or an admin adds you to the timetable."
+        />
       )
     }
     if (read.state === 'no-school') return null
@@ -113,17 +123,19 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
             {messageParents && home && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${home.view.title.replace('Your class, ', '')} parents`}</JobChip>}
           </nav>
         )}
-        {day && (
+        {(day || yourClass) && (
           <OverviewPair>
-            <OverviewSection
-              title={DAY_TITLE}
-              summary={day.summary}
-              rows={day.rows.map((r) => ({
-                key: r.key, date: { day: r.time, date: r.per, now: r.now }, title: r.title, sub: r.sub,
-                href: href('classroom/stream', { sectionId: r.sectionId }) ?? undefined,
-              }))}
-              foot={day.more > 0 && seeDay ? { text: `${day.more} more today`, label: 'See the day', href: seeDay } : undefined}
-            />
+            {day && (
+              <OverviewSection
+                title={DAY_TITLE}
+                summary={day.summary}
+                rows={day.rows.map((r) => ({
+                  key: r.key, date: r.time ? { day: r.time, date: r.per, now: r.now } : undefined, title: r.title, sub: r.sub,
+                  href: href('classroom/stream', { sectionId: r.sectionId }) ?? undefined,
+                }))}
+                foot={day.more > 0 && seeDay ? { text: `${day.more} more today`, label: 'See the day', href: seeDay } : undefined}
+              />
+            )}
             {yourClass}
           </OverviewPair>
         )}
@@ -133,7 +145,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
 
   return (
     <>
-      <PageTitle title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
@@ -153,7 +165,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         <OverviewSection
           title={COMING_UP_TITLE}
           summary={up.view.summary}
-          rows={up.view.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per }, title: r.title, sub: r.sub, href: href('calendar/day') ?? undefined }))}
+          rows={up.view.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per }, title: r.title, sub: r.sub, href: dayHref(href('calendar/day'), r.on) }))}
           foot={seeWeek ? { text: `${up.view.count} events in the next 7 days`, label: 'See the calendar', href: seeWeek } : undefined}
         />
       )}

@@ -72,6 +72,13 @@ describe('screens a change reaches (G-7)', { timeout: 30_000 }, () => {
     expect(built([file])).toHaveLength(captures)
   })
 
+  it('tells a component added to an unbuilt page from a touch to the old one', () => {
+    const page = 'apps/shell/src/components/today/TodayPage.tsx'
+    type New = Hit & { built?: string }
+    expect((reached([page], map, undefined, [page]) as New[])[0]).toMatchObject({ unbuilt: true, built: page })
+    expect((reached([page], map) as New[])[0].built).toBeUndefined()
+  })
+
   it('a change to the own page of a screen not built yet is reported as unbuilt', () => {
     expect(reached(['apps/shell/src/pages/HomePage.tsx'], map)).toEqual([expect.objectContaining({ id: 'shell-today-today', unbuilt: true })])
   })
