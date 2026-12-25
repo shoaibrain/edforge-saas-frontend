@@ -937,7 +937,6 @@ const FACE: Record<AttendanceSeatState, string> = {
   uncounted: 'opacity-[0.42] grayscale-[0.7] outline-dashed outline-[1.5px] outline-offset-[3px] outline-[rgb(var(--text-tertiary))]',
 }
 
-const NOT_MARKED_FACE = 'opacity-45 grayscale'
 const QUIET_WORD = 'text-[rgb(var(--text-secondary))]'
 
 const WORD_TONE: Record<AttendanceSeatState, string> = {
@@ -985,7 +984,7 @@ const Seat = memo(function Seat({ entry: given, shownName, compact, ...handlers 
             className={cn(
               compact ? 'h-15 w-15 text-xl md:h-18 md:w-18 md:text-phone-title2' : 'h-16 w-16 text-phone-title3 md:h-18 md:w-18 md:text-phone-title2',
               'scale-100 transition-[opacity,filter,scale] duration-[var(--duration-fast)] ease-[var(--ease-spring)] group-active:scale-[0.96] motion-reduce:transition-none',
-              state === 'uncounted' && handlers.plainUncounted ? NOT_MARKED_FACE : FACE[state],
+              FACE[state],
             )}
           />
         </span>
@@ -1034,7 +1033,7 @@ const Row = memo(function Row({ entry: given, ...handlers }: RowProps) {
             personId={entry.personId}
             photoUrl={entry.photoUrl}
             schoolPhotoUrl={entry.schoolPhotoUrl}
-            className={cn('h-10 w-10 text-sm', state === 'uncounted' && handlers.plainUncounted ? NOT_MARKED_FACE : FACE[state])}
+            className={cn('h-10 w-10 text-sm', FACE[state])}
           />
         </span>
         <span className="sr-only">{spoken(entry.name, word, unsaid)}</span>
@@ -1066,6 +1065,9 @@ interface TrayProps {
   words?: RollCallProps['trayWords']
 }
 
+/** "Not marked" names its students only once this many or fewer are left; until then the count says it. */
+const NOT_MARKED_NAMES = 8
+
 function Tray({ entries, notMarked, inert, ...part }: TrayProps) {
   const { t } = part
   const allLate = entries.length > 0 && entries.every((e) => seatStateOf(e) === 'late')
@@ -1079,9 +1081,10 @@ function Tray({ entries, notMarked, inert, ...part }: TrayProps) {
     >
       {split ? (
         <>
-          <div>{notHere}</div>
+          {/* With no hint to give (a past day with nothing saved), an empty "Not here" is left out. */}
+          {(entries.length > 0 || part.trayHint) && <div>{notHere}</div>}
           <div>
-            <TrayPart id="ef-att-tray-unmarked" title={t('attendanceRoll.notMarked')} entries={notMarked} {...part} />
+            <TrayPart id="ef-att-tray-unmarked" title={t('attendanceRoll.notMarked')} entries={notMarked} namesUpTo={NOT_MARKED_NAMES} {...part} />
           </div>
         </>
       ) : (
@@ -1104,7 +1107,9 @@ function TrayPart({
   trayHint,
   words,
   t,
-}: Omit<TrayProps, 'notMarked' | 'inert'> & { id: string; title: string }) {
+  namesUpTo,
+}: Omit<TrayProps, 'notMarked' | 'inert'> & { id: string; title: string; namesUpTo?: number }) {
+  const named = namesUpTo === undefined || entries.length <= namesUpTo
   return (
     <>
       <div className="flex items-baseline gap-2 px-1">
@@ -1115,7 +1120,7 @@ function TrayPart({
           {entries.length ? num.format(entries.length) : t('attendanceRoll.nobodyYet')}
         </span>
       </div>
-      <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
+      {named && <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
         {entries.length === 0 && trayHint && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{words?.hint ?? t('attendanceRoll.trayHint')}</p>}
         {entries.map((entry) => {
           const state = seatStateOf(entry)
@@ -1132,7 +1137,7 @@ function TrayPart({
             />
           )
         })}
-      </div>
+      </div>}
     </>
   )
 }

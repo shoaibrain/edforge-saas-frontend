@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, waitFor, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
@@ -101,7 +101,7 @@ describe('Staff attendance on a phone (P7): marking, the task screen', () => {
     const user = userEvent.setup()
     render(<AttendancePage />)
     await user.click(screen.getByRole('button', { name: 'Save staff attendance' }))
-    await vi.waitFor(() => expect(refetch).toHaveBeenCalled())
+    await waitFor(() => expect(refetch).toHaveBeenCalled())
     expect(h.navigate).not.toHaveBeenCalledWith({ to: '/attendance', search: { date: '2026-11-30' } })
   })
 
@@ -298,6 +298,7 @@ describe('Staff attendance: the day list, a People place (D6)', () => {
       render(<AttendancePage />)
       expect(screen.getByRole('region', { name: 'आज · ५ मध्ये ३ आए' })).toBeInTheDocument()
     } finally {
+      cleanup()
       await initI18n().changeLanguage('en')
     }
   })

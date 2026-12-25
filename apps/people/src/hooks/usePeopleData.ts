@@ -6,10 +6,10 @@
  */
 import { useCallback, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { LeaveRequestResponseDto, MarkStaffAttendanceDto, PeopleAuditEventDto, SchoolLeaveListResponse, StaffAttendanceDayDto, StaffAttendanceRangeResponseDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
+import type { CalendarDateResponseDto, LeaveRequestResponseDto, MarkStaffAttendanceDto, PeopleAuditEventDto, SchoolLeaveListResponse, SchoolResponseDto, StaffAttendanceDayDto, StaffAttendanceRangeResponseDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { useSchoolToday } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
+import { SCHOOL_READ_STALE_MS, schoolConfigurationKey, schoolProfileKey } from '@edforge/api-client/school-reads'
 import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
 import type { AccountInfo, SchoolConfigLite, SectionLite } from '../lib/people'
@@ -102,6 +102,17 @@ export function useSchoolConfig(schoolId: string | null | undefined) {
   })
 }
 
+/** The principal's name as the school's record has it: who a staff member's request goes to. */
+export function usePrincipalName(schoolId: string | null | undefined): string | undefined {
+  return useQuery({
+    queryKey: schoolProfileKey(schoolId ?? ''),
+    enabled: !!schoolId,
+    staleTime: SCHOOL_READ_STALE_MS,
+    queryFn: () => apiGet<SchoolResponseDto>(`/schools/${schoolId}`),
+    select: (school) => school.principalName?.trim() || undefined,
+  }).data
+}
+
 /** The days the school is open (0 = Sunday), from its configuration or the archetype's default. */
 export function useSchoolDays(schoolId: string | null | undefined): number[] {
   const config = useSchoolConfig(schoolId).data
@@ -127,6 +138,35 @@ export function useSchoolClosed(schoolId: string | null | undefined, day: string
     },
   })
   return isSchoolClosed(day, schoolDays, calendar.data)
+}
+
+interface CalendarDatesPage {
+  items?: CalendarDateResponseDto[]
+  lastEvaluatedKey?: string
+  hasMore?: boolean
+}
+
+/** The holidays and closures of a range, each with the calendar's name for it. The weekly days off are `useSchoolDays`. */
+export function useSchoolClosures(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
+  return useQuery<Array<{ day: string; name?: string }>>({
+    queryKey: ['calendar-dates', schoolId ?? '', 'closures', from, to],
+    enabled: enabled && !!schoolId,
+    staleTime: SCHOOL_READ_STALE_MS,
+    queryFn: async () => {
+      const out: Array<{ day: string; name?: string }> = []
+      let cursor: string | undefined
+      do {
+        const page: CalendarDatesPage = await apiGet<CalendarDatesPage>(`/schools/${schoolId}/calendar-dates`, { startDate: from, endDate: to, limit: 100, ...(cursor && { cursor }) })
+        for (const d of page.items ?? []) {
+          if (!d.isHoliday && d.isInstructionalDay !== false) continue
+          const name = d.calendarEvents?.find((e) => e.description?.trim())?.description?.trim()
+          out.push({ day: d.date.slice(0, 10), ...(name && { name }) })
+        }
+        cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+      } while (cursor)
+      return out
+    },
+  })
 }
 
 /** The days the school's calendar shuts between `from` and `to` (holidays, closures): one read of the range. */

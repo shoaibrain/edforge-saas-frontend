@@ -146,10 +146,10 @@ describe('People reads per route, desktop (S4-02)', () => {
     expect(log()).toEqual(['/academics/sections', WINDOW, '/staff'].sort())
   })
 
-  it('/people/leave: the board reads its leave window once and the classrooms to cover, never the user accounts', async () => {
+  it('/people/leave: it reads the staff and its leave window once, no classrooms or accounts', async () => {
     renderAt(<LeavePage />)
     await settle()
-    expect(log()).toEqual(['/academics/sections', WINDOW, '/staff'].sort())
+    expect(log()).toEqual([WINDOW, '/staff'].sort())
   })
 
   it('/people/attendance: the day list reads the staff and the leave window, no classrooms or accounts', async () => {
@@ -202,10 +202,10 @@ describe('People reads per route, phone upright (S4-02)', () => {
     expect(log()).toEqual(['/academics/sections', WINDOW, '/staff'].sort())
   })
 
-  it('/people/leave: the phone board reads its leave window once and the classrooms, never the user accounts', async () => {
+  it('/people/leave: the phone reads the staff and its leave window once, no classrooms or accounts', async () => {
     renderAt(<LeavePage />)
     await settle()
-    expect(log()).toEqual(['/academics/sections', WINDOW, '/staff'].sort())
+    expect(log()).toEqual([WINDOW, '/staff'].sort())
   })
 
   it('/people/leave?rec: Record leave reads the staff and their classrooms only', async () => {

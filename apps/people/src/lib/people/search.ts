@@ -35,17 +35,6 @@ export interface StaffSearch {
   view?: 'list' | 'cards'
 }
 
-/** A page number above 1, or undefined (page 1 stays out of the URL). */
-const pageParam = (v: unknown): number | undefined => {
-  const n = Number(str(v))
-  return Number.isInteger(n) && n > 1 ? n : undefined
-}
-/** 50 or 100 rows a page; 25, the default, stays out of the URL. */
-const sizeParam = (v: unknown): number | undefined => {
-  const n = Number(str(v))
-  return n === 50 || n === 100 ? n : undefined
-}
-
 export function validateStaffSearch(raw: Raw): StaffSearch {
   return {
     q: typed(raw.q),
@@ -88,48 +77,36 @@ export function validateProfileSearch(raw: Raw): ProfileSearch {
   return { tab: oneOf(raw.tab, PROFILE_TABS) ?? (legacy ? LEGACY_TABS[legacy] : undefined) }
 }
 
-/** Leave board filters, one at a time; absent = Waiting. */
-const LEAVE_FILTERS = ['wait', 'away', 'ok', 'no', 'back', 'all'] as const
-export type LeaveFilter = (typeof LEAVE_FILTERS)[number]
+/** Whose leave the Leave page can show, in the order it offers them. */
+export const WHOSE_LEAVE = ['staff', 'students', 'mine'] as const
+export type WhoseLeave = (typeof WHOSE_LEAVE)[number]
 
 export interface LeaveSearch {
-  f?: LeaveFilter
-  /** A day of the month strip, YYYY-MM-DD. */
-  day?: string
+  /** Whose leave; absent = the first the viewer may see. */
+  whose?: WhoseLeave
   /** The month shown: any day in it, YYYY-MM-DD; absent = this month. */
   month?: string
-  sel?: string
-  /** Record leave is open in the quick-look slot. */
+  /** The month as a list; absent = the board. */
+  view?: 'list'
+  /** The department whose leave the month shows; absent = everyone. */
+  dept?: string
+  /** Record leave is open. */
   rec?: true
   /** The staff ID Record leave opens with (from a profile). */
   who?: string
-  q?: string
-  type?: string
-  job?: string
-  sort?: 'asked' | 'name'
-  /** The list's page, 1-based; absent = 1. */
-  page?: number
-  /** Rows a page: 25 (absent), 50 or 100. */
-  size?: number
-  /** The phone list's filters. */
-  filters?: string
+  /** The day Record leave opens on, YYYY-MM-DD. */
+  day?: string
 }
 
 export function validateLeaveSearch(raw: Raw): LeaveSearch {
   return {
-    f: oneOf(raw.f, LEAVE_FILTERS),
-    day: isoDay(raw.day),
+    whose: oneOf(raw.whose, WHOSE_LEAVE),
     month: isoDay(raw.month),
-    sel: str(raw.sel),
+    view: oneOf(raw.view, ['list'] as const),
+    dept: str(raw.dept),
     rec: raw.rec === true || raw.rec === 'true' || raw.rec === '1' ? true : undefined,
     who: str(raw.who),
-    q: typed(raw.q),
-    type: str(raw.type),
-    job: str(raw.job),
-    sort: oneOf(raw.sort, ['asked', 'name'] as const),
-    page: pageParam(raw.page),
-    size: sizeParam(raw.size),
-    filters: filterParam(raw.filters),
+    day: isoDay(raw.day),
   }
 }
 

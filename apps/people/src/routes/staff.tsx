@@ -217,8 +217,9 @@ export default function StaffPage() {
               return !!x && placeOf(x) !== 'in'
             },
             nameOf: (id) => byId.get(id)?.name,
+            hasClassrooms: classroomsReady ? r.teaching.classrooms.length > 0 : undefined,
           }),
-    [placeOf, timetable.data, labels, clock, byId],
+    [placeOf, timetable.data, labels, clock, byId, classroomsReady],
   )
   const departments = useMemo(() => departmentsOf(onStaff), [onStaff])
   const loginable = useCallback((rows: readonly PersonRow[]) => rows.filter((r) => r.login === 'none' && canGiveLogin(r.staff)), [])
