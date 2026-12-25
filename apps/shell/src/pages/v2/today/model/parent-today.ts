@@ -42,9 +42,12 @@ export interface Owed {
 const OPEN = new Set(['issued', 'partially_paid', 'overdue'])
 const dayNumber = (date: string) => Date.parse(`${date.slice(0, 10)}T00:00:00Z`) / 86_400_000
 
+/** The bills with something left to pay. */
+export const openBills = <T extends Pick<OwedInvoice, 'status' | 'amountDue'>>(invoices: readonly T[]) => invoices.filter((i) => OPEN.has(i.status) && (i.amountDue ?? 0) > 0)
+
 /** What the family owes for one child, or null when nothing is open. */
 export function owedOf(invoices: readonly OwedInvoice[], today: string): Owed | null {
-  const open = invoices.filter((i) => OPEN.has(i.status) && (i.amountDue ?? 0) > 0)
+  const open = openBills(invoices)
   if (!open.length) return null
   const oldest = [...open].sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0]
   return {
@@ -60,7 +63,7 @@ export interface FamilyDay {
   events: readonly FamilyEvent[]
 }
 
-export interface FamilyEvent {
+interface FamilyEvent {
   eventType: string
   description?: string
   startTime?: string

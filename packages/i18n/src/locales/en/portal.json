@@ -238,6 +238,12 @@
     "morning_other": "{{n}} payments this morning · {{amount}}",
     "seeAll": "See all",
     "paymentsFailed": "Couldn't load payments. The rest of Today is up to date.",
+    "needsFailed": "Couldn't load {{parts}}. This list may be incomplete.",
+    "part": {
+      "receipts": "receipts",
+      "late": "late invoices",
+      "refunds": "refunds"
+    },
     "loading": "Loading today…"
   },
   "staffToday": {
