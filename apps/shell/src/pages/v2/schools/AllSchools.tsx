@@ -4,11 +4,15 @@
  * needs them first and why, then every school on one row. Each school's
  * figures are the reads its own Today makes.
  *
+ * A school still being set up keeps its row, says so, and stays out of the group's
+ * figures. Adding and managing schools are the school switcher's.
+ *
  * Not drawn, for want of a read across schools: "Also waiting" (leave and
  * forms waiting at each school).
  */
 import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCanAccess } from '@edforge/abac'
 import { Button, ErrorState, OfflineBanner, OverviewSection, SkeletonRows, SkeletonStatus, MobilePageFrame, useIsPhone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
@@ -29,6 +33,7 @@ export function AllSchools() {
   const { t, i18n } = useTranslation('dashboard')
   const phone = useIsPhone()
   const navigate = useNavigate()
+  const queries = useQueryClient()
   const money = useWholeMoney()
   const settings = useSettings()
   const today = schoolToday(settings.timezone)
@@ -45,9 +50,11 @@ export function AllSchools() {
   const short = new Map(schools.map((s, i) => [s.id, names[i]!]))
   const rows = byNeed(schools.map((s) => ({ id: s.id, name: s.name, school: s, pulse: pulses[s.id] })))
   const settled = !isLoading && rows.every((r) => r.pulse?.settled)
-  const { students, money: fees } = groupFigures(rows)
-  const first = settled && openClasses(rows[0]?.pulse) > 0 ? rows[0] : null
-  const unread = settled ? rows.filter((r) => r.pulse?.today.status === 'failed').length : 0
+  const settingUp = (r: (typeof rows)[number]) => r.school.status === 'setup'
+  const running = rows.filter((r) => !settingUp(r))
+  const { students, money: fees } = running.length > 0 ? groupFigures(running) : { students: null, money: null }
+  const first = settled && openClasses(running[0]?.pulse) > 0 ? running[0] : null
+  const unread = settled ? running.filter((r) => r.pulse?.today.status === 'failed').length : 0
 
   const open = (schoolId: string, to: '/home' | '/academics/attendance') => {
     choose(schoolId)
@@ -67,12 +74,12 @@ export function AllSchools() {
         <>
           {(students || fees) && (
             <p className="m-0 mb-5 text-base leading-6 text-text-secondary">
-              {students && <span><b className="font-semibold text-text-primary">{k('inOf', { in: num(students.in), all: num(students.enrolled) })}</b> {k('across', { count: rows.length, n: num(rows.length) })}</span>}
+              {students && <span><b className="font-semibold text-text-primary">{k('inOf', { in: num(students.in), all: num(students.enrolled) })}</b> {k('across', { count: running.length, n: num(running.length) })}</span>}
               {students && fees && ' · '}
               {fees && <span><b className="font-semibold text-text-primary">{money(fees.collected)}</b> {k('collected', { billed: money(fees.billed), rate: num(Math.round((fees.collected / fees.billed) * 100)) })}</span>}
             </p>
           )}
-          {unread > 0 && <ErrorState size="inline" title={k('unread', { count: unread, n: num(unread) })} />}
+          {unread > 0 && <ErrorState size="inline" title={k('unread', { count: unread, n: num(unread) })} onRetry={() => void queries.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' })} />}
 
           {first && (
             <section aria-labelledby="needs-first" className="mb-6">
@@ -80,7 +87,7 @@ export function AllSchools() {
               <p className="mb-4 mt-2 max-w-2xl text-base leading-6 text-text-secondary">
                 {[
                   k('notTaken', { count: openClasses(first.pulse), n: num(openClasses(first.pulse)) }),
-                  furthestBehind(first, rows) ? k('behind', { school: short.get(first.id) ?? first.name, rate: num(Math.round(first.pulse!.money!.rate!)) }) : '',
+                  furthestBehind(first, running) ? k('behind', { school: short.get(first.id) ?? first.name, rate: num(Math.round(first.pulse!.money!.rate!)) }) : '',
                 ].filter(Boolean).join(' ')}
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -109,11 +116,11 @@ export function AllSchools() {
                 lead: <Monogram name={r.name} logoUrl={logoOf(r.school)} />,
                 title: r.name,
                 sub: [r.school.address?.city, r.pulse?.studentsInYear != null ? k('students', { count: r.pulse.studentsInYear, n: num(r.pulse.studentsInYear) }) : ''].filter(Boolean).join(' · '),
-                value: phone ? undefined : (
+                value: phone ? (settingUp(r) ? k('settingUp') : undefined) : (
                   <span className="flex items-center gap-4">
                     {figure(rate, k('inToday'))}
                     {canSeeMoney && figure(paid, k('paid'))}
-                    <span className="w-40 flex-none text-right text-sm text-text-secondary">{waiting > 0 ? k('notMarked', { count: waiting, n: num(waiting) }) : r.pulse?.today.status === 'ready' ? k('nothing') : ''}</span>
+                    <span className="w-40 flex-none text-right text-sm text-text-secondary">{settingUp(r) ? k('settingUp') : waiting > 0 ? k('notMarked', { count: waiting, n: num(waiting) }) : r.pulse?.today.status === 'ready' ? k('nothing') : ''}</span>
                   </span>
                 ),
                 onSelect: () => open(r.id, '/home'),

@@ -385,6 +385,7 @@
     "paid": "fees paid",
     "notMarked_one": "{{n}} class not marked",
     "notMarked_other": "{{n}} classes not marked",
+    "settingUp": "Setting up",
     "nothing": "Nothing waiting"
   }
 }
