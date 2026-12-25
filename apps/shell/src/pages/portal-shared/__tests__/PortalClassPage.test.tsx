@@ -9,6 +9,7 @@ const state = { on: true, scores: [] as unknown[], sections: [] as unknown[], ro
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ sectionId: 'sec-1' }),
   useSearch: () => ({ view: state.view || undefined }),
+  useNavigate: () => vi.fn(),
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }))
 vi.mock('@edforge/api-client/features', () => ({ useFeatureSwitches: () => ({ isOn: () => state.on, status: 'ready' }), useFeature: () => true }))
