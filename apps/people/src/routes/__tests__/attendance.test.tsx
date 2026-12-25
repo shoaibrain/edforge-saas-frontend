@@ -159,6 +159,20 @@ describe('People › Attendance', () => {
     expect(screen.queryByText('No leave matches.')).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['the saved days', `/schools/${SCHOOL}/staff-attendance`],
+    ['the leave', `/schools/${SCHOOL}/leave`],
+  ])('does not offer a save when %s did not load, and says so', async (_what, failing) => {
+    const read = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation((url: string) => (url === failing ? Promise.reject(new Error('down')) : read(url)))
+    renderUi()
+    expect(await screen.findByRole('alert')).toHaveTextContent("This day's register couldn't be loaded.")
+    expect(await saveButton()).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Mark everyone else present' })).toBeDisabled()
+    expect(screen.queryByText('anita Rai')).not.toBeInTheDocument()
+    expect(screen.queryByText('No register saved today')).not.toBeInTheDocument()
+  })
+
   it('sends no version for a day never saved', async () => {
     const user = userEvent.setup()
     savedDays = []
