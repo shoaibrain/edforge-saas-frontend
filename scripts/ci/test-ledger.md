@@ -17,19 +17,21 @@ No real check is deleted or loosened. Each line names what still covers the beha
 
 ## Quarantined
 
-These were already failing on uat (6f26987) when the gates were built: until now no CI run executed
-Playwright at all. They run on every uat build and release without blocking, so their state stays
-visible, and the production gate fails once their date passes. The rest of the smoke set (150 tests)
-and the role sidebars (44 tests) block.
-
-| Added | Test | Reason | What fails | Owner, end date |
-|---|---|---|---|---|
-| 2026-12-19 | e2e/tests/request-budget.spec.ts › "/calendar stays within its request budget" | known-failing | Phone makes 18 requests, budget 17. Calendar is out of this release. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | kits lane, until 2027-01-08 |
-| 2026-12-19 | e2e/tests/shell/year-planner-phone.spec.ts › "year page renders months and terms" | known-failing | The principal school-year page on phone does not render months and terms. Fails on uat 6f26987 before this gate existed (19 Dec run, 3 tries each). | kits lane, until 2027-01-08 |
+Nothing is quarantined now. The first entries were tests already failing on uat (6f26987) when the
+gates were built: until then no CI run executed Playwright at all.
 
 Released 19 Dec: the four avatars.spec.ts tests and "Payments shows the picture…" failed only
 because the CI static server had no /avatar/* route (a deploy serves it from api/avatar);
 scripts/e2e/serve-output.mjs now serves it, and all five pass and block again.
+
+Released 24 Dec: "/calendar stays within its request budget" (phone 18 of 17). The extra read was
+GET /api/staff/summary: the old frame's phone dock reads it for its People badge. The v2 frame, on by
+default since #1511, has no such read on /calendar. No product code changed here. Phone 17 of 17,
+tablet 15, desktop 15; budget unchanged; it blocks again.
+
+Released 24 Dec: "year page renders months and terms". It passes on uat 2245d3da2, and it also passed
+on 6f26987 on a Mac, so the failure recorded on 19 Dec did not reproduce and its cause is not known.
+Neither the page nor the test changed for it. It blocks again.
 
 Released 23 Dec: "/people/staff stays within its request budget". The phone dock read the staff
 summary for a "can't sign in" badge it never draws on the staff list (the lit place carries none);
