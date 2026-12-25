@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 import type { StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
 import { ArrowRightLeft, Download, Phone } from 'lucide-react'
 import { Avatar, JobChip, Who, type SheetBulkAction, type SheetChoice, type SheetColumn, type SheetColumns, type SheetPresets, type TableSheet } from '@edforge/ui'
-import { noWord, telHref, type Absence } from '../../../lib/school/absent-today'
-import { guardianToShow, statusGroup } from '../../../lib/school/students'
-import { callsAbsent, maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
+import { listGuardian, noWord, telHref, type Absence } from '../../../lib/school/absent-today'
+import { statusGroup } from '../../../lib/school/students'
+import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
 import type { StudentRow } from './useStudentsList'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -71,15 +71,20 @@ function attendanceText(r: StudentRow, t: Translate, formatNumber: (n: number) =
   return rate < LIST_LOW ? <span className="tabular-nums text-state-warning-fg">{t('studentsList.low', { pct })}</span> : <span className="tabular-nums">{t('studentsList.pct', { pct })}</span>
 }
 
+const fullName = (g: { firstName?: string; lastName?: string }) => [g.firstName, g.lastName].filter(Boolean).join(' ')
+
 /**
  * The parent's number a list row carries: beside the guardians, never on them, and already masked for some readers
  * (flag acadStudentListPhone). `shown` is how it reads masked; a record still under duplicate review has none.
+ * Where a guardian is contact-restricted, the number shows only when the row says it is an open guardian's.
  */
 export function rowPhone(r: StudentRow): { number: string; masked: boolean; shown: string; name?: string; relationship?: string } | undefined {
   // The published types do not yet carry whose number it is.
   const row = r.student as StudentResponseDto & Pick<StudentListItemDto, 'guardianPhone' | 'guardianPhoneMasked'> & { guardianName?: string; guardianRelationship?: string }
   const number = r.pair ? undefined : row.guardianPhone
   if (!number) return undefined
+  const guardians = row.guardians ?? []
+  if (guardians.some((g) => g.contactRestricted) && !guardians.some((g) => !g.contactRestricted && fullName(g) === row.guardianName)) return undefined
   const masked = !!row.guardianPhoneMasked
   return { number, masked, shown: masked ? `•••-${number.replace(/\D/g, '')}` : maskPhone(number), name: row.guardianName, relationship: row.guardianRelationship }
 }
@@ -95,21 +100,22 @@ function parentText(r: StudentRow, t: Translate): ReactNode {
       </>
     )
   }
-  const g = guardianToShow(r.student.guardians)
+  const { guardian: g } = listGuardian(r.student.guardians)
   if (!g) return <span className="text-text-tertiary">{t('studentsList.noGuardian')}</span>
-  return [g.firstName, g.lastName].filter(Boolean).join(' ')
+  return fullName(g)
 }
 
 /** The guardian to call: the day's own contact, else the list row's. A name and a number are always one person's. */
 function toCall(r: StudentRow, a: Absence | undefined) {
-  if (a?.guardian) return { name: a.guardian.name, phone: a.guardian.phone, tel: telHref(a.guardian.phone) }
+  const { guardian: g, mayCall } = listGuardian(r.student.guardians)
+  const named = { name: g ? fullName(g) : null, phone: null, tel: null }
+  if (!mayCall) return named
+  const restricted = r.student.guardians?.some((x) => x.contactRestricted && fullName(x) === a?.guardian?.name)
+  if (a?.guardian && !restricted) return { name: a.guardian.name, phone: a.guardian.phone, tel: telHref(a.guardian.phone) }
   const row = rowPhone(r)
-  if (row) {
-    const phone = row.masked ? null : row.number
-    return { name: row.name ?? null, phone, tel: telHref(phone) }
-  }
-  const g = guardianToShow(r.student.guardians)
-  return { name: g ? [g.firstName, g.lastName].filter(Boolean).join(' ') : null, phone: null, tel: null }
+  if (!row) return named
+  const phone = row.masked ? null : row.number
+  return { name: row.name ?? null, phone, tel: telHref(phone) }
 }
 
 function wordText(a: Absence | undefined, t: Translate): ReactNode {
@@ -153,11 +159,12 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       { value: 'review', label: t('studentsList.preset.review') },
       { value: 'new', label: t('studentsList.preset.new') },
       { value: 'left', label: t('studentsList.preset.left') },
-      ...(callsAbsent(persona) && ctx.attendanceOn ? [{ value: 'today', label: t('studentsList.preset.today') }] : []),
+      // Offered only while it is showing: the pinned design's list has no such preset. Today's attendance figure opens it.
+      ...(ctx.absent ? [{ value: 'today', label: t('studentsList.preset.today') }] : []),
       ...(sees.bulk && ctx.toFix > 0 ? [{ value: 'tofix', label: t('studentsList.preset.tofix') }] : []),
     ],
     ...(ctx.attendanceOn && { alert: { value: 'absent', label: t('studentsList.preset.absent') } }),
-    ...(callsAbsent(persona) && ctx.attendanceOn && { tight: true }),
+    ...(ctx.absent && { tight: true }),
   }
   const presets: SheetPresets | undefined = teacher ? (ctx.classes.length > 1 ? { key: 'class', all: t('studentsList.preset.myClasses'), choices: ctx.classes } : undefined) : schoolPresets
   const gradeFilter = { key: 'grade', label: t('studentsList.grade'), all: t('studentsList.preset.all'), choices: ctx.grades }
