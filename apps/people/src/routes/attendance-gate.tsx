@@ -15,7 +15,6 @@ import { isRefusal } from '@edforge/api-client/errors'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { useTenantContext } from '@edforge/forms'
 import {
-  Avatar,
   Button,
   ErrorState,
   FilterPill,
@@ -35,6 +34,7 @@ import {
 import { useActiveSchoolId } from '../stores/app.store'
 import { useGatePunches, usePeopleRoster, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useSchoolLeave } from '../hooks/usePeopleData'
 import { TileButton } from '../components/people-ui/kit'
+import { StaffAvatar } from '../components/people-ui/StaffAvatar'
 import { OfflineFresh } from '../components/people-ui/OfflineFresh'
 import { GateLine } from '../components/attendance/GateLine'
 import {
@@ -136,7 +136,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
     () =>
       roster.rows
         .filter((r) => r.today.kind !== 'left')
-        .map((r) => ({ id: r.id, name: r.name, sub: jobWords(t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title, r.staff.role) })),
+        .map((r) => ({ id: r.id, name: r.name, sub: jobWords(t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title, r.staff.role), photoUrl: r.staff.photoUrl })),
     [roster.rows, t],
   )
   const kids = useMemo(
@@ -432,7 +432,7 @@ function Key({ className, children }: { className: string; children: string }) {
 function Row({ person, children }: { person: GatePerson | GateTap; children?: ReactNode }) {
   return (
     <li data-clarity-mask="true" className="flex min-h-14 items-center gap-3 px-4 py-2">
-      <Avatar decorative name={person.name} size="md" className="h-9 w-9 flex-none" />
+      <StaffAvatar decorative name={person.name} staffId={person.id} photoUrl={person.photoUrl} size="md" className="h-9 w-9 flex-none" />
       <span className="min-w-0 flex-1">
         <b className="block text-phone-subhead font-medium leading-5">{person.name}</b>
         <small className="block text-phone-footnote leading-4.5 text-text-secondary">{person.sub}</small>

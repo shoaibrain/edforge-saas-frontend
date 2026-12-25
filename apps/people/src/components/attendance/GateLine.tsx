@@ -4,8 +4,7 @@
  */
 import { cn, useIsPhone, useMediaQuery } from '@edforge/ui'
 import { gateStacks, type GateTap } from '../../lib/people'
-
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => [...w][0]).join('').toLocaleUpperCase()
+import { StaffAvatar } from '../people-ui/StaffAvatar'
 
 export interface GateLineProps {
   taps: readonly GateTap[]
@@ -68,13 +67,13 @@ export function GateLine({ taps, from, to, due, ticks, time, label, bars = false
                   data-clarity-mask="true"
                   data-late={tap.late || undefined}
                   className={cn(
-                    'absolute flex -translate-x-1/2 items-center justify-center rounded-full bg-[rgb(var(--background-tertiary))] font-semibold text-[rgb(var(--text-secondary))] ring-[1.5px] ring-background-secondary',
+                    'absolute flex -translate-x-1/2 rounded-full ring-[1.5px] ring-background-secondary',
                     tap.late && 'outline-2 outline-offset-2 outline-[rgb(var(--state-warning-mark))] outline-solid',
                   )}
                   // allow-presentation-style: a tap's place on the time line and its face size are data.
                   style={{ left: pc(s.at), bottom: i * step + 4, width: size, height: size, fontSize: Math.round(size * 0.375) }}
                 >
-                  {initials(tap.name)}
+                  <StaffAvatar decorative name={tap.name} staffId={tap.id} photoUrl={tap.photoUrl} size="xs" className="h-full w-full text-[length:inherit]" />
                 </span>
               )),
             )}

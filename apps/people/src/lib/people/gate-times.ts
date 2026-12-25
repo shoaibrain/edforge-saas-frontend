@@ -15,6 +15,8 @@ export interface GatePerson {
   name: string
   /** The job, or the student's number. */
   sub: string
+  /** The person's own photo, where the list that names them carries one. */
+  photoUrl?: string | null
 }
 
 export interface GateTap extends GatePerson {
