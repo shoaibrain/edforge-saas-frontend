@@ -138,5 +138,44 @@
     "attendance": "See {{name}}’s attendance",
     "fees": "See the fees",
     "child": "your child"
+  },
+  "leave": {
+    "title": "Leave",
+    "titleOf": "{{name}}’s leave",
+    "off": "{{school}} doesn’t take leave requests in EdForge. Tell {{name}}’s class teacher the way you usually do.",
+    "ask": "Ask for leave",
+    "none": "No leave asked for {{name}} yet",
+    "noneBody": "When {{name}} needs to miss school, ask here. The answer shows on this page.",
+    "coming": "Coming up",
+    "earlier": "Earlier",
+    "category": {
+      "sick": "Sick",
+      "family": "Family",
+      "travel": "Travel",
+      "other": "Other"
+    },
+    "status": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Not approved",
+      "cancelled": "Cancelled"
+    },
+    "days_one": "{{count}} school day",
+    "days_other": "{{count}} school days",
+    "cancel": "Cancel leave",
+    "keep": "Keep leave",
+    "cancelTitle": "Cancel {{name}}’s leave?",
+    "cancelBody": "{{days}}. The school sees it’s cancelled, and expects them those days.",
+    "cancelFailed": "Couldn’t cancel it. Try again.",
+    "kind": "What kind of leave",
+    "from": "First day away",
+    "to": "Last day away",
+    "tooLong": "Leave can cover at most {{max}} days, and this is {{days}}.",
+    "reason": "A few words for the teacher",
+    "who": "Only your family, the class teacher and the school’s leaders see this.",
+    "needReason": "Say why, in a few words.",
+    "decides": "A school leader or {{name}}’s class teacher decides. The answer shows here. Approved leave doesn’t mark attendance by itself.",
+    "notSent": "Couldn’t send it. It’s still here.",
+    "send": "Send to the school"
   }
 }
