@@ -608,9 +608,10 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
     const included = new Set(opts.map((o) => o.value))
     for (const id of initialTeacherIds) {
       if (included.has(id)) continue
+      // "Left" only for a record that says so: one missing from the list is named, not judged.
       const found = staff.find((s) => s.staffId === id)
-      const name = found ? getStaffDisplayName(found) : (id === section?.primaryTeacherId ? section.primaryTeacherName : undefined) ?? id
-      opts.unshift({ value: id, label: tp('fields.leftTeacher', { name }) })
+      const name = (id === section?.primaryTeacherId ? section.primaryTeacherName : undefined) ?? tp('fields.unlistedTeacher')
+      opts.unshift({ value: id, label: found ? tp('fields.leftTeacher', { name: getStaffDisplayName(found) }) : name })
     }
     return opts
   }, [staff, initialTeacherIds, section, tp])

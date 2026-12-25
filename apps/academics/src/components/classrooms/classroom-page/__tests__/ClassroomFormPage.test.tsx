@@ -713,6 +713,31 @@ describe('ClassroomFormPage, edit', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/sci-7a' })
   })
 
+  it('says Left only of a teacher whose record says so', async () => {
+    const all = staffMock.items
+    staffMock.items = all.map((s) => (s.staffId === 't-thapa' ? { ...s, employmentStatus: 'resigned' } : s))
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="edit" section={stored} />)
+    await user.click(screen.getByRole('button', { name: /^Teacher of record/ }))
+    expect(await screen.findByRole('option', { name: 'Left Bikash Thapa' })).toBeInTheDocument()
+    staffMock.items = all
+  })
+
+  it('names a teacher missing from the list without calling them Left, and keeps them on save', async () => {
+    const all = staffMock.items
+    staffMock.items = all.filter((s) => s.staffId === 't-sharma')
+    const user = userEvent.setup()
+    render(<ClassroomFormPage mode="edit" section={stored} />)
+    expect(document.body).not.toHaveTextContent(/Left /)
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(updateSection).toHaveBeenCalledTimes(1))
+    expect(updateSection.mock.calls[0][0].data.staff).toEqual([
+      { staffId: 't-thapa', classroomPosition: 'TeacherOfRecord' },
+      { staffId: 't-gurung', classroomPosition: 'AssistantTeacher' },
+    ])
+    staffMock.items = all
+  })
+
   it('saves removing every co-teacher instead of dropping it', async () => {
     const user = userEvent.setup()
     render(<ClassroomFormPage mode="edit" section={stored} />)
