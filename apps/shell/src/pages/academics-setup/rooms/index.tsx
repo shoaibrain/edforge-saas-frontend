@@ -13,7 +13,7 @@ import { academicYearLabel, localDigits } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { readApiError } from '@edforge/api-client'
 import type { LocationResponseDto } from '@aibrains/shared-types'
-import { InlineAlert, Select, useConfirm, useBreakpoint } from '@edforge/ui'
+import { InlineAlert, NativeSelect, useConfirm, useBreakpoint } from '@edforge/ui'
 import { usePermission } from '@edforge/abac'
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
@@ -182,7 +182,7 @@ function Rooms({ schoolId, canCreate, canEdit, canDelete, back, returns }: Rooms
 function MoveToPicker({ rooms, target, label }: { rooms: LocationResponseDto[]; target: { current: string | null }; label: string }) {
   const [value, setValue] = useState<string | null>(rooms[0]?.locationId ?? null)
   return (
-    <Select
+    <NativeSelect
       aria-label={label}
       value={value}
       onChange={(next) => {
