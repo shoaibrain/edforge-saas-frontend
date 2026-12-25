@@ -8,7 +8,7 @@
  */
 import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
 import { broadcastSchoolChange, resetSchoolContext } from '@edforge/config/school-context-channel'
@@ -74,6 +74,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  cleanup()
   vi.useRealTimers()
   resetViewport()
   resetSchoolContext()

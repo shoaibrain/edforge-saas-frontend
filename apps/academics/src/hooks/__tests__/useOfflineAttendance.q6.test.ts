@@ -378,3 +378,46 @@ describe('useOfflineAttendance: autosave only while a save is queued (Q6)', () =
     expect(onSave).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('useOfflineAttendance: a save left waiting goes out on reconnect', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.mocked(recordBulkSectionAttendance).mockReset()
+    Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true })
+  })
+
+  const queueOfflineAndLeave = async () => {
+    const page = mount(vi.fn())
+    act(() => setOnline(false))
+    act(() => page.result.current.persistLocally(ENTRIES))
+    page.unmount()
+  }
+
+  it('sends once, with the id it was saved under, after the page was left', async () => {
+    vi.mocked(recordBulkSectionAttendance).mockResolvedValue({ errors: [] } as never)
+    await queueOfflineAndLeave()
+    const { mutationId } = JSON.parse(localStorage.getItem(KEY) as string)
+    await act(async () => setOnline(true))
+    expect(recordBulkSectionAttendance).toHaveBeenCalledTimes(1)
+    expect(recordBulkSectionAttendance).toHaveBeenCalledWith(expect.objectContaining({ sectionId: 'sec-1', mutationId }))
+    expect(unsentRollCallKeys()).toEqual([])
+  })
+
+  it('leaves an open page to send its own, so nothing goes twice', async () => {
+    const onSave = vi.fn().mockResolvedValue({ errors: [] })
+    const page = mount(onSave)
+    act(() => setOnline(false))
+    act(() => page.result.current.persistLocally(ENTRIES))
+    await act(async () => setOnline(true))
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(recordBulkSectionAttendance).not.toHaveBeenCalled()
+    page.unmount()
+  })
+
+  it('keeps the marks when the send fails again', async () => {
+    vi.mocked(recordBulkSectionAttendance).mockRejectedValue(new TypeError('Failed to fetch'))
+    await queueOfflineAndLeave()
+    await act(async () => setOnline(true))
+    expect(unsentRollCallKeys()).toEqual([KEY])
+  })
+})

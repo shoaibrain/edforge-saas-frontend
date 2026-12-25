@@ -1,13 +1,10 @@
 // spec: specs/shell/rbac-sidebar.md
 // seed: e2e/tests/seed.spec.ts
 //
-// The sidebar (1280) and the pointer tablet's folded rail (820) follow the persona (P-4,
-// S7-05): each staff role maps to a persona whose places are PINNED here in
-// the board's order (a principal has no Finance place even though they may
-// open Finance). Each place is then gated by the real ABAC engine, so the
-// expected list still tracks packages/abac/src/permissions.ts. The places
-// mirror apps/shell/src/lib/persona-places.ts (LEVEL_1, WIDE_EXTRAS; not imported — it pulls in
-// lucide-react).
+// The sidebar (1280) and the pointer tablet's folded rail (820) draw each role's places from design
+// 2.0.2 (places/nav.json), PINNED here in the design's order. Each place is then gated by the real ABAC
+// engine, so the expected list still tracks packages/abac/src/permissions.ts. The places mirror
+// apps/shell/src/config/nav-v2.ts (not imported: it pulls in lucide-react).
 
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
@@ -17,48 +14,44 @@ import { E2E_ROLES, E2E_TENANT, ROLE_USERS } from '../../fixtures/role-data.mjs'
 import type { E2ERole } from '../../fixtures/role-data.mjs'
 import { mockFinanceApi, pinSchoolDay } from '../../fixtures/finance'
 
-type Persona = 'admin' | 'principal' | 'staff' | 'teacher' | 'accountant'
 interface Place {
-  /** The link's name; a RegExp where S7-10 renames it. */
-  label: string | RegExp
+  /** The link's name. */
+  label: string
   permission?: { action: Action; resource: Resource }
 }
 
 const VIEW = (resource: Resource) => ({ action: 'view' as Action, resource })
+const MANAGE_BILLING = { action: 'manage' as Action, resource: 'billing' as Resource }
 const TODAY: Place = { label: 'Today' }
 const CALENDAR: Place = { label: 'Calendar', permission: VIEW('calendar') }
-const SETTINGS: Place = { label: 'Settings', permission: VIEW('settings') }
+// Settings opens Your profile, which every role has.
+const SETTINGS: Place = { label: 'Settings' }
+const STUDENTS: Place = { label: 'Students', permission: VIEW('students') }
 
-const PERSONA_PLACES: Record<Persona, Place[]> = {
-  admin: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, { label: 'Finance', permission: VIEW('billing') }, CALENDAR, SETTINGS],
-  principal: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, CALENDAR, SETTINGS],
-  // Staff have their own persona: Calendar comes before People.
-  staff: [TODAY, CALENDAR, { label: 'People', permission: VIEW('staff') }, SETTINGS],
-  teacher: [TODAY, { label: /^Class(es|rooms)$/, permission: VIEW('students') }, { label: 'Students', permission: VIEW('students') }, CALENDAR, SETTINGS],
-  accountant: [
+/**
+ * Design 2.0.2's places per role (places/nav.json, app/host.js sidebar): the dock's, then more, in the
+ * Main list; Settings under the line. Messages, Health room, Collections and a staff member's own leave have
+ * no page on uat yet, so they are not drawn (config/nav-v2.ts ON_UAT and ROLE_ON_UAT).
+ */
+const ROLE_PLACES: Partial<Record<E2ERole, Place[]>> = {
+  // Design 2.0.5: the admin's dock holds Academics; Calendar sits under the line.
+  TenantAdmin: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, { label: 'Finance', permission: VIEW('billing') }, CALENDAR, SETTINGS],
+  Principal: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, CALENDAR, { label: 'Finance', permission: VIEW('billing') }, SETTINGS],
+  VicePrincipal: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, CALENDAR, SETTINGS],
+  Staff: [TODAY, CALENDAR, { label: 'People', permission: VIEW('staff') }, SETTINGS],
+  Teacher: [TODAY, { label: 'Classes', permission: VIEW('classes') }, STUDENTS, CALENDAR, SETTINGS],
+  Counselor: [TODAY, STUDENTS, CALENDAR, SETTINGS],
+  Nurse: [TODAY, STUDENTS, CALENDAR, SETTINGS],
+  Accountant: [
     TODAY,
-    { label: 'Payments', permission: VIEW('billing') },
-    { label: 'Invoices', permission: VIEW('billing') },
-    // The approved sidebar (finance/accounts frame, accountant): the place is Accounts (its page is titled
-    // Student accounts), then Finance's own pages under the places. The frame's Reports joins them when
-    // Finance has a reports page.
+    { label: 'Counter', permission: MANAGE_BILLING },
     { label: 'Accounts', permission: VIEW('billing') },
-    { label: 'Payment plans', permission: VIEW('billing') },
-    { label: 'Fee setup', permission: { action: 'manage', resource: 'billing' } },
     CALENDAR,
+    { label: 'Payments', permission: VIEW('billing') },
+    { label: 'Bill students', permission: MANAGE_BILLING },
+    { label: 'Fee setup', permission: MANAGE_BILLING },
     SETTINGS,
   ],
-}
-
-const PERSONA_OF: Partial<Record<E2ERole, Persona>> = {
-  TenantAdmin: 'admin',
-  Principal: 'principal',
-  VicePrincipal: 'principal',
-  Staff: 'staff',
-  Teacher: 'teacher',
-  Counselor: 'teacher',
-  Nurse: 'teacher',
-  Accountant: 'accountant',
 }
 
 const WIDTHS = [
@@ -78,28 +71,28 @@ async function placeNames(page: Page): Promise<string[]> {
   return nav.getByRole('link').evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? e.querySelector('.sb-l')?.textContent ?? '').replace(/ [^ ]+, .*$/, '')))
 }
 
-for (const [role, persona] of Object.entries(PERSONA_OF) as Array<[E2ERole, Persona]>) {
+for (const [role, places] of Object.entries(ROLE_PLACES) as Array<[E2ERole, Place[]]>) {
   for (const size of WIDTHS) {
     test.describe(`Persona ${size.chrome} — ${role} (${size.width})`, () => {
       test.use({ role, viewport: { width: size.width, height: size.height } })
 
-      test(`${role} sees the ${persona}'s places, gated by ABAC, Today lit`, async ({ page }) => {
+      test(`${role} sees the role's places, gated by ABAC, Today lit`, async ({ page }) => {
         const user = ROLE_USERS[role]
-        const expected = PERSONA_PLACES[persona].filter((p) => !p.permission || can(user, { ...p.permission, schoolId: E2E_TENANT.schoolId }))
+        const expected = places.filter((p) => !p.permission || can(user, { ...p.permission, schoolId: E2E_TENANT.schoolId }))
         await page.goto('/home')
         const names = await placeNames(page)
         expect(names, `${role}: ${names.join(' · ')}`).toHaveLength(expected.length)
-        expected.forEach((place, i) => (typeof place.label === 'string' ? expect(names[i]).toBe(place.label) : expect(names[i]).toMatch(place.label)))
+        expect(names).toEqual(expected.map((p) => p.label))
         await expect(sidebar(page).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
       })
     })
   }
 }
 
-test.describe('Persona sidebar — inside a module and pushed screens (1280)', () => {
-  test.use({ role: 'TenantAdmin', viewport: { width: 1280, height: 800 } })
+test.describe('Persona sidebar — inside a module (1280)', () => {
+  test.use({ role: 'Principal', viewport: { width: 1280, height: 800 } })
 
-  test("the admin's Academics sidebar keeps the places, opens the module's pages under Academics and lights the page", async ({ page }) => {
+  test("the principal's Academics opens in place with its pages, the page lit, the places kept", async ({ page }) => {
     await page.goto('/academics/students')
     const nav = sidebar(page)
     await expect(nav.getByRole('link', { name: 'Today' })).toHaveAttribute('href', '/home')
@@ -109,11 +102,11 @@ test.describe('Persona sidebar — inside a module and pushed screens (1280)', (
     expect(names.slice(0, 3)).toEqual(['Today', 'Academics', 'Overview'])
     expect(names.indexOf('Academics')).toBeLessThan(names.indexOf('People'))
     await expect(nav.getByRole('link', { name: 'Students', exact: true })).toHaveAttribute('aria-current', 'page')
-    await expect(nav.getByRole('link', { name: 'Curriculum' })).toHaveCount(0)
+    await expect(nav.getByRole('link', { name: 'Curriculum' })).toHaveAttribute('href', '/academics/curriculum')
   })
 })
 
-// The account menu (FS-9): you, Appearance, Language, Settings and Sign out,
+// The account menu (FS-9): you, Display and language, Settings and Sign out,
 // opened from you at the foot of the sidebar or the rail. Every role gets the
 // same rows; Settings itself is gated by ABAC on arrival.
 for (const role of ['TenantAdmin', 'Teacher'] as const) {
@@ -121,13 +114,13 @@ for (const role of ['TenantAdmin', 'Teacher'] as const) {
     test.describe(`Account menu — ${role} (${size.width})`, () => {
       test.use({ role, viewport: { width: size.width, height: size.height } })
 
-      test(`${role}'s account menu reads you, Appearance, Language, Settings, Sign out`, async ({ page }) => {
+      test(`${role}'s account menu reads you, Display and language, Settings, Sign out`, async ({ page }) => {
         await page.goto('/home')
         await sidebar(page).getByRole('button', { name: /^Your account/ }).click()
         const menu = page.getByRole('dialog', { name: /^Your account/ })
         await expect(menu.getByRole('link', { name: new RegExp(`^E2E ${role}`) })).toHaveAttribute('href', '/settings/account')
-        await expect(menu.getByRole('button', { name: /^Appearance/ })).toBeVisible()
-        await expect(menu.getByRole('button', { name: /^Language/ })).toBeVisible()
+        await expect(menu.getByRole('button', { name: /^Display and language/ })).toBeVisible()
+        await expect(menu.getByRole('button', { name: /^Language/ })).toHaveCount(0)
         await expect(menu.getByRole('link', { name: 'Settings', exact: true })).toHaveAttribute('href', '/settings')
         await expect(menu.getByRole('button', { name: 'Sign out' })).toBeVisible()
         // The mocked organization has one school: no school row.
@@ -179,7 +172,7 @@ for (const size of WIDTHS) {
         await expect(nav.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page')
         expect(names).not.toContain('Your profile')
       }
-      await expect(crumbsOf(page)).toHaveText(['Settings', 'School profile'])
+      await expect(crumbsOf(page)).toHaveText(['Settings', /School profile$/])
     })
 
     test('Calendar keeps the places with Calendar lit and draws no trail', async ({ page }) => {
@@ -206,12 +199,17 @@ test.describe('Persona sidebar — a teacher stays on their places inside Academ
 test.describe('Portal home — Student', () => {
   test.use({ role: 'Student' })
 
-  test('Student home is the student portal', async ({ page }) => {
-    await page.goto('/home')
-    const nav = sidebar(page)
-    for (const label of ['Home', 'Settings']) {
-      await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
+  // Design 2.0.2 (places/nav.json): Today, Messages (no page on uat yet) and Calendar, then Settings, on every page.
+  test('a student gets Today, Calendar and Settings on every page', async ({ page }) => {
+    for (const path of ['/home', '/calendar']) {
+      await page.goto(path)
+      const nav = sidebar(page)
+      for (const label of ['Today', 'Calendar', 'Settings']) {
+        await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
+      }
+      await expect(nav.getByRole('link', { name: 'Home', exact: true })).toHaveCount(0)
     }
+    const nav = sidebar(page)
     for (const label of ['Academics', 'People', 'Finance']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveCount(0)
     }
@@ -221,12 +219,23 @@ test.describe('Portal home — Student', () => {
 test.describe('Portal home — Parent', () => {
   test.use({ role: 'Parent' })
 
-  test('Parent home is the family portal', async ({ page }) => {
+  // Design 2.0.2: Today, Fees, Messages and Calendar, then Settings. Messages and the family's calendar have no page
+  // on uat yet (/calendar sends a parent to attendance), so neither is drawn.
+  test('a parent gets Today, Fees and Settings, on Settings pages too', async ({ page }) => {
+    // Sign-in lands on /home; a parent's Today is the family overview, and it is lit there.
     await page.goto('/home')
-    const nav = sidebar(page)
-    for (const label of ['Today', 'Fees', 'Calendar', 'Settings']) {
-      await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
+    await expect(page).toHaveURL(/\/parent-portal$/)
+    await expect(sidebar(page).getByRole('link', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page')
+
+    for (const path of ['/home', '/settings/account']) {
+      await page.goto(path)
+      const nav = sidebar(page)
+      for (const label of ['Today', 'Fees', 'Settings']) {
+        await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
+      }
+      await expect(nav.getByRole('link', { name: 'Calendar', exact: true })).toHaveCount(0)
     }
+    const nav = sidebar(page)
     for (const label of ['Academics', 'People', 'Finance']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveCount(0)
     }

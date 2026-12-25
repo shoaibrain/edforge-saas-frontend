@@ -6,8 +6,8 @@
  *
  *   node scripts/ci/release-notes.mjs [<base ref>]     base defaults to origin/main
  * Without git history it accepts any non-empty notes file dated within the last 7 days.
- * On the push build of main itself the base is HEAD, so the release is the commit that landed:
- * its notes must be in HEAD^1..HEAD.
+ * On the push build of main itself the base is HEAD, so the release is what the push landed:
+ * its notes must be in <tip before the push>..HEAD (HEAD^1..HEAD without the push's event).
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -16,8 +16,17 @@ import { fileURLToPath } from 'node:url'
 const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/\/$/, '')
 const DIR = 'docs/releases'
 const rev = (ref) => spawnSync('git', ['rev-parse', '-q', '--verify', `${ref}^{commit}`], { cwd: ROOT, encoding: 'utf8' }).stdout.trim()
+const beforePush = () => {
+  if (process.env.GITHUB_EVENT_NAME !== 'push') return ''
+  try {
+    return rev(JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).before)
+  } catch {
+    return ''
+  }
+}
 const asked = process.argv[2] || 'origin/main'
-const base = rev(asked) && rev(asked) === rev('HEAD') && rev('HEAD^1') ? 'HEAD^1' : asked
+const onItself = rev(asked) && rev(asked) === rev('HEAD')
+const base = onItself ? beforePush() || (rev('HEAD^1') ? 'HEAD^1' : asked) : asked
 const NAME = /^\d{4}-\d{2}-\d{2}(-[a-z0-9-]+)?\.md$/
 const ok = (f) => NAME.test(f.split('/').pop()) && readFileSync(`${ROOT}/${f}`, 'utf8').replace(/^#.*$/gm, '').trim().length > 40
 

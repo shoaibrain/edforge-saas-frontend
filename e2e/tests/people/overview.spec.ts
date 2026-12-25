@@ -21,10 +21,9 @@ test.describe('People overview', () => {
     const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
     await expect(nav).toBeVisible()
     await expect(page.getByText(/could not be loaded|module error|try again/i)).toHaveCount(0)
-    // On /people the shell sidebar switches to the People sub-nav — its
-    // presence confirms the remote mounted and the shell recognized the route.
-    await expect(nav.getByRole('link', { name: 'Staff', exact: true })).toBeVisible()
-    await expect(nav.getByRole('link', { name: 'Leave', exact: true })).toBeVisible()
+    // The sidebar names People, which opens its Staff page (design 2.0.2), so the shell recognized
+    // the route context around the mounted remote.
+    await expect(nav.getByRole('link', { name: 'People', exact: true })).toHaveAttribute('href', '/people/staff')
     // The staff room band (S10-03) leads with what needs doing; the faces sit
     // in Who's in today below it. Anita is on sick leave, so she is marked away.
     const band = page.getByRole('region', { name: 'The staff room today' })

@@ -58,11 +58,12 @@ export interface Repeats {
 }
 
 /** The extra copies of fees a child carries (a once-a-year fee billed again, a fee twice in one period). */
-export function repeatsOf(invoices: readonly InvoiceForCopies[], onceFees: ReadonlySet<string>): Repeats {
+export function repeatsOf(invoices: readonly (InvoiceForCopies & { amountDue: number })[], onceFees: ReadonlySet<string>): Repeats {
   const fees = repeatedFees(invoices, onceFees)
+  const due = new Map(invoices.map((i) => [i.id, i.amountDue]))
   const extras = fees.flatMap((f) => f.extras)
   const unique = [...new Map(extras.map((i) => [i.id, i])).values()]
   // A draft copy is still a repeat to cancel, but nobody owes it until it is issued.
-  const owed = unique.filter((i) => i.status !== 'draft').reduce((n, i) => n + Math.max(0, i.grandTotal - i.amountPaid), 0)
+  const owed = unique.filter((i) => i.status !== 'draft').reduce((n, i) => n + Math.max(0, due.get(i.id) ?? 0), 0)
   return { fees, count: unique.length, owed: roundMoney(owed), invoiceIds: unique.map((i) => i.id) }
 }

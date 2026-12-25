@@ -16,8 +16,12 @@ import {
   movementsResponseSchema,
   paymentResponseSchema,
   schoolConfigResponseSchema,
+  leaveListResponseSchema,
   schoolLeaveListResponseSchema,
   lessonListSchema,
+  ptmListSchema,
+  ptmSlotListSchema,
+  recordDocumentListSchema,
   sectionAttendanceResponseSchema,
   sectionGradeMismatchReportSchema,
   sectionResponseSchema,
@@ -40,6 +44,7 @@ import {
 import { getResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, classByKey, sectionDto, staffNamed, studentNamed } from '../fixtures/sample-school'
+import { daysBetween } from '../fixtures/sample-school/day'
 import { MANY_EXAMS } from '../fixtures/sample-school/exams'
 import { sampleRoute } from '../../e2e/fixtures/sample-school'
 import { sampleSchoolHandlers } from './sample-school'
@@ -136,6 +141,33 @@ describe('Take attendance', () => {
     expect(items).toHaveLength(5)
     expect(items.find((l) => l.studentId === studentNamed('Zoe Morris').id)).toMatchObject({ category: 'sick', toDate: '2027-02-12' })
   })
+  it('two more are approved, a teacher reads her homeroom and 11 A, and the reason only on the ones she decides', async () => {
+    const all = studentLeaveListSchema.parse(await leader('/api/academics/leave-requests')).items
+    expect(all.filter((l) => l.status === 'approved').map((l) => [l.studentId, l.fromDate, l.days])).toEqual([[studentNamed('Susanna Lindgren').id, TODAY, 2], [studentNamed('Owen Wright').id, '2027-02-25', 2]])
+    const hers = studentLeaveListSchema.parse(await world('teacher')('/api/academics/leave-requests')).items
+    const reasons = (people: string[]) => people.map((n) => hers.find((l) => l.studentId === studentNamed(n).id)?.reason !== undefined)
+    expect(hers).toHaveLength(4)
+    expect(reasons(['Zoe Morris', 'Olivia Gordon', 'Andre King'])).toEqual([true, true, false])
+  })
+  it('a person reads their own leave this year as My leave draws it, the latest ask first', async () => {
+    const me = SAMPLE.personas.find((p) => p.id === 'accountant')!
+    const { items } = leaveListResponseSchema.parse(await world('accountant')(`/api/staff/${me.staffId}/leave`))
+    expect(items.map((l) => [l.leaveType, l.startDate, l.totalDays, l.status])).toEqual([
+      ['personal', '2027-02-18', 1, 'pending'],
+      ['personal', '2027-02-02', 3, 'approved'],
+      ['annual', '2027-03-23', 3, 'approved'],
+      ['annual', '2026-12-14', 4, 'approved'],
+    ])
+    expect(new Set(items.map((l) => l.staffName))).toEqual(new Set(['Kevin Doyle']))
+  })
+
+  it('later in February three more staff are away, and Claire Greene asks for the 18th alone', async () => {
+    const { items } = await leader(`/api/schools/${S}/leave?from=2027-02-01&to=2027-02-28`)
+    const days = (n: string) => items.filter((l: { staffName: string }) => l.staffName === n).map((l: { startDate: string; endDate: string }) => [l.startDate, l.endDate])
+    expect([days('Paige Young'), days('Grace Holloway'), days('Priscilla Nguyen'), days('Claire Greene')]).toEqual([
+      [['2027-02-16', '2027-02-17']], [['2027-02-25', '2027-02-26']], [['2027-02-22', '2027-02-26']], [['2027-02-18', '2027-02-18']],
+    ])
+  })
   it('a teacher\u2019s periods are marked one class at a time: two so far, 15 of 17 in and 17 of 18 in', async () => {
     const claire = world('teacher')
     const mine = sectionsSummaryResponseSchema.parse(await claire('/api/academics/sections/summary?teacher=me')).items.filter((s) => s.courseName)
@@ -195,6 +227,46 @@ describe('Today', () => {
     }
     expect((await lessons('teacher')).map((l) => lessonListSchema.parse(l).items.map((x) => [x.title, x.plannedOn]))).toEqual([[], [], [['Chapter 6, ratios', TODAY]], [['Tests back', TODAY]], []])
     expect((await lessons('parent')).every((r) => r.status === 403)).toBe(true)
+  })
+  it('a teacher finds their own papers by their sign-in: the license runs out in 41 days', async () => {
+    const claire = SAMPLE.personas.find((p) => p.id === 'teacher')!
+    const { staffId } = await world('teacher')(`/api/users/${claire.userId}`)
+    const read = (persona: string) => world(persona)(`/api/academics/staff/${staffId}/documents?schoolId=${S}`)
+    const own = recordDocumentListSchema.parse(await read('teacher')).items
+    expect(own).toHaveLength(4)
+    expect(own.filter((d) => d.expiresOn).map((d) => [d.documentType, d.documentTitle, daysBetween(TODAY, d.expiresOn!).length - 1])).toEqual([['licence', 'Teaching license', 41]])
+    expect((await read('principal')).items).toHaveLength(4)
+    expect((await read('accountant')).items).toEqual([])
+    for (const persona of ['parent', 'visitor']) expect((await read(persona)).status, persona).toBe(403)
+  })
+  it('14 of 8 B\u2019s 17 families have booked with their homeroom teacher; a parent books, once', async () => {
+    const claire = SAMPLE.personas.find((p) => p.id === 'teacher')!
+    const ethan = SAMPLE.students.find((s) => s.studentNumber === 'ID 2024-0412')!
+    const roster = SAMPLE.students.filter((s) => s.classId === ethan.classId).map((s) => s.id)
+    const day = async (persona: string) => ptmListSchema.parse(await world(persona)(`/api/academics/ptm?schoolId=${S}&from=${TODAY}`)).items
+    const [meeting] = await day('teacher')
+    expect([meeting.date, meeting.gradeLevels?.[0]]).toEqual(['2027-02-11', '8'])
+    const slots = `/api/academics/ptm/${meeting.ptmId}/slots`
+    const times = async (get: ReturnType<typeof world>) => ptmSlotListSchema.parse(await get(`${slots}?schoolId=${S}&teacherUserId=${claire.userId}`)).items
+    const own = await times(world('teacher'))
+    const booked = (list: { bookedStudentId?: string }[]) => roster.filter((id) => list.some((t) => t.bookedStudentId === id))
+    expect([own[0].startTime, own.at(-1)!.endTime, own[0].location]).toEqual(['13:00', '16:00', 'Room 203'])
+    expect(booked(own)).toHaveLength(14)
+    expect(booked(own)).not.toContain(ethan.id)
+
+    const parent = world('parent')
+    const seen = await times(parent)
+    expect(seen.filter((t) => t.booked)).toHaveLength(14)
+    expect(seen.every((t) => !t.bookedStudentId)).toBe(true)
+    const send = (get: ReturnType<typeof world>, slotId: string, step: string, studentId = ethan.id) => get(`${slots}/${slotId}/${step}?schoolId=${S}`, { method: 'POST', body: JSON.stringify({ studentId }) })
+    const [first, second] = seen.filter((t) => !t.booked)
+    expect(await send(parent, seen.find((t) => t.booked)!.slotId, 'book')).toMatchObject({ status: 409, code: 'PTM_SLOT_TAKEN' })
+    expect((await send(parent, first.slotId, 'book', roster.find((id) => id !== ethan.id)!)).status).toBe(403)
+    expect(await send(parent, first.slotId, 'book')).toMatchObject({ status: 200, bookedStudentId: ethan.id })
+    expect(await send(parent, second.slotId, 'book')).toMatchObject({ status: 409, code: 'PTM_ALREADY_BOOKED' })
+    expect(await send(parent, first.slotId, 'cancel')).toMatchObject({ status: 200, booked: false })
+    expect((await send(world('teacher'), first.slotId, 'book')).status).toBe(403)
+    expect(booked(await times(world('teacher')))).toHaveLength(14)
   })
   it('the admin\u2019s money: this week, this morning and late bills', async () => {
     const get = world('admin')
@@ -335,6 +407,22 @@ describe('the events of the day', () => {
     expect(at('14:45')).toMatchObject({ description: 'Grade 4 back from the science museum', location: 'Gate 2', expectedHeadcount: 32 })
     expect(at('15:30')).toMatchObject({ description: 'Staff meeting', location: 'Staff room', expectedHeadcount: 48 })
     expect(new Set(items.map((e: { eventKey: string }) => e.eventKey)).size).toBe(items.length)
+  })
+  it('the proposed parts the design draws: the agenda (#2547), parents who haven\u2019t seen the notice (#2479), the return time (#2546), exams to write (#2426)', async () => {
+    const { items } = await leader(`${day(TODAY)}/events`)
+    const at = (time: string) => items.find((e: { startTime: string }) => e.startTime === time)
+    expect(at('15:30').agenda).toBe('exams and cover')
+    expect(await leader(`/api/academics/notices/${at('14:45').noticeId}/readers?schoolId=${S}`)).toMatchObject({ audience: 'families', notReadCount: 3 })
+    const leave = await leader(`/api/schools/${S}/leave?from=${TODAY}&to=${TODAY}&status=approved`)
+    expect(leave.items.find((l: { durationType: string }) => l.durationType === 'half_day_am')).toMatchObject({ staffName: 'Jasmine Garcia', returnTime: '13:00' })
+    const attention = await leader(`/api/academics/sections?schoolId=${S}&view=attention`)
+    expect(attention.items).toEqual([expect.objectContaining({ kind: 'exam_not_ready', examName: 'Winter term exams', papersNotWritten: 4, papersWithoutWriter: 4 })])
+  })
+  it('the teacher proctors Grade 10 English in Room 208 when the exams begin, and nobody else is told it (#2534)', async () => {
+    const duties = (persona: string, date: string) => world(persona)(`/api/academics/exam-duties/mine?schoolId=${S}&date=${date}`)
+    expect((await duties('teacher', '2027-02-12')).items).toEqual([expect.objectContaining({ room: 'Room 208', gradeLevel: '10', subject: 'English', startTime: '10:00', role: 'proctor' })])
+    expect((await duties('teacher', TODAY)).items).toEqual([])
+    expect((await duties('principal', '2027-02-12')).items).toEqual([])
   })
   it('the calendar holds the week\u2019s events; a family never sees the staff ones', async () => {
     const week = async (persona: string) => {
