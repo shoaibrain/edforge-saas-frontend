@@ -147,7 +147,7 @@ export function LeaveSchoolPage() {
 
   const grade = 'currentGradeLevel' in student && student.currentGradeLevel ? gradeName(student.currentGradeLevel, t) : ''
   const number = 'studentNumber' in student ? student.studentNumber : undefined
-  const sub = [grade, number ? t('school.students.leaving.number', { number }) : ''].filter(Boolean).join(' · ')
+  const sub = [grade, number && (number.startsWith('ID ') ? number : t('school.students.leaving.number', { number }))].filter(Boolean).join(' · ')
   const yesterday = dayBefore(today)
   const chosen = day === today && !picking ? 'today' : day === yesterday && !picking ? 'yesterday' : 'other'
 
