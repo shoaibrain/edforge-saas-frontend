@@ -11,7 +11,7 @@
 import type * as OwedModule from '../../../../../packages/finance-services/src/utils/owed'
 import type * as UiModule from '@edforge/ui'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Overview from '../overview'
 import { paymentsSummaryOf, summaryOf } from '../../lib/finance/__tests__/summary-fixture'
 
@@ -282,11 +282,11 @@ describe('Finance overview (S10-02)', () => {
     expect(screen.getByRole('link', { name: /links\.agreements/ })).toHaveAttribute('href', '/finance/agreements')
   })
 
-  it('Export audit opens the export dialog; Bill students opens Bill students', () => {
+  it('Export audit opens the export dialog; Bill students opens Bill students', async () => {
     render(<Overview />)
     expect(screen.getByRole('link', { name: 'overviewPage.bill' })).toHaveAttribute('href', '/finance/invoices/generate')
     expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'overviewPage.audit.action' }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'overviewPage.audit.action' })) })
     expect(screen.getByRole('dialog')).toHaveTextContent('overviewPage.audit.description')
   })
 
