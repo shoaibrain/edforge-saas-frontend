@@ -66,8 +66,8 @@ export function useStudentDays(schoolId: Id, sectionId: Id, studentId: Id, { fro
 }
 
 /**
- * Who is out on one day across the school, with the guardian to call: every page
- * of its absent and excused records, and when they were read.
+ * Who is out or came late on one day across the school, with the guardian to
+ * call: every page of those records, and when they were read.
  */
 export function useSchoolAbsences(schoolId: Id, date: string, { canRead }: Access = {}) {
   return useKindRead({
@@ -76,7 +76,7 @@ export function useSchoolAbsences(schoolId: Id, date: string, { canRead }: Acces
       const items: AttendanceListItemDto[] = []
       let cursor: string | undefined
       do {
-        const page = await apiGet<AttendanceListResponseDto>(DAY, { schoolId, date, status: 'absent,excused', include: 'guardianContact', limit: 200, ...(cursor && { cursor }) }, asStaff)
+        const page = await apiGet<AttendanceListResponseDto>(DAY, { schoolId, date, status: 'absent,excused,late,tardy', include: 'guardianContact', limit: 200, ...(cursor && { cursor }) }, asStaff)
         items.push(...page.items)
         cursor = page.hasMore ? page.lastEvaluatedKey : undefined
       } while (cursor)

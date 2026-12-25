@@ -6803,6 +6803,12 @@
     },
     "cancel": "Cancel",
     "out": {
+      "late": "Late, in at {{time}}",
+      "lateNoTime": "Late",
+      "groupAbsent": "Absent",
+      "groupLate": "Came in late",
+      "students_one": "{{n}} student",
+      "students_other": "{{n}} students",
       "none": "No word from home",
       "excused": "Excused",
       "call": "Call",

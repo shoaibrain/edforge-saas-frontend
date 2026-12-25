@@ -170,22 +170,34 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     const shown = searched.filter((r) => (!preset ? true : teacher ? r.section?.sectionId === preset : inPreset({ ...presetRow(r), out: !!out.byStudent?.has(r.id) }, preset as StudentsPreset)))
     // To fix lists each pair together, the kept record first (DR-072 section 3).
     if (preset === 'tofix') shown.sort((a, b) => (pairOrder.get(a.pair!.key) ?? 0) - (pairOrder.get(b.pair!.key) ?? 0) || Number(b.pair!.kept) - Number(a.pair!.kept))
-    // Those with no word from home come first: they are the calls to make.
-    if (preset === 'today') shown.sort((a, b) => Number(noWord(out.byStudent!.get(b.id)!)) - Number(noWord(out.byStudent!.get(a.id)!)))
+    // Those with no word from home come first: they are the calls to make. Who came in late comes last.
+    if (preset === 'today') {
+      const rank = (r: StudentRow) => { const a = out.byStudent!.get(r.id)!; return a.late ? 2 : noWord(a) ? 0 : 1 }
+      shown.sort((a, b) => rank(a) - rank(b))
+    }
     return shown
   }, [searched, preset, teacher, pairOrder, out.byStudent])
   const pairByKey = useMemo(() => new Map<string, StudentPair>(data.pairs.map((p) => [p.key, p])), [data.pairs])
   const groups = useMemo<RowGroup[] | undefined>(() => {
+    if (preset === 'today' && out.byStudent) {
+      const firstLate = rows.findIndex((r) => out.byStudent!.get(r.id)?.late)
+      const absent = firstLate < 0 ? rows.length : firstLate
+      const head = (at: number, label: string, n: number) => ({ at, label, sub: t('studentsList.out.students', { count: n, n: formatNumber(n) }) })
+      return [
+        ...(absent > 0 ? [head(0, t('studentsList.out.groupAbsent'), absent)] : []),
+        ...(rows.length > absent ? [head(absent, t('studentsList.out.groupLate'), rows.length - absent)] : []),
+      ]
+    }
     if (preset !== 'tofix') return undefined
-    const out: RowGroup[] = []
+    const heads: RowGroup[] = []
     rows.forEach((r, at) => {
       if (at > 0 && rows[at - 1]!.pair?.key === r.pair?.key) return
       const p = r.pair ? pairByKey.get(r.pair.key) : undefined
       const other = rows[at + 1]?.section?.sectionId
-      out.push({ at, label: p ? pairHeading(p, !!r.section && !!other && r.section.sectionId !== other, t) : '' })
+      heads.push({ at, label: p ? pairHeading(p, !!r.section && !!other && r.section.sectionId !== other, t) : '' })
     })
-    return out
-  }, [preset, rows, pairByKey, t])
+    return heads
+  }, [preset, rows, pairByKey, t, formatNumber, out.byStudent])
   const counts = useMemo(() => {
     // Every record counts until a pair is merged or dismissed: only some roles can read which records
     // pair up, and every role has to read the same totals.
@@ -194,7 +206,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     else
       for (const p of PRESETS) {
         if (p === 'today') {
-          if (out.byStudent) out_.today = searched.filter((r) => out.byStudent!.has(r.id)).length
+          if (out.byStudent) out_.today = searched.filter((r) => out.byStudent!.get(r.id)?.late === undefined && out.byStudent!.has(r.id)).length
           continue
         }
         if (p === 'left' && searched.some((r) => r.leftThisYear === null && statusGroup(r.student.status) === 'left')) continue

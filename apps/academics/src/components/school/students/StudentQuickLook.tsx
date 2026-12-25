@@ -99,7 +99,7 @@ export function StudentQuickLook({ row, persona, absence, t, formatNumber, forma
             </div>
           </div>
         )}
-        {absence && (
+        {absence && !absence.late && (
           <div className="flex flex-col gap-1">
             <h3 className={H3}>{t('studentsList.ql.recent')}</h3>
             <p className="m-0 text-phone-footnote leading-4.5">

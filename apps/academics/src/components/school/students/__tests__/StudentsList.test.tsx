@@ -354,11 +354,25 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     await show()
     expect(preset(/Absent today\s*2/)).toBeInTheDocument()
     const rows = screen.getAllByRole('row').slice(1)
-    expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining('Leo Brooks'), expect.stringContaining('Ethan Carter')])
-    expect(rows[0]).toHaveTextContent('No word from home')
-    expect(rows[1]).toHaveTextContent('Fever')
+    expect(rows.map((r) => r.textContent)).toEqual([expect.stringMatching(/^Absent/), expect.stringContaining('Leo Brooks'), expect.stringContaining('Ethan Carter')])
+    expect(rows[1]).toHaveTextContent('No word from home')
+    expect(rows[2]).toHaveTextContent('Fever')
     expect(screen.getByRole('link', { name: 'Call Ruth Brooks' })).toHaveAttribute('href', 'tel:9705550122')
     expect(screen.getByText(/1 has no word from home · 1 class hasn’t taken attendance · As of/)).toBeInTheDocument()
+  })
+
+  it('lists who came in late after the absent, with the time and nobody to call', async () => {
+    search.value = { show: 'today' }
+    absent.byStudent = new Map([
+      ['0412', { word: null, excused: false, late: { at: '9:52 AM' }, guardian: { name: 'Ruth Carter', phone: '(970) 555-0110' } }],
+      ['0414', { word: null, excused: false, guardian: { name: 'Ruth Brooks', phone: '(970) 555-0122' } }],
+    ])
+    await show()
+    // The count is who is absent; late arrivals are listed under their own head.
+    expect(preset(/Absent today\s*1/)).toBeInTheDocument()
+    const text = screen.getAllByRole('row').slice(1).map((r) => r.textContent)
+    expect(text).toEqual([expect.stringMatching(/^Absent.*1 student/), expect.stringContaining('Leo Brooks'), expect.stringMatching(/^Came in late.*1 student/), expect.stringContaining('Late, in at 9:52 AM')])
+    expect(screen.queryByRole('link', { name: 'Call Ruth Carter' })).not.toBeInTheDocument()
   })
 
   it('with no contact on the day, names the person whose number it dials, never a restricted parent', async () => {

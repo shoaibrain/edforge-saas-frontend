@@ -120,6 +120,7 @@ function toCall(r: StudentRow, a: Absence | undefined) {
 
 export function wordText(a: Absence | undefined, t: Translate, day: (iso: string) => string): ReactNode {
   if (!a) return null
+  if (a.late) return <span>{a.late.at ? t('studentsList.out.late', { time: a.late.at }) : t('studentsList.out.lateNoTime')}</span>
   if (noWord(a)) return <span className="text-state-warning-fg">{t(a.unsure ? 'studentsList.out.noReason' : 'studentsList.out.none')}</span>
   if (!a.word && a.leave) {
     const { state, reason, at } = a.leave
@@ -214,6 +215,8 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
   }
   const word: SheetColumn<StudentRow> = { id: 'today', label: t('studentsList.col.today'), cell: (r) => wordText(out?.get(r.id), t, ctx.formatDay) }
   const call = (r: StudentRow) => {
+    // A student who came in is here: nobody to call.
+    if (out?.get(r.id)?.late) return null
     const who = toCall(r, out?.get(r.id))
     if (!who.tel) return null
     return (
