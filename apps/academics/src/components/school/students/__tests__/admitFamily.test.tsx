@@ -133,6 +133,26 @@ function link(form: () => AdmitForm) {
   })
 }
 
+describe('a page opened from a sibling’s record', () => {
+  it('keeps the link, the parents and the no-contact mark while the mobile is typed', async () => {
+    let form!: AdmitForm
+    function Step() {
+      form = useAdmitDraft({ schoolId: 's', today: '2026-12-25', yearId: 'y', familiesOn: false, t: (k) => k, siblingId: 'sib' })
+      return <FamilyStep form={form} match={{ parent: 'Kim Reed', relationship: 'mother', restricted: false, child: { studentId: 'a', firstName: 'Ava', lastName: 'Reed' } }} failed={false} />
+    }
+    render(<Step />, { wrapper })
+    await waitFor(() => expect(form.parents).toBe('read'))
+    fireEvent.change(screen.getByRole('textbox', { name: /mobile/i }), { target: { value: '5550100999' } })
+    expect(form.draft.siblingId).toBe('sib')
+    expect(form.draft.familyMode).toBe('join')
+    expect(form.draft.motherName).toBe('Dana Carter')
+    expect(form.draft.guardians.some((g) => g.contactRestricted)).toBe(true)
+    expect(screen.getByText('Contact restricted')).toBeInTheDocument()
+    // Another family's child on that number is not offered as the one already linked.
+    expect(screen.queryByText(/Ava/)).not.toBeInTheDocument()
+  })
+})
+
 describe('the parents of a linked brother or sister', () => {
   it('are read with the school named, which a school-scoped reader needs', async () => {
     await linked()
