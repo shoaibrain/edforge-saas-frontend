@@ -182,5 +182,37 @@
     "childFailed": "Couldn't load {{name}}’s day. The rest of Today is up to date.",
     "loading": "Loading today…",
     "payAmount": "Pay {{amount}}"
+  },
+  "classroom": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier posts",
+    "failed": "The class couldn't open",
+    "first": "Homework and notices from this class's teachers show here, newest first.",
+    "notice": "Notice",
+    "school": "School",
+    "homework": "{{course}} · homework",
+    "material": "{{course}} · material",
+    "diary": "{{course}} · class diary",
+    "due": "Due {{date}}",
+    "someone": "Someone",
+    "moreComments": "More comments",
+    "comment": "Write a comment",
+    "send": "Send",
+    "sendFailed": "Couldn't send it. Try again.",
+    "notYours": "Class pages are for the class's teachers, students and families",
+    "notYoursHint": "Your school admin can give you access if you need it.",
+    "back": "Back to Today",
+    "childClass": "{{name}}'s class",
+    "yourClass": "Your class",
+    "room": "Room {{room}}"
+  },
+  "homework": {
+    "title": "Homework",
+    "dueOn": "Due {{date}}",
+    "earlier": "Earlier",
+    "failed": "Homework couldn't load",
+    "none": "No homework set",
+    "noneHint": "Homework your teachers set shows here by the day it is due."
   }
 }

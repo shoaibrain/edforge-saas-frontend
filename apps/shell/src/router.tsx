@@ -93,11 +93,14 @@ const UsersAccessPage = lazyRouteComponent(() => import('./pages/people/access')
 const AuditTrailPage = lazyRouteComponent(() => import('./pages/settings/audit'))
 const StudentPortalLayout = lazyRouteComponent(() => import('./pages/student-portal/StudentPortalLayout'))
 const StudentHomePage = lazyRouteComponent(() => import('./pages/student-portal/StudentHomePage'))
+const StudentClassroomPage = lazyRouteComponent(() => import('./pages/student-portal/StudentClassroomPage'))
+const StudentHomeworkPage = lazyRouteComponent(() => import('./pages/student-portal/StudentHomeworkPage'))
 const ParentPortalLayout = lazyRouteComponent(() => import('./pages/parent-portal/ParentPortalLayout'))
 const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentOverviewPage'))
 const ParentGradesPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentGradesPage'))
 const ParentAttendancePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentAttendancePage'))
 const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentSchedulePage'))
+const ParentClassroomPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentClassroomPage'))
 // Payment pages speak the payments namespace, fetched with the page (#711 PR-6).
 const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/parent-portal/FeePaymentPage')))
 const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/payments/callback')))
@@ -824,6 +827,20 @@ const studentPortalScheduleRoute = createRoute({
 })
 
 
+const studentPortalClassroomRoute = createRoute({
+  getParentRoute: () => studentPortalRoute,
+  path: '/classrooms/$sectionId',
+  component: StudentClassroomPage,
+  errorComponent: RouteErrorBoundary,
+})
+
+const studentPortalHomeworkRoute = createRoute({
+  getParentRoute: () => studentPortalRoute,
+  path: '/homework',
+  component: StudentHomeworkPage,
+  errorComponent: RouteErrorBoundary,
+})
+
 const parentPortalRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/parent-portal',
@@ -862,6 +879,13 @@ const parentPortalFeesRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/fees',
   component: FeePaymentPage,
+  errorComponent: RouteErrorBoundary,
+})
+
+const parentPortalClassroomRoute = createRoute({
+  getParentRoute: () => parentPortalRoute,
+  path: '/classrooms/$sectionId',
+  component: ParentClassroomPage,
   errorComponent: RouteErrorBoundary,
 })
 
@@ -965,6 +989,8 @@ const routeTree = rootRoute.addChildren([
       studentPortalGradesRoute,
       studentPortalAttendanceRoute,
       studentPortalScheduleRoute,
+      studentPortalClassroomRoute,
+      studentPortalHomeworkRoute,
     ]),
     parentPortalRoute.addChildren([
       parentPortalIndexRoute,
@@ -972,6 +998,7 @@ const routeTree = rootRoute.addChildren([
       parentPortalAttendanceRoute,
       parentPortalScheduleRoute,
       parentPortalFeesRoute,
+      parentPortalClassroomRoute,
     ]),
   ]),
 ])
