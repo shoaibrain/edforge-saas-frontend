@@ -67,6 +67,9 @@ describe("a staff assignment's end date is its last day, on the school's clock",
   it('one ended today (as the remove button ends it) is ended', () => {
     expect(shown(midDay, { assignmentStatus: 'ended', endDate: '2026-12-25' })).toEqual({ ended: true, countsFte: false })
   })
+  it('ended with a later last day: runs until that day passes', () => {
+    expect(shown(midDay, { assignmentStatus: 'ended', endDate: '2026-12-31' })).toEqual({ ended: false, countsFte: true })
+  })
   it('no end date: not ended', () => {
     expect(shown(midDay, {})).toEqual({ ended: false, countsFte: true })
   })

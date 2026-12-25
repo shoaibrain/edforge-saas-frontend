@@ -636,9 +636,12 @@ export function AssignmentsTab({
         }
     }
 
-    // The end date is the last day in force, on the school's calendar. Ending one marks it 'ended' at once.
+    // The end date is the last day in force, on the school's calendar. One ended today is over at once; a later date runs until it passes.
     const today = useSchoolToday()
-    const isEnded = (a: StaffAssignmentResponseDto) => a.assignmentStatus === 'ended' || (!!a.endDate && a.endDate.slice(0, 10) < today)
+    const isEnded = (a: StaffAssignmentResponseDto) => {
+        const last = a.endDate?.slice(0, 10)
+        return a.assignmentStatus === 'ended' ? !last || last <= today : !!last && last < today
+    }
 
     // Calculate total FTE across active assignments
     const activeAssignments = assignments?.filter(a => !isEnded(a)) ?? []
