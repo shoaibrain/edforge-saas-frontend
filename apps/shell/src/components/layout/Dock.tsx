@@ -531,9 +531,9 @@ function PortalDock({ pathname, tapAllowed, account }: { pathname: string; tapAl
   )
 }
 
-/** R-9: the vice principal never gets a money job. dock.json is the test: a job it does not give them is not drawn. */
+/** R-9: the vice principal never gets a money job. dock.json is the test: a job it does not give them is not drawn. Their own page (`self`: My leave) is no school job. */
 function heldToRules(place: PagePlace, role: V2Role, device: DockDevice): PagePlace {
-  if (role !== 'vice-principal' || !place.jobs || place.shape === 'task') return place
+  if (role !== 'vice-principal' || !place.jobs || place.shape === 'task' || place.self) return place
   const slots = dockFor({ shape: place.shape, kind: place.kind, role: 'vice-principal', device, state: place.state })
   if (!slots) return place
   const theirs = new Set(slots.flatMap((slot) => (slot.type === 'job' ? [slot.job] : [])))

@@ -58,8 +58,8 @@ describe('rolePlaces: each role dock as the design lists it, Calendar last where
     ['vice-principal', ['today', 'academics', 'people', 'calendar']],
     ['teacher', ['today', 'classes', 'students', 'calendar']],
     ['accountant', ['today', 'counter', 'accounts', 'calendar']],
-    // Messages, the Health room and a staff member's own leave have no page on uat yet, so they are not drawn.
-    ['staff', ['today', 'calendar']],
+    // Messages and the Health room have no page on uat yet, so they are not drawn.
+    ['staff', ['today', 'leave', 'calendar']],
     ['nurse', ['today', 'students', 'calendar']],
     ['counselor', ['today', 'students', 'calendar']],
     // A family's calendar isn't on uat yet: /calendar sends a parent to attendance.
@@ -199,8 +199,8 @@ describe('v2Lit: which dock a page draws, and what it lights (app/host.js litFor
     ['parent', '/parent-portal', { place: 'today' }],
     ['parent', '/parent-portal/grades', { place: 'today' }],
     ['parent', '/parent-portal/fees', { place: 'family-fees' }],
-    // The school's leave refuses office staff, so nothing of theirs is lit there.
-    ['staff', '/people/leave', { place: null }],
+    // Office staff open their own leave there.
+    ['staff', '/people/leave', { place: 'leave' }],
   ])('%s on %s', (role, path, lit) => {
     expect(v2Lit(path, role)).toEqual(lit)
   })
