@@ -1,0 +1,34 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderHook, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { server } from '../../../../../../../test-utils/mocks/server'
+import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/sample-school'
+import { SAMPLE } from '../../../../../../../test-utils/fixtures/sample-school'
+import { useAbsentToday } from '../useAbsentToday'
+
+const wrapper = () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+}
+
+describe('useAbsentToday', () => {
+  let asked: URL[] = []
+  afterEach(() => { vi.useRealTimers() })
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(SAMPLE.now.iso))
+    asked = []
+    server.use(...sampleSchoolHandlers())
+    server.events.on('request:start', ({ request }) => asked.push(new URL(request.url)))
+  })
+
+  it('asks for a guardian only for those who are out, never for late arrivals', async () => {
+    const { result } = renderHook(() => useAbsentToday(SAMPLE.school.id, SAMPLE.year.id, { canRead: true, shown: true }), { wrapper: wrapper() })
+    await waitFor(() => expect([...(result.current.byStudent?.values() ?? [])].some((a) => a.late)).toBe(true), { timeout: 8000 })
+    const reads = asked.filter((u) => u.pathname.endsWith('/academics/attendance'))
+    const withContact = reads.filter((u) => u.searchParams.get('include') === 'guardianContact')
+    expect(withContact.map((u) => u.searchParams.get('status'))).toEqual(['absent,excused'])
+    expect([...result.current.byStudent!.values()].filter((a) => a.late).every((a) => a.guardian === null)).toBe(true)
+  })
+})
