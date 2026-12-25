@@ -4595,6 +4595,7 @@
     "discountReversed": "रद्दसँगै उल्टाइयो",
     "discounted": "{{item}}, {{amount}} छुटपछि",
     "invoiceTotal": "बिल जम्मा",
+    "credited": "घटाइएको रकम",
     "balance": "बाँकी {{amount}}",
     "owedNow": "हाल बाँकी {{amount}}",
     "includesTax": "{{amount}} कर समावेश",
