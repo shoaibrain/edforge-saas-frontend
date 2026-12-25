@@ -190,7 +190,6 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
                 <span className="block h-full rounded-full bg-[rgb(var(--tint))]" style={{ width: `${seatPct}%` }} />
               </span>
               {t('classrooms.people.seats', { count: summary.total, max: section.maxEnrollment })}
-              {!!section.maxEnrollment && summary.total > section.maxEnrollment && <span className="font-semibold text-[rgb(var(--state-warning-fg))]">{t('classrooms.people.overCapacity')}</span>}
             </span>
             <span className="flex-1" />
             <PdfAction label={t('classrooms.people.rosterPdf')} onClick={openRoster} />
