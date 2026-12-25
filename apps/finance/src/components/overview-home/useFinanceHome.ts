@@ -32,6 +32,8 @@ type Summary = Omit<DashboardSummary, 'cashToday'> & {
 }
 
 const PAGE = 100
+// The server's largest page of accounts: most schools' late list is one read.
+const LATE_PAGE = 200
 
 export function useFinanceHome(schoolId: string, yearId: string | undefined, canRead: boolean) {
   const today = useSchoolToday()
@@ -55,9 +57,9 @@ export function useFinanceHome(schoolId: string, yearId: string | undefined, can
       let short = false
       const rows = await drainPages(
         async (cursor) => {
-          const page = await getStudentAccounts(schoolId, { sort: 'owed', minDaysLate: CALL_AFTER_DAYS + 1, include: 'payerContact', limit: PAGE, ...(cursor ? { cursor } : {}) })
+          const page = await getStudentAccounts(schoolId, { sort: 'owed', minDaysLate: CALL_AFTER_DAYS + 1, include: 'payerContact', limit: LATE_PAGE, ...(cursor ? { cursor } : {}) })
           // A server that ranks one page only says neither that it stopped nor how old each bill is.
-          short ||= !!page.partial || (!page.hasMore && page.items.length === PAGE && page.items.every((a) => a.oldestDaysLate === undefined))
+          short ||= !!page.partial || (!page.hasMore && page.items.length === LATE_PAGE && page.items.every((a) => a.oldestDaysLate === undefined))
           return page
         },
         { maxPages: 20, keyOf: (a) => a.id },
