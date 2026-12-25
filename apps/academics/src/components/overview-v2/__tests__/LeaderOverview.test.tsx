@@ -1,0 +1,59 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { LeaderOverview } from '../LeaderOverview'
+
+const state = vi.hoisted(() => ({ remind: vi.fn(), canRemind: true, attendanceError: null as unknown }))
+const read = vi.hoisted(() => <T,>(data: T) => ({ data, error: null, isError: false, isLoading: false, isSuccess: true, refetch: vi.fn() }))
+
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
+vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10', useSchoolSettings: () => ({ timezone: 'UTC' }) }))
+vi.mock('@edforge/api-client/features', () => ({ useFeature: () => state.canRemind }))
+vi.mock('@edforge/api-client/hooks', () => ({
+  useApprovalsInbox: () => read({ items: [{ kind: 'results_publish', id: 'x1', title: 'Publish results: Unit test 2' }] }),
+  useInquirySummary: () => read({ byStage: { new: 3, admitted: 2 } }),
+  useRemindAttendance: () => ({ mutate: state.remind, isPending: false }),
+  useSectionsSummary: () => read({ items: [{ sectionId: 'a', sectionName: 'Grade 7 A', primaryTeacherName: 'Bella Rivera' }] }),
+}))
+vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
+vi.mock('../../../hooks/useAttendance', () => ({
+  useAttendanceOverview: () => ({
+    ...read({ isInstructionalDay: true, sectionCompletion: { totalSections: 2, sections: [{ sectionId: 'a', courseName: '', sectionNumber: 'A', isComplete: false }] } }),
+    error: state.attendanceError,
+    isError: !!state.attendanceError,
+  }),
+}))
+vi.mock('../../../hooks/useSchool', () => ({ useCurrentAcademicYear: () => read({ yearId: 'y1' }), useGradingPeriods: () => read([{ name: 'Winter term', startDate: '2027-01-04', endDate: '2027-03-19' }]) }))
+vi.mock('../../../hooks/useExams', () => ({ useYearExams: () => read({ items: [{ examId: 'x1', examName: 'Unit test 2', startDate: '2027-02-01', endDate: '2027-02-05' }] }) }))
+vi.mock('../../../hooks/useExamsContext', () => ({ useExamPermissions: () => ({ view: true }) }))
+vi.mock('../../../hooks/useScheduleResources', () => ({ useSchoolClassPeriods: () => read({ items: [] }) }))
+
+describe('LeaderOverview', () => {
+  beforeEach(() => {
+    state.remind.mockReset()
+    state.canRemind = true
+    state.attendanceError = null
+  })
+
+  it('names the class and its teacher, and reminds them for today', () => {
+    render(<LeaderOverview />)
+    expect(screen.getByText('7 A, Bella Rivera.')).toBeInTheDocument()
+    expect(screen.getByText('Unit test 2 results are ready to publish')).toBeInTheDocument()
+    expect(screen.getByText('3 enrollment applications')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remind' }))
+    expect(state.remind).toHaveBeenCalledWith({ date: '2027-02-10', sectionIds: ['a'] }, expect.anything())
+  })
+
+  it('opens the classes where reminders are off', () => {
+    state.canRemind = false
+    render(<LeaderOverview />)
+    expect(screen.getByRole('button', { name: 'See which' })).toBeInTheDocument()
+  })
+
+  it('says the day could not load rather than showing an empty one', () => {
+    state.attendanceError = new Error('down')
+    render(<LeaderOverview />)
+    expect(screen.getByText("Today's Academics couldn't load")).toBeInTheDocument()
+    expect(screen.queryByText('Needs you')).not.toBeInTheDocument()
+  })
+})

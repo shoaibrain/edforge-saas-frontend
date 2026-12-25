@@ -37,6 +37,7 @@ const bounced = http.get('/api/finance/schools/:schoolId/billing-messages', () =
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
 const EXAMS = 'academics-exams-list'
+const OVERVIEW = 'academics-overview-overview'
 const TODAY_PAGE = 'shell-today-today'
 const STUDENT_TODAY = 'shell-today-student'
 const A = '/api/academics'
@@ -175,6 +176,20 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+/** The attendance read of the Academics overview, answered another way. */
+const overviewDay = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/attendance/overview', answer)
+const noClassesYet = overviewDay(() => {
+  const day = attendanceOverview()
+  return HttpResponse.json({ ...day, sectionCompletion: { totalSections: 0, sectionsWithAttendance: 0, sections: [] } })
+})
+/** Six register classes still to take attendance. */
+const sixNotTaken = overviewDay(() => {
+  const day = attendanceOverview()
+  const late = new Set(day.sectionCompletion.sections.filter((x) => x.keepsDailyRegister).slice(0, 6).map((x) => x.sectionId))
+  const sections = day.sectionCompletion.sections.map((x) => (late.has(x.sectionId) ? { ...x, isComplete: false, recordedCount: 0, presentCount: undefined, takenAt: undefined } : x))
+  return HttpResponse.json({ ...day, sectionCompletion: { ...day.sectionCompletion, sections } })
+})
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
@@ -241,6 +256,14 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
 
   [`${EXAMS}:default`]: [],
   [`${EXAMS}:big`]: [exams(({ request }) => HttpResponse.json({ items: examsFor('admin', new URL(request.url), MANY_EXAMS), hasMore: false }))],
+  [`${OVERVIEW}:default`]: [],
+  [`${OVERVIEW}:offline`]: [],
+  [`${OVERVIEW}:empty`]: [noClassesYet],
+  [`${OVERVIEW}:big`]: [sixNotTaken],
+  [`${OVERVIEW}:loading`]: [overviewDay(held)],
+  [`${OVERVIEW}:error`]: [overviewDay(failed('Attendance'))],
+  [`${OVERVIEW}:no-access`]: [overviewDay(forbidden)],
+
   [`${EXAMS}:empty`]: [exams(() => HttpResponse.json({ items: [], hasMore: false }))],
   [`${EXAMS}:error`]: [exams(() => HttpResponse.json({ message: 'Exams could not be read' }, { status: 500 }))],
   [`${EXAMS}:loading`]: [exams(held)],
