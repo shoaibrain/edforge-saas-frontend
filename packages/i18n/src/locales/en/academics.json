@@ -7102,6 +7102,14 @@
     }
   },
   "studentRecord": {
+    "remind": "Remind",
+    "remindSent": "Reminder sent to the family",
+    "remindAlready": "That reminder has already gone to the family",
+    "remindWaiting": "The reminder is on the school’s WhatsApp list. It hasn’t reached the family yet.",
+    "remindTooSoon": "A reminder went recently. The next one can go on {{date}}.",
+    "remindOff": "Messaging is off for this school, so no reminder went.",
+    "remindNotSent": "The reminder wasn’t sent.",
+    "remindFailed": "Couldn’t send the reminder. Try again.",
     "comingUp": "Coming up",
     "papersCount_one": "{{n}} paper",
     "papersCount_other": "{{n}} papers",

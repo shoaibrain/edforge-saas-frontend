@@ -10,7 +10,7 @@
 import { useTakesPaymentFromRecord } from '../../../lib/school/counter'
 import { useContext, useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Banknote, Pencil, Phone, Wallet, type LucideIcon } from 'lucide-react'
+import { Banknote, Pencil, Phone, Wallet, type LucideIcon, Send } from 'lucide-react'
 import { ABACContext } from '@edforge/abac'
 import { RecordColumns, RecordGroup, RecordMore, RecordPageHead, RecordRow, recordButton } from '@edforge/ui'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
@@ -28,6 +28,7 @@ import { gradeName } from '../../school/curriculum/labels'
 import { ComingUp, RecordSubPage } from './RecordPages'
 import { AbsenceReasonSheet } from './AbsenceReasonSheet'
 import { useAbsenceReason } from './useAbsenceReason'
+import { useRemindFamily } from './useRemindFamily'
 import type { StudentRecordData } from './useStudentRecord'
 import { useGuardianReach } from '../../../hooks/useGuardianReach'
 
@@ -107,6 +108,8 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
         : ({ to: '/finance/payments/record', search: { studentId: student.studentId } } as never),
     )
   const job = pays && (!page || page === 'fees')
+  // The admin and the accountant remind from a record, as drawn.
+  const remind = useRemindFamily({ studentId: student.studentId, schoolId: data.schoolId, enabled: owing > 0 && (data.persona === 'admin' || data.persona === 'accountant'), k, day })
   const missed = data.sees.reason && data.term ? unexplained(data.term)[0] : undefined
   const absence = useAbsenceReason({
     studentId: student.studentId,
@@ -122,9 +125,11 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
   useDockPlace({
     shape: 'record',
     kind: 'Student',
-    state: job ? 'owes' : asks ? 'absence-no-reason' : 'default',
+    state: (job || (remind && (!page || page === 'fees'))) ? 'owes' : asks ? 'absence-no-reason' : 'default',
     values: { amount: money(owing), name: student.firstName },
-    jobs: job ? { [takeWords]: { onPress: take, style: 'filled' } } : asks ? { 'Add a reason': { onPress: () => setAsking(true), style: 'filled' } } : undefined,
+    jobs: job || (remind && (!page || page === 'fees'))
+      ? { ...(remind && { Remind: { onPress: remind, style: 'quiet' as const } }), ...(job && { [takeWords]: { onPress: take, style: 'filled' as const } }) }
+      : asks ? { 'Add a reason': { onPress: () => setAsking(true), style: 'filled' } } : undefined,
     more: page ? undefined : actions.map((m) => ({ label: m.label, icon: m.icon, onPress: m.onSelect, destructive: m.destructive })),
     moreLook: 'record',
     back: page
@@ -197,6 +202,12 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
               <button type="button" className={recordButton.filled} onClick={() => setAsking(true)}>
                 <Pencil aria-hidden="true" />
                 {k('addReason')}
+              </button>
+            )}
+            {remind && (
+              <button type="button" className={recordButton.gray} onClick={remind}>
+                <Send aria-hidden="true" />
+                {k('remind')}
               </button>
             )}
             {pays && (

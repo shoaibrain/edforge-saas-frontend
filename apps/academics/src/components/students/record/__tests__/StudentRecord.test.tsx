@@ -15,6 +15,11 @@ vi.mock('../../../../lib/i18n', () => ({
 }))
 const absence = vi.hoisted(() => ({ homeroom: false, saving: false, save: vi.fn() }))
 vi.mock('../useAbsenceReason', () => ({ useAbsenceReason: () => absence }))
+const sendReminder = vi.fn()
+vi.mock('@edforge/finance-services', () => ({
+  useFinanceSwitches: (schoolId: string) => ({ data: schoolId ? { finRemindSend: true } : undefined }),
+  useSendFeeReminders: () => ({ mutate: sendReminder, isPending: false }),
+}))
 vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: { siblings: [] } }) }))
 const reads = vi.hoisted(() => ({ guardians: [] as object[], in: true, failed: false }))
 vi.mock('../../../../hooks/useContactReach', async () => {
@@ -72,6 +77,17 @@ describe('student record', () => {
     const upcoming = [{ examId: 'e1', examName: 'Winter term exams', startDate: '2027-02-12', papersTotal: 5 }] as never
     render(<StudentRecord student={student} data={{ ...data('teacher'), upcoming }} page={null} actions={[]} canEdit={false} />)
     expect(screen.getByText('Winter term exams')).toBeInTheDocument()
+  })
+
+  it('offers Remind to the accountant on a record that owes, and not to a teacher', () => {
+    const owes = (persona: StudentRecordData['persona']) =>
+      render(<StudentRecord student={student} data={{ ...data(persona), money: { owing: 4500, bills: [] } as never }} page={null} actions={[]} canEdit={false} />)
+    owes('teacher')
+    expect(screen.queryByText('studentRecord.remind')).not.toBeInTheDocument()
+    cleanup()
+    owes('accountant')
+    fireEvent.click(screen.getByText('studentRecord.remind'))
+    expect(sendReminder).toHaveBeenCalledWith(['s-1'], expect.anything())
   })
 
   it('gives a teacher no fees row and says who reads health', () => {
