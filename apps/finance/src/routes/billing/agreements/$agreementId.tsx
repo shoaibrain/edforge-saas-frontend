@@ -23,7 +23,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
-import { Avatar, Button, Skeleton, Textarea } from '@edforge/ui'
+import { Avatar, Button, NoAccess, Skeleton, Textarea } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { UuidBadge } from '@edforge/archetype'
 import { ArrowLeft, AlertTriangle, Loader2, X, Check, Ban, Copy, FileText } from 'lucide-react'
@@ -54,7 +54,7 @@ import { AgreementNext, AgreementPayments } from '../../../components/billing/ag
 import { nextSteps, pageStandard, paymentSearchesOf, paymentsOn } from '../../../components/billing/agreement-page/page-model'
 import { EndAgreementDialog, type EndAgreementRequest } from '../../../components/billing/agreement-page/EndAgreementDialog'
 import { endContractBody } from '../../../components/billing/agreement-page/end-model'
-import { useFinanceFlag, useIsTenantAdmin } from '@edforge/abac'
+import { useFinanceFlag, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { buttonVariants, cn } from '@edforge/ui'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -97,6 +97,12 @@ interface ActivateAcknowledgements {
 }
 
 export default function AgreementDetailPage() {
+  const canManage = usePermission('manage', 'billing', useAppStore((s) => s.activeSchoolId) ?? undefined)
+  if (!canManage) return <NoAccess />
+  return <AgreementDetailScreen />
+}
+
+function AgreementDetailScreen() {
   const navigate = useNavigate()
   const { agreementId } = useParams({ strict: false }) as { agreementId: string }
   const schoolId = useAppStore((s) => s.activeSchoolId)
