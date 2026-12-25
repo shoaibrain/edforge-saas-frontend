@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const amplifyLogout = vi.fn()
 const revokeSession = vi.fn()
 const calls: string[] = []
+const session = vi.hoisted(() => ({ authenticated: false, unreachable: false }))
 
 vi.mock('@edforge/auth', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -19,6 +20,8 @@ vi.mock('@edforge/auth', async (importOriginal) => ({
     calls.push('beginSignOut')
   },
   subscribeToAuthChanges: vi.fn(),
+  isAuthenticated: async () => session.authenticated,
+  isSessionUnreachable: async () => session.unreachable,
 }))
 vi.mock('../../services/users.service', () => ({
   revokeSession: (...args: unknown[]) => {
@@ -153,5 +156,30 @@ describe('auth store sign-out', () => {
 
     expect(revokeSession).not.toHaveBeenCalled()
     expect(amplifyLogout).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('opening the app when the token cannot be checked', () => {
+  const stored = { state: { isAuthenticated: true, user: { id: 'user-1', tenantId: 'tenant-1', globalRole: 'StandardUser' } }, version: 0 }
+
+  async function open(unreachable: boolean) {
+    localStorage.setItem('edforge-auth', JSON.stringify(stored))
+    session.unreachable = unreachable
+    const useAuthStore = await loadStore()
+    await useAuthStore.getState().initializeAuth()
+    return useAuthStore.getState()
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+
+  it('keeps the person signed in while the server is out of reach', async () => {
+    expect(await open(true)).toMatchObject({ isAuthenticated: true, isLoading: false, user: { id: 'user-1' }, sessionUnchecked: true })
+  })
+
+  it('signs them out when the server says the session is over', async () => {
+    expect(await open(false)).toMatchObject({ isAuthenticated: false, user: null, sessionUnchecked: false })
   })
 })

@@ -12,11 +12,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, Checkbox, NativeSelect } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, Checkbox } from '@edforge/ui'
 import { useDiscardConfirm } from '../../common/useDiscardConfirm'
 import { useTenantContext } from '@edforge/forms'
 import { guardianRelationshipSchema, phoneFormatForArchetype } from '@aibrains/shared-types'
 import { useUpdateStudent } from '../../../hooks'
+import { useActiveSchoolId } from '../../../stores/app.store'
+import { guardiansNow } from '../../../lib/school/guardians-now'
 import { leftOutOf } from '../../../lib/school/not-saved'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -66,6 +68,7 @@ export function EditGuardianModal({
   const { t } = useAcademicsI18n()
   const firstInputRef = useRef<HTMLInputElement>(null)
   const updateMutation = useUpdateStudent()
+  const schoolId = useActiveSchoolId()
 
   const { archetype, country } = useTenantContext()
   const phoneFmt = phoneFormatForArchetype(archetype, country)
@@ -84,7 +87,7 @@ export function EditGuardianModal({
     control,
     reset,
     setError,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useForm<GuardianFormData>({
     resolver: zodResolver(guardianFormSchema),
     defaultValues: {
@@ -124,27 +127,21 @@ export function EditGuardianModal({
 
   const onSubmit = handleSubmit(async (data) => {
     if (!guardianId) return
-    const existingGuardians = student.guardians || []
-
-    // Spread the stored guardian first so guardianId, hasPortalAccess and every
-    // field this form does not expose (address, occupation, alternatePhone…)
-    // survive — the backend replaces the whole guardians array on write.
-    const guardians = existingGuardians.map((g) =>
-      g.guardianId === guardianId
-        ? {
-            ...g,
-            firstName: data.firstName,
-            lastName: data.lastName,
-            relationship: data.relationship,
-            email: data.email || undefined,
-            phone: data.phone,
-            isPrimary: data.isPrimary,
-            canPickup: data.canPickup,
-          }
-        : g,
+    const changed: Partial<GuardianFormData> = Object.fromEntries(
+      (Object.keys(data) as (keyof GuardianFormData)[]).filter((k) => dirtyFields[k]).map((k) => [k, data[k]]),
     )
+    if ('email' in changed) changed.email = data.email || undefined
 
     try {
+      const current = await guardiansNow(student.studentId, schoolId)
+      if (!current.some((g) => g.guardianId === guardianId)) {
+        toast.error(t('studentProfile.guardian.gone'))
+        onClose()
+        return
+      }
+      // Spread the stored guardian first so guardianId, hasPortalAccess and every
+      // field this form does not expose survive; the backend replaces the whole array.
+      const guardians = current.map((g) => (g.guardianId === guardianId ? { ...g, ...changed } : g))
       const reply = await updateMutation.mutateAsync({
         studentId: student.studentId,
         data: { guardians },
@@ -155,6 +152,7 @@ export function EditGuardianModal({
       onClose()
     } catch (error) {
       const parsed = parseApiError(error)
+      if (!parsed.fieldErrors) toast.error(t('studentProfile.guardian.notSaved'))
       if (parsed.fieldErrors) {
         Object.entries(parsed.fieldErrors).forEach(([field, message]) => {
           setError(field as keyof GuardianFormData, { message })
@@ -207,7 +205,7 @@ export function EditGuardianModal({
               label={t('studentProfile.guardian.relationship')}
               required
               value={field.value}
-              onChange={field.onChange}
+              onChange={(v) => field.onChange(v ?? '')}
               disabled={isSubmitting}
               error={fieldState.error?.message}
               options={RELATIONSHIP_VALUES.map((value) => ({

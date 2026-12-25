@@ -39,6 +39,9 @@ const DAY_NARROW_NE: readonly string[] = ['आ', 'सो', 'मं', 'बु', '
 const AD_MONTH_SHORT_EN: readonly string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const AD_MONTH_SHORT_NE: readonly string[] = ['जन', 'फेब', 'मार्च', 'अप्रि', 'मे', 'जुन', 'जुला', 'अग', 'सेप्ट', 'अक्टो', 'नोभे', 'डिसे']
 
+/** The names full Nepali locale data gives; Chrome ships none, so they are written here. */
+const AD_MONTH_LONG_NE: readonly string[] = ['जनवरी', 'फेब्रुअरी', 'मार्च', 'अप्रिल', 'मे', 'जुन', 'जुलाई', 'अगस्ट', 'सेप्टेम्बर', 'अक्टोबर', 'नोभेम्बर', 'डिसेम्बर']
+
 /** `narrow` is for weekdays only (a month treats it as `short`). */
 export type NameForm = 'long' | 'short' | 'narrow'
 
@@ -61,4 +64,10 @@ export function weekdayName(weekday: number, language?: string | null, form: Nam
 /** An AD month's short name (month 1–12), shown small beside a BS day: "Nov", "नोभे". */
 export function adMonthShort(month: number, language?: string | null): string {
   return (isNepali(language) ? AD_MONTH_SHORT_NE : AD_MONTH_SHORT_EN)[month - 1] ?? String(month)
+}
+
+/** An AD month's full name (month 1–12) in the UI language. */
+export function adMonthName(month: number, language?: string | null): string {
+  if (isNepali(language)) return AD_MONTH_LONG_NE[month - 1] ?? String(month)
+  return new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2000, month - 1, 1))
 }

@@ -29,6 +29,13 @@ vi.mock('../../../../hooks', () => ({
   }),
 }))
 
+// The guardians are read again before a save.
+const readStudent = vi.fn()
+vi.mock('../../../../services/academics.service', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getStudent: (...a: unknown[]) => readStudent(...a),
+}))
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'sch-1' }))
 vi.mock('@edforge/forms', () => ({
   useTenantContext: () => ({ archetype: 'PABSON', country: 'NPL' }),
 }))
@@ -83,6 +90,7 @@ function makeStudent(overrides: Record<string, unknown> = {}): StudentProfileRes
 
 describe('EditGuardianModal', () => {
   beforeEach(() => {
+    readStudent.mockReset().mockResolvedValue(makeStudent())
     cleanup()
     mutateAsyncSpy.mockClear()
     toastSuccess.mockClear()
@@ -166,7 +174,7 @@ describe('EditGuardianModal', () => {
     render(
       <EditGuardianModal open onClose={() => {}} student={makeStudent()} guardianId="g-2" />,
     )
-    expect(screen.getByRole('combobox', { name: /relationship/i })).toHaveValue('uncle')
+    expect(screen.getByRole('combobox', { name: /relationship/i })).toHaveDisplayValue('Uncle')
   })
 
   it('asks in the app before closing with unsaved changes, never with window.confirm (#470)', async () => {
@@ -193,5 +201,25 @@ describe('EditGuardianModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('keeps what someone else changed meanwhile: the list and the fields not edited here', async () => {
+    const added = { ...GUARDIAN_B, guardianId: 'g-3', firstName: 'Sita' }
+    readStudent.mockResolvedValue(makeStudent({ guardians: [{ ...GUARDIAN_A, canPickup: false }, added] }))
+    const { container } = render(<EditGuardianModal open onClose={() => {}} student={makeStudent()} guardianId="g-1" />)
+    fireEvent.change(screen.getByDisplayValue('9800000001'), { target: { value: '9812345678' } })
+    fireEvent.submit(container.querySelector('form')!)
+
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy.mock.calls[0][0].data.guardians).toEqual([{ ...GUARDIAN_A, canPickup: false, phone: '9812345678' }, added])
+  })
+
+  it('saves nothing for a guardian someone else has removed', async () => {
+    readStudent.mockResolvedValue(makeStudent({ guardians: [GUARDIAN_B] }))
+    const onClose = vi.fn()
+    const { container } = render(<EditGuardianModal open onClose={onClose} student={makeStudent()} guardianId="g-1" />)
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(mutateAsyncSpy).not.toHaveBeenCalled()
   })
 })

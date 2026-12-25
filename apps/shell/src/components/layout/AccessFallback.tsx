@@ -7,11 +7,11 @@
  */
 
 import { useRouterState } from '@tanstack/react-router'
-import { RefreshCw } from 'lucide-react'
-import { Button, ErrorState, NoAccess } from '@edforge/ui'
+import { NoAccess } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { useShell } from '../../lib/shell-context'
 import { SCREEN_TITLES, academicsScreen } from './academics-screen'
+import { ProfileLoadError } from './ProfileLoadError'
 
 export type GatedArea = 'academics' | 'finance' | 'people'
 
@@ -20,23 +20,7 @@ export function AccessFallback({ area }: { area: GatedArea }) {
   const { t } = useTranslation('errors')
   const pathname = useRouterState({ select: (s) => s.location.pathname })
 
-  if (profileLoadFailed) {
-    return (
-      <div className="px-4 py-6 sm:px-6">
-        <ErrorState
-          size="page"
-          title={t('profileLoad.title')}
-          description={t('profileLoad.description')}
-          action={
-            <Button variant="secondary" onClick={retryProfileLoad}>
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              {t('profileLoad.retry')}
-            </Button>
-          }
-        />
-      </div>
-    )
-  }
+  if (profileLoadFailed) return <ProfileLoadError onRetry={retryProfileLoad} />
 
   const screen = area === 'academics' ? academicsScreen(pathname) : null
   if (!screen) return <NoAccess level={1} title={t(`accessDenied.${area}`)} who={t('accessDenied.who')} />
