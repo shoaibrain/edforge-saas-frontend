@@ -77,6 +77,13 @@ describe('accounts by bill', () => {
     expect(navigate).toHaveBeenCalled()
   })
 
+  it('says a year with no bills is empty, not filtered away', () => {
+    state.totals = totals({ count: 0, byStatus: [] })
+    state.invoices = []
+    render(<Page />)
+    expect(screen.queryByText(/match these filters|filtered/i)).toBeNull()
+  })
+
   it('leaves voided bills off every list but Voided', () => {
     state.search = { view: 'bills', preset: 'all' }
     render(<Page />)

@@ -165,7 +165,7 @@ function Bills({ schoolId }: { schoolId: string }) {
   })
 
   const failed = !!list.error && loaded.length === 0
-  const state: ListStateKind | null = failed ? 'error' : !settingsReady || !enabled || (list.isLoading && loaded.length === 0) ? 'loading' : rows.length === 0 ? (url.narrowed || preset !== 'all' ? 'filtered' : 'empty') : null
+  const state: ListStateKind | null = failed ? 'error' : !settingsReady || !enabled || (list.isLoading && loaded.length === 0) ? 'loading' : rows.length === 0 ? (totals?.count !== 0 && (url.narrowed || preset !== 'all') ? 'filtered' : 'empty') : null
   const subtitle = year ? (totals ? k('subtitle', { year: yearName(year), count: totals.count - (totals.byStatus.find((r) => r.status === 'cancelled')?.count ?? 0) }) : yearName(year)) : undefined
   const more = [
     { label: t('invoices.title'), onSelect: () => void navigate({ to: '/invoices' }) },
