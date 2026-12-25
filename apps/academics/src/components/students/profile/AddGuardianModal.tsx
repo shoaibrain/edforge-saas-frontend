@@ -24,6 +24,7 @@ import { guardiansNow } from '../../../lib/school/guardians-now'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
+import { isOmitted } from '../../../lib/school/optional-fields'
 
 // ============================================================================
 // TYPES
@@ -159,6 +160,9 @@ export function AddGuardianModal({
     }
   })
 
+  // Saving sends the whole list, so never save one the page did not receive.
+  if (isOmitted(student, 'guardians')) return null
+
   return (
     <Modal presentation="panel"
       open={open}
@@ -199,7 +203,7 @@ export function AddGuardianModal({
               label={t('studentProfile.guardian.relationship')}
               required
               value={field.value}
-              onChange={field.onChange}
+              onChange={(v) => field.onChange(v ?? '')}
               disabled={isSubmitting}
               error={fieldState.error?.message}
               options={RELATIONSHIP_VALUES.map((value) => ({

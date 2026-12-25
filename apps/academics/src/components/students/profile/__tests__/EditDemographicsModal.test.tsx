@@ -165,12 +165,63 @@ describe('EditDemographicsModal', () => {
     expect(patch.motherTongueDescriptor).toBeUndefined()
     expect(patch.ethnicityDescriptor).toBeUndefined()
     expect(patch.isTransferred).toBe(true)
-    expect(patch.belowPovertyLine).toBe(false)
+    // Never received and left off, so not sent.
+    expect(patch).not.toHaveProperty('belowPovertyLine')
     expect(patch.scholarshipCategory).toBeUndefined()
-    expect(Array.isArray(patch.disabilities)).toBe(true)
-    // Empty disability row was added but never filled in → dropped.
-    expect(patch.disabilities).toHaveLength(0)
+    // Empty disability row was added but never filled in → nothing to send.
+    expect(patch).not.toHaveProperty('disabilities')
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
+  })
+
+  it('sends flags and an emptied list the page did receive', async () => {
+    const { container } = render(
+      <EditDemographicsModal
+        student={makeStudent({
+          isTransferred: false,
+          belowPovertyLine: false,
+          disabilities: [{ descriptor: 'uri://ed-fi.org/DisabilityDescriptor#Hearing' }],
+        })}
+        onClose={() => {}}
+      />,
+    )
+    fireEvent.click(container.querySelector('button[aria-label="Remove disability"]')!)
+    fireEvent.submit(container.querySelector('form')!)
+
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy.mock.calls[0][0].data).toEqual({
+      isTransferred: false,
+      belowPovertyLine: false,
+      disabilities: [],
+    })
+  })
+
+  it('handles a missing optional list: left out of the sheet and the save', async () => {
+    const { container, queryByTestId } = render(
+      <EditDemographicsModal student={makeStudent({ withheldFields: ['disabilities'] })} onClose={() => {}} />,
+    )
+    expect(queryByTestId('add-disability')).toBeNull()
+    fireEvent.submit(container.querySelector('form')!)
+
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy.mock.calls[0][0].data).not.toHaveProperty('disabilities')
+  })
+
+  it('leaves a set listed under one name out of the sheet and the save', async () => {
+    const { container, queryByRole } = render(
+      <EditDemographicsModal
+        student={makeStudent({ withheldFields: ['demographics', 'povertyStatus', 'scholarship'] })}
+        onClose={() => {}}
+      />,
+    )
+    expect(queryByRole('button', { name: /language|mother tongue/i })).toBeNull()
+    expect(queryByRole('checkbox', { name: /poverty/i })).toBeNull()
+    fireEvent.submit(container.querySelector('form')!)
+
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    const { data } = mutateAsyncSpy.mock.calls[0][0]
+    for (const key of ['languageDescriptor', 'motherTongueDescriptor', 'ethnicityDescriptor', 'belowPovertyLine', 'scholarshipCategory']) {
+      expect(data).not.toHaveProperty(key)
+    }
   })
 })
