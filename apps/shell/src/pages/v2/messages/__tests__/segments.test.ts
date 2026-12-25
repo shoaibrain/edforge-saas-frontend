@@ -76,7 +76,11 @@ describe('which segment a conversation sits in', () => {
     expect(segmentOf(family, 'staff')).toBeNull()
     expect(segmentOf(officeThread, 'teacher')).toBeNull()
     expect(segmentOf(colleagues, 'admin')).toBeNull()
-    expect(segmentOf(officeThread, 'student')).toBeNull()
+  })
+
+  it('keeps a student’s office thread, so history stays when the school stops taking messages', () => {
+    expect(segmentOf(officeThread, 'student')).toBe('office')
+    expect(segmentsFor('student', true)).toEqual(['school', 'teachers', 'office'])
   })
 })
 

@@ -9,6 +9,7 @@
     "colleagues": "Colleagues"
   },
   "empty": {
+    "officeStudent": { "title": "No messages with the office yet", "body": "Ask the school office something here. Everyone at the office reads it." },
     "school": {
       "title": "Nothing from the school yet",
       "body": "Notes about attendance, buses, fees and school days arrive here as they happen."
@@ -74,6 +75,8 @@
   "noneYet": "No messages yet",
   "writeAbout": "Write to the office about {{name}}",
   "officeAbout": "the office about {{name}}",
+  "whoReadsStudent": "Everyone at the school office reads this. Replies come from the school office.",
+  "studentOfficeOff": "Your school isn’t taking messages from students right now.",
   "whoReads": "Office staff and the school’s leaders read this, not teachers. Replies come from the school office.",
   "sendToOffice": "Send to the office",
   "rowFailed": "Didn’t send",

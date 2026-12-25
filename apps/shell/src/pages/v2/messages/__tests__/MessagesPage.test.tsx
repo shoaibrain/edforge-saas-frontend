@@ -16,7 +16,7 @@ const notice = vi.hoisted(() => ({
   updatedAt: '2027-02-10T14:00:00Z',
   version: 1,
 }))
-const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string> }))
+const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string>, studentOffice: false }))
 const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), acked: vi.fn(), started: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
@@ -61,7 +61,11 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
       calls.reads.push('supervised')
       return pages([{ conversationId: 'v1', schoolId: 'sc', kind: 'direct', members: [{ party: { kind: 'guardian', id: 'g2' }, label: 'Brenda Cooper' }, { party: { kind: 'staff', id: 't1' }, label: 'Claire Greene' }], lastSeq: 1, lastMessageAt: '2027-02-10T17:00:00Z', lastMessagePreview: 'She will be back Monday.', unread: 0, createdAt: '2027-02-10T16:00:00Z' }])
     },
-    useRecipients: (_s: string, o: { canRead: boolean }) => (o.canRead ? { ...pages([{ party: { kind: 'staff', id: 't2' }, kind: 'staff', name: 'Karen Price' }]) } : { ...pages([]), state: 'off' }),
+    useRecipients: (_s: string, o: { canRead: boolean; role: string }) => {
+      if (!o.canRead) return { ...pages([]), state: 'off' }
+      if (o.role === 'Student') return pages(state.studentOffice ? [{ party: { kind: 'office', id: 'sc' }, kind: 'office', name: 'School office' }] : [])
+      return pages([{ party: { kind: 'staff', id: 't2' }, kind: 'staff', name: 'Karen Price' }])
+    },
     useStartConversation: (_s: string, role: string) => {
       calls.writes.push(`start:${role}`)
       return { mutateAsync: calls.started, isPending: false, isError: false }
@@ -127,6 +131,7 @@ import { forgetAllUnsent } from '../unsent'
 beforeEach(() => {
   state.role = 'parent'
   state.search = {}
+  state.studentOffice = false
   calls.reads.length = 0
   calls.writes.length = 0
   forgetAllUnsent()
@@ -226,6 +231,26 @@ describe('Messages', () => {
     render(<MessagesPage />)
     await screen.findAllByText('Period 1, today.')
     expect(screen.queryByRole('button', { name: /Write to the office/ })).toBeNull()
+  })
+
+  it('shows a student no Office tab while the school does not take their messages', async () => {
+    state.role = 'student'
+    render(<MessagesPage />)
+    await screen.findAllByText('Anna was marked absent')
+    expect(screen.queryByRole('tab', { name: /Office/ })).toBeNull()
+  })
+
+  it('lets a student write to the office where the school allows it, as the student', async () => {
+    state.role = 'student'
+    state.studentOffice = true
+    state.search = { view: 'office', about: '' }
+    render(<MessagesPage />)
+    expect(await screen.findByText('Everyone at the school office reads this. Replies come from the school office.')).toBeInTheDocument()
+    const box = screen.getByRole('textbox')
+    fireEvent.change(box, { target: { value: 'My bus pass is torn.' } })
+    fireEvent.click(screen.getByRole('button', { name: /send/i }))
+    expect(calls.writes).toContain('start:Student')
+    expect(calls.started).toHaveBeenCalledWith(expect.objectContaining({ kind: 'direct', parties: [{ kind: 'office', id: 'sc' }], studentId: 'st1', text: 'My bus pass is torn.' }))
   })
 
   it('lets a principal open Supervised and no teacher', async () => {

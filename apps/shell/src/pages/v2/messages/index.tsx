@@ -53,7 +53,7 @@ import { NewConversation } from './NewConversation'
 import { Supervised } from './Supervised'
 import { useMyParty } from './useMyParty'
 import { listTime, type When } from './when'
-import { WriteOffice } from './WriteOffice'
+import { StudentWriteOffice, WriteOffice } from './WriteOffice'
 
 /** Staff whose dock holds Messages: for them it is a place, not a pushed page. */
 const IN_DOCK: readonly string[] = ['staff', 'counselor']
@@ -87,14 +87,20 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const role = contextOf(persona)
   const staff = role === 'Staff'
   const me = useMyParty(persona)
-  const segments = segmentsFor(persona)
-  const segment = openingSegment(persona, typeof search.view === 'string' ? search.view : null)
   const openId = typeof search.c === 'string' ? search.c : undefined
 
   const when: When = { timeZone: settings.timezone, language: i18n.language, today: schoolToday(settings.timezone), yesterdayWord: t('yesterday') }
-  const talks = useConversations(schoolId, { role, canRead: segments.some((s) => s !== 'school') })
-  const school = useSchoolMessages(schoolId, { role, canRead: segments.includes('school') })
+  const talks = useConversations(schoolId, { role, canRead: segmentsFor(persona).some((s) => s !== 'school') })
+  const school = useSchoolMessages(schoolId, { role, canRead: segmentsFor(persona).includes('school') })
   const sorted = sortIntoSegments(talks.rows, persona)
+  // A student may write to the office only while the server offers it to them.
+  const isStudent = persona === 'student'
+  const offered = useRecipients(schoolId, { role, canRead: isStudent })
+  const officeAllowed = isStudent && offered.state === 'ready' && offered.rows.some((r) => r.party.kind === 'office')
+  const officeThread = isStudent ? sorted.bySegment.office[0] : undefined
+  const studentOffice = officeAllowed || !!officeThread
+  const segments = segmentsFor(persona, studentOffice)
+  const segment = openingSegment(persona, typeof search.view === 'string' ? search.view : null, studentOffice)
   const unreadNotes = school.rows.filter((n) => !n.readAt).length
   const unreadOf = (s: Segment) => (s === 'school' ? unreadNotes : sorted.unread[s])
 
@@ -133,8 +139,9 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const conversation = list.find((c) => c.conversationId === selected)
   const note = notes.find((n) => noteId(n) === selected)
 
-  // A parent writing to the office: `about` holds the child, empty for the first one.
-  const about = persona === 'parent' && typeof search.about === 'string' ? search.about : undefined
+  // Writing to the office: for a parent `about` holds the child, empty for the first one.
+  const writing = typeof search.about === 'string' ? search.about : undefined
+  const about = persona === 'parent' ? writing : undefined
   const [starting, setStarting] = useState(false)
   // Who a new conversation can be with. No read, no button: a school that cannot list people shows none.
   const newable = staff && (shown === 'colleagues' || shown === 'families')
@@ -147,7 +154,14 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const jobs = staff && phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew } } : undefined
   useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs } : jobs ? { shape: 'list', kind: 'Conversation', places: true, jobs } : null)
   const leads = SUPERVISORS.includes(persona)
-  const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
+  const writeOffice =
+    talks.state !== 'ready'
+      ? undefined
+      : persona === 'parent'
+        ? () => go({ view: 'office', about: '' })
+        : officeAllowed
+          ? () => go(officeThread ? { view: 'office', c: officeThread.conversationId } : { view: 'office', about: '' })
+          : undefined
 
   const supervise = leads ? (
     <Button variant="plain" onClick={() => go({ view: 'supervised' })}>
@@ -234,12 +248,21 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     )
   }
 
+  if (officeAllowed && writing !== undefined && !officeThread && talks.state === 'ready') {
+    return (
+      <div>
+        <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('office')}</h1>
+        <StudentWriteOffice schoolId={schoolId} me={me} onBack={() => go({ view: 'office' })} />
+      </div>
+    )
+  }
+
   const loading = read.state === 'loading'
   const empty = !loading && !q && (shown === 'school' ? notes.length === 0 : list.length === 0)
   const emptyPane = (
     <ConversationEmpty
-      title={t(`empty.${shown}.title`)}
-      body={t(`empty.${shown}.body`)}
+      title={t(`empty.${isStudent && shown === 'office' ? 'officeStudent' : shown}.title`)}
+      body={t(`empty.${isStudent && shown === 'office' ? 'officeStudent' : shown}.body`)}
       action={shown === 'office' && writeOffice ? { label: t('writeOffice'), onPress: writeOffice } : shown === 'colleagues' && startNew ? { label: t('newConversation'), onPress: startNew } : undefined}
     />
   )
@@ -323,7 +346,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   ) : note ? (
     <NotePane schoolId={schoolId} note={note} role={role} at={listTime(note.deliveredAt, when)} school={schoolName} onBack={back} onWriteOffice={writeOffice} />
   ) : conversation ? (
-    <ThreadPane notice={offlineLine} key={conversation.conversationId} about={aboutOf(conversation)} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
+    <ThreadPane notice={offlineLine} key={conversation.conversationId} about={aboutOf(conversation)} schoolId={schoolId} conversation={isStudent && shown === 'office' && !officeAllowed && offered.state !== 'loading' ? { ...conversation, readOnly: true } : conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
   ) : openId ? (
     <div>
       <ErrorState size="card" title={t('notHere')} />

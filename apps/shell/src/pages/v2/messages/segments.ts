@@ -35,16 +35,17 @@ const SEGMENTS: Readonly<Record<MessagesPersona, readonly Segment[]>> = {
   warden: ['colleagues'],
 }
 
-export function segmentsFor(persona: MessagesPersona): readonly Segment[] {
-  return SEGMENTS[persona]
+/** A student has Office only while the school takes their messages, or once they have written to it. */
+export function segmentsFor(persona: MessagesPersona, studentOffice = false): readonly Segment[] {
+  return persona === 'student' && studentOffice ? [...SEGMENTS.student, 'office'] : SEGMENTS[persona]
 }
 
 /** A choice of one is no choice: one segment draws no control. */
 export const showsSegmentControl = (persona: MessagesPersona): boolean => SEGMENTS[persona].length > 1
 
 /** The segment a person lands on, or their second one when asked for it; never one they don't have. */
-export function openingSegment(persona: MessagesPersona, asked?: string | null): Segment {
-  const own = SEGMENTS[persona]
+export function openingSegment(persona: MessagesPersona, asked?: string | null, studentOffice = false): Segment {
+  const own = segmentsFor(persona, studentOffice)
   return own.find((s) => s === asked) ?? own[0]!
 }
 
@@ -58,7 +59,7 @@ const FAMILY_SIDE = new Set<ConversationParty['kind']>(['guardian', 'student'])
  */
 export function segmentOf(c: Pick<Conversation, 'members' | 'studentId'>, persona: MessagesPersona): Segment | null {
   const kinds = new Set(c.members.map((m) => m.party.kind))
-  const own = SEGMENTS[persona]
+  const own = segmentsFor(persona, true)
   const family = persona === 'parent' || persona === 'student'
   let seg: Segment
   if (kinds.has('office')) seg = 'office'

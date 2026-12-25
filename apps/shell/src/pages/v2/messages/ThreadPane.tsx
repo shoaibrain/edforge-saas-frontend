@@ -129,10 +129,10 @@ export function ThreadPane({ notice, about: aboutLine, schoolId, conversation, s
     <ConversationThread
       title={title}
       notice={
-        role === 'Parent' && segment === 'office' ? (
+        role !== 'Staff' && segment === 'office' ? (
           <>
             {notice}
-            <p className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--text-secondary))]">{t('whoReads')}</p>
+            <p className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--text-secondary))]">{t(role === 'Student' ? 'whoReadsStudent' : 'whoReads')}</p>
           </>
         ) : (
           notice

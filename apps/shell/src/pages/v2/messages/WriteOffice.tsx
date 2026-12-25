@@ -1,7 +1,7 @@
 /**
  * A parent writes to the school office about one child (view `messages/write-office`).
  * There is one office conversation for each child, so choosing the child chooses it.
- * Students cannot write to the office.
+ * A student writes about themselves, where the school takes students' messages.
  */
 import { useTranslation } from 'react-i18next'
 import {
@@ -17,9 +17,11 @@ import {
   useConversationDevice,
   useOnlineStatus,
 } from '@edforge/ui'
+import { isCode } from '@edforge/api-client'
 import { useStartConversation, type Conversation } from '@edforge/api-client/hooks'
 import { formatSchoolTime } from '@edforge/date-utils'
 import { useParentChildren, type ChildProfile } from '../../../hooks/useParentChildren'
+import { useStudentIdentity } from '../../../hooks/useStudentIdentity'
 import { ThreadPane } from './ThreadPane'
 import { forget, readUnsent, unsentKey, useUnsent } from './unsent'
 import { listTime, type When } from './when'
@@ -58,7 +60,7 @@ export function WriteOffice({ schoolId, conversations, aboutId, me, when, onChoo
   const pane = open ? (
     <ThreadPane key={open.conversationId} schoolId={schoolId} conversation={open} segment="office" role="Parent" me={me} staff={false} when={when} onBack={onBack} />
   ) : (
-    <NewOfficeMessage key={child.studentId} schoolId={schoolId} child={child} me={me} onBack={onBack} />
+    <NewOfficeMessage key={child.studentId} schoolId={schoolId} studentId={child.studentId} child={child.firstName} me={me} onBack={onBack} />
   )
 
   if (phone) {
@@ -104,42 +106,56 @@ export function WriteOffice({ schoolId, conversations, aboutId, me, when, onChoo
   )
 }
 
+/** A student's first message to the office; the server offers the office only where the school allows it. */
+export function StudentWriteOffice({ schoolId, me, onBack }: { schoolId: string; me: string; onBack: () => void }) {
+  const { t } = useTranslation('messages')
+  const { studentId, error, refetch } = useStudentIdentity()
+  if (error) return <ErrorState size="card" title={t('failed')} onRetry={() => void refetch()} />
+  if (!studentId) return <ConversationThreadSkeleton />
+  return <NewOfficeMessage schoolId={schoolId} studentId={studentId} me={me} onBack={onBack} />
+}
+
 interface OfficeUnsent {
   draft: string
   /** One id for one message: trying again cannot send it twice. */
   clientMessageId: string | null
-  status: 'writing' | 'sending' | 'failed'
+  status: 'writing' | 'sending' | 'failed' | 'off'
 }
 
 const NOTHING_FOR_OFFICE: OfficeUnsent = { draft: '', clientMessageId: null, status: 'writing' }
 
-/** The first message about a child: it starts the conversation. */
-function NewOfficeMessage({ schoolId, child, me, onBack }: { schoolId: string; child: ChildProfile; me: string; onBack: () => void }) {
+/** The first message to the office: it starts the conversation. A parent's is about a child, a student's about themselves. */
+function NewOfficeMessage({ schoolId, studentId, child, me, onBack }: { schoolId: string; studentId: string; child?: string; me: string; onBack: () => void }) {
   const { t } = useTranslation('messages')
   const phone = useConversationDevice() === 'phone'
-  const start = useStartConversation(schoolId, 'Parent')
+  const start = useStartConversation(schoolId, child ? 'Parent' : 'Student')
   const online = useOnlineStatus()
-  const key = unsentKey('office', schoolId, me, child.studentId)
+  const key = unsentKey('office', schoolId, me, studentId)
   const [{ draft, status }, setUnsent] = useUnsent(key, NOTHING_FOR_OFFICE)
 
   const send = () => {
-    if (status === 'sending' || !online || !draft.trim()) return
+    if (status === 'sending' || status === 'off' || !online || !draft.trim()) return
     const clientMessageId = readUnsent<OfficeUnsent>(key)?.clientMessageId ?? crypto.randomUUID()
     setUnsent((now) => ({ ...now, clientMessageId, status: 'sending' }))
-    start.mutateAsync({ kind: 'direct', parties: [{ kind: 'office', id: schoolId }], studentId: child.studentId, text: draft.trim(), clientMessageId }).then(
+    start.mutateAsync({ kind: 'direct', parties: [{ kind: 'office', id: schoolId }], studentId, text: draft.trim(), clientMessageId }).then(
       () => forget(key),
-      () => setUnsent((now) => ({ ...now, status: 'failed' })),
+      (e) => setUnsent((now) => ({ ...now, status: isCode(e, 'STUDENT_OFFICE_MESSAGES_OFF') ? 'off' : 'failed' })),
     )
   }
 
   return (
     <section aria-label={t('office')} className={phone ? 'pb-28' : 'flex min-h-0 flex-col overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] shadow-raised'}>
       <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-        <h2 className="ef-display m-0 text-lg leading-6.5 font-semibold">{t('writeAbout', { name: child.firstName })}</h2>
-        <p className="m-0 max-w-[44ch] text-sm text-[rgb(var(--text-secondary))]">{t('whoReads')}</p>
+        <h2 className="ef-display m-0 text-lg leading-6.5 font-semibold">{child ? t('writeAbout', { name: child }) : t('writeOffice')}</h2>
+        <p className="m-0 max-w-[44ch] text-sm text-[rgb(var(--text-secondary))]">{t(child ? 'whoReads' : 'whoReadsStudent')}</p>
         {!online && (
           <p role="status" className="m-0 text-sm text-[rgb(var(--text-secondary))]">
             {t('offlineSend')}
+          </p>
+        )}
+        {status === 'off' && (
+          <p role="alert" className="m-0 text-sm text-[rgb(var(--text-primary))]">
+            {t('studentOfficeOff')}
           </p>
         )}
         {status === 'failed' && (
@@ -152,12 +168,12 @@ function NewOfficeMessage({ schoolId, child, me, onBack }: { schoolId: string; c
         )}
       </div>
       <ConversationComposer
-        to={t('officeAbout', { name: child.firstName })}
+        to={child ? t('officeAbout', { name: child }) : t('office')}
         sendLabel={t('sendToOffice')}
         value={draft}
         onChange={(text) => setUnsent(() => ({ draft: text, clientMessageId: null, status: 'writing' }))}
         onSend={send}
-        blocked={!online}
+        blocked={!online || status === 'off'}
         back={{ label: t('back'), onPress: onBack }}
       />
     </section>
