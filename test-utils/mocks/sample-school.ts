@@ -693,7 +693,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const receipt = [...DRAWN_RECEIPTS.map((r) => r.receipt), LATEST_PAPER].find((r) => r.paymentId === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : receipt && HttpResponse.json(receipt)
     }),
-    // The drawn invoice went to the family; the two drawn receipts have no message held here; none bounced.
+    // Asked about one paper, no message is held and none bounced, except the drawn invoice. Asked about
+    // receipts, the ones the Payments list draws as unsent are not sent.
     http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
