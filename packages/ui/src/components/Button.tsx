@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes } from 'react'
+import { forwardRef, useCallback, useEffect, useState, type ButtonHTMLAttributes, type MouseEvent } from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn, focusRing } from '../utils'
 
@@ -66,48 +66,83 @@ const buttonVariants = cva(
 export interface ButtonProps
   extends ButtonHTMLAttributes<HTMLButtonElement>,
   VariantProps<typeof buttonVariants> {
+  /**
+   * Saving (M-11, R-20): the label and the width stay, clicks are ignored (no
+   * second request) without moving focus, and after 300ms a spinner shows, so
+   * a quick save never flashes one. It takes the leading icon's place, or sits
+   * over the start padding when there is none.
+   */
   isLoading?: boolean
+}
+
+/** A save quicker than this shows no spinner at all (M-11). */
+export const BUSY_SPINNER_DELAY_MS = 300
+
+function useDelayedFlag(on: boolean, delayMs: number): boolean {
+  const [shown, setShown] = useState(false)
+  useEffect(() => {
+    if (!on) {
+      setShown(false)
+      return
+    }
+    const timer = window.setTimeout(() => setShown(true), delayMs)
+    return () => window.clearTimeout(timer)
+  }, [on, delayMs])
+  return on && shown
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    { className, variant, size, isLoading, children, disabled, ...props },
+    { className, variant, size, isLoading, children, disabled, onClick, ...props },
     ref
   ) => {
+    const busy = Boolean(isLoading)
+    const spinner = useDelayedFlag(busy, BUSY_SPINNER_DELAY_MS)
+    // Only the DOM tells a leading icon from a trailing one: the label between them is a text node.
+    const [iconSlot, setIconSlot] = useState(false)
+    const placeSpinner = useCallback((node: SVGSVGElement | null) => {
+      const next = node?.nextSibling
+      if (node) setIconSlot(next instanceof Element && next.matches('svg, .nav-ico'))
+    }, [])
+    // Busy stays focusable (a disabled button drops focus to the page), so it
+    // refuses the click itself; that also stops a form's Enter-key submit.
+    const guardedClick = (event: MouseEvent<HTMLButtonElement>) => {
+      if (busy) {
+        event.preventDefault()
+        return
+      }
+      onClick?.(event)
+    }
     return (
       <button
         ref={ref}
-        className={cn(buttonVariants({ variant, size }), className)}
-        disabled={disabled || isLoading}
+        className={cn(buttonVariants({ variant, size }), spinner && !iconSlot && 'relative', className)}
+        disabled={disabled}
+        aria-busy={busy || undefined}
+        aria-disabled={(busy && !disabled) || undefined}
+        data-busy={busy ? (spinner ? 'spinner' : '') : undefined}
+        onClick={guardedClick}
         {...props}
       >
-        {isLoading ? (
-          <>
-            <svg
-              className="animate-spin h-4 w-4"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              />
-            </svg>
-            <span>Loading...</span>
-          </>
-        ) : (
-          children
+        {spinner && (
+          <svg
+            ref={placeSpinner}
+            className={cn(
+              'ef-btn-spinner animate-spin',
+              iconSlot ? 'ef-btn-spinner--slot h-4 w-4 shrink-0' : 'absolute start-0.5 top-1/2',
+              // sm has 12px of padding, so its mark is 8px to stay clear of the label.
+              !iconSlot && (size === 'sm' ? '-mt-1 h-2 w-2' : '-mt-1.5 h-3 w-3'),
+            )}
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          </svg>
         )}
+        {children}
       </button>
     )
   }

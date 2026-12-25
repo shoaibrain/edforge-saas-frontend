@@ -14,6 +14,7 @@ export function VoidReceiptAlert({
   receiptNumber,
   studentName,
   busy,
+  ask,
   format,
   onConfirm,
   onCancel,
@@ -24,6 +25,8 @@ export function VoidReceiptAlert({
   /** The receipt's student, for a payment that names nobody itself. */
   studentName?: string
   busy: boolean
+  /** Who approves, when this sends a request instead of voiding. */
+  ask?: string
   format: (amount: number) => string
   onConfirm: (reason: string) => void
   onCancel: () => void
@@ -47,10 +50,10 @@ export function VoidReceiptAlert({
     <ConfirmSheet
       open={!!payment}
       presentation="alert"
-      title={number ? k('title', { number }) : k('titleNoNumber')}
+      title={ask ? t('receiptPage.askVoidTitle', { name: ask }) : number ? k('title', { number }) : k('titleNoNumber')}
       body={
         <div className="flex flex-col gap-3.5">
-          <p className="m-0">{body}</p>
+          <p className="m-0">{ask ? t('receiptPage.askVoidBody', { name: ask }) : body}</p>
           <Input
             aria-label={k('reason')}
             placeholder={k('reasonPlaceholder')}
@@ -62,7 +65,7 @@ export function VoidReceiptAlert({
           />
         </div>
       }
-      confirmLabel={k('confirm')}
+      confirmLabel={ask ? t('receiptPage.send', { name: ask }) : k('confirm')}
       cancelLabel={t('actions.cancel')}
       tone="primary"
       busy={busy}

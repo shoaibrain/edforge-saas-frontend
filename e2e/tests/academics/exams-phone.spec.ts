@@ -92,3 +92,22 @@ test.describe('Exam papers on a phone', () => {
     await expectNoHorizontalOverflow(page)
   })
 })
+
+// uat-live F-L3: the line that says what to do about passed dates was cut off.
+test.describe('Exams with passed dates on a phone', () => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`shows the whole "Change them" line, ${colorScheme} @phone`, async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 812 })
+      await page.emulateMedia({ colorScheme })
+      await page.clock.setFixedTime(new Date(Date.now() + 20 * 86_400_000))
+      await mockAcademicsApi(page)
+      await mockExamsApi(page)
+      await page.goto('/academics/exams')
+      const line = page.getByText(/Change them or delete the exam/).first()
+      await expect(line).toBeVisible({ timeout: 20_000 })
+      // Cut off means the box that clips the line is narrower than its words.
+      expect(await line.evaluate((el) => el.parentElement!.scrollWidth - el.parentElement!.clientWidth)).toBeLessThanOrEqual(0)
+      await expectNoHorizontalOverflow(page)
+    })
+  }
+})

@@ -133,7 +133,9 @@ async function versionProblems(lock, dir) {
   const { build } = await import('./v2.mjs')
   const record = { repository: lock.design.repo, commit: lock.design.commit, name: lock.design.name, approvedKeys: lock.design.approvedProposals ?? [], notApproved: lock.design.notApproved ?? [] }
   const want = (await build(dir, record)).lock
-  if (JSON.stringify(want.design) !== JSON.stringify(lock.design) || JSON.stringify(want.modules) !== JSON.stringify(lock.modules)) {
+  // A lock written before `routes` has none; one that has them must hold exactly the places.json's.
+  const routesDiffer = lock.routes !== undefined && JSON.stringify(want.routes) !== JSON.stringify(lock.routes)
+  if (routesDiffer || JSON.stringify(want.design) !== JSON.stringify(lock.design) || JSON.stringify(want.modules) !== JSON.stringify(lock.modules)) {
     problems.push(`design.lock.json is not what scripts/design-lock/v2.mjs builds from ${lock.design.name} (run it with the lock record)`)
   }
   return problems
@@ -165,6 +167,7 @@ async function run() {
         !/^[\w.-]+\/[\w.-]+$/.test(lock.design?.repo ?? '') && 'design.repo is not owner/name',
         !/^[0-9a-f]{40}$/.test(lock.design?.commit ?? '') && 'design.commit is not a full 40-character sha',
         ...files.filter((f) => !/^[0-9a-f]{64}$/.test(f.hash ?? '')).map((f) => `${f.path}: hash is not a sha256`),
+        ...(lock.routes ?? []).filter((h) => !/^[0-9a-f]{64}$/.test(h)).map(() => 'routes: an entry is not a sha256'),
         ...files.filter((f) => f.path.startsWith('/') || f.path.split('/').includes('..')).map((f) => `${f.path}: not a path inside the design`),
       ].filter(Boolean)
       if (bad.length) {

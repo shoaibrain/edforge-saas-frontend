@@ -81,7 +81,7 @@ for (const [name, viewport] of [
       const dialog = page.getByRole('dialog', { name: 'Change password' })
       await expect(dialog.getByRole('button', { name: 'Close modal' })).toBeVisible()
       await expect(dialog.locator('[data-sheet]')).toHaveCount(0)
-      const panel = dialog.locator('.shadow-modal')
+      const panel = dialog.locator('.ef-panel')
       // Wait out the slide-in, then measure: flush right, top to bottom.
       await expect.poll(async () => Math.round(((await panel.boundingBox())?.x ?? 0) + ((await panel.boundingBox())?.width ?? 0))).toBe(viewport.width)
       const box = (await panel.boundingBox())!

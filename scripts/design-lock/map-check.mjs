@@ -5,7 +5,8 @@
  * Rebuilds the captures the locked places.json gives (v2.mjs expected) from DESIGN_LOCKED_DIR, or
  * DESIGN_SOURCE_DIR, and fails on any capture missing from map.json, any capture the design does not
  * give, and any change to a locked field. A builder may change status, scenario(s) and gaps, and add
- * how React reaches the state (open, steps, interactions, expect, note, score, coverage, size).
+ * how React reaches the state (open, steps, interactions, expect, note, score, held, coverage, size), and `as`
+ * (the other personas a state is also judged as).
  * A golden capture, keyed `<locked id>@golden-<name>`, scores a kit's golden page against the frame
  * it was built from: the same locked fields as that capture except the route, which is
  * /dev/golden/<name> (in the app frame) or /dev/door/<name> (a public door, outside it), status
@@ -64,8 +65,24 @@ export function compareMap(want, have, exists = (f) => existsSync(join(APP, f)))
     if (g) problems.push(...goldenProblems(id, g, have.screens[id], want, exists))
     else if (!SCREEN_ID.test(id)) problems.push(`${JSON.stringify(id)}: not a screen id (a capture is keyed by its design screen id, e.g. academics-students-list--empty)`)
     else if (!want.screens[id]) problems.push(`${id}: not a capture of the locked design`)
+    problems.push(...asProblems(id, have.screens[id], have.personas ?? {}))
   }
   return problems
+}
+
+/** `as` judges a state as other personas too: map persona -> its own status, other than its own persona, on a state that isn't default. */
+export function asProblems(id, h, personas) {
+  if (h.as === undefined) return []
+  if (!h.as || typeof h.as !== 'object' || Array.isArray(h.as) || !Object.keys(h.as).length) return [`${id}: as must map each persona to its status`]
+  const out = []
+  if ((h.state ?? 'default') === 'default') out.push(`${id}: as is for a state; a default capture is judged as another persona by that persona's own capture`)
+  if (goldenKey(id)) out.push(`${id}: a golden capture takes no as`)
+  for (const [p, st] of Object.entries(h.as)) {
+    if (!(p in personas)) out.push(`${id}: as names ${p}, which is not a persona in map.json`)
+    if (p === h.persona) out.push(`${id}: as names ${p}, the capture's own persona`)
+    if (!['mapped', 'partial', 'not built yet'].includes(st)) out.push(`${id}: as gives ${p} the status ${JSON.stringify(st)}`)
+  }
+  return out
 }
 
 async function main() {

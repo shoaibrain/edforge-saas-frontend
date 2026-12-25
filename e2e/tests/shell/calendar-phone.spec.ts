@@ -26,7 +26,7 @@ test.describe('Calendar on a phone — principal', () => {
   test('opens in Term as a pushed screen @phone', async ({ page }) => {
     await openCalendar(page)
     await expect(page.getByRole('link', { name: 'Today' }).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('radio', { name: 'Term' })).toHaveAttribute('aria-checked', 'true')
     // Kit `dock()`: a pushed screen's way back is its bar's "‹ Today"; the dock keeps no Back circle.
     await expect(page.locator('[data-dock] button[aria-label="Back"]')).toHaveCount(0)
     await expect(page.getByRole('searchbox')).toBeVisible()
@@ -36,7 +36,7 @@ test.describe('Calendar on a phone — principal', () => {
   test('Month fits 360 px without sideways scroll, and Back restores the view and date @phone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 })
     await openCalendar(page)
-    await page.getByRole('button', { name: 'Month' }).click()
+    await page.getByRole('radio', { name: 'Month' }).click()
     await expect(page).toHaveURL(/view=month/)
     await expect(page.getByRole('grid').first()).toBeVisible()
     await expectNoHorizontalOverflow(page)
@@ -70,9 +70,9 @@ test.describe('Calendar on a phone — Day and Year', () => {
 
   test('Term | Day | Week | Month; Day shows the day with its status @phone', async ({ page }) => {
     await openCalendar(page, '?view=month')
-    const views = page.getByRole('group', { name: 'View' })
-    await expect(views.getByRole('button')).toHaveText(['Term', 'Day', 'Week', 'Month'])
-    await views.getByRole('button', { name: 'Day' }).click()
+    const views = page.getByRole('radiogroup', { name: 'View' })
+    await expect(views.getByRole('radio')).toHaveText(['Term', 'Day', 'Week', 'Month'])
+    await views.getByRole('radio', { name: 'Day' }).click()
     await expect(page).toHaveURL(/view=day/)
     await expect(page.getByRole('region', { name: /^\w+day \d+ \w+ \d{4}$/ })).toBeVisible()
     await expectNoHorizontalOverflow(page)
