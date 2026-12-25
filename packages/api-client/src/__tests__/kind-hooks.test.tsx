@@ -153,6 +153,7 @@ const attendance = [
   read('useStudentDays', () => kinds.useStudentDays(S, 'x1', 'st1', week), '/academics/section-attendance/student/st1', { schoolId: S, sectionId: 'x1', startDate: week.from, endDate: week.to }),
   read('useSchoolDay', () => kinds.useSchoolDay(S, Y, DAY), '/academics/attendance/overview', { schoolId: S, academicYearId: Y, date: DAY }),
   read('useSchoolAbsences', () => kinds.useSchoolAbsences(S, DAY), '/academics/attendance', { schoolId: S, date: DAY, status: 'absent,excused', include: 'guardianContact', limit: 200 }),
+  read('useSchoolOutAndLate', () => kinds.useSchoolOutAndLate(S, DAY), '/academics/attendance', { schoolId: S, date: DAY, status: 'absent,excused,late,tardy', limit: 200 }),
   read('useAttendanceDue', () => kinds.useAttendanceDue(S, { mine: true }), '/academics/attendance/summary', { schoolId: S, view: 'backlog', teacher: 'me' }),
   read('useAttendanceFollowUps', () => kinds.useAttendanceFollowUps(S, { days: 3 }), '/academics/attendance/follow-ups', { schoolId: S, days: 3 }),
   read('useTakesAttendance', () => kinds.useTakesAttendance(S), '/schools/s1/configuration'),
