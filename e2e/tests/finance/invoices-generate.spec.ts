@@ -107,7 +107,7 @@ test.describe('Bill students on a 375 px phone', () => {
     const dock = page.getByTestId('bill-dock')
     await expect(dock).toBeVisible()
 
-    const month = await page.getByRole('button', { name: /^April/ }).first().boundingBox()
+    const month = await page.getByRole('button', { name: /^Baishakh/ }).first().boundingBox()
     expect(month?.width ?? 0, 'a month is a whole tap target, not a sliver of twelve').toBeGreaterThanOrEqual(44)
     await expect(page.getByRole('group', { name: 'Finance', exact: true })).toHaveCount(0)
 
