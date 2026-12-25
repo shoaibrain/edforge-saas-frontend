@@ -29,7 +29,7 @@ import { formatSchoolTime, schoolToday } from '@edforge/date-utils'
 import { loadNamespaces } from '@edforge/i18n'
 import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
-import { useSettings } from '../../../lib/shell-context'
+import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { v2Role } from '../../../config/nav-v2'
 import { others, titleOf } from './conversation-model'
 import { NotePane } from './NotePane'
@@ -57,6 +57,7 @@ const contextOf = (persona: MessagesPersona): RoleContext => (persona === 'paren
 function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPersona }) {
   const { t, i18n } = useTranslation('messages')
   const settings = useSettings()
+  const schoolName = useActiveSchool().activeSchool?.name ?? t('theSchool')
   const device = useConversationDevice()
   const phone = device === 'phone'
   const navigate = useNavigate()
@@ -160,7 +161,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
             title={n.title}
             at={listTime(n.deliveredAt, when)}
             preview={n.body}
-            faces={[{ id: 'school', name: t('theSchool') }]}
+            faces={[n.studentId && n.studentFirstName ? { id: n.studentId, name: n.studentFirstName } : { id: 'school', name: schoolName }]}
             unread={n.readAt ? 0 : 1}
             unreadWord={t('new')}
             open={noteId(n) === selected}
@@ -214,7 +215,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   ) : empty ? (
     emptyPane
   ) : note ? (
-    <NotePane schoolId={schoolId} note={note} role={role} at={listTime(note.deliveredAt, when)} onBack={back} onWriteOffice={writeOffice} />
+    <NotePane schoolId={schoolId} note={note} role={role} at={listTime(note.deliveredAt, when)} school={schoolName} onBack={back} onWriteOffice={writeOffice} />
   ) : conversation ? (
     <ThreadPane key={conversation.conversationId} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
   ) : openId ? (

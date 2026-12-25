@@ -15,12 +15,13 @@ export interface NotePaneProps {
   note: SchoolMessage
   role: RoleContext
   at: string
+  school: string
   onBack: () => void
   /** A parent writes to the office from here; nobody else can. */
   onWriteOffice?: () => void
 }
 
-export function NotePane({ schoolId, note, role, at, onBack, onWriteOffice }: NotePaneProps) {
+export function NotePane({ schoolId, note, role, at, school, onBack, onWriteOffice }: NotePaneProps) {
   const { t } = useTranslation('messages')
   const phone = useConversationDevice() === 'phone'
   const markRead = useMarkSchoolMessageRead(schoolId, role)
@@ -39,7 +40,7 @@ export function NotePane({ schoolId, note, role, at, onBack, onWriteOffice }: No
         </Button>
       )}
       <h2 className="ef-display m-0 text-lg leading-6.5 font-semibold">{note.title}</h2>
-      <p className="m-0 mt-1 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('fromSchool', { at })}</p>
+      <p className="m-0 mt-1 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('fromSchool', { school, at })}</p>
       <p className="m-0 mt-3 max-w-[60ch] whitespace-pre-line">{note.body}</p>
       {conversation && (
         <Link to="/messages" search={{ view: undefined, c: conversation, about: undefined }} className={cn(buttonVariants({ variant: 'filled' }), 'mt-4 self-start no-underline')}>

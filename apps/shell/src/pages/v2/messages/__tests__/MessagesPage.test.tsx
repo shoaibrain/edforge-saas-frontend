@@ -82,7 +82,7 @@ vi.mock('../../../../stores/auth.store', () => ({ useAuthStore: (pick: (s: unkno
 vi.mock('../../../../hooks/useParentChildren', () => ({
   useParentChildren: () => ({ children: [{ studentId: 'k1', firstName: 'Anna', lastName: 'Carter' }], isLoading: false, error: null, refetch: vi.fn() }),
 }))
-vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
+vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }), useActiveSchool: () => ({ activeSchool: { name: 'Alder Ridge School' } }) }))
 vi.mock('../../../../config/nav-v2', () => ({ v2Role: () => state.role }))
 vi.mock('../../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserProfile: () => ({ data: { staffId: 's9' } }) }))
 vi.mock('../../../../hooks/useStudentIdentity', () => ({ useStudentIdentity: () => ({ studentId: 'st1' }) }))
@@ -114,6 +114,7 @@ describe('Messages', () => {
     state.search = { view: 'school', c: 'n1:2027-02-10T15:00:00Z' }
     render(<MessagesPage />)
     await screen.findAllByText('Period 1, today.')
+    expect(screen.getByText(/From Alder Ridge School/)).toBeTruthy()
     expect(calls.noteRead).toHaveBeenCalledWith({ sendId: 'n1', deliveredAt: '2027-02-10T15:00:00Z' })
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(calls.writes).toContain('note:Parent')

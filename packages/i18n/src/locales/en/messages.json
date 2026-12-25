@@ -59,7 +59,7 @@
   "yesterday": "Yesterday",
   "back": "Back",
   "readOnly": "This conversation is read only.",
-  "fromSchool": "From the school · {{at}}",
+  "fromSchool": "From {{school}} · {{at}}",
   "oneWay": "Messages from the school are one-way.",
   "openConversation": "Open the conversation",
   "new": "New",
