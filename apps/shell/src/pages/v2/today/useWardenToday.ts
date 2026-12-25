@@ -54,7 +54,8 @@ export function useWardenToday(schoolId: string, today: string, userId: string) 
       retry: () => void Promise.all([residences.refetch(), passes.refetch()]),
     },
     tonight: {
-      loading: stays.state === 'loading',
+      // Who is out changes the count, so it waits for the passes too.
+      loading: homes.loading || stays.state === 'loading' || passes.state === 'loading',
       failed: homes.failed || stays.state === 'failed' || passes.state === 'failed',
       ...toCount(stays.data ?? [], out, ids),
       retry: () => void Promise.all([residences.refetch(), stays.refetch(), passes.refetch()]),

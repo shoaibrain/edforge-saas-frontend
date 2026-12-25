@@ -7,7 +7,7 @@
 import { DoorOpen } from 'lucide-react'
 import { Avatar, ErrorState, OfflineBanner, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, buttonVariants, cn } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
-import { addIsoDays, formatSchoolDate, formatSchoolTime, localDigits, schoolDayOf, schoolToday, weekdayName } from '@edforge/date-utils'
+import { addIsoDays, formatSchoolDate, formatSchoolTime, localDigits, isoDateInTimeZone, schoolToday, weekdayName } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useSettings } from '../../../lib/shell-context'
 import { useAuthStore } from '../../../stores/auth.store'
@@ -46,10 +46,13 @@ export function WardenPage({ schoolId, href }: { schoolId: string; href: Href })
   const n = (value: number) => localDigits(String(value), language)
   const date = (iso: string) => formatSchoolDate(iso, 'monthDay', { language })
   const weekday = (iso: string) => weekdayName(weekdayOf(iso), language)
-  /** "today 5:00 PM", "Friday 2:00 PM", and the date too once the weekday alone could be next week's. */
+  // A pass's times are instants: 5 PM west of UTC can be exactly midnight UTC, which schoolDayOf reads as a bare date.
+  const dayOf = (stamp: string) => isoDateInTimeZone(timeZone, new Date(stamp))
+  const clockOf = (stamp: string) => formatSchoolTime(stamp, { timeZone, language })
+  /** "today, 5:00 PM", "Friday, 2:00 PM", and the date too once the weekday alone could be next week's. */
   const moment = (stamp: string) => {
-    const on = schoolDayOf(stamp, timeZone) ?? today
-    const time = formatSchoolTime(stamp, { timeZone, language })
+    const on = dayOf(stamp)
+    const time = clockOf(stamp)
     if (on === today) return t('wardenToday.today', { time })
     if (on === addIsoDays(today, 1)) return t('wardenToday.tomorrow', { time })
     return on > today && on < addIsoDays(today, 6)
@@ -75,7 +78,7 @@ export function WardenPage({ schoolId, href }: { schoolId: string; href: Href })
           eyebrow={<><span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-[7px] bg-area-people-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2"><DoorOpen /></span>{asked ? t('wardenToday.waiting') : day.names.join(', ')}</>}
           title={asked ? t('wardenToday.requests', { count: asked, n: n(asked) }) : t('wardenToday.noRequests')}
           line={asked
-            ? passes.asked.map((p) => t('wardenToday.request', { name: nameOf(p.studentName), where: p.destination ?? p.reason, from: moment(p.expectedOut), to: moment(p.expectedReturn) })).join(' ')
+            ? passes.asked.map((p) => t('wardenToday.request', { name: nameOf(p.studentName), where: p.destination ?? p.reason, from: moment(p.expectedOut), to: dayOf(p.expectedReturn) === dayOf(p.expectedOut) ? clockOf(p.expectedReturn) : moment(p.expectedReturn) })).join(' ')
             : tonight.loading || tonight.failed ? undefined : t('wardenToday.live', { count: tonight.live, n: n(tonight.live) })}
           action={asked && passesPage ? <a href={passesPage} className={cn(buttonVariants({ variant: 'filled', size: 'md' }), 'no-underline phone:h-12 phone:text-base')}>{t('wardenToday.review', { count: asked, n: n(asked) })}</a> : undefined}
         />
@@ -86,7 +89,7 @@ export function WardenPage({ schoolId, href }: { schoolId: string; href: Href })
           <OverviewSection
             title={t('wardenToday.tonight')}
             error={tonight.failed ? <ErrorState size="inline" title={t('wardenToday.tonightFailed')} onRetry={tonight.retry} /> : undefined}
-            summary={tonight.out ? t('wardenToday.toCountOut', { count: n(tonight.count), out: n(tonight.out) }) : t('wardenToday.toCountAll', { count: n(tonight.count) })}
+            summary={tonight.failed ? undefined : tonight.out ? t('wardenToday.toCountOut', { count: n(tonight.count), out: n(tonight.out) }) : t('wardenToday.toCountAll', { count: n(tonight.count) })}
             foot={!tonight.failed && nightPage ? { text: day.names.join(', '), label: t('wardenToday.openNight'), href: nightPage } : undefined}
           />
         ))}
@@ -94,8 +97,8 @@ export function WardenPage({ schoolId, href }: { schoolId: string; href: Href })
           <OverviewSection
             title={t('wardenToday.outTitle')}
             error={passes.failed ? <ErrorState size="inline" title={t('wardenToday.passesFailed')} onRetry={passes.retry} /> : undefined}
-            summary={passes.out.length ? t('wardenToday.outWithPass', { count: passes.out.length, n: n(passes.out.length) }) : t('wardenToday.noneOut')}
-            rows={passes.out.map((p) => ({
+            summary={passes.failed ? undefined : passes.out.length ? t('wardenToday.outWithPass', { count: passes.out.length, n: n(passes.out.length) }) : t('wardenToday.noneOut')}
+            rows={passes.failed ? [] : passes.out.map((p) => ({
               key: p.leaveId,
               round: true,
               lead: <Avatar name={nameOf(p.studentName)} personId={p.studentId} personKind="student" decorative />,
