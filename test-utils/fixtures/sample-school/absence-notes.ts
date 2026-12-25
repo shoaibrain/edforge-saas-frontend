@@ -40,3 +40,12 @@ export const sampleTextQueue = () => ({
       : { link: `https://wa.me/1970555${digits}?text=${encodeURIComponent(`Absent today\n${BODY.replace('{studentFirstName}', child.split(' ')[0]!).replace('{date}', 'Wednesday, Feb 10')}`)}` }),
   })),
 })
+
+/** Today's absent children, for the notes page: the queue's families by classroom. */
+export const sampleAbsences = () =>
+  QUEUE.map(([child], i) => ({
+    studentId: relatedId(SAMPLE.school.id, `ab5e00${String(i).padStart(2, '0')}`),
+    studentName: child,
+    status: 'absent',
+    classroomName: ['Grade 5 A', 'Grade 6 B', 'Grade 8 C'][i % 3],
+  }))

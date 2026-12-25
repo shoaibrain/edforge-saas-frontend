@@ -59,7 +59,7 @@ import {
   staffSummary,
   todaySummary,
 } from '../fixtures/sample-school/day'
-import { sampleAbsenceTemplate, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
+import { sampleAbsenceTemplate, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
@@ -466,12 +466,14 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     http.get(`${A}/attendance/policy`, () => HttpResponse.json(policy())),
     http.get(`${A}/attendance/presence-locks`, ({ request }) => HttpResponse.json({ schoolId: SAMPLE.school.id, date: new URL(request.url).searchParams.get('date') ?? TODAY, locks: [] })),
+    // Who is out today; other attendance lists are not held here.
+    http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? HttpResponse.json({ items: sampleAbsences(), hasMore: false }) : undefined)),
     // Absence notes: the school's approved note, the dry run and the text queue.
     http.get('/api/messages/guardians/absence/template', () => HttpResponse.json(sampleAbsenceTemplate())),
     http.post('/api/messages/guardians/absence', async ({ request }) => {
       const body = (await request.json()) as { studentIds: string[]; date: string }
       const why: Record<string, string> = { 'Andrew Morales': 'no_phone' }
-      const names = new Map(absences().map((a) => [a.studentId, a.studentName ?? '']))
+      const names = new Map(sampleAbsences().map((a) => [a.studentId, a.studentName ?? '']))
       return HttpResponse.json({ date: body.date, recipients: body.studentIds.map((studentId) => ({ studentId, reason: why[names.get(studentId) ?? ''] })) })
     }),
     http.get('/api/messages/whatsapp/queue', () => HttpResponse.json(sampleTextQueue())),
