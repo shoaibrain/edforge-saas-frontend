@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { FileText, Presentation } from 'lucide-react'
+import { FileText, Presentation, ReceiptText } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import {
   Avatar,
@@ -83,8 +83,9 @@ interface Group {
 
 function lead(hit: SearchHit): ReactNode {
   if (hit.person) return <Avatar name={hit.title} src={hit.person.picture} size="sm" className="h-full w-full" />
-  const Icon = hit.icon
-  return Icon ? <Icon aria-hidden="true" /> : null
+  // A row with no face and no icon of its own takes a neutral one for its kind.
+  const Icon = hit.icon ?? (hit.kind === 'invoice' ? ReceiptText : hit.kind === 'section' ? Presentation : FileText)
+  return <Icon aria-hidden="true" />
 }
 
 export function SearchSurfaceV2() {
@@ -188,7 +189,7 @@ export function SearchSurfaceV2() {
     if (hit.say) setPicked(picked === hit.key ? null : hit.key)
     else go(hit)
   }
-  const list = useSearchList(rows.length, (i) => rows[i] && pick(rows[i]!), query)
+  const list = useSearchList(rows.length, (i) => rows[i] && pick(rows[i]!), query, { first: query !== '' })
   const openAt = rows.findIndex((r) => r.key === picked)
 
   const busy = q.length >= 2 && online && records.searched.length > 0 && (settled !== query || records.loading)
