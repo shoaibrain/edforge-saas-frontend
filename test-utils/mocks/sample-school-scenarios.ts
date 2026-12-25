@@ -296,6 +296,10 @@ const homeEmpty = [
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   'final-notices-board:default': [],
   'pending-forms-compose:default': [http.get(`${A}/forms/${DRAFT_FORM}`, () => HttpResponse.json(draftForm()))],
+  'pending-forms-compose:published': [http.get(`${A}/forms/${DRAFT_FORM}`, () => HttpResponse.json({ ...draftForm(), status: 'published' }))],
+  'pending-forms-compose:loading': [http.get(`${A}/forms/${DRAFT_FORM}`, held)],
+  'pending-forms-compose:error': [http.get(`${A}/forms/${DRAFT_FORM}`, failed('Form'))],
+  'pending-forms-compose:off': [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadGuardianForms: false } }))],
   'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
   'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
   [`${MESSAGES}:default`]: [],
