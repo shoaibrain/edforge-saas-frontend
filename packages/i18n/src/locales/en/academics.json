@@ -3073,6 +3073,8 @@
       "subtitle": "For the end of the year, a merge, or a classroom made by mistake. Nothing is deleted.",
       "whereTitle": "{{count}} student is still here. Where do they go?",
       "whereTitle_other": "{{count}} students are still here. Where does each group go?",
+      "studentsTitle": "Students",
+      "loadFailed": "The students and classrooms didn’t load, so nothing can be closed yet.",
       "noStudentsTitle": "No students are here",
       "noStudentsBody": "Nobody needs to move. Closing keeps the classroom's records.",
       "inGradeGroup": "{{count}} {{grades}} student",
@@ -6761,6 +6763,7 @@
       "duplicate": "May be the same child as another record"
     },
     "emptyTitle": "No students yet",
+    "emptyBodyNoClasses": "Bring in last year's list from a spreadsheet, or admit students one at a time.",
     "emptyBody": "Bring in last year's list from a spreadsheet, or admit students one at a time. Classes are ready for them.",
     "importSheet": "Import a spreadsheet",
     "admitOne": "Admit one student",
