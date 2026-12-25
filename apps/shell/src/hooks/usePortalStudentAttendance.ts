@@ -6,6 +6,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
+import type { StudentAttendanceSummaryDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 import { usePortalRequest } from '../lib/portal-role'
 
@@ -24,22 +25,18 @@ const portalAttendanceKeys = {
 }
 
 // ============================================================================
-// TYPES (match backend response shapes)
+// TYPES
 // ============================================================================
 
-export interface AttendanceSummary {
-  totalDays: number
-  presentDays: number
-  absentDays: number
-  lateDays: number
-  excusedDays: number
-  /** `null` when no day in the range has a mark. */
-  attendanceRate: number | null
-  expectedDays?: number
-  recordedDays?: number
-  expectedRate?: number | null
-  markedRate?: number | null
-  coveragePct?: number | null
+export type AttendanceSummary = StudentAttendanceSummaryDto
+
+/** A count that did not arrive is a failed read: it is never drawn as an empty card. */
+function complete(summary: AttendanceSummary): AttendanceSummary {
+  const counts = [summary?.totalDays, summary?.present, summary?.absent, summary?.late, summary?.excused]
+  if (counts.some((n) => typeof n !== 'number') || summary.attendanceRate === undefined) {
+    throw new Error('The attendance summary is incomplete')
+  }
+  return summary
 }
 
 export interface AttendanceRecord {
@@ -66,15 +63,15 @@ export function usePortalAttendanceSummary(
   const request = usePortalRequest()
   return useQuery({
     queryKey: portalAttendanceKeys.summary(studentId),
-    queryFn: () =>
-      apiGet<AttendanceSummary>(
+    queryFn: async () =>
+      complete(await apiGet<AttendanceSummary>(
         `/academics/students/${studentId}/attendance/summary`,
         {
           schoolId,
           ...(options?.academicYearId && { academicYearId: options.academicYearId }),
         },
         request
-      ),
+      )),
     enabled: !!studentId && !!schoolId,
     staleTime: 2 * 60 * 1000, // 2 minutes — attendance can change during the day
   })

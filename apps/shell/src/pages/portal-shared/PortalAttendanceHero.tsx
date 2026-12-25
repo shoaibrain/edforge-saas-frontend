@@ -24,7 +24,7 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
     )
   }
 
-  const { attendanceRate, markedRate, coveragePct, recordedDays, expectedDays, totalDays, presentDays, absentDays, lateDays, excusedDays } = summary
+  const { attendanceRate, markedRate, coveragePct, recordedDays, expectedDays, totalDays, present, absent, late, excused } = summary
   const headline = markedRate !== undefined ? markedRate : attendanceRate
   const rateDisplay = headline != null ? `${Math.round(headline)}%` : '—'
   const coverageLine =
@@ -69,15 +69,15 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
         
         <div className="fp-a-hero-stats">
           <div>
-            <strong>{presentDays}</strong>
+            <strong>{present}</strong>
             <span>Days present</span>
           </div>
           <div>
-            <strong>{absentDays}</strong>
+            <strong>{absent}</strong>
             <span>Day absent</span>
           </div>
           <div>
-            <strong>{lateDays}</strong>
+            <strong>{late}</strong>
             <span>Days late</span>
           </div>
         </div>
@@ -93,7 +93,7 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
            </div>
            <div style={{ marginTop: 'auto' }}>
              <div className="fp-a-tile-label">Present</div>
-             <div className="fp-a-tile-num">{presentDays}</div>
+             <div className="fp-a-tile-num">{present}</div>
              <div className="fp-a-tile-sub">Days this term</div>
            </div>
         </div>
@@ -101,12 +101,12 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
         {/* Absent */}
         <div className="fp-a-tile">
            <div className="fp-a-tile-top" style={{ color: 'var(--fp-terracotta)', background: 'var(--fp-terracotta-soft)', border: '1px solid rgba(220, 107, 85, 0.2)' }}>
-              {absentDays > 0 ? <AlertCircle size={24} strokeWidth={2.5} /> : <CheckCircle2 size={24} strokeWidth={2.5} />}
+              {absent > 0 ? <AlertCircle size={24} strokeWidth={2.5} /> : <CheckCircle2 size={24} strokeWidth={2.5} />}
            </div>
            <div style={{ marginTop: 'auto' }}>
              <div className="fp-a-tile-label">Absent</div>
-             <div className="fp-a-tile-num">{absentDays}</div>
-             <div className="fp-a-tile-sub">{absentDays > 0 ? 'Needs explanation' : 'Perfect attendance'}</div>
+             <div className="fp-a-tile-num">{absent}</div>
+             <div className="fp-a-tile-sub">{absent > 0 ? 'Needs explanation' : 'Perfect attendance'}</div>
            </div>
         </div>
 
@@ -117,8 +117,8 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
            </div>
            <div style={{ marginTop: 'auto' }}>
              <div className="fp-a-tile-label">Late</div>
-             <div className="fp-a-tile-num">{lateDays}</div>
-             <div className="fp-a-tile-sub">{lateDays === 0 ? 'All on-time' : 'Tardies recorded'}</div>
+             <div className="fp-a-tile-num">{late}</div>
+             <div className="fp-a-tile-sub">{late === 0 ? 'All on-time' : 'Tardies recorded'}</div>
            </div>
         </div>
 
@@ -129,8 +129,8 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
            </div>
            <div style={{ marginTop: 'auto' }}>
              <div className="fp-a-tile-label">Excused</div>
-             <div className="fp-a-tile-num">{excusedDays}</div>
-             <div className="fp-a-tile-sub">{excusedDays === 0 ? 'No notes' : 'Total excused'}</div>
+             <div className="fp-a-tile-num">{excused}</div>
+             <div className="fp-a-tile-sub">{excused === 0 ? 'No notes' : 'Total excused'}</div>
            </div>
         </div>
 
