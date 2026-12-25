@@ -154,7 +154,7 @@ export function InvoiceDetail({ invoice, onBack, onPay }: InvoiceDetailProps) {
 
       {/* Pay button */}
       {canPay && onPay && (
-        <div className="sticky bottom-0 pt-4 pb-2 bg-gradient-to-t from-[rgb(var(--bg-primary))]">
+        <div className="sticky bottom-0 pt-4 pb-2 bg-[rgb(var(--bg-primary))]">
           <button
             type="button"
             onClick={onPay}
