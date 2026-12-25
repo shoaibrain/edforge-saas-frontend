@@ -245,7 +245,7 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
-const NOTES = 'final-whatsapp-absence-notes'
+const ABSENCE = 'final-whatsapp-absence-notes'
 const TEXT_QUEUE = 'final-whatsapp-queue'
 const homeroomId = (classroom: string) => SECTIONS.find((s) => !s.lesson && s.class.name === classroom)?.dto.sectionId
 /** The teacher's classes as the screen draws them: four of the absent children are theirs. */
@@ -382,11 +382,11 @@ const homeEmpty = [
 ]
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
-  [`${NOTES}:default`]: absentMorning,
+  [`${ABSENCE}:default`]: absentMorning,
   [`${TEXT_QUEUE}:default`]: absentMorning,
   // Nobody absent, or a read that failed.
-  [`${NOTES}:empty`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? HttpResponse.json({ items: [], hasMore: false }) : undefined)), ...absentMorning],
-  [`${NOTES}:error`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? failed('Attendance')() : undefined)), ...absentMorning],
+  [`${ABSENCE}:empty`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? HttpResponse.json({ items: [], hasMore: false }) : undefined)), ...absentMorning],
+  [`${ABSENCE}:error`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? failed('Attendance')() : undefined)), ...absentMorning],
   [`${TEXT_QUEUE}:empty`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: [], pending: 0 }))],
   [`${TEXT_QUEUE}:error`]: [http.get('/api/messages/whatsapp/queue', failed('The text queue'))],
   [`${MESSAGES}:default`]: [],
