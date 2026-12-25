@@ -17,6 +17,7 @@ import { Button, DateInput, IconButton, InlineAlert, Modal, ModalFooter, Select 
 import { useRoleMatrix, useSchoolRole, useUpdateSchoolRole } from '@/hooks/useUsers'
 import { useAuthStore } from '@/stores/auth.store'
 import { useSettings, useTenant } from '@/lib/shell-context'
+import { endOfDay, lastDayOf } from '@/lib/role-end'
 import { catalogFor, humanize } from '@/lib/role-matrix'
 import type { SchoolNameOf, Translate } from '@/lib/users-access'
 import { tenantService } from '@/services/tenant.service'
@@ -26,9 +27,6 @@ import { useAccessRefusal } from './useAccountWrites'
 type Person = Pick<UserResponseDto, 'userId' | 'firstName' | 'lastName' | 'email'>
 
 const QUIET = 'text-sm text-[rgb(var(--text-secondary))]'
-
-/** The server stores the end as an instant; the form edits the day. */
-const endOfDay = (day: string) => `${day}T23:59:59.000Z`
 
 /** The actions an exception can name (`permissionActionSchema`); others in the catalog can't be overridden. */
 const OVERRIDE_ACTIONS: readonly string[] = ['view', 'create', 'edit', 'delete', 'manage', 'approve', 'send', 'export']
@@ -107,7 +105,8 @@ function RoleDetailForm({
   onClose: () => void
 }) {
   const isAdmin = useIsTenantAdmin()
-  const calendarSystem = useSettings()?.calendarSystem ?? 'gregorian'
+  const settings = useSettings()
+  const calendarSystem = settings?.calendarSystem ?? 'gregorian'
   const mutation = useUpdateSchoolRole()
   const { fail, alert, clear } = useAccessRefusal({ person, t, onReloaded: onClose, goneKey: 'usersAccess.drawer.refusal.roleGone' })
   const [refused, setRefused] = useState(false)
@@ -117,7 +116,7 @@ function RoleDetailForm({
     staleTime: 5 * 60 * 1000,
   })
 
-  const initialEnd = assignment.expiresAt?.slice(0, 10) ?? ''
+  const initialEnd = lastDayOf(assignment.expiresAt, settings?.timezone)
   const initialOverrides = useMemo(() => assignment.permissionOverrides ?? [], [assignment.permissionOverrides])
   const [departmentId, setDepartmentId] = useState(assignment.departmentId ?? '')
   const [endsOn, setEndsOn] = useState(initialEnd)
