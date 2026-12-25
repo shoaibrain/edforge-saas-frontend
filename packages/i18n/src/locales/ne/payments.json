@@ -4644,6 +4644,8 @@
     "daysLate_one": "{{count}} दिन ढिलो",
     "daysLate_other": "{{count}} दिन ढिलो",
     "call": "{{name}} लाई फोन गर्नुहोस्",
+    "reports": "रिपोर्टहरू",
+    "monthByMonth": "महिना अनुसारको विवरण रिपोर्टमा छ",
     "longestFirst": "सबैभन्दा ढिलो पहिले।",
     "lateFailed": "ढिलो भएका परिवार लोड भएनन्",
     "figuresFailed": "यस सत्रका आँकडा लोड भएनन्",
@@ -4680,5 +4682,54 @@
         "line": "सिंगो विद्यालयलाई एकैपटक, पूर्वावलोकनसहित"
       }
     }
+  },
+  "collectionsPage": {
+    "export": "निर्यात",
+    "print": "प्रिन्ट",
+    "asOf": "{{date}} सम्म",
+    "showAll": "सबै देखाउनुहोस्",
+    "file": {
+      "month": "महिना",
+      "bills": "ढिलो बिल",
+      "days": "ढिला दिन",
+      "amount": "रकम"
+    },
+    "title": "Collections",
+    "sub": "{{year}} · what is billed and what has come in",
+    "failed": "The figures didn’t load.",
+    "retry": "Try again",
+    "noYear": "This school has no school year yet.",
+    "empty": "Nothing to report for this year yet. This fills in once students are billed.",
+    "partial": "एकैपटक पढ्न धेरै रेकर्ड छन्, त्यसैले यहाँ कुनै जम्मा देखाउन सकिँदैन।",
+    "chart": "Still out by month billed",
+    "stillOut": "{{amount}} of this year’s bills is still out.",
+    "allPaid": "Every bill of this year is paid.",
+    "cameIn": "{{pct}}% of the {{billed}} billed has come in.",
+    "notDue": "Of what is out, {{amount}} for {{fee}} is not due until {{date}}.",
+    "paidInFull": "Paid in full",
+    "lateBills_one": "{{count}} bill",
+    "lateBills_other": "{{count}} bills",
+    "daysLate_one": "{{count}} day late",
+    "daysLate_other": "{{count}} days late",
+    "noMonths": "The figures by month are not available here yet.",
+    "how": "How it came in",
+    "cashShare": "Cash is {{pct}} in every १००.",
+    "noMoney": "No money has come in yet.",
+    "methods": {
+      "cash": "Cash",
+      "bank_transfer": "Bank transfer",
+      "cheque": "Cheque",
+      "online": "Online and cards"
+    },
+    "classes": "Classes with the most still out",
+    "fee": "Fee",
+    "everyFee": "Every fee",
+    "feeUnavailable": "This fee can’t be shown on its own yet.",
+    "noClasses": "No class has money still out.",
+    "class": "Class",
+    "billed": "Billed",
+    "out": "Still out",
+    "who": "Who is late",
+    "showing": "Showing {{shown}} of {{total}}, most still out first."
   }
 }

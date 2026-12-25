@@ -85,7 +85,6 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/finance/counter': '/finance/payments/record',
   '/finance/billing': '/finance/invoices/generate',
   '/fees': '/parent-portal/fees',
-  '/finance/reports/collections': null,
   '/finance/families/$familyId': null,
   '/messages': null,
   '/messages/send': null,

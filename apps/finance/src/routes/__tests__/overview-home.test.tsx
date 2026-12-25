@@ -247,4 +247,13 @@ describe('Finance overview', () => {
     expect(page()).not.toContain('$')
     expect(h.apiGet).not.toHaveBeenCalled()
   })
+
+  it('links to the Collections report, for a role with no money job too', async () => {
+    h.personas = ['vp']
+    open()
+    expect(await screen.findByRole('link', { name: 'Month by month is in Reports' })).toHaveAttribute('href', '/finance/reports/collections')
+    expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/finance/reports/collections')
+    fireEvent.click(screen.getByRole('button', { name: 'Reports' }))
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/reports/collections' })
+  })
 })

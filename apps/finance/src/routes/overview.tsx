@@ -9,7 +9,7 @@
 import { useLayoutEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { Banknote, ChevronRight, Download, Lock, Phone, Receipt, Send } from 'lucide-react'
+import { Banknote, ChartColumn, ChevronRight, Download, Lock, Phone, Receipt, Send } from 'lucide-react'
 import { useFinanceFlag, usePersonas } from '@edforge/abac'
 import { useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
@@ -64,6 +64,7 @@ export function Overview() {
 }
 
 const OFFLINE = 'finance-offline'
+const REPORTS = '/reports/collections'
 
 type Personas = FinancePersona[]
 
@@ -116,6 +117,13 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
         {!phone && <PageSchoolLine className="-my-1 hidden touch:flex" />}
         {data.yearSummary.dataUpdatedAt > 0 && <p className="m-0 mt-0.5 text-sm leading-5 text-text-secondary">{k('asOf', { time: at(new Date(data.yearSummary.dataUpdatedAt).toISOString()) })}</p>}
       </div>
+      {/* A computer has Reports here; a phone or tablet has it among the jobs. */}
+      {!phone && (
+        <Button variant="plain" className="touch:hidden" onClick={() => void navigate({ to: REPORTS })}>
+          <ChartColumn aria-hidden="true" />
+          {k('reports')}
+        </Button>
+      )}
       {!phone && <MoreMenu label={k('more')} items={[{ label: t('overviewPage.audit.action'), icon: <Download className="h-4 w-4" aria-hidden="true" />, onSelect: () => setAuditOpen(true) }]} />}
     </header>
   )
@@ -188,10 +196,12 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
       <Collected amount={data.collected.amount} billed={data.collected.billed} term={data.collected.term} money={money} />
     )
 
-    const jobs = (mayTake || mayBill) && (
-      <div className="mb-10.5 flex flex-wrap gap-2 phone:mb-2" aria-label={k('jobs')} role="group">
+    // Without a money job the row holds Reports alone, which a computer shows in the header instead.
+    const jobs = (
+      <div className={cn('mb-10.5 flex flex-wrap gap-2 phone:mb-2', !mayTake && !mayBill && 'hidden phone:flex touch:flex')} aria-label={k('jobs')} role="group">
         {mayTake && <JobChip disabledReasonId={off} className={JOB_SIZE} icon={<Banknote aria-hidden="true" />} href="/finance/payments/record" onSelect={job('/payments/record')}>{k('takePayment')}</JobChip>}
         {mayBill && <JobChip disabledReasonId={off} className={JOB_SIZE} icon={<Receipt aria-hidden="true" />} href="/finance/invoices/generate" onSelect={job('/invoices/generate')}>{k('billStudents')}</JobChip>}
+        <JobChip className={cn(JOB_SIZE, 'hidden phone:inline-flex touch:inline-flex')} icon={<ChartColumn aria-hidden="true" />} href={`/finance${REPORTS}`} onSelect={job(REPORTS)}>{k('reports')}</JobChip>
       </div>
     )
 
@@ -222,7 +232,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
         <ErrorState size="inline" title={k('lateFailed')} onRetry={() => void data.late.refetch()} />
       </section>
     ) : families && families.families.length > 0 ? (
-      <CallFirst families={families.families} money={money} onAll={job('/accounts?chip=late')} />
+      <CallFirst families={families.families} money={money} onAll={job('/accounts?chip=late')} onReports={job(REPORTS)} />
     ) : null
 
     const owed = data.owed?.ok && data.owed.owed > 0 && <Owed owed={data.owed} previous={previousDuesOf(data.summary)?.amount} money={money} onOpen={job('/accounts')} />
@@ -341,7 +351,7 @@ function Group({ id, title, link, children }: { id: string; title: ReactNode; li
   )
 }
 
-function CallFirst({ families, money, onAll }: { families: LateFamily[]; money: (n: number) => string; onAll: () => void }) {
+function CallFirst({ families, money, onAll, onReports }: { families: LateFamily[]; money: (n: number) => string; onAll: () => void; onReports: () => void }) {
   const { t } = useTranslation('payments')
   const { vals } = useLocalNumbers()
   const k = (key: string, o?: Record<string, unknown>) => t(`financeHome.${key}`, vals(o))
@@ -376,7 +386,9 @@ function CallFirst({ families, money, onAll }: { families: LateFamily[]; money: 
           </div>
         ))}
       </div>
-      <p className="mx-1 mb-0 mt-2 text-phone-footnote leading-5.5 text-text-secondary">{k('longestFirst')}</p>
+      <p className="mx-1 mb-0 mt-2 text-phone-footnote leading-5.5 text-text-secondary">{k('longestFirst')}{' '}
+        <a className={cn('text-sm font-medium leading-5.5 text-tint no-underline', focusRing)} href={`/finance${REPORTS}`} onClick={follow(onReports)}>{k('monthByMonth')}</a>
+      </p>
     </Group>
   )
 }
