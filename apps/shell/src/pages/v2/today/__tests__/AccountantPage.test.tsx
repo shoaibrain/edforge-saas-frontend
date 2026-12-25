@@ -12,7 +12,7 @@ import { SAMPLE } from '../../../../../../../test-utils/fixtures/sample-school'
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<object>()), useNavigate: () => navigate }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useFinanceFlag: () => true }))
-vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver', currency: 'USD', locale: 'en-US', dateFormat: 'MMM D, YYYY' }) }))
+vi.mock('../../../../lib/shell-context', () => ({ useShell: () => ({ setActiveSchool: () => {} }), useSettings: () => ({ timezone: 'America/Denver', currency: 'USD', locale: 'en-US', dateFormat: 'MMM D, YYYY' }) }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
 vi.mock('../useTermName', () => ({ useTermName: () => 'Winter term' }))
 vi.mock('@edforge/date-utils', async (orig) => ({ ...(await orig<object>()), schoolToday: () => '2027-02-10' }))

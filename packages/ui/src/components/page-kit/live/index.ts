@@ -18,7 +18,6 @@ export {
   type LiveSplitProps,
   type LiveSectionProps,
   type LiveSignProps,
-  type LiveAction,
   type LiveActionsProps,
   type LiveHeadlineProps,
   type LiveStop,
