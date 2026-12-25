@@ -7,7 +7,7 @@
  * struck through.
  */
 import { BookOpen, CircleAlert, ClipboardCheck, FileText, KeyRound, ListChecks, Presentation, TriangleAlert, UserX, type LucideIcon } from 'lucide-react'
-import { GroupedList, GroupedListSkeleton, ListRow, StatusBadge, type CrayonHue, type StatusTone } from '@edforge/ui'
+import { GroupedList, GroupedListSkeleton, ListRow, StatusWord, type CrayonHue, type StatusTone } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { NeedRow } from '../../../lib/today-cards'
 import { ATTENDANCE_BOARD_HREF, DRAFT_INVOICES_HREF, classAttendanceHref } from '../../../lib/today-moments'
@@ -152,9 +152,7 @@ export function DayList({ title, items }: { title: string; items: DayItem[] }) {
                 {item.sub && <span className="mt-px block truncate text-phone-footnote text-[rgb(var(--text-tertiary))]">{item.sub}</span>}
               </span>
               {item.pill && (
-                <StatusBadge tone={item.pill.tone} size="sm" className="flex-none rounded-full px-2.25 py-1 font-semibold">
-                  {item.pill.label}
-                </StatusBadge>
+                <StatusWord tone={item.pill.tone} label={item.pill.label} className="flex-none" />
               )}
               {item.amount && <span className="flex-none text-phone-subhead font-semibold tabular-nums">{item.amount}</span>}
             </li>
