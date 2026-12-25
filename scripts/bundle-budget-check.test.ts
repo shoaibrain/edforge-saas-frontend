@@ -41,6 +41,13 @@ describe('bundle budget with named chunks', () => {
     expect(overBudget(two, budget)[0]).toMatch(/2 files named sheetjs/)
   })
 
+  it('does not fail on the total, which only counts how much app there is', () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ file: `static/js/async/${i}.js`, gzipKB: 100 }))
+    const m = measure([...many, chunks[1]], named)
+    expect(m.totalGzipKB).toBeGreaterThan(budget.totalGzipKB)
+    expect(overBudget(m, budget)).toEqual([])
+  })
+
   it('passes a build within every limit', () => {
     expect(overBudget(measure([chunks[0], chunks[1], chunks[3]], named), budget)).toEqual([])
   })
