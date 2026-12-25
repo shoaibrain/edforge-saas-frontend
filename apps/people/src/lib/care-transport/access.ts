@@ -45,7 +45,7 @@ const LEADERS = ['principal', 'vice-principal'] as const
 
 export const RT_ACCESS: Record<RtView, Rule> = {
   'care/overview': { act: ['warden', 'admin'], read: LEADERS },
-  'care/out-passes': { act: ['warden'], read: ['admin', ...LEADERS] },
+  'care/out-passes': { act: ['warden', 'admin'], read: LEADERS },
   'rooms/rooms-beds': { act: ['warden', 'admin'], read: LEADERS },
   'rooms/room': { act: ['warden', 'admin'], read: ['principal'] },
   'rooms/allocate': { act: ['warden', 'admin'] },
