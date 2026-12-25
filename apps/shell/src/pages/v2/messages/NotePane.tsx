@@ -7,8 +7,9 @@ import { Button, buttonVariants, cn, useConversationDevice } from '@edforge/ui'
 import { useMarkSchoolMessageRead, type SchoolMessage } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
 
-/** A link this page can open: a conversation. Other server paths have no screen yet. */
+/** The server paths this page can open: a conversation or a notice. Others have no screen yet. */
 const CONVERSATION = /^\/messages\/(?:conversations\/)?([0-9a-f-]{36})\/?$/i
+const NOTICE = /^\/(?:academics\/)?notices\/([0-9a-f-]{36})\/?$/i
 
 export interface NotePaneProps {
   schoolId: string
@@ -31,6 +32,7 @@ export function NotePane({ schoolId, note, role, at, school, onBack, onWriteOffi
   }, [note.sendId, note.deliveredAt, note.readAt, mark])
 
   const conversation = note.link ? CONVERSATION.exec(note.link.trim())?.[1] : undefined
+  const notice = note.link ? NOTICE.exec(note.link.trim())?.[1] : undefined
   return (
     <section aria-label={note.title} data-clarity-mask="true" className={cn('flex flex-col', !phone && 'min-h-0 overflow-y-auto rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-5 shadow-raised')}>
       {phone && (
@@ -45,6 +47,11 @@ export function NotePane({ schoolId, note, role, at, school, onBack, onWriteOffi
       {conversation && (
         <Link to="/messages" search={{ view: undefined, c: conversation, about: undefined }} className={cn(buttonVariants({ variant: 'filled' }), 'mt-4 self-start no-underline')}>
           {t('openConversation')}
+        </Link>
+      )}
+      {notice && (
+        <Link to="/messages" search={{ view: 'notice', c: notice, about: undefined }} className={cn(buttonVariants({ variant: 'filled' }), 'mt-4 self-start no-underline')}>
+          {t('notice.open')}
         </Link>
       )}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-5">

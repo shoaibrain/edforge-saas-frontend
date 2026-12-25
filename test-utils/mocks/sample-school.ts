@@ -11,7 +11,7 @@
  * Test only: never import this from application code.
  */
 
-import { sampleNotes, sampleTalks } from '../fixtures/sample-school/messages'
+import { sampleNotes, sampleNotices, sampleTalks } from '../fixtures/sample-school/messages'
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
 import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
@@ -161,6 +161,7 @@ export const SWITCHES_ON = {
   acadStaffMessages: true,
   acadConversations: true,
   acadSystemMessages: true,
+  acadNotices: true,
   // Proposed for backend release 2 (edforge #2426, #2546, #2547, #2479, #2534, #2403): the approved screens draw them.
   acadExamWriters: true,
   acadLeaveReturnTime: true,
@@ -235,6 +236,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
 
   const reader = persona === 'parent' || persona === 'student' ? persona : null
   const talks = reader ? sampleTalks(reader) : []
+  const notices = sampleNotices(reader ?? 'teacher')
 
   return [
     http.get('/api/messages/conversations', () => (reader ? HttpResponse.json({ items: talks.map((t) => t.conversation) }) : refused('FORBIDDEN'))),
@@ -245,6 +247,17 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.post('/api/messages/conversations/:id/read', () => HttpResponse.json({ lastReadSeq: 0 })),
     http.get('/api/messages/system/inbox', () => (reader ? HttpResponse.json({ items: sampleNotes(reader) }) : refused('FORBIDDEN'))),
     http.post('/api/messages/system/read', () => HttpResponse.json({ read: true })),
+    // Who a staff member can write to: nobody is listed until a test says so.
+    http.get('/api/messages/recipients', () => HttpResponse.json({ items: [], hasMore: false })),
+    http.get('/api/academics/notices', () => HttpResponse.json({ items: notices, count: notices.length })),
+    http.get('/api/academics/notices/:id', ({ params, request }) => {
+      const found = notices.find((n) => n.noticeId === params.id)
+      return found ? HttpResponse.json(found) : notFound(new URL(request.url).pathname)
+    }),
+    http.post('/api/academics/notices/:id/acknowledge', ({ params, request }) => {
+      const found = notices.find((n) => n.noticeId === params.id)
+      return found ? HttpResponse.json({ ...found, acknowledgedAt: '2027-02-10T18:12:00Z' }) : notFound(new URL(request.url).pathname)
+    }),
     http.get('/api/schools/:schoolId', ({ params, request }) => (params.schoolId === SAMPLE.school.id ? HttpResponse.json(schoolDto()) : notFound(new URL(request.url).pathname))),
     http.get('/api/schools/:schoolId/academic-years', () => HttpResponse.json({ items: [academicYearDto()], hasMore: false })),
     http.get('/api/schools/:schoolId/academic-years/current', () => HttpResponse.json(academicYearDto())),

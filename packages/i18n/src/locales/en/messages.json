@@ -97,5 +97,39 @@
   "firstMessage": "First message",
   "startGroup": "Start the group with {{count}}",
   "messageOne": "Message {{name}}",
-  "send": "Send"
+  "send": "Send",
+  "notice": {
+    "title": "Notices",
+    "kind": "Notice",
+    "fromSchool": "From the school",
+    "asks": "Asks you to acknowledge",
+    "acknowledged": "Acknowledged",
+    "off": {
+      "title": "Your school shares its notices another way",
+      "body": "Notes from the school still arrive in Messages."
+    },
+    "empty": {
+      "title": "No notices in the last 90 days",
+      "body": "When the school posts a notice for you, it arrives here and in Messages. Some ask you to tell the school you’ve read them."
+    },
+    "notHere": "This notice isn’t here",
+    "crest": "{{school}} logo",
+    "for": {
+      "school": "For everyone at {{school}}",
+      "staff": "For all staff",
+      "families": "For families at {{school}}"
+    },
+    "pleaseAcknowledge": "Please acknowledge",
+    "noAck": "Read · this notice doesn’t ask for acknowledgement.",
+    "ask": {
+      "Parent": "The school asks families to acknowledge this notice.",
+      "Student": "The school asks you to acknowledge this notice.",
+      "Staff": "The office asks all staff to acknowledge this notice."
+    },
+    "tell": "Tell the school I’ve read it",
+    "done": "Acknowledged at {{time}}. The school can see this.",
+    "waiting": "You’re offline. Keep this page open and it reaches the school when you’re back online.",
+    "ackFailed": "That didn’t send. Try again.",
+    "open": "Read the notice"
+  }
 }

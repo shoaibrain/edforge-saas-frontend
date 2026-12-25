@@ -3,8 +3,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
 
+const notice = vi.hoisted(() => ({
+  noticeId: 'nt1',
+  schoolId: 'sc',
+  title: 'Bus 2 leaves early on Friday',
+  body: 'Bus 2 leaves at 3:50 PM.',
+  audience: 'families',
+  status: 'published',
+  requiresAck: true,
+  createdBy: 't1',
+  createdAt: '2027-02-10T14:00:00Z',
+  updatedAt: '2027-02-10T14:00:00Z',
+  version: 1,
+}))
 const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string> }))
-const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), started: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
+const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), acked: vi.fn(), started: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
@@ -60,6 +73,18 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     useMarkConversationRead: (_s: string, _c: string, role: string) => {
       calls.writes.push(`read:${role}`)
       return { mutate: vi.fn() }
+    },
+    useNotices: (_s: string, o: { role: string }) => {
+      calls.reads.push(`notices:${o.role}`)
+      return { state: 'ready', data: { items: [notice] }, refetch: vi.fn() }
+    },
+    useNotice: (_s: string, _n: string, o: { role: string }) => {
+      calls.reads.push(`notice:${o.role}`)
+      return { state: 'ready', data: notice, refetch: vi.fn() }
+    },
+    useAcknowledgeNotice: (_s: string, role: string) => {
+      calls.writes.push(`ack:${role}`)
+      return { mutate: calls.acked, isPending: false, isPaused: false, isError: false }
     },
     useMarkSchoolMessageRead: (_s: string, role: string) => {
       calls.writes.push(`note:${role}`)
@@ -190,5 +215,18 @@ describe('Messages', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'First message' }), { target: { value: 'Can you cover period 4?' } })
     fireEvent.click(screen.getByRole('button', { name: 'Message Karen' }))
     expect(calls.started).toHaveBeenCalledWith(expect.objectContaining({ kind: 'direct', parties: [{ kind: 'staff', id: 't2' }], text: 'Can you cover period 4?' }), expect.anything())
+  })
+
+  it.each([
+    ['parent', 'Parent'],
+    ['student', 'Student'],
+  ])('lets a %s read a notice and acknowledge it in that role', async (persona, role) => {
+    state.role = persona
+    state.search = { view: 'notice', c: 'nt1' }
+    render(<MessagesPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Tell the school I’ve read it' }))
+    expect(calls.acked).toHaveBeenCalledWith('nt1')
+    expect(calls.reads).toContain(`notice:${role}`)
+    expect(calls.writes).toContain(`ack:${role}`)
   })
 })

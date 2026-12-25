@@ -112,3 +112,29 @@ export function sampleNotes(who: 'parent' | 'student') {
     ...(n.child ? { studentId: studentNamed(n.child).id, studentFirstName: n.child.split(' ')[0] } : {}),
   }))
 }
+
+/** The notices the approved "Reading a notice" screen draws, one list per reader. */
+export function sampleNotices(reader: 'parent' | 'student' | 'teacher') {
+  const notice = (id: string, title: string, body: string, audience: 'school' | 'staff' | 'families', time: string, day: string, more: { requiresAck?: boolean; readAt?: string } = {}) => ({
+    noticeId: relatedId(`notice-${id}`),
+    schoolId: SAMPLE.school.id,
+    title,
+    body,
+    audience,
+    status: 'published' as const,
+    requiresAck: false,
+    createdBy: SAMPLE.staff[0]!.id,
+    createdAt: at(time, day),
+    updatedAt: at(time, day),
+    version: 1,
+    ...more,
+  })
+  const closed = notice('closed', 'School closed on Feb 19', 'Staff learning day. Buses don’t run that day.', 'school', '09:00', '9', { readAt: at('12:00', '9') })
+  const photo = notice('photo', 'Photo day moved to Feb 25', 'Class photos at 9:00 AM. Wear the full uniform.', 'school', '08:00', '9', { readAt: at('12:00', '9') })
+  const bus = notice('bus', 'Bus 2 leaves 15 minutes early on Friday', 'Because of the road work at Cedar, Bus 2 leaves school at 3:50 PM on Friday, Feb 12 instead of 4:05 PM. Please be at your stop 15 minutes early. Tuesday’s times are as usual.', 'families', '07:00', '10', { requiresAck: true })
+  if (reader === 'parent') return [bus, closed, photo]
+  if (reader === 'student') {
+    return [notice('admit', 'Testing tickets are ready', 'Collect your testing ticket from your homeroom teacher on Thursday, Feb 11. Bring it to every exam from Friday.', 'families', '09:30', '10', { requiresAck: true }), closed, photo]
+  }
+  return [notice('meet', 'Staff meeting on Friday at 3:00 PM', 'In the hall. Winter term exam duties and the proctoring roster.', 'staff', '08:30', '10', { requiresAck: true }), bus, closed, photo]
+}

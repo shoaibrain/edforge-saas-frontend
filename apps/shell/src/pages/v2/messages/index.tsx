@@ -34,6 +34,7 @@ import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { v2Role } from '../../../config/nav-v2'
 import { others, titleOf } from './conversation-model'
 import { NotePane } from './NotePane'
+import { NoticesView } from './NoticesView'
 import { openingSegment, segmentsFor, showsSegmentControl, sortIntoSegments, type MessagesPersona, type Segment } from './segments'
 import { ThreadPane } from './ThreadPane'
 import { NewConversation } from './NewConversation'
@@ -61,7 +62,8 @@ const contextOf = (persona: MessagesPersona): RoleContext => (persona === 'paren
 function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPersona }) {
   const { t, i18n } = useTranslation('messages')
   const settings = useSettings()
-  const schoolName = useActiveSchool().activeSchool?.name ?? t('theSchool')
+  const activeSchool = useActiveSchool().activeSchool
+  const schoolName = activeSchool?.name ?? t('theSchool')
   const device = useConversationDevice()
   const phone = device === 'phone'
   const navigate = useNavigate()
@@ -148,6 +150,11 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     </div>
   )
 
+  if (search.view === 'notice') {
+    return (
+      <NoticesView schoolId={schoolId} school={activeSchool ?? { name: schoolName }} role={role} openId={openId} when={when} onOpen={(c) => go({ view: 'notice', c })} onBack={() => go({})} />
+    )
+  }
   if (read.state === 'refused') return <NoAccess page={t('title')} />
   if (read.state === 'off') return whole(<EmptyState size="card" title={t(`off.${shown === 'school' ? 'school' : 'talk'}.title`)} description={t(`off.${shown === 'school' ? 'school' : 'talk'}.body`)} />)
   if (read.state === 'failed' || read.state === 'missing') return whole(<ErrorState size="card" title={t('failed')} onRetry={read.refetch} />)
