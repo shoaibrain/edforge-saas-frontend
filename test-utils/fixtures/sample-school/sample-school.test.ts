@@ -36,6 +36,10 @@ describe('the sample school as API responses (published @aibrains/shared-types)'
     for (const s of SAMPLE.students) studentResponseSchema.parse(studentDto(s))
     studentListResponseSchema.parse({ items: SAMPLE.students.map(studentDto), hasMore: false, total: SAMPLE.students.length })
   })
+  it("every student's record read, in their grade", () => {
+    for (const s of SAMPLE.students) expect(studentProfileResponseSchema.parse(studentProfileDto(s)).currentEnrollment?.gradeLevel).toBe(s.gradeLevel)
+  })
+
   it('every staff record, as one record and as the list', () => {
     for (const p of SAMPLE.staff) staffResponseSchema.parse(staffDto(p))
     staffListResponseSchema.parse({ items: SAMPLE.staff.map(staffDto), hasMore: false })

@@ -369,3 +369,21 @@ describe('a linked phone row', () => {
     expect((marks.typeLooks as { role: string }[]).map((t) => t.role)).not.toContain('button')
   })
 })
+
+describe('the school’s name the Finance drawing writes as plain words', () => {
+  const drawn = '<h1>Finance</h1><p>Winter term</p><div>Alder Ridge School</div>'
+  const line = (kind: string) => `<h1>Finance</h1><p>Winter term</p><div data-page-school-line="${kind}"><button type="button"><span>Alder Ridge School</span></button></div>`
+  const seen = (html: string) => {
+    const marks = read(`<main>${html}</main>`)
+    return { words: marks.words, roles: (marks.typeLooks as { role: string }[]).map((t) => t.role) }
+  }
+
+  it('reads the app’s plain line, which also opens the list of schools, as those words', () => {
+    expect(seen(line('plain'))).toEqual(seen(drawn))
+  })
+
+  it('still reads the line with a chevron as a button', () => {
+    expect(seen(line('')).words).toContain('alder ridge school')
+    expect(seen(line('')).roles).toContain('button')
+  })
+})
