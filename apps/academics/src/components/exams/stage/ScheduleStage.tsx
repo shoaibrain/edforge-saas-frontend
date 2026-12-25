@@ -13,7 +13,7 @@ import { FileText, Printer } from 'lucide-react'
 import { useFramePage } from '@edforge/config/dock-place'
 import type { DockPlace } from '@edforge/config/dock-place'
 import { formatSchoolDate, formatSchoolTime, schoolDateRangeParts } from '@edforge/date-utils'
-import { Button, ConfirmSheet, EmptyState, ErrorState, FactsLine, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, Segmented, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
+import { Button, ConfirmSheet, EmptyState, ErrorState, FactsLine, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import { useExamSchedule } from '../../../hooks/useExamSchedule'
 import { useDeleteExam, useTransitionExamStatus } from '../../../hooks/useExams'
@@ -28,7 +28,7 @@ import { backStatus, nextStatus, transitionCopyKey } from '../../../lib/exams/st
 import type { ExamDay, ScheduledPaper } from '../../../lib/exams/schedule'
 import { examPdf } from '../../../services/exam-papers.service'
 import { saveFile } from '../../../lib/download'
-import { ExamDock, Title } from './ExamHead'
+import { ExamDock, Stages, Title } from './ExamHead'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 const TOUCH = '(pointer: coarse)'
@@ -215,21 +215,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
       )}
       {online ? null : <OfflineBanner offline message={k('offline')} className="mb-3.5" />}
       {printFailed ? <p role="alert" className="mb-3 text-phone-footnote text-state-danger-fg">{k('printFailed')}</p> : null}
-      {staff ? (
-        <div className="mb-5 flex flex-wrap items-center gap-3">
-          <Segmented
-            aria-label={k('stage')}
-            value="schedule"
-            onChange={() => undefined}
-            options={[
-              { value: 'schedule', label: k('schedule') },
-              { value: 'scoring', label: k('scoring'), disabled: true },
-              { value: 'results', label: k('results'), disabled: true },
-            ]}
-          />
-          <span className="text-phone-footnote text-text-secondary">{exam.endDate ? k('note', { date: day(exam.endDate, 'monthDay') }) : ''}</span>
-        </div>
-      ) : null}
+      {staff ? <Stages at="schedule" words={k} note={exam.endDate ? k('note', { date: day(exam.endDate, 'monthDay') }) : undefined} /> : null}
       {body}
       <ConfirmSheet
         open={ask === 'next' || ask === 'back'}
