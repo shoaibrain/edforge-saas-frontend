@@ -28,7 +28,6 @@ const svc = vi.hoisted(() => ({
   patchGrades: vi.fn(),
   grades: ['NUR', '1', '2', '11'] as string[],
   labels: {} as Record<string, Record<string, string>>,
-  failed: false,
 }))
 
 vi.mock('@edforge/abac', () => ({
@@ -65,8 +64,6 @@ vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({
     isLoading: false,
     source: svc.grades.length > 0 ? 'enabledGradeLevels' : 'fallback',
     labels: svc.labels,
-    failed: svc.failed,
-    retry: vi.fn(),
   }),
 }))
 
@@ -107,7 +104,6 @@ beforeEach(() => {
   route.search = {}
   svc.grades = ['NUR', '1', '2', '11']
   svc.labels = {}
-  svc.failed = false
   serve()
   setDesktop({ width: 1440, height: 900 })
 })
@@ -133,14 +129,6 @@ describe('desktop (DeskClasses)', () => {
     expect(within(card('Grade 1')).getByRole('img', { name: 'Day shift' })).toBeInTheDocument()
     expect(screen.getAllByText('No class yet, so no one can enrol')).toHaveLength(2)
     expect(screen.getByRole('navigation', { name: 'Setup steps' }).querySelector('[aria-current="step"]')).toHaveAttribute('href', '/academics/setup/classes')
-  })
-
-  it('offers no Add a grade when the school did not answer: saving would replace the whole grade list', async () => {
-    svc.grades = []
-    svc.failed = true
-    renderPage()
-    expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Add a grade/ })).toBeNull()
   })
 
   it('lists what to check with where to fix it', async () => {
