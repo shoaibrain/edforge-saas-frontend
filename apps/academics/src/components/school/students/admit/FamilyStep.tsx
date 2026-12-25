@@ -14,16 +14,18 @@ import { digits, type PhoneMatch } from './usePhoneMatch'
 
 export function FamilyStep({ form, match, failed }: { form: AdmitForm; match: PhoneMatch | null; failed: boolean }) {
   const { t } = useAcademicsI18n()
-  const { draft, set, unlink, phone, setPhone, linked, setLinked, owner, setOwner } = form
+  const { draft, set, unlink, phone, typeNumber, linked, setLinked, owner, setOwner } = form
   const first = draft.firstName.trim() || t('school.students.admit.theChild')
-  const named = match && linked !== 'different'
+  // Opened from a sibling's record, a number that points at another child is not put to the office as a question.
+  const named = match && linked !== 'different' && (!form.openedWithSibling || match.child.studentId === draft.siblingId)
+  const siblingName = form.siblingData?.firstName ?? ''
   const carried = linked === 'linked' && !!draft.siblingId && form.parents === 'read'
   /** A parent who comes with the family is read from their record, not typed over. */
   const fromRecord = (relationship: 'father' | 'mother') => carried && draft.guardians.some((g) => g.fromFamily && g.relationship === relationship)
   return (
     <>
       <Field label={t('school.students.admit.mobile')} htmlFor="admit-mobile" hint={failed ? t('school.students.admit.lookupFailed') : form.withheld(phone) ? t('school.students.admit.numberRestricted') : match ? undefined : t('school.students.admit.mobileHint')} error={form.fieldErrors.guardians}>
-        <Input id="admit-mobile" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => { setPhone(e.target.value); setLinked(null); unlink() }} />
+        <Input id="admit-mobile" type="tel" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => typeNumber(e.target.value)} />
       </Field>
 
       {named && match && (
@@ -76,10 +78,10 @@ export function FamilyStep({ form, match, failed }: { form: AdmitForm; match: Ph
 
       {digits(phone).length >= 7 && (!match || linked !== null) && (
         <Grid>
-          <Field label={t('school.students.admit.father')} htmlFor="admit-father" hint={linked === 'linked' && draft.fatherName ? t('school.students.admit.fromRecord', { child: match?.child.firstName ?? '' }) : undefined}>
+          <Field label={t('school.students.admit.father')} htmlFor="admit-father" hint={linked === 'linked' && draft.fatherName ? t('school.students.admit.fromRecord', { child: siblingName }) : undefined}>
             <Input id="admit-father" value={draft.fatherName} readOnly={fromRecord('father')} onChange={(e) => set({ fatherName: e.target.value })} />
           </Field>
-          <Field label={t('school.students.admit.mother')} htmlFor="admit-mother" hint={linked === 'linked' && draft.motherName ? t('school.students.admit.fromRecord', { child: match?.child.firstName ?? '' }) : undefined}>
+          <Field label={t('school.students.admit.mother')} htmlFor="admit-mother" hint={linked === 'linked' && draft.motherName ? t('school.students.admit.fromRecord', { child: siblingName }) : undefined}>
             <Input id="admit-mother" value={draft.motherName} readOnly={fromRecord('mother')} onChange={(e) => set({ motherName: e.target.value })} />
           </Field>
           {linked !== 'linked' && draft.fatherName.trim() && draft.motherName.trim() && (

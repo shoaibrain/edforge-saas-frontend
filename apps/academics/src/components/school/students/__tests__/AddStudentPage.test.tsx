@@ -79,6 +79,7 @@ vi.mock('../ReEnrollDialog', () => ({
   ReEnrollDialog: ({ studentId, name }: { studentId: string; name: string }) => <div role="dialog" aria-label="Re-enroll">{`${studentId} ${name}`}</div>,
 }))
 vi.mock('../../../../hooks/useFamily', () => ({
+  useStudentFamily: () => ({ data: { family: null, siblings: [] }, isError: false, refetch: vi.fn() }),
   useCreateFamily: () => ({ mutateAsync: createFamily }),
   useAddFamilyMember: () => ({ mutateAsync: addMember }),
 }))

@@ -16,8 +16,11 @@ const sibling = vi.hoisted(() => ({
   ],
 }))
 const read = vi.hoisted(() => ({ data: undefined as unknown, isError: false, refetch: vi.fn(), asked: [] as unknown[] }))
+const family = vi.hoisted(() => ({ data: undefined as unknown, isError: false, refetch: vi.fn(), asked: [] as unknown[] }))
 const search = vi.hoisted(() => vi.fn())
 const admitted = vi.hoisted(() => vi.fn())
+const createFamily = vi.hoisted(() => vi.fn())
+const addMember = vi.hoisted(() => vi.fn())
 const idle = vi.hoisted(() => () => ({ mutate: () => {}, mutateAsync: () => Promise.resolve({}) }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -38,9 +41,17 @@ vi.mock('../../../../hooks/useStudents', () => ({
   useLinkSharedContact: idle,
 }))
 vi.mock('../../../../services/academics.service', () => ({ searchFamilies: search, getStudent: vi.fn(), enrollStudentInSection: vi.fn(), parseApiError: () => ({}) }))
-vi.mock('../../../../hooks/useFamily', () => ({ useAddFamilyMember: idle, useCreateFamily: idle }))
+vi.mock('../../../../hooks/useFamily', () => ({
+  useAddFamilyMember: () => ({ mutateAsync: addMember }),
+  useCreateFamily: () => ({ mutateAsync: createFamily }),
+  useStudentFamily: (studentId: string, schoolId: string, options: { enabled?: boolean }) => {
+    if (options.enabled) family.asked.push({ studentId, schoolId })
+    return options.enabled ? family : { data: undefined, isError: false, refetch: family.refetch }
+  },
+}))
 
-const useForm = () => useAdmitDraft({ schoolId: 's', today: '2026-12-25', yearId: 'y', familiesOn: false, familyIdOf: () => undefined, t: (k) => k })
+const useForm = () => useAdmitDraft({ schoolId: 's', today: '2026-12-25', yearId: 'y', familiesOn: false, t: (k) => k })
+const useFamiliesForm = () => useAdmitDraft({ schoolId: 's', today: '2026-12-25', yearId: 'y', familiesOn: true, t: (k) => k })
 
 const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
 
@@ -122,6 +133,26 @@ function link(form: () => AdmitForm) {
   })
 }
 
+describe('a page opened from a sibling’s record', () => {
+  it('keeps the link, the parents and the no-contact mark while the mobile is typed', async () => {
+    let form!: AdmitForm
+    function Step() {
+      form = useAdmitDraft({ schoolId: 's', today: '2026-12-25', yearId: 'y', familiesOn: false, t: (k) => k, siblingId: 'sib' })
+      return <FamilyStep form={form} match={{ parent: 'Kim Reed', relationship: 'mother', restricted: false, child: { studentId: 'a', firstName: 'Ava', lastName: 'Reed' } }} failed={false} />
+    }
+    render(<Step />, { wrapper })
+    await waitFor(() => expect(form.parents).toBe('read'))
+    fireEvent.change(screen.getByRole('textbox', { name: /mobile/i }), { target: { value: '5550100999' } })
+    expect(form.draft.siblingId).toBe('sib')
+    expect(form.draft.familyMode).toBe('join')
+    expect(form.draft.motherName).toBe('Dana Carter')
+    expect(form.draft.guardians.some((g) => g.contactRestricted)).toBe(true)
+    expect(screen.getByText('Contact restricted')).toBeInTheDocument()
+    // Another family's child on that number is not offered as the one already linked.
+    expect(screen.queryByText(/Ava/)).not.toBeInTheDocument()
+  })
+})
+
 describe('the parents of a linked brother or sister', () => {
   it('are read with the school named, which a school-scoped reader needs', async () => {
     await linked()
@@ -202,5 +233,50 @@ describe('a number that belongs to a parent marked no contact', () => {
     })
     await waitFor(() => expect(result.current.lookup.asked).toBe(true))
     expect(result.current.draft.guardians.map((g) => g.phone)).toEqual([''])
+  })
+})
+
+describe('the family a brother or sister already has', () => {
+  beforeEach(() => {
+    family.data = { family: { id: 'fam-250' }, siblings: [] }
+    family.isError = false
+    family.asked.length = 0
+    createFamily.mockReset()
+    addMember.mockReset()
+    admitted.mockResolvedValue({ studentId: 'new-1', studentNumber: 'S-1' })
+  })
+
+  async function admitSibling() {
+    const hook = renderHook(useFamiliesForm, { wrapper })
+    act(() => hook.result.current.set({ firstName: 'Ava', lastName: 'Carter', gradeLevel: '4' }))
+    link(() => hook.result.current)
+    await waitFor(() => expect(hook.result.current.draft.fatherName).toBe('Lee Carter'))
+    await act(() => hook.result.current.admit(undefined))
+    return hook
+  }
+
+  it('is joined, whatever the school’s family list holds, and no second family is made', async () => {
+    await admitSibling()
+    expect(family.asked.at(-1)).toEqual({ studentId: 'sib', schoolId: 's' })
+    expect(admitted.mock.calls[0]![0].body.family).toEqual({ familyId: 'fam-250' })
+    expect(createFamily).not.toHaveBeenCalled()
+  })
+
+  it('is made only when the child has none', async () => {
+    family.data = { family: null, siblings: [] }
+    await admitSibling()
+    expect(admitted.mock.calls[0]![0].body.family).toHaveProperty('create')
+  })
+
+  it('has to be known before the admission goes on', async () => {
+    family.data = undefined
+    family.isError = true
+    const hook = renderHook(useFamiliesForm, { wrapper })
+    link(() => hook.result.current)
+    expect(hook.result.current.parents).toBe('failed')
+    await act(() => hook.result.current.admit(undefined))
+    expect(admitted).not.toHaveBeenCalled()
+    act(() => hook.result.current.readParentsAgain())
+    expect(family.refetch).toHaveBeenCalled()
   })
 })
