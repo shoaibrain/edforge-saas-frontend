@@ -59,8 +59,8 @@ export function ClassStudents({ section, schoolId, onOpen, compact = false }: { 
           ))}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-phone-subhead font-semibold text-[rgb(var(--text-primary))]">{taken ? `${title} · ${t('classroom.day.hereShort', { here })}` : title}</span>
-          {said && <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{taken && away.size > 0 ? t('classroom.day.awayShort', { names }) : said}</span>}
+          <span className="block text-phone-footnote font-semibold text-[rgb(var(--text-primary))]">{taken ? `${title} · ${t('classroom.day.hereShort', { here })}` : title}</span>
+          {said && <span className="block text-xs leading-4 text-[rgb(var(--text-secondary))]">{taken && away.size > 0 ? t('classroom.day.awayShort', { names }) : said}</span>}
         </span>
         <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
       </button>

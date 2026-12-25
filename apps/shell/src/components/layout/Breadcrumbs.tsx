@@ -145,6 +145,7 @@ const PARAM_KEYS: Record<string, string> = {
   parentId: 'breadcrumb.parentDetails',
   classId: 'breadcrumb.classDetails',
   classroomId: 'breadcrumb.classroomDetails',
+  sectionId: 'breadcrumb.classroomDetails',
   schoolId: 'breadcrumb.schoolDetails',
 }
 
@@ -155,6 +156,7 @@ const PARAM_FALLBACKS: Record<string, string> = {
   parentId: 'Parent Details',
   classId: 'Class Details',
   classroomId: 'Classroom Details',
+  sectionId: 'Classroom Details',
   schoolId: 'School details',
 }
 

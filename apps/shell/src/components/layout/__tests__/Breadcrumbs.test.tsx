@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 let pathname = '/'
 const who = vi.hoisted(() => ({ user: null as Record<string, unknown> | null }))
+const params = vi.hoisted(() => ({ current: {} as Record<string, string> }))
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: who.user }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
 
@@ -11,7 +12,7 @@ vi.mock('@tanstack/react-router', () => ({
   // A module is one splat route: the router hands its rest both as `_splat` and as `*`.
   useMatches: () => {
     const splat = pathname.replace(/^\/[^/]+\//, '')
-    return [{ pathname, params: { _splat: splat, '*': splat }, routeId: `/${pathname.split('/')[1]}/$` }]
+    return [{ pathname, params: { _splat: splat, '*': splat, ...params.current }, routeId: `/${pathname.split('/')[1]}/$` }]
   },
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
     <a href={to} {...rest}>
@@ -43,6 +44,7 @@ describe('Breadcrumbs', () => {
   beforeEach(() => {
     pathname = '/'
     who.user = null
+    params.current = {}
   })
 
   it('draws no trail on a receipt, as its approved frame does', () => {
@@ -114,6 +116,14 @@ describe('Breadcrumbs', () => {
       nameClassroom()
       expect(words()).toEqual(['Classes', 'Grade 7 A'])
       expect(screen.queryByRole('link', { name: 'Today' })).toBeNull()
+    })
+
+    it('calls the classroom route parameter a classroom until the page names it', () => {
+      who.user = { globalRole: 'TenantAdmin', assignments: {} }
+      pathname = `/academics/classrooms/${INVOICE_ID}`
+      params.current = { sectionId: INVOICE_ID }
+      render(<Breadcrumbs />)
+      expect(words()).toEqual(['Classes', 'Classroom Details'])
     })
 
     it('a teacher reads the same trail; the class list takes the place word', () => {
