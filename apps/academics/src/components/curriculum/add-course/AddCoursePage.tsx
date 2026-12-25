@@ -5,7 +5,7 @@
  * page. Naming a teacher for a grade makes that grade's classes with the
  * course; a grade left as "Choose later" makes none.
  */
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useResourcePermissions } from '@edforge/abac'
@@ -14,6 +14,7 @@ import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { getSchoolContext, navigateApp } from '@edforge/config/school-context-channel'
 import { useTenantContext } from '@edforge/forms'
+import { useTranslation } from '@edforge/i18n'
 import { getArchetypeDefaults, type AcademicSubjectDescriptor } from '@aibrains/shared-types'
 import { CalendarDays, CircleCheck, Minus, Plus, Users } from 'lucide-react'
 import {
@@ -43,6 +44,7 @@ import { sectionKeys, useAllSchoolSections } from '../../../hooks/useSections'
 import { ENDED_EMPLOYMENT, getStaffDisplayName, useAllSchoolStaff } from '../../../hooks/useStaff'
 import { addCourse, newProgress, planClasses, type AddCourseInput, type PlannedClass } from './classes'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { publishTrail } from '../../../lib/classroom-title'
 import { freeCourseCode, suggestCourseCode, defaultCreditType } from '../../../lib/course-rules'
 import { courseRefusalText } from '../../../lib/course-rule-messages'
 import { ACADEMIC_SUBJECT_OPTIONS, deriveSubjectAreaFromAcademicSubject, type CourseFormData } from '../../../schemas/course.form'
@@ -119,13 +121,21 @@ function Shell({ children, sub, footer }: { children: ReactNode; sub?: string; f
   const back = () => void navigate({ to: '/curriculum', search: { tab: 'courses' } })
   useDockPlace({ shape: 'task', kind: 'Course' })
   useTaskFrame({ title, onCancel: back })
+  // On a desktop the way back is the trail, as drawn; where the shell carries the task it has its own.
+  const { t: tNav } = useTranslation('nav')
+  const academics = tNav('academics')
+  const curriculum = t('curriculumModule.addCourse.back')
+  useEffect(() => {
+    if (inHand) return
+    return publishTrail('/curriculum/create', [{ label: academics, path: '/academics' }, { label: curriculum, path: '/academics/curriculum' }, { label: title }])
+  }, [inHand, academics, curriculum, title])
   return (
     <TaskPage>
       <div className="max-w-160">
         {inHand ? (
           sub && <p className="mt-0 mb-4 text-phone-subhead text-text-secondary">{sub}</p>
         ) : (
-          <PageHead back={{ label: t('curriculumModule.addCourse.back'), onPress: back }} title={title} sub={sub} />
+          <PageHead title={title} sub={sub} />
         )}
         {children}
       </div>
@@ -205,7 +215,8 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
   const ready = !!name.trim() && !!code && !!subject && grades.length > 0 && !codeTaken && online
 
   const chosen = gradeOptions.filter((o) => grades.includes(o.value))
-  const conjunction = new Intl.ListFormat(i18n.language, { type: 'conjunction' })
+  // English without the serial comma, as drawn: "10 A, 10 B and 10 C".
+  const conjunction = new Intl.ListFormat(i18n.language === 'en' ? 'en-GB' : i18n.language, { type: 'conjunction' })
   const list = conjunction.format(chosen.map((o) => o.label))
   const planned: PlannedClass[] = teachers && !teachers.failed
     ? planClasses(teachers.sections, chosen.map((o) => o.value)).map((c) => ({ ...c, teacherId: picked[c.grade] }))
@@ -337,20 +348,20 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
             {t('curriculumModule.addCourse.periods.label')}
           </p>
           <div role="group" aria-labelledby="add-course-periods" className="inline-flex items-center gap-2">
-            <Button type="button" variant="secondary" className="min-h-11 min-w-11" aria-label={t('curriculumModule.addCourse.periods.fewer')} disabled={!periods} onClick={() => edit(setPeriods)(periods! > 1 ? periods! - 1 : undefined)}>
+            <Button type="button" variant="gray" className="min-h-11 min-w-11" aria-label={t('curriculumModule.addCourse.periods.fewer')} disabled={!periods} onClick={() => edit(setPeriods)(periods! > 1 ? periods! - 1 : undefined)}>
               <Minus className="h-4 w-4" aria-hidden="true" />
             </Button>
             <output aria-live="polite" className="min-w-8 text-center text-phone-body font-semibold tabular-nums text-text-primary">
               {periods ?? '–'}
             </output>
-            <Button type="button" variant="secondary" className="min-h-11 min-w-11" aria-label={t('curriculumModule.addCourse.periods.more')} disabled={periods === PERIODS_MAX} onClick={() => edit(setPeriods)((periods ?? 0) + 1)}>
+            <Button type="button" variant="gray" className="min-h-11 min-w-11" aria-label={t('curriculumModule.addCourse.periods.more')} disabled={periods === PERIODS_MAX} onClick={() => edit(setPeriods)((periods ?? 0) + 1)}>
               <Plus className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         </div>
         {teachers && chosen.length > 0 && (
           <section aria-labelledby="add-course-teachers">
-            <h2 id="add-course-teachers" className="m-0 mb-2 px-1 font-display text-base font-[650] text-text-primary">
+            <h2 id="add-course-teachers" className="m-0 mb-2 px-1 font-display text-lg font-semibold text-text-primary">
               {t('curriculumModule.addCourse.teachers.title')}
             </h2>
             {teachers.failed ? (
@@ -404,7 +415,7 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
             <span role={failure ? 'alert' : undefined} className={`min-w-0 flex-1 text-sm ${failure || blocked ? 'text-[rgb(var(--state-danger-fg))]' : 'text-text-secondary'}`}>
               {failure ?? blocked ?? (ready ? summary : null)}
             </span>
-            <Button type="submit" disabled={!ready || save.isPending} aria-busy={save.isPending || undefined}>
+            <Button type="submit" variant="filled" disabled={!ready || save.isPending} aria-busy={save.isPending || undefined}>
               {save.isPending ? (
                 t('common:hig.saving')
               ) : failure ? (
