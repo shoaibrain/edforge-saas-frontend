@@ -10,10 +10,10 @@ import { useParentPortal } from './ParentPortalLayout'
 export default function ParentScoresPage() {
   const { activeChild } = useParentPortal()
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
-  const { activeSchoolYear } = useShell()
+  const { activeSchoolYear, activeSchool } = useShell()
   const schoolId = activeSchoolId ?? activeChild?.schoolId ?? ''
   const { data: year } = usePortalCurrentAcademicYear(schoolId)
   const navigate = useNavigate()
   if (!activeChild) return <NoActiveChild />
-  return <MyScores studentId={activeChild.studentId} childName={activeChild.firstName} schoolId={schoolId} academicYearId={activeSchoolYear?.id ?? year?.id} onBack={() => void navigate({ to: '/parent-portal' })} />
+  return <MyScores studentId={activeChild.studentId} childName={activeChild.firstName} schoolId={schoolId} academicYearId={activeSchoolYear?.id ?? year?.id} gradeLevel={activeChild.gradeLevel} schoolName={activeSchool?.name} onBack={() => void navigate({ to: '/parent-portal' })} />
 }

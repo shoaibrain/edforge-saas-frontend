@@ -24,6 +24,18 @@ describe('MyScores', () => {
     expect(screen.getByRole('heading', { name: 'Fall term report card' })).toBeInTheDocument()
   })
 
+  it('draws the card as a paper that opens full size, under the grade it names', async () => {
+    reads.current = {
+      sharing: false,
+      shared: ok([]),
+      cards: ok([{ cardId: 'k', termId: 't1', studentIdentity: { legalName: 'Ethan Carter', gradeLevel: '8' }, courseScores: [{ examCourseId: 'e', courseName: 'History', grade: 'B−' }] }]),
+    }
+    show()
+    expect(screen.getByText('Grade 8')).toBeInTheDocument()
+    screen.getByRole('button', { name: 'myScores.open' }).click()
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
   it('says a failed read failed, not that there is nothing', () => {
     reads.current = { sharing: true, shared: { isError: true, refetch: vi.fn() }, cards: { isError: true, refetch: vi.fn() } }
     show()

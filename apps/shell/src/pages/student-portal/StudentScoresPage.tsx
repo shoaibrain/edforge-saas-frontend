@@ -8,7 +8,7 @@ import { useStudentPortal } from './StudentPortalLayout'
 export default function StudentScoresPage() {
   const { studentId, studentProfile } = useStudentPortal()
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? studentProfile.schoolId
-  const { activeSchoolYear } = useShell()
+  const { activeSchoolYear, activeSchool } = useShell()
   const navigate = useNavigate()
-  return <MyScores studentId={studentId} schoolId={schoolId} academicYearId={activeSchoolYear?.id} onBack={() => void navigate({ to: '/home' })} />
+  return <MyScores studentId={studentId} schoolId={schoolId} academicYearId={activeSchoolYear?.id} gradeLevel={studentProfile.gradeLevel} schoolName={activeSchool?.name} onBack={() => void navigate({ to: '/home' })} />
 }
