@@ -16,7 +16,7 @@ import type * as LocationService from '@/services/location.service'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
 
 const perms = vi.hoisted(() => ({ granted: new Set<string>() }))
-const route = vi.hoisted(() => ({ navigate: vi.fn() }))
+const route = vi.hoisted(() => ({ navigate: vi.fn(), manage: true as boolean | undefined }))
 const svc = vi.hoisted(() => ({
   rooms: [] as LocationResponseDto[],
   calls: [] as string[],
@@ -32,6 +32,7 @@ vi.mock('@edforge/abac', () => ({
 }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => route.navigate,
+  useSearch: () => ({ manage: route.manage }),
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
     <a href={to} {...rest}>
       {children}
@@ -228,5 +229,37 @@ describe('phone (PhoneRooms)', () => {
     expect(chrome).toMatchObject({ chrome: 'pushed', title: 'Rooms', primaryAction: { label: 'Add room' } })
     chrome!.primaryAction!.onPress()
     expect(await screen.findByRole('dialog')).toHaveTextContent('Add a room')
+  })
+})
+
+describe('settings page (drawn)', () => {
+  beforeEach(() => {
+    route.manage = undefined
+  })
+  afterEach(() => {
+    route.manage = true
+  })
+
+  it('counts classrooms by floor, each row opening the editor', async () => {
+    renderPage()
+    const first = await screen.findByRole('link', { name: /First floor/ })
+    expect(first).toHaveTextContent('101')
+    expect(first).toHaveAttribute('href', '/academics/setup/rooms')
+    expect(screen.getByRole('link', { name: /Second floor/ })).toHaveTextContent('102')
+    expect(screen.getByRole('link', { name: /Other classrooms/ })).toHaveTextContent('B-1')
+    expect(screen.queryByRole('button', { name: 'Add room' })).not.toBeInTheDocument()
+    expect(screen.queryByText('An organization admin changes these.')).not.toBeInTheDocument()
+  })
+
+  it('offers the first room to someone who can add it', async () => {
+    svc.rooms = []
+    renderPage()
+    expect(await screen.findByRole('link', { name: 'Add a room' })).toBeInTheDocument()
+  })
+
+  it('reads only for someone who cannot change rooms', async () => {
+    perms.granted = new Set(['view:scheduling'])
+    renderPage()
+    expect(await screen.findByText('An organization admin changes these.')).toBeInTheDocument()
   })
 })

@@ -1,9 +1,12 @@
 /**
- * Rooms (`/academics/setup/rooms`, SET-B9): the school's rooms by building and
- * floor, the class in each shift, a free-room filter, the classes with no room,
- * and a tier-2 delete that moves every class before deleting the room.
+ * Rooms (`/academics/setup/rooms`, SET-B9). With the v2 frame the address shows
+ * the drawn settings page (DrawnRooms), whose rows open the editor at
+ * `?manage=true`: the school's rooms by building and floor, the class in each
+ * shift, a free-room filter, the classes with no room, and a tier-2 delete that
+ * moves every class before deleting the room.
  */
 import { useRef, useState } from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { DoorOpen } from 'lucide-react'
 import { academicYearLabel, localDigits } from '@edforge/date-utils'
@@ -23,15 +26,22 @@ import { DeskRooms } from './DeskRooms'
 import { PhoneRooms } from './PhoneRooms'
 import type { RoomFilter } from './rooms'
 import { useRoomsText } from './parts'
+import { v2FrameOn } from '@/config/nav-v2'
+import { DrawnRoomsPage } from './DrawnRooms'
 
-function useBack() {
-  const { t } = useTranslation('nav')
-  return useSetupBack(t('module.academics'), '/academics/setup')
+function useBack(managing: boolean) {
+  const { t } = useTranslation(['nav', 'scheduling'])
+  return useSetupBack(
+    managing ? t('scheduling:rooms.title') : t('module.academics'),
+    managing ? '/academics/setup/rooms' : '/academics/setup',
+  )
 }
 
 export default function RoomsPage() {
   const { k } = useRoomsText()
-  const back = useBack()
+  const managing = !!(useSearch({ strict: false }) as { manage?: unknown }).manage
+  const drawn = v2FrameOn() && !managing
+  const back = useBack(v2FrameOn() && managing)
   const { activeSchoolId } = useActiveSchool()
   const access = useSchedulingAccess(activeSchoolId)
   const canCreate = usePermission('create', 'scheduling', activeSchoolId ?? undefined)
@@ -45,7 +55,10 @@ export default function RoomsPage() {
       </SettingsFrame>
     )
   }
-  return <Rooms key={activeSchoolId} schoolId={activeSchoolId!} canCreate={canCreate} canEdit={canEdit} canDelete={canDelete} back={back} />
+  if (drawn) {
+    return <DrawnRoomsPage key={activeSchoolId} schoolId={activeSchoolId!} readOnly={!canCreate && !canEdit && !canDelete} canCreate={canCreate} />
+  }
+  return <Rooms key={activeSchoolId} schoolId={activeSchoolId!} canCreate={canCreate} canEdit={canEdit} canDelete={canDelete} back={back} returns={v2FrameOn()} />
 }
 
 interface RoomsProps {
@@ -54,9 +67,11 @@ interface RoomsProps {
   canEdit: boolean
   canDelete: boolean
   back: ReturnType<typeof useBack>
+  /** The editor was opened from the settings page, so it offers the way back. */
+  returns: boolean
 }
 
-function Rooms({ schoolId, canCreate, canEdit, canDelete, back }: RoomsProps) {
+function Rooms({ schoolId, canCreate, canEdit, canDelete, back, returns }: RoomsProps) {
   const { k, n, language } = useRoomsText()
   const { calendarSystem } = useSettings()
   const layout = useBreakpoint()
@@ -146,7 +161,7 @@ function Rooms({ schoolId, canCreate, canEdit, canDelete, back }: RoomsProps) {
 
   return (
     <>
-      {phone ? <PhoneRooms {...view} back={back} /> : <DeskRooms {...view} />}
+      {phone ? <PhoneRooms {...view} back={back} /> : <DeskRooms {...view} back={returns ? back : undefined} />}
       {inspector && (
         <RoomInspector
           key={inspector.room?.locationId ?? 'new'}
