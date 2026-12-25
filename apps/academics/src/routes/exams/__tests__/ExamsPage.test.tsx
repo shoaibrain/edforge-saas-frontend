@@ -31,7 +31,7 @@ function renderAs(user: ReturnType<typeof userAs>, permissions: string[] = []) {
 }
 
 beforeEach(() => {
-  search.current = {}
+  search.current = { view: 'table' }
   flags.current = {}
   apiGet.mockReset()
   apiGet.mockImplementation(examsApi())
@@ -74,7 +74,7 @@ describe('Exams list (wave 4)', () => {
   })
 
   it('opens the quick look from ?sel with the exam papers', async () => {
-    search.current = { sel: 'mid' }
+    search.current = { view: 'table', sel: 'mid' }
     renderAs(userAs('Principal', 'TenantAdmin'))
     const panel = await screen.findByRole('complementary', { name: /quick look/i })
     expect(within(panel).getByText('Mid-term Exam')).toBeInTheDocument()
@@ -98,7 +98,7 @@ describe('Exams list (wave 4)', () => {
 
   it('links the open row back to the list without ?sel', async () => {
     window.history.replaceState(null, '', '/academics/exams?sel=mid')
-    search.current = { sel: 'mid' }
+    search.current = { view: 'table', sel: 'mid' }
     renderAs(userAs('Principal', 'TenantAdmin'))
     await screen.findByRole('complementary', { name: /quick look/i })
     expect(screen.getByRole('link', { name: /^Mid-term Exam, / })).toHaveAttribute('href', '/academics/exams')
@@ -106,7 +106,7 @@ describe('Exams list (wave 4)', () => {
   })
 
   it('gives a read-only role no selection and "Open exam" in the quick look', async () => {
-    search.current = { sel: 'mid' }
+    search.current = { view: 'table', sel: 'mid' }
     renderAs(userAs('Teacher'), ['exams:view'])
     const panel = await screen.findByRole('complementary', { name: /quick look/i })
     expect(within(panel).getByRole('button', { name: 'Open exam' })).toBeInTheDocument()
@@ -116,7 +116,7 @@ describe('Exams list (wave 4)', () => {
 
   it('reads the year once: no papers and no result cards, the draft-card counts come on the list (#976 QA P1-1)', async () => {
     apiGet.mockImplementation(examsApi(bucketsApi))
-    search.current = { term: 'all' }
+    search.current = { view: 'table', term: 'all' }
     renderAs(userAs('Principal', 'TenantAdmin'))
     // The band counts exams and names their cards apart (L-23); the draft with no papers is flagged from papersTotal.
     expect(await screen.findByRole('button', { name: /^2\s*exams ready to publish · 5 result cards$/ })).toBeInTheDocument()
@@ -126,14 +126,14 @@ describe('Exams list (wave 4)', () => {
 
   it('leaves the card count out when an older server lists no counts, and never reads cards per exam', async () => {
     apiGet.mockImplementation(examsApi((url, params) => bucketsApi(url, params, BUCKET_EXAMS_UNCOUNTED)))
-    search.current = { term: 'all' }
+    search.current = { view: 'table', term: 'all' }
     renderAs(userAs('Principal', 'TenantAdmin'))
     expect(await screen.findByRole('button', { name: /^2\s*exams ready to publish$/ })).toBeInTheDocument()
     expect(examReads(apiGet.mock.calls)).toEqual({ examLists: 1, paperReads: 0, resultCards: [] })
   })
 
   it('lists the exams by stage: ready to publish, entering marks, coming up, then published (S8-07)', async () => {
-    search.current = { term: 'all' }
+    search.current = { view: 'table', term: 'all' }
     renderAs(userAs('Principal', 'TenantAdmin'))
     await screen.findByText('Final Exam')
     const names = screen.getAllByRole('link', { name: /, / }).filter((a) => a.closest('tr[data-exam-row]')).map((a) => a.textContent)
@@ -143,7 +143,7 @@ describe('Exams list (wave 4)', () => {
   })
 
   it('beside the quick look keeps Exam and Status, and the selection bar floats over the list (S8-07)', async () => {
-    search.current = { term: 'all', sel: 'mid' }
+    search.current = { view: 'table', term: 'all', sel: 'mid' }
     renderAs(userAs('Principal', 'TenantAdmin'))
     await screen.findByRole('complementary', { name: /quick look/i })
     const heads = screen.getAllByRole('columnheader').map((h) => h.textContent)
@@ -153,7 +153,7 @@ describe('Exams list (wave 4)', () => {
   })
 
   it('says the search found nothing instead of an empty table (S8-07)', async () => {
-    search.current = { term: 'all', q: 'zzz' }
+    search.current = { view: 'table', term: 'all', q: 'zzz' }
     renderAs(userAs('Principal', 'TenantAdmin'))
     expect(await screen.findByText(/zzz/)).toBeInTheDocument()
     expect(document.querySelector('[data-list-state="filtered"]')).not.toBeNull()
