@@ -19,7 +19,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
-import { ChevronLeft, ChevronUp, CircleAlert, Clock, RefreshCw, Reply, Send, SquarePen, Search, X } from 'lucide-react'
+import { ChevronLeft, ChevronUp, CircleAlert, Clock, Paperclip, RefreshCw, Reply, Send, SquarePen, Search, X } from 'lucide-react'
 import { cn, focusRing, focusRingInset } from '../../../utils'
 import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { Avatar } from '../../Avatar'
@@ -286,6 +286,8 @@ export interface ConversationMessage {
   /** "9:40 AM". */
   at: ReactNode
   text: ReactNode
+  /** The photos and files it carries, under its words. */
+  files?: ReactNode
   /** The line this one answers. */
   replyTo?: { name: ReactNode; text: ReactNode }
   /** Your message waiting for the network, or one that didn't send. */
@@ -481,6 +483,7 @@ function ConversationLine({ message: m, continued, last, onReply, onRetry }: Con
           <p className={cn('m-0 mt-px [overflow-wrap:anywhere]', desktop ? 'text-sm leading-5.25' : 'text-phone-subhead leading-5.5', m.status === 'queued' ? secondary : 'text-[rgb(var(--text-primary))]')}>
             {m.text}
           </p>
+          {m.files && <div className="mt-1.5 flex max-w-95 flex-col gap-1.5">{m.files}</div>}
           {m.status === 'queued' && (
             <p className={cn('m-0 mt-1 flex items-center gap-1.5 text-phone-footnote leading-4.5', secondary)}>
               <Clock aria-hidden="true" className="h-3.5 w-3.5" />
@@ -570,16 +573,23 @@ export interface ConversationComposerProps {
   replying?: { name: ReactNode; text: ReactNode; onStop: () => void }
   /** Phone: Back beside the box, which takes the dock's place. */
   back?: ConversationAction
+  /** The paperclip: photos and PDFs to send with the message. */
+  attach?: { label: string; accept: string; disabled?: boolean; onFiles: (files: File[]) => void }
+  /** The files being attached, above the box, and why Send is waiting. */
+  tray?: ReactNode
+  /** A file isn't ready yet: Send is off. */
+  held?: boolean
   className?: string
 }
 
-export function ConversationComposer({ sendLabel, to, value, onChange, onSend, blocked, replying, back, className }: ConversationComposerProps) {
+export function ConversationComposer({ sendLabel, to, value, onChange, onSend, blocked, replying, back, attach, tray, held, className }: ConversationComposerProps) {
   const { t } = useTranslation('common')
   const device = useConversationDevice()
   const phone = device === 'phone'
   const touch = device !== 'desktop'
   const field = useRef<HTMLTextAreaElement>(null)
-  const ready = !blocked && value.trim().length > 0
+  const ready = !blocked && !held && value.trim().length > 0
+  const picker = useRef<HTMLInputElement>(null)
 
   useLayoutEffect(() => {
     const el = field.current
@@ -623,7 +633,36 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
           </button>
         </div>
       )}
+      {tray}
       <div className="flex items-end gap-2">
+        {attach && (
+          <>
+            <button
+              type="button"
+              aria-label={attach.label}
+              aria-disabled={attach.disabled || undefined}
+              onClick={() => !attach.disabled && picker.current?.click()}
+              className={cn('grid flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent text-[rgb(var(--tint))] aria-disabled:cursor-default aria-disabled:opacity-40', device === 'desktop' ? 'h-10 w-10' : 'h-11 w-11', focusRing)}
+            >
+              <Paperclip aria-hidden="true" className="h-5 w-5" />
+            </button>
+            <input
+              // allow-native-form-control: a hidden file picker the paperclip opens; no kit control takes files
+              ref={picker}
+              type="file"
+              multiple
+              accept={attach.accept}
+              tabIndex={-1}
+              aria-hidden="true"
+              className="hidden"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? [])
+                e.target.value = ''
+                if (files.length) attach.onFiles(files)
+              }}
+            />
+          </>
+        )}
         <PlainTextarea
           ref={field}
           rows={1}

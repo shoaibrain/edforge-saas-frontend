@@ -2,12 +2,14 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, useOnlineStatus, type ConversationDay, type ConversationMessage } from '@edforge/ui'
+import { useFeature } from '@edforge/api-client/features'
 import { useConversationMessages, useMarkConversationRead, useSendMessage, type Conversation, type ConversationPage } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
 import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { mergeMessages, myReadSeq, others, partyKey, quoteOf, readMarks, titleOf, transcriptDays } from './conversation-model'
+import { ACCEPTS, FileTray, MOST_FILES, ThreadFile, useDraftFiles } from './Files'
 import { senderOf } from './sender'
-import { NOTHING_UNSENT, threadKey, useUnsent, type Outgoing } from './unsent'
+import { NOTHING_UNSENT, threadKey, useUnsent, type DraftFile, type Outgoing } from './unsent'
 import { canReply, type Segment } from './segments'
 import type { When } from './when'
 
@@ -30,6 +32,16 @@ export interface ThreadPaneProps {
   onBack: () => void
 }
 
+/** Why Send is waiting, or why no more can be added. */
+const whyHeld = (files: DraftFile[], online: boolean) => {
+  if (files.some((f) => f.status === 'rejected' || f.status === 'wrongType' || f.status === 'tooBig')) return 'files.whyRejected'
+  if (files.some((f) => f.status === 'waiting') && !online) return 'files.whyOffline'
+  if (files.some((f) => f.status === 'uploading' || f.status === 'waiting')) return 'files.whyUploading'
+  if (files.some((f) => f.status === 'checking')) return 'files.whyChecking'
+  if (files.length >= MOST_FILES) return 'files.whyFull'
+  return undefined
+}
+
 /** Today's line reads "Wednesday, Feb 10"; an older day already leads with its weekday. */
 const dayDate = (day: string, when: When) => {
   const style = { language: when.language, timeZone: when.timeZone }
@@ -47,10 +59,15 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
   const older = useConversationMessages(schoolId, before ? id : null, { role, before })
   const send = useSendMessage(schoolId, id, role)
   const markRead = useMarkConversationRead(schoolId, id, role)
-  const [{ draft, replyTo, outbox }, setUnsent] = useUnsent(threadKey(schoolId, role, me, id), NOTHING_UNSENT)
+  const [{ draft, replyTo, outbox, files }, setUnsent] = useUnsent(threadKey(schoolId, role, me, id), NOTHING_UNSENT)
   const setDraft = (text: string) => setUnsent((now) => ({ ...now, draft: text }))
   const setReplyTo = (line: Line | null) => setUnsent((now) => ({ ...now, replyTo: line }))
   const setOutbox = (change: (all: Outgoing[]) => Outgoing[]) => setUnsent((now) => ({ ...now, outbox: change(now.outbox) }))
+
+  const filesOn = useFeature('acadMessageAttachments')
+  const [filesOff, setFilesOff] = useState(false)
+  const setFiles = (change: (all: DraftFile[]) => DraftFile[]) => setUnsent((now) => ({ ...now, files: change(now.files) }))
+  const attaching = useDraftFiles({ files, change: setFiles, schoolId, conversationId: id, role, online, onOff: () => setFilesOff(true) })
 
   useEffect(() => {
     if (older.data) setKept((have) => mergeMessages([have, older.data!.items]))
@@ -89,6 +106,9 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
       mine: partyKey(m.sender) === me,
       at: [formatSchoolTime(m.sentAt, { timeZone: when.timeZone, language: when.language }), sender.writtenBy && t('writtenBy', { name: sender.writtenBy })].filter(Boolean).join(' · '),
       text: m.text,
+      files: filesOn && m.attachments?.length
+        ? m.attachments.map((a) => <ThreadFile key={a.attachmentId} attachment={a} schoolId={schoolId} conversationId={id} role={role} sender={partyKey(m.sender) === me ? undefined : sender.name.split(' ')[0]} />)
+        : undefined,
       replyTo: quoted && { name: nameOf(quoted).name, text: quoteOf(quoted.text) },
       readBy: marks.allRead === m.seq ? undefined : read?.map((p) => ({ id: partyKey(p.party), name: p.name })),
       readByEveryone: marks.allRead === m.seq,
@@ -118,7 +138,7 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
   const post = (o: Outgoing) => {
     setOutbox((all) => [...all.filter((x) => x.clientMessageId !== o.clientMessageId), { ...o, status: 'sending' }])
     // Not `mutate`: its callbacks are dropped when the pane closes, and the failure must still be kept.
-    send.mutateAsync({ text: o.text, clientMessageId: o.clientMessageId, ...(o.replyToSeq === undefined ? {} : { replyToSeq: o.replyToSeq }) }).then(
+    send.mutateAsync({ text: o.text, clientMessageId: o.clientMessageId, ...(o.replyToSeq === undefined ? {} : { replyToSeq: o.replyToSeq }), ...(o.attachmentIds ? { attachmentIds: o.attachmentIds } : {}) }).then(
       () => setOutbox((all) => all.filter((x) => x.clientMessageId !== o.clientMessageId)),
       () => setOutbox((all) => all.map((x) => (x.clientMessageId === o.clientMessageId ? { ...x, status: 'failed' } : x))),
     )
@@ -158,10 +178,28 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
             value={draft}
             onChange={setDraft}
             blocked={!online}
+            held={files.some((f) => f.status !== 'ready')}
+            attach={
+              filesOn && !filesOff
+                ? { label: t(files.length >= MOST_FILES ? 'files.attachFull' : 'files.attach'), accept: ACCEPTS, disabled: files.length >= MOST_FILES, onFiles: attaching.add }
+                : undefined
+            }
+            tray={
+              files.length ? (
+                <>
+                  <FileTray files={files} actions={attaching} schoolId={schoolId} conversationId={id} role={role} online={online} />
+                  {whyHeld(files, online) && <p className="m-0 px-1 text-phone-footnote text-[rgb(var(--text-secondary))]">{t(whyHeld(files, online)!)}</p>}
+                </>
+              ) : filesOff ? (
+                <p role="status" className="m-0 px-1 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('files.off')}</p>
+              ) : undefined
+            }
             onSend={() => {
-              post({ clientMessageId: crypto.randomUUID(), text: draft.trim(), replyToSeq: replyTo?.seq, status: 'sending' })
+              const ids = files.flatMap((f) => (f.status === 'ready' && f.attachmentId ? [f.attachmentId] : []))
+              post({ clientMessageId: crypto.randomUUID(), text: draft.trim(), replyToSeq: replyTo?.seq, attachmentIds: ids.length ? ids : undefined, status: 'sending' })
               setDraft('')
               setReplyTo(null)
+              setFiles(() => [])
             }}
             replying={replyTo ? { name: nameOf(replyTo).name, text: quoteOf(replyTo.text), onStop: () => setReplyTo(null) } : undefined}
             back={{ label: t('back'), onPress: onBack }}

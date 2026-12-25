@@ -142,5 +142,30 @@
     "attendance": "See {{name}}’s attendance",
     "fees": "See the fees",
     "child": "your child"
+  },
+  "files": {
+    "tray": "Files to send",
+    "attach": "Attach a photo or PDF",
+    "attachFull": "Attach a file: 3 is the most",
+    "uploading": "Uploading",
+    "waiting": "Uploads when you're back online",
+    "checking": "Checking it's safe to send",
+    "ready": "Ready · {{size}}",
+    "rejected": "Didn't pass the safety check",
+    "failed": "Didn't upload",
+    "wrongType": "Only PDF, JPEG and PNG can be sent",
+    "tooBig": "Larger than 5 MB",
+    "tryAgain": "Try again",
+    "remove": "Remove {{name}}",
+    "off": "The school doesn't send photos or files in conversations. Messages work as usual.",
+    "gone": "This file can't be opened any more.",
+    "goneAsk": "This file can't be opened any more. Ask {{name}} to send it again.",
+    "photo": "Photo: {{name}}, {{size}}",
+    "photoWord": "Photo",
+    "whyRejected": "Remove it to send your message.",
+    "whyOffline": "The file uploads when you're back online. Send it then.",
+    "whyUploading": "Send waits until the file has uploaded.",
+    "whyChecking": "Every file is checked before anyone else can see it. This usually takes under a minute.",
+    "whyFull": "3 files is the most for one message. Send these, then add more."
   }
 }

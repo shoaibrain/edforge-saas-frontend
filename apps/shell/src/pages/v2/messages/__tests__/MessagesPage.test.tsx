@@ -66,6 +66,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
       calls.writes.push(`start:${role}`)
       return { mutateAsync: calls.started, isPending: false, isError: false }
     },
+    useUploadMessageFile: () => ({ mutateAsync: vi.fn() }),
     useSendMessage: (_s: string, _c: string, role: string) => {
       calls.writes.push(`send:${role}`)
       return { mutateAsync: calls.sent }
@@ -92,6 +93,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     },
   }
 })
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeature: () => false }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => calls.navigate,
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { search: state.search } }),
