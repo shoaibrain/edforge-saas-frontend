@@ -12,7 +12,7 @@ import { fireEvent, render, screen, within, cleanup, act } from '@testing-librar
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import type { School } from '@edforge/types'
-import { HeadControls } from '@edforge/ui'
+import { HeadControls, PageSchoolLine } from '@edforge/ui'
 import { registerSearch } from '@edforge/config/search-channel'
 import { publishPageActions, type PageActionsHandle } from '@edforge/config/phone-chrome'
 import { publishDockPlace, setDockOwnsBack } from '@edforge/config/dock-place'
@@ -446,6 +446,29 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     expect(acts).not.toHaveAttribute('inert')
     expect(acts).toHaveClass('opacity-100')
     expect(within(head).getByRole('button', { name: 'Admit a student' })).toHaveTextContent('Admit a student')
+  })
+
+  it('phone: a page that draws the school under its own line has the bar leave the name out', () => {
+    state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
+    const page = (names: boolean) => (
+      <>
+        <TopBar kind="phone" chrome={{ chrome: 'root', title: 'Finance', hideTabBar: false }} />
+        {names && <PageSchoolLine plain />}
+      </>
+    )
+    const { rerender } = render(page(false))
+    expect(within(banner()).getByRole('button', { name: 'Scoggins Middle School' })).toBeInTheDocument()
+    rerender(page(true))
+    expect(within(banner()).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('the plain line has no chevron and opens the same list of schools', () => {
+    state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
+    render(<SchoolLine plain />)
+    const line = screen.getByRole('button', { name: 'Scoggins Middle School' })
+    expect(line.querySelector('svg')).toBeNull()
+    fireEvent.click(line)
+    expect(screen.getByText('school list')).toBeInTheDocument()
   })
 
   it('iPad: the school’s name under a page’s title opens the schools as a menu; with one school there is no line', () => {

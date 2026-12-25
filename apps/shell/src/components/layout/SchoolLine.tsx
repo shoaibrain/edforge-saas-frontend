@@ -2,6 +2,8 @@
  * With several schools, the school's name under a page's title opens the list
  * of schools (kit `schoolLine`): a sheet on a phone, a menu on an iPad. A
  * desktop names the school in the sidebar, so the line is not drawn there.
+ * `plain` is the Finance drawing's line (kit `.f-school`): the name alone, which
+ * opens the same list.
  */
 import { useState } from 'react'
 import { Menu, MenuButton } from '@headlessui/react'
@@ -12,9 +14,12 @@ import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { SchoolChoiceList, SchoolMenuPanel } from './SchoolSwitcher'
 
 const LINE =
-  'min-h-8 max-w-full items-center gap-1 self-start border-0 bg-transparent p-0 text-phone-subhead leading-5 text-[rgb(var(--text-secondary))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]'
+  'max-w-full items-center self-start border-0 bg-transparent p-0 text-phone-subhead text-[rgb(var(--text-secondary))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]'
+const SWITCH = 'min-h-8 gap-1 leading-5'
+// The plain line stands 4px under the page's own line; its target reaches past the words without taking room.
+const PLAIN = 'relative mt-1 leading-5.5 after:absolute after:inset-x-0 after:-inset-y-2.75'
 
-export function SchoolLine() {
+export function SchoolLine({ plain = false }: { plain?: boolean }) {
   const { t } = useTranslation('dashboard')
   const { t: tNav } = useTranslation('nav')
   const { schools, activeSchool } = useSchoolChoices()
@@ -25,20 +30,20 @@ export function SchoolLine() {
   const name = (
     <>
       <span className="min-w-0 truncate">{activeSchool.name}</span>
-      <ChevronDown aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
+      {!plain && <ChevronDown aria-hidden="true" className="h-4.5 w-4.5 flex-none" />}
     </>
   )
   if (!phone) {
     return (
       <Menu>
-        <MenuButton className={cn('mt-0.5 hidden touch:flex', LINE)}>{name}</MenuButton>
+        <MenuButton className={cn('hidden touch:flex', LINE, plain ? PLAIN : cn('mt-0.5', SWITCH))}>{name}</MenuButton>
         <SchoolMenuPanel label={tNav('schoolSwitcher.label', { school: activeSchool.name })} />
       </Menu>
     )
   }
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={cn('-mt-0.5 inline-flex', LINE)}>
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={cn('inline-flex', LINE, plain ? PLAIN : cn('-mt-0.5', SWITCH))}>
         {name}
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={t('phone.today.chooseTitle')} padded={false} closeOnBack>
