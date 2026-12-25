@@ -6808,6 +6808,8 @@
       "call": "फोन गर्नुहोस्",
       "callName": "{{name}} लाई फोन गर्नुहोस्",
       "noReason": "कारण लेखिएको छैन",
+      "leaveReasonApproved": "{{reason}} · {{date}} मा स्वीकृत",
+      "leaveReasonAsked": "{{reason}} · {{date}} मा मागिएको",
       "leaveAsked": "बिदा मागिएको छ",
       "leaveApproved": "बिदा स्वीकृत",
       "noReasonCount_one": "{{n}} को कारण लेखिएको छैन",

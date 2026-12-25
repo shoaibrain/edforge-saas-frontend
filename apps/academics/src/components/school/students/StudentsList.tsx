@@ -360,6 +360,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
                   row={openRow}
                   persona={persona!}
                   absence={out.byStudent?.get(openRow.id)}
+                  formatDay={formatDay}
                   t={t}
                   formatNumber={formatNumber}
                   classOf={classNameOf}

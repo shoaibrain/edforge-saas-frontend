@@ -259,6 +259,13 @@ describe('LeaderPage (vice principal), Students to follow up', () => {
     expect(screen.getByText(new RegExp(words))).toBeInTheDocument()
   })
 
+  it('says nobody is absent but some came late, once', () => {
+    followRead.value = ready({ absent: 0, noWord: [], late: 6 })
+    vp()
+    expect(screen.getByText('No one is absent. 6 came in late.')).toBeInTheDocument()
+    expect(screen.queryByText('6 came in late')).toBeNull()
+  })
+
   it('says only what is recorded when leave requests are unread', () => {
     followRead.value = ready({ absent: 24, noWord: new Array(17).fill({}), late: 6 }, false)
     vp()

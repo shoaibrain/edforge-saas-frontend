@@ -6808,6 +6808,8 @@
       "call": "Call",
       "callName": "Call {{name}}",
       "noReason": "No reason recorded",
+      "leaveReasonApproved": "{{reason}} · approved {{date}}",
+      "leaveReasonAsked": "{{reason}} · asked {{date}}",
       "leaveAsked": "Leave asked",
       "leaveApproved": "Leave approved",
       "noReasonCount_one": "{{n}} has no reason recorded",

@@ -41,8 +41,13 @@ describe('absent today', () => {
 
 it('a family that asked for leave has sent word; unread requests leave only "no reason"', () => {
   const records = [{ studentId: 'a', status: 'absent' }, { studentId: 'b', status: 'absent', excuseReason: 'Fever' }]
-  const asked = absencesByStudent(records, { certain: true, by: new Map([['a', 'asked'], ['b', 'approved']]) })
-  expect([asked.get('a')!.leave, noWord(asked.get('a')!), asked.get('b')!.leave]).toEqual(['asked', false, undefined])
+  const asked = absencesByStudent(records, { certain: true, by: new Map([['a', { state: 'asked' }], ['b', { state: 'approved' }]]) })
+  expect([asked.get('a')!.leave?.state, noWord(asked.get('a')!), asked.get('b')!.leave]).toEqual(['asked', false, undefined])
   const unread = absencesByStudent(records, { certain: false, by: new Map() })
   expect([unread.get('a')!.unsure, noWord(unread.get('a')!)]).toEqual([true, true])
+})
+
+it('keeps the leave request’s reason and day for the row', () => {
+  const by = new Map([['a', { state: 'approved' as const, reason: 'College visit', at: '2027-02-03' }]])
+  expect(absencesByStudent([{ studentId: 'a', status: 'absent' }], { certain: true, by }).get('a')!.leave).toEqual({ state: 'approved', reason: 'College visit', at: '2027-02-03' })
 })

@@ -87,9 +87,9 @@ function followUpBlock(f: FollowUp, href: PlaceHref): LeaderTodayView['blocks'] 
   const explained = f.certain ? 'all with word from home' : 'all with a reason recorded'
   return [{
     ...block,
-    summary: absent === 0 ? 'No one is absent.' : noWord.length === 0 ? `${out}, ${explained}.` : `${out}, ${noWord.length} with ${unexplained}.`,
+    summary: absent === 0 ? `No one is absent. ${late} came in late.` : noWord.length === 0 ? `${out}, ${explained}.` : `${out}, ${noWord.length} with ${unexplained}.`,
     rows: f.shown.map((s) => ({ key: s.studentId, round: true, lead: <Avatar name={s.name} personKind="student" />, title: s.grade ? `${s.name}, ${s.grade}` : s.name, sub: f.certain ? 'No word from home' : 'No reason recorded', subTone: 'warning' as const })),
-    foot: students ? { text: late > 0 ? `${late} came in late` : undefined, label: 'See all', to: `${students}?show=today`, aria: 'See all students absent or late today' } : undefined,
+    foot: students ? { text: late > 0 && absent > 0 ? `${late} came in late` : undefined, label: 'See all', to: `${students}?show=today`, aria: 'See all students absent or late today' } : undefined,
   }]
 }
 

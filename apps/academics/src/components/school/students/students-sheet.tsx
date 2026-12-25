@@ -118,10 +118,17 @@ function toCall(r: StudentRow, a: Absence | undefined) {
   return { name: row.name ?? null, phone, tel: telHref(phone) }
 }
 
-export function wordText(a: Absence | undefined, t: Translate): ReactNode {
+export function wordText(a: Absence | undefined, t: Translate, day: (iso: string) => string): ReactNode {
   if (!a) return null
   if (noWord(a)) return <span className="text-state-warning-fg">{t(a.unsure ? 'studentsList.out.noReason' : 'studentsList.out.none')}</span>
-  if (!a.word && a.leave) return <span>{t(a.leave === 'approved' ? 'studentsList.out.leaveApproved' : 'studentsList.out.leaveAsked')}</span>
+  if (!a.word && a.leave) {
+    const { state, reason, at } = a.leave
+    const approved = state === 'approved'
+    const word = reason && at
+      ? t(approved ? 'studentsList.out.leaveReasonApproved' : 'studentsList.out.leaveReasonAsked', { reason, date: day(at) })
+      : reason ?? t(approved ? 'studentsList.out.leaveApproved' : 'studentsList.out.leaveAsked')
+    return <span data-clarity-mask="true">{word}</span>
+  }
   return <span data-clarity-mask="true">{a.word ?? t('studentsList.out.excused')}</span>
 }
 
@@ -176,7 +183,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       return (
         <>
           <span className="block">{classNameOf(r)}{who.name && <> · {who.name}</>}</span>
-          <span className="block">{wordText(out.get(r.id), t)}</span>
+          <span className="block">{wordText(out.get(r.id), t, ctx.formatDay)}</span>
         </>
       )
     }
@@ -205,7 +212,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       )
     },
   }
-  const word: SheetColumn<StudentRow> = { id: 'today', label: t('studentsList.col.today'), cell: (r) => wordText(out?.get(r.id), t) }
+  const word: SheetColumn<StudentRow> = { id: 'today', label: t('studentsList.col.today'), cell: (r) => wordText(out?.get(r.id), t, ctx.formatDay) }
   const call = (r: StudentRow) => {
     const who = toCall(r, out?.get(r.id))
     if (!who.tel) return null

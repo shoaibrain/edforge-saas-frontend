@@ -3,6 +3,8 @@
  * who is out this morning, what home has said, and the guardian to call.
  */
 
+import type { LeaveWord } from '@edforge/api-client/hooks'
+
 export interface AbsenceRecord {
   studentId: string
   status: string
@@ -17,7 +19,7 @@ export interface Absence {
   /** Marked excused with no words. */
   excused: boolean
   /** Leave the family asked for today, when nothing is recorded. */
-  leave?: 'asked' | 'approved'
+  leave?: LeaveWord
   /** The leave requests couldn't be read, so "no word from home" can't be said. */
   unsure?: boolean
   guardian: { name: string | null; phone: string | null } | null
@@ -25,7 +27,7 @@ export interface Absence {
 
 export function absencesByStudent(
   records: readonly AbsenceRecord[],
-  leave: { certain: boolean; by: ReadonlyMap<string, 'asked' | 'approved'> } = { certain: true, by: new Map() },
+  leave: { certain: boolean; by: ReadonlyMap<string, LeaveWord> } = { certain: true, by: new Map() },
 ): Map<string, Absence> {
   return new Map(
     records.map((r) => {
