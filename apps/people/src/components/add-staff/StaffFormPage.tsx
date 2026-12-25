@@ -24,8 +24,8 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useQueryClient } from '@tanstack/react-query'
-import { Building2, Check, FlaskConical, Globe, Monitor, Plus, Shapes, Sigma, User, UserPen, UserPlus, Users } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, FlaskConical, Globe, Monitor, Plus, Shapes, Sigma, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { useConfirm } from '../people-ui/confirm'
@@ -33,9 +33,10 @@ import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
 import { readApiError } from '@edforge/api-client/errors'
 import { isPlaceholderEmail, shownEmail } from '@edforge/types'
-import { InlineAlert, StickySaveBar, cn, isVersionConflict, onVersionConflict, useTaskFrame } from '@edforge/ui'
-import { Field, Input, Select, Switch } from '@edforge/ui/forms'
+import { IdCard, InlineAlert, PAPER, StickySaveBar, brandFromSchool, cn, isVersionConflict, onVersionConflict, useTaskFrame, type SchoolBrandSource } from '@edforge/ui'
+import { Field, Input, NativeSelect, Switch } from '@edforge/ui/forms'
 import { NEPAL_PROVINCES, type StaffResponseDto, type UserResponseDto } from '@aibrains/shared-types'
+import { apiGet } from '../../lib/api'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { staffService } from '../../services/staff.service'
 import { parseApiError } from '../../services/people.service'
@@ -43,6 +44,7 @@ import { invalidatePeople, staffKeys, useStaffEmploymentHistory } from '../../ho
 import { useDepartments } from '../../hooks/useDepartments'
 import { usePeopleRoster } from '../../hooks/usePeopleData'
 import { useSchools } from '../../hooks/useSchools'
+import { useIsTenantAdmin } from '@edforge/abac'
 import { useStaffRights } from '../../hooks/useStaffRights'
 import { canEditHireDate, canGiveLogin, statusLabel } from '../../lib/staff-lifecycle'
 import {
@@ -73,10 +75,13 @@ import {
 import { JobPicker } from './JobPicker'
 import { ChoiceChip, Segmented } from '../people-ui/choices'
 import { SchoolDateField } from '../people-ui/SchoolDateField'
-import { Chip } from '../people-ui/parts'
-import { SOFT, tonal } from '../people-ui/tones'
+import { SOFT } from '../people-ui/tones'
 import { EmploymentStatusDialog, GiveLoginDialog, resendFailed } from '../staff'
 
+/** The paper's colour until the school sets its own. */
+const CARD_COLOR = PAPER.inkSoft
+/** "as a teacher", "as an IT contractor"; a mass noun ("admin staff") takes no article. */
+const articleFor = (job: string) => (/(staff|crew)$/.test(job) ? 'saveAs' : /^[aeiou]/.test(job) ? 'saveAsAn' : 'saveAsA')
 const GENDERS: Gender[] = ['female', 'male', 'non_binary', 'prefer_not_to_say']
 /** CAL-10: a staff date of birth opens about this many years back, not on this month. */
 const STAFF_DOB_YEARS_BACK = 30
@@ -95,16 +100,18 @@ const LINK = cn('font-semibold underline', FOCUS)
 
 function RuleHead({ n, done, title, hint, id }: { n: number; done: boolean; title: string; hint?: string; id: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold', done ? SOFT.success : 'bg-[rgb(var(--tint-ink))] text-[rgb(var(--background-secondary))]')} aria-hidden="true">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold', done ? SOFT.success : SOFT.neutral)} aria-hidden="true">
         {done ? <Check className="h-4 w-4" strokeWidth={3} /> : n}
       </span>
-      <h2 id={id} className="text-lg font-bold text-[rgb(var(--text-primary))]">{title}</h2>
+      <h2 id={id} className="text-base font-semibold text-[rgb(var(--text-primary))]">{title}</h2>
       {hint && <span className="text-sm text-[rgb(var(--text-secondary))]">{hint}</span>}
-      <span className="h-px min-w-6 flex-1 bg-[rgb(var(--border-primary)/0.4)]" aria-hidden="true" />
     </div>
   )
 }
+
+/** One step of the page, as drawn: a plain card, no rule or border. */
+const STEP = 'flex flex-col gap-4 rounded-2xl bg-[rgb(var(--background-secondary))] p-4 md:p-5'
 
 const Label = ({ id, children, optional }: { id?: string; children: ReactNode; optional?: string }) => (
   <span id={id} className="text-sm font-medium text-[rgb(var(--text-primary))]">{children}{optional && <span className="font-normal text-[rgb(var(--text-tertiary))]"> {optional}</span>}</span>
@@ -131,6 +138,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   // Add needs create:staff and Edit needs edit:staff at the school (Principal or a TenantAdmin).
   const rights = useStaffRights(schoolId)
   const allowed = editing ? rights.canEditStaff : rights.canAddStaff
+  // Sign-ins are the organization admin's: nobody else is offered one, and no save of theirs makes or links one.
+  const givesLogins = useIsTenantAdmin()
   const archetype = useTenantContext().archetype ?? null
   const isPabson = archetype === 'PABSON'
   const { today, format } = useSchoolDate()
@@ -141,6 +150,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const { data: history } = useStaffEmploymentHistory(editing ? staff.staffId : undefined)
   const hireDateEditable = editing && canEditHireDate(staff, history)
   const schoolName = schoolId ? schoolMap.get(schoolId) : undefined
+  // The card wears the school's own colour, crest and motto once they are set.
+  const { data: school } = useQuery({ queryKey: ['schools', 'brand', schoolId], queryFn: () => apiGet<SchoolBrandSource>(`/schools/${schoolId}`), enabled: !!schoolId, staleTime: 5 * 60 * 1000 })
   const n = (v: number) => localDigits(v, i18n.language)
   const subjectKeys = isPabson ? ['prePrimary', 'english', 'nepali', 'maths', 'science', 'social', 'computer'] : ['english', 'maths', 'science', 'social', 'computer']
   const subjects = subjectKeys.map((k) => ({ key: k, label: t(`addStaff.subjects.${k}`) }))
@@ -203,10 +214,10 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const name = [form.firstName.trim(), form.middleName.trim(), form.lastSurname.trim()].filter(Boolean).join(' ')
   const staffId = editing ? staffCode(staff) ?? '' : staffIdFor(form.firstName, form.lastSurname, digits)
   const signIn = form.job ? suggestedSignInRole(form.job) : undefined
-  const linking = !editing && !!foundLogin && linkLogin
+  const linking = givesLogins && !editing && !!foundLogin && linkLogin
   // A placeholder address can never receive the invite, so the login waits for a real one.
   const placeholderEmail = isPlaceholderEmail(form.email)
-  const sending = !editing && !foundLogin && form.sendLogin && !placeholderEmail
+  const sending = givesLogins && !editing && !foundLogin && form.sendLogin && !placeholderEmail
   const loginName = foundLogin ? [foundLogin.firstName, foundLogin.lastName].filter(Boolean).join(' ') || foundLogin.email : ''
   const isTeacher = !!form.job && teaches(form.job)
   const jobName = form.job ? t(jobKey(form.job), { defaultValue: form.job }) : ''
@@ -241,7 +252,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const lookUp = (email: string) => {
     if (lookup.current?.email !== email) {
       const holder = staffService.getStaffByEmail(email).then((s) => (s && (!editing || s.staffId !== staff.staffId) ? s : null), () => null)
-      const user = editing ? Promise.resolve(undefined) : staffService.findLoginByEmail(email).catch(() => undefined)
+      const user = editing || !givesLogins ? Promise.resolve(undefined) : staffService.findLoginByEmail(email).catch(() => undefined)
       lookup.current = { email, found: Promise.all([holder, user]).then(([s, u]) => ({ staff: s, login: !s && u && !u.staffId ? u : null })) }
     }
     return lookup.current.found
@@ -381,7 +392,6 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
         ]
       : []),
   ]
-  const doneCount = steps.filter((s) => s.done).length
   // The dock's line: the job, then when they start (only once a job is picked, so it never opens on a lone "·").
   const dockParts = [jobName, jobName && startsOn ? t('addStaff.dock.starts', { date: startsOn }) : ''].filter(Boolean)
   const registerFilled = !!(form.emisStaffId.trim() && !errors.emisStaffId)
@@ -390,24 +400,10 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
 
   return (
     <div className="flex min-h-full flex-col gap-6 px-6 pt-6">
-      <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-[rgb(var(--area-people-soft)/0.7)] px-5 py-4">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[rgb(var(--area-people))] text-[rgb(var(--background-secondary))]" aria-hidden="true">
-          {editing ? <UserPen className="h-6 w-6" /> : <UserPlus className="h-6 w-6" />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{pageTitle}</h1>
-          <p className="max-w-xl text-sm text-[rgb(var(--text-secondary))]">{editing ? t('addStaff.edit.sub') : t('addStaff.sub')}</p>
-        </div>
-        {schoolName && (
-          <span className="flex items-center gap-2.5 rounded-xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--background-secondary)/0.7)] px-3.5 py-2">
-            <Building2 className="h-4 w-4 text-[rgb(var(--text-secondary))]" aria-hidden="true" />
-            <span className="flex flex-col leading-tight">
-              <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{schoolName}</b>
-              <span className="text-xs text-[rgb(var(--text-secondary))]">{t('addStaff.onStaff', { n: n(roster.counts.onStaff) })}</span>
-            </span>
-          </span>
-        )}
-        {!shellCancel && <button type="button" className={cn(tonal('neutral', 'md'))} onClick={cancel}>{t('addStaff.cancel')}</button>}
+      {/* A phone's task bar already carries the title. */}
+      <header className={cn('flex flex-col gap-1', shellCancel && 'max-md:sr-only')}>
+        <h1 className="title-1 m-0 text-[rgb(var(--text-primary))]">{pageTitle}</h1>
+        <p className="max-w-xl text-sm text-[rgb(var(--text-secondary))]">{editing ? t('addStaff.edit.sub') : t('addStaff.sub')}</p>
       </header>
 
       {hasRefusal && (
@@ -423,9 +419,9 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="flex flex-col gap-8">
-          <section className="flex flex-col gap-4" aria-labelledby="add-who">
+      <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <section className={STEP} aria-labelledby="add-who">
             <RuleHead n={next()} id="add-who" done={!!(form.firstName.trim() && form.lastSurname.trim())} title={t('addStaff.who.title')} />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <Field label={t('addStaff.who.first')} required error={show('firstName')} controlId="add-first">
@@ -470,13 +466,12 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             )}
           </section>
 
-          <section className="flex flex-col gap-4" aria-labelledby="add-job">
+          <section className={STEP} aria-labelledby="add-job">
             <RuleHead
               n={next()}
               id="add-job"
               done={!!form.job}
               title={t('addStaff.job.title')}
-              hint={editing ? undefined : schoolName ? t(`addStaff.job.for.${pron}`, { school: schoolName }) : t(`addStaff.job.forHere.${pron}`)}
             />
             <JobPicker value={form.job} onChange={(job) => set({ job })} disabled={editing} invalid={!!show('job')} describedBy={show('job') ? 'add-job-error' : editing ? 'add-job-locked' : undefined} />
             {show('job') && <p id="add-job-error" className="text-sm font-semibold text-[rgb(var(--state-danger-fg))]">{show('job')}</p>}
@@ -512,7 +507,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                 <Segmented labelId="add-works" value={form.employmentType} options={WORKS.map((w) => ({ value: w, label: t(`profile.works.${w}`) }))} onChange={(w) => set({ employmentType: w })} />
               </div>
               {(departments.length > 0 || !!form.departmentId) && (
-                <Select
+                <NativeSelect
                   label={t('addStaff.job.department')}
                   optionalText={t('addStaff.optional')}
                   controlId="add-department"
@@ -577,8 +572,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             )}
           </section>
 
-          <section className="flex flex-col gap-4" aria-labelledby="add-contact">
-            <RuleHead n={next()} id="add-contact" done={!!form.email.trim() && !errors.email && phoneOk} title={t('addStaff.contact.title')} hint={t(`addStaff.contact.reach.${pron}`)} />
+          <section className={STEP} aria-labelledby="add-contact">
+            <RuleHead n={next()} id="add-contact" done={!!form.email.trim() && !errors.email && phoneOk} title={t('addStaff.contact.title')} />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Field label={t('addStaff.contact.mobile')} optionalText="" error={show('phone')} controlId="add-phone">
                 <span className="flex items-stretch">
@@ -627,7 +622,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             )}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               {isPabson ? (
-                <Select
+                <NativeSelect
                   label={t('addStaff.contact.province')}
                   optionalText=""
                   controlId="add-province"
@@ -654,13 +649,13 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
           </section>
 
           {isPabson && (
-            <section className="flex flex-col gap-4" aria-labelledby="add-register">
+            <section className={STEP} aria-labelledby="add-register">
               <RuleHead n={next()} id="add-register" done={registerFilled} title={t('addStaff.register.title')} hint={t('addStaff.register.hint')} />
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <Field label={t('addStaff.register.staffId')} optionalText={t('addStaff.optional')} helperText={t('addStaff.register.staffIdHelp')} error={show('emisStaffId')} controlId="add-emis">
                   <Input id="add-emis" inputMode="numeric" maxLength={16} className="font-mono" value={form.emisStaffId} onChange={(e) => set({ emisStaffId: e.target.value.replace(/\s/g, '') })} />
                 </Field>
-                <Select
+                <NativeSelect
                   label={t('addStaff.register.nationality')}
                   optionalText={t('addStaff.optional')}
                   controlId="add-nationality"
@@ -672,7 +667,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                 />
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <Select
+                <NativeSelect
                   label={t('addStaff.register.maritalStatus')}
                   optionalText={t('addStaff.optional')}
                   controlId="add-marital"
@@ -682,7 +677,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                   options={MARITAL_STATUSES.map((v) => ({ value: v, label: t(`addStaff.register.maritalStatuses.${v}`) }))}
                   onChange={(v) => set({ maritalStatus: (v ?? '') as AddStaffForm['maritalStatus'] })}
                 />
-                <Select
+                <NativeSelect
                   label={t('addStaff.register.appointmentType')}
                   optionalText={t('addStaff.optional')}
                   controlId="add-appointment"
@@ -697,13 +692,13 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
             </section>
           )}
 
-          <section className="flex flex-col gap-3" aria-labelledby="add-login">
+          {(editing || givesLogins) && <section className={STEP} aria-labelledby="add-login">
             {editing ? (
               <>
                 <RuleHead n={next()} id="add-login" done={login === 'active'} title={t('addStaff.login.title')} />
                 <Note>
                   <span>{loginText}</span>
-                  {login === 'none' && canGiveLogin(staff) ? (
+                  {!givesLogins ? null : login === 'none' && canGiveLogin(staff) ? (
                     <button type="button" className={LINK} onClick={() => setGiveLoginOpen(true)}>{t('staffLook.do.giveLogin')}</button>
                   ) : login === 'invited' && staff.userId ? (
                     <button type="button" className={LINK} onClick={() => void sendAgain()}>{t('staffLook.do.resendLogin')}</button>
@@ -744,61 +739,34 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
                 </p>
               </>
             )}
-          </section>
+          </section>}
         </div>
 
-        <aside className="flex flex-col gap-3 xl:sticky xl:top-4" aria-label={editing ? t('addStaff.edit.railLabel') : t('addStaff.rail.label')}>
-          <h2 className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{editing ? t('addStaff.edit.railLabel') : t('addStaff.rail.label')}</h2>
-          <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.4)] bg-[rgb(var(--tint-soft)/0.35)]">
-            <div className="flex items-center justify-between gap-3 border-b border-[rgb(var(--border-primary)/0.25)] px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-secondary))]">
-              <span className="truncate">{t('addStaff.rail.cardHead', { school: schoolName ?? '' }).replace(/^ · /, '')}</span>
-              <span className="font-mono">{staffId || '—'}</span>
-            </div>
-            <div className="flex items-center gap-4 px-4 py-4">
-              <span className="flex h-24 w-20 shrink-0 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-[rgb(var(--border-primary))] text-xs text-[rgb(var(--text-tertiary))]">
-                <User className="h-5 w-5" aria-hidden="true" />
-                {t('addStaff.rail.photo')}
-              </span>
-              <span className="flex min-w-0 flex-col gap-1">
-                <b className="text-lg font-bold leading-6 text-[rgb(var(--text-primary))]">{name || t('addStaff.rail.noName')}</b>
-                <span className="text-sm text-[rgb(var(--text-secondary))]">{[jobName, titleOf(form)].filter(Boolean).join(' · ') || t('addStaff.rail.noJob')}</span>
-                <span><Chip tone="neutral" className="bg-transparent shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]">{t(`profile.works.${form.employmentType}`)}</Chip></span>
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-3 border-t border-dashed border-[rgb(var(--border-primary)/0.5)] px-4 py-2.5 text-xs text-[rgb(var(--text-secondary))]">
-              <span className="truncate">{schoolName}</span>
-              {startsOn && <span>{t('addStaff.rail.starts', { date: startsOn })}</span>}
-            </div>
-          </div>
-
-          <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-            <div className="flex items-center gap-3 border-b border-[rgb(var(--border-secondary))] px-4 py-3">
-              <h3 className="text-base font-bold text-[rgb(var(--text-primary))]">{t('addStaff.rail.dayOne')}</h3>
-              <span className="flex gap-1" aria-hidden="true">
-                {steps.map((s) => <i key={s.key} className={cn('block h-2.5 w-2.5 rounded-full', s.done ? 'bg-[rgb(var(--state-success-border))]' : 'shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-border))]')} />)}
-              </span>
-              <b className="text-xs font-semibold text-[rgb(var(--text-secondary))]">{t('addStaff.rail.count', { n: n(doneCount), of: n(steps.length) })}</b>
-            </div>
-            <ul className="flex flex-col gap-1 p-2">
-              {steps.map((s) => (
-                <li key={s.key} className={cn('flex items-start gap-3 rounded-xl px-2.5 py-2', s.todo && SOFT.warning)}>
-                  <span className={cn('mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full', s.done ? SOFT.success : s.todo ? 'shadow-[inset_0_0_0_1.5px_currentColor]' : '')} aria-hidden="true">
-                    {s.done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : s.todo ? <b className="text-xs">!</b> : null}
-                  </span>
-                  <span className="flex min-w-0 flex-col leading-tight">
-                    <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{s.title}</b>
-                    <span className="text-xs text-[rgb(var(--text-secondary))]">{s.sub}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <aside className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-4" aria-label={t('addStaff.rail.label')}>
+          <h2 className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{t('addStaff.rail.label')}</h2>
+          <IdCard
+            brand={brandFromSchool(school ?? { name: schoolName ?? '' }, CARD_COLOR)}
+            kind="staff"
+            width={340}
+            side="both"
+            name={name}
+            fields={[
+              { label: t('addStaff.card.role'), value: jobName || '—' },
+              { label: t('addStaff.card.subjects'), value: titleOf(form) || '—' },
+              { label: t('addStaff.card.staffNo'), value: staffId || '—' },
+            ]}
+            back={[{ label: t('addStaff.card.emergency'), value: form.emergency.trim() || '—' }]}
+          />
+          <ul className="flex flex-col divide-y divide-[rgb(var(--border-secondary))] rounded-2xl bg-[rgb(var(--background-secondary))] px-4">
+            {steps.filter((x) => x.key !== 'record').map((x) => (
+              <li key={x.key} className="flex flex-col py-3">
+                <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{x.title}</b>
+                <span className="text-sm text-[rgb(var(--text-secondary))]">{x.sub}</span>
+              </li>
+            ))}
+          </ul>
           <p className="text-xs leading-5 text-[rgb(var(--text-secondary))]">
-            {editing ? (
-              <>{t('addStaff.rail.noteA')} <b className="font-semibold text-[rgb(var(--text-primary))]">{t('addStaff.edit.save')}</b>.</>
-            ) : (
-              <>{t('addStaff.rail.noteA')} <b className="font-semibold text-[rgb(var(--text-primary))]">{t('addStaff.save')}</b>. {t('addStaff.rail.noteB')}</>
-            )}
+            {editing ? <>{t('addStaff.rail.noteA')} <b className="font-semibold text-[rgb(var(--text-primary))]">{t('addStaff.edit.save')}</b>.</> : t('addStaff.card.note')}
           </p>
         </aside>
       </div>
@@ -826,9 +794,9 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
         }
         statusTone={tried && Object.keys(errors).length > 0 ? 'danger' : 'warning'}
         leading={editing ? undefined : <Switch checked={another} onChange={setAnother} label={t('addStaff.dock.another')} size="sm" />}
-        secondary={editing ? { label: t('addStaff.cancel'), onPress: cancel } : undefined}
+        secondary={editing || !shellCancel ? { label: t('addStaff.cancel'), onPress: cancel } : undefined}
         primary={{
-          label: editing ? t('addStaff.edit.save') : linking ? t('addStaff.link.save') : sending ? t('addStaff.saveSend') : t('addStaff.save'),
+          label: editing ? t('addStaff.edit.save') : linking ? t('addStaff.link.save') : sending ? t('addStaff.saveSend') : form.firstName.trim() && form.job ? t(`addStaff.${articleFor(form.job)}`, { name: form.firstName.trim(), job: jobName.replace(/^([A-Z])([a-z])/, (_, x: string, y: string) => x.toLowerCase() + y) }) : t('addStaff.save'),
           onPress: () => void submit(),
           disabled: saving,
           busy: saving,

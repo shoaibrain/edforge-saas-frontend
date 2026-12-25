@@ -1063,7 +1063,7 @@
       "prefer_not_to_say": "Prefer not to say"
     },
     "who": {
-      "title": "Who",
+      "title": "Who is joining",
       "first": "First name",
       "last": "Last name",
       "gender": "Gender",
@@ -1072,7 +1072,7 @@
       "dob": "Date of birth"
     },
     "job": {
-      "title": "Job",
+      "title": "What they do",
       "label": "Job",
       "family": {
         "teaching": "Teaching",
@@ -1083,16 +1083,6 @@
       "jobTitle": "Job title",
       "starts": "Starts",
       "works": "Works",
-      "for": {
-        "she": "what she will do at {{school}}",
-        "he": "what he will do at {{school}}",
-        "they": "what they will do at {{school}}"
-      },
-      "forHere": {
-        "she": "what she will do here",
-        "he": "what he will do here",
-        "they": "what they will do here"
-      },
       "titleHint": "Shown on the staff card and in lists, for example Accounts or Driver, Bus 2",
       "titlePh": "e.g. Head of English",
       "inDays_one": "in {{n}} day",
@@ -1113,16 +1103,11 @@
       "pickDepartment": "Pick a department"
     },
     "contact": {
-      "title": "Contact",
+      "title": "How to reach them",
       "email": "Email",
       "duplicate": "{{name}} already uses this email.",
       "openThem": "Open their profile",
       "emergency": "Emergency contact",
-      "reach": {
-        "she": "so the school can reach her",
-        "he": "so the school can reach him",
-        "they": "so the school can reach them"
-      },
       "mobile": "Mobile",
       "emailNeeded": "needed for a login",
       "province": "Province",
@@ -1135,7 +1120,7 @@
       "emergencyPh": "Name, relation and phone"
     },
     "login": {
-      "title": "Login",
+      "title": "Sign-in",
       "hint": "you can always give one later",
       "now": "Send now",
       "later": "Not now",
@@ -1162,16 +1147,9 @@
       "gone": "That login was linked to another staff record in the meantime, so it can't be linked here. Add the staff member without it, or check Users & access."
     },
     "rail": {
-      "label": "What gets made",
-      "noName": "New staff member",
-      "noJob": "No job picked",
-      "dayOne": "Ready on day one",
+      "label": "What the ID card will look like",
       "record": "Record with phone and birth date",
       "theirEmail": "their email",
-      "cardHead": "{{school}} · Staff card",
-      "photo": "Photo later",
-      "starts": "Starts {{date}}",
-      "count": "{{n}} of {{of}}",
       "recordT": "Staff record",
       "recordDone": "Staff ID {{id}} · phone and date of birth",
       "recordTodo": "Staff ID {{id}} · finish the {{what}}",
@@ -1182,7 +1160,7 @@
       "roleDone": "{{job}} from {{date}}",
       "roleTodo": "Pick a job",
       "loginT": "Login",
-      "loginNow": "Sent when you press Add staff",
+      "loginNow": "Sent when they are added",
       "loginLater2": {
         "she": "Send it from her profile a few days before she starts",
         "he": "Send it from his profile a few days before he starts",
@@ -1195,15 +1173,14 @@
         "they": "Assign later, from their profile"
       },
       "roomsNow": "Pick them right after saving",
-      "noteA": "Nothing is saved or sent until you press",
-      "noteB": "Staff IDs are made from the name and checked against everyone on file, including people who left."
+      "noteA": "Nothing is saved or sent until you press"
     },
     "done": {
       "plain": "{{name}} added",
       "withLogin": "{{name}} added. Login sent to {{email}}.",
       "linked": "{{name}} added and linked to their existing login."
     },
-    "sub": "One person at a time. They get a staff ID now, and a login only if you send one. You can fill the rest in later from their profile.",
+    "sub": "Anyone who works here: teachers, office, residence heads, drivers, bus aides.",
     "onStaff": "{{n}} on staff",
     "dup": {
       "left": "{{name}} might already be here.",
@@ -1236,7 +1213,17 @@
       "toFinish_other": "{{n}} things to finish: {{what}}",
       "another": "Add another after this",
       "starts": "starts {{date}}"
-    }
+    },
+    "saveAs": "Add {{name}} as {{job}}",
+    "card": {
+      "role": "Role",
+      "subjects": "Teaches",
+      "staffNo": "Staff no.",
+      "emergency": "In an emergency",
+      "note": "In the school's own colors and crest, as set in Settings."
+    },
+    "saveAsA": "Add {{name}} as a {{job}}",
+    "saveAsAn": "Add {{name}} as an {{job}}"
   },
   "statusChange": {
     "from": "From",
