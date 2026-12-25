@@ -14,7 +14,7 @@ import { schoolProfileKey, SCHOOL_READ_STALE_MS } from '@edforge/api-client/scho
 import { apiGet } from '../lib/api'
 import { isDirectory, type ProfileStaff, type ProfileViewer, type SectionLite } from '../lib/people'
 import { useStaffCredentials, useStaffDetail, useStaffLeaveRequests } from './useStaff'
-import { useStaffAttendance } from './usePeopleData'
+import { useStaffAttendance, useTeacherClassesScope } from './usePeopleData'
 import { useCurrentAcademicYear } from './useAcademicYear'
 
 export type SchoolCard = Pick<SchoolResponseDto, 'name' | 'principalName' | 'phone' | 'address' | 'branding' | 'logoUrl'>
@@ -22,17 +22,18 @@ export type SchoolCard = Pick<SchoolResponseDto, 'name' | 'principalName' | 'pho
 const NO_DOCUMENTS: RecordDocumentResponseDto[] = []
 
 /** Every class the person is on, every page. */
-function useTaughtSections(staffId: string | undefined) {
+function useTaughtSections(staffId: string | undefined, schoolId: string | null) {
+  const scope = useTeacherClassesScope(schoolId)
   return useQuery<SectionLite[]>({
-    queryKey: ['sections', 'teacher', staffId, 'profile'],
-    enabled: !!staffId,
+    queryKey: ['sections', 'teacher', staffId, 'profile', scope?.schoolId],
+    enabled: !!staffId && !!scope,
     staleTime: 60_000,
     queryFn: async () => {
       const items: SectionLite[] = []
       let cursor: string | undefined
       let pages = 0
       do {
-        const page = await apiGet<{ items?: SectionLite[]; lastEvaluatedKey?: string; hasMore?: boolean }>('/academics/sections', { teacherId: staffId, limit: 200, ...(cursor && { cursor }) })
+        const page = await apiGet<{ items?: SectionLite[]; lastEvaluatedKey?: string; hasMore?: boolean }>('/academics/sections', { teacherId: staffId, ...scope, limit: 200, ...(cursor && { cursor }) })
         items.push(...(page.items ?? []))
         cursor = page.hasMore ? page.lastEvaluatedKey : undefined
         pages += 1
@@ -77,7 +78,7 @@ export function useStaffProfile(staffId: string, schoolId: string | null, today:
   const full = !!staff && (lead || self) && !isDirectory(staff)
   const viewer: ProfileViewer = { self, full, edit, decide, login: admin }
 
-  const sections = useTaughtSections(staff ? staffId : undefined)
+  const sections = useTaughtSections(staff ? staffId : undefined, schoolId)
   const buses = useDrivenBuses(staffId, schoolId, !!staff && staff.role !== 'teacher')
   const leave = useStaffLeaveRequests(full ? staffId : undefined)
   const credentials = useStaffCredentials(full ? staffId : undefined)

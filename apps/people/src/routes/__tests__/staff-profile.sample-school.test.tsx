@@ -25,10 +25,11 @@ import { sampleProfileScenarios } from '../../../../../test-utils/mocks/people/s
 
 const SCHOOL = SAMPLE.school.id
 const route = vi.hoisted(() => ({ params: {} as Record<string, string>, search: {} as Record<string, unknown>, navigate: vi.fn() }))
-const world = vi.hoisted(() => ({ handlers: [] as unknown[] }))
+const world = vi.hoisted(() => ({ handlers: [] as unknown[], reads: [] as [string, Record<string, unknown> | undefined][] }))
 
 /** A read answered by the sample school, for the app's reads and the kind hooks' alike. */
 const sampleGet = vi.hoisted(() => async (url: string, params?: Record<string, unknown>) => {
+  world.reads.push([url, params])
   const { getResponse: answer } = await import('msw')
     const q = new URLSearchParams()
     for (const [k, v] of Object.entries(params ?? {})) if (v !== undefined && v !== null) q.set(k, String(v))
@@ -108,6 +109,24 @@ afterEach(() => {
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, value: true })
   // React Query's online manager heard the offline event too.
   onlineManager.setOnline(true)
+})
+
+describe('the classes a person teaches', () => {
+  const classReads = () => world.reads.filter(([url, params]) => url === '/academics/sections' && params?.teacherId === CLAIRE.id).map(([, params]) => params)
+
+  it.each(['principal', 'vp', 'teacher'])('names the school for the %s, who is refused without it', async (persona) => {
+    world.reads = []
+    openAs(persona)
+    await vi.waitFor(() => expect(classReads().length).toBeGreaterThan(0))
+    for (const params of classReads()) expect(params).toHaveProperty('schoolId', SCHOOL)
+  })
+
+  it('reads across all schools for the tenant admin', async () => {
+    world.reads = []
+    openAs('admin')
+    await vi.waitFor(() => expect(classReads().length).toBeGreaterThan(0))
+    for (const params of classReads()) expect(params).not.toHaveProperty('schoolId')
+  })
 })
 
 describe('the sample school answers in the published shapes', () => {

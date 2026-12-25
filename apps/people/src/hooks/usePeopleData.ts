@@ -357,13 +357,24 @@ export interface LedClass {
 }
 
 /**
+ * What to name when reading a teacher's classes. The server refuses that read with
+ * no school to everyone but the tenant admin, who keeps reading across all schools.
+ * Null: no school to name yet, so don't read.
+ */
+export function useTeacherClassesScope(schoolId: string | null): { schoolId?: string } | null {
+  const admin = useIsTenantAdmin()
+  return admin ? {} : schoolId ? { schoolId } : null
+}
+
+/**
  * Open classes a staff member is the teacher of record on (#1736). The school
  * decides who takes them over; the status dialog only warns. Null while unread
  * or when the read fails.
  */
-export function useLedOpenClasses(staffId: string, enabled: boolean) {
+export function useLedOpenClasses(staffId: string, schoolId: string | null, enabled: boolean) {
+  const scope = useTeacherClassesScope(schoolId)
   return useQuery<LedClass[] | null>({
-    queryKey: ['sections', 'teacher', staffId, 'open'],
+    queryKey: ['sections', 'teacher', staffId, 'open', scope?.schoolId],
     queryFn: async () => {
       const items: LedSection[] = []
       let cursor: string | undefined
@@ -371,6 +382,7 @@ export function useLedOpenClasses(staffId: string, enabled: boolean) {
       do {
         const page = await apiGet<{ items?: LedSection[]; lastEvaluatedKey?: string; hasMore?: boolean } | LedSection[]>('/academics/sections', {
           teacherId: staffId,
+          ...scope,
           limit: 200,
           ...(cursor && { cursor }),
         })
@@ -386,7 +398,7 @@ export function useLedOpenClasses(staffId: string, enabled: boolean) {
         .filter((s) => s.isActive !== false && s.status !== 'closed' && s.primaryTeacherId === staffId)
         .map((s) => ({ sectionId: s.sectionId, label: [s.courseName, s.sectionName || s.sectionNumber].filter(Boolean).join(' ') }))
     },
-    enabled: enabled && !!staffId,
+    enabled: enabled && !!staffId && !!scope,
     staleTime: 60_000,
     retry: false,
   })
