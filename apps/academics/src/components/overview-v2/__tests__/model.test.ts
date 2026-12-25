@@ -48,7 +48,7 @@ describe('leader overview model', () => {
 })
 
 describe('the homeroom line', () => {
-  const marks = (...absent: string[]) => [...absent.map((studentName) => ({ status: 'absent', studentName })), { status: 'late' }]
+  const marks = (...absent: string[]) => [...absent.map((studentName) => ({ studentId: studentName, status: 'absent', studentName })), { studentId: 'late', status: 'late' }]
 
   it('names the absent and counts the late', () => {
     expect(homeroomLine(17, marks('Simon Myers', 'Zoe Morris'))).toBe('17 students · 2 absent today, Simon Myers and Zoe Morris, and 1 came in late.')
@@ -57,7 +57,10 @@ describe('the homeroom line', () => {
   it('gives a number when there are many, and says when the roll is not taken', () => {
     expect(homeroomLine(17, marks('A', 'B', 'C', 'D'))).toBe('17 students · 4 absent today and 1 came in late.')
     expect(homeroomLine(17, [])).toBe('17 students · attendance isn’t taken yet.')
-    expect(homeroomLine(17, [{ status: 'present' }])).toBe('17 students · all here today.')
+    const present = (n: number) => Array.from({ length: n }, (_, i) => ({ studentId: `s${i}`, status: 'present' }))
+    expect(homeroomLine(17, present(17))).toBe('17 students · all here today.')
+    expect(homeroomLine(17, present(1))).toBe('17 students.')
+    expect(homeroomLine(17, [...present(16), { studentId: 'x', status: 'tardy' }])).toBe('17 students · 1 came in late.')
     expect(homeroomLine(17, null)).toBe('17 students.')
   })
 

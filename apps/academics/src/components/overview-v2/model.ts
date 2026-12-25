@@ -85,18 +85,20 @@ export function openInquiries(byStage: Readonly<Record<string, number>>): number
 }
 
 /** "17 students · 2 absent today, Simon Myers and Zoe Morris, and 1 came in late." */
-export function homeroomLine(students: number, marks: readonly { status: string; studentName?: string }[] | null): string {
+export function homeroomLine(students: number, marks: readonly { studentId: string; status: string; studentName?: string }[] | null): string {
   const count = students === 1 ? '1 student' : `${students} students`
   if (!marks) return `${count}.`
   if (!marks.length) return `${count} · attendance isn’t taken yet.`
   const absent = marks.filter((m) => m.status === 'absent' || m.status === 'excused')
-  const late = marks.filter((m) => m.status === 'late').length
+  const late = marks.filter((m) => m.status === 'late' || m.status === 'tardy').length
   // A few names are read at a glance; more than that is a number.
   const names = absent.length <= 3 && absent.every((m) => m.studentName) ? new Intl.ListFormat('en-US', { type: 'conjunction' }).format(absent.map((m) => m.studentName!)) : ''
   const away = absent.length ? `${absent.length} absent today${names ? `, ${names}` : ''}` : ''
   const came = late ? `${late} came in late` : ''
   if (away && came) return `${count} · ${away}${names ? ',' : ''} and ${came}.`
-  return `${count} · ${away || came || 'all here today'}.`
+  if (away || came) return `${count} · ${away || came}.`
+  // One mark says nothing about the others.
+  return new Set(marks.map((m) => m.studentId)).size >= students ? `${count} · all here today.` : `${count}.`
 }
 
 /** "10:15 AM" from "10:15". */

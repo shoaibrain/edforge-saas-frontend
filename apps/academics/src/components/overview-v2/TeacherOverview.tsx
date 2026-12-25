@@ -58,7 +58,7 @@ export function TeacherOverview() {
   const due = sheets.find((s) => s.left > 0)
 
   const names = new Map((roster.data?.students ?? []).map((s) => [s.studentId, s.studentName]))
-  const read = marks.state === 'ready' ? (marks.data?.items ?? []).map((m) => ({ status: m.status, studentName: m.studentName ?? names.get(m.studentId) })) : null
+  const read = marks.state === 'ready' ? (marks.data?.items ?? []).map((m) => ({ studentId: m.studentId, status: m.status, studentName: m.studentName ?? names.get(m.studentId) })) : null
   const room = all.find((p) => p.sectionId === home?.sectionId)?.room
 
   const failed = classes.state === 'failed' && day.state === 'failed'
