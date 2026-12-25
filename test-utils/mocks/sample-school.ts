@@ -63,7 +63,7 @@ import {
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
-import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
+import { FEES, LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
@@ -623,6 +623,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return p ? HttpResponse.json({ userId: p.userId, firstName: p.firstName, lastName: p.lastName, displayName: name(p), ...(p.staffId && { staffId: p.staffId }) }) : undefined
     }),
 
+    http.get('/api/finance/schools/:schoolId/fee-structures/usage', () => (readsMoney(persona) ? HttpResponse.json({ items: FEES.map((f) => f.usage), truncated: false }) : refused('FORBIDDEN'))),
+    http.get('/api/finance/schools/:schoolId/fee-structures/:feeStructureId/assignments', () => (readsMoney(persona) ? HttpResponse.json({ items: [], hasMore: false }) : refused('FORBIDDEN'))),
+    http.get('/api/finance/schools/:schoolId/fee-structures', ({ request }) => (readsMoney(persona) ? HttpResponse.json(page(FEES.map((f) => f.structure), new URL(request.url), 100)) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => {
       const q = new URL(request.url).searchParams
       return HttpResponse.json(paymentsSummary(q.get('from') ?? TODAY, q.get('to') ?? TODAY))

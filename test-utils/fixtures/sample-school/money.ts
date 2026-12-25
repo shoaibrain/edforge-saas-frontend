@@ -111,3 +111,28 @@ export const drawnAccount = (): BillingAccount => ({
   ...LATE_ACCOUNTS.find((a) => a.studentId === DRAWN_INVOICE.studentId)!,
   payerContact: { name: 'Sarah Carter', relationship: 'mother', phone: '(970) 555-0112', source: 'guardian' },
 })
+
+/** The year's fee structures as the fee setup screen draws them. Field trips carry no set price, so none is held. */
+export const FEES = (
+  [
+    { key: 'tuition-lower', name: 'Tuition · K to 5', feeType: 'tuition', amount: 3600, frequency: 'monthly', grades: ['K', '1', '2', '3', '4', '5'] },
+    { key: 'tuition-middle', name: 'Tuition · 6 to 8', feeType: 'tuition', amount: 4500, frequency: 'monthly', grades: ['6', '7', '8'] },
+    { key: 'tuition-upper', name: 'Tuition · 9 to 12', feeType: 'tuition', amount: 5100, frequency: 'monthly', grades: ['9', '10', '11', '12'] },
+    { key: 'residence', name: 'Residence fee', feeType: 'hostel', amount: 2850, frequency: 'monthly', grades: [], optIn: true, students: SAMPLE.counts.boarders },
+    { key: 'transport', name: 'Transport fee', feeType: 'transport', amount: 380, frequency: 'monthly', grades: [], optIn: true, students: SAMPLE.counts.riders },
+    { key: 'spring', name: 'Spring activities fee', feeType: 'miscellaneous', amount: 350, frequency: 'one_time', grades: [], optIn: true, students: 88 },
+    { key: 'enrollment', name: 'Enrollment fee', feeType: 'admission', amount: 1500, frequency: 'one_time', grades: [], onEnrollment: true, students: 0 },
+  ] as const
+).map((f, i) => {
+  const id = relatedId(SCHOOL, `fe${String(i).padStart(6, '0')}`)
+  const students = 'students' in f ? f.students : SAMPLE.students.filter((s) => (f.grades as readonly string[]).includes(s.gradeLevel)).length
+  const billed = students * f.amount * (f.frequency === 'monthly' ? BILLS_SENT : 1)
+  return {
+    structure: {
+      id, schoolId: SCHOOL, name: f.name, academicYear: SAMPLE.year.name, academicYearId: SAMPLE.year.id, feeType: f.feeType, amount: f.amount, currency,
+      taxRate: 0, taxType: 'none', frequency: f.frequency, gradeLevels: [...f.grades], isActive: true, assignmentMode: 'optIn' in f ? 'opt_in' : 'grade',
+      autoApplyOnEnrollment: 'onEnrollment' in f, effectiveFrom: SAMPLE.year.startDate, createdAt: at(SAMPLE.year.startDate, '09:00'), updatedAt: at(SAMPLE.year.startDate, '09:00'),
+    },
+    usage: { familyId: id, feeStructureIds: [id], invoices: students && (f.frequency === 'monthly' ? students * BILLS_SENT : students), students, billed, paid: billed, drafts: 0, draftTotal: 0, agreements: 0, neverBilled: false },
+  }
+})
