@@ -743,6 +743,15 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
+// The design's address for a parent's Fees. A role with no v2 page goes to the old one's address.
+const OldFees = () => <Navigate to="/parent-portal/fees" replace />
+const feesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/fees',
+  component: placePage('family-fees', OldFees),
+  errorComponent: RouteErrorBoundary,
+})
+
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
 // roles, and this stops a typed /finance URL from loading the module for them.
 // On a phone an accountant's Finance overview is their Today (#765).
@@ -868,7 +877,7 @@ const parentPortalScheduleRoute = createRoute({
 const parentPortalFeesRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/fees',
-  component: FeePaymentPage,
+  component: placePage('family-fees', FeePaymentPage),
   errorComponent: RouteErrorBoundary,
 })
 
@@ -964,6 +973,7 @@ const routeTree = rootRoute.addChildren([
     academicsClassroomRoute,
     academicsRoute,
     calendarRoute,
+    feesRoute,
     financeRoute,
     ...shellLegacyRoutes,
     peopleRoute,
