@@ -12,8 +12,10 @@ type Glyph = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true
 /** What one of the page's jobs does. A job the page gives no handler is never drawn: there is no dead button. */
 export interface DockJobAction {
   onPress: () => void
-  /** The glyph beside the words on an iPad (the phone shows words alone). */
+  /** The glyph beside the words on an iPad. A phone shows words alone unless `phoneGlyph` is set. */
   icon?: Glyph
+  /** The design's phone button carries the glyph too (Messages' New conversation), so the phone's pill draws it. */
+  phoneGlyph?: boolean
   /** @default true */
   enabled?: boolean
   /**
