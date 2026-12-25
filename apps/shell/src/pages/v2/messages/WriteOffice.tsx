@@ -3,7 +3,6 @@
  * There is one office conversation for each child, so choosing the child chooses it.
  * Students cannot write to the office.
  */
-import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
@@ -22,6 +21,7 @@ import { useStartConversation, type Conversation } from '@edforge/api-client/hoo
 import { formatSchoolTime } from '@edforge/date-utils'
 import { useParentChildren, type ChildProfile } from '../../../hooks/useParentChildren'
 import { ThreadPane } from './ThreadPane'
+import { forget, readUnsent, unsentKey, useUnsent } from './unsent'
 import { listTime, type When } from './when'
 
 export interface WriteOfficeProps {
@@ -58,7 +58,7 @@ export function WriteOffice({ schoolId, conversations, aboutId, me, when, onChoo
   const pane = open ? (
     <ThreadPane key={open.conversationId} schoolId={schoolId} conversation={open} segment="office" role="Parent" me={me} staff={false} when={when} onBack={onBack} />
   ) : (
-    <NewOfficeMessage key={child.studentId} schoolId={schoolId} child={child} onBack={onBack} />
+    <NewOfficeMessage key={child.studentId} schoolId={schoolId} child={child} me={me} onBack={onBack} />
   )
 
   if (phone) {
@@ -104,27 +104,31 @@ export function WriteOffice({ schoolId, conversations, aboutId, me, when, onChoo
   )
 }
 
+interface OfficeUnsent {
+  draft: string
+  /** One id for one message: trying again cannot send it twice. */
+  clientMessageId: string | null
+  status: 'writing' | 'sending' | 'failed'
+}
+
+const NOTHING_FOR_OFFICE: OfficeUnsent = { draft: '', clientMessageId: null, status: 'writing' }
+
 /** The first message about a child: it starts the conversation. */
-function NewOfficeMessage({ schoolId, child, onBack }: { schoolId: string; child: ChildProfile; onBack: () => void }) {
+function NewOfficeMessage({ schoolId, child, me, onBack }: { schoolId: string; child: ChildProfile; me: string; onBack: () => void }) {
   const { t } = useTranslation('messages')
   const phone = useConversationDevice() === 'phone'
   const start = useStartConversation(schoolId, 'Parent')
   const online = useOnlineStatus()
-  const [draft, setDraft] = useState('')
-  // One id for one message: trying again cannot send it twice.
-  const sending = useRef<string | null>(null)
+  const key = unsentKey('office', schoolId, me, child.studentId)
+  const [{ draft, status }, setUnsent] = useUnsent(key, NOTHING_FOR_OFFICE)
 
   const send = () => {
-    if (start.isPending || !online) return
-    sending.current ??= crypto.randomUUID()
-    start.mutate(
-      { kind: 'direct', parties: [{ kind: 'office', id: schoolId }], studentId: child.studentId, text: draft.trim(), clientMessageId: sending.current },
-      {
-        onSuccess: () => {
-          sending.current = null
-          setDraft('')
-        },
-      },
+    if (status === 'sending' || !online || !draft.trim()) return
+    const clientMessageId = readUnsent<OfficeUnsent>(key)?.clientMessageId ?? crypto.randomUUID()
+    setUnsent((now) => ({ ...now, clientMessageId, status: 'sending' }))
+    start.mutateAsync({ kind: 'direct', parties: [{ kind: 'office', id: schoolId }], studentId: child.studentId, text: draft.trim(), clientMessageId }).then(
+      () => forget(key),
+      () => setUnsent((now) => ({ ...now, status: 'failed' })),
     )
   }
 
@@ -138,7 +142,7 @@ function NewOfficeMessage({ schoolId, child, onBack }: { schoolId: string; child
             {t('offlineSend')}
           </p>
         )}
-        {start.isError && (
+        {status === 'failed' && (
           <p role="alert" className="m-0 text-sm text-[rgb(var(--text-primary))]">
             {t('notSent')}
             <Button variant="plain" onClick={send}>
@@ -151,10 +155,7 @@ function NewOfficeMessage({ schoolId, child, onBack }: { schoolId: string; child
         to={t('officeAbout', { name: child.firstName })}
         sendLabel={t('sendToOffice')}
         value={draft}
-        onChange={(text) => {
-          sending.current = null
-          setDraft(text)
-        }}
+        onChange={(text) => setUnsent(() => ({ draft: text, clientMessageId: null, status: 'writing' }))}
         onSend={send}
         blocked={!online}
         back={{ label: t('back'), onPress: onBack }}

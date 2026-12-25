@@ -47,6 +47,7 @@ import { PageTitle } from '../PageTitle'
 import { NoticesView } from './NoticesView'
 import { openingSegment, segmentsFor, showsSegmentControl, sortIntoSegments, type MessagesPersona, type Segment } from './segments'
 import { ThreadPane } from './ThreadPane'
+import { readUnsent, threadKey, useUnsentChanges, type ThreadUnsent } from './unsent'
 import { useAbout } from './useAbout'
 import { NewConversation } from './NewConversation'
 import { Supervised } from './Supervised'
@@ -102,6 +103,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const notes: readonly SchoolMessage[] = shown === 'school' ? school.rows : []
   const paging = shown === 'school' ? school : talks
   const [find, setFind] = useState('')
+  useUnsentChanges()
   const online = useOnlineStatus()
   const [lastOnline, setLastOnline] = useState(() => new Date())
   useEffect(() => {
@@ -263,18 +265,21 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
         ))
       : conversationRows.map((c) => {
           const title = titleOf(c, me, someone)
+          const unsent = readUnsent<ThreadUnsent>(threadKey(schoolId, role, me, c.conversationId))
+          const failed = unsent?.outbox.some((o) => o.status === 'failed')
+          const draft = unsent?.draft.trim()
           return (
             <ConversationRow
               key={c.conversationId}
               title={title}
               at={listTime(c.lastMessageAt, when)}
               sub={aboutOf(c)}
-              preview={c.lastMessagePreview}
+              preview={failed ? t('rowFailed') : draft && c.conversationId !== selected ? t('rowDraft', { text: draft }) : c.lastMessagePreview}
               faces={others(c, me, someone).slice(0, 2).map((p) => ({ id: `${p.party.kind}:${p.party.id}`, name: p.name }))}
               unread={c.unread}
               unreadWord={t('new')}
               open={c.conversationId === selected}
-              label={c.unread ? t('unreadRow', { title }) : title}
+              label={[c.unread ? t('unreadRow', { title }) : title, failed && t('rowFailed')].filter(Boolean).join(', ')}
               onOpen={() => open(c.conversationId)}
             />
           )
@@ -338,6 +343,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
       {starting && (
         <NewConversation
           schoolId={schoolId}
+          me={me}
           people={people}
           groups={shown === 'colleagues'}
           onClose={() => setStarting(false)}

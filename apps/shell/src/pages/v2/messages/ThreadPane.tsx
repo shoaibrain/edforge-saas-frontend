@@ -7,17 +7,11 @@ import type { RoleContext } from '@edforge/api-client'
 import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { mergeMessages, myReadSeq, others, partyKey, quoteOf, readMarks, titleOf, transcriptDays } from './conversation-model'
 import { senderOf } from './sender'
+import { NOTHING_UNSENT, threadKey, useUnsent, type Outgoing } from './unsent'
 import { canReply, type Segment } from './segments'
 import type { When } from './when'
 
 type Line = ConversationPage['items'][number]
-
-interface Outgoing {
-  clientMessageId: string
-  text: string
-  replyToSeq?: number
-  status: 'sending' | 'failed'
-}
 
 export interface ThreadPaneProps {
   /** The offline line, under the head. */
@@ -51,9 +45,10 @@ export function ThreadPane({ notice, about: aboutLine, schoolId, conversation, s
   const older = useConversationMessages(schoolId, before ? id : null, { role, before })
   const send = useSendMessage(schoolId, id, role)
   const markRead = useMarkConversationRead(schoolId, id, role)
-  const [draft, setDraft] = useState('')
-  const [replyTo, setReplyTo] = useState<Line | null>(null)
-  const [outbox, setOutbox] = useState<Outgoing[]>([])
+  const [{ draft, replyTo, outbox }, setUnsent] = useUnsent(threadKey(schoolId, role, me, id), NOTHING_UNSENT)
+  const setDraft = (text: string) => setUnsent((now) => ({ ...now, draft: text }))
+  const setReplyTo = (line: Line | null) => setUnsent((now) => ({ ...now, replyTo: line }))
+  const setOutbox = (change: (all: Outgoing[]) => Outgoing[]) => setUnsent((now) => ({ ...now, outbox: change(now.outbox) }))
 
   useEffect(() => {
     if (older.data) setKept((have) => mergeMessages([have, older.data!.items]))
@@ -120,12 +115,10 @@ export function ThreadPane({ notice, about: aboutLine, schoolId, conversation, s
 
   const post = (o: Outgoing) => {
     setOutbox((all) => [...all.filter((x) => x.clientMessageId !== o.clientMessageId), { ...o, status: 'sending' }])
-    send.mutate(
-      { text: o.text, clientMessageId: o.clientMessageId, ...(o.replyToSeq === undefined ? {} : { replyToSeq: o.replyToSeq }) },
-      {
-        onSuccess: () => setOutbox((all) => all.filter((x) => x.clientMessageId !== o.clientMessageId)),
-        onError: () => setOutbox((all) => all.map((x) => (x.clientMessageId === o.clientMessageId ? { ...x, status: 'failed' } : x))),
-      },
+    // Not `mutate`: its callbacks are dropped when the pane closes, and the failure must still be kept.
+    send.mutateAsync({ text: o.text, clientMessageId: o.clientMessageId, ...(o.replyToSeq === undefined ? {} : { replyToSeq: o.replyToSeq }) }).then(
+      () => setOutbox((all) => all.filter((x) => x.clientMessageId !== o.clientMessageId)),
+      () => setOutbox((all) => all.map((x) => (x.clientMessageId === o.clientMessageId ? { ...x, status: 'failed' } : x))),
     )
   }
 
