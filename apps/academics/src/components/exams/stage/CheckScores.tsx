@@ -3,18 +3,19 @@
  * `academics-exams-check-marks`): what waits on them, then every class's paper
  * and where it stands. A paper sent for checking opens on its own.
  *
- * Not built yet, with what each waits on: who is scoring each paper and who
- * asked for a change, by name (the sheets and requests carry ids), the time
- * scores close, a reminder to a teacher, and a paper against earlier tests.
+ * Not built yet, with what each waits on: the time scores close, a reminder to
+ * a teacher, the photo sent with a change, and a paper against earlier tests.
  */
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Check, FileText, Lock } from 'lucide-react'
+import { Check, Lock } from 'lucide-react'
 import type { ScoreChangeRequestResponseDto } from '@aibrains/shared-types'
 import { useDecideScoreChange, useScoreChanges } from '@edforge/api-client/hooks'
 import { useFramePage } from '@edforge/config/dock-place'
-import { Button, EmptyState, ErrorState, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
+import { ABACContext } from '@edforge/abac'
+import { formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday, useSchoolSettings } from '@edforge/date-utils'
+import { Avatar, Button, EmptyState, ErrorState, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import { Textarea } from '@edforge/ui/forms'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import type { ClassPaper } from '../../../lib/exams/stage'
@@ -38,6 +39,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
   useFramePage()
 
   const { exam, papers, ctx } = read
+  const user = useContext(ABACContext)?.user
   const changes = useScoreChanges(ctx.schoolId, examId, { status: 'pending', canRead: ctx.perms.view })
   const [asked, setAsked] = useState<ScoreChangeRequestResponseDto | null>(null)
 
@@ -45,21 +47,21 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
   const one = paper && section ? papers.find((p) => p.examCourseId === paper && p.sectionId === section) : undefined
   const back = () => void navigate(one ? { to: '/exams/$examId', params: { examId }, search: {} } : { to: '/exams' })
 
-  // Edit, move back, delete and subjects stay on the exam's own page.
-  const details = () => void navigate({ to: '/exams/$examId', params: { examId }, search: { tab: 'overview' } })
+  // Editing, moving back and deleting are on the schedule stage.
+  const schedule = () => void navigate({ to: '/exams/$examId', params: { examId }, search: { stage: 'schedule' } })
 
-  const grades = exam?.gradeLevels?.length ? k('grades', { grades: gradeListLabel(exam.gradeLevels, ctx.gradeOrder, ctx.gradeLabel) }) : ''
+  const grades = exam?.gradeLevels?.length ? k('grades', { grades: gradeListLabel(exam.gradeLevels, ctx.gradeOrder, ctx.gradeLabel, (from, to) => t('examSchedule.span', { from, to })) }) : ''
   const title = one ? `${one.courseName} · ${one.sectionName}` : k('title')
   const sub = [exam?.examName, one ? '' : grades].filter(Boolean).join(' · ')
   const backWord = one ? k('title') : k('back')
-  useExamTrail(examId, exam?.examName, one ? title : undefined)
+  useExamTrail(examId, exam?.examName, title)
   const head = docked ? (
     <>
-      <ExamDock back={{ label: backWord, href: '/academics/exams', onPress: back }} more={[{ label: k('details'), icon: FileText, onPress: details }]} />
+      <ExamDock back={{ label: backWord, href: '/academics/exams', onPress: back }} />
       <Title title={title} sub={sub} />
     </>
   ) : (
-    <PageHead title={title} sub={sub} actions={<MoreMenu label={k('more')} items={[{ label: k('details'), onSelect: details }]} />} />
+    <PageHead title={title} sub={sub} />
   )
 
   if (read.denied) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />
@@ -89,7 +91,10 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
   const scoring = count('entering') - unstarted
 
   const classes = [...new Set(papers.map((p) => p.sectionName))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
-  const subjects = [...new Set(papers.map((p) => p.courseName))].sort((a, b) => a.localeCompare(b))
+  // In the order the exam lists its papers, as the server sends the sheets.
+  const rank = new Map<string, number>()
+  for (const s of read.sheetOrder) if (!rank.has(s)) rank.set(s, rank.size)
+  const subjects = [...new Set(papers.map((p) => p.courseName))].sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0))
   const at = (sectionName: string, courseName: string) => papers.find((p) => p.sectionName === sectionName && p.courseName === courseName)
 
   const cell = (p: ClassPaper | undefined) => {
@@ -104,14 +109,18 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
     }
     if (p.stage === 'submitted')
       return (
-        <Button variant="gray" onClick={() => open(p)} aria-label={k('checkPaper', { paper: `${p.courseName} ${p.sectionName}` })}>
+        <Button variant="plain" className="h-8 rounded-full bg-[rgb(var(--tint-soft))] px-3 text-phone-footnote text-[rgb(var(--tint-ink))]" onClick={() => open(p)} aria-label={k('checkPaper', { paper: `${p.courseName} ${p.sectionName}` })}>
           {k('check')}
         </Button>
       )
     const state = entered(p) === 0 ? k('notStarted') : k('of', { n: formatNumber(entered(p)), all: formatNumber(size(p)) })
+    const who = entered(p) === 0 ? p.teachers[0] : p.teachers[0]?.split(' ')[0]
     return (
       <Button variant="plain" onClick={() => open(p)} aria-label={k('openPaper', { paper: `${p.courseName} ${p.sectionName}`, state })}>
-        <span className={entered(p) === 0 ? 'font-semibold text-state-warning-fg' : 'tabular-nums text-text-secondary'}>{state}</span>
+        <span className="flex flex-col items-start">
+          <span className={entered(p) === 0 ? 'font-semibold text-state-warning-fg' : 'tabular-nums text-text-secondary'}>{state}</span>
+          {who ? <span className={entered(p) === 0 ? 'text-xs font-normal text-state-warning-fg' : 'text-xs font-normal text-text-secondary'}>{who}</span> : null}
+        </span>
       </Button>
     )
   }
@@ -165,27 +174,42 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
   )
 
   const all = count('locked') === papers.length
+  // Teachers who haven't started a paper, a line for each teacher and subject. The design leaves this to others than the principal.
+  const principal = user?.globalRole !== 'TenantAdmin' && user?.assignments?.[ctx.schoolId] === 'Principal'
+  const idle = new Map<string, { name: string; course: string; classes: string[] }>()
+  for (const p of principal ? [] : papers) {
+    const name = p.teachers[0]
+    if (!name || p.stage !== 'entering' || p.parts.some((s) => s.progress.entered > 0)) continue
+    const key = `${name}|${p.courseName}`
+    idle.set(key, { name, course: p.courseName, classes: [...(idle.get(key)?.classes ?? []), p.sectionName] })
+  }
+  const list = new Intl.ListFormat(ctx.lang.startsWith('en') ? 'en-GB' : ctx.lang)
   return (
     <>
       {head}
       {online ? null : <OfflineBanner offline message={k('offline')} className="mb-3.5" />}
-      <Stages at="scoring" words={k} note={all ? undefined : k('note')} />
+      <Stages at="scoring" words={k} note={all ? undefined : k('note')} onSchedule={schedule} />
       {!papers.length ? (
         <EmptyState title={k('emptyTitle')} description={k('emptyBody')} />
       ) : (
         <>
-          {changes.data?.items.length ? (
+          {changes.data?.items.length || idle.size ? (
             <section aria-label={k('needs')} className="mb-6">
               <h2 className="mx-1 mb-2 text-phone-subhead font-bold">{k('needs')}</h2>
               <ul className="m-0 list-none rounded-xl bg-background-secondary px-4 py-0">
-                {changes.data.items.map((r) => (
+                {(changes.data?.items ?? []).map((r) => (
                   <ChangeRow key={r.requestId} request={r} schoolId={ctx.schoolId} papers={papers} words={k} onOpen={() => setAsked(r)} />
+                ))}
+                {[...idle.values()].map((x) => (
+                  <li key={`${x.name}|${x.course}`} className="border-b border-border-secondary py-3 text-phone-subhead last:border-0">
+                    {k('idle', { name: x.name, course: x.course, classes: list.format(x.classes) })}
+                  </li>
                 ))}
               </ul>
             </section>
           ) : null}
           <p className="mx-1 mb-4 text-phone-body">
-            {[k('wait', { count: toCheck }), k('done', { n: formatNumber(checked), all: formatNumber(papers.length) }), k('rest', { scoring: formatNumber(scoring), unstarted: formatNumber(unstarted) })].join(' ')}
+            {[k('wait', { count: toCheck }), k('done', { n: formatNumber(checked), all: formatNumber(papers.length) }), k('rest', { scoring: k('beingScored', { count: scoring }), unstarted: k('unstartedCount', { count: unstarted }) })].join(' ')}
           </p>
           {register}
           {exam ? <div className="mt-5"><CloseScoring exam={exam} ctx={ctx} /></div> : null}
@@ -212,6 +236,10 @@ function useChange({ request, schoolId, papers, words }: ChangeProps) {
   const score = (m: ScoreChangeRequestResponseDto['current'] | ScoreChangeRequestResponseDto['proposed']) => (!m ? words('noScore') : m.notTaking ? words('notTaking') : String(m.rawScore ?? ''))
   return {
     student: roster.data?.students.find((s) => s.studentId === request.studentId)?.studentName ?? words('aStudent'),
+    who: (request as ScoreChangeRequestResponseDto & { requestedByName?: string }).requestedByName,
+    course: paper?.courseName ?? '',
+    section: paper?.sectionName ?? '',
+    checkedAt: paper?.checkedAt,
     paper: paper ? `${paper.courseName} · ${paper.sectionName}` : '',
     from: score(request.current),
     to: score(request.proposed),
@@ -221,10 +249,19 @@ function useChange({ request, schoolId, papers, words }: ChangeProps) {
 function ChangeRow({ onOpen, ...props }: ChangeProps & { onOpen: () => void }) {
   const c = useChange(props)
   const { words, request } = props
+  const timeZone = useSchoolSettings()?.timezone
+  const day = (at: string) => formatSchoolDate(at, 'monthDay', { timeZone })
+  const when = schoolDayOf(request.requestedAt, timeZone) === schoolToday(timeZone) ? formatSchoolTime(request.requestedAt, { timeZone }) : day(request.requestedAt)
   return (
     <li className="flex flex-wrap items-center gap-3 border-b border-border-secondary py-3 last:border-0">
+      {c.who ? <Avatar name={c.who} decorative size="md" /> : null}
       <span className="min-w-0 flex-1 text-phone-subhead">
-        {words('asked', { student: c.student, paper: c.paper, from: c.from, to: c.to, reason: request.reason })}
+        {c.who && c.course
+          ? words('askedBy', { who: c.who, student: c.student, course: c.course, section: c.section, from: c.from, to: c.to, reason: request.reason })
+          : words('asked', { student: c.student, paper: c.paper, from: c.from, to: c.to, reason: request.reason })}
+        <span className="block text-xs text-text-secondary">
+          {[when, c.checkedAt ? words('approvedOn', { course: c.course, section: c.section, date: day(c.checkedAt) }) : ''].filter(Boolean).join(' · ')}
+        </span>
       </span>
       <Button variant="gray" onClick={onOpen}>{words('look')}</Button>
     </li>

@@ -23,9 +23,9 @@ export function ExamDetailModule() {
   // A tab of the exam's own page was asked for: its details, subjects, scores or report cards.
   if (tab) return <ExamDetailPage />
   if (read.scorer && read.on && stage !== 'schedule' && (read.loading || read.exam?.status === 'in_progress')) return <TeacherScoring read={read} examId={examId} />
-  if (!read.scorer && read.on && read.ctx.perms.transition && read.exam?.status === 'in_progress') return <CheckScores read={read} examId={examId} paper={paper} section={section} />
+  if (!read.scorer && read.on && stage !== 'schedule' && read.ctx.perms.transition && read.exam?.status === 'in_progress') return <CheckScores read={read} examId={examId} paper={paper} section={section} />
   if (read.on && read.ctx.perms.viewCards && (read.exam?.status === 'closed' || read.exam?.status === 'published')) return <ResultsStage read={read} examId={examId} />
   const unsat = read.exam?.status === 'draft' || read.exam?.status === 'scheduled'
-  if (read.on && (unsat || (read.scorer && stage === 'schedule' && read.exam?.status === 'in_progress'))) return <ScheduleStage read={read} examId={examId} />
+  if (read.on && (unsat || (stage === 'schedule' && read.exam?.status === 'in_progress'))) return <ScheduleStage read={read} examId={examId} />
   return <ExamDetailPage />
 }

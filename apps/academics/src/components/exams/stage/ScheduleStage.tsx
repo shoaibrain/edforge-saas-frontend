@@ -77,6 +77,9 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
   const grades = exam.gradeLevels ?? []
   const day = (date: string, style: 'monthDay' | 'monthDayLong' | 'weekday') => formatSchoolDate(date, style, { calendar: ctx.calendar, language: ctx.lang })
   const weekday = (date: string) => day(date, 'weekday').split(',')[0] ?? ''
+  // The two halves of "February 12", in whichever calendar and language the school reads.
+  const dayNumber = (date: string) => day(date, 'monthDayLong').match(/\p{Nd}+/u)?.[0] ?? ''
+  const monthName = (date: string) => day(date, 'monthDayLong').replace(dayNumber(date), '').trim()
   const clock = (time: string) => formatSchoolTime(`2000-01-01T${time}:00Z`, { timeZone: 'UTC', language: ctx.lang })
   const times = (p: ScheduledPaper) => (p.startTime && p.endTime ? k('times', { start: clock(p.startTime), end: clock(p.endTime) }) : p.startTime ? clock(p.startTime) : '')
   const parts = schoolDateRangeParts(exam.startDate, exam.endDate, 'monthDay', { calendar: ctx.calendar, language: ctx.lang })
@@ -165,6 +168,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
     ) : (
       <>
         <FactsLine
+          variant="sentence"
           className="mb-5"
           label={k('summary')}
           items={[
@@ -188,7 +192,8 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
                   {d.date ? (
                     <>
                       <span className="text-xs">{weekday(d.date).slice(0, 3)}</span>
-                      <span className="text-phone-footnote font-bold">{day(d.date, 'monthDay')}</span>
+                      <span className="text-phone-title3 font-bold tabular-nums">{dayNumber(d.date)}</span>
+                      <span className="text-xs">{monthName(d.date)}</span>
                     </>
                   ) : (
                     <span className="text-xs">{k('noDay')}</span>
@@ -223,7 +228,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
       )}
       {online ? null : <OfflineBanner offline message={k('offline')} className="mb-3.5" />}
       {printFailed ? <p role="alert" className="mb-3 text-phone-footnote text-state-danger-fg">{k('printFailed')}</p> : null}
-      {staff ? <Stages at="schedule" words={k} note={note} onScoring={exam.status === 'in_progress' ? () => void navigate({ to: '/exams/$examId', params: { examId } }) : undefined} /> : null}
+      {staff ? <Stages at="schedule" words={k} note={note || undefined} onScoring={exam.status === 'in_progress' ? () => void navigate({ to: '/exams/$examId', params: { examId } }) : undefined} /> : null}
       {body}
       <ConfirmSheet
         open={ask === 'next' || ask === 'back'}

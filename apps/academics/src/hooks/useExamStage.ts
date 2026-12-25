@@ -49,6 +49,8 @@ export function useExamStage(examId: string) {
     scorer,
     exam: exam.data,
     papers,
+    /** Course names in the order the sheets came, which is the exam's order of papers. */
+    sheetOrder: (sheets.data?.items ?? []).map((s) => s.courseName ?? ''),
     on: sheets.state !== 'off',
     loading: exam.isLoading || sheets.state === 'loading' || (scorer && (ownStaff.isLoading || sections.isLoading)),
     error: exam.error ?? (sheets.state === 'failed' ? sheets.error ?? new Error('sheets') : null) ?? (scorer ? (ownStaff.error ?? sections.error) : null),
