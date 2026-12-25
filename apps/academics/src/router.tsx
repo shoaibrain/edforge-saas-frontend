@@ -41,27 +41,28 @@ import { parseTakeAttendanceSearch } from './lib/take-attendance'
 
 // One chunk per area (named below), not one for the whole module: a phone on a slow
 // link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
-const StudentReportsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/StudentReportsPage'), 'StudentReportsPage')
-const ImportStudentsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/ImportStudentsPage'), 'ImportStudentsPage')
-const AddStudentPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/AddStudentPage'), 'AddStudentPage')
+const StudentReportsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-student-reports" */ './components/school/students/StudentReportsPage'), 'StudentReportsPage')
+const ImportStudentsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-import-students" */ './components/school/students/ImportStudentsPage'), 'ImportStudentsPage')
+const AddStudentPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-add-student" */ './components/school/students/AddStudentPage'), 'AddStudentPage')
+const LeaveSchoolPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-leave-school" */ './components/school/students/LeaveSchoolPage'), 'LeaveSchoolPage')
 const StudentsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './routes/students'), 'StudentsModule')
-const StudentProfilePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './routes/students/$studentId'), 'StudentProfilePage')
-const EnrollmentModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './routes/enrollment'), 'EnrollmentModule')
+const StudentProfilePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-student-profile" */ './routes/students/$studentId'), 'StudentProfilePage')
+const EnrollmentModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-enrollment" */ './routes/enrollment'), 'EnrollmentModule')
 const CurriculumModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum'), 'CurriculumModule')
 const ExamsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams'), 'ExamsModule')
-const ExamDetailModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/$examId'), 'ExamDetailModule')
-const ExamCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/new'), 'ExamCreatePage')
-const ExamPlanPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/plan'), 'ExamPlanPage')
-const ExamEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/exams/$examId.edit'), 'ExamEditPage')
-const CourseDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId'), 'CourseDetailPage')
-const CourseCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/create'), 'CourseCreatePage')
-const CourseEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId.edit'), 'CourseEditPage')
-const EnterScoresPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exams" */ './routes/classrooms/$sectionId.marks'), 'EnterScoresPage')
+const ExamDetailModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exam-detail" */ './routes/exams/$examId'), 'ExamDetailModule')
+const ExamCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exam-create" */ './routes/exams/new'), 'ExamCreatePage')
+const ExamPlanPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exam-plan" */ './routes/exams/plan'), 'ExamPlanPage')
+const ExamEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-exam-edit" */ './routes/exams/$examId.edit'), 'ExamEditPage')
+const CourseDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-course-detail" */ './routes/curriculum/$courseId'), 'CourseDetailPage')
+const CourseCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-course-create" */ './routes/curriculum/create'), 'CourseCreatePage')
+const CourseEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-course-edit" */ './routes/curriculum/$courseId.edit'), 'CourseEditPage')
+const EnterScoresPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-enter-scores" */ './routes/classrooms/$sectionId.marks'), 'EnterScoresPage')
 const ClassroomsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms'), 'ClassroomsModule')
-const ClassroomDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId'), 'ClassroomDetailPage')
-const SectionCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/create'), 'SectionCreatePage')
-const TakeAttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './components/attendance/take-attendance/TakeAttendancePage'), 'TakeAttendancePage')
-const SectionEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId.edit'), 'SectionEditPage')
+const ClassroomDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classroom-detail" */ './routes/classrooms/$sectionId'), 'ClassroomDetailPage')
+const SectionCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-section-create" */ './routes/classrooms/create'), 'SectionCreatePage')
+const TakeAttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-take-attendance" */ './components/attendance/take-attendance/TakeAttendancePage'), 'TakeAttendancePage')
+const SectionEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-section-edit" */ './routes/classrooms/$sectionId.edit'), 'SectionEditPage')
 
 // ============================================================================
 // ROOT ROUTE
@@ -142,6 +143,12 @@ const studentProfileRoute = createRoute({
             .catch(undefined)
             .parse(OLD_STUDENT_TABS[String(search.tab)] ?? search.tab),
     }),
+})
+
+const studentLeaveRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/students/$studentId/leave',
+    component: LeaveSchoolPage,
 })
 
 // ============================================================================
@@ -291,6 +298,7 @@ const routeTree = rootRoute.addChildren([
     studentImportRoute,
     studentReportsRoute,
     studentEnrollmentRoute,
+    studentLeaveRoute,
     studentProfileRoute,
     // Classrooms (nested tree)
     classroomsLayoutRoute.addChildren([
