@@ -105,7 +105,7 @@ export default function FacesGolden() {
   const desktop = !phone && !coarse
   // The task column is 760 wide on touch screens (the frame's ipadMax); a desktop task, and the saved page, run the pane's width.
   return (
-    <div className={cn('mx-auto w-full md:[--attendance-bleed:2rem]', !(saved && ipad) && 'touch:max-w-190', !taskBar && (saved && ipad ? 'pt-12' : 'pt-2'))}>
+    <div className={cn('mx-auto w-full md:[--attendance-bleed:2rem]', !(saved && ipad) && 'touch:max-w-190', !taskBar && 'pt-2')}>
       {saved ? <SavedChrome /> : <TaskChrome />}
       {taskBar ? (
         sub
