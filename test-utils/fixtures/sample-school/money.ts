@@ -95,3 +95,9 @@ export const paidInvoicePayment = () => ({
   receiptNumber: 'R-1215', metadata: {}, refunds: [], studentId: DRAWN_INVOICE.studentId, createdAt: at(TODAY, '10:30'), updatedAt: at(TODAY, '10:30'),
 })
 export const voidedInvoice = (): Invoice => ({ ...DRAWN_INVOICE, status: 'cancelled', amountDue: 0, updatedAt: at(TODAY, '10:30') })
+
+/** That student's account, with who to call about it (`include=payerContact`). */
+export const drawnAccount = (): BillingAccount => ({
+  ...LATE_ACCOUNTS.find((a) => a.studentId === DRAWN_INVOICE.studentId)!,
+  payerContact: { name: 'Sarah Carter', relationship: 'mother', phone: '(970) 555-0112', source: 'guardian' },
+})

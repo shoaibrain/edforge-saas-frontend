@@ -13,7 +13,7 @@ import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { useDownloadInvoicePdf, usePaperDelivery, useStudent } from '@edforge/finance-services'
+import { useDownloadInvoicePdf, usePaperDelivery, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { Avatar, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { ActionsMenu, type ActionsMenuItem } from '../../shared'
@@ -29,7 +29,6 @@ const GLYPH = { width: 20, height: 20 }
 const PrintGlyph = (props: LucideProps) => <Printer {...props} style={GLYPH} />
 const SendGlyph = (props: LucideProps) => <Send {...props} style={GLYPH} />
 
-type Guardian = { firstName: string; lastName: string; relationship?: string; phone?: string; isPrimary?: boolean }
 
 export interface InvoiceRecordProps {
   schoolId: string
@@ -88,9 +87,9 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const download = useDownloadInvoicePdf()
   const share = useShareInvoice()
   const sharePdf = () => share.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber, title: invoice.invoiceNumber })
-  const guardians = (useStudent(schoolId, invoice.studentId).data as { guardians?: Guardian[] } | undefined)?.guardians
-  const guardian = guardians?.find((g) => g.isPrimary) ?? guardians?.[0]
-  const guardianName = guardian ? `${guardian.firstName} ${guardian.lastName}` : ''
+  // Who to call comes from the account read: the server leaves out a guardian who may not be contacted.
+  const guardian = useStudentAccountsInfinite(schoolId, { studentId: invoice.studentId, include: 'payerContact' }).items[0]?.payerContact
+  const guardianName = guardian?.name ?? ''
   const print = () => download.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber })
 
   const voided = invoice.status === 'cancelled'

@@ -34,7 +34,7 @@ vi.mock('@edforge/finance-services', () => ({
   usePaperDelivery: () => ({ data: undefined }),
   usePdfErrorToast: () => () => {},
   downloadInvoicePdf: vi.fn(),
-  useStudent: () => ({ data: undefined }),
+  useStudentAccountsInfinite: () => ({ items: [] }),
   useDownloadInvoicePdf: () => ({ mutate: vi.fn() }),
   useLedgerAudit: (...args: unknown[]) => {
     h.auditCalls.push(args)
