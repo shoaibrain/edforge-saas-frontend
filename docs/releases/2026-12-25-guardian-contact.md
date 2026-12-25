@@ -2,11 +2,11 @@
 
 For schools:
 
-- **A student's Family tab.** A "no contact" mark on a brother's or sister's record now applies to the guardian cards too: no number, email, call or message is offered.
-- While the records are being read, or if one cannot be read, no contact details are offered.
+- **A student's Family tab.** A "no contact" mark on a brother's or sister's record now applies to the guardian cards and emergency contacts too: no number, email, call or message is offered.
+- A principal, vice principal or office staff member now sees the family's primary contact number where it was missing before, unless that person is marked.
 
-What to tell staff: setting the mark works as before.
+Known gaps: a teacher who doesn't teach the brother or sister still sees the number as this student's own record has it. Some other lists and panels still look at one record only. A server update will give one answer for every screen.
 
-Known gap: some other lists still read one record only.
+What to tell staff: check that a "no contact" mark is on each brother's and sister's record.
 
 Nothing new is behind a switch.
