@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   today: '2027-02-10',
   payment: {} as unknown,
   waiting: [] as unknown[],
+  invoice: undefined as unknown,
   online: true,
 }))
 
@@ -27,7 +28,7 @@ vi.mock('@edforge/config/phone-chrome', () => ({ publishPhoneChrome: () => ({ re
 vi.mock('@edforge/finance-services', () => ({
   usePaymentReceipt: () => ({ data: receipt, isLoading: false, isPending: false, refetch: vi.fn() }),
   usePayment: () => ({ data: h.payment, isLoading: false, refetch: vi.fn() }),
-  useInvoice: () => ({ data: undefined }),
+  useInvoice: () => ({ data: h.invoice }),
   useMoneyRequests: () => ({ state: h.askFlag ? 'ready' : 'off' }),
   usePaperDelivery: () => ({ data: [] }),
   useRefundRequests: () => ({ rows: h.waiting }),
@@ -84,7 +85,7 @@ const paid = { id: 'p1', invoiceId: 'i1', studentId: 'st1', status: 'completed',
 const has = (name: RegExp) => screen.queryByRole('button', { name }) !== null
 
 beforeEach(() => {
-  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', payment: paid, waiting: [], online: true })
+  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', payment: paid, waiting: [], invoice: undefined, online: true })
 })
 afterEach(cleanup)
 
@@ -170,6 +171,21 @@ describe('receipt money facts', () => {
     expect(screen.getByText('receiptPage.partlyRefunded')).toBeTruthy()
     expect(screen.getByText('−1,425'.replace(',', ''))).toBeTruthy()
     expect(screen.getByText('Nights away')).toBeTruthy()
+  })
+
+  it('does not call a cheque paid until the bank clears it', () => {
+    h.payment = { ...paid, gateway: 'cheque', clearance: 'pending' }
+    render(<FinanceReceiptPage />)
+    expect(screen.getAllByText('words.payment.chequeNotCleared').length).toBe(2)
+    expect(screen.queryByText('receiptPage.status.completed')).toBeNull()
+  })
+
+  it('shows what had been credited when the receipt was issued, and nothing credited later', () => {
+    h.payment = { ...paid, createdAt: '2027-01-28T18:00:00Z' }
+    h.invoice = { amountDue: 0, adjustments: [{ amount: 300, createdAt: '2027-01-20T10:00:00Z' }, { amount: 45, createdAt: '2027-02-02T10:00:00Z' }] }
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText('receiptPage.credited')).toBeTruthy()
+    expect(screen.getByText('−300')).toBeTruthy()
   })
 
   it('holds the principal’s decision while offline', () => {
