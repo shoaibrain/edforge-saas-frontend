@@ -22,9 +22,10 @@ test('the late list loads past the first hundred accounts', async ({ page }) => 
   })
   await page.goto('/finance/accounts?chip=late')
 
-  const more = page.getByRole('button', { name: /Load 50 more/ })
-  await more.click()
-  await more.click()
-  await expect(page.getByText('Student 120')).toBeVisible()
-  await expect(more).toBeHidden()
+  // The table asks for the next page as its end comes into view.
+  await expect(page.getByText('Student 001')).toBeVisible()
+  await expect(async () => {
+    await page.getByRole('row').last().scrollIntoViewIfNeeded()
+    await expect(page.getByText('Student 120')).toBeAttached({ timeout: 500 })
+  }).toPass()
 })

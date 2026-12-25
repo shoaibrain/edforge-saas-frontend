@@ -948,6 +948,9 @@
       "unexplained": "No open invoices or previous dues, yet the account balance is {{balance}}. The ledger shows how it got there."
     },
     "ledger": {
+      "dateColumn": "Date",
+      "charged": "Charged",
+      "paidColumn": "Paid or credited",
       "tab": "Ledger",
       "invoicesTab": "Invoices",
       "period": "Period",
@@ -2168,6 +2171,7 @@
     "done": {
       "draftsTitle_one": "{{count}} draft made",
       "draftsTitle_other": "{{count}} drafts made",
+      "noneIssued": "No invoices were issued",
       "issuedTitle_one": "{{count}} invoice issued",
       "issuedTitle_other": "{{count}} invoices issued",
       "line": "{{created}} made · {{skipped}} already billed",
@@ -2946,7 +2950,85 @@
       "afterBilling": "An invoice already billed this agreement in full, so this version can't raise a billed child or add fees. Cancel or write off that invoice first, or end the agreement and start a new one."
     }
   },
+  "accountsFamily": {
+    "footFollowUp": "Those to follow up first.",
+    "byFollowUp": "Follow-up order",
+    "footPromised": "Promises from families with a bill past due.",
+    "lateWord": "late",
+    "withLeavers": "Include students who left",
+    "enrolledOnly": "Enrolled students only",
+    "byAmount": "Rank by amount overdue",
+    "byDays": "Rank by days late",
+    "byFamily": "Group by family",
+    "byStudent": "Show students",
+    "noun": "students",
+    "subtitle_one": "{{count}} student owes {{amount}}",
+    "subtitle_other": "{{count}} students owe {{amount}}",
+    "search": "Name or parent",
+    "col": {
+      "student": "Student",
+      "parent": "Parent",
+      "owes": "Owes",
+      "late": "Late",
+      "contact": "Last contact"
+    },
+    "preset": {
+      "all": "All",
+      "late": "{{count}}+ days late",
+      "promised": "Promised"
+    },
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "promised": "Promised {{date}}",
+    "messaged": "Messaged {{date}}",
+    "showOwes": "Owes money",
+    "foot": "Most days late first."
+  },
+  "billsList": {
+    "band": {
+      "billed": "billed this year",
+      "billedMonth": "billed this month",
+      "left": "left to pay",
+      "late_one": "{{count}} late",
+      "late_other": "{{count}} late"
+    },
+    "title": "Invoices",
+    "noun": "invoices",
+    "subtitle_one": "{{year}} · {{count}} invoice",
+    "subtitle_other": "{{year}} · {{count}} invoices",
+    "search": "Name or invoice",
+    "bill": "Bill students",
+    "month": "Month",
+    "take": "Take",
+    "takeFor": "Take payment for {{name}}",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "col": {
+      "student": "Student",
+      "bill": "Bill",
+      "left": "Left to pay",
+      "late": "Late"
+    },
+    "preset": {
+      "all": "All",
+      "late": "Late",
+      "old": "60+ days late",
+      "due": "Due",
+      "part": "Part paid",
+      "void": "Voided"
+    },
+    "status": {
+      "draft": "Draft",
+      "issued": "Due",
+      "partially_paid": "Part paid",
+      "paid": "Paid",
+      "overdue": "Late",
+      "cancelled": "Voided",
+      "written_off": "Written off"
+    }
+  },
   "accountsList": {
+    "students": "Students",
     "phone": {
       "grade": "Grade",
       "allGrades": "Every grade",
@@ -3101,6 +3183,16 @@
     }
   },
   "accountPage": {
+    "take": "Take {{amount}}",
+    "creditNote": "Credit note",
+    "hero": {
+      "label": "Balance"
+    },
+    "totals": {
+      "billed": "Billed",
+      "paid": "Paid",
+      "owes": "Owes"
+    },
     "repeat": "Repeat",
     "pay": "Take a payment",
     "bill": "Bill",
@@ -3658,6 +3750,7 @@
       "links": {
         "also": "Also in Finance",
         "setUp": "Set up",
+        "invoices": "Invoices",
         "agreements": "Agreements",
         "creditNotes": "Credit notes",
         "repeats": "Fees billed twice",
@@ -4596,6 +4689,7 @@
     "discountReversed": "Reversed with the void",
     "discounted": "{{item}}, after {{amount}} off",
     "invoiceTotal": "Invoice total",
+    "credited": "Amount credited",
     "balance": "Balance {{amount}}",
     "owedNow": "Owed now {{amount}}",
     "includesTax": "includes {{amount}} tax",

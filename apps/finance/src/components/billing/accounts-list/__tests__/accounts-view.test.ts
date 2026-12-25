@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { StudentAccount } from '@edforge/types'
-import { accountChipOf, accountListParams, cutAtFirstPage, accountRow, loadedAccountsView } from '../accounts-view'
+import { accountListParams, cutAtFirstPage, accountRow, accountsViewOf, loadedAccountsView } from '../accounts-view'
 
 const acc = (id: string, grade: string, balance: number, over: Partial<StudentAccount> = {}) =>
   ({ id, studentId: id, schoolId: 's', studentName: id, gradeLevel: grade, balance, totalPaid: 0, createdAt: '', updatedAt: '', ...over }) as StudentAccount
@@ -29,25 +29,19 @@ describe('loadedAccountsView', () => {
   })
 })
 
-describe('accountChipOf', () => {
-  it('widens to everyone for All or the old Nothing owed; any other chip is Owes', () => {
-    expect(accountChipOf({ chip: 'all' })).toBe('all')
-    expect(accountChipOf({ chip: 'clear' })).toBe('all')
-    expect(accountChipOf({ chip: 'late' })).toBe('late')
-    expect(accountChipOf({ chip: 'previous' })).toBe('owes')
-    expect(accountChipOf({})).toBe('owes')
+describe('accountsViewOf', () => {
+  it('opens on the late preset; All and the old links keep working', () => {
+    expect(accountsViewOf({})).toMatchObject({ chip: 'late', show: undefined })
+    expect(accountsViewOf({ chip: 'all' }).chip).toBe('all')
+    expect(accountsViewOf({ chip: 'promised' }).chip).toBe('promised')
+    expect(accountsViewOf({ chip: 'owes' })).toMatchObject({ chip: 'all', show: 'owes' })
+    expect(accountsViewOf({ chip: 'previous' })).toMatchObject({ chip: 'all', show: 'previousDues' })
+    expect(accountsViewOf({ flag: 'over60' })).toMatchObject({ chip: 'all', show: 'over60' })
   })
 })
 
 describe('Late, families to contact (R4B-5)', () => {
   const byGrade = (a: string, b: string) => Number(a) - Number(b)
-  it('only the amount order, which the server cannot page, is cut at its first 50', () => {
-    expect(cutAtFirstPage({ sort: 'overdueAmount' }, 50, false)).toBe(true)
-    expect(cutAtFirstPage({ sort: 'overdueAmount' }, 49, false)).toBe(false)
-    expect(cutAtFirstPage({ sort: 'daysLate' }, 150, false)).toBe(false)
-    expect(cutAtFirstPage({ sort: 'followUp' }, 100, false)).toBe(false)
-  })
-
   it('asks the server to rank who is late, with who to call', () => {
     expect(accountListParams({}, 'late', null)).toEqual({ sort: 'daysLate', late: true, include: 'payerContact', enrollment: 'active' })
     expect(accountListParams({ sort: 'owed', status: 'all' }, 'late', null)).toEqual({ sort: 'overdueAmount', include: 'payerContact' })
@@ -69,5 +63,14 @@ describe('Late, families to contact (R4B-5)', () => {
     const view = loadedAccountsView(list, undefined, byGrade, { ranked: true })
     expect(view.rows.map((r) => r.name)).toEqual(['a', 'b', 'c'])
     expect(view.rows.map((r) => [r.daysLate, r.contact === undefined ? 'unread' : r.contact?.name ?? null])).toEqual([[70, 'Sita'], [12, null], [5, 'unread']])
+  })
+})
+
+describe('cutAtFirstPage', () => {
+  it('flags only the amount order that stopped at a full first page', () => {
+    expect(cutAtFirstPage({ sort: 'overdueAmount' }, 50, false)).toBe(true)
+    expect(cutAtFirstPage({ sort: 'overdueAmount' }, 49, false)).toBe(false)
+    expect(cutAtFirstPage({ sort: 'daysLate' }, 100, false)).toBe(false)
+    expect(cutAtFirstPage({ sort: 'overdueAmount' }, 50, true)).toBe(false)
   })
 })
