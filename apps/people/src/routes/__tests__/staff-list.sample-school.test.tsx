@@ -393,6 +393,19 @@ describe('Mark in', () => {
     expect(puts[0].expectedVersion).toBe(0)
   })
 
+  it('a day saved by someone else first is read again, and Try again adds to theirs', async () => {
+    server.use(http.put('/api/schools/:schoolId/staff-attendance/:date', () => HttpResponse.json({ message: 'Version conflict', code: 'STAFF_ATTENDANCE_VERSION_CONFLICT' }, { status: 409 }), { once: true }))
+    search.value = { show: 'unmarked' }
+    renderAs('principal')
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 }))
+    const alert = await screen.findByRole('alert', {}, { timeout: 5000 })
+    expect(alert.textContent).toBe('Couldn’t mark Paige Lawson in. Someone else saved today first.')
+    fireEvent.click(within(row(/Paige Lawson/)!).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(puts).toHaveLength(1), { timeout: 5000 })
+    expect(puts[0].expectedVersion).toBe(3)
+    expect(toasts.error).not.toHaveBeenCalled()
+  })
+
   it('a kept mark the server refuses says so beside its button, which becomes Try again', async () => {
     server.use(http.put('/api/schools/:schoolId/staff-attendance/:date', () => HttpResponse.json({ message: 'Refused', code: 'VALIDATION_ERROR' }, { status: 400 }), { once: true }))
     search.value = { show: 'unmarked' }

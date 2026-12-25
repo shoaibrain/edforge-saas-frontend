@@ -85,6 +85,7 @@ import {
 } from '../lib/people'
 import { canGiveLogin } from '../lib/staff-lifecycle'
 import { MARK_IN_KIND, keepMarkIn } from '../lib/mark-in-queue'
+import { isAttendanceConflict } from '../hooks/useSaveStaffDay'
 import { staffSheet } from '../components/staff-list/staff-sheet'
 import { StaffQuickLook } from '../components/staff-list/StaffQuickLook'
 import { TodayCard } from '../components/staff-list/TodayCard'
@@ -148,6 +149,7 @@ export default function StaffPage() {
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set())
   /** Online marks the server refused or never answered: said beside their button (FR-4). */
   const [refused, setRefused] = useState<ReadonlySet<string>>(new Set())
+  const [clashed, setClashed] = useState<ReadonlySet<string>>(new Set())
   const saves = useWaitingSaves()
   /** Marks kept on this device for today, by staff id: waiting, sending, refused or just sent (FR-2). */
   const kept = useMemo(() => {
@@ -269,6 +271,7 @@ export default function StaffPage() {
     })
   const busy = toggle(setPending)
   const fail = toggle(setRefused)
+  const clash = toggle(setClashed)
 
   /**
    * One tap records In at the current time (PUT replaces the day's entries, so the saved ones go up with it).
@@ -278,6 +281,7 @@ export default function StaffPage() {
     if (!schoolId || pending.has(r.id) || kept.has(r.id)) return
     const entry: StaffAttendanceEntryDto = { staffId: r.id, status: 'present', checkIn: clockNow(timeZone) }
     fail(r.id, false)
+    clash(r.id, false)
     if (!connected) {
       keepMarkIn({ schoolId, date: today, entry }, r.name)
       return
@@ -300,9 +304,14 @@ export default function StaffPage() {
             }
           : undefined,
       })
-    } catch {
+    } catch (err) {
       settle(r.id, null)
       fail(r.id, true)
+      // Someone else saved the day first: read it, so Try again adds to theirs.
+      if (isAttendanceConflict(err)) {
+        clash(r.id, true)
+        void attendance.refetch()
+      }
     } finally {
       busy(r.id, false)
     }
@@ -316,14 +325,14 @@ export default function StaffPage() {
           name={r.name}
           busy={pending.has(r.id)}
           kept={kept.get(r.id)}
-          failed={refused.has(r.id)}
+          failed={refused.has(r.id) && (clashed.has(r.id) ? 'conflict' : true)}
           onPress={() => void markIn(r)}
           onRetry={kept.get(r.id)?.status === 'parked' ? () => void retrySave(kept.get(r.id)!.id) : undefined}
         />
       ) : null,
     // markIn reads the latest day through state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [placeOf, lines, connected, pending, refused, kept, savedDay],
+    [placeOf, lines, connected, pending, refused, clashed, kept, savedDay],
   )
 
   const go = useCallback(
