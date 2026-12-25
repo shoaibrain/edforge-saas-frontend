@@ -440,6 +440,7 @@ describe('copy', () => {
       expect(screen.getByRole('combobox', { name: 'नाम खोज्नुहोस्' })).toBeInTheDocument()
       expect(screen.getByRole('group', { name: 'तपाईंका सधैंका काम' })).toBeInTheDocument()
     } finally {
+      cleanup()
       await initI18n().changeLanguage('en')
     }
   })
