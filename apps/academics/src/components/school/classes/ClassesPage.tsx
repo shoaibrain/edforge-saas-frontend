@@ -11,6 +11,7 @@ import { useCallback, useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Plus, WifiOff } from 'lucide-react'
+import { usePermission } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { useRemindAttendance } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
@@ -55,6 +56,8 @@ import { useClasses, type Classes } from './useClasses'
 // The kit's plain small button under a filtered-to-nothing list.
 const FILTER_ACT = cn('h-9 rounded-full px-4 text-sm font-semibold leading-[1.3] text-tint hover:underline touch:h-11', focusRing)
 
+const FOOT_LINK = cn('inline-flex min-h-11 items-center rounded-lg text-sm font-semibold leading-5.5 text-tint no-underline', focusRing)
+
 export function ClassesPage() {
   const { t } = useAcademicsI18n()
   const navigate = useNavigate()
@@ -63,6 +66,8 @@ export function ClassesPage() {
   const { data, rows, persona, num } = c
   const cards = useMemo(() => (persona === 'teacher' ? teacherCards(c) : []), [persona, c])
   const schoolDays = useSchoolDays(data.schoolId, persona === 'teacher')
+  const canViewExams = usePermission('view', 'assessments', data.schoolId || undefined)
+  const canViewGrades = usePermission('view', 'grades', data.schoolId || undefined)
   const dayNumbers = useMemo(() => schoolDays.days.map((d) => DAY_IDS.indexOf(d)), [schoolDays.days])
 
   const loading = data.loading || (persona === 'teacher' && data.staffLoading)
@@ -106,14 +111,27 @@ export function ClassesPage() {
   ) : (
     <ClassesTable c={c} onFind={setFind} />
   )
-  // The drawing has no way to Grading policies from here; it moves to Settings, and keeps this one until that section exists.
+  // The drawing has no way from here to Exams, the Gradebook or Grading policies, which the old Classes tabs led to.
+  // Policies move to Settings; the links stay until each has its own way in. A lead has Exams among Academics' places.
   const body = (
     <>
       {content}
       {!loading && !data.forbidden && !data.error && (
-        <Link to="/classrooms" search={{ tab: 'policies' } as never} className={cn('inline-flex min-h-11 items-center self-start rounded-lg text-sm font-semibold leading-5.5 text-tint no-underline', focusRing)}>
-          {t('school.tabs.policies')}
-        </Link>
+        <div className="flex flex-wrap gap-x-5">
+          {persona !== 'lead' && canViewExams && (
+            <Link to="/exams" className={FOOT_LINK}>
+              {t('classrooms.examsLink')}
+            </Link>
+          )}
+          {canViewGrades && (
+            <Link to="/classrooms" search={{ tab: 'gradebook' } as never} className={FOOT_LINK}>
+              {t('classrooms.tabs.gradebook')}
+            </Link>
+          )}
+          <Link to="/classrooms" search={{ tab: 'policies' } as never} className={FOOT_LINK}>
+            {t('school.tabs.policies')}
+          </Link>
+        </div>
       )}
     </>
   )
