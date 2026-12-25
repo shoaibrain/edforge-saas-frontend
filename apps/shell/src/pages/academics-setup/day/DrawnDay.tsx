@@ -164,7 +164,12 @@ export function DrawnDayPage({ schoolId, data, canEdit, canCreate }: { schoolId:
                   </li>
                 ))}
               </ul>
-              <SettingsFoot>
+              <SettingsFoot className="flex flex-wrap gap-x-4">
+                {canCreate && (
+                  <Link {...to({ shift: NEW_SHIFT })} className="ef-tlink mx-0! px-0!">
+                    {k('drawn.addBell')}
+                  </Link>
+                )}
                 <Link {...PLANNER} className="ef-tlink mx-0! px-0!">
                   {k(canEdit || canCreate ? 'drawn.planner' : 'drawn.seePlanner')}
                 </Link>

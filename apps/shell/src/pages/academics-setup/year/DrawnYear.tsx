@@ -140,7 +140,12 @@ export function DrawnYearPage({ schoolId, yearId }: { schoolId: string; yearId?:
               })}
             </ul>
           )}
-          <SettingsFoot>
+          <SettingsFoot className="flex flex-wrap gap-x-4">
+            {writable && data.terms.length > 0 && (
+              <button type="button" className="ef-tlink mx-0! px-0!" onClick={() => open({ select: 'term:new' })}>
+                {t('year.drawn.addTerm')}
+              </button>
+            )}
             <button type="button" className="ef-tlink mx-0! px-0!" onClick={() => open({ manage: true })}>
               {t(writable ? 'year.drawn.planner' : 'year.drawn.seePlanner')}
             </button>

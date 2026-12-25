@@ -106,7 +106,12 @@ export function DrawnClassesPage({ data, canOpen, canAdd }: { data: ClassesData;
                 </li>
               ))}
             </ul>
-            <SettingsFoot>
+            <SettingsFoot className="flex flex-wrap gap-x-4">
+              {canAdd && (
+                <Link {...to({ grade: NEW_GRADE })} className="ef-tlink mx-0! px-0!">
+                  {k('addGrade')}
+                </Link>
+              )}
               <Link {...PLANNER} className="ef-tlink mx-0! px-0!">
                 {k(canOpen ? 'drawn.planner' : 'drawn.seePlanner')}
               </Link>
