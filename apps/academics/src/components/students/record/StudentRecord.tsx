@@ -25,6 +25,7 @@ import { unexplained, type RecordPageId } from '../../../lib/school/record'
 import { gradeName } from '../../school/curriculum/labels'
 import { RecordSubPage } from './RecordPages'
 import type { StudentRecordData } from './useStudentRecord'
+import { useGuardianReach } from '../../../hooks/useGuardianReach'
 
 /** One entry of the record's More menu; the dock and the desktop menu draw it. */
 export interface RecordAction {
@@ -96,6 +97,8 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
     )
   const job = pays && (!page || page === 'fees')
 
+  const reach = useGuardianReach({ studentId: student.studentId, schoolId: data.schoolId }, { enabled: !data.sees.family })
+
   useDockPlace({
     shape: 'record',
     kind: 'Student',
@@ -108,7 +111,11 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
   })
 
   const home = homeClassroom(student.classrooms)
-  const primary = student.guardians?.find((g) => g.isPrimary && !g.contactRestricted) ?? student.guardians?.find((g) => !g.contactRestricted)
+  const allowed = student.guardians?.filter((g) => reach(g) === 'allowed') ?? []
+  const callable = allowed.find((g) => g.isPrimary) ?? allowed[0]
+  const own = student.guardians?.filter((g) => !g.contactRestricted) ?? []
+  const primary = callable ?? own.find((g) => g.isPrimary) ?? own[0]
+  const askOffice = !callable && !!primary && reach(primary) === 'unchecked'
   const primaryName = primary ? `${primary.firstName} ${primary.lastName}` : ''
   const fullName = student.fullName ?? `${student.firstName} ${student.lastName}`
 
@@ -122,9 +129,9 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
         name={fullName}
         personKind="student"
         context={[statusGroup(student.status) === 'left' ? t('school.students.status.left') : '', gradeName(student.currentGradeLevel, t), home?.teacherName ? k('homeroom', { name: home.teacherName }) : ''].filter(Boolean).join(' · ')}
-        line={!sees.family && primary ? k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }) : undefined}
+        line={!sees.family && primary ? [k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }), askOffice ? k('askOffice') : ''].filter(Boolean).join(' · ') : undefined}
         contactLabel={primary ? k('contact', { name: primaryName }) : undefined}
-        contact={!sees.family && primary?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${primary.phone}` }] : undefined}
+        contact={!sees.family && callable?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${callable.phone}` }] : undefined}
         actions={
           <>
             {pays && (
