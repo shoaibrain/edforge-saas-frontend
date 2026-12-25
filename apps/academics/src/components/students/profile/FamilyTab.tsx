@@ -30,6 +30,7 @@ import { usePresenceSummary } from '../../../hooks/usePresenceSummary'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
 import { callablePhone } from '../../../lib/school/students'
+import { useGuardianReach, type GuardianReach as Reach } from '../../../hooks/useGuardianReach'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
 
 // ============================================================================
@@ -91,7 +92,9 @@ function GuardianRow({
   onRepairLink,
   repairing,
   canEdit,
+  may,
 }: {
+  may: Reach
   guardian: Guardian
   relationships: string[]
   presence?: PresenceSummaryItem
@@ -113,9 +116,9 @@ function GuardianRow({
   const canRepair = canEdit && !!onRepairLink && !!guardian.guardianId && !!guardian.email && status !== 'linked' && status !== 'invited'
   const coarseBand = presence ? presenceBandOf(presence) : null
   const guardianName = `${guardian.firstName} ${guardian.lastName}`.trim()
-  const callPhone = callablePhone(guardian)
   // A contact-restricted guardian is a name and the mark: no link, and no number a phone would turn into one.
-  const shown = guardian.contactRestricted ? undefined : guardian
+  const shown = may === 'allowed' ? guardian : undefined
+  const callPhone = callablePhone(shown)
 
   return (
     <div className="py-4 first:pt-0 last:pb-0 border-b border-border-tertiary last:border-0">
@@ -168,7 +171,7 @@ function GuardianRow({
                 {t('guardian.pickupAuth')}
               </span>
             )}
-            <GuardianContactMarker guardian={guardian} />
+            <GuardianContactMarker guardian={may === 'restricted' ? { ...guardian, contactRestricted: true } : guardian} />
           </div>
           </div>
         </div>
@@ -304,6 +307,7 @@ export function FamilyTab({
   const canSeePresence = !!user && !isParentOrStudent
   const presence = usePresenceSummary(canSeePresence)
   const studentName = [student.firstName, student.lastName].filter(Boolean).join(' ')
+  const reach = useGuardianReach({ studentId: student.studentId, schoolId: schoolId ?? student.schoolId }, { enabled: !isParentOrStudent })
   const guardians = student.guardians || []
   const emergencyContacts = student.emergencyContacts || []
   // Giving access may email the guardian an invitation, so it is confirmed first.
@@ -360,6 +364,7 @@ export function FamilyTab({
             {sortedGuardians.map(({ guardian, relationships }, index) => (
               <GuardianRow
                 key={guardian.guardianId || index}
+                may={reach(guardian)}
                 guardian={guardian}
                 relationships={relationships}
                 presence={canSeePresence && guardian.guardianId ? presence.data?.[guardian.guardianId] : undefined}
