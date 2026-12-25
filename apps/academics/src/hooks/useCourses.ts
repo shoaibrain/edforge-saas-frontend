@@ -103,7 +103,7 @@ export function useAllSchoolCourses(
     courses: flattenCoursePages(query.data),
     total: getCourseTotalFromPages(query.data),
     isLoading: query.isLoading || !!hasNextPage,
-    isError: query.isError || (query.isPending && query.fetchStatus === 'paused'),
+    isError: query.isError,
     retry: () => void refetch(),
   }
 }
