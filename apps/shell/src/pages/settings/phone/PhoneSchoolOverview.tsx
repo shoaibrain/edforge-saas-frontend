@@ -163,7 +163,7 @@ function Areas({ school, schoolId, isAdmin }: { school: SchoolRecord; schoolId: 
         />
         <ListRow title={t('schoolPages.overview.areas.rooms')} subtitle={t('schoolPages.overview.areas.roomsSub')} value={academics} href="/academics/setup/rooms" onPress={go('/academics/setup/rooms')} />
         {canSeeGrades && (
-          <ListRow title={t('schoolPages.overview.areas.grading')} subtitle={t('schoolPages.overview.areas.gradingSub')} value={academics} href="/academics/grading" onPress={go('/academics/grading')} />
+          <ListRow title={t('schoolPages.overview.areas.grading')} subtitle={t('schoolPages.overview.areas.gradingSub')} value={academics} href="/academics/classrooms?tab=grading" onPress={go('/academics/classrooms', { tab: 'grading' })} />
         )}
       </GroupedList>
       {isAdmin && (

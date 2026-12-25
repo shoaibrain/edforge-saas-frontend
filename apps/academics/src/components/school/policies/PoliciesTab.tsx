@@ -63,7 +63,7 @@ export function PoliciesTab() {
         policy={editing}
         policies={policies}
         classrooms={classrooms}
-        onDone={() => (search.from === 'settings' ? void navigate({ to: '/grading' } as never) : setSearch({ mode: undefined, policy: undefined }))}
+        onDone={() => (search.from === 'settings' ? void navigate({ search: { tab: 'grading' } as never }) : setSearch({ mode: undefined, policy: undefined }))}
       />
     )
   }

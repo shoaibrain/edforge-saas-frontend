@@ -6,7 +6,7 @@ import { z } from 'zod'
  * links land on it. Anything that does not parse is dropped.
  */
 export interface ClassroomsModuleSearch {
-  tab?: 'gradebook' | 'policies' | 'attendance'
+  tab?: 'gradebook' | 'policies' | 'attendance' | 'grading'
   /** The table is the default (`list` is its older name); `cards` shows a card per classroom. */
   view?: 'list' | 'cards'
   group?: 'grade' | 'course' | 'none'
@@ -41,7 +41,7 @@ const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.option
 
 export function parseClassroomsSearch(search: Record<string, unknown>): ClassroomsModuleSearch {
   return {
-    tab: opt(z.enum(['gradebook', 'policies', 'attendance']), search.tab),
+    tab: opt(z.enum(['gradebook', 'policies', 'attendance', 'grading']), search.tab),
     view: opt(z.enum(['list', 'cards']), search.view),
     group: opt(z.enum(['grade', 'course', 'none']), search.group),
     // The router reads ?grade=6 as the number 6; a grade code is still a string.

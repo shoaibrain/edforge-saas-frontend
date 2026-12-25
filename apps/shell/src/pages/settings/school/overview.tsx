@@ -238,7 +238,7 @@ function SetUpInAcademics({ school, schoolId, language }: { school: SchoolRecord
         />
         <AreaCard to="/academics/setup/rooms" icon={Building2} title={t('schoolPages.overview.areas.rooms')} summary={t('schoolPages.overview.areas.roomsSub')} where={academics} />
         {canSeeGrades && (
-          <AreaCard to="/academics/grading" icon={BadgeCheck} title={t('schoolPages.overview.areas.grading')} summary={t('schoolPages.overview.areas.gradingSub')} where={academics} />
+          <AreaCard to="/academics/classrooms" search={{ tab: 'grading' }} icon={BadgeCheck} title={t('schoolPages.overview.areas.grading')} summary={t('schoolPages.overview.areas.gradingSub')} where={academics} />
         )}
       </div>
     </section>
