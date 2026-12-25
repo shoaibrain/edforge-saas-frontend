@@ -23,6 +23,11 @@ export function useSchoolSettings(): ResolvedSettings | undefined {
   return useSyncExternalStore(onSchoolChange, readSettings, readSettings)
 }
 
+/** Whether the school shows the Gregorian date beside a Bikram Sambat one (`enableDualDateDisplay`). True before settings arrive. */
+export function useDualDates(): boolean {
+  return useSchoolSettings()?.enableDualDateDisplay ?? true
+}
+
 /** The school's date (YYYY-MM-DD) in the workspace time zone. */
 export function useSchoolToday(): string {
   return schoolToday(useSchoolSettings()?.timezone)
