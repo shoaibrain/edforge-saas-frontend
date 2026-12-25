@@ -8,6 +8,7 @@
     "copy/no-ai": 0,
     "copy/slop-tags": 0,
     "copy/welcome-banner": 18,
+    "dates/day-cut-from-moment": 7,
     "dead-code/binaries": 0,
     "dead-code/catalog": 0,
     "dead-code/catalogReferences": 0,
