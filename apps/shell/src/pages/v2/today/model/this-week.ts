@@ -116,8 +116,12 @@ export function thisWeek(o: {
   let count = 0
   for (const day of days) {
     for (const e of o.events.get(day) ?? []) {
+      // The calendar's own marking of a school day, or of a day off, is not an event.
+      const named = !!e.description.trim()
+      if (!named && (e.eventType === 'instructional_day' || e.eventType === 'non_instructional_day')) continue
       count++
-      if (e.eventType === 'exam_window' || e.audience === 'faculty') continue
+      // An event with no name would draw as a blank row.
+      if (!named || e.eventType === 'exam_window' || e.audience === 'faculty') continue
       const grades = e.gradeLevelScope ?? []
       const students = grades.reduce((n, g) => n + (o.gradeSize.get(g) ?? Infinity), 0)
       const whole = grades.length > 0 && (e.eventType === 'conference_day' || (e.expectedHeadcount ?? 0) >= students)
