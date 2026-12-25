@@ -13,7 +13,6 @@ import {
   Skeleton,
   TaskLayout,
   TaskLine,
-  TaskNote,
   TaskStep,
   TaskStepSkeleton,
   useIsPhone,
