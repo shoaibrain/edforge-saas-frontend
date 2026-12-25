@@ -61,7 +61,7 @@ export function QuickLook({
         <b className="flex-1 text-phone-body font-semibold leading-5.5">
           {lesson.subject} · {cls}
         </b>
-        <IconButton ref={close} size="icon" variant="secondary" className="rounded-full [&_svg]:stroke-[2.25]" iconSize={16} icon={X} label="Close" onClick={onClose} />
+        <IconButton ref={close} size="icon" variant="secondary" className="rounded-full text-text-secondary [&_svg]:stroke-[2.25]" iconSize={16} icon={X} label="Close" onClick={onClose} />
       </div>
       <span className="text-phone-footnote text-text-secondary">{`${weekday}s, Period ${period.number}${period.start ? `, ${clock(period.start)}` : ''}`}</span>
       {lesson.teachers.length > 0 && who && <p className="m-0 text-phone-footnote">{who}</p>}
