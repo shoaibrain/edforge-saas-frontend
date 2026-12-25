@@ -39,6 +39,7 @@
     "childGrades": "{{name}}को प्रगति"
   },
   "stats": {
+    "title": "तपाईंको अभिलेख",
     "gpa": "जीपीए",
     "attendanceRate": "उपस्थिति",
     "activeCourses": "पाठ्यक्रमहरू",
