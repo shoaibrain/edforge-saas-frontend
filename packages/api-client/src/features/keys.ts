@@ -48,6 +48,7 @@ export const FEATURE_KEYS = [
   'acadRollCall',
   'acadDining',
   'acadWardens',
+  'acadWardenDecides',
   'acadResidentialFamily',
   'acadRollCallAlerts',
   'acadInquiries',
