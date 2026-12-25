@@ -1,0 +1,148 @@
+/**
+ * The classroom as a family reads it: what the class's teachers and the school
+ * posted, newest first, by school day. The server decides what a family sees
+ * and who may comment.
+ */
+
+import { useRef, useState } from 'react'
+import { useTranslation } from '@edforge/i18n'
+import { useAddComment, useClassPosts, usePostComments } from '@edforge/api-client/hooks'
+import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday } from '@edforge/date-utils'
+import { PlainInput } from '@edforge/ui/forms'
+import {
+  Button,
+  StreamAttachment,
+  StreamBody,
+  StreamCard,
+  StreamComment,
+  StreamDay,
+  StreamError,
+  StreamEvent,
+  StreamFirstNote,
+  StreamFooter,
+  StreamFrame,
+  StreamLoading,
+  StreamMore,
+} from '@edforge/ui'
+import type { StreamPostDto } from '@aibrains/shared-types'
+import type { RoleContext } from '@edforge/api-client'
+import { useSettings } from '../../lib/shell-context'
+
+export interface ClassTeacher {
+  /** The classroom's teacher, named on homework and diary notes. */
+  teacherName?: string
+  courseName: string
+}
+
+export function PortalClassStream({ schoolId, sectionId, teacher, role }: { schoolId: string; sectionId: string; teacher: ClassTeacher; role: RoleContext }) {
+  const { t } = useTranslation('portal')
+  const timeZone = useSettings()?.timezone
+  const posts = useClassPosts(schoolId, sectionId, { role })
+
+  if (posts.state === 'loading') return <StreamLoading aside={false} />
+  if (posts.state !== 'ready') {
+    return <StreamError title={t('classroom.failed')} onRetry={posts.refetch} />
+  }
+  if (posts.rows.length === 0) {
+    return <StreamFirstNote>{t('classroom.first')}</StreamFirstNote>
+  }
+
+  const today = schoolToday(timeZone)
+  const days = new Map<string, StreamPostDto[]>()
+  for (const post of posts.rows) {
+    const day = schoolDayOf(post.postedAt, timeZone) ?? today
+    days.set(day, [...(days.get(day) ?? []), post])
+  }
+  const dayTitle = (day: string) =>
+    day === today ? t('classroom.today') : day === addIsoDays(today, -1) ? t('classroom.yesterday') : formatSchoolDate(day, 'weekday')
+
+  return (
+    <StreamFrame end={posts.hasMore ? <StreamMore label={t('classroom.earlier')} onSelect={posts.loadMore} busy={posts.loadingMore} /> : undefined}>
+      {[...days].map(([day, rows]) => (
+        <StreamDay key={day} title={dayTitle(day)} date={formatSchoolDate(day, 'monthDay')}>
+          {rows.map((post) => (
+            <Post key={`${post.kind}:${post.postId}`} post={post} schoolId={schoolId} sectionId={sectionId} teacher={teacher} role={role} timeZone={timeZone} />
+          ))}
+        </StreamDay>
+      ))}
+    </StreamFrame>
+  )
+}
+
+function Post({ post, schoolId, sectionId, teacher, role, timeZone }: { post: StreamPostDto; schoolId: string; sectionId: string; teacher: ClassTeacher; role: RoleContext; timeZone?: string }) {
+  const { t, i18n } = useTranslation('portal')
+  const time = formatSchoolTime(post.postedAt, { timeZone, language: i18n.language })
+  const notice = post.kind === 'notice'
+  const kind = notice
+    ? t('classroom.notice')
+    : t(post.kind === 'diary' ? 'classroom.diary' : post.classwork?.type === 'material' ? 'classroom.material' : 'classroom.homework', { course: teacher.courseName })
+  const name = notice ? t('classroom.school') : teacher.teacherName || teacher.courseName
+  const due = post.classwork?.dueDate
+  return (
+    <StreamEvent timeLabel={time}>
+      <StreamCard
+        author={{ name, role: kind }}
+        timeLabel={time}
+        title={post.title}
+        footer={post.commentsOpen && (post.commentCount > 0 || post.canComment) ? <Comments post={post} schoolId={schoolId} sectionId={sectionId} role={role} timeZone={timeZone} /> : undefined}
+      >
+        {post.text && <StreamBody className="whitespace-pre-line">{post.text}</StreamBody>}
+        {post.diary?.homework && <StreamBody>{post.diary.homework}</StreamBody>}
+        {due && <StreamBody className="font-semibold">{t('classroom.due', { date: formatSchoolDate(due, 'weekday') })}</StreamBody>}
+        {post.classwork?.attachments?.filter((a) => a.fileUrl).map((a) => (
+          <StreamAttachment key={a.attachmentId} title={a.fileName} detail={a.fileType.split('/').pop()!.toUpperCase()} href={a.fileUrl} />
+        ))}
+      </StreamCard>
+    </StreamEvent>
+  )
+}
+
+function Comments({ post, schoolId, sectionId, role, timeZone }: { post: StreamPostDto; schoolId: string; sectionId: string; role: RoleContext; timeZone?: string }) {
+  const { t, i18n } = useTranslation('portal')
+  const ref = { kind: post.kind, postId: post.postId }
+  const comments = usePostComments(schoolId, sectionId, post.commentCount > 0 ? ref : undefined, { role })
+  const add = useAddComment(schoolId, sectionId, ref, role)
+  const [text, setText] = useState('')
+  // Enter can arrive again before the button's disabled state is drawn: one send at a time.
+  const sending = useRef(false)
+  return (
+    <StreamFooter className="flex-col items-stretch">
+      {comments.rows.map((c) => (
+        <StreamComment key={c.commentId} author={{ name: c.authorName || t('classroom.someone') }} timeLabel={formatSchoolTime(c.createdAt, { timeZone, language: i18n.language })}>
+          {c.text}
+        </StreamComment>
+      ))}
+      {comments.hasMore && (
+        <Button variant="ghost" size="sm" className="self-start" onClick={comments.loadMore}>
+          {t('classroom.moreComments')}
+        </Button>
+      )}
+      {post.canComment && (
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!text.trim() || sending.current) return
+            sending.current = true
+            add.mutate(text.trim(), { onSuccess: () => setText(''), onSettled: () => void (sending.current = false) })
+          }}
+        >
+          <PlainInput
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={1000}
+            aria-label={t('classroom.comment')}
+            placeholder={t('classroom.comment')}
+            className="min-h-11 min-w-0 flex-1 rounded-full border-0 bg-[rgb(var(--background-tertiary))] px-4 text-phone-subhead text-[rgb(var(--text-primary))]"
+          />
+          {text.trim() && (
+            <Button type="submit" size="sm" disabled={add.isPending}>
+              {t('classroom.send')}
+            </Button>
+          )}
+        </form>
+      )}
+      {add.isError && <p role="alert" className="m-0 text-[rgb(var(--state-danger-fg))]">{t('classroom.sendFailed')}</p>}
+    </StreamFooter>
+  )
+}
