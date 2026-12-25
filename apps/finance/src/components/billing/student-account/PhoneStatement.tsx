@@ -58,7 +58,16 @@ export function PhoneStatement({ schoolId, studentId, accountId, settings, money
               <MobileCardRow
                 key={row.key}
                 title={t(`studentAccount.ledger.kinds.${row.kind}`)}
-                meta={formatDateMedium(row.date, settings).primary}
+                meta={
+                  row.receivedDate ? (
+                    <span className="block whitespace-normal">
+                      <span className="block">{formatDateMedium(row.date, settings).primary}</span>
+                      {t('studentAccount.ledger.receivedRecorded', { received: formatDateMedium(row.receivedDate, settings).primary, recorded: formatDateMedium(row.date, settings).primary })}
+                    </span>
+                  ) : (
+                    formatDateMedium(row.date, settings).primary
+                  )
+                }
                 trailing={
                   <span data-clarity-mask="true" className="flex flex-col items-end text-sm font-normal tabular-nums">
                     <span className={row.amount < 0 ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-primary))]'}>{`${row.amount < 0 ? '−' : '+'}${money(Math.abs(row.amount))}`}</span>

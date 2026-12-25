@@ -1013,6 +1013,7 @@
       "entryColumn": "Entry · by date recorded",
       "amount": "Amount",
       "balanceAfter": "Balance after: {{amount}}",
+      "receivedRecorded": "Received {{received}}, recorded {{recorded}}",
       "today": "today",
       "kinds": {
         "invoice": "Invoice issued",

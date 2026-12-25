@@ -45,6 +45,8 @@ export interface LedgerRow {
   link?: LedgerLink
   /** A previous balance's as-of day (FIN-6.4), from the statement line. */
   effectiveDate?: string
+  /** The day the money came in, sent only when it was recorded on a later day. */
+  receivedDate?: string
 }
 
 /**
@@ -62,6 +64,9 @@ export interface LedgerFigures {
 function round2(n: number): number {
   return Math.round(n * 100) / 100
 }
+
+/** Read here until the published types carry it (shared-types 0.132.0). */
+const receivedOn = (line: StatementLine) => (line as StatementLine & { receivedDate?: string }).receivedDate
 
 function effectOf(line: StatementLine): number {
   return round2(line.debit - line.credit)
@@ -141,6 +146,7 @@ function groupLines(lines: readonly StatementLine[]): LedgerRow[] {
       last.descriptions.push(line.description)
       return
     }
+    const received = receivedOn(line)
     rows.push({
       key: line.entryId ?? `${line.date}-${index}`,
       date: line.date,
@@ -151,6 +157,7 @@ function groupLines(lines: readonly StatementLine[]): LedgerRow[] {
       descriptions: [line.description],
       link: linkOf(kind, line),
       ...(line.effectiveDate && (kind === 'previous' || kind === 'previousChanged') && { effectiveDate: line.effectiveDate }),
+      ...(received && received !== line.date && { receivedDate: received }),
     })
   })
   return rows

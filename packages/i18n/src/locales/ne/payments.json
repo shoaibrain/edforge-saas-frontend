@@ -1013,6 +1013,7 @@
       "entryColumn": "प्रविष्टि · दर्ता मितिअनुसार",
       "amount": "रकम",
       "balanceAfter": "पछिको बाँकी: {{amount}}",
+      "receivedRecorded": "{{received}} मा प्राप्त, {{recorded}} मा दर्ता",
       "today": "आज",
       "kinds": {
         "invoice": "बिल जारी",

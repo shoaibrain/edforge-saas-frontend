@@ -386,6 +386,11 @@ function LedgerLine({
             {t('studentAccount.ledger.previousAsOf', { date: formatDay(row.effectiveDate) })}
           </p>
         )}
+        {row.receivedDate && (
+          <p className="mt-0.5 text-xs text-[rgb(var(--text-secondary))]">
+            {t('studentAccount.ledger.receivedRecorded', { received: formatDay(row.receivedDate), recorded: formatDay(row.date) })}
+          </p>
+        )}
         {row.descriptions.map((description, index) => (
           <p key={index} className="mt-0.5 break-words text-xs text-[rgb(var(--text-secondary))]">
             {description}
