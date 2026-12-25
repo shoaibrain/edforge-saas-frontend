@@ -1,0 +1,45 @@
+/**
+ * A row with a value at large text. The words and the value sit side by side
+ * while the space between the row's edges is at least 11rem; narrower than that
+ * (in rem, so large text counts) the value goes under the words and is not
+ * printed over them. jsdom has no layout, so this pins the classes that do it.
+ */
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { GroupedList, ListRow } from '..'
+
+afterEach(cleanup)
+
+const classes = (el: Element) => el.className.split(/\s+/)
+
+describe('ListRow with a value', () => {
+  it('stacks the value under the words when the row is too narrow for both', () => {
+    render(
+      <GroupedList>
+        <ListRow title="School name" subtitle="As printed" value="Alder Ridge School" />
+      </GroupedList>,
+    )
+    const value = screen.getByText('Alder Ridge School')
+    const words = screen.getByText('School name').parentElement!
+    const line = value.parentElement!
+
+    expect(words.parentElement).toBe(line)
+    expect(classes(line.parentElement!)).toEqual(['@container', 'min-w-0', 'flex-1'])
+    expect(classes(line)).toEqual(expect.arrayContaining(['flex', 'flex-col', '@[11rem]:flex-row', '@[11rem]:gap-3']))
+    expect(classes(words)).toEqual(['min-w-0', '@[11rem]:flex-1'])
+    // as wide as it needs beside the words, never wider than the row
+    expect(classes(value)).toEqual(expect.arrayContaining(['flex-none', 'max-w-full', 'break-words']))
+  })
+
+  it('leaves a row without a value as it was', () => {
+    render(
+      <GroupedList>
+        <ListRow title="Sign-in" subtitle="Password" />
+      </GroupedList>,
+    )
+    const words = screen.getByText('Sign-in').parentElement!
+
+    expect(classes(words)).toEqual(['min-w-0', 'flex-1'])
+    expect(classes(words.parentElement!)).not.toContain('@container')
+  })
+})

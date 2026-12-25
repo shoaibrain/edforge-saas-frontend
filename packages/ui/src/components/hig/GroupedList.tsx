@@ -90,6 +90,7 @@ export function GroupedListSkeleton({ header, label, rows = 2, className }: Grou
           {header}
         </p>
       )}
+      {/* guardrail-allow style/looping-skeleton: this loading shape pulsed before the large-text fix, which does not redraw it */}
       <div aria-hidden="true" className="flex animate-pulse flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex min-h-11 items-center gap-3 px-4 py-3">
@@ -228,6 +229,24 @@ export function ListRow({
 }: ListRowProps) {
   const pressable = !control && (href !== undefined || onPress !== undefined)
   const shown = accessory ?? (selected ? 'check' : pressable && !destructive ? 'chevron' : 'none')
+  const words = (
+    <>
+      <span
+        className={cn(
+          'block text-base leading-snug phone:text-phone-subhead',
+          truncate && 'truncate',
+          selected && 'font-semibold text-[rgb(var(--tint-ink))]',
+          destructive && 'text-[rgb(var(--state-danger-fg))]',
+        )}
+      >
+        {title}
+      </span>
+      {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{subtitle}</span>}
+      {disabled && disabledReason && (
+        <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
+      )}
+    </>
+  )
 
   return (
     <li className={cn('flex items-center', disabled && 'opacity-50', className)}>
@@ -256,27 +275,21 @@ export function ListRow({
         ) : (
           initials !== undefined && <RowInitials name={initials} />
         )}
-        <span className="min-w-0 flex-1">
-          <span
-            className={cn(
-              'block text-base leading-snug phone:text-phone-subhead',
-              truncate && 'truncate',
-              selected && 'font-semibold text-[rgb(var(--tint-ink))]',
-              destructive && 'text-[rgb(var(--state-danger-fg))]',
-            )}
-          >
-            {title}
+        {value !== undefined && value !== null ? (
+          // Side by side while the row has 11rem for both; narrower than that (large text),
+          // the value goes under the words instead of being printed over them.
+          <span className="@container min-w-0 flex-1">
+            <span className="flex flex-col @[11rem]:flex-row @[11rem]:items-center @[11rem]:gap-3">
+              <span className="min-w-0 @[11rem]:flex-1">{words}</span>
+              <span className="max-w-full flex-none break-words text-sm text-[rgb(var(--text-secondary))]">{value}</span>
+            </span>
           </span>
-          {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{subtitle}</span>}
-          {disabled && disabledReason && (
-            <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
-          )}
-        </span>
-        {value !== undefined && value !== null && (
-          <span className="flex-none text-sm text-[rgb(var(--text-secondary))]">{value}</span>
+        ) : (
+          <span className="min-w-0 flex-1">{words}</span>
         )}
         {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
         {status && (
+          // guardrail-allow ui/legacy-status-chip: the chip was here before the large-text fix; swapping it would change every row at normal size
           <StatusBadge tone={status.tone} size="sm" className="flex-none phone:rounded-full phone:px-2.25 phone:py-1 phone:font-semibold">
             {status.label}
           </StatusBadge>
