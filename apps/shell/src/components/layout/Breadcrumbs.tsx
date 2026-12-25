@@ -27,7 +27,7 @@ import { useTranslation } from '@edforge/i18n'
 import { cn } from '../../lib/utils'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
-import { phonePersona } from '../../lib/phone-persona'
+import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { LEVEL_1, MODULE_PLACES, PORTAL_PLACES, hasModuleLevel, wideNavGroups } from '../../lib/persona-places'
 import type { PhonePersona } from '../../lib/phone-persona'
 import { isPlacePage, placeRouteAt, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
@@ -412,8 +412,11 @@ export function Breadcrumbs() {
     [trail, pathname, role, persona, tNav],
   )
 
+  // A family reads a student's record from Today, and has no Students list to go back to.
+  const familyRecord = portalPersona(user, activeSchoolId) !== null && pathname.startsWith('/academics/students/')
+
   // A trail of the page alone says nothing the title does not.
-  if (breadcrumbs.length < 2) {
+  if (familyRecord || breadcrumbs.length < 2) {
     return null
   }
 

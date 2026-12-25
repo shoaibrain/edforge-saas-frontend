@@ -32,7 +32,7 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
   const invoices = useInvoices(sees.fees ? schoolId : '', { studentId })
 
   // A health reader whose medical fields were left out reads the line instead.
-  const wantsAlert = sees.alert || (sees.health && isOmitted(student, 'medicalInfo'))
+  const wantsAlert = sees.alert || (sees.health && !sees.family && isOmitted(student, 'medicalInfo'))
   const alert = useQuery({
     queryKey: ['students', 'health-alert', schoolId, studentId],
     queryFn: () => getHealthAlert(schoolId, studentId),

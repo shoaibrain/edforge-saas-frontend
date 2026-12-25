@@ -8,9 +8,10 @@
  * dates for one student), the class teacher's "Add a reason", the nurse's
  * alert editing, the ID card and the Remind job.
  */
-import { useEffect } from 'react'
+import { useContext, useEffect } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Banknote, Phone, Wallet, type LucideIcon } from 'lucide-react'
+import { ABACContext } from '@edforge/abac'
 import { RecordColumns, RecordGroup, RecordMore, RecordPageHead, RecordRow, recordButton } from '@edforge/ui'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
@@ -82,6 +83,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
     document.getElementById('main-content')?.scrollTo?.(0, 0)
   }, [page])
 
+  const reader = useContext(ABACContext)?.user
   const owing = data.money?.owing ?? 0
   const pays = owing > 0 && (sees.takePayment || data.persona === 'parent')
   const takeWords = data.persona === 'parent' ? 'Pay {amount}' : 'Take {amount}'
@@ -101,13 +103,28 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
     jobs: job ? { [takeWords]: { onPress: take, style: 'filled' } } : undefined,
     more: page ? undefined : actions.map((m) => ({ label: m.label, icon: m.icon, onPress: m.onSelect, destructive: m.destructive })),
     moreLook: 'record',
-    back: page ? { label: student.fullName ?? student.firstName, onPress: () => open(null) } : { label: t('studentRecord.students'), href: '/students' },
+    back: page
+      ? { label: student.fullName ?? student.firstName, onPress: () => open(null) }
+      : sees.family
+        ? { label: k('today'), href: '/home' }
+        : { label: k('students'), href: '/students' },
   })
 
   const home = homeClassroom(student.classrooms)
   const primary = student.guardians?.find((g) => g.isPrimary && !g.contactRestricted) ?? student.guardians?.find((g) => !g.contactRestricted)
   const primaryName = primary ? `${primary.firstName} ${primary.lastName}` : ''
   const fullName = student.fullName ?? `${student.firstName} ${student.lastName}`
+
+  const guardians = student.guardians ?? []
+  const named = (g: (typeof guardians)[number]) => `${g.firstName} ${g.lastName}`
+  // A parent reads their own name as "You"; everyone else reads who each guardian is to the student.
+  const same = (a?: string, b?: string) => !!a && a.toLowerCase() === b?.toLowerCase()
+  const me = data.persona === 'parent' ? guardians.find((g) => same(g.email, reader?.email) || same(named(g), reader?.name)) : undefined
+  const familyWords = me
+    ? guardians.length > 1
+      ? k('youAnd', { name: guardians.filter((g) => g !== me).map(named).join(' · ') })
+      : k('you')
+    : guardians.map((g) => `${named(g)}, ${relationshipLabel(g.relationship, t).toLocaleLowerCase()}`).join(' · ')
 
   if (page) {
     return <RecordSubPage page={page} student={student} data={data} canEdit={canEdit} onBack={() => open(null)} onOpen={open} />
@@ -154,7 +171,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
             <RecordGroup heading={k('familyAndHealth')}>
               <RecordRow
                 title={k('family')}
-                sub={(student.guardians ?? []).map((g) => `${g.firstName} ${g.lastName}`).join(' · ') || undefined}
+                sub={familyWords || undefined}
                 onPress={() => open('family')}
               />
               <HealthRow data={data} onOpen={open} />

@@ -711,9 +711,13 @@ const academicsYearRoute = createRoute({
 // Academics is staff-only (PB-edforge-002 AC-4): Parent and Student hold
 // students:view for their own portals, so gate on staff:view to block direct
 // URL navigation to /academics/* without flashing protected UI.
+// The one exception: a student's record, which a family opens for their own. The server answers for whose.
+const STUDENT_RECORD = /^\/academics\/students\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\/?$/i
+
 function AcademicsRemote() {
+  const record = useRouterState({ select: (s) => STUDENT_RECORD.test(s.location.pathname) })
   return (
-    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="academics" />}>
+    <RequirePermission action="view" resource={record ? 'students' : 'staff'} fallback={<AccessFallback area="academics" />}>
       <Suspense fallback={<LoadingScreen />}>
         <AcademicsModule />
       </Suspense>

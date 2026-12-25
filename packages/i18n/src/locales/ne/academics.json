@@ -6711,6 +6711,10 @@
     }
   },
   "studentRecord": {
+    "today": "आज",
+    "you": "तपाईं",
+    "youAnd": "तपाईं र {{name}}",
+    "reportCard": "प्रगति पत्र",
     "students": "विद्यार्थीहरू",
     "opening": "अभिलेख खुल्दै…",
     "homeroom": "कक्षा शिक्षक {{name}}",

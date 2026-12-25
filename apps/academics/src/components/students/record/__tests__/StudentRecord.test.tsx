@@ -79,6 +79,13 @@ describe('student record', () => {
     expect(screen.queryByText('yesNo.no')).not.toBeInTheDocument()
   })
 
+  it('gives the student no Call, no history and no staff line', () => {
+    show('student', null)
+    expect(screen.queryByText('studentRecord.call')).not.toBeInTheDocument()
+    expect(screen.queryByText('studentRecord.whatChanged')).not.toBeInTheDocument()
+    expect(screen.getByText('studentRecord.health')).toBeInTheDocument()
+  })
+
   it('offers no Call for a guardian who must not be contacted', () => {
     show('principal', 'family')
     expect(screen.getAllByRole('button', { name: /studentRecord.call/ })).toHaveLength(1)

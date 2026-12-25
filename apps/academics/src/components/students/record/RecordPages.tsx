@@ -1,6 +1,6 @@
 /** A record's pages, one level down (design 2.0, academics/students/record). */
 import type { ReactNode } from 'react'
-import { ChevronLeft, Phone } from 'lucide-react'
+import { ChevronLeft, FileText, Phone } from 'lucide-react'
 import { RecordColumns, RecordGroup, RecordRow, recordButton } from '@edforge/ui'
 import { useDockOwnsBack } from '@edforge/config/dock-place'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -16,6 +16,7 @@ import { useStudentProfileActions } from '../../../hooks'
 import { useGuardianLinkRepair } from '../profile/useGuardianLinkRepair'
 import { AddGuardianModal } from '../profile/AddGuardianModal'
 import { EditGuardianModal } from '../profile/EditGuardianModal'
+import { usePrintReportCard } from './usePrintReportCard'
 import { useRecordFormat } from './StudentRecord'
 import type { StudentRecordData } from './useStudentRecord'
 
@@ -131,11 +132,14 @@ function Attendance({ data }: RecordSubPageProps) {
   )
 }
 
-function Grades({ data }: RecordSubPageProps) {
+function Grades({ student, data }: RecordSubPageProps) {
   const { k, fullDay, formatNumber } = useRecordFormat()
   const card = data.cards[data.cards.length - 1]
+  const print = usePrintReportCard(card, student.schoolId)
+  const prints = data.sees.family || data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
   if (!card) return <Note>{k('gradesNone')}</Note>
   return (
+    <>
     <RecordGroup heading={card.publishedAt ? k('published', { date: fullDay(card.publishedAt) }) : undefined} aria-label={k('grades')}>
       {card.courseScores.map((c) => (
         <Fact
@@ -146,6 +150,13 @@ function Grades({ data }: RecordSubPageProps) {
         />
       ))}
     </RecordGroup>
+      {prints && print && (
+        <button type="button" className={recordButton.plain} onClick={print}>
+          <FileText aria-hidden="true" />
+          {k('reportCard')}
+        </button>
+      )}
+    </>
   )
 }
 
