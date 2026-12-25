@@ -75,7 +75,8 @@ import { FALL_CARDS } from '../fixtures/sample-school/result-cards'
 import { GRADING_POLICY } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
-import { tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
+import { tripForm, tripResponses, SURVEY_FORM, surveyForm, surveyResponses } from '../fixtures/sample-school/form-answers'
+import { formsList } from '../fixtures/sample-school/forms-list'
 import { groupMembers, sampleGroups, sampleTags, savedNotice } from '../fixtures/sample-school/notices'
 
 const A = '/api/academics'
@@ -300,8 +301,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   return [
     // The notice board is the leaders' and the office's; other readers get their own notices below.
     http.get(`${A}/notices`, () => (['admin', 'principal', 'vp', 'vice-principal', 'staff'].includes(persona ?? '') ? HttpResponse.json(boardList()) : undefined)),
-    http.get(`${A}/forms/:formId`, () => HttpResponse.json(tripForm())),
-    http.get(`${A}/forms/:formId/responses`, ({ request }) => HttpResponse.json(tripResponses(new URL(request.url).searchParams.get('state') ?? 'answered'))),
+    http.get(`${A}/forms`, () => HttpResponse.json({ items: formsList() })),
+    http.get(`${A}/forms/:formId`, ({ params }) => HttpResponse.json(params.formId === SURVEY_FORM ? surveyForm() : tripForm())),
+    http.get(`${A}/forms/:formId/responses`, ({ request }) => HttpResponse.json((request.url.includes(SURVEY_FORM) ? surveyResponses : tripResponses)(new URL(request.url).searchParams.get('state') ?? 'answered'))),
     http.get(`${A}/notices/:noticeId/receipts`, ({ params }) => HttpResponse.json(boardReceipts(String(params.noticeId)))),
     http.get('/api/messages/conversations', () => (reader || colleague || answersForOffice ? HttpResponse.json({ items: talks.map((t) => t.conversation) }) : refused('FORBIDDEN'))),
     http.get('/api/messages/conversations/:id/messages', ({ params, request }) => {

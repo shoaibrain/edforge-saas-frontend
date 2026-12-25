@@ -33,8 +33,8 @@ export function placeChildren(rooms: readonly Room[], answers: readonly Answer[]
   return { groups, unplaced: asked.size - placed.size }
 }
 
-/** The yes-or-no question the faces and the first line speak for: the first one the form asks. */
-export const headline = (questions: readonly Question[]) => questions.find((q) => q.type === 'yes_no')
+/** A form that opens with a yes-or-no question is one the faces and the first line speak for. */
+export const headline = (questions: readonly Question[]) => (questions[0]?.type === 'yes_no' ? questions[0] : undefined)
 
 export function word(child: Child, lead: Question | undefined, closed: boolean): { text: string; tone: 'yes' | 'no' | 'missing' } {
   if (!child.answer) return { text: closed ? 'Didn’t answer' : 'Not yet', tone: 'missing' }
@@ -44,12 +44,12 @@ export function word(child: Child, lead: Question | undefined, closed: boolean):
   return { text: 'Answered', tone: 'yes' }
 }
 
-export function leadLine(questions: readonly Question[], answers: readonly Answer[], missing: number, closed: boolean): string {
+export function leadLine(questions: readonly Question[], answers: readonly Answer[], missing: number, closed: boolean, rooms?: string): string {
   const total = answers.length + missing
   if (answers.length === 0) return closed ? 'No family answered' : 'No family has answered yet'
   const still = closed ? 'didn’t answer' : missing === 1 ? 'hasn’t answered' : 'haven’t answered'
   const lead = headline(questions)
-  if (!lead) return `${answers.length} of ${total} families have answered · ${missing} ${still}`
+  if (!lead) return `${answers.length} of ${total} families${rooms ? ` in ${rooms}` : ''} have answered · ${missing} ${still}`
   const yes = answers.filter((a) => a.answers[lead.id] === true).length
   const no = answers.filter((a) => a.answers[lead.id] === false).length
   return `${yes} of ${total} families said yes · ${no} said no · ${missing} ${still}`

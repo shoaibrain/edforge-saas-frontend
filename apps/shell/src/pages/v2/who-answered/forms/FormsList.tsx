@@ -4,21 +4,23 @@
  * ones; a teacher sees the forms that reach their own classes. The list read
  * carries no answer counts, so none are shown: a row opens Who answered.
  */
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useRouter } from '@tanstack/react-router'
 import { ChevronRight, ClipboardCheck, Plus } from 'lucide-react'
 import type { GuardianFormResponseDto } from '@aibrains/shared-types'
 import { useForms, useSectionsSummary } from '@edforge/api-client/hooks'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
-import { schoolToday } from '@edforge/date-utils'
-import { Button, EmptyState, ErrorState, NoAccess, OfflineBanner, Skeleton, useConversationDevice } from '@edforge/ui'
+import { formatSchoolTime, schoolToday } from '@edforge/date-utils'
+import { Button, EmptyState, ErrorState, NoAccess, OfflineLine, Skeleton, useConversationDevice, useOnlineStatus } from '@edforge/ui'
 import { SchoolLine } from '../../../../components/layout/SchoolLine'
 import { placeHref, v2Role } from '../../../../config/nav-v2'
 import { useSettings } from '../../../../lib/shell-context'
 import { useAppStore } from '../../../../stores/app.store'
 import { useAuthStore } from '../../../../stores/auth.store'
+import { useSchoolChoices } from '../../../../hooks/useSchoolChoices'
 import { PageTitle } from '../../PageTitle'
+import { useFormsCrumb } from './useFormsCrumb'
 import { forClasses, grouped, whenLine, whoFor } from './model'
 
 const MAKERS = new Set(['admin', 'principal', 'vice-principal', 'staff'])
@@ -27,6 +29,7 @@ const DAYS = 90
 
 export function FormsList() {
   useFramePage()
+  useFormsCrumb()
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const zone = useSettings().timezone
@@ -49,6 +52,16 @@ export function FormsList() {
 
   const start = makes ? () => history.push('/messages/send?view=form') : undefined
   const messages = role ? placeHref('messages', role) : null
+  const schoolName = useSchoolChoices().activeSchool?.name
+  // Offline, the list is from the last moment there was a connection, and nothing can be made.
+  const online = useOnlineStatus()
+  const [lastOnline, setLastOnline] = useState(() => new Date())
+  useEffect(() => {
+    if (!online) return
+    setLastOnline(new Date())
+    const tick = setInterval(() => setLastOnline(new Date()), 30_000)
+    return () => clearInterval(tick)
+  }, [online])
   const off = switches.status !== 'loading' && !switches.isOn('acadGuardianForms')
   const state = forms.state === 'off' || off ? 'off' : forms.state === 'ready' && teacher && rooms.state !== 'ready' ? rooms.state : forms.state
   const all = forms.data?.items ?? []
@@ -63,7 +76,7 @@ export function FormsList() {
           shape: 'list',
           kind: 'Notice and form',
           places: false,
-          jobs: canMake ? { 'New form': { onPress: start, icon: Plus, phoneGlyph: true, drawn: true } } : undefined,
+          jobs: canMake ? { 'Make a form': { onPress: start, icon: Plus, phoneGlyph: true, drawn: true, enabled: online } } : undefined,
           back: messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' },
         },
   )
@@ -72,9 +85,13 @@ export function FormsList() {
 
   let body: ReactNode
   if (!reads) body = <NoAccess title="You can’t open family forms" who="School leaders and office staff send forms; teachers read the answers for their classes." />
-  else if (state === 'off') body = <p className="m-0 max-w-140 rounded-2xl bg-background-secondary px-5 py-4.5 text-phone-body leading-5.5 text-text-secondary">Family forms aren’t used at this school.</p>
+  else if (state === 'off') body = <p className="m-0 max-w-140 rounded-xl bg-background-secondary px-5 py-4.5 text-phone-subhead leading-5.5 text-text-secondary">Family forms aren’t used at {schoolName ?? 'this school'}.</p>
   else if (state === 'refused') body = <NoAccess title="You can’t open family forms" who="Your role can’t read this school’s forms." />
-  else if (state === 'failed' || state === 'missing') body = <ErrorState title="Couldn’t load the forms" onRetry={() => { void forms.refetch(); if (teacher) void rooms.refetch() }} />
+  else if (state === 'failed' || state === 'missing') body = (
+    <div className="pt-6">
+      <ErrorState title="Couldn't load the forms" onRetry={() => { void forms.refetch(); if (teacher) void rooms.refetch() }} />
+    </div>
+  )
   else if (state !== 'ready') {
     body = (
       <div aria-busy="true" className="max-w-190">
@@ -90,7 +107,7 @@ export function FormsList() {
         icon={<ClipboardCheck aria-hidden="true" />}
         title="No forms yet"
         description="Send families a permission slip or a short survey. They answer on their phones, and you see who has answered and who hasn’t."
-        action={start ? <Button variant="filled" onClick={start}><Plus aria-hidden="true" />Make a form</Button> : undefined}
+        action={start ? <Button variant="filled" className="touch:text-base [&_svg]:size-5" onClick={start}><Plus aria-hidden="true" />Make a form</Button> : undefined}
       />
     )
   } else {
@@ -100,9 +117,9 @@ export function FormsList() {
         {grouped(items).map((g) => (
           <section key={g.group} className="mb-6">
             <h2 className="mx-4 mt-0 mb-1.5 text-phone-footnote leading-4.5 font-semibold text-text-secondary">{g.title}</h2>
-            <ul className="m-0 list-none overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary p-0">
+            <ul className="m-0 list-none overflow-hidden rounded-xl bg-background-secondary p-0">
               {g.rows.map((f) => (
-                <li key={f.formId} className="relative before:absolute before:top-0 before:right-0 before:left-4 before:border-t-[0.5px] before:border-separator first:before:hidden">
+                <li key={f.formId}>
                   <Row form={f} who={whoFor(f, (id) => names.get(id))} />
                 </li>
               ))}
@@ -113,7 +130,7 @@ export function FormsList() {
     )
   }
 
-  const action = canMake && !phone ? <Button variant="filled" onClick={start}><Plus aria-hidden="true" />Make a form</Button> : undefined
+  const action = canMake && device === 'desktop' ? <Button variant="filled" className="[&_svg]:size-5" onClick={start} disabled={!online}><Plus aria-hidden="true" />Make a form</Button> : undefined
   const sub = state === 'ready' && items.length > 0 ? (teacher ? 'Sent to families of your classes' : 'Permission slips and surveys') : null
 
   return (
@@ -121,20 +138,22 @@ export function FormsList() {
       {phone ? (
         <div className="pt-2 pb-3">
           <h1 className="ef-display m-0 text-3xl leading-9 font-[650]">Family forms</h1>
-          <SchoolLine />
+          <div className="mt-4">
+            <SchoolLine />
+          </div>
+          {sub && <p className="mt-1 mb-0 text-phone-subhead leading-5.5 text-text-secondary">{sub}</p>}
         </div>
       ) : (
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <PageTitle title="Family forms" />
-            {sub && <p className="mt-0 mb-0 text-sm leading-5 text-text-secondary">{sub}</p>}
-          </div>
-          <div className="pt-2">{action}</div>
+        <div className="flex items-center justify-between gap-3">
+          <PageTitle title="Family forms" line={sub} />
+          {action}
         </div>
       )}
-      <div data-page-offline="" className="contents">
-        <OfflineBanner className="mb-5" />
-      </div>
+      {!online && (
+        <div data-page-offline="" className="mb-3">
+          <OfflineLine asOf={formatSchoolTime(lastOnline, { timeZone: zone })} offline savesHere={false} note="you can’t make changes until you’re back online" />
+        </div>
+      )}
       {body}
     </>
   )
@@ -148,13 +167,13 @@ function Row({ form: f, who }: { form: GuardianFormResponseDto; who: string }) {
       {...(draft ? {} : { params: { sendId: f.formId } as never })}
       search={(draft ? { view: 'form', form: f.formId } : {}) as never}
       data-clarity-mask="true"
-      className="flex min-h-14 items-center gap-3 px-4 py-2.5 text-text-primary no-underline"
+      className="flex min-h-14 items-center gap-3 px-4 py-2 text-text-primary no-underline"
     >
       <span className="min-w-0 flex-1">
-        <b className="block text-phone-body leading-5.25 font-semibold">{f.title}</b>
+        <b className="block text-base leading-5.5 font-medium">{f.title}</b>
         <span className="block text-phone-footnote leading-4.5 text-text-secondary">{`${who} · ${whenLine(f)}`}</span>
       </span>
-      <ChevronRight aria-hidden="true" className="h-4 w-4 flex-none text-text-secondary" />
+      <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
     </Link>
   )
 }
