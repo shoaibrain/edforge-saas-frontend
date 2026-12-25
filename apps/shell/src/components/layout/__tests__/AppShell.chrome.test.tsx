@@ -478,7 +478,7 @@ describe('AppShell offline notice (S13-09)', () => {
         <p>page</p>
       </AppShell>,
     )
-    expect(screen.getByRole('status')).toHaveTextContent('No internet. Changes are saved once you are back online.')
+    expect(screen.getByRole('status')).toHaveTextContent('No internet. Some things won\'t load or save until you are back online.')
     online.mockRestore()
   })
 

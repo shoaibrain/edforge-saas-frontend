@@ -74,14 +74,29 @@ export function sampleRoute(screen: string, route: string, search?: string): str
   return `${path}?${query}`
 }
 
-function importDryRun(students: Record<string, string>[]) {
+/**
+ * The server's dry run over the sample school: a row lacking a name or a birthday waits for a fix,
+ * a student already on the roll is skipped, a class the year doesn't have is held, and the duplicate
+ * check is on, so the same child twice in one file holds the second row.
+ */
+function importDryRun(students: Record<string, string>[], classes: ReadonlySet<string>) {
   const needed = [['firstName', 'first_name_required'], ['lastName', 'last_name_required'], ['birthDate', 'birth_date_invalid']] as const
+  const onRoll = new Set(SAMPLE.students.map((s) => `${s.firstName} ${s.lastName}|${s.dateOfBirth}`))
+  const seen = new Map<string, number>()
   const rows = students.map((student, i) => {
-    const reasons = needed.filter(([field]) => !student[field]).map(([, code]) => ({ code, message: code }))
-    return { row: i + 1, outcome: reasons.length ? 'fix' : 'new', reasons }
+    const row = i + 1
+    const missing = needed.find(([field]) => !student[field])
+    if (missing) return { row, outcome: 'fix', reasons: [{ code: missing[1], field: missing[0], message: missing[1] }] }
+    const key = `${student.firstName} ${student.lastName}|${student.birthDate}`
+    const earlier = seen.get(key)
+    if (earlier) return { row, outcome: 'fix', reasons: [{ code: 'repeated_in_file', message: `The same child as row ${earlier}`, otherRow: earlier }] }
+    seen.set(key, row)
+    if (onRoll.has(key)) return { row, outcome: 'skip', reasons: [{ code: 'already_here', message: 'Same name and birthday' }] }
+    if (student.section && !classes.has(`${student.gradeLevel}|${student.section}`)) return { row, outcome: 'fix', reasons: [{ code: 'section_not_found', field: 'section', message: 'No open classroom has that name' }] }
+    return { row, outcome: 'new', reasons: [] }
   })
-  const count = (outcome: string) => rows.filter((row) => row.outcome === outcome).length
-  return { dryRun: true, imported: 0, enrolled: 0, skipped: 0, errors: [], rows, counts: { new: count('new'), update: 0, fix: count('fix'), skip: 0 } }
+  const count = (outcome: string) => rows.filter((r) => r.outcome === outcome).length
+  return { dryRun: true, imported: 0, enrolled: 0, skipped: count('skip'), errors: [], rows, counts: { new: count('new'), update: 0, fix: count('fix'), skip: count('skip') } }
 }
 
 export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string }): Promise<void> {
@@ -119,7 +134,7 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
   // The Import page's check of a chosen file (a dry run): a row lacking a name or a birthday waits for a fix.
   await page.route('**/api/academics/students/import', (route) => {
     const body = route.request().method() === 'POST' ? (route.request().postDataJSON() as { dryRun?: boolean; students: Record<string, string>[] }) : null
-    return body?.dryRun ? route.fulfill(json(importDryRun(body.students))) : route.fallback()
+    return body?.dryRun ? route.fulfill(json(importDryRun(body.students, new Set(SAMPLE.classes.map((c) => `${c.gradeLevel}|${c.section}`))))) : route.fallback()
   })
   await gets(page, '**/api/tenants/*', () => ({
     id: SAMPLE.tenant.id,
