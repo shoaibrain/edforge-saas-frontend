@@ -66,6 +66,8 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('people-')) return peopleScenarios[name]
   if (name.startsWith('shell-today-parent')) return familyTodayScenarios[name]
   if (name.startsWith('shell-calendar:')) return calendarScenario(name)
+  // A Schedule state judged as a family (map.json `as`) is named by its screen; the sign-in says whose it is.
+  if (name.startsWith('shell-calendar-schedule:')) return calendarScenario(`shell-calendar::${name.split(':')[1]}`)
   // The office Today reads the review school's defaults below; it has no handlers of its own yet.
   if (name === 'shell-today-today:default') return []
   return undefined
