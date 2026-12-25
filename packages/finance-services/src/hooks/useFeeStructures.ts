@@ -87,6 +87,7 @@ export function useCreateFeeStructure(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: (data: CreateFeeStructureDto) =>
       createFeeStructure(schoolId, data),
     onSuccess: () => {
@@ -99,6 +100,7 @@ export function useUpdateFeeStructure(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({ id, data }: { id: string; data: UpdateFeeStructureDto }) =>
       updateFeeStructure(schoolId, id, data),
     onSuccess: () => {
@@ -111,6 +113,7 @@ export function useDeleteFeeStructure(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: (id: string) => deleteFeeStructure(schoolId, id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: feeStructureKeys.all })

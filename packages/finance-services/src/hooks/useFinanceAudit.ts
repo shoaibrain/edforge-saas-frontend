@@ -19,6 +19,7 @@ export interface FinanceAuditExport {
 export function useExportFinanceAudit() {
   const queryClient = useQueryClient()
   return useMutation<FinanceAuditExport, Error, Omit<FinanceAuditQuery, 'limit' | 'cursor'>>({
+    networkMode: 'always',
     mutationFn: async (query) => {
       const events = await drainPages((cursor) => getFinanceAuditEvents({ ...query, limit: 200, cursor }), {
         maxPages: 50,

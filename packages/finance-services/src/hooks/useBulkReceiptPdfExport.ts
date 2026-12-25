@@ -25,6 +25,7 @@ import {
 
 export function useBulkReceiptPdfExport(schoolId: string) {
   return useMutation<BulkReceiptPdfExportAck, Error, BulkReceiptPdfExportDto>({
+    networkMode: 'always',
     mutationFn: (dto) => bulkReceiptPdfExport(schoolId, dto),
   })
 }

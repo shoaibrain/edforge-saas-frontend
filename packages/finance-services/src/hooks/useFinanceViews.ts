@@ -59,7 +59,7 @@ export function useAgreementsSummary(schoolId: string, options: { enabled?: bool
 }
 
 export function usePreviewAgreement(schoolId: string) {
-  return useMutation({ mutationFn: (body: Record<string, unknown>) => previewAgreement(schoolId, body) })
+  return useMutation({ networkMode: 'always', mutationFn: (body: Record<string, unknown>) => previewAgreement(schoolId, body) })
 }
 
 export function useDrawerCloses(schoolId: string, day: string, options: { enabled?: boolean } = {}) {
@@ -69,6 +69,7 @@ export function useDrawerCloses(schoolId: string, day: string, options: { enable
 export function useCloseDrawer(schoolId: string) {
   const queryClient = useQueryClient()
   return useMutation({
+    networkMode: 'always',
     mutationFn: (body: { day: string; countedCash: number; note?: string }) => closeDrawer(schoolId, body),
     onSuccess: (_closed, { day }) => queryClient.invalidateQueries({ queryKey: views(schoolId, 'drawer', day) }),
   })
@@ -77,6 +78,7 @@ export function useCloseDrawer(schoolId: string) {
 export function useCopyFeeYear(schoolId: string) {
   const queryClient = useQueryClient()
   return useMutation({
+    networkMode: 'always',
     mutationFn: (body: CopyYearRequest) => copyFeeYear(schoolId, body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: feeStructureKeys.all }),
   })
@@ -85,6 +87,7 @@ export function useCopyFeeYear(schoolId: string) {
 export function useEndAgreement(schoolId: string) {
   const queryClient = useQueryClient()
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({ agreementId, data }: { agreementId: string; data: EndAgreementDto }) => endAgreement(schoolId, agreementId, data),
     onSuccess: (_result, { agreementId }) => {
       queryClient.invalidateQueries({ queryKey: agreementKeys.lists(schoolId) })

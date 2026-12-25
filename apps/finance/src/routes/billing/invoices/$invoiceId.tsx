@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
 import { MobilePageFrame, Skeleton, useOnlineStatus } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
-import { AlertTriangle, ArrowLeft, FileText } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, WifiOff, FileText } from 'lucide-react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import type { Payment } from '@edforge/types'
@@ -251,11 +251,21 @@ export default function InvoiceDetailPage() {
 
         <InvoiceStateBanner invoice={invoice} settings={settings} />
 
+        {offline && (
+          <p role="status" className="flex items-start gap-2 text-sm text-text-secondary">
+            <WifiOff aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none" />
+            <span>
+              <b>{t('invoicePage.offline')}</b> {t('invoicePage.offlineDetail')}
+            </span>
+          </p>
+        )}
+
         <InvoiceDetailHeader
           invoice={invoice}
           schoolId={schoolId ?? ''}
           onIssue={can('bill-students') ? () => handleIssue() : undefined}
           issuePending={issueMutation.isPending}
+          offline={offline}
           onCancel={can(invoice.status === 'draft' ? 'bill-students' : 'void-invoice') ? () => setShowCancelDialog(true) : undefined}
           onAdjustCharge={
             adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
@@ -282,7 +292,7 @@ export default function InvoiceDetailPage() {
             <InvoicePaymentsCard
               invoice={invoice}
               payments={paymentsList}
-              onRecordPayment={takePayment}
+              onRecordPayment={offline ? undefined : takePayment}
               settings={settings}
               format={format}
             />

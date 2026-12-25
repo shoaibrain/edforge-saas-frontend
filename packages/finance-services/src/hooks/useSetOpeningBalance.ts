@@ -27,6 +27,7 @@ export function useSetOpeningBalance(schoolId: string) {
     Error,
     { accountId: string; payload: SetOpeningBalanceDto; idempotencyKey?: string }
   >({
+    networkMode: 'always',
     mutationFn: ({ accountId, payload, idempotencyKey }) =>
       setOpeningBalance(schoolId, accountId, payload, idempotencyKey),
     onSuccess: (_data, { accountId }) => {

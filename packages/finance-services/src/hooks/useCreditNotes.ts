@@ -112,6 +112,7 @@ export function useCreateCreditNote(schoolId: string) {
   const queryClient = useQueryClient()
   // The published DTO has no `idempotencyKey` yet; the server reads it.
   return useMutation<CreditNote, Error, CreateCreditNoteDto & { idempotencyKey: string }>({
+    networkMode: 'always',
     mutationFn: (data) => createCreditNote(schoolId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: creditNoteKeys.lists(schoolId) })
@@ -135,6 +136,7 @@ export function useApplyCreditNote(schoolId: string) {
   const queryClient = useQueryClient()
   const [keys] = useState(() => new IdempotencyKeys())
   return useMutation<CreditNote, Error, ApplyCreditNoteRequest>({
+    networkMode: 'always',
     mutationFn: ({ creditNoteId, invoiceId, amount }) =>
       applyCreditNote(schoolId, creditNoteId, {
         invoiceId,
@@ -160,6 +162,7 @@ export function useApplyCreditNote(schoolId: string) {
 export function useCancelCreditNote(schoolId: string) {
   const queryClient = useQueryClient()
   return useMutation<void, Error, string>({
+    networkMode: 'always',
     mutationFn: (creditNoteId) => cancelCreditNote(schoolId, creditNoteId),
     onSettled: (_r, _e, creditNoteId) => {
       queryClient.invalidateQueries({ queryKey: creditNoteKeys.lists(schoolId) })

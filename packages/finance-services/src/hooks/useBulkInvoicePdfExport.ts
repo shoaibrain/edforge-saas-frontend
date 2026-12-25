@@ -30,6 +30,7 @@ import {
 
 export function useBulkInvoicePdfExport(schoolId: string) {
   return useMutation<BulkInvoicePdfExportAck, Error, BulkInvoicePdfExportDto>({
+    networkMode: 'always',
     mutationFn: (dto) => bulkInvoicePdfExport(schoolId, dto),
   })
 }

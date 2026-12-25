@@ -225,6 +225,7 @@ export function useGenerateInvoice(schoolId: string) {
     Error,
     { data: GenerateInvoiceDto; overrideAgreement?: boolean; overrideReason?: string; idempotencyKey?: string } | GenerateInvoiceDto
   >({
+    networkMode: 'always',
     mutationFn: (input) => {
       const isWrapped = (
         v: unknown,
@@ -248,6 +249,7 @@ export function useIssueInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: (input: string | { invoiceId: string; overrideAgreement?: boolean; overrideReason?: string }) =>
       typeof input === 'string'
         ? issueInvoice(schoolId, input)
@@ -265,6 +267,7 @@ export function useCancelInvoice(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({ invoiceId, reason }: { invoiceId: string; reason: string }) =>
       cancelInvoice(schoolId, invoiceId, reason),
     onSuccess: () => {
@@ -281,6 +284,7 @@ export function useCancelInvoices(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({
       invoiceIds,
       reason,
@@ -422,6 +426,7 @@ export function useFamilySummary(schoolId: string, familyId: string | null | und
 
 export function useInitiatePayment(schoolId: string) {
   return useMutation({
+    networkMode: 'always',
     mutationFn: (request: InitiatePaymentRequest) =>
       initiatePayment(schoolId, request),
   })
@@ -581,6 +586,7 @@ export function useAccountStatement(
 export function useDownloadStatementPdf() {
   const showPdfError = usePdfErrorToast()
   return useMutation({
+    networkMode: 'always',
     mutationFn: (vars: {
       schoolId: string
       accountId: string
@@ -671,6 +677,7 @@ export function useRecordManualPayment(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: (data: RecordManualPaymentDto) =>
       recordManualPayment(schoolId, data),
     onSuccess: () => {
@@ -690,6 +697,7 @@ export function useVoidPayment(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({ paymentId, data }: { paymentId: string; data: VoidPaymentDto }) =>
       voidPayment(schoolId, paymentId, data),
     onSuccess: () => {
@@ -706,6 +714,7 @@ export function useSetChequeClearance(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({ paymentId, data }: { paymentId: string; data: SetChequeClearanceDto }) =>
       setChequeClearance(schoolId, paymentId, data),
     onSuccess: () => {
@@ -725,6 +734,7 @@ export function useCreateRefund(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({ paymentId, data }: { paymentId: string; data: CreateRefundDto }) =>
       createRefund(schoolId, paymentId, data),
     onSuccess: () => {
@@ -741,6 +751,7 @@ export function useAdjustInvoiceCharge(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({ invoiceId, data }: { invoiceId: string; data: CreateChargeAdjustmentDto }) =>
       adjustInvoiceCharge(schoolId, invoiceId, data),
     // Settled, not only succeeded: after a lost answer the invoice is read
@@ -786,6 +797,7 @@ export function useBulkGenerateInvoices(schoolId: string) {
     Error,
     { data: BulkGenerateInvoiceDto; options?: BulkGenerateOptions } | BulkGenerateInvoiceDto
   >({
+    networkMode: 'always',
     mutationFn: (input) => {
       // Allow both `mutate(dto)` (legacy) and `mutate({ data, options })`.
       const isWrapped = (v: unknown): v is { data: BulkGenerateInvoiceDto; options?: BulkGenerateOptions } =>
@@ -864,6 +876,7 @@ export function useBulkIssueInvoices(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: async (data: BulkIssueInvoicesDto): Promise<BulkIssueInvoicesResponse> => {
       const { issued, failedIds } = await issueInvoicesInChunks(schoolId, data.invoiceIds)
       return { issued, failed: failedIds.length }
@@ -885,6 +898,7 @@ export function useBulkCancelDrafts(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: (data: BulkCancelDraftsDto) => bulkCancelDrafts(schoolId, data),
     onSettled: (_result, _error, data) => {
       if (data.dryRun) return
@@ -901,6 +915,7 @@ export function useIssueInvoicesInChunks(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({
       invoiceIds,
       onProgress,
@@ -1092,6 +1107,7 @@ export function useGradeCounts(schoolId: string) {
 
 export function useExportInvoicesCsv() {
   return useMutation({
+    networkMode: 'always',
     mutationFn: (schoolId: string) => exportInvoicesCsv(schoolId),
     onSuccess: (blob, schoolId) => {
       const dateStr = new Date().toISOString().slice(0, 10)
@@ -1113,6 +1129,7 @@ export function useExportInvoicesCsv() {
 
 export function useExportPaymentsCsv() {
   return useMutation({
+    networkMode: 'always',
     mutationFn: (schoolId: string) => exportPaymentsCsv(schoolId),
     onSuccess: (blob, schoolId) => {
       const dateStr = new Date().toISOString().slice(0, 10)
@@ -1158,6 +1175,7 @@ export function useDownloadReceiptPdf() {
   // handling if they want; the toast is purely additive.
   const showPdfError = usePdfErrorToast()
   return useMutation({
+    networkMode: 'always',
     mutationFn: (vars: { paymentId: string; schoolId: string; receiptNumber?: string }) => {
       // M1.10 telemetry — emit `started` at mutation kickoff so the
       // pipeline sees the click even if the network call hangs.
@@ -1215,6 +1233,7 @@ export function useDownloadInvoicePdf() {
   // M1.11 — same canonical toast as the receipt hook above.
   const showPdfError = usePdfErrorToast()
   return useMutation({
+    networkMode: 'always',
     mutationFn: (vars: { schoolId: string; invoiceId: string; invoiceNumber?: string }) => {
       // M1.10 telemetry — see receipt hook above for rationale.
       trackPdfDownloadStarted({ docType: 'invoice', schoolId: vars.schoolId })

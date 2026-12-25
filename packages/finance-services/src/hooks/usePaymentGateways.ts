@@ -55,6 +55,7 @@ export function useSaveGatewayConfig(schoolId: string) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({
       gateway,
       config,

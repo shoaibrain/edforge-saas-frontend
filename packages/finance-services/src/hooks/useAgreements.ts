@@ -134,6 +134,7 @@ export function useStudentAgreements(
 export function useCreateAgreement(schoolId: string) {
   const queryClient = useQueryClient()
   return useMutation<Agreement, Error, CreateAgreementDto>({
+    networkMode: 'always',
     mutationFn: (data) => createAgreement(schoolId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: agreementKeys.lists(schoolId) })
@@ -154,6 +155,7 @@ export function useActivateAgreement(schoolId: string) {
     Error,
     { agreementId: string; data: ActivateAgreementDto }
   >({
+    networkMode: 'always',
     mutationFn: ({ agreementId, data }) =>
       activateAgreement(schoolId, agreementId, data),
     onSuccess: (_result, { agreementId }) => {
@@ -175,6 +177,7 @@ export function useCancelAgreement(schoolId: string) {
     Error,
     { agreementId: string; data: CancelAgreementDto }
   >({
+    networkMode: 'always',
     mutationFn: ({ agreementId, data }) =>
       cancelAgreement(schoolId, agreementId, data),
     onSuccess: (_result, { agreementId }) => {
@@ -193,6 +196,7 @@ export function useCancelAgreement(schoolId: string) {
 export function useUpdateAgreement(schoolId: string) {
   const queryClient = useQueryClient()
   return useMutation<Agreement, Error, { agreementId: string; data: UpdateAgreementDto }>({
+    networkMode: 'always',
     mutationFn: ({ agreementId, data }) => updateAgreement(schoolId, agreementId, data),
     onSuccess: (result, { agreementId }) => {
       queryClient.invalidateQueries({ queryKey: agreementKeys.lists(schoolId) })

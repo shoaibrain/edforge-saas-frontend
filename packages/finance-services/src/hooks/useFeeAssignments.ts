@@ -61,6 +61,7 @@ function useInvalidateAssignments(schoolId: string) {
 export function useBulkFeeAssignments(schoolId: string) {
   const invalidate = useInvalidateAssignments(schoolId)
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({ feeStructureId, dto }: { feeStructureId: string; dto: BulkStudentFeeAssignmentDto }) =>
       bulkFeeAssignments(schoolId, feeStructureId, dto),
     onSuccess: invalidate,
@@ -70,6 +71,7 @@ export function useBulkFeeAssignments(schoolId: string) {
 export function useEndFeeAssignment(schoolId: string) {
   const invalidate = useInvalidateAssignments(schoolId)
   return useMutation({
+    networkMode: 'always',
     mutationFn: ({ feeStructureId, studentId }: { feeStructureId: string; studentId: string }) =>
       endFeeAssignment(schoolId, feeStructureId, studentId),
     onSuccess: invalidate,

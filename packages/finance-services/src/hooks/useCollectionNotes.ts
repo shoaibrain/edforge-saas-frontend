@@ -20,6 +20,7 @@ export function useCollectionNotes(schoolId: string, studentId: string, enabled 
 export function useCreateCollectionNote(schoolId: string) {
   const queryClient = useQueryClient()
   return useMutation<CollectionNote, Error, CollectionNoteInput>({
+    networkMode: 'always',
     mutationFn: (body) => createCollectionNote(schoolId, body),
     onSettled: (_note, _error, body) => {
       queryClient.invalidateQueries({ queryKey: collectionNoteKeys.student(schoolId, body.studentId) })
