@@ -13,8 +13,9 @@
 
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
-import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
+import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, Payment, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
 import {
+  classByKey,
   SAMPLE,
   academicYearDto,
   departmentDtos,
@@ -62,9 +63,10 @@ import {
   absences,
 } from '../fixtures/sample-school/day'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
+import { classroomComments, classroomGradebook, classroomPosts, classroomNoticeReaders } from '../fixtures/sample-school/stream'
 import { staffPapers } from '../fixtures/sample-school/papers'
-import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
-import { FAMILY_BILLS_PAID, LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
+import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
+import { accountOf, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
@@ -168,6 +170,9 @@ export const SWITCHES_ON = {
   acadTransferCertificate: true,
   acadStudentDocuments: true,
   acadStaffMessages: true,
+  // The classroom page's stream and its notices.
+  acadClassroomStream: true,
+  acadNotices: true,
   // Proposed for backend release 2 (edforge #2426, #2546, #2547, #2479, #2534, #2403): the approved screens draw them.
   acadExamWriters: true,
   acadLeaveReturnTime: true,
@@ -183,16 +188,44 @@ const leads = (persona?: string) => !persona || ['admin', 'principal', 'vice-pri
 const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
 
 /** The money on Today, the late invoices and this morning's payments. Every other money read belongs to the Finance screens and is not answered here. */
-function paymentsSummary(from: string, to: string) {
-  const { total, payments } = from === to ? MONEY_TODAY.morning : MONEY_TODAY.week
-  const none = { count: 0, amount: 0 }
+interface MoneyIn { total: number; payments: number }
+interface Reversed { count: number; amount: number }
+const NONE: Reversed = { count: 0, amount: 0 }
+/** The published summary: a refunded payment is still one that came in, so `money.payments` counts it. */
+export function paymentsSummaryOf(from: string, to: string, money: MoneyIn, voided = NONE, refunded = NONE) {
   return {
-    schoolId: SAMPLE.school.id, from, to, completed: { count: payments, amount: total }, partiallyRefunded: { ...none, refundedAmount: 0, netAmount: 0 }, refunded: none, voided: none, pending: none, failed: none,
-    netCollected: total, totalRefunded: 0, totalCount: payments, truncated: false, generatedAt: SAMPLE.now.iso,
+    schoolId: SAMPLE.school.id, from, to, completed: { count: money.payments - refunded.count, amount: money.total }, partiallyRefunded: { ...NONE, refundedAmount: 0, netAmount: 0 }, refunded, voided, pending: NONE, failed: NONE,
+    netCollected: money.total, totalRefunded: refunded.amount, totalCount: money.payments + voided.count, truncated: false, generatedAt: SAMPLE.now.iso,
   }
 }
+const reversed = (status: Payment['status']): Reversed => {
+  const rows = PAYMENTS_REVERSED.filter((p) => p.status === status)
+  return { count: rows.length, amount: rows.reduce((n, p) => n + p.amount, 0) }
+}
+/** A day, the month from its first, or the week. */
+function paymentsSummary(from: string, to: string) {
+  if (from === to) return paymentsSummaryOf(from, to, from === TODAY ? MONEY_TODAY.morning : { total: 0, payments: 0 })
+  if (from === `${TODAY.slice(0, 8)}01`) return paymentsSummaryOf(from, to, MONEY_IN_FEBRUARY, reversed('cancelled'), reversed('refunded'))
+  return paymentsSummaryOf(from, to, MONEY_TODAY.week)
+}
+export const cashTodayOf = (total: number, paymentCount: number, byMethod: Record<string, number>) => ({ date: TODAY, total, paymentCount, byMethod, lastPaymentAt: paymentCount ? PAYMENTS_TODAY[0].paidAt : null })
+const thisMorning = () => {
+  const byMethod: Record<string, number> = {}
+  for (const p of PAYMENTS_TODAY) byMethod[p.gateway] = (byMethod[p.gateway] ?? 0) + p.amount
+  return cashTodayOf(MONEY_TODAY.morning.total, MONEY_TODAY.morning.payments, byMethod)
+}
+export const moneyDashboard = (cashToday: ReturnType<typeof cashTodayOf> = thisMorning()): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated' | 'cashToday'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false, cashToday })
+/** Every payment held here, the latest first: this morning's 14, February's three taken back, and the two receipts drawn. */
+export const paymentsHeld = (): Payment[] => [...PAYMENTS_TODAY, ...PAYMENTS_REVERSED, ...DRAWN_RECEIPTS.map((r) => r.payment)].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+/** Every receipt here has reached its parent, but the two Payments draws as not sent. */
+function receiptDelivery(paymentId: string): object[] {
+  const p = paymentsHeld().find((x) => x.id === paymentId)
+  if (!p?.paidAt || DRAWN_RECEIPTS.some((r) => r.payment.id === paymentId)) return []
+  const item = { kind: 'receipt', id: paymentId, deliveryKnown: true }
+  if ((RECEIPT_NOT_SENT as readonly string[]).includes(p.studentName ?? '')) return [{ ...item, state: 'not_sent', messages: [] }]
+  return [{ ...item, state: 'read', at: p.paidAt, messages: [{ messageId: relatedId(p.id, 'c8000000'), sentAt: p.paidAt, sentBy: p.paidBy, state: 'read', at: p.paidAt, people: [{ name: p.payerName, state: 'read', at: p.paidAt, channels: { inApp: { state: 'read', at: p.paidAt } } }] }] }]
+}
 const STAMPED = '2027-02-01T15:00:00.000Z'
-const lateBills = (): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false })
 
 const ownSections = () => STUDENT_DAY.map((c, i) => ({ sectionId: `own-${i + 1}`, sectionName: c.subject, courseId: `own-course-${i + 1}`, courseName: c.subject, teacherName: c.teacher }))
 
@@ -311,7 +344,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const items = []
       for (let at = Date.parse(`${from}T00:00:00Z`); at <= Date.parse(`${to}T00:00:00Z`); at += 86_400_000) {
         const date = new Date(at).toISOString().slice(0, 10)
-        items.push(...dayEvents(date).map((e) => ({ date, ...e })))
+        // A closed day holds its own event, as the server's calendar does.
+        const closed = isSchoolDay(date) ? [] : calendarDate(date).calendarEvents.filter((e) => e.eventType !== 'non_instructional_day')
+        items.push(...closed.map((e) => ({ date, eventKey: `${e.eventType}.${date.replaceAll('-', '')}00.0`, ...e })), ...dayEvents(date).map((e) => ({ date, ...e })))
       }
       return HttpResponse.json({ schoolId: params.schoolId, from, to, items })
     }),
@@ -319,6 +354,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [{ routeId: 'bus-3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] })),
     http.get(`${A}/notices/:noticeId/readers`, ({ params, request }) => {
       if (family) return refused('NOTICE_READERS_STAFF_ONLY')
+      const posted = classroomNoticeReaders(String(params.noticeId))
+      if (posted) return HttpResponse.json(posted)
       const readers = noticeReaders(String(params.noticeId))
       return readers ? HttpResponse.json({ ...readers, requiresAck: false, read: [], notRead: [] }) : notFound(new URL(request.url).pathname)
     }),
@@ -469,6 +506,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const s = sectionById(params.sectionId)
       return s ? HttpResponse.json(rosterDto(s)) : notFound(new URL(request.url).pathname)
     }),
+    http.get(`${A}/sections/:sectionId/stream`, ({ params }) => HttpResponse.json({ sectionId: params.sectionId, items: params.sectionId === classByKey('8B').id ? classroomPosts(persona) : [] })),
+    http.get(`${A}/sections/:sectionId/stream/:kind/:postId/comments`, ({ params }) => HttpResponse.json({ items: classroomComments(String(params.postId)) })),
+    // The quizzes on the class page, read by the homeroom teacher and leaders. Nothing is shared from them yet.
+    http.get(`${A}/grades/section/:sectionId`, ({ params, request }) =>
+      params.sectionId !== classByKey('8B').id ? notFound(new URL(request.url).pathname) : family ? refused('FORBIDDEN') : HttpResponse.json(classroomGradebook())),
+    http.get(`${A}/grades/section/:sectionId/shares`, ({ params, request }) => (params.sectionId !== classByKey('8B').id ? notFound(new URL(request.url).pathname) : HttpResponse.json({ items: [] }))),
     http.get(`${A}/sections/:sectionId/lessons`, ({ params }) => {
       const s = sectionById(params.sectionId)
       return s && !family ? HttpResponse.json(lessonList(s)) : refused('FORBIDDEN')
@@ -653,35 +696,57 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const q = new URL(request.url).searchParams
       return HttpResponse.json(paymentsSummary(q.get('from') ?? TODAY, q.get('to') ?? TODAY))
     }),
-    http.get('/api/finance/schools/:schoolId/dashboard/summary', () => HttpResponse.json(lateBills())),
-    // The latest payments: this morning's 14. The earlier ones are not held, so a question about one student, family or word is not answered.
+    http.get('/api/finance/schools/:schoolId/dashboard/summary', () => HttpResponse.json(moneyDashboard())),
+    // The payments the screens draw; the year's others are not held, so a question about one student, family or word is not answered.
     http.get('/api/finance/schools/:schoolId/payments', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
-      return ['studentId', 'familyId', 'search'].some((k) => url.searchParams.has(k)) ? undefined : HttpResponse.json(page(PAYMENTS_TODAY.filter((p) => !url.searchParams.get('status') || p.status === url.searchParams.get('status')), url))
+      const status = url.searchParams.get('status')
+      return ['studentId', 'familyId', 'search'].some((k) => url.searchParams.has(k)) ? undefined : HttpResponse.json(page(paymentsHeld().filter((p) => !status || p.status === status), url))
     }),
-    // The two receipts the receipt screen draws, and the money decisions about them.
+    // The two receipts the receipt screen draws, this morning's latest, and the money decisions about them.
     http.get('/api/finance/payments/:paymentId', ({ params }) => {
-      const drawn = DRAWN_RECEIPTS.find((r) => r.payment.id === params.paymentId)
-      return !readsMoney(persona) ? refused('FORBIDDEN') : drawn && HttpResponse.json(drawn.payment)
+      const held = paymentsHeld().find((p) => p.id === params.paymentId)
+      return !readsMoney(persona) ? refused('FORBIDDEN') : held && HttpResponse.json(held)
     }),
     http.get('/api/finance/payments/:paymentId/receipt', ({ params }) => {
-      const drawn = DRAWN_RECEIPTS.find((r) => r.payment.id === params.paymentId)
-      return !readsMoney(persona) ? refused('FORBIDDEN') : drawn && HttpResponse.json(drawn.receipt)
+      const receipt = [...DRAWN_RECEIPTS.map((r) => r.receipt), LATEST_PAPER].find((r) => r.paymentId === params.paymentId)
+      return !readsMoney(persona) ? refused('FORBIDDEN') : receipt && HttpResponse.json(receipt)
     }),
-    // Asked about one paper, no message is held and none bounced, except the drawn invoice. Asked about
-    // the morning's receipts, all went but the latest two, as the accountant's Today draws it.
+    // The drawn invoice went to the family; the two drawn receipts have no message held here; none bounced.
     http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
-      const asked = new URL(request.url).searchParams
-      const ids = (asked.get('ids') ?? '').split(',')
-      if (asked.get('kind') === 'invoice' && ids.includes(DRAWN_INVOICE.id)) return HttpResponse.json({ items: [invoiceDelivery()] })
-      const unsent = new Set(PAYMENTS_TODAY.slice(0, 2).map((p) => p.id))
-      return HttpResponse.json({ items: ids.length > 1 ? ids.map((id) => ({ kind: 'receipt', id, state: unsent.has(id) ? 'not_sent' : 'delivered', deliveryKnown: true, messages: [] })) : [] })
+      const url = new URL(request.url)
+      if (url.searchParams.get('kind') === 'invoice' && csv(url, 'ids').includes(DRAWN_INVOICE.id)) return HttpResponse.json({ items: [invoiceDelivery()] })
+      return HttpResponse.json({ items: url.searchParams.get('kind') === 'receipt' ? csv(url, 'ids').flatMap(receiptDelivery) : [] })
+    }),
+    // The counter's brothers and sisters.
+    http.get(`${A}/students/:studentId/family`, ({ params }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const household = SAMPLE.families.find((f) => f.studentIds.includes(String(params.studentId)))
+      if (!household) return HttpResponse.json({ family: null, siblings: [] })
+      const { children, memberStudentIds: _members, ...family } = familyListItem(household)
+      return HttpResponse.json({ family: { ...family, updatedAt: STAMPED }, siblings: (children ?? []).filter((c) => c.studentId !== params.studentId).map((c) => ({ studentId: c.studentId, studentName: `${c.firstName} ${c.lastName}`, gradeLevel: c.gradeLevel, status: c.status })) })
+    }),
+    // What the families expected today said, as written on their accounts.
+    http.get('/api/finance/schools/:schoolId/collection-notes', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const notes = expectedNotes(new URL(request.url).searchParams.get('studentId'))
+      return notes.length ? HttpResponse.json({ items: notes, hasMore: false }) : undefined
     }),
     http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: false, finDeliveryStatus: true } }) : refused('FORBIDDEN'))),
+    // Who took back a payment. Only February's void is drawn; no other record's history is held here.
+    http.get('/api/finance/schools/:schoolId/audit', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const q = new URL(request.url).searchParams
+      return q.get('entityType') === 'PAYMENT' ? HttpResponse.json({ items: PAYMENTS_AUDIT.filter((e) => e.subjectId === q.get('entityId')), hasMore: false }) : undefined
+    }),
     http.get('/api/finance/schools/:schoolId/money-requests', () => (readsMoney(persona) ? HttpResponse.json({ items: [], hasMore: false }) : refused('FORBIDDEN'))),
-    http.get('/api/finance/schools/:schoolId/refunds', () => (readsMoney(persona) ? HttpResponse.json({ items: [waitingRefund()], hasMore: false }) : refused('FORBIDDEN'))),
+    http.get('/api/finance/schools/:schoolId/refunds', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const status = new URL(request.url).searchParams.get('status')
+      return HttpResponse.json({ items: [waitingRefund(), ...REFUNDS_DONE].filter((r) => !status || r.status === status), hasMore: false })
+    }),
     http.get('/api/finance/schools/:schoolId/approvals', () =>
       readsMoney(persona) ? HttpResponse.json({ items: [{ id: waitingRefund().id, kind: 'refund', paymentId: WAITING_RECEIPT.payment.id, canDecide: persona === 'principal', canWithdraw: persona === 'accountant' }], truncated: false }) : refused('FORBIDDEN'),
     ),
@@ -695,7 +760,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
         return HttpResponse.json(page([...LATE_INVOICES, ...FAMILY_BILLS_PAID.map((b) => b.invoice)].filter((i) => i.studentId === student), url))
       }
       if (!readsMoney(persona)) return refused('FORBIDDEN')
-      if (url.searchParams.get('status') !== 'overdue') return undefined
+      const status = url.searchParams.get('status')
+      // One student's bills are all held; of the school's, only the late ones.
+      if (student && !status) return HttpResponse.json(page([...LATE_INVOICES, ...OPEN_INVOICES].filter((i) => i.studentId === student), url))
+      if (status !== 'overdue') return undefined
       return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
     }),
     http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => {
@@ -711,10 +779,17 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/finance/schools/:schoolId/student-accounts', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
-      if (url.searchParams.get('studentId') === DRAWN_INVOICE.studentId) return HttpResponse.json({ items: [drawnAccount()], hasMore: false })
+      const student = url.searchParams.get('studentId')
+      if (student === DRAWN_INVOICE.studentId) return HttpResponse.json({ items: [drawnAccount()], hasMore: false })
+      if (student) {
+        const account = accountOf(student)
+        return HttpResponse.json({ items: account ? [account] : [], hasMore: false })
+      }
       const sort = url.searchParams.get('sort')
       if (sort !== 'daysLate' && sort !== 'overdueAmount') return undefined
-      const rows = sort === 'daysLate' ? LATE_ACCOUNTS : [...LATE_ACCOUNTS].sort((a, b) => b.overdueAmount! - a.overdueAmount!)
+      // Three families said they would pay today: their accounts carry that promise.
+      const late = LATE_ACCOUNTS.map((a) => EXPECTED_ACCOUNTS.find((e) => e.studentId === a.studentId) ?? a)
+      const rows = sort === 'daysLate' ? late : late.sort((a, b) => b.overdueAmount! - a.overdueAmount!)
       return HttpResponse.json({ items: rows.slice(0, Number(url.searchParams.get('limit') ?? 20)), hasMore: false })
     }),
   ]
