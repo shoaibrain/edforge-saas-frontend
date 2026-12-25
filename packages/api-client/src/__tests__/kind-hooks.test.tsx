@@ -220,6 +220,7 @@ const transport = [
 
 const L = '/academics/library'
 const loan = [
+  read('useLibrarySettings', () => kinds.useLibrarySettings(S), `${L}/settings`, { schoolId: S }),
   read('useBooks', () => kinds.useBooks(S, ' owl '), `${L}/titles`, { schoolId: S, q: 'owl' }),
   read('useBook', () => kinds.useBook(S, 'i1'), `${L}/titles/i1`, { schoolId: S }),
   read('useBookCopy', () => kinds.useBookCopy(S, 'BC 1'), `${L}/copies/BC%201`, { schoolId: S }),

@@ -26,6 +26,8 @@ const held = async () => {
 }
 const noNetwork = () => HttpResponse.error()
 
+const LIBRARY = 'academics-library-desk'
+const titles = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/library/titles', answer)
 const RECEIPT = 'finance-payments-receipt'
 /** Amelia's payment in another state; any other payment falls through to the school. */
 const paymentAs = (answer: typeof refundedPayment) => http.get('/api/finance/payments/:paymentId', ({ params }) => (params.paymentId === PAID_RECEIPT.payment.id ? HttpResponse.json(answer()) : undefined))
@@ -230,6 +232,12 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${PARENT}:error`]: [onlyEthan, bus(({ params }) => HttpResponse.json({ bus: childBus(String(params.studentId), SIGNAL_LOST.parent.now, tripAt(SIGNAL_LOST.parent.now, SIGNAL_LOST.parent.last)) }))],
   [`${PARENT}:no-bus`]: [onlyEthan, bus(() => HttpResponse.json({ bus: null }))],
   [`${PARENT}:loading`]: [onlyEthan, bus(held)],
+
+  [`${LIBRARY}:default`]: [],
+  [`${LIBRARY}:empty`]: [titles(() => HttpResponse.json({ items: [] }))],
+  [`${LIBRARY}:error`]: [titles(() => HttpResponse.json({ message: 'The catalog could not be read' }, { status: 500 }))],
+  [`${LIBRARY}:no-access`]: [titles(() => HttpResponse.json({ message: 'Forbidden' }, { status: 403 }))],
+  [`${LIBRARY}:loading`]: [titles(held)],
 
   [`${EXAMS}:default`]: [],
   [`${EXAMS}:big`]: [exams(({ request }) => HttpResponse.json({ items: examsFor('admin', new URL(request.url), MANY_EXAMS), hasMore: false }))],

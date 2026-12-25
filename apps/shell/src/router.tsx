@@ -728,6 +728,14 @@ const academicsRoute = createRoute({
   component: AcademicsRemote,
 })
 
+// The design's Library desk (pages/v2/library-desk); `borrower` is who is at the desk.
+const libraryPlaceRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/library',
+  component: placePage('library-desk', NotFound),
+  validateSearch: (search: Record<string, unknown>): { borrower?: string } => (typeof search.borrower === 'string' ? { borrower: search.borrower } : {}),
+})
+
 // The school calendar (#717 CA-01): a shell page every module links to.
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -955,6 +963,7 @@ const routeTree = rootRoute.addChildren([
     academicsSetupRoute,
     academicsYearRoute,
     academicsRoute,
+    libraryPlaceRoute,
     calendarRoute,
     financeRoute,
     ...shellLegacyRoutes,

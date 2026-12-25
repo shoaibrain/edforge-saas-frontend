@@ -5,6 +5,7 @@ import type {
   LibraryLoanResponse,
   LibraryLoanSummary,
   LibraryReturnResponse,
+  LibrarySettings,
   LibraryTitleResponse,
   ReturnLibraryLoanBody,
 } from '@aibrains/shared-types'
@@ -19,6 +20,7 @@ export const loanKeys = {
   copy: (schoolId: Id, barcode: Id) => ['library', schoolId, 'copy', barcode] as const,
   borrower: (schoolId: Id, borrowerId: Id, role?: string) => ['library', schoolId, 'loans', borrowerId, role ?? null] as const,
   overdue: (schoolId: Id) => ['library', schoolId, 'overdue'] as const,
+  settings: (schoolId: Id) => ['library', schoolId, 'settings'] as const,
 }
 
 const touched = (schoolId: Id) => [['library', schoolId]]
@@ -28,6 +30,15 @@ export function useBooks(schoolId: Id, search = '', { canRead }: Access = {}) {
   return useKindRead({
     queryKey: loanKeys.titles(schoolId, q),
     fetch: () => apiGet<{ items: LibraryTitleResponse[] }>(`${BASE}/titles`, { schoolId, ...(q ? { q } : {}) }, asStaff),
+    ready: !!schoolId, feature: 'acadLibrary', canRead, staleTime: SLOW_MS,
+  })
+}
+
+/** The school's lending rules: how long, and how many at once. */
+export function useLibrarySettings(schoolId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: loanKeys.settings(schoolId),
+    fetch: () => apiGet<LibrarySettings>(`${BASE}/settings`, { schoolId }, asStaff),
     ready: !!schoolId, feature: 'acadLibrary', canRead, staleTime: SLOW_MS,
   })
 }
