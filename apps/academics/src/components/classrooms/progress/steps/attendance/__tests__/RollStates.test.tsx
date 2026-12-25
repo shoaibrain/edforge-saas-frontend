@@ -106,7 +106,7 @@ describe('Roll call: marked and saved states, search above 30 (S11-03)', () => {
       const user = userEvent.setup()
       render(<Harness />)
       await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' }))
-      expect(screen.getByRole('button', { name: 'Reason for Ben Garner' })).toBeInTheDocument()
+      expect(screen.getByRole('combobox', { name: 'Reason for Ben Garner' })).toBeInTheDocument()
       expect(screen.getByText('3 present · 1 absent · 0 late')).toBeInTheDocument()
     })
 

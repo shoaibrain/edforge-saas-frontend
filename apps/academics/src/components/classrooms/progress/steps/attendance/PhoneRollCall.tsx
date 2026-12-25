@@ -276,9 +276,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
         {showPendingCard ? (
           <>
             <section className="flex flex-col gap-3 rounded-xl bg-[rgb(var(--background-secondary))] p-4" aria-labelledby="roll-pending-title">
-              <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-full bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]">
-                <CloudDownload className="h-5 w-5" />
-              </span>
+              <CloudDownload className="h-5 w-5 text-[rgb(var(--state-warning-fg))]" aria-hidden="true" />
               <h2 id="roll-pending-title" className="m-0 text-xl font-bold leading-snug text-[rgb(var(--text-primary))]">{t('attendance.phone.pending.title')}</h2>
               <p className="m-0 text-base leading-relaxed text-[rgb(var(--text-secondary))]">{t('attendance.phone.pending.body', { summary })}</p>
               <p className="m-0 text-sm text-[rgb(var(--text-tertiary))]">
