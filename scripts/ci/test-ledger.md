@@ -84,3 +84,12 @@ other role keeps the earlier page). None is quarantined or skipped.
   2027). A new test holds at most 19 requests before the first screen for admin and principal-teacher.
 - e2e fixtures: several answered {} or left out fields the server always sends, which the new page
   reads. They now have the server's shapes.
+
+Changed 24 Dec with the accountant's Today. None is quarantined or skipped.
+- finance/overview-phone "shows the counter, the day's money and what needs you": /finance on a phone
+  now opens the approved page, which draws no "Today at a glance" band, no unissued-invoice row and no
+  aging total, and does read today's payments and the longest-late account. The test checks the counter,
+  the day's total and count, the server's late figure and the drawer, and that no invoice list or student
+  record is read. The unissued-invoice row is still checked on the admin's phone overview.
+- finance/overview-phone "meets the phone rules" and mobile-chrome's accountant test: the same page, so
+  they look for the find field and "Take a payment".

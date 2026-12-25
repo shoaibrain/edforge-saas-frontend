@@ -48,6 +48,8 @@ export interface TaskCommitProps {
   busy?: string;
   /** The save failed (FR-4): this line sits beside the commit, which becomes "Try again". */
   failed?: ReactNode;
+  /** Touch only: the line is a footnote (13/18, plain figures), as Enter scores draws it. */
+  footnote?: boolean;
 }
 
 const TOUCH = "(hover: none) and (pointer: coarse)";
@@ -86,6 +88,7 @@ export function TaskCommit({
   finished,
   busy,
   failed,
+  footnote,
 }: TaskCommitProps) {
   const { t } = useTranslation("common");
   const bp = useBreakpoint();
@@ -188,7 +191,8 @@ export function TaskCommit({
             id={lineId}
             role={failed ? "alert" : undefined}
             className={cn(
-              "order-first basis-full px-2.5 text-center text-sm leading-4.5 tabular-nums [&_b]:text-[rgb(var(--text-primary))]",
+              "order-first basis-full px-2.5 text-center leading-4.5 [&_b]:text-[rgb(var(--text-primary))]",
+              footnote ? "text-phone-footnote" : "text-sm tabular-nums",
               lineTone,
             )}
           >
