@@ -71,6 +71,7 @@ import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt }
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
 import { EXAM_ONLY_COURSES, UNIT_CHANGE_REQUESTS, UNIT_PAPERS, UNIT_SCORES, UNIT_TEST, WINTER_EXAM, WINTER_PAPERS, unitSheets } from '../fixtures/sample-school/exam-sheets'
+import { FALL_CARDS } from '../fixtures/sample-school/result-cards'
 import { GRADING_POLICY } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
@@ -376,6 +377,16 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     http.get(`${A}/grading-policies`, () => (readsExams(persona) || family ? HttpResponse.json([GRADING_POLICY]) : refused('FORBIDDEN'))),
     // The exam itself. Its timetable and progress (`view`) belong to the exam's own screens and are not answered here.
+    // The fall term's report cards are held; no other exam's are. Teachers read them as leaders do.
+    http.get(`${A}/result-cards`, ({ request }) => {
+      const url = new URL(request.url)
+      // A student and a parent read published cards of their own only, one child at a time.
+      const studentId = url.searchParams.get('studentId')
+      if (family) return studentId && ownChildren?.has(studentId) ? HttpResponse.json(page(FALL_CARDS.filter((c) => c.studentId === studentId && c.status === 'published'), url)) : refused('FORBIDDEN')
+      if (!readsExams(persona)) return refused('FORBIDDEN')
+      const examId = url.searchParams.get('examId')
+      return examId ? HttpResponse.json(page(FALL_CARDS.filter((c) => c.examId === examId), url)) : undefined
+    }),
     http.get(`${A}/exams/:examId`, ({ params, request }) => {
       if (!readsExams(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
@@ -388,11 +399,14 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/schools/:schoolId/search', search(schoolSearch.identity)),
     http.get('/api/finance/schools/:schoolId/search', (info) => (readsMoney(persona) ? search(schoolSearch.finance)(info) : refused('SEARCH_NOT_PERMITTED'))),
 
-    http.get(`${A}/students/:studentId/sections`, ({ params, request }) =>
-      ethan && params.studentId === ethan.id
-        ? HttpResponse.json(ownSections())
-        // His sister's homework isn't drawn: she has none here.
-        : ownChildren?.has(String(params.studentId)) ? HttpResponse.json([]) : notFound(new URL(request.url).pathname)),
+    http.get(`${A}/students/:studentId/sections`, ({ params, request }) => {
+      if (ethan && params.studentId === ethan.id) return HttpResponse.json(ownSections())
+      // His sister's homework isn't drawn: she has none here.
+      if (ownChildren?.has(String(params.studentId))) return HttpResponse.json([])
+      // Staff see any student's classes; only the grade is read from them here.
+      const s = family ? undefined : students.find((x) => x.id === params.studentId)
+      return s ? HttpResponse.json([{ studentId: s.id, currentGradeLevel: studentDto(s).currentGradeLevel }]) : notFound(new URL(request.url).pathname)
+    }),
     // This morning's mark, for a parent's own children.
     http.get(`${A}/students/:studentId/attendance`, ({ params, request }) => {
       const mark = persona === 'parent' ? childMarks().get(String(params.studentId)) : undefined

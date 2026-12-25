@@ -24,7 +24,7 @@ describe('useFollowUp', () => {
     server.events.on('request:start', ({ request }) => asked.push(new URL(request.url)))
   })
 
-  it('names the first three with no word, with their grades, and never asks for a guardian', async () => {
+  it('names the first three with no word, with their grades, and never reads a guardian or a whole student record', async () => {
     const { result } = run()
     await waitFor(() => expect(result.current.state).toBe('ready'), { timeout: 8000 })
     const ready = result.current as Extract<typeof result.current, { state: 'ready' }>
@@ -33,6 +33,8 @@ describe('useFollowUp', () => {
     expect(ready.shown).toHaveLength(3)
     expect(ready.shown.every((s) => s.grade)).toBe(true)
     expect(asked.filter((u) => u.pathname.endsWith('/attendance') && u.searchParams.has('include'))).toEqual([])
+    // The student record carries contacts and medical information: the grade comes from the classes read.
+    expect(asked.filter((u) => /\/academics\/students\/[^/]+(\/profile|\/family)?$/.test(u.pathname))).toEqual([])
   })
 
   it('leaves out a student whose family asked for leave, and says so only as far as it knows', async () => {
@@ -62,7 +64,7 @@ describe('useFollowUp', () => {
   })
 
   it('keeps a name whose grade cannot be read', async () => {
-    server.use(http.get('*/academics/students/:id', () => new HttpResponse(null, { status: 500 })))
+    server.use(http.get('*/academics/students/:id/sections', () => new HttpResponse(null, { status: 500 })))
     const { result } = run()
     await waitFor(() => expect(result.current.state).toBe('ready'), { timeout: 8000 })
     const ready = result.current as Extract<typeof result.current, { state: 'ready' }>
