@@ -16,7 +16,7 @@ import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
-import { scoresAsked } from './sample-school'
+import { configuration, scoresAsked } from './sample-school'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -175,7 +175,23 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+const PHOTOS = 'pending-settings-student-photos'
+const photoConfig = '/api/schools/:schoolId/configuration'
+/** The school with students' own photos switched on. */
+const photosOn = http.get(photoConfig, () => HttpResponse.json({ ...configuration(), features: { ...configuration().features, studentSelfPhotoUpload: true } }))
+const PHOTO_SCENARIOS: Record<string, readonly HttpHandler[]> = {
+  [`${PHOTOS}:default`]: [],
+  [`${PHOTOS}:offline`]: [],
+  [`${PHOTOS}:on`]: [photosOn],
+  // The switch is pressed by the capture: the save answers and the school reads as on.
+  [`${PHOTOS}:saved`]: [http.patch(photoConfig, () => HttpResponse.json(configuration()))],
+  [`${PHOTOS}:error`]: [http.patch(photoConfig, failed('The setting'))],
+  // Held only for the page itself: Settings reads the same record before the capture opens the page.
+  [`${PHOTOS}:loading`]: [http.get(photoConfig, ({ request }) => (request.referrer.includes('view=student-photos') || request.headers.get('referer')?.includes('view=student-photos') ? held() : undefined))],
+}
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  ...PHOTO_SCENARIOS,
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),
