@@ -12,6 +12,7 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { useGradingPeriods } from '../../../hooks/useSchool'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useSectionGradeMismatches } from '../../../hooks/useSectionRules'
+import { useSectionsSummary } from '../../../hooks/useSections'
 import { pickTerm, periodId, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
 import { usePhoneClasses, type PhoneClasses } from '../classrooms/usePhoneClasses'
 import { classNames, earlyGrades, sortClasses, type ClassRow } from './classes-model'
@@ -35,6 +36,12 @@ export interface Classes {
   adds: boolean
   termName: string | null
   mismatches: GradeMismatch[]
+  /** Classes holding a classroom with no classwork this term (leaders only), each with those classrooms' subjects. */
+  noWork: ReadonlyMap<string, readonly string[]>
+  /** Those classrooms, counted over the year as Today counts them. */
+  noWorkRooms: number
+  noWorkPending: boolean
+  noWorkFailed: boolean
   /** A number in the UI language's digits. */
   num: (n: number) => string
   digits: (s: string) => string
@@ -112,5 +119,18 @@ export function useClasses(): Classes {
     return out
   }, [report.data, rows])
 
-  return { data, rows, persona, adds, termName, mismatches, num, digits }
+  // Today's "classrooms have no classwork this term" line opens this preset, so both count the same way:
+  // each of the year's open classrooms the server says has none. An unknown one is not "none".
+  const summary = useSectionsSummary({ schoolId: data.schoolId, academicYearId: data.yearId, include: 'classwork' }, persona === 'lead' && !!data.yearId)
+  const { noWork, noWorkRooms } = useMemo(() => {
+    const lacking = new Map((summary.data?.items ?? []).filter((i) => i.classwork?.hasAnyThisTerm === false).map((i) => [i.sectionId, i.courseName || i.sectionName || '']))
+    const byClass = new Map<string, readonly string[]>()
+    for (const r of rows) {
+      const mine = r.classroomIds.filter((id) => lacking.has(id))
+      if (mine.length > 0) byClass.set(r.id, [...new Set(mine.map((id) => lacking.get(id)!).filter(Boolean))].sort((a, b) => a.localeCompare(b)))
+    }
+    return { noWork: byClass, noWorkRooms: lacking.size }
+  }, [summary.data, rows])
+
+  return { data, rows, persona, adds, termName, mismatches, noWork, noWorkRooms, noWorkPending: summary.isLoading, noWorkFailed: summary.isError, num, digits }
 }
