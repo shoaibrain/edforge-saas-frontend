@@ -76,7 +76,7 @@ export function PromotionRules({ schoolId }: { schoolId: string }) {
       </header>
 
       {rules.isLoading ? (
-        <div className="h-40 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+        <div className="h-40 rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
       ) : rules.isError || (rules.data === undefined && rules.fetchStatus === 'paused') ? (
         rules.error && readApiError(rules.error).status === 403 ? (
           <InlineAlert variant="info">{t('school.promotionRules.refusal.roleRead')}</InlineAlert>
