@@ -25,7 +25,6 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
-  MobilePageFrame,
   NoAccess,
   PageHero,
   RollCall,
@@ -33,6 +32,7 @@ import {
   useIsPhone,
   useMediaQuery,
   useOnlineStatus,
+  cn,
   type AttendanceMarkChange,
   type AttendanceRollEntry,
 } from '@edforge/ui'
@@ -80,9 +80,16 @@ function FrameMargins() {
   return null
 }
 
-/** An iPad with the save bar up: the bar takes the dock's place (BB-2), the page keeps its own head. */
-function NoDock({ title }: { title: string }) {
-  useLayoutEffect(() => publishPhoneChrome({ title, hideTabBar: true }).release, [title])
+/**
+ * What the shell's frame needs to know by hand: a phone draws this place's
+ * title and school (kit `schoolLine`), and on a phone or an iPad the save bar
+ * takes the dock's place while it is up (BB-2). The way out is the bar's own.
+ */
+function Chrome({ title, phone, barUp }: { title: string; phone: boolean; barUp: boolean }) {
+  useLayoutEffect(() => {
+    if (!phone && !barUp) return
+    return publishPhoneChrome({ title, hideTabBar: barUp, ...(phone && { chrome: 'root' as const }) }).release
+  }, [title, phone, barUp])
   return null
 }
 
@@ -288,25 +295,19 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
         ? t('attendanceDay.sub', { date: day, count: lines.length })
         : day
 
-  const frame = (body: React.ReactNode) =>
-    // A phone's title and school are the shell's (kit `schoolLine`); wider, the page's head draws them.
-    phone ? (
-      <MobilePageFrame title={title} chrome="root" hideTabBar={barUp}>
-        <p className="-mb-1 -mt-3 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>
-        <div data-page="people-attendance-day">
-          {body}
-          {confirmSheet}
-        </div>
-      </MobilePageFrame>
-    ) : (
-      <div data-page="people-attendance-day" className="flex w-full flex-col lg:max-w-240">
-        <FrameMargins />
-        {barUp && touch && <NoDock title={title} />}
+  const frame = (body: React.ReactNode) => (
+    <div data-page="people-attendance-day" className={cn('flex w-full flex-col', phone ? 'px-4 pt-3' : 'lg:max-w-240')}>
+      {!phone && <FrameMargins />}
+      {(phone || touch) && <Chrome title={title} phone={phone} barUp={barUp} />}
+      {phone ? (
+        <p className="-mt-3 mb-4 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>
+      ) : (
         <PageHero variant="page" title={title} description={sub} descriptionBelow />
-        <div className="mt-4">{body}</div>
-        {confirmSheet}
-      </div>
-    )
+      )}
+      <div className={phone ? undefined : 'mt-4'}>{body}</div>
+      {confirmSheet}
+    </div>
+  )
 
   if (config.isSuccess && !enabled) {
     return frame(
@@ -350,7 +351,8 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
 
   const failure = failed ?? refused?.reason?.message
   return frame(
-    <>
+    // This screen draws the tray's count a step larger than the class roll does (kit `.tray-h span`).
+    <div className="[&_[data-tray-count]]:text-sm [&_[data-tray-count]]:leading-[1.55]">
       <OfflineFresh asOf={attendance.dataUpdatedAt || null} note={t('attendanceDay.offlineNote')} className="mb-3" />
       {kept && !refused && online && <p role="status" className="mb-3 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('attendanceDay.keptLine')}</p>}
       <RollCall
@@ -384,13 +386,15 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
             </small>
           </span>
         }
-        leaveLine={away.length ? t(past ? 'attendanceDay.leaveThatDay' : 'attendanceDay.leaveToday', { names: away.join(' · ') }) : undefined}
+        leaveLine={
+          away.length ? <span className="block text-sm leading-5">{t(past ? 'attendanceDay.leaveThatDay' : 'attendanceDay.leaveToday', { names: away.join(' · ') })}</span> : undefined
+        }
         cameInAction={!past}
         onCancel={touch ? () => void cancel() : undefined}
         timeZone="UTC"
         now={() => new Date(instant(clockIn(timeZone)))}
         saveFail={failure ? { title: t('attendanceDay.saveFail'), detail: t('attendanceDay.saveFailKept') } : undefined}
       />
-    </>,
+    </div>,
   )
 }

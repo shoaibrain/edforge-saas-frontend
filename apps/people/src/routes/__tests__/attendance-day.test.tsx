@@ -242,7 +242,7 @@ describe('Staff attendance by faces', () => {
       return ok(url, params)
     })
     renderUi()
-    expect(await screen.findByText('Couldn’t load today’s attendance')).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't load today’s attendance")).toBeInTheDocument()
     api.apiGet.mockImplementation(ok)
     await userEvent.click(screen.getByRole('button', { name: /Try again/ }))
     expect(await screen.findByText('3 in · 0 absent · 0 late')).toBeInTheDocument()

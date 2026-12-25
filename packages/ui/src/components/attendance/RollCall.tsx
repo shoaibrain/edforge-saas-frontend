@@ -1111,7 +1111,9 @@ function TrayPart({
         <h2 id={id} className="ef-display m-0 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">
           {title}
         </h2>
-        <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{entries.length ? num.format(entries.length) : t('attendanceRoll.nobodyYet')}</span>
+        <span data-tray-count="" className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
+          {entries.length ? num.format(entries.length) : t('attendanceRoll.nobodyYet')}
+        </span>
       </div>
       <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
         {entries.length === 0 && trayHint && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{words?.hint ?? t('attendanceRoll.trayHint')}</p>}
