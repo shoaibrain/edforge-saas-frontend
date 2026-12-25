@@ -380,7 +380,9 @@ export function placeAtPath(pathname: string, role: V2Role): string | null {
       score = s
     }
   }
-  for (const id of Object.keys(ROUTES)) consider(id, routeOnUat(id, role))
+  // Where every place is drawn, a page not on uat yet is lit at its design route.
+  const every = drawsEveryPlace()
+  for (const id of Object.keys(ROUTES)) consider(id, routeOnUat(id, role) ?? (every ? ROUTES[id] : null))
   for (const [route, id] of Object.entries(OWNED_ON_UAT)) consider(id, route)
   return best
 }
