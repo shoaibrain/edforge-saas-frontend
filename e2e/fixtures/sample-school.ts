@@ -21,6 +21,7 @@ import { PAID_RECEIPT, WAITING_RECEIPT } from '../../test-utils/fixtures/sample-
 import { UNIT_TEST, WINTER_EXAM } from '../../test-utils/fixtures/sample-school/exam-sheets'
 import { SAMPLE_EXAMS } from '../../test-utils/fixtures/sample-school/exams'
 import { PERIOD_ROLL } from '../../test-utils/fixtures/sample-school/drawn'
+import { LATE_INVOICES } from '../../test-utils/fixtures/sample-school/money'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
 import { coverPeriod } from '../../test-utils/mocks/sample-school-cover'
 import { serveHandlers } from './msw-route'
@@ -38,6 +39,7 @@ const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessons
 const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<string, string>]> = [
   ['finance-payments-receipt--waiting', () => ({ paymentId: WAITING_RECEIPT.payment.id })],
   ['finance-payments-receipt', () => ({ paymentId: PAID_RECEIPT.payment.id })],
+  ['finance-billing-invoice', () => ({ invoiceId: LATE_INVOICES.find((i) => i.invoiceNumber === 'INV-2026-0412')!.id })],
   ['academics-classes-rollcall--period', () => ({ sectionId: lessonId(PERIOD_ROLL.classKey, PERIOD_ROLL.subject) })],
   ['academics-classes-marks', () => ({ sectionId: lessonId('10A', 'Science') })],
   ['academics-exams-exam', () => ({ examId: WINTER_EXAM.examId })],
