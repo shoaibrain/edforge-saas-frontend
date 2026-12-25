@@ -15,11 +15,13 @@ export function dayIn(timeZone: string | undefined) {
 export function useReceiptsToday(schoolId: string, today: string, dayOf: (iso: string) => string, canRead: boolean) {
   const payments = useQuery({
     queryKey: ['today', 'payments-today', schoolId],
-    queryFn: () => getSchoolPayments(schoolId, { limit: PAYMENTS_PAGE }),
+    // The list comes ordered by status, then date, so money taken is read status by status:
+    // one unfiltered page can hold only old refunds and waiting payments.
+    queryFn: async () => (await Promise.all((['completed', 'partially_refunded'] as const).map((status) => getSchoolPayments(schoolId, { status, limit: PAYMENTS_PAGE })))).flatMap((r) => r.items),
     enabled: canRead,
     staleTime: 60_000,
   })
-  const taken = takenToday(payments.data?.items ?? [], today, dayOf)
+  const taken = takenToday(payments.data ?? [], today, dayOf)
   const switches = useFinanceSwitches(schoolId, { canRead })
   const delivers = switches.state === 'ready' && !!switches.data?.finDeliveryStatus
   const delivery = usePaperDelivery(schoolId, 'receipt', taken.map((p) => p.id), { canRead: canRead && delivers })
