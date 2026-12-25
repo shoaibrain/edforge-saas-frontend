@@ -7296,6 +7296,7 @@
     "returned": "Sent back: \"{{note}}\"",
     "sentOn": "Sent {{date}}",
     "checkedOn": "Checked {{date}}",
+    "checkedByOn": "Checked by {{name}}, {{date}}",
     "nothingLeft": "Nothing left to enter. Results open once every paper is checked.",
     "emptyTitle": "You have no papers in {{exam}}",
     "emptyBody": "Your classes don't sit this exam. Papers you teach show here once an exam you're part of is sat.",
@@ -7309,6 +7310,8 @@
   "examSchedule": {
     "title": "Exam",
     "back": "Exams",
+    "span": "{{from}} to {{to}}",
+    "noteOpens": "Scoring opens {{date}}, once every paper is sat.",
     "grades": "Grades {{grades}}",
     "stage": "Exam stage",
     "schedule": "Schedule",
