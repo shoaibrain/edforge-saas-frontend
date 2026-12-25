@@ -49,6 +49,12 @@ describe('useLeaderDay', () => {
     expect(result.current.inSession).toBe(1)
   })
 
+  it('counts no classes in session when there is no clock to go by', () => {
+    const { result } = renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { timeless: true }))
+    expect(result.current.state).toBe('ready')
+    expect(result.current.inSession).toBeUndefined()
+  })
+
   it('leaves out a subject class the overview says takes no attendance (a school that marks once a day)', () => {
     reads.classes = { state: 'ready', data: { items: [
       ...(reads.classes.data as { items: unknown[] }).items,
