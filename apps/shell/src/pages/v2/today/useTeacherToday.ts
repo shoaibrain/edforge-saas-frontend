@@ -24,7 +24,7 @@ interface Around {
   context: TeacherContext
 }
 
-export type TeacherToday = { state: 'loading' } | { state: 'no-school'; noClasses: boolean; homeroom: { sectionId: string; name: string } | null } | ({ state: 'failed'; retry: () => void } & Around) | ({ state: 'ready'; view: TeacherTodayView; noClasses: boolean } & Around)
+export type TeacherToday = { state: 'loading' } | { state: 'no-school'; noClasses: boolean } | ({ state: 'failed'; retry: () => void } & Around) | ({ state: 'ready'; view: TeacherTodayView; noClasses: boolean } & Around)
 
 function hhmm(iso: string, timeZone: string | undefined): string {
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
@@ -56,7 +56,7 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
     const timetable = own.state === 'ready' ? own.data : undefined
     // A teacher nobody has given a class yet: said on the page, which would otherwise be blank.
     const teachesNone = classes.state === 'ready' && classes.data?.items.length === 0
-    if (timetable?.isSchoolDay === false) return { state: 'no-school', noClasses: teachesNone, homeroom: home?.sectionName ? { sectionId: home.sectionId, name: home.sectionName } : null }
+    if (timetable?.isSchoolDay === false) return { state: 'no-school', noClasses: teachesNone }
     const periods = timetable?.periods ?? []
     const slots = withDatedTimes(bellData?.items ?? [], periods).map((p) => ({ periodId: p.periodId, name: p.classPeriodName, startTime: p.startTime, endTime: p.endTime, pause: PAUSES.has(p.periodType) }))
     const attendance = new Map<string, ClassAttendance>(

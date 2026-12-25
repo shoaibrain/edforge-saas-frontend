@@ -30,7 +30,6 @@ import { useStaffAway, type StaffAway } from './useStaffAway'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useTermName } from './useTermName'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
-import { NoSchool } from './NoSchool'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -172,12 +171,11 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' && usable })
   const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' && usable })
   // An admin's morning is quiet once everyone is marked: nothing is chased, and the side column looks ahead.
-  const closed = day.state === 'no-school'
-  const quiet = !closed && persona === 'admin' && allMarkedSentence(attendance, enrolled) !== null
+  const quiet = persona === 'admin' && allMarkedSentence(attendance, enrolled) !== null
   // On a phone or iPad it always does: This week is the visible way to the calendar, which the dock no longer carries (design 2.0.5).
   const isPhone = useIsPhone()
   const onDock = useTouchWide() || isPhone
-  const weekShown = persona !== 'admin' || quiet || onDock || closed
+  const weekShown = persona !== 'admin' || quiet || onDock
   const ahead = useThisWeek(schoolId, today, weekShown && usable)
   const term = useTermName(schoolId, today, { canRead: usable })
   // The time the page's figures are from: the last moment the day was read while online.
@@ -199,9 +197,8 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       // With no current year (404) the year's reads are never asked, so they are not waited for.
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
       eyebrow: leaderEyebrow(now) ?? '',
-      closed: closed ? <NoSchool schoolId={schoolId} today={today} /> : undefined,
-      sentence: allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
-      sentenceHref: absentToday ?? undefined,
+      sentence: day.state === 'no-school' ? 'No school today' : allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
+      sentenceHref: day.state === 'no-school' ? undefined : absentToday ?? undefined,
       figures: [
         // Its place is held while it is read, so the line doesn't move under the eye.
         ...(collecting ? [{ value: <Skeleton className="w-20" />, label: 'collected this week' }] : []),
@@ -215,12 +212,11 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       jobs: leaderJobs(persona, { takesPayments: canMoney }).flatMap((j) => {
         // The calendar page only shows the year. A new event is written in the year's own editor, by who may write it.
         const to = j.key === 'event' ? (canEditCalendar ? NEW_EVENT : null) : href(j.to)
-        return to && !(closed && j.key === 'cover') ? [{ key: j.key, label: j.label, to, icon: GLYPH[j.glyph] }] : []
+        return to ? [{ key: j.key, label: j.label, to, icon: GLYPH[j.glyph] }] : []
       }),
       needs: ([[exams, ACADEMICS_TILE], [need, FINANCE_TILE]] as const).flatMap(([n, tile]: readonly [NeedWords | null, ReactNode]) =>
         n ? [{ key: n.key, tile, title: n.key === 'late-bills' ? <Figure name="late" value={figureValue(late.amount) ?? null}>{n.title}</Figure> : n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href), open: openOf(n.action, href) }] : []),
-      // A day with no school has nobody to chase, cover or count: what still waits, then what is coming up.
-      blocks: closed ? weekBlock(ahead, href, false) : desk
+      blocks: desk
         ? [{
             key: 'counter', title: desk.title, summary: <Figure name="paymentsToday" value={till ? paymentsTaken(till) : null}>{desk.summary}</Figure>, foot: footOf(desk.foot, href),
             rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: r.title, sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
@@ -231,7 +227,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
     }
-  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, closed, schoolId, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday])
+  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday])
 
   return (
     <>

@@ -34,8 +34,6 @@ const PEOPLE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10
 // The design's .ef-tile glyph is white in every theme; --on-tint turns dark, --on-badge stays white.
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 
-const JOBS_ROW = 'mb-4.5 flex gap-2 phone:-mx-4 phone:overflow-x-auto phone:px-4 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap'
-
 export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
   const { zone, unread } = useSchoolZone()
   const today = schoolToday(zone)
@@ -81,21 +79,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         />
       )
     }
-    if (read.state === 'no-school') {
-      const stream = read.homeroom && href('classroom/stream', { sectionId: read.homeroom.sectionId })
-      return (
-        <>
-          <NoSchool schoolId={schoolId} today={today} />
-          {(scores || stream) && (
-            <nav aria-label="Your usual jobs" className={JOBS_ROW}>
-              {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>Enter scores</JobChip>}
-              {stream && <JobChip href={stream} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>}
-              {messageParents && read.homeroom && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${read.homeroom.name} parents`}</JobChip>}
-            </nav>
-          )}
-        </>
-      )
-    }
+    if (read.state === 'no-school') return <NoSchool />
     const home = read.homeroom
     const openClass = home && href('classroom/stream', { sectionId: home.sectionId })
     const yourClass = home && (
@@ -134,7 +118,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
           />
         )}
         {homework && (
-          <nav aria-label="Your usual jobs" className={JOBS_ROW}>
+          <nav aria-label="Your usual jobs" className="mb-4.5 flex gap-2 phone:-mx-4 phone:overflow-x-auto phone:px-4 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap">
             <JobChip href={homework} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>
             {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>Enter scores</JobChip>}
             {messageParents && home && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${home.view.title.replace('Your class, ', '')} parents`}</JobChip>}
@@ -158,7 +142,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         )}
       </>
     )
-  }, [read, href, scores, messageParents, schoolId, today])
+  }, [read, href, scores, messageParents])
 
   return (
     <>

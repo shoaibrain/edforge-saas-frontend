@@ -6,7 +6,7 @@
  * forms lane, passed in as `parts.Filled` so this page never draws its own.
  */
 import type { ComponentType, ReactNode } from 'react'
-import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
+import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
 import type { ItemAction, LeaderRowView } from './model/leader-view'
 
 export interface TodayParts {
@@ -30,8 +30,6 @@ interface LeaderBlock {
 export interface LeaderTodayView {
   /** The day can't be drawn yet: the lead and spine show their skeletons. */
   loading?: boolean
-  /** A day with no school: its card stands in place of the figures and the day. */
-  closed?: ReactNode
   eyebrow: string
   sentence: string
   /** Where the attendance sentence opens: today's absent students; unset leaves it plain. */
@@ -56,7 +54,11 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{j.label}</JobChip>)}
     </nav>
   )
-  const blocks = view.blocks.map((b) => (
+  const side = (
+    <>
+      {!phone && jobs}
+      <OverviewNeeds beside title="Not on the clock" rows={view.needs} />
+      {view.blocks.map((b) => (
         <OverviewSection
           key={b.key}
           title={b.title}
@@ -70,24 +72,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
         >
           {b.loading && <SkeletonStatus><SkeletonRows rows={2} /></SkeletonStatus>}
         </OverviewSection>
-      ))
-  if (view.closed && !view.loading) {
-    return (
-      <>
-        {view.closed}
-        {jobs}
-        <OverviewPair>
-          <OverviewNeeds title="Needs you" rows={view.needs} />
-          {blocks}
-        </OverviewPair>
-      </>
-    )
-  }
-  const side = (
-    <>
-      {!phone && jobs}
-      <OverviewNeeds beside title="Not on the clock" rows={view.needs} />
-      {blocks}
+      ))}
     </>
   )
   return (

@@ -10,7 +10,6 @@ vi.mock('../../PageTitle', () => ({ PageTitle: () => null }))
 vi.mock('../../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserProfile: () => ({ data: undefined }) }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
 vi.mock('../useTermName', () => ({ useTermName: () => undefined }))
-vi.mock('../NoSchool', () => ({ NoSchool: () => <p>No school today</p> }))
 vi.mock('../useComingUp', () => ({ useComingUp: () => ({ state: 'loading' }) }))
 const HOMEROOM = {
   state: 'ready' as const,
@@ -41,11 +40,9 @@ describe('a teacher nobody has given a class yet', () => {
 
 describe('a teacher on a closed day', () => {
   it('is told there is no school, not shown a blank page', () => {
-    today.value = { state: 'no-school', noClasses: false, homeroom: { sectionId: 'home', name: '8 B' } }
-    render(<TeacherPage schoolId="school" href={(to) => `/${to}`} />)
+    today.value = { state: 'no-school', noClasses: false }
+    render(<TeacherPage schoolId="school" href={() => null} />)
     expect(screen.getByText('No school today')).toBeInTheDocument()
-    expect(screen.getByText('Give homework')).toBeInTheDocument()
-    expect(screen.queryByText('Take attendance')).not.toBeInTheDocument()
     today.value = null
   })
 })

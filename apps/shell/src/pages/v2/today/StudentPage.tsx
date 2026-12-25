@@ -61,7 +61,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   return (
     <>
       {day.state === 'loading' && <Loading />}
-      {day.state === 'no-school' && <NoSchool schoolId={schoolId} today={today} />}
+      {day.state === 'no-school' && <NoSchool />}
       {day.state === 'failed' && (
         <OverviewSection title={DAY_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load your timetable. The rest of Today is up to date." onRetry={day.retry} />} />
       )}
