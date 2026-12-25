@@ -25,7 +25,7 @@ import { clockMinutes } from '../../../lib/teacher-classes'
 import { getSectionAttendanceByDate } from '../../../services/academics.service'
 import { sectionAttendanceKeys } from '../../../hooks/useSectionAttendance'
 import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
-import { gradeWord, nearlyFull, type ClassRow } from './classes-model'
+import { gradeWord, nearlyFull, overCapacity, type ClassRow } from './classes-model'
 import type { GradeMismatch } from './useClasses'
 
 export interface ClassQuickLookProps {
@@ -173,6 +173,7 @@ export function ClassQuickLook({ row, schoolId, today, weekday, timeZone, num, d
               ? t('classes.ql.sizeLine', { students: num(row.students), capacity: num(row.capacity) })
               : t('classes.ql.sizeNoCapacity', { count: row.students, value: num(row.students) })}
             {full && <> {t('classes.ql.nearlyFull')}</>}
+            {overCapacity(row.students, row.capacity) && <> {t('classes.ql.overCapacity')}</>}
           </p>
         </div>
       </div>
