@@ -1,8 +1,4 @@
-/**
- * What My leave reads: the signed-in person's own requests since the school
- * year began, with the days the school was shut so a day off is never counted.
- * The session does not carry a staff ID, so the person's account is read first.
- */
+/** One person's requests since the school year began, with the days the school was shut so a day off is never counted. */
 import { useContext, useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ABACContext } from '@edforge/abac'
@@ -11,10 +7,7 @@ import { leaveEnd, leaveRows, leaveStart, ownLeave, type Closures } from '../lib
 import { useCurrentAcademicYear } from './useAcademicYear'
 import { useSchoolClosures, useSchoolDays } from './usePeopleData'
 
-export function useOwnLeave(schoolId: string, today: string) {
-  const client = useQueryClient()
-  const account = useOwnAccount(useContext(ABACContext)?.user?.id)
-  const staffId = account.data?.staffId
+export function usePersonLeave(schoolId: string, staffId: string | undefined, today: string) {
   const read = useStaffMemberLeave(staffId)
   const year = useCurrentAcademicYear(schoolId)
   const schoolDays = useSchoolDays(schoolId)
@@ -28,21 +21,39 @@ export function useOwnLeave(schoolId: string, today: string) {
     return ownLeave({ rows: leaveRows({ leaves, today, schoolDays, closures }), since, today, schoolDays, closures })
   }, [leaves, closed.data, schoolDays, since, today])
 
-  // Someone with a login and no staff record has no leave to read.
-  const noRecord = account.state === 'ready' && !staffId
-  const isError = [account.state, noRecord ? 'ready' : read.state].some((s) => s !== 'ready' && s !== 'loading') || year.isError || closed.isError
+  const isError = !['ready', 'loading'].includes(read.state) || year.isError || closed.isError
   return {
     own,
-    account: account.data,
     yearName: year.data?.name,
     isError,
-    isLoading: !isError && (account.state === 'loading' || (!noRecord && read.state === 'loading') || year.isLoading || closed.isLoading),
-    asOf: client.getQueryState(leaveKeys.person(staffId))?.dataUpdatedAt || null,
+    isLoading: !isError && (read.state === 'loading' || year.isLoading || closed.isLoading),
     refetch: () => {
-      account.refetch()
       if (staffId) read.refetch()
       if (year.isError) void year.refetch()
       if (closed.isError) void closed.refetch()
+    },
+  }
+}
+
+/** What My leave reads: the signed-in person's own. The session does not carry a staff ID, so their account is read first. */
+export function useOwnLeave(schoolId: string, today: string) {
+  const client = useQueryClient()
+  const account = useOwnAccount(useContext(ABACContext)?.user?.id)
+  const staffId = account.data?.staffId
+  const person = usePersonLeave(schoolId, staffId, today)
+  // Someone with a login and no staff record has no leave to read.
+  const noRecord = account.state === 'ready' && !staffId
+  const isError = !['ready', 'loading'].includes(account.state) || (!!staffId && person.isError)
+  return {
+    ...person,
+    account: account.data,
+    staffId,
+    isError,
+    isLoading: !isError && (account.state === 'loading' || (!noRecord && person.isLoading)),
+    asOf: client.getQueryState(leaveKeys.person(staffId))?.dataUpdatedAt || null,
+    refetch: () => {
+      account.refetch()
+      person.refetch()
     },
   }
 }
