@@ -449,7 +449,7 @@ export function Breadcrumbs() {
 
   const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
   const pathname = matches[matches.length - 1]?.pathname ?? '/'
-  const breadcrumbs = useMemo(() => {
+  const breadcrumbs = useMemo((): BreadcrumbItem[] => {
     if (sent && pathname.endsWith(sent.path)) {
       return sent.items.map((item, index) => ({
         id: `crumb-sent-${index}`,
