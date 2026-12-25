@@ -26,7 +26,6 @@ import { workSchoolIds } from '@/lib/shell-people'
 import { usersService, type UpdatePreferencesDto } from '@/services/users.service'
 import { useBack, useSettingsBack } from './shared'
 
-const FILL = 'flex w-full [&>button]:flex-1'
 
 function useWritePreferences(onSaved: () => void) {
   const { t } = useTranslation('settings')
@@ -105,7 +104,7 @@ function PhonePreferencesList() {
         <ControlItem label={t('preferences.language')} line={<span lang={language}>{t('preferences.page.languageSub')}</span>}>
           <SegmentedControl
             aria-label={t('preferences.language')}
-            className={FILL}
+            fill
             value={languageShown}
             onChange={(next) => {
               setPickedLanguage({ from: language, to: next as SupportedLanguage })
@@ -134,7 +133,7 @@ function PhonePreferencesList() {
           <ControlItem label={t('preferences.page.notifications.email')} line={t(`preferences.page.notifications.email_${digest}`)}>
             <SegmentedControl
               aria-label={t('preferences.page.notifications.email')}
-              className={FILL}
+              fill
               value={digest}
               onChange={(next) =>
                 write({
