@@ -20,6 +20,7 @@ import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { gradeRuns, gridCell, vacancies, type GridCell } from '../../../lib/school/course-grid'
+import { CopyOfferings } from './CopyOfferings'
 import { CoursesFirstRun } from './CoursesFirstRun'
 import { gradeName } from './labels'
 
@@ -115,6 +116,7 @@ export function CourseGrid() {
               />
             ) : null}
             <span className="flex-1" />
+            <CopyOfferings schoolId={schoolId} grades={used} />
             {link('courses', t('curriculumModule.grid.allCourses'))}
             {link('standards', t('curriculumModule.tabs.standards'))}
           </div>
