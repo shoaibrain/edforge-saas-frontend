@@ -1,8 +1,8 @@
 /* The child's week (parent schedule page) */
 [data-family-portal] .fp-week-head { max-width: 540px; }
 [data-family-portal] .fp-week-lede { color: var(--fp-ink-2); font-size: 13px; line-height: 1.5; opacity: .9; font-family: var(--fp-font-sans); }
-[data-family-portal] .fp-section-title { font-family: var(--fp-font-display); font-size: 24px; font-weight: 500; color: var(--fp-ink); }
-[data-family-portal] .fp-section-title em { font-style: italic; font-weight: 400; color: var(--fp-ink-3); }
+[data-family-portal] .fp-week-title { font-family: var(--fp-font-display); font-size: 24px; font-weight: 500; color: var(--fp-ink); }
+[data-family-portal] .fp-week-title em { font-style: italic; font-weight: 400; color: var(--fp-ink-3); }
 [data-family-portal] .fp-print-button { display: flex; align-items: center; gap: 6px; padding: 8px 16px; background: var(--fp-paper); border: 1px solid var(--fp-hairline); border-radius: 99px; font-size: 11px; font-weight: 500; font-family: var(--fp-font-sans); cursor: pointer; }
 [data-family-portal] .fp-week-empty { display: grid; place-items: center; min-height: 240px; padding: 32px; text-align: center; font-size: 14px; color: var(--fp-ink-3); background: var(--fp-paper-2); border: 1px solid var(--fp-hairline); border-radius: var(--fp-r-xl); }
 [data-family-portal] .fp-courses-title { font-family: var(--fp-font-display); font-size: 26px; font-weight: 400; }

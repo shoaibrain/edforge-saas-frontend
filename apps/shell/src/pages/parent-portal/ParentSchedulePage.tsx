@@ -175,7 +175,9 @@ function ParentScheduleContent({
         <h1 className="fp-page-title mb-10">
           {childName}&apos;s <em>week.</em>
         </h1>
-        <PortalLoadFailed onRetry={() => { void refetchSections(); void refetchBells() }} />
+        <div className="mt-10">
+          <PortalLoadFailed onRetry={() => { void refetchSections(); void refetchBells() }} />
+        </div>
       </div>
     )
   }
@@ -200,7 +202,7 @@ function ParentScheduleContent({
 
       {/* Week Title & Print Action */}
       <div className="flex items-center justify-between mb-6">
-        <h2 className="fp-section-title">
+        <h2 className="fp-week-title">
           This week{' '}
           {schoolName && (
             <em>at {schoolName}</em>
