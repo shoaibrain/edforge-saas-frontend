@@ -109,7 +109,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
     }
     if (p.stage === 'submitted')
       return (
-        <Button variant="plain" className="h-8 rounded-full bg-[rgb(var(--tint-soft))] px-3 text-[13px] text-[rgb(var(--tint-ink))]" onClick={() => open(p)} aria-label={k('checkPaper', { paper: `${p.courseName} ${p.sectionName}` })}>
+        <Button variant="plain" className="h-8 rounded-full bg-[rgb(var(--tint-soft))] px-3 text-phone-footnote text-[rgb(var(--tint-ink))]" onClick={() => open(p)} aria-label={k('checkPaper', { paper: `${p.courseName} ${p.sectionName}` })}>
           {k('check')}
         </Button>
       )
