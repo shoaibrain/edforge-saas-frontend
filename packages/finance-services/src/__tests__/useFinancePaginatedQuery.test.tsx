@@ -19,13 +19,16 @@ describe('useFinancePaginatedQuery', () => {
     try {
       const queryFn = vi.fn()
       const client = new QueryClient()
-      const { result } = renderHook(() => useFinancePaginatedQuery({ queryKey: ['test', 'offline'], queryFn }), {
+      const { result, unmount } = renderHook(() => useFinancePaginatedQuery({ queryKey: ['test', 'offline'], queryFn }), {
         wrapper: wrapper(client),
       })
 
       expect(result.current.error).toBeTruthy()
       expect(result.current.items).toEqual([])
       expect(queryFn).not.toHaveBeenCalled()
+      // Drop the waiting read, so going back online does not run it.
+      unmount()
+      client.clear()
     } finally {
       onlineManager.setOnline(true)
     }
