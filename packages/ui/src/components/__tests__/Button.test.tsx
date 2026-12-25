@@ -81,3 +81,28 @@ describe('Button', () => {
     expect(container.querySelector('.ef-btn-spinner')!.classList.contains('w-2')).toBe(true)
   })
 })
+
+// HQ QA P1-8 (#978): 44 px on touch (below 1024 px, or a coarse pointer), the
+// desktop size with a mouse. jsdom applies no media queries, so this checks the classes.
+describe('Button touch targets', () => {
+  const classes = (name: string) => screen.getByRole('button', { name }).className.split(/\s+/)
+
+  it.each(['primary', 'secondary', 'outline', 'ghost', 'tonal', 'danger', 'link'] as const)(
+    'a %s button is 44px high on touch at sm and md, iPad included',
+    (variant) => {
+      render(
+        <>
+          <Button variant={variant} size="sm">Small</Button>
+          <Button variant={variant}>Medium</Button>
+        </>,
+      )
+      expect(classes('Small')).toEqual(expect.arrayContaining(['h-8', 'touch:h-11']))
+      expect(classes('Medium')).toEqual(expect.arrayContaining(['h-10', 'touch:h-11']))
+    },
+  )
+
+  it('an icon button is 44 by 44 on touch', () => {
+    render(<Button size="icon" aria-label="Close" />)
+    expect(classes('Close')).toEqual(expect.arrayContaining(['h-10', 'w-10', 'touch:h-11', 'touch:w-11']))
+  })
+})

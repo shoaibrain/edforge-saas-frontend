@@ -48,11 +48,11 @@ const buttonVariants = cva(
         'danger-fill': cn('bg-[rgb(var(--action-danger-bg))] font-semibold text-[rgb(var(--action-danger-fg))] [&_svg]:size-[18px]', KIT),
       },
       size: {
-        // Phones: 44px tap targets (Apple HIG); desktop keeps the compact heights.
-        sm: 'h-8 phone:h-11 px-3 text-sm rounded-lg gap-1.5',
-        md: 'h-10 phone:h-11 px-4 text-sm rounded-lg gap-2',
+        // Touch: 44px tap targets (Apple HIG), tablets included; desktop keeps the compact heights.
+        sm: 'h-8 touch:h-11 px-3 text-sm rounded-lg gap-1.5',
+        md: 'h-10 touch:h-11 px-4 text-sm rounded-lg gap-2',
         lg: 'h-12 px-6 text-base rounded-xl gap-2',
-        icon: 'h-10 w-10 phone:h-11 phone:w-11 rounded-lg',
+        icon: 'h-10 w-10 touch:h-11 touch:w-11 rounded-lg',
       },
     },
     compoundVariants: [{ variant: ['plain', 'filled', 'plain-ink', 'gray', 'danger-text', 'danger-fill'], class: 'rounded-xl leading-5.5' }],
