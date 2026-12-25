@@ -20,8 +20,8 @@ export function PanelFoot({ sum, failed, offline, children }: {
       ) : (
         <p aria-live="polite" className="m-0 text-sm leading-5 text-[rgb(var(--text-secondary))] [&_b]:font-semibold [&_b]:text-[rgb(var(--text-primary))]">
           {offline && (
-            <span className="flex items-center gap-1.5">
-              <WifiOff aria-hidden="true" className="h-4 w-4 flex-none" />
+            <span className="flex items-center gap-1.5 text-phone-footnote leading-4.5">
+              <WifiOff aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
               {offline}
             </span>
           )}
