@@ -77,7 +77,7 @@ test.describe('Academics students — admitting from Today', () => {
     await page.clock.setFixedTime(new Date('2026-02-10T04:30:00Z'))
     const roster: Array<Record<string, unknown>> = [...ACADEMICS_ROSTER]
     await mockAcademicsApi(page, { students: roster })
-    const admissions: Array<{ student: { firstName: string; lastName: string; dateOfBirth: string } }> = []
+    const admissions: Array<{ student: { firstName: string; lastName: string } & Record<string, unknown>; enrollment: Record<string, unknown> }> = []
     await page.route('**/api/academics/schools/*/years/*/admissions**', (route) => {
       const body = route.request().postDataJSON()
       admissions.push(body)
@@ -110,8 +110,16 @@ test.describe('Academics students — admitting from Today', () => {
     await invoices.getByRole('button', { name: 'Confirm & admit' }).click()
 
     await expect.poll(() => admissions.length).toBe(1)
-    expect(admissions[0].student.firstName).toBe('Sunita')
-    expect(admissions[0].student.dateOfBirth).toBe('2012-03-04')
+    // What the page sent, field by field: the mocked server accepts anything.
+    expect(admissions[0].student).toMatchObject({
+      firstName: 'Sunita',
+      lastName: 'Gurung',
+      dateOfBirth: '2012-03-04',
+      gender: 'female',
+      currentGradeLevel: '9',
+      guardians: [{ firstName: 'Maya', lastName: 'Gurung', phone: '9800000000', isPrimary: true }],
+    })
+    expect(admissions[0].enrollment).toMatchObject({ gradeLevel: '9' })
     await expect(page.getByRole('main').getByText(/Sunita Gurung/).first()).toBeVisible()
 
     await page.getByRole('link', { name: 'Students', exact: true }).first().click()
