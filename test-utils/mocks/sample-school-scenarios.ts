@@ -16,7 +16,7 @@ import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
-import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
+import { DRAWN_INVOICE, askedVoid, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { scoresAsked } from './sample-school'
 
 const T = '/api/academics/transport'
@@ -384,6 +384,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${INVOICE}:default`]: [],
   [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
   [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), settledSends, settledAccount],
+  // The office asked; the principal has not decided.
+  [`${INVOICE}:void-asked`]: [
+    http.get('/api/finance/schools/:schoolId/money-requests', () => HttpResponse.json({ items: [askedVoid()], hasMore: false })),
+    http.get('/api/finance/schools/:schoolId/approvals', () => HttpResponse.json({ items: [{ id: askedVoid().id, kind: 'invoice_void', canDecide: false, canWithdraw: false }], truncated: false })),
+  ],
   // The capture cuts the network once the bill is read.
   [`${INVOICE}:offline`]: [],
   [`${INVOICE}:error`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', failed('Payments'))],

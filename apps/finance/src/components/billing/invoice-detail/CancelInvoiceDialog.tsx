@@ -30,6 +30,8 @@ export interface CancelInvoiceDialogProps {
   isPending: boolean
   /** Cancelling an overdue invoice is a concession; others see why they cannot. */
   approverOnly?: boolean
+  /** The office asks the principal, and nothing changes until they approve. */
+  asks?: { approver: string; amount: string; student: string }
   onConfirm: (reason: string) => void
   onClose: () => void
 }
@@ -43,6 +45,7 @@ export function CancelInvoiceDialog({
   format,
   isPending,
   approverOnly = false,
+  asks,
   onConfirm,
   onClose,
 }: CancelInvoiceDialogProps) {
@@ -81,14 +84,20 @@ export function CancelInvoiceDialog({
           </div>
           <div>
             <h3 id="cancel-invoice-title" className="text-base font-semibold text-[rgb(var(--text-primary))]">
-              {t('invoices.cancelTitle', { invoiceNumber })}
+              {t(asks ? 'invoicePage.askVoidTitle' : 'invoices.cancelTitle', { invoiceNumber })}
             </h3>
             <p className="text-sm text-[rgb(var(--text-secondary))] mt-1">
+              {asks ? (
+                t('invoicePage.askVoidDetail', asks)
+              ) : (
+                <>
               {t('invoices.cancelDescriptionPrefix')}{' '}
               <span className="font-semibold text-[rgb(var(--state-danger-fg))] dark:text-[rgb(var(--state-danger-fg))]">
                 {t('invoices.irreversible')}
               </span>
               . {t('invoices.cancelDescriptionSuffix')}
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -177,7 +186,7 @@ export function CancelInvoiceDialog({
             ) : (
               <X className="w-4 h-4 mr-1.5" />
             )}
-            {t('invoices.cancelInvoice')}
+            {t(asks ? 'invoicePage.askVoidConfirm' : 'invoices.cancelInvoice')}
           </Button>
         </div>
       </motion.div>
