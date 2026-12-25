@@ -15,11 +15,11 @@ import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
-import { workspaceSettingsDto } from '../fixtures/sample-school'
 import { PHOTO_FORM, TRIP_FORM, sentResponse } from '../fixtures/sample-school/forms'
-import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
-import { DRAWN_INVOICE, askedVoid, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
-import { SWITCHES_ON, scoresAsked } from './sample-school'
+import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
+import { DRAWN_INVOICE, askedVoid, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, expectedNotes } from '../fixtures/sample-school/money'
+import { SWITCHES_ON, scoresAsked, cashTodayOf, moneyDashboard, paymentsSummaryOf } from './sample-school'
+import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -41,6 +41,45 @@ const paymentAs = (answer: typeof refundedPayment) => http.get('/api/finance/pay
 const bounced = http.get('/api/finance/schools/:schoolId/billing-messages', () =>
   HttpResponse.json({ items: [{ kind: 'receipt', id: PAID_RECEIPT.payment.id, state: 'failed', deliveryKnown: true, messages: [] }] }),
 )
+
+const PAYMENTS = 'finance-payments-payments'
+const F = '/api/finance/schools/:schoolId'
+type PeriodSummary = (from: string, to: string) => ReturnType<typeof paymentsSummaryOf>
+/** A school's payments: its totals by period, and today's money by method. */
+const counter = (summary: PeriodSummary, cashToday: ReturnType<typeof cashTodayOf>) => [
+  http.get(`${F}/payments/summary`, ({ request }) => {
+    const q = new URL(request.url).searchParams
+    return HttpResponse.json(summary(q.get('from') ?? TODAY, q.get('to') ?? TODAY))
+  }),
+  http.get(`${F}/dashboard/summary`, () => HttpResponse.json(moneyDashboard(cashToday))),
+]
+const noPayments = [
+  ...counter((from, to) => paymentsSummaryOf(from, to, { total: 0, payments: 0 }), cashTodayOf(0, 0, {})),
+  http.get(`${F}/payments`, () => HttpResponse.json({ items: [], hasMore: false })),
+  http.get(`${F}/refunds`, () => HttpResponse.json({ items: [], hasMore: false })),
+  http.get(`${F}/approvals`, () => HttpResponse.json({ items: [], truncated: false })),
+  http.get(`${F}/student-accounts`, ({ request }) => (new URL(request.url).searchParams.get('sort') ? undefined : HttpResponse.json({ items: EXPECTED_ACCOUNTS, hasMore: false }))),
+  http.get(`${F}/collection-notes`, ({ request }) => HttpResponse.json({ items: expectedNotes(new URL(request.url).searchParams.get('studentId')), hasMore: false })),
+]
+/** Today's page of payments answers; the ones before it don't. The payments taken back are asked for by status, and answer. */
+const earlierPaymentsFail = http.get(`${F}/payments`, ({ request }) => {
+  const q = new URL(request.url).searchParams
+  if (q.get('status')) return undefined
+  return q.get('cursor') ? HttpResponse.json({ message: 'Payments could not be read' }, { status: 500 }) : HttpResponse.json({ items: PAYMENTS_TODAY, hasMore: true, lastEvaluatedKey: 'earlier' })
+})
+/** The drawn refund, then more that wait, each on one of this morning's payments: only their number is drawn. */
+const bigWaiting = Array.from({ length: MONEY_BIG.waiting }, (_, i) => {
+  const first = waitingRefund()
+  const p = PAYMENTS_TODAY[i]
+  return i === 0 ? first : { ...first, id: relatedId(p.id, 'c3000000'), paymentId: p.id, invoiceId: p.invoiceId, studentId: p.studentId, amount: p.amount, reason: 'Paid twice' }
+})
+const bigCounter = [
+  ...counter(
+    (from, to) => (from === to ? paymentsSummaryOf(from, to, MONEY_BIG.today) : paymentsSummaryOf(from, to, MONEY_BIG.month, MONEY_BIG.voided, MONEY_BIG.refunded)),
+    cashTodayOf(MONEY_BIG.today.total, MONEY_BIG.today.payments, MONEY_BIG.today.byMethod),
+  ),
+  http.get(`${F}/refunds`, ({ request }) => (new URL(request.url).searchParams.get('status') === 'pending_approval' ? HttpResponse.json({ items: bigWaiting, hasMore: false }) : undefined)),
+]
 
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
@@ -207,14 +246,14 @@ function staffAllIn(): HttpHandler[] {
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
 const FORM = 'pending-forms-answer'
-const F = '/api/academics/forms'
+const FORMS = '/api/academics/forms'
 /** The school sends forms here; its other screens are drawn with them off. */
 const formsOn = http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadGuardianForms: true } }))
-const unsent = http.get(`${F}/:formId/responses/:studentId`, () => HttpResponse.json({ code: 'NOT_FOUND', message: 'No response yet' }, { status: 404 }))
-const sent = http.get(`${F}/:formId/responses/:studentId`, ({ params }) => HttpResponse.json(sentResponse(String(params.formId), String(params.studentId))))
+const unsent = http.get(`${FORMS}/:formId/responses/:studentId`, () => HttpResponse.json({ code: 'NOT_FOUND', message: 'No response yet' }, { status: 404 }))
+const sent = http.get(`${FORMS}/:formId/responses/:studentId`, ({ params }) => HttpResponse.json(sentResponse(String(params.formId), String(params.studentId))))
 /** One form as the family gets it; `answered` names the children already sent for. */
 const formRead = (form: typeof TRIP_FORM, { closed = false, answered = [] as string[] } = {}) =>
-  http.get(`${F}/:formId`, () => HttpResponse.json({ ...form, status: closed ? 'closed' : form.status, children: form.children?.map((c) => ({ ...c, ...(answered.includes(c.studentId) && { submittedAt: sentResponse(form.formId, c.studentId).submittedAt }) })) }))
+  http.get(`${FORMS}/:formId`, () => HttpResponse.json({ ...form, status: closed ? 'closed' : form.status, children: form.children?.map((c) => ({ ...c, ...(answered.includes(c.studentId) && { submittedAt: sentResponse(form.formId, c.studentId).submittedAt }) })) }))
 const ethanId = studentNamed('Ethan Carter').id
 const fresh = [formsOn, formRead(TRIP_FORM), unsent]
 const answered = [formsOn, formRead(TRIP_FORM, { answered: [ethanId] }), sent]
@@ -332,14 +371,14 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${MESSAGES}:offline`]: [],
   [`${FORM}:default`]: fresh,
   [`${FORM}:offline`]: fresh,
-  [`${FORM}:save-error`]: [...fresh, http.put(`${F}/:formId/responses/:studentId`, noNetwork)],
+  [`${FORM}:save-error`]: [...fresh, http.put(`${FORMS}/:formId/responses/:studentId`, noNetwork)],
   [`${FORM}:done`]: answered,
   [`${FORM}:edit`]: answered,
   [`${FORM}:closed`]: [formsOn, formRead(TRIP_FORM, { closed: true, answered: [ethanId] }), sent],
-  [`${FORM}:two-children`]: [formsOn, formRead(PHOTO_FORM, { answered: [ethanId] }), http.get(`${F}/:formId/responses/:studentId`, ({ params }) => (params.studentId === ethanId ? HttpResponse.json(sentResponse(PHOTO_FORM.formId, ethanId)) : HttpResponse.json({ code: 'NOT_FOUND', message: 'No response yet' }, { status: 404 })))],
-  [`${FORM}:empty`]: [formsOn, http.get(F, () => HttpResponse.json({ items: [] }))],
-  [`${FORM}:loading`]: [formsOn, http.get(`${F}/:formId`, held)],
-  [`${FORM}:error`]: [formsOn, http.get(`${F}/:formId`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
+  [`${FORM}:two-children`]: [formsOn, formRead(PHOTO_FORM, { answered: [ethanId] }), http.get(`${FORMS}/:formId/responses/:studentId`, ({ params }) => (params.studentId === ethanId ? HttpResponse.json(sentResponse(PHOTO_FORM.formId, ethanId)) : HttpResponse.json({ code: 'NOT_FOUND', message: 'No response yet' }, { status: 404 })))],
+  [`${FORM}:empty`]: [formsOn, http.get(FORMS, () => HttpResponse.json({ items: [] }))],
+  [`${FORM}:loading`]: [formsOn, http.get(`${FORMS}/:formId`, held)],
+  [`${FORM}:error`]: [formsOn, http.get(`${FORMS}/:formId`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
   [`${FORM}:off`]: [],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
@@ -471,6 +510,19 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:error`]: [classes(failed('Classes'))],
   [`${CLASSES}:no-access`]: noClasses,
   [`${CLASSES}:loading`]: [classes(held)],
+
+  // The refund that waits and the two receipts not sent yet are in the school as it is.
+  [`${PAYMENTS}:default`]: [],
+  [`${PAYMENTS}:selected`]: [],
+  [`${PAYMENTS}:unsent`]: [],
+  [`${PAYMENTS}:waiting`]: [],
+  // The capture cuts the network once the page is read.
+  [`${PAYMENTS}:offline`]: [],
+  // Its totals only: the approved screen draws the same three payments taken back.
+  [`${PAYMENTS}:big`]: bigCounter,
+  [`${PAYMENTS}:empty`]: noPayments,
+  [`${PAYMENTS}:error`]: [earlierPaymentsFail],
+  [`${PAYMENTS}:loading`]: [http.get(`${F}/payments`, held), http.get(`${F}/payments/summary`, held), http.get(`${F}/dashboard/summary`, held)],
 
   [`${FINANCE_HOME}:default`]: homeAs(DRAWN_MONEY.usual),
   [`${FINANCE_HOME}:big`]: homeAs(DRAWN_MONEY.big),
