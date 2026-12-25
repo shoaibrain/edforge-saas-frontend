@@ -96,7 +96,11 @@ export const REFUNDS_DONE: readonly RefundRequest[] = PAYMENTS_REVERSED.filter((
 
 const promiseOf = (e: (typeof EXPECTED_TODAY)[number]) => ({ id: relatedId(studentNamed(e.student).id, 'cb000000'), amount: e.amount, promisedDate: TODAY, state: 'pending' as const })
 /** The accounts whose families said they would pay today, in the drawn order. */
-export const EXPECTED_ACCOUNTS: readonly BillingAccount[] = EXPECTED_TODAY.map((e) => ({ ...LATE_ACCOUNTS.find((a) => a.studentId === studentNamed(e.student).id)!, promise: promiseOf(e) }))
+export const EXPECTED_ACCOUNTS: readonly BillingAccount[] = EXPECTED_TODAY.map((e) => {
+  const studentId = studentNamed(e.student).id
+  const guardian = SAMPLE.families.find((f) => f.studentIds.includes(studentId))!.guardians[0]
+  return { ...LATE_ACCOUNTS.find((a) => a.studentId === studentId)!, promise: promiseOf(e), payerContact: { name: `${guardian.firstName} ${guardian.lastName}`, source: 'guardian' as const } }
+})
 /** What each of those families said, as it was written on the account. */
 export const expectedNotes = (studentId: string | null) =>
   EXPECTED_TODAY.filter((e) => studentNamed(e.student).id === studentId).map((e) => {
