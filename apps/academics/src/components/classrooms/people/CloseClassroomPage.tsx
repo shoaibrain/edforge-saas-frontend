@@ -232,7 +232,7 @@ export function CloseClassroomPage({
               max={today}
             />
           </div>
-          <fieldset className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <fieldset className="flex min-w-60 flex-1 flex-col gap-1.5">
             <legend className="mb-1.5 text-sm font-medium text-[rgb(var(--text-secondary))]">{t('classrooms.close.reason')}</legend>
             <RadioGroup
               name="close-reason"
