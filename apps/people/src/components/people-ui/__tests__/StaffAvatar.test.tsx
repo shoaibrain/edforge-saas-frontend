@@ -9,7 +9,7 @@ import { render } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import { StaffAvatar } from '../StaffAvatar'
 import { PersonCell } from '../parts'
-import { leaveListSpec } from '../../leave/leave-spec'
+import { StaffLeaveRow } from '../../leave/StaffLeaveRow'
 import { leave, roster, staff } from '../../../routes/phone/__tests__/phone'
 
 const read = vi.hoisted(() => vi.fn((path: string | null | undefined) => (path ? `blob:${path}` : null)))
@@ -17,6 +17,8 @@ vi.mock('@edforge/api-client/photos', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useApiImage: (path: string | null | undefined) => read(path),
 }))
+
+vi.mock('../../../routes/phone/push', () => ({ usePush: () => () => ({ href: '/people/staff/x', onPress: vi.fn() }) }))
 
 const STAFF = '9e8d7c6b-aaaa-4bbb-8ccc-ddddeeeeffff'
 const PHOTO = `/staff/${STAFF}/photo?v=4`
@@ -57,19 +59,9 @@ describe('staff rows pass the photo', () => {
     expect(imgOf(container, ROW_PHOTO)).not.toBeNull()
   })
 
-  it('the leave list’s person cell takes the photo from the roster', () => {
-    const spec = leaveListSpec((k) => k, {
-      today: '2026-12-01',
-      canDecide: false,
-      onApprove: vi.fn(),
-      onReview: vi.fn(),
-      onTurnDown: vi.fn(),
-      classesOf: () => null,
-      photoOf: (id) => (id === STAFF ? PHOTO : undefined),
-    })
-    const row = { leave: leave({ leaveId: 'l1', staffId: STAFF, staffName: 'Anita Gurung' }), state: 'away' as const, days: 1, overlaps: 0 }
-    const person = spec.fields.find((f) => f.id === 'person')!
-    const { container } = render(<>{person.value(row)}</>)
+  it('the Leave place’s rows show the photo they are given', () => {
+    const row = { leave: leave({ leaveId: 'l1', staffId: STAFF, staffName: 'Anita Gurung' }), state: 'away' as const, days: 1 }
+    const { container } = render(<StaffLeaveRow row={row} photoUrl={PHOTO} sub="Sick" />)
     expect(imgOf(container, ROW_PHOTO)).not.toBeNull()
   })
 })
