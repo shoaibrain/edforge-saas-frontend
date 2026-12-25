@@ -59,8 +59,8 @@
   },
   {
     "pr": 1902,
-    "head": "be99585e2ba9390979cea5b7834b2b167705f824",
-    "verdict": "PR-1902-be99585.md",
+    "head": "129336a4987edd9f715167016b7aef69e8b0fd7a",
+    "verdict": "PR-1902-129336a.md",
     "pages": [
       "people-residence-warden-roll-call"
     ]
@@ -75,12 +75,33 @@
   },
   {
     "pr": 1970,
-    "head": "93fc76a453986b278e5479278d3b59363e513b5d",
-    "verdict": "PR-1970-93fc76a.md",
+    "head": "576789be9131a355add52665297ec7d36f8edfab",
+    "verdict": "PR-1970-576789b.md",
     "pages": [
       "academics-classes-add-section",
       "academics-classes-list",
       "academics-classes-rollcall"
+    ]
+  },
+  {
+    "pr": 1994,
+    "head": "12941c1ff7eef8b1fa3ca95e09ba91b4e47c37d7",
+    "verdict": "PR-1994-12941c1.md",
+    "pages": [
+      "academics-curriculum-add-course"
+    ]
+  },
+  {
+    "pr": 2066,
+    "head": "b5b058ef97f620205eb92fba17f15f8a7836f474",
+    "verdict": "PR-2066-b5b058e.md",
+    "pages": [
+      "academics-classes-add-section",
+      "academics-classes-classroom-stream",
+      "academics-classes-homework",
+      "academics-classes-list",
+      "academics-classes-new-post",
+      "final-lessons-lessons"
     ]
   }
 ]
