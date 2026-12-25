@@ -210,7 +210,7 @@ interface BreadcrumbItem {
 // BREADCRUMBS COMPONENT
 // ============================================================================
 
-/** A remote names one URL segment (a person, a classroom) with `edforge:crumb` { segment, label }. */
+/** A remote names one URL segment (a person, a classroom) with `edforge:crumb` { segment, label }; '' takes it back. */
 const CRUMB_EVENT = 'edforge:crumb'
 
 function useCrumbLabels(): Record<string, string> {
@@ -218,7 +218,8 @@ function useCrumbLabels(): Record<string, string> {
   useEffect(() => {
     const onCrumb = (e: Event) => {
       const { segment, label } = (e as CustomEvent<{ segment?: string; label?: string }>).detail ?? {}
-      if (segment && label) setLabels((prev) => (prev[segment] === label ? prev : { ...prev, [segment]: label }))
+      // An empty label takes the name back, for a segment other pages share (`create`).
+      if (segment && label !== undefined) setLabels((prev) => (prev[segment] === label ? prev : { ...prev, [segment]: label }))
     }
     window.addEventListener(CRUMB_EVENT, onCrumb)
     return () => window.removeEventListener(CRUMB_EVENT, onCrumb)

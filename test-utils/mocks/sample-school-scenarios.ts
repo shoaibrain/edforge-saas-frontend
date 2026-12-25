@@ -9,8 +9,8 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, studentNamed, studentsOf } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
+import { SAMPLE, classByKey, name, relatedId, studentNamed, studentsOf } from '../fixtures/sample-school'
+import { SECTIONS, addDays, at, attendanceOverview, lessonSectionDto, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
@@ -175,7 +175,25 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+/** Add a section's drawing copies 7 B's eight subjects and finds every room in use; the school's own data names neither. */
+const SEVEN_B = ['English', 'Spanish', 'Math', 'Science', 'History', 'Computing', 'Health', 'Art'].map((subject, i) => ({
+  ...lessonSectionDto({ classKey: '7B', subject, area: 'other', teacher: 'Stuart Bennett', meets: [] }),
+  sectionId: relatedId(classByKey('7B').id, `ab${String(i).padStart(6, '0')}`),
+}))
+const ADD_SECTION = [
+  http.get(`${A}/sections`, ({ request }) => {
+    if (new URL(request.url).searchParams.get('view')) return undefined
+    const items = [...SECTIONS.map((x) => x.dto), ...SEVEN_B]
+    return HttpResponse.json({ items, hasMore: false, total: items.length })
+  }),
+  http.get('/api/schools/:schoolId/locations', () => {
+    const rooms = [...new Set(SAMPLE.classes.map((c) => c.room).filter(Boolean))]
+    return HttpResponse.json({ items: rooms.map((room, i) => ({ locationId: relatedId(SAMPLE.school.id, `10c${String(i).padStart(5, '0')}`), schoolId: SAMPLE.school.id, roomNumber: room, isActive: true })), hasMore: false })
+  }),
+]
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  'academics-classes-add-section:default': ADD_SECTION,
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),

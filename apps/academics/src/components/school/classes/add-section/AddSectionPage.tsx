@@ -4,7 +4,7 @@
  * copied from a class the grade already has, in one save. A school with no
  * class to copy gets today's form.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { getSchoolContext, navigateApp } from '@edforge/config/school-context-channel'
@@ -72,15 +72,21 @@ function Shell({ c, children, footer }: { c: Classes; children: React.ReactNode;
   const toClasses = () => void navigate({ to: '/classrooms' })
   useDockPlace({ shape: 'task', kind: TASK_KIND })
   useTaskFrame({ title, onCancel: toClasses })
+  // The frame draws the trail; it names this address's last step as the page does, and only while the page is open.
+  useEffect(() => {
+    const name = (label: string) => window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: 'create', label } }))
+    name(title)
+    return () => void name('')
+  }, [title])
   const count = c.data.sections.length
   const sub = c.data.yearLabel && !c.data.loading ? t('classes.add.sub', { year: c.data.yearLabel, count }) : undefined
   return (
     <TaskPage>
-      <div className="max-w-160">
+      <div className={inHand ? 'mx-auto max-w-160' : 'max-w-160'}>
         {inHand ? (
-          sub && <p className="mt-0 mb-4 text-phone-subhead text-text-secondary">{sub}</p>
+          sub && <p className="mt-0 mb-4 text-phone-footnote leading-4.5 text-text-secondary">{sub}</p>
         ) : (
-          <PageHead back={{ label: t('classes.title'), onPress: toClasses }} title={title} sub={sub} />
+          <PageHead title={title} sub={sub} />
         )}
         {children}
       </div>
@@ -303,22 +309,22 @@ function Form({ c, choices, staff, rooms }: { c: Classes; choices: GradeChoice[]
           helperText={roomHint}
         />
         <section aria-labelledby="add-section-subjects">
-          <h2 id="add-section-subjects" className="m-0 mb-2 px-1 font-display text-base font-[650] text-text-primary">
+          <h2 id="add-section-subjects" className="m-0 mb-2 px-1 font-display text-lg leading-6.5 font-semibold text-text-primary">
             {t('classes.add.subjects.title')}
           </h2>
           <div className="rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3">
-            <p className="m-0 text-phone-body font-medium text-text-primary">{t('classes.add.subjects.same', { class: code(source.letter) })}</p>
-            <p className="mt-0.5 mb-0 text-sm text-text-secondary">{source.subjects.length
+            <p className="m-0 text-phone-subhead leading-5 font-semibold text-text-primary">{t('classes.add.subjects.same', { class: code(source.letter) })}</p>
+            <p className="mt-0.5 mb-0 text-phone-footnote leading-4.5 text-text-secondary">{source.subjects.length
               ? t('classes.add.subjects.sub', { subjects: list(source.subjects), class: code(source.letter) })
               : t('classes.add.subjects.teachers', { class: code(source.letter) })}</p>
           </div>
         </section>
-        <p className="m-0 text-sm text-text-secondary">
+        <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">
           {t(newCode && !taken ? 'classes.add.note' : 'classes.add.noteAny', { class: newCode, classes: classList })}
         </p>
         {!inHand && (
           <div className="mt-1 flex items-center gap-3 border-t border-[rgb(var(--separator))] pt-4">
-            <span role={failure ? 'alert' : undefined} className={`min-w-0 flex-1 text-sm ${failure || blocked ? 'text-[rgb(var(--state-danger-fg))]' : 'text-text-secondary'}`}>
+            <span role={failure ? 'alert' : undefined} className={`min-w-0 flex-1 text-phone-footnote ${failure || blocked ? 'text-[rgb(var(--state-danger-fg))]' : 'text-text-secondary'}`}>
               {failure ?? blocked ?? (ready ? summary : null)}
             </span>
             <Button type="submit" disabled={!ready || save.isPending} aria-busy={save.isPending || undefined}>
@@ -387,7 +393,7 @@ function Done({ c, saved, inHand }: { c: Classes; saved: Saved; inHand: boolean 
           {teacher ? t('classes.add.done.readyWith', { class: code, teacher }) : t('classes.add.done.ready', { class: code })}
         </InlineAlert>
         <section aria-labelledby="add-section-next">
-          <h2 id="add-section-next" className="m-0 mb-2 px-1 font-display text-base font-[650] text-text-primary">
+          <h2 id="add-section-next" className="m-0 mb-2 px-1 font-display text-lg leading-6.5 font-semibold text-text-primary">
             {t('classes.add.done.next')}
           </h2>
           <ul className="m-0 list-none divide-y divide-[rgb(var(--separator))] rounded-xl bg-[rgb(var(--background-secondary))] p-0">
