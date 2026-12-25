@@ -64,6 +64,10 @@ const ask = async () => {
   return screen.findByRole('dialog', { name: 'Ask for leave' })
 }
 const choose = (sheet: HTMLElement, name: string) => userEvent.click(within(sheet).getByRole('radio', { name }))
+const chooseType = async (sheet: HTMLElement, name: string) => {
+  await userEvent.click(within(sheet).getByRole('button', { name: /^Which leave/ }))
+  await userEvent.click(within(sheet).getByRole('menuitemradio', { name }))
+}
 const button = (sheet: HTMLElement, name: string) => within(sheet).findByRole('button', { name })
 const pickDates = async (sheet: HTMLElement, from: string, to: string) => {
   await choose(sheet, 'Pick dates')
@@ -91,7 +95,7 @@ describe('who can ask', () => {
   it.each(['teacher', 'vice-principal', 'accountant', 'counselor', 'nurse', 'staff', 'warden', 'driver'])('%s asks for their own', async (persona) => {
     const staffId = open(persona)
     const sheet = await ask()
-    await choose(sheet, 'Personal')
+    await chooseType(sheet, 'Personal')
     await choose(sheet, 'Feb 18 to 19')
     await userEvent.click(await button(sheet, 'Ask for 1 day off'))
     await waitFor(() => expect(sent).toHaveBeenCalledWith(staffId, { leaveType: 'personal', startDate: '2027-02-18', endDate: '2027-02-18', durationType: 'full_day' }))
@@ -108,7 +112,7 @@ describe('the sheet', () => {
   it('starts with nothing chosen, and its button sends nothing', async () => {
     open()
     const sheet = await ask()
-    for (const radio of within(within(sheet).getByRole('radiogroup', { name: 'Which leave' })).getAllByRole('radio')) expect(radio).not.toBeChecked()
+    expect(within(sheet).getByRole('button', { name: 'Which leave Choose' })).toBeInTheDocument()
     expect(within(sheet).getByText('Pick a leave and a day')).toBeInTheDocument()
     const go = await button(sheet, 'Ask for leave')
     expect(go).toHaveAttribute('aria-disabled', 'true')
@@ -119,7 +123,7 @@ describe('the sheet', () => {
   it('names the closed day, says who decides, and sends the reason', async () => {
     open()
     const sheet = await ask()
-    await choose(sheet, 'Personal')
+    await chooseType(sheet, 'Personal')
     await choose(sheet, 'Feb 18 to 19')
     expect(await within(sheet).findByText(HELP)).toBeInTheDocument()
     expect(within(sheet).getByText('Margaret Whitfield').closest('p')).toHaveTextContent('Goes to Margaret Whitfield. You’ll see the answer here and in your notifications.')
@@ -128,10 +132,30 @@ describe('the sheet', () => {
     await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ reason: 'Parent-teacher meeting' })))
   })
 
+  it('lists the school’s own leave types, the four common ones first; Escape closes the list and not the sheet', async () => {
+    open()
+    const sheet = await ask()
+    const field = within(sheet).getByRole('button', { name: 'Which leave Choose' })
+    await userEvent.click(field)
+    const menu = within(sheet).getByRole('menu', { name: 'Which leave' })
+    expect(within(menu).getAllByRole('menuitemradio').map((o) => o.textContent)).toEqual([
+      'Sick', 'Personal', 'Annual', 'Unpaid', 'Bereavement', 'Family', 'Jury duty', 'Maternity', 'Military', 'Paternity', 'Sabbatical', 'Training', 'Other',
+    ])
+    expect(within(menu).getByRole('menuitemradio', { name: 'Sick' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}{Escape}')
+    expect(within(sheet).queryByRole('menu')).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Ask for leave' })).toBeInTheDocument()
+    expect(field).toHaveFocus()
+    await chooseType(sheet, 'Bereavement')
+    await choose(sheet, 'Tomorrow')
+    await userEvent.click(await button(sheet, 'Ask for 1 day off'))
+    await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ leaveType: 'bereavement' })))
+  })
+
   it('counts next week without its holiday and its staff day', async () => {
     open()
     const sheet = await ask()
-    await choose(sheet, 'Annual')
+    await chooseType(sheet, 'Annual')
     await choose(sheet, 'Next week')
     expect(await within(sheet).findByText('3 school days · the school is closed on 2 of them, so they aren’t counted')).toBeInTheDocument()
     await userEvent.click(await button(sheet, 'Ask for 3 days off'))
@@ -141,7 +165,7 @@ describe('the sheet', () => {
   it('takes any two dates', async () => {
     open()
     const sheet = await ask()
-    await choose(sheet, 'Personal')
+    await chooseType(sheet, 'Personal')
     await pickDates(sheet, '2027-03-04', '2027-03-05')
     expect(await within(sheet).findByText('2 school days · Thursday, Mar 4 and Friday, Mar 5')).toBeInTheDocument()
     expect(await button(sheet, 'Ask for 2 days off')).not.toHaveAttribute('aria-disabled')
@@ -155,7 +179,7 @@ describe('the sheet', () => {
   ])('%s: says so beside the days once pressed, and sends nothing', async (_, from, to, says) => {
     open()
     const sheet = await ask()
-    await choose(sheet, 'Personal')
+    await chooseType(sheet, 'Personal')
     await pickDates(sheet, from, to)
     await waitFor(() => expect(within(sheet).getByRole('button', { name: 'Ask for leave' })).not.toHaveAttribute('aria-disabled'))
     expect(within(sheet).queryByRole('alert')).toBeNull()
@@ -167,7 +191,7 @@ describe('the sheet', () => {
   it('half a day is for one school day', async () => {
     open()
     const sheet = await ask()
-    await choose(sheet, 'Sick')
+    await chooseType(sheet, 'Sick')
     await choose(sheet, 'Next week')
     await choose(sheet, 'Morning')
     await userEvent.click(await button(sheet, 'Ask for half a day off'))
@@ -181,7 +205,7 @@ describe('the sheet', () => {
   it('says when the school calendar did not load, and still asks', async () => {
     open('staff', 'default', [http.get('/api/schools/:schoolId/calendar-dates', ({ request }) => (new URL(request.url).searchParams.get('endDate') === '2027-02-20' ? HttpResponse.json({}, { status: 400 }) : undefined))])
     const sheet = await ask()
-    await choose(sheet, 'Personal')
+    await chooseType(sheet, 'Personal')
     await choose(sheet, 'Feb 18 to 19')
     expect(await within(sheet).findByText(/The school calendar didn’t load/)).toBeInTheDocument()
     expect(await button(sheet, 'Ask for 2 days off')).toBeInTheDocument()
@@ -190,22 +214,22 @@ describe('the sheet', () => {
   it('keeps what was written when it is closed and opened again', async () => {
     open()
     let sheet = await ask()
-    await choose(sheet, 'Personal')
+    await chooseType(sheet, 'Personal')
     await userEvent.type(within(sheet).getByRole('textbox', { name: /Why/ }), 'Move')
     await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     sheet = await ask()
-    expect(within(sheet).getByRole('radio', { name: 'Personal' })).toBeChecked()
+    expect(within(sheet).getByRole('button', { name: 'Which leave Personal' })).toBeInTheDocument()
     expect(within(sheet).getByRole('textbox', { name: /Why/ })).toHaveValue('Move')
   })
 
   it('offline: says so, and sends nothing', async () => {
     open()
     const sheet = await ask()
-    await choose(sheet, 'Personal')
+    await chooseType(sheet, 'Personal')
     net.online = false
     await choose(sheet, 'Feb 18 to 19')
-    expect(within(sheet).getByRole('status')).toHaveTextContent('No internet. Ask when you’re back online.')
+    expect(sheet).toHaveTextContent('No internet. Ask when you’re back online.')
     const go = await button(sheet, 'Ask for 1 day off')
     expect(go).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(go)
@@ -235,7 +259,7 @@ describe('the sheet', () => {
 describe('sending it', () => {
   const send = async () => {
     const sheet = await ask()
-    await choose(sheet, 'Personal')
+    await chooseType(sheet, 'Personal')
     await choose(sheet, 'Feb 18 to 19')
     await userEvent.click(await button(sheet, 'Ask for 1 day off'))
     return sheet
@@ -247,10 +271,10 @@ describe('sending it', () => {
     expect(await screen.findByText('Asked for Feb 18. Margaret Whitfield decides.')).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const ahead = () => screen.getByRole('region', { name: 'Coming up' })
-    await waitFor(() => expect(ahead()).toHaveTextContent('Personal · Feb 18Asked just now · 1 school day · goes to Margaret WhitfieldWaiting'))
+    await waitFor(() => expect(ahead()).toHaveTextContent('Personal · Feb 18Asked today · 1 school day · goes to Margaret WhitfieldWaiting'))
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
     await waitFor(() => expect(cancelled).toHaveBeenCalledWith({ cancellationReason: 'Taken back by the person who asked' }))
-    expect(await screen.findByText('Request taken back.')).toBeInTheDocument()
+    expect(await screen.findByText('Request taken back. Margaret Whitfield has nothing to decide.')).toBeInTheDocument()
     await waitFor(() => expect(ahead()).not.toHaveTextContent('Feb 18'))
   })
 
@@ -266,7 +290,7 @@ describe('sending it', () => {
     open('staff', 'sent', [http.post('/api/staff/:staffId/leave', () => (fail ? HttpResponse.json({}, { status: 500 }) : undefined))])
     const sheet = await send()
     expect(await within(sheet).findByRole('alert')).toHaveTextContent('Didn’t send. Your ask is still here, and Margaret Whitfield hasn’t got it.')
-    expect(within(sheet).getByRole('radio', { name: 'Personal' })).toBeChecked()
+    expect(within(sheet).getByRole('button', { name: 'Which leave Personal' })).toBeInTheDocument()
     fail = false
     await userEvent.click(await button(sheet, 'Try again'))
     expect(await screen.findByText('Asked for Feb 18. Margaret Whitfield decides.')).toBeInTheDocument()

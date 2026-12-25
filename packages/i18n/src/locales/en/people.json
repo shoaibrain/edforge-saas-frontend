@@ -558,7 +558,7 @@
     "bereavement": "Bereavement",
     "maternity": "Maternity",
     "paternity": "Paternity",
-    "family_medical": "Family medical",
+    "family_medical": "Family",
     "jury_duty": "Jury duty",
     "military": "Military",
     "professional_development": "Training",
@@ -1597,6 +1597,7 @@
     },
     "ask": {
       "close": "Close",
+      "choose": "Choose",
       "which": "Which leave",
       "days": "Which days",
       "tomorrow": "Tomorrow",
@@ -1644,9 +1645,8 @@
       "again": "Try again",
       "sent": "Asked for {{when}}. {{name}} decides.",
       "undoReason": "Taken back by the person who asked",
-      "undone": "Request taken back.",
-      "undoFailed": "Couldn’t take it back. {{name}} still has it.",
-      "justNow": "Asked just now"
+      "undone": "Request taken back. {{name}} has nothing to decide.",
+      "undoFailed": "Couldn’t take it back. {{name}} still has it."
     }
   },
   "attendance": {

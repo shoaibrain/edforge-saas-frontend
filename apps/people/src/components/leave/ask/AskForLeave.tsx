@@ -8,12 +8,12 @@ import { Calendar, TriangleAlert } from 'lucide-react'
 import type { LeaveType } from '@aibrains/shared-types'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { useSchoolDate, weekdayName } from '@edforge/date-utils'
-import { useTenantContext } from '@edforge/forms'
 import { DateInput, Drawer, FootError, Segmented, useHigToast, useOnlineStatus } from '@edforge/ui'
 import { ChoiceChips, Field, Input, PlainTextarea } from '@edforge/ui/forms'
 import { useAskLeave } from '../../../hooks/useAskLeave'
 import { useSchoolClosures, useSchoolDays } from '../../../hooks/usePeopleData'
-import { ASK_TYPES, addDays, askBody, askedDays, dayPresets, daysProblem, leaveTypeKey, weekdayOf, type AskLength, type Days } from '../../../lib/people'
+import { addDays, askBody, askedDays, dayPresets, daysProblem, weekdayOf, type AskLength, type Days } from '../../../lib/people'
+import { TypeField } from '../TypeField'
 import { useLeaveWords } from '../leave-words'
 
 type Pick = 'tomorrow' | 'end' | 'week' | 'dates'
@@ -45,18 +45,15 @@ function DayField({ label, value, min, invalid, onChange }: { label: string; val
   )
 }
 
-export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, principal }: {
+export function AskForLeave({ open, onClose, schoolId, staffId, principal }: {
   open: boolean
   onClose: () => void
-  /** The request that was sent, or undefined once it is taken back. */
-  onAsked: (leaveId: string | undefined) => void
   schoolId: string
   staffId: string
   principal: string
 }) {
   const { t, i18n } = useTranslation('people')
   const { today, format } = useSchoolDate()
-  const archetype = useTenantContext().archetype ?? null
   const online = useOnlineStatus()
   const toast = useHigToast()
   const { n, dates } = useLeaveWords()
@@ -134,17 +131,13 @@ export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, princip
     const body = askBody({ type, length, open: counted!.open, reason })
     const asked = await send(body, state === 'failed')
     if (!asked) return
-    onAsked(asked.leaveId)
     onClose()
     reset()
     toast({
       message: t('leaveBoard.ask.sent', { when: dates(body.startDate, body.endDate), name: principal }),
       onUndo: () =>
         void takeBack(asked.leaveId, t('leaveBoard.ask.undoReason')).then(
-          () => {
-            onAsked(undefined)
-            toast({ message: t('leaveBoard.ask.undone') })
-          },
+          () => toast({ message: t('leaveBoard.ask.undone', { name: principal }) }),
           () => toast({ message: t('leaveBoard.ask.undoFailed', { name: principal }) }),
         ),
     })
@@ -173,9 +166,9 @@ export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, princip
           {state === 'failed' && online ? (
             <FootError what={t('leaveBoard.ask.failed')} rest={t('leaveBoard.ask.failedRest', { name: principal })} />
           ) : (
-            <p className="ef-foot-sum">
+            <p className="ef-foot-sum" aria-live="polite">
               {type && days ? <Trans t={t} i18nKey="leaveBoard.ask.goesTo" values={{ name: principal }} components={{ b: <b /> }} /> : t('leaveBoard.ask.pickFirst')}
-              {!online && <> <b role="status">{t('leaveBoard.ask.offline')}</b></>}
+              {!online && <> <b>{t('leaveBoard.ask.offline')}</b></>}
             </p>
           )}
           <button type="button" className="ef-btn filled w-full" aria-disabled={blocked || undefined} aria-busy={state === 'sending' || undefined} onClick={() => void submit()}>
@@ -184,10 +177,7 @@ export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, princip
         </>
       }
     >
-      <div className={FIELD}>
-        <span id={`${ids}-type`} className="ef-fld-label">{t('leaveBoard.ask.which')}</span>
-        <ChoiceChips aria-labelledby={`${ids}-type`} value={type} onChange={(v) => setType(v as LeaveType)} options={ASK_TYPES.map((v) => ({ value: v, label: t(leaveTypeKey(v, archetype)) }))} />
-      </div>
+      <TypeField value={type} onChange={setType} />
       <div className={FIELD}>
         <span id={`${ids}-days`} className="ef-fld-label">{t('leaveBoard.ask.days')}</span>
         <ChoiceChips aria-labelledby={`${ids}-days`} value={pick} onChange={(v) => { setPick(v as Pick); setTried(false) }} options={chips} />
@@ -204,6 +194,7 @@ export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, princip
         <Segmented aria-label={t('leaveBoard.ask.how')} className="flex w-full [&>button]:flex-1" value={length} onChange={setLength} options={LENGTHS.map(([value, word]) => ({ value, label: t(`leaveBoard.ask.${word}`) }))} />
         {tried && halfError && <Problem>{t('leaveBoard.ask.error.half')}</Problem>}
       </div>
+      <div className="mb-4">
       <Field label={t('leaveBoard.ask.why')} optionalText={t('leaveBoard.ask.whyOptional')}>
         <PlainTextarea
           rows={1}
@@ -215,6 +206,7 @@ export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, princip
           className="block field-sizing-content min-h-10 w-full rounded-[var(--radius-sm)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 py-2 text-sm leading-5.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:border-transparent focus:outline-2 focus:outline-solid focus:outline-[rgb(var(--tint))] touch:min-h-11 phone:min-h-16.5 touch:py-2.5 touch:text-base touch:leading-5.5"
         />
       </Field>
+      </div>
     </Drawer>
   )
 }

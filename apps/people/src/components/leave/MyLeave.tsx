@@ -3,12 +3,13 @@
  * stands, the days themselves by month, what is ahead and what is over. The
  * school keeps no allowance, so no days left are shown.
  */
-import { useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { Check, Hourglass, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
 import { useAcadFlag } from '@edforge/abac'
 import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
+import { getPhoneChrome, publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { Avatar, EmptyState, ErrorState, OfflineLine, QueueListSkeleton, StatusWord, cn, focusRingInset, useIsPhone, useOnlineStatus, useQueueDevice } from '@edforge/ui'
 import { usePrincipalName } from '../../hooks/usePeopleData'
@@ -128,7 +129,6 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   const principal = usePrincipalName(schoolId) ?? t('leaveBoard.my.principal')
   const { own, account, staffId, isError, isLoading } = read
   const [asking, setAsking] = useState(false)
-  const [justAsked, setJustAsked] = useState<string>()
   const photo = useApiImage(account?.avatarUrl ? rowPhotoPath(account.avatarUrl) : null)
   // Leave is asked for on a staff record; a login without one has nothing to ask on.
   const canAsk = useAcadFlag('acadLeaveAsk')
@@ -137,6 +137,11 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   const action = asks && !nothing
   const offDock = device === 'desktop' || isError
   const ask = () => setAsking(true)
+  useEffect(() => {
+    if (!asking) return
+    const handle = publishPhoneChrome({ ...(getPhoneChrome() ?? { title: '' }), hideTabBar: true })
+    return () => handle.release()
+  }, [asking])
   useDockPlace({ shape: 'list', kind: 'Leave', self: true, asks: isError || nothing, jobs: action && !offDock ? { 'Ask for leave': { onPress: ask, icon: Plus } } : {} })
 
   const askButton = (className: string) => (
@@ -155,7 +160,7 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   }
   const length = (r: LeaveRow) => t('leaveBoard.student.days', { count: r.days, n: n(r.days) })
   const aheadLine = (r: LeaveRow) => {
-    if (r.state === 'wait') return [r.leave.leaveId === justAsked ? t('leaveBoard.ask.justNow') : asked(r.leave.createdAt), length(r), t('leaveBoard.my.goesTo', { name: principal })].filter(Boolean).join(' · ')
+    if (r.state === 'wait') return [asked(r.leave.createdAt), length(r), t('leaveBoard.my.goesTo', { name: principal })].filter(Boolean).join(' · ')
     const day = schoolDayOf(r.leave.approvedAt)
     return [length(r), day && t('leaveBoard.my.approvedOn', { date: format(day, 'monthDay') })].filter(Boolean).join(' · ')
   }
@@ -170,7 +175,7 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
         </div>
       )
     }
-    const offline = !online && read.asOf && (
+    const offline = !online && !asking && read.asOf && (
       <OfflineLine offline savesHere={false} note={t('leaveBoard.offline')} className="mb-3" asOf={formatSchoolTime(new Date(read.asOf), { language: i18n.language })} />
     )
     if (nothing) {
@@ -192,7 +197,7 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
         {offline}
         <div className="grid items-start md:grid-cols-[7fr_5fr] md:gap-6">
           <div>
-            <h2 className="ef-display m-0 mb-5.5 max-w-[32ch] text-phone-title3 leading-7 tracking-[-.01em] md:text-phone-title2 md:leading-8">{lead()}</h2>
+            <h2 className="ef-display m-0 mb-5.5 md:mt-1 max-w-[32ch] text-phone-title3 leading-7 tracking-[-.01em] md:text-phone-title2 md:leading-8">{lead()}</h2>
             <YearDays own={own} />
           </div>
           <div>
@@ -221,11 +226,12 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
     )
   }
 
-  const header = asks && !phone && offDock && !nothing && askButton(cn('mt-3', isError ? 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]' : 'filled'))
+  const header = asks && !phone && (offDock || asking) && !nothing && askButton(cn('mt-3 touch:text-base touch:leading-5.5', isError || asking ? 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]' : 'filled'))
   return (
     <LeaveFrame sub={read.yearName && t('leaveBoard.my.yearName', { name: localDigits(read.yearName, i18n.language) })} action={header} whose={whose}>
       {body()}
-      {asks && <AskForLeave open={asking} onClose={() => setAsking(false)} onAsked={setJustAsked} schoolId={schoolId} staffId={staffId} principal={principal} />}
+      {asking && !online && <span data-page-offline="" hidden />}
+      {asks && <AskForLeave open={asking} onClose={() => setAsking(false)} schoolId={schoolId} staffId={staffId} principal={principal} />}
     </LeaveFrame>
   )
 }
