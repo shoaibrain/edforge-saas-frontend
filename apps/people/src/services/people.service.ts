@@ -5,8 +5,7 @@
  * Uses types from @aibrains/shared-types (single source of truth).
  */
 
-import { isUnansweredWrite, readApiError } from '@edforge/api-client/errors'
-import { i18n } from '@edforge/i18n'
+import { readApiError } from '@edforge/api-client/errors'
 import { IDEMPOTENCY_HEADER } from '@edforge/api-client/idempotency'
 import axios from 'axios'
 import { apiGet, apiPost, apiPatch, apiDelete } from '../lib/api'
@@ -145,10 +144,6 @@ function parseApiErrorMessage(error: unknown): Omit<ParsedApiError, 'code' | 'pa
         isRetryable: true,
         statusCode: status,
       }
-    }
-
-    if (isUnansweredWrite(error)) {
-      return { message: i18n.t('common:unanswered'), isRetryable: true }
     }
 
     // Network timeout
