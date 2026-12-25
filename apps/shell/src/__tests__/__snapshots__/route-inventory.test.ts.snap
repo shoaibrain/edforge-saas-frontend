@@ -89,6 +89,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /finance/payments
 /finance/payments/$paymentId/receipt
 /finance/payments/record
+/finance/reports/collections
 /forgot-password
 /home
 /login
