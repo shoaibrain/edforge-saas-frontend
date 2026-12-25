@@ -3,16 +3,17 @@
  * children, the school's days around today, and the parent meeting day with
  * what is booked.
  */
-import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useCallback, useMemo, useSyncExternalStore } from 'react'
+import { useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query'
 import type { StudentListResponseDto } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client'
 import { useMeetingDays, useMeetingTimes } from '@edforge/api-client/hooks'
 import { addIsoDays } from '@edforge/date-utils'
+import { flattenFinancePages, paymentKeys, type FinancePaginatedResponse } from '@edforge/finance-services'
 import { apiGet } from '../../../lib/api'
 import { retryUnlessRoleRefused, roleRequest } from '../../../lib/portal-role'
 import { getCalendarDates } from '../../../services/calendar.service'
-import { datesBetween, type Booking, type FamilyDay, type Kid } from './model/parent-today'
+import { datesBetween, openBills, type Booking, type FamilyDay, type Kid, type OwedInvoice } from './model/parent-today'
 
 export interface ChildOfMine extends Kid {
   lastName: string
@@ -33,10 +34,12 @@ async function readChildren(schoolId: string): Promise<Row[]> {
   }
 }
 
+const childrenKey = (schoolId: string) => ['parent-today', 'children', schoolId] as const
+
 /** The parent's own children. */
 export function useMyChildren(schoolId: string) {
   const list = useQuery({
-    queryKey: ['parent-today', 'children', schoolId],
+    queryKey: childrenKey(schoolId),
     queryFn: () => readChildren(schoolId),
     staleTime: 10 * 60_000,
     retry: retryUnlessRoleRefused,
@@ -49,6 +52,30 @@ export function useMyChildren(schoolId: string) {
     error: list.error,
     refetch: () => void list.refetch(),
   }
+}
+
+/** The open bills across the children, or undefined while any child's bills are not all read. */
+function billsHeld(client: QueryClient, schoolId: string): number | undefined {
+  const children = client.getQueryData<Row[]>(childrenKey(schoolId))
+  if (!children) return undefined
+  let count = 0
+  for (const { studentId } of children) {
+    const read = client.getQueryData<InfiniteData<FinancePaginatedResponse<OwedInvoice>>>(paymentKeys.invoiceList(schoolId, { studentId }))
+    if (!read || read.pages.at(-1)?.hasMore) return undefined
+    count += openBills(flattenFinancePages(read)).length
+  }
+  return count
+}
+
+/**
+ * How many bills wait to be paid, for the frame's figure on Fees. It costs no
+ * request of its own: it is counted from what Today or Fees has read, and a
+ * payment that reloads those changes it.
+ */
+export function useBillsDueHeld(schoolId: string, canRead: boolean): number | undefined {
+  const client = useQueryClient()
+  const subscribe = useCallback((changed: () => void) => client.getQueryCache().subscribe(changed), [client])
+  return useSyncExternalStore(subscribe, () => (canRead && schoolId ? billsHeld(client, schoolId) : undefined))
 }
 
 /** How far back to look for a run of exams already under way, and how far ahead is "coming up". */
