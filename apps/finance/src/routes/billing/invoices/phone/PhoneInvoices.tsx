@@ -184,7 +184,8 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     onOpen: () => {},
     phoneLine: (inv) => {
       const grade = gradeOf(inv)
-      return [inv.invoiceNumber, grade ? gradeLabelOf(grade, t) : '', inv.dueDate ? k('due', { date: dayLabel(inv.dueDate, calendar, lang) }) : ''].filter(Boolean).join(' · ')
+      // The line is cut to fit: the due date comes first, the number (also on the invoice) last.
+      return [inv.dueDate ? k('due', { date: dayLabel(inv.dueDate, calendar, lang) }) : '', grade ? gradeLabelOf(grade, t) : '', inv.invoiceNumber].filter(Boolean).join(' · ')
     },
     phoneBalance: balance,
     empty: t('invoicesMonth.empty.month', { month: yearName }),

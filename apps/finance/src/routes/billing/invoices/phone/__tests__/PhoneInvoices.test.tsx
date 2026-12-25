@@ -176,7 +176,7 @@ describe('PhoneInvoices', () => {
     render(<InvoicesPage />)
     const late = screen.getByText('12 days late')
     expect(late.className).toContain('state-warning-fg')
-    expect(screen.getByText(/INV-0410 · Grade 5 · due November 10, 2026/)).toBeTruthy()
+    expect(screen.getByText(/due November 10, 2026 · Grade 5 · INV-0410/)).toBeTruthy()
     expect(screen.getByRole('link', { name: /Nisha Bhandari.*Paid/ })).toBeTruthy()
   })
 

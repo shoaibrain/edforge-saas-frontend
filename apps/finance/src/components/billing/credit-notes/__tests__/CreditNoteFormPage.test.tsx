@@ -96,11 +96,12 @@ describe('New credit note', () => {
     expect(h.apiPost).not.toHaveBeenCalled()
   })
 
-  it('tells anyone but an approver who can create one, and does not let them try', () => {
+  it('gives anyone but an approver no form, only who can create one', () => {
     h.approver = false
     renderPage()
     expect(screen.getByText('creditNotes.approverOnly')).toBeTruthy()
-    expect(create().disabled).toBe(true)
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it.each([
