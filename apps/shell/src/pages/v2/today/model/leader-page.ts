@@ -5,6 +5,7 @@
  * the page adds the glyphs. Anything not read is left off, never said as zero.
  */
 import { figureValue, type Figure } from '@edforge/api-client/hooks'
+import type { Payment } from '@edforge/types'
 import { clock, plural } from './words'
 
 /** Only the morning's eyebrow is drawn; after noon the lead goes without one (gap filed). */
@@ -53,7 +54,7 @@ export function lateBillsNeed(count: Figure, amount: Figure, money: (n: number) 
     title: n === 1 ? '1 invoice is late' : `${n.toLocaleString('en-US')} invoices are late`,
     sub: upTo && upTo > 0 ? `${money(owed)} · up to ${plural(upTo, 'day')} late` : money(owed),
     subTone: 'warning',
-    action: { label: n === 1 ? 'See the late invoice' : `See ${n} late invoices`, to: 'accounts/by-bill#late' },
+    action: { label: n === 1 ? 'See the late invoice' : `See ${n.toLocaleString('en-US')} late invoices`, to: 'accounts/by-bill#late' },
   }
 }
 
@@ -113,4 +114,35 @@ export function counterWords(o: { count: number; total: number; asOf: string; la
     rows: latest.map((p) => ({ key: p.paymentId, title: p.who, sub: p.method ? `${p.method} · ${clock(p.at)}` : clock(p.at), value: money(p.amount), to: 'receipt', initials: initials(p.who) })),
     foot: o.count > latest.length ? { text: `Latest ${latest.length} of ${o.count}`, label: 'See all', to: 'payments', aria: 'See all payments this morning, in Finance' } : undefined,
   }
+}
+
+const METHOD: Record<string, string> = { cash: 'Cash', cheque: 'Check', bank_transfer: 'Bank' }
+
+/** A voided, failed or waiting payment is not money at the counter. */
+const TAKEN: ReadonlySet<string> = new Set(['completed', 'partially_refunded'])
+
+/** How many payments the day's money came from: the summary's total also counts voided, failed and waiting ones. */
+export const paymentsTaken = (day: { completed: { count: number }; partiallyRefunded: { count: number } }) => day.completed.count + day.partiallyRefunded.count
+
+/**
+ * The payment list comes ordered by status, then date, so one read of it shows old refunds and pending
+ * payments before today's. Money taken is read status by status; the newest of each is first.
+ */
+export async function takenPayments(
+  day: { completed: { count: number }; partiallyRefunded: { count: number } },
+  read: (status: 'completed' | 'partially_refunded') => Promise<{ items: Payment[] }>,
+): Promise<Payment[]> {
+  // Only a status the day's summary counts is asked for, so most days need one read.
+  const statuses = [...(day.completed.count ? ['completed' as const] : []), ...(day.partiallyRefunded.count ? ['partially_refunded' as const] : [])]
+  return (await Promise.all(statuses.map(read))).flatMap((r) => r.items)
+}
+
+/** The latest two taken today, on the school's calendar: a time alone never stands for another day. */
+export function latestAtCounter(payments: readonly Payment[] | undefined, today: string, timeZone: string | undefined): CounterPayment[] {
+  const hhmm = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
+  const dayOf = (iso: string) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date(iso))
+  return [...(payments ?? [])]
+    .sort((a, b) => Date.parse(b.paidAt ?? '') - Date.parse(a.paidAt ?? ''))
+    .flatMap((p) => (p.studentName && p.paidAt && TAKEN.has(p.status) && dayOf(p.paidAt) === today ? [{ paymentId: p.id, who: p.studentName, method: METHOD[p.gateway ?? ''] ?? '', at: hhmm(p.paidAt), amount: p.amount }] : []))
+    .slice(0, 2)
 }
