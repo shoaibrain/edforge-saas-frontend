@@ -69,7 +69,7 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
       ? yourClass({
           sectionName: home.sectionName, studentCount: home.studentCount, today,
           roster: roster.data.students, marks: marks.data?.items ?? [],
-          leave: leave.state === 'ready' ? leave.data?.items ?? [] : [],
+          leave: leave.state === 'ready' ? leave.data?.items : undefined,
           timeOf: (iso) => hhmm(iso, timeZone),
         })
       : null
