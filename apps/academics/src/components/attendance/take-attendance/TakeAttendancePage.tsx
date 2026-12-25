@@ -16,6 +16,7 @@
  * marked. A closed classroom is read only.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Navigate, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useFeature } from '@edforge/api-client/features'
@@ -75,7 +76,8 @@ export function TakeAttendancePage() {
   if (!canTake) {
     return <NoAccess page={title} title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
   }
-  if (section.isError) {
+  // Offline with nothing kept the read only waits: say so rather than load for ever.
+  if (section.isError || (!section.data && section.fetchStatus === 'paused')) {
     return (
       <Frame title={title} sectionId={sectionId} retry={readApiError(section.error).status === 403 ? undefined : () => void section.refetch()}>
         {readApiError(section.error).status === 403 ? (
@@ -129,18 +131,22 @@ function Frame({ title, sub, code, sectionId, retry, children }: { title: string
       {touch && (
         <>
           <div aria-hidden="true" className="ef-savebar-room" />
-          <div className="ef-savebar" data-device={phone ? 'phone' : 'ipad'}>
-            <button type="button" className="circ ef-glass-clear" onClick={cancel} aria-label={phone ? t('takeAttendance.cancel') : undefined}>
-              <X aria-hidden="true" />
-              <span className="nm">{t('takeAttendance.cancel')}</span>
-            </button>
-            {retry && (
-              <button type="button" className="ef-btn filled" onClick={retry}>
-                <RefreshCw aria-hidden="true" className="h-4.5 w-4.5" />
-                {t('common:states.tryAgain')}
+          {/* A sibling of the page on touch, as the roll's own task dock is. */}
+          {createPortal(
+            <div className="ef-savebar" data-device={phone ? 'phone' : 'ipad'}>
+              <button type="button" className="circ ef-glass-clear-control" onClick={cancel} aria-label={phone ? t('takeAttendance.cancel') : undefined}>
+                <X aria-hidden="true" />
+                <span className="nm">{t('takeAttendance.cancel')}</span>
               </button>
-            )}
-          </div>
+              {retry && (
+                <button type="button" className="ef-btn filled" onClick={retry}>
+                  <RefreshCw aria-hidden="true" className="h-5 w-5" />
+                  {t('common:states.tryAgain')}
+                </button>
+              )}
+            </div>,
+            document.body,
+          )}
         </>
       )}
     </div>
@@ -148,9 +154,9 @@ function Frame({ title, sub, code, sectionId, retry, children }: { title: string
 }
 
 /** A quiet line above the roll, as the frame draws its neutral banner. */
-function Notice({ icon, children, className = '' }: { icon: React.ReactNode; children: React.ReactNode; className?: string }) {
+function Notice({ icon, children, live = false, className = '' }: { icon: React.ReactNode; children: React.ReactNode; live?: boolean; className?: string }) {
   return (
-    <div role="status" className={`${className} m-0 mb-4 flex items-start gap-3 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))] [&>svg]:mt-px [&>svg]:h-4.5 [&>svg]:w-4.5 [&>svg]:flex-none`}>
+    <div role={live ? 'status' : undefined} className={`${className} m-0 mb-4 flex items-start gap-3 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))] [&>svg]:mt-px [&>svg]:text-[rgb(var(--text-secondary))] [&>svg]:h-4.5 [&>svg]:w-4.5 [&>svg]:flex-none`}>
       {icon}
       <span className="min-w-0 flex-1">{children}</span>
     </div>
@@ -213,7 +219,8 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const roll = useRollCall({ section, schoolId, day, today, canTake: true, closed, defaultPresent: !past, checkInTimes, quiet: true, t })
   // A closed classroom, or a day with no school, is only read: it is always the saved page.
   const readOnly = roll.readOnly
-  const saved = search.saved === 1 || readOnly
+  // Never the saved page over a mark the server does not have: one still waiting, refused or only tapped.
+  const saved = readOnly || (search.saved === 1 && !roll.dirty && !roll.offline.pending?.length)
   const leaveOn = useFeature('acadStudentLeave')
   const leaveQuery = useQuery({
     queryKey: studentLeaveKeys.queue({ schoolId }),
@@ -231,7 +238,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const absentBefore = useMemo(() => new Set((yesterday.data ?? []).filter((r) => r.status === 'absent').map((r) => r.studentId)), [yesterday.data])
   const [saving, setSaving] = useState(false)
   // FR-4: a save the server refused is said beside the button, which becomes Try again; offline keeps its banner.
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<false | 'error' | 'unanswered'>(false)
 
   const name = classroomTitle(section)
   useEffect(() => publishClassroomCrumb(section.sectionId, name), [section.sectionId, name])
@@ -360,11 +367,6 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   // Add reason: the answer goes on the student's mark and saves at once, the saved page stays.
   const [why, setWhy] = useState<string | null>(null)
   const [reasonSave, setReasonSave] = useState(false)
-  useEffect(() => {
-    if (!reasonSave || roll.changedIds.length === 0) return
-    setReasonSave(false)
-    roll.saveMarks()
-  }, [reasonSave, roll])
   const whyEntry = why ? roll.entries[why] : undefined
   const whyLate = whyEntry?.status === 'late'
   const whyInitial = useMemo<ReasonAnswer>(
@@ -409,9 +411,9 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
       setSaving(false)
       setHeld(false)
       setSaved(true)
-    } else if (status === 'offline' || status === 'error') {
+    } else if (status === 'offline' || status === 'error' || status === 'unanswered') {
       setSaving(false)
-      setFailed(status === 'error')
+      setFailed(status === 'offline' ? false : status)
     }
   }, [saving, status, roll.dirty, setSaved])
   // A save kept on this device (no signal, a reload, a refusal) that has now gone out shows the saved
@@ -443,20 +445,27 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
     // Clearing is not queued for later: without a connection the save is refused and the marks are kept.
     if (!roll.offline.isOnline) {
       setSaving(false)
-      setFailed(true)
+      setFailed('error')
       return
     }
     const onlyClears = roll.changedIds.every((id) => cleared.includes(id))
     void roll.clearAndSave(cleared).then((refused) => {
       if (refused > 0) {
         setSaving(false)
-        setFailed(true)
+        setFailed('error')
       } else if (onlyClears) {
         setSaving(false)
         setSaved(true)
       }
     })
   }, [roll, setSaved])
+
+  // A reason saves as any mark does: Saving…, then the saved page, or what went wrong.
+  useEffect(() => {
+    if (!reasonSave || roll.changedIds.length === 0) return
+    setReasonSave(false)
+    save()
+  }, [reasonSave, roll.changedIds, save])
 
   const latest = useMemo(
     () =>
@@ -504,7 +513,10 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const savedNote = readOnly
     ? undefined
     : past
-      ? savedWhen
+      ? // Saved here and now, the line says families hear nothing new; opened later, it says who saved the day.
+        roll.offline.savedAt
+        ? t('takeAttendance.savedPast', { time: timeOf(roll.offline.savedAt) })
+        : savedWhen
         ? t(savedBy ? 'takeAttendance.savedBy' : 'takeAttendance.savedDay', { name: savedBy, time: savedWhen })
         : undefined
       : savedAt
@@ -524,7 +536,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
       icon={<UserCheck />}
       title={t('takeAttendance.empty.title', { name })}
       description={t(canMoveIn ? 'takeAttendance.empty.lead' : 'takeAttendance.empty.teacher', { code })}
-      action={canMoveIn && desktop ? <Button variant="filled" onClick={moveIn}><Users aria-hidden="true" />{t('takeAttendance.empty.move')}</Button> : undefined}
+      action={canMoveIn && desktop ? <Button variant="filled" onClick={moveIn}><Users aria-hidden="true" className="!h-5 !w-5" />{t('takeAttendance.empty.move')}</Button> : undefined}
     />
   ) : (
     <>
@@ -542,14 +554,16 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
       )}
       {readOnly && (
         <Notice icon={<Lock />}>
-          {closed
+          {closed && closedOn && roll.server.size === 0
+            ? t('takeAttendance.closedBlank', { day: dates.full(closedOn) })
+            : closed
             ? closedOn
               ? t('takeAttendance.closedOn', { day: dates.full(closedOn) })
               : t('takeAttendance.closed')
             : t('takeAttendance.noSchool')}
         </Notice>
       )}
-      {!roll.offline.isOnline && !saved && !kept && <Notice icon={<WifiOff />} className="offline-line">{t('takeAttendance.offline')}</Notice>}
+      {!roll.offline.isOnline && !saved && !kept && <Notice live icon={<WifiOff />} className="offline-line">{t('takeAttendance.offline')}</Notice>}
       <RollCall
         kind="everyday"
         roll={entries}
@@ -567,6 +581,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         onClear={changing && canEdit ? setClearAsk : undefined}
         clearable={clearable}
         cameInAction={!past}
+        still={readOnly || (saved && past)}
         savedTitle={readOnly ? t('takeAttendance.notHere') : undefined}
         onSave={save}
         saving={saving}
@@ -578,7 +593,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         viewerId={schoolId}
         timeZone={timeZone}
         leaveLine={leaveLines.length ? leaveLines.join(' · ') : undefined}
-        saveFail={failed ? { title: t('takeAttendance.saveFail'), detail: t('takeAttendance.saveFailKept') } : undefined}
+        saveFail={failed ? { title: t(failed === 'unanswered' ? 'classrooms.progress.roll.state.unanswered' : 'takeAttendance.saveFail'), detail: t('takeAttendance.saveFailKept') } : undefined}
       />
       <ReasonSheet
         open={!!why}
@@ -599,7 +614,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         size="md"
         showCloseButton={false}
         question
-        className="[&_.border-b]:border-b-0"
+        className="[&_.border-b]:border-b-0 [&_h2]:ef-display"
       >
         <div className="mt-1 flex justify-end gap-2">
           <Button
@@ -626,7 +641,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         showCloseButton={false}
         question
         // The frame draws no rule under the title.
-        className="[&_.border-b]:border-b-0"
+        className="[&_.border-b]:border-b-0 [&_h2]:ef-display"
       >
         <div className="mt-1 flex justify-end gap-2">
           <Button
@@ -689,18 +704,22 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         // The task's way out stays on an empty roll: the foot keeps its Cancel lead.
         <>
           <div aria-hidden="true" className="ef-savebar-room" />
-          <div className="ef-savebar" data-device={phone ? 'phone' : 'ipad'}>
-            <button type="button" className="circ ef-glass-clear" onClick={cancel} aria-label={phone ? t('takeAttendance.cancel') : undefined}>
-              <X aria-hidden="true" />
-              <span className="nm">{t('takeAttendance.cancel')}</span>
-            </button>
-            {canMoveIn && (
-              <button type="button" className="ef-btn filled" onClick={moveIn}>
-                <Users aria-hidden="true" className="h-4.5 w-4.5" />
-                {t('takeAttendance.empty.move')}
+          {/* A sibling of the page on touch, as the roll's own task dock is. */}
+          {createPortal(
+            <div className="ef-savebar" data-device={phone ? 'phone' : 'ipad'}>
+              <button type="button" className="circ ef-glass-clear-control" onClick={cancel} aria-label={phone ? t('takeAttendance.cancel') : undefined}>
+                <X aria-hidden="true" />
+                <span className="nm">{t('takeAttendance.cancel')}</span>
               </button>
-            )}
-          </div>
+              {canMoveIn && (
+                <button type="button" className="ef-btn filled" onClick={moveIn}>
+                  <Users aria-hidden="true" className="h-5 w-5" />
+                  {t('takeAttendance.empty.move')}
+                </button>
+              )}
+            </div>,
+            document.body,
+          )}
         </>
       )}
     </div>
