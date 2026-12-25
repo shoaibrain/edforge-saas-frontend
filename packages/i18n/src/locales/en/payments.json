@@ -4598,6 +4598,7 @@
     "discountReversed": "Reversed with the void",
     "discounted": "{{item}}, after {{amount}} off",
     "invoiceTotal": "Invoice total",
+    "credited": "Amount credited",
     "balance": "Balance {{amount}}",
     "owedNow": "Owed now {{amount}}",
     "includesTax": "includes {{amount}} tax",
