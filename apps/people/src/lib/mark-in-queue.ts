@@ -25,7 +25,7 @@ async function sendMarkIn({ schoolId, date, entry }: MarkInPayload): Promise<Sta
   if (day?.entries.some((e) => e.staffId === entry.staffId)) return day
   return apiPut<StaffAttendanceDayDto>(`/schools/${schoolId}/staff-attendance/${date}`, {
     entries: [...(day?.entries ?? []), entry],
-    ...(day && { expectedVersion: day.version }),
+    expectedVersion: day?.version ?? 0,
   })
 }
 
