@@ -25,6 +25,7 @@ const h = vi.hoisted(() => ({
   payables: { openInvoices: [] as unknown[], previousBalanceRemaining: 0 },
   owingError: false,
   owing: [] as unknown[],
+  contacts: { state: 'ready', rows: [] as unknown[] },
   history: [] as unknown[],
   archetype: null as string | null,
   approver: false,
@@ -52,6 +53,7 @@ vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<typ
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: () => {}, useTaskFrame: () => {}, useFramePage: () => {} }))
 vi.mock('@edforge/auth', () => ({ getIdTokenPayload: async () => ({ sub: 'me', name: 'Kevin Doyle' }) }))
 vi.mock('@edforge/api-client', async (importOriginal) => ({ ...(await importOriginal<object>()), apiGet: async () => ({ name: 'Alder Ridge School' }) }))
+vi.mock('@edforge/api-client/hooks', async (importOriginal) => ({ ...(await importOriginal<object>()), useContactList: () => ({ ...h.contacts, refetch: vi.fn() }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2027-02-10', useSchoolTimeZone: () => 'America/Denver' }))
 vi.mock('../../../layouts/FinanceLayout', () => ({
@@ -86,6 +88,7 @@ beforeEach(() => {
   h.payables = { openInvoices: [bill('a', '2027-01-01', 200), bill('b', '2027-02-01', 100)], previousBalanceRemaining: 0 }
   h.owingError = false
   h.owing = []
+  h.contacts = { state: 'ready', rows: [] }
   h.history = []
   h.archetype = null
   h.approver = false
@@ -110,6 +113,24 @@ describe('finding the payer', () => {
 })
 
 describe('taking the money', () => {
+  it('finds a student by a parent’s phone', () => {
+    h.search = {}
+    h.contacts = { state: 'ready', rows: [{ firstName: 'Dana', lastSurname: 'Morris', studentAssociations: [{ studentId: 'stu-1', studentName: 'Ava Morris' }] }] }
+    show()
+    fireEvent.change(screen.getByLabelText('Find a student by name or a parent’s phone'), { target: { value: '555 0142' } })
+    expect(screen.getByText('Ava Morris')).toBeInTheDocument()
+    expect(screen.getByText('Dana Morris')).toBeInTheDocument()
+  })
+
+  it('never says nobody matched a phone it could not search', () => {
+    h.search = {}
+    h.contacts = { state: 'off', rows: [] }
+    show()
+    fireEvent.change(screen.getByLabelText('Find a student by name or a parent’s phone'), { target: { value: '555 0142' } })
+    expect(screen.getByText('Parents’ phone numbers couldn’t be searched.')).toBeInTheDocument()
+    expect(screen.queryByText(/No student called/)).toBeNull()
+  })
+
   it('shows who is coming and what they said for a family expected today', () => {
     h.owing = [{ studentId: 'stu-1', studentName: 'Ava Morris', balance: 500, payerContact: { name: 'Dana Morris', source: 'guardian' }, promise: { id: 'p1', state: 'pending', promisedDate: '2027-02-10', amount: 500 } }]
     h.search = {}

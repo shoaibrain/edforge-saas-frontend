@@ -17,6 +17,7 @@ import {
   useSearchStudents,
   useStudentAccountsInfinite,
 } from '@edforge/finance-services'
+import { useContactList } from '@edforge/api-client/hooks'
 import type { StudentAccount } from '@edforge/types'
 import { useSchoolTimeZone } from '../../hooks/useSchoolToday'
 import { CloseDrawerDialog } from '../../components/billing/payments-month/CloseDrawerDialog'
@@ -28,6 +29,8 @@ import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 import { Card, ReadFailed, Row, SectionTitle } from './parts'
 
 const SHOWN = 6
+/** Digits and the marks people write between them: a phone number, not a name. */
+const DIALLED = /^\+?[\d\s().-]{4,}$/
 /** The drawer's methods, darkest first. */
 const SHADES = [1, 0.66, 0.42, 0.24]
 
@@ -51,6 +54,18 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
     [owing.items, today],
   )
   const searching = query.trim().length >= 2
+  // A parent's number finds their children; the server matches phones for the roles that see them in full.
+  const dialled = DIALLED.test(query.trim())
+  const contacts = useContactList(schoolId, { search: query.trim() }, { canRead: dialled })
+  const phoneMissed = dialled && contacts.state !== 'ready' && contacts.state !== 'loading'
+  const matches = useMemo(() => {
+    const byName = (found.data ?? []).map((s) => ({ studentId: s.studentId, name: s.fullName, grade: s.currentGradeLevel, parent: undefined as string | undefined }))
+    if (!dialled) return byName
+    const byPhone = contacts.rows.flatMap((c) =>
+      c.studentAssociations.map((s) => ({ studentId: s.studentId, name: s.studentName, grade: s.gradeLevel, parent: [c.firstName, c.lastSurname].join(' ') })),
+    )
+    return [...new Map([...byName, ...byPhone].map((m) => [m.studentId, m])).values()]
+  }, [dialled, found.data, contacts.rows])
 
   const account = (a: StudentAccount) => (
     <Row
@@ -86,22 +101,27 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
       {searching ? (
         found.isError ? (
           <ReadFailed message={k('searchFailed')} onRetry={() => void found.refetch()} />
-        ) : found.isLoading ? (
+        ) : found.isLoading || (dialled && contacts.state === 'loading') ? (
           <Skeleton className="mt-4 h-30 w-full" />
-        ) : found.data?.length ? (
-          <Card className="mt-4">
-            {found.data.map((s) => (
-              <Row
-                key={s.studentId}
-                lead={<Avatar name={s.fullName} src={personPicture('student', s.studentId)} size="md" decorative />}
-                title={s.fullName}
-                sub={s.currentGradeLevel ? gradeLabelOf(s.currentGradeLevel, t) : undefined}
-                onPress={() => onPick(s.studentId)}
-              />
-            ))}
-          </Card>
         ) : (
-          <p className="mx-1 mt-4 text-phone-subhead text-[rgb(var(--text-secondary))]">{k('noMatch', { query: query.trim() })}</p>
+          <>
+            {phoneMissed && <ReadFailed message={k('phoneSearchFailed')} onRetry={contacts.refetch} />}
+            {matches.length ? (
+              <Card className="mt-4">
+                {matches.map((m) => (
+                  <Row
+                    key={m.studentId}
+                    lead={<Avatar name={m.name} src={personPicture('student', m.studentId)} size="md" decorative />}
+                    title={m.name}
+                    sub={[m.parent, m.grade ? gradeLabelOf(m.grade, t) : undefined].filter(Boolean).join(' · ') || undefined}
+                    onPress={() => onPick(m.studentId)}
+                  />
+                ))}
+              </Card>
+            ) : phoneMissed ? null : (
+              <p className="mx-1 mt-4 text-phone-subhead text-[rgb(var(--text-secondary))]">{k('noMatch', { query: query.trim() })}</p>
+            )}
+          </>
         )
       ) : owing.error ? (
         <ReadFailed message={k('owingFailed')} onRetry={() => void owing.refetch()} />
