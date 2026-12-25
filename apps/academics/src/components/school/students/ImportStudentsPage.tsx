@@ -78,6 +78,7 @@ import {
   importPayload,
   mappingColumns,
   missingRequired,
+  readDate,
   readGrade,
   readRows,
   registerRows,
@@ -122,6 +123,11 @@ interface Choices {
 
 const EMPTY_ANSWERS = { order: null, grades: {}, sections: {}, fixes: {} }
 const NO_CLASS = 'none'
+
+/** A row's class as the file says it: "7C", or the grade and the class column together ("8 B"). */
+function classAsWritten(grade: string, section: string): string {
+  return grade.toUpperCase().endsWith(section.toUpperCase()) ? grade : `${grade} ${section}`
+}
 
 const FIELD_OF: Record<string, FixField> = { firstName: 'name', lastName: 'name', birthDate: 'birthDate', gender: 'gender', gradeLevel: 'grade', guardianPhone: 'guardianPhone' }
 const NOTE_FIELD: Record<string, FixField> = { name: 'name', birthday: 'birthDate', gender: 'gender', grade: 'grade' }
@@ -274,17 +280,21 @@ function ImportStudents() {
   }, [classes.sections])
 
   /** Classes the file wrote that the school doesn't have this year, with the rows that say each. */
-  const unknownSections = new Map<string, { grade: string; value: string; rows: number[] }>()
+  const unknownSections = new Map<string, { grade: string; value: string; written: string; rows: number[] }>()
   if (choices?.admit && !classes.isLoading && !classes.isError) {
     for (const r of dry?.sent ?? []) {
       if (!r.gradeLevel || !r.sectionRaw) continue
       const key = sectionKey(r.gradeLevel, r.sectionRaw)
       if (classNames.get(r.gradeLevel)?.has(key)) continue
-      const q = unknownSections.get(key) ?? { grade: r.gradeLevel, value: r.sectionRaw, rows: [] }
+      const q = unknownSections.get(key) ?? { grade: r.gradeLevel, value: r.sectionRaw, written: classAsWritten(r.gradeRaw, r.sectionRaw), rows: [] }
       q.rows.push(r.row)
       unknownSections.set(key, q)
     }
   }
+
+  const listLocale = locale === 'ne' ? 'ne-NP' : 'en-US'
+  const sampleIso = dates?.order === 'ask' ? readDate(dates.sample, 'month') : null
+  const monthFirst = sampleIso ? new Intl.DateTimeFormat(listLocale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${sampleIso}T00:00:00Z`)) : null
 
   const questions: CheckQuestionData[] = [
     ...[...unknownGrades].map(([value, rows]) => ({
@@ -294,21 +304,28 @@ function ImportStudents() {
       options: [...grades.map((g) => ({ id: g, label: gradeName(g, t) })), { id: LEAVE, label: tr('question.leaveThem') }],
       answer: choices?.grades[value],
     })),
-    ...[...unknownSections].map(([key, { grade, value, rows }]) => ({
-      id: `class:${key}`,
-      title: tr('question.class', { count: rows.length, n: number(rows.length), value, grade: gradeName(grade, t) }),
-      options: [
-        ...[...new Set(classNames.get(grade)?.values())].sort().map((name) => ({ id: name, label: /^\d+$/.test(grade) ? `${grade} ${name}` : name })),
-        { id: NO_CLASS, label: tr('question.noClass') },
-        { id: LEAVE, label: tr('question.leaveThem') },
-      ],
-      answer: choices?.sections[key],
-    })),
+    ...[...unknownSections].map(([key, { grade, value, written, rows }]) => {
+      const named = (name: string) => (/^\d+$/.test(grade) ? `${grade} ${name}` : name)
+      const here = [...new Set(classNames.get(grade)?.values())].sort()
+      const words = { missing: named(value), grade: gradeName(grade, t), list: new Intl.ListFormat(listLocale).format(here.map(named)) }
+      return {
+        id: `class:${key}`,
+        title: tr('question.class', { count: rows.length, n: number(rows.length), value: written }),
+        detail: tr(here.length ? 'question.classDetail' : 'question.classNone', words),
+        options: [
+          ...here.map((name) => ({ id: name, label: named(name) })),
+          { id: NO_CLASS, label: tr('question.noClass') },
+          { id: LEAVE, label: tr('question.leaveThem') },
+        ],
+        answer: choices?.sections[key],
+      }
+    }),
     ...(dates?.order === 'ask'
       ? [
           {
             id: 'order',
             title: tr('question.order', { count: dates.count, n: number(dates.count), value: dates.sample }),
+            detail: monthFirst ? tr('question.orderDetail', { value: dates.sample, date: monthFirst }) : undefined,
             options: [
               { id: 'month', label: tr('question.monthFirst') },
               { id: 'day', label: tr('question.dayFirst') },
@@ -346,7 +363,7 @@ function ImportStudents() {
             label: r.name || tr('blankRow'),
             cells: {
               name: r.name,
-              grade: sent?.gradeRaw ?? '',
+              grade: sent ? classAsWritten(sent.gradeRaw, sent.sectionRaw) : '',
               birthDate: sent?.dateRaw ?? '',
               gender: sent?.genderRaw ?? '',
               guardianPhone: sent?.guardianPhone ?? '',
@@ -354,12 +371,13 @@ function ImportStudents() {
             problem: { columnId: FIELD_OF[reason?.field ?? ''] ?? NOTE_FIELD[r.notes[0]?.key ?? ''] ?? 'name', message: notesText(r) },
           }
         })
+  // As drawn: the gender column only when a row's problem is the gender.
   const columns = [
-    { id: 'name', label: tr('field.fullName') },
-    { id: 'grade', label: tr('field.gradeLevel') },
-    { id: 'birthDate', label: tr('field.dateOfBirth') },
-    { id: 'gender', label: tr('field.gender') },
-    { id: 'guardianPhone', label: tr('field.guardianPhone') },
+    { id: 'name', label: tr('grid.name') },
+    { id: 'grade', label: tr('grid.class') },
+    { id: 'birthDate', label: tr('grid.born') },
+    ...(toFix.some((r) => r.problem.columnId === 'gender') ? [{ id: 'gender', label: tr('field.gender') }] : []),
+    { id: 'guardianPhone', label: tr('grid.mobile') },
   ]
   const fix = (row: number, column: string, value: string) =>
     change({ fixes: { ...choices?.fixes, [row]: { ...choices?.fixes[row], [column]: value } } })

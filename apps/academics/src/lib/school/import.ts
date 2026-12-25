@@ -135,8 +135,9 @@ export type DayMonth = 'month' | 'day'
 const SLASHED = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/
 
 /**
- * How the file writes birthdays like 03/09/2014: settled by any value only one
- * way can read, else `ask` (every one reads both ways, or the file mixes them).
+ * How the file writes birthdays like 03/09/2014. A value only one way can read
+ * settles it when such values are a real share of the file (a day-first file has
+ * about 6 in 10); one stray `13/02` must not swap every other birthday. Else `ask`.
  */
 export function dayMonthOrder(values: readonly unknown[]): { count: number; sample: string; order: DayMonth | 'ask' | null } {
   const found = values.map((v) => SLASHED.exec(text(v))).filter((m): m is RegExpExecArray => !!m)
@@ -144,7 +145,9 @@ export function dayMonthOrder(values: readonly unknown[]): { count: number; samp
   const monthOnly = found.some((m) => Number(m[2]) > 12 && Number(m[1]) <= 12)
   const dayOnly = found.some((m) => Number(m[1]) > 12 && Number(m[2]) <= 12)
   const sample = (found.find((m) => Number(m[1]) <= 12 && Number(m[2]) <= 12) ?? found[0])[0]
-  return { count: found.length, sample, order: monthOnly === dayOnly ? 'ask' : monthOnly ? 'month' : 'day' }
+  const clear = found.filter((m) => Number(m[1]) > 12 !== Number(m[2]) > 12).length
+  const settled = monthOnly !== dayOnly && clear * 5 >= found.length
+  return { count: found.length, sample, order: !settled ? 'ask' : monthOnly ? 'month' : 'day' }
 }
 
 /** A birthday as ISO (AD). Years from 2040 are read as BS and converted; a slashed date needs its order. */
@@ -236,7 +239,8 @@ export function readRows(rows: readonly (readonly unknown[])[], m: Matches, grad
     const genderVal = fix.gender ?? at(r, 'gender')
     const answered = opts.gradeAnswers?.[gradeRaw]
     const read = answered ? { grade: answered, section: '' } : readGradeAndSection(gradeRaw, grades)
-    const sectionRaw = text(at(r, 'section')) || read.section
+    // A class typed over on the Check step wins over the file's class column.
+    const sectionRaw = (fix.grade !== undefined && read.section) || text(at(r, 'section')) || read.section
     const section = read.grade ? (opts.sectionAnswers?.[sectionKey(read.grade, sectionRaw)] ?? sectionRaw) : sectionRaw
     return {
       row: i + 2,

@@ -189,6 +189,14 @@ describe('ImportStudentsPage', () => {
     await waitFor(() => expect(bodies().at(-1)?.students[0].birthDate).toBe('2014-09-03'))
   })
 
+  it('does not let one stray day-first birthday swap the rest of the file', async () => {
+    apiPost.mockResolvedValue(result(true, [{ row: 1, outcome: 'new', reasons: [] }]))
+    render(page())
+    const rows = ['13/02/2014', ...Array<string>(6).fill('03/09/2014')].map((d, i) => `Child${i},Shrestha,${d},M,6,,,,`)
+    await drop(`${TEMPLATE}\n${rows.join('\n')}`)
+    expect(await screen.findByText('7 birthdays like 03/09/2014. Is the month first?')).toBeInTheDocument()
+  })
+
   it('asks which class a letter the school does not have means, and sends the answer only when admitting', async () => {
     apiPost.mockResolvedValue(result(true, [{ row: 1, outcome: 'new', reasons: [] }, { row: 2, outcome: 'new', reasons: [] }]))
     render(page())
@@ -197,7 +205,7 @@ describe('ImportStudentsPage', () => {
     expect(bodies().at(-1)?.students[0]).not.toHaveProperty('section')
     expect(screen.queryByText(/Which class is that/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByLabelText('Admit new students into 2083 in their grade and class'))
-    expect(await screen.findByText(/1 row says class “C” in .*4\. Which class is that\?/)).toBeInTheDocument()
+    expect(await screen.findByText(/1 row says “4C”\. Which class is that\?/)).toBeInTheDocument()
     expect((bodies().at(-1)?.students as Record<string, string>[]).map((r) => [r.gradeLevel, r.section])).toEqual([['4', 'C'], ['4', 'B']])
     await userEvent.click(screen.getByRole('button', { name: '4 A' }))
     await waitFor(() => expect((bodies().at(-1)?.students as Record<string, string>[])[0].section).toBe('A'))

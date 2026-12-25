@@ -5700,9 +5700,12 @@
           "order_other": "{{n}} birthdays like {{value}}. Is the month first?",
           "monthFirst": "Yes, month first",
           "dayFirst": "No, day first",
-          "class": "{{n}} row says class “{{value}}” in {{grade}}. Which class is that?",
-          "class_other": "{{n}} rows say class “{{value}}” in {{grade}}. Which class is that?",
-          "noClass": "Add without a class"
+          "class": "{{n}} row says “{{value}}”. Which class is that?",
+          "class_other": "{{n}} rows say “{{value}}”. Which class is that?",
+          "noClass": "Add without a class",
+          "classDetail": "There is no {{missing}} this year. Your classes in {{grade}} are {{list}}.",
+          "classNone": "There are no classes in {{grade}} this year.",
+          "orderDetail": "Read month first, {{value}} is {{date}}."
         },
         "clear": {
           "title": "{{n}} row is ready",
@@ -5742,7 +5745,13 @@
           "failed": "The import couldn't be undone: {{message}}"
         },
         "progressNote": "{{done}} of {{total}} done.",
-        "admitWithClass": "Admit new students into {{year}} in their grade and class"
+        "admitWithClass": "Admit new students into {{year}} in their grade and class",
+        "grid": {
+          "name": "Name",
+          "class": "Class",
+          "born": "Date of birth",
+          "mobile": "Parent's mobile"
+        }
       },
       "report": {
         "title": "Student reports",
