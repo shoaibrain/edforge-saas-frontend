@@ -40,7 +40,7 @@ export interface TaskBarProps {
 }
 
 const PILL = cn(
-  'ef-glass-clear-control ef-press relative z-[1] inline-flex h-9 flex-none items-center gap-1 rounded-full pl-1 pr-3 after:absolute after:-inset-1 after:content-[""]',
+  'ef-glass-clear-control ef-press relative z-[1] inline-flex h-9 flex-none items-center gap-1 rounded-full pl-1 pr-3 after:absolute after:-inset-[5px] after:content-[""]',
   'text-base font-medium text-[rgb(var(--text-primary))]',
   focusRingInset,
 )
