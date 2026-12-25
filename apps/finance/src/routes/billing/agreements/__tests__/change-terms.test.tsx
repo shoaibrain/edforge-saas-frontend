@@ -8,7 +8,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 import Page from '../$agreementId.change'
 
-const h = vi.hoisted(() => ({ update: vi.fn(), navigate: vi.fn(), admin: true, agreement: {} as Record<string, unknown> }))
+const h = vi.hoisted(() => ({ update: vi.fn(), navigate: vi.fn(), admin: true, agreement: {} as Record<string, unknown>, personas: undefined as string[] | undefined }))
 const ACTIVE = {
   id: 'agr-1', title: 'Thapa family 2083', status: 'active', version: 1, effectiveFrom: '2026-04-14', effectiveTo: '2027-04-13',
   payer: { name: 'Ramesh Thapa' }, studentIds: ['sita', 'anu'], coveredFeeTypes: ['transport'],
@@ -27,7 +27,7 @@ vi.mock('@edforge/finance-services', () => ({
   useSearchStudents: () => ({ data: [], isFetching: false }),
   useLoadSchoolFamilies: () => () => {},
 }))
-vi.mock('@edforge/abac', () => ({ usePersonas: () => ['admin'], useIsTenantAdmin: () => h.admin }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas ?? ['admin'], useIsTenantAdmin: () => h.admin }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-12-16' }))
@@ -46,6 +46,7 @@ beforeEach(() => {
   h.navigate.mockReset()
   h.admin = true
   h.agreement = ACTIVE
+  h.personas = undefined
 })
 afterEach(cleanup)
 
@@ -56,6 +57,13 @@ function change() {
 }
 
 describe('Change terms', () => {
+  it('is closed to the vice principal, who has no money job', () => {
+    h.personas = ['vice-principal']
+    render(<Page />)
+    expect(screen.queryByRole('button', { name: /agreementChange\.approve/ })).toBeNull()
+    expect(screen.queryByLabelText('agreementChange.what.rest')).toBeNull()
+  })
+
   it('approves version 2 with the billed parts kept and the new rest shared', async () => {
     change()
     fireEvent.click(screen.getByRole('button', { name: /agreementChange\.approve/ }))
