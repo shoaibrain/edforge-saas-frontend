@@ -188,7 +188,7 @@ function manySupervised(): HttpHandler[] {
     const c = all[i % all.length]!
     return i < all.length ? c : { ...c, conversationId: `${c.conversationId.slice(0, -2)}${String(i).padStart(2, '0')}`, lastMessageAt: at('2027-02-05', '15:00') }
   })
-  return supervisedList(() => HttpResponse.json({ items, hasMore: true, lastEvaluatedKey: 'older' }))
+  return supervisedList(() => HttpResponse.json({ items, cursor: 'older' }))
 }
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {

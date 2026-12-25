@@ -16,6 +16,7 @@ import {
   ConversationThreadSkeleton,
   EmptyState,
   ErrorState,
+  Avatar,
   OfflineLine,
   cn,
   useConversationDevice,
@@ -62,7 +63,7 @@ export function Supervised({ schoolId, openId, persona, school, when, online, re
 
   if (list.state === 'loading') return <ConversationSplit list={<ConversationListSkeleton />} thread={<ConversationThreadSkeleton />} />
   if (list.state === 'off') return <EmptyState size="card" title={t('off.talk.title')} description={t('off.talk.body')} />
-  if (list.state !== 'ready') return <ErrorState size="card" title={t('failed')} onRetry={list.refetch} />
+  if (list.state !== 'ready') return <ErrorState size="card" title={t('supervisedFailed')} onRetry={list.refetch} />
   if (list.rows.length === 0) {
     const none = <ConversationEmpty title={t('supervisedEmpty.title')} body={t('supervisedEmpty.body')} />
     if (phone) return none
@@ -116,6 +117,7 @@ export function Supervised({ schoolId, openId, persona, school, when, online, re
       }
       thread={open ? <ReadOnlyThread key={open.conversationId} schoolId={schoolId} conversation={open} about={aboutOf(open)} school={school} when={when} notice={offline} /> : <ConversationEmpty title={t('pick')} body={t('supervisedSummaryShort')} />}
       threadOpen={!!openId && !!open}
+      keepsDock
       threadTitle={open ? sides(open, someone).other : t('supervised')}
     />
     </>
@@ -151,11 +153,23 @@ function ReadOnlyThread({ schoolId, conversation, about, school, when, notice }:
     <ConversationThread
       title={t('between', { a: s.staff, b: s.other })}
       sub={about}
-      members={s.members}
+      pageHeading
+      // Both faces beside the names, the teacher's first: whose conversation it is, before a word of it.
+      direct={{
+        id: conversation.conversationId,
+        name: s.staff,
+        node: (
+          <span className="relative block h-10 w-10">
+            {s.members.map((m, i) => (
+              <Avatar key={m.id} decorative name={m.name} data-clarity-mask="true" className={cn('absolute h-5.75 w-5.75 text-4xs', i ? 'right-0 bottom-0' : 'top-0 left-0')} />
+            ))}
+          </span>
+        ),
+      }}
       notice={
         <>
           <p className="m-0 flex items-start gap-2 text-sm text-[rgb(var(--text-secondary))]">
-            <Eye aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none" />
+            <Eye aria-hidden="true" className="h-4.5 w-4.5 flex-none" />
             <span>{t('recorded', { school })}</span>
           </p>
           {notice}

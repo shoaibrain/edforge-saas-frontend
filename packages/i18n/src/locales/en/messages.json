@@ -94,6 +94,7 @@
   "between": "{{a}} and {{b}}",
   "pick": "Choose a conversation",
   "recorded": "Read only. {{school}} records that you opened this conversation, and when.",
+  "supervisedFailed": "Couldn't load supervised conversations",
   "supervisedFoot": "You can read this conversation. Only {{a}} and {{b}} write in it.",
   "startedOn": "{{name}} started this conversation on {{date}}.",
   "newConversation": "New conversation",
