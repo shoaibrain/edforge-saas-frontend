@@ -89,4 +89,15 @@ describe('FeePaymentPage (parent)', () => {
     expect(screen.getByText('parent.payAtSchool')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /actions\.payNow/ })).toBeNull()
   })
+
+  it('never reads as nothing owed when the bills did not arrive', () => {
+    const refetch = vi.fn()
+    useInvoices.mockReturnValue({ data: undefined, isLoading: false, error: new Error('offline'), refetch })
+    render(<FeePaymentPage />)
+
+    expect(screen.queryByText('empty.noData')).toBeNull()
+    expect(screen.queryByText('stats.invoicesPaid')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(refetch).toHaveBeenCalled()
+  })
 })
