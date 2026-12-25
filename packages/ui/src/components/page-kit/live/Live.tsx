@@ -127,7 +127,7 @@ export function LiveNotice({ children, tone = 'offline', icon, className }: { ch
 
 export interface LiveSignProps {
   /** "Next stop", "Stopped · Walter is boarding". */
-  kicker: ReactNode
+  kicker?: ReactNode
   /** The one huge word: "Mill Creek plaza". */
   title: ReactNode
   /** "1.3 mi · about 8:24 AM". */
@@ -150,10 +150,10 @@ export function LiveSign({ kicker, title, meta, then, note, picture, children, c
       aria-live="polite"
       className={cn('ef-look-dark rounded-[var(--radius-lg)] bg-[rgb(var(--background-primary))] px-5 py-6 text-[rgb(var(--text-primary))]', className)}
     >
-      <div className={cn('text-phone-subhead', secondary)}>{kicker}</div>
+      {kicker && <div className={cn('text-phone-subhead leading-5.5', secondary)}>{kicker}</div>}
       {/* allow-arbitrary-spacing: the drive sign's 44px stop name (driver-trip sign); the type scale has no 44 */}
       <div className="mt-1 mb-1.5 text-[2.75rem] leading-12.5 font-bold tracking-[-.015em]">{title}</div>
-      {meta && <div className="text-2xl leading-7 tabular-nums">{meta}</div>}
+      {meta && <div className="text-phone-title3 leading-7 tabular-nums">{meta}</div>}
       {picture && (
         <img src={picture.src} alt={picture.alt} className="mt-3.5 block h-37.5 w-full rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] object-cover" />
       )}
@@ -166,8 +166,8 @@ export function LiveSign({ kicker, title, meta, then, note, picture, children, c
         </div>
       )}
       {note && (
-        <div className={cn('mt-4.5 flex items-center gap-2 text-phone-subhead', secondary)}>
-          <span className="flex-none [&_svg]:h-4 [&_svg]:w-4">{note.icon ?? <Lock aria-hidden="true" />}</span>
+        <div className={cn('mt-4.5 flex items-center gap-2 text-phone-subhead leading-5.5', secondary)}>
+          <span className="flex-none [&_svg]:h-4.5 [&_svg]:w-4.5">{note.icon ?? <Lock aria-hidden="true" />}</span>
           {note.text}
         </div>
       )}
@@ -175,27 +175,47 @@ export function LiveSign({ kicker, title, meta, then, note, picture, children, c
   )
 }
 
+/** A big button: it does `onPress`, or calls `href` (a `tel:` link). */
+export interface LiveAction {
+  label: string
+  icon?: ReactNode
+  onPress?: () => void
+  href?: string
+  disabled?: boolean
+}
+
 export interface LiveActionsProps {
-  /** The quiet one ("Delay"). */
-  quiet: { label: string; icon?: ReactNode; onPress: () => void }
+  /** The quiet one ("Delay"). Without it, the filled one takes the row. */
+  quiet?: LiveAction
   /** The filled one ("Help"). */
-  main: { label: string; icon?: ReactNode; onPress: () => void }
+  main: LiveAction
   className?: string
+}
+
+function BigAction({ action, look }: { action: LiveAction; look: string }) {
+  const big = 'touch min-h-18 rounded-[var(--radius-lg)] text-xl leading-[1.1] [&_svg]:h-5 [&_svg]:w-5'
+  if (action.href && !action.disabled) {
+    return (
+      <a href={action.href} className={cn(look, big, 'no-underline')}>
+        {action.icon}
+        {action.label}
+      </a>
+    )
+  }
+  return (
+    <button type="button" className={cn(look, big)} onClick={action.onPress} disabled={action.disabled}>
+      {action.icon}
+      {action.label}
+    </button>
+  )
 }
 
 /** Two 72px buttons side by side: the only things a moving driver can press. */
 export function LiveActions({ quiet, main, className }: LiveActionsProps) {
-  const big = 'touch min-h-18 rounded-[var(--radius-lg)] text-xl [&_svg]:h-5.5 [&_svg]:w-5.5'
   return (
-    <div className={cn('mt-4 grid grid-cols-2 gap-3', className)}>
-      <button type="button" className={cn(stateButton.plain, big)} onClick={quiet.onPress}>
-        {quiet.icon}
-        {quiet.label}
-      </button>
-      <button type="button" className={cn(stateButton.filled, big)} onClick={main.onPress}>
-        {main.icon}
-        {main.label}
-      </button>
+    <div className={cn('mt-4 grid gap-3', quiet ? 'grid-cols-2' : 'grid-cols-1', className)}>
+      {quiet && <BigAction action={quiet} look={stateButton.plain} />}
+      <BigAction action={main} look={stateButton.filled} />
     </div>
   )
 }
@@ -314,11 +334,13 @@ export interface LiveCrewProps {
 export function LiveCrew({ faces, title, plate, rest, className }: LiveCrewProps) {
   return (
     <div className={cn('flex items-center gap-3', className)}>
-      <span className="ms-1.5 flex flex-none">
-        {faces.map((f) => (
-          <Face key={f.id} face={f} className="ms-0.75 h-10 w-10 text-sm" />
-        ))}
-      </span>
+      {faces.length > 0 && (
+        <span className="ms-1.5 flex flex-none">
+          {faces.map((f) => (
+            <Face key={f.id} face={f} className="ms-0.75 h-10 w-10 text-sm" />
+          ))}
+        </span>
+      )}
       <span className="min-w-0">
         <b className="block text-base font-semibold">{title}</b>
         {(plate || rest) && (

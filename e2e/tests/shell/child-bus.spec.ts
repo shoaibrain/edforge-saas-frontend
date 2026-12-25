@@ -76,3 +76,12 @@ test('@phone a parent names who collects their child this afternoon', async ({ p
   await expect.poll(() => sent.length).toBe(1)
   expect(sent[0]).toMatchObject({ kind: 'otherCollector', collectorId: 'c-maya', directions: ['from_school'], dates: ['2027-02-10'] })
 })
+
+test('on a phone the dock is Back to Today and Search, with no places @phone', async ({ page }) => {
+  await mockChildBusApi(page)
+  await page.goto('/home/bus/k-ethan')
+  await expect(page.getByText('On the way')).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByRole('link', { name: 'Back to Today' }).or(page.getByRole('button', { name: 'Back to Today' }))).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Fees' })).toHaveCount(0)
+  await shot(page, `dock-${page.viewportSize()?.width}`)
+})
