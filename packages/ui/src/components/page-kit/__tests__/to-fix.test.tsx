@@ -104,7 +104,7 @@ describe('TodoCards variant="fix"', () => {
   it('draws the round-4 flag: 34 px high, 13/600 label, 15/700 count in tabular figures', () => {
     render(<Band />)
     const flag = screen.getByRole('button', { name: '11 Below 90%' })
-    expect(flag).toHaveClass('h-8.5', 'rounded-[9px]', 'text-phone-footnote', 'font-semibold', 'bg-[rgb(var(--crayon-red-soft))]')
+    expect(flag).toHaveClass('min-h-8.5', 'rounded-[9px]', 'text-phone-footnote', 'font-semibold', 'bg-[rgb(var(--crayon-red-soft))]')
     expect(within(flag).getByText('11')).toHaveClass('text-phone-subhead', 'font-bold', 'tabular-nums')
   })
 
