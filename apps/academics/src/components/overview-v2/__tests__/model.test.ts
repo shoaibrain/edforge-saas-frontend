@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classList, firstPeriodEnded, headline, missingClasses, nextExam, openInquiries, track } from '../model'
+import { classList, firstPeriodEnded, headline, missingClasses, nextExam, openInquiries, track, clockWords, homeroomLine } from '../model'
 
 const today = '2027-02-10'
 const winter = { name: 'Winter term', start: '2027-02-12', end: '2027-02-22' }
@@ -44,5 +44,24 @@ describe('leader overview model', () => {
 
   it('counts inquiries that are still open', () => {
     expect(openInquiries({ new: 2, visit: 1, admitted: 4, lost: 2 })).toBe(3)
+  })
+})
+
+describe('the homeroom line', () => {
+  const marks = (...absent: string[]) => [...absent.map((studentName) => ({ status: 'absent', studentName })), { status: 'late' }]
+
+  it('names the absent and counts the late', () => {
+    expect(homeroomLine(17, marks('Simon Myers', 'Zoe Morris'))).toBe('17 students · 2 absent today, Simon Myers and Zoe Morris, and 1 came in late.')
+  })
+
+  it('gives a number when there are many, and says when the roll is not taken', () => {
+    expect(homeroomLine(17, marks('A', 'B', 'C', 'D'))).toBe('17 students · 4 absent today and 1 came in late.')
+    expect(homeroomLine(17, [])).toBe('17 students · attendance isn’t taken yet.')
+    expect(homeroomLine(17, [{ status: 'present' }])).toBe('17 students · all here today.')
+    expect(homeroomLine(17, null)).toBe('17 students.')
+  })
+
+  it('writes the time as the school reads it', () => {
+    expect(clockWords('13:00')).toBe('1:00 PM')
   })
 })

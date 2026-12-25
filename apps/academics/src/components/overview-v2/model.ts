@@ -81,3 +81,24 @@ export function firstPeriodEnded(periods: readonly { endTime: string; sortOrder?
 export function openInquiries(byStage: Readonly<Record<string, number>>): number {
   return Object.entries(byStage).reduce((n, [stage, count]) => (/^(admitted|lost|closed|declined|withdrawn)$/i.test(stage) ? n : n + count), 0)
 }
+
+/** "17 students · 2 absent today, Simon Myers and Zoe Morris, and 1 came in late." */
+export function homeroomLine(students: number, marks: readonly { status: string; studentName?: string }[] | null): string {
+  const count = students === 1 ? '1 student' : `${students} students`
+  if (!marks) return `${count}.`
+  if (!marks.length) return `${count} · attendance isn’t taken yet.`
+  const absent = marks.filter((m) => m.status === 'absent' || m.status === 'excused')
+  const late = marks.filter((m) => m.status === 'late').length
+  // A few names are read at a glance; more than that is a number.
+  const names = absent.length <= 3 && absent.every((m) => m.studentName) ? new Intl.ListFormat('en-US', { type: 'conjunction' }).format(absent.map((m) => m.studentName!)) : ''
+  const away = absent.length ? `${absent.length} absent today${names ? `, ${names}` : ''}` : ''
+  const came = late ? `${late} came in late` : ''
+  if (away && came) return `${count} · ${away}${names ? ',' : ''} and ${came}.`
+  return `${count} · ${away || came || 'all here today'}.`
+}
+
+/** "10:15 AM" from "10:15". */
+export function clockWords(hhmm: string): string {
+  const [h = 0, m = 0] = hhmm.split(':').map(Number)
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`
+}
