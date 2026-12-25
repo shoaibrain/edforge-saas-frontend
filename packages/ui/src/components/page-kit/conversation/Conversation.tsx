@@ -564,6 +564,8 @@ export interface ConversationComposerProps {
   /** The button's word where "Send" is not enough ("Send to the office"). */
   sendLabel?: string
   onSend: () => void
+  /** It can't be sent now (no connection): Send is off and what is typed stays. */
+  blocked?: boolean
   /** "Replying to Daniel · Booked. The office…", with a way to stop. */
   replying?: { name: ReactNode; text: ReactNode; onStop: () => void }
   /** Phone: Back beside the box, which takes the dock's place. */
@@ -571,13 +573,13 @@ export interface ConversationComposerProps {
   className?: string
 }
 
-export function ConversationComposer({ sendLabel, to, value, onChange, onSend, replying, back, className }: ConversationComposerProps) {
+export function ConversationComposer({ sendLabel, to, value, onChange, onSend, blocked, replying, back, className }: ConversationComposerProps) {
   const { t } = useTranslation('common')
   const device = useConversationDevice()
   const phone = device === 'phone'
   const touch = device !== 'desktop'
   const field = useRef<HTMLTextAreaElement>(null)
-  const ready = value.trim().length > 0
+  const ready = !blocked && value.trim().length > 0
 
   useLayoutEffect(() => {
     const el = field.current

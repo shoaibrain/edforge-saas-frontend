@@ -166,6 +166,19 @@ describe('Messages', () => {
     expect(calls.reads).toContain('thread:Parent')
   })
 
+  it('keeps what was typed and sends nothing while offline', async () => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
+    state.search = { view: 'teachers', c: 'c1' }
+    render(<MessagesPage />)
+    const box = await screen.findByRole('textbox')
+    fireEvent.change(box, { target: { value: ' Thank you. ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'conversation.send' }))
+    expect(screen.getByRole('button', { name: 'conversation.send' })).toHaveAttribute('aria-disabled', 'true')
+    expect(box).toHaveValue(' Thank you. ')
+    expect(calls.sent).not.toHaveBeenCalled()
+    vi.restoreAllMocks()
+  })
+
   it('reads a student as the student', async () => {
     state.role = 'student'
     render(<MessagesPage />)

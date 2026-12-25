@@ -16,6 +16,7 @@ import {
   ErrorState,
   Tabs,
   useConversationDevice,
+  useOnlineStatus,
 } from '@edforge/ui'
 import { useStartConversation, type Conversation } from '@edforge/api-client/hooks'
 import { formatSchoolTime } from '@edforge/date-utils'
@@ -108,12 +109,13 @@ function NewOfficeMessage({ schoolId, child, onBack }: { schoolId: string; child
   const { t } = useTranslation('messages')
   const phone = useConversationDevice() === 'phone'
   const start = useStartConversation(schoolId, 'Parent')
+  const online = useOnlineStatus()
   const [draft, setDraft] = useState('')
   // One id for one message: trying again cannot send it twice.
   const sending = useRef<string | null>(null)
 
   const send = () => {
-    if (start.isPending) return
+    if (start.isPending || !online) return
     sending.current ??= crypto.randomUUID()
     start.mutate(
       { kind: 'direct', parties: [{ kind: 'office', id: schoolId }], studentId: child.studentId, text: draft.trim(), clientMessageId: sending.current },
@@ -131,6 +133,11 @@ function NewOfficeMessage({ schoolId, child, onBack }: { schoolId: string; child
       <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
         <h2 className="ef-display m-0 text-lg leading-6.5 font-semibold">{t('writeAbout', { name: child.firstName })}</h2>
         <p className="m-0 max-w-[44ch] text-sm text-[rgb(var(--text-secondary))]">{t('whoReads')}</p>
+        {!online && (
+          <p role="status" className="m-0 text-sm text-[rgb(var(--text-secondary))]">
+            {t('offlineSend')}
+          </p>
+        )}
         {start.isError && (
           <p role="alert" className="m-0 text-sm text-[rgb(var(--text-primary))]">
             {t('notSent')}
@@ -149,6 +156,7 @@ function NewOfficeMessage({ schoolId, child, onBack }: { schoolId: string; child
           setDraft(text)
         }}
         onSend={send}
+        blocked={!online}
         back={{ label: t('back'), onPress: onBack }}
       />
     </section>

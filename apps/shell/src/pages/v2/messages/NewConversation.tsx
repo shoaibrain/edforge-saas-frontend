@@ -5,7 +5,7 @@
  */
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Avatar, Button, Checkbox, Input, Sheet, Textarea } from '@edforge/ui'
+import { Avatar, Button, Checkbox, Input, Sheet, Textarea, useOnlineStatus } from '@edforge/ui'
 import { useStartConversation, type Recipient } from '@edforge/api-client/hooks'
 import { partyKey } from './conversation-model'
 
@@ -24,6 +24,7 @@ const keyOf = (r: Recipient) => `${partyKey(r.party)}:${r.about?.studentId ?? ''
 export function NewConversation({ schoolId, people, groups, onClose, onStarted }: NewConversationProps) {
   const { t } = useTranslation('messages')
   const start = useStartConversation(schoolId, 'Staff')
+  const online = useOnlineStatus()
   const [picked, setPicked] = useState<Recipient[]>([])
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
@@ -40,7 +41,7 @@ export function NewConversation({ schoolId, people, groups, onClose, onStarted }
     setPicked(has ? picked.filter((p) => keyOf(p) !== keyOf(r)) : groups ? [...picked, r] : [r])
   }
   const group = picked.length > 1
-  const ready = picked.length > 0 && text.trim() !== '' && (!group || title.trim() !== '')
+  const ready = online && picked.length > 0 && text.trim() !== '' && (!group || title.trim() !== '')
   const q = find.trim().toLocaleLowerCase()
   const shown = people.filter((r) => !q || r.name.toLocaleLowerCase().includes(q) || r.about?.name.toLocaleLowerCase().includes(q))
 
@@ -109,6 +110,11 @@ export function NewConversation({ schoolId, people, groups, onClose, onStarted }
             setText(e.target.value)
           }}
         />
+        {!online && (
+          <p role="status" className="m-0 text-sm text-[rgb(var(--text-secondary))]">
+            {t('offlineSend')}
+          </p>
+        )}
         {start.isError && (
           <p role="alert" className="m-0 text-sm">
             {t('notSent')}

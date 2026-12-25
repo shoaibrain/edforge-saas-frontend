@@ -1,7 +1,7 @@
 /** The open conversation: the transcript, who has read up to where, and the message box. */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, type ConversationDay, type ConversationMessage } from '@edforge/ui'
+import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, useOnlineStatus, type ConversationDay, type ConversationMessage } from '@edforge/ui'
 import { useConversationMessages, useMarkConversationRead, useSendMessage, type Conversation, type ConversationPage } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
 import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
@@ -43,6 +43,7 @@ const dayDate = (day: string, when: When) => {
 
 export function ThreadPane({ notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
   const { t } = useTranslation('messages')
+  const online = useOnlineStatus()
   const id = conversation.conversationId
   const [before, setBefore] = useState<number | undefined>(undefined)
   const [kept, setKept] = useState<Line[]>([])
@@ -151,6 +152,7 @@ export function ThreadPane({ notice, about: aboutLine, schoolId, conversation, s
       days={days}
       onReply={writable ? (line) => setReplyTo(bySeq.get(Number(line.id)) ?? null) : undefined}
       onRetry={(line) => {
+        if (!online) return
         const o = outbox.find((x) => x.clientMessageId === line.id)
         if (o) post(o)
       }}
@@ -160,6 +162,7 @@ export function ThreadPane({ notice, about: aboutLine, schoolId, conversation, s
             to={conversation.kind === 'direct' ? title.split(' ')[0]! : title}
             value={draft}
             onChange={setDraft}
+            blocked={!online}
             onSend={() => {
               post({ clientMessageId: crypto.randomUUID(), text: draft.trim(), replyToSeq: replyTo?.seq, status: 'sending' })
               setDraft('')
