@@ -179,7 +179,7 @@ function Payments({ schoolId }: { schoolId: string }) {
     accountant,
     rows: shown,
     month: monthLabel,
-    waits: !askLive ? undefined : decides(refundRight) ? 'yours' : 'theirs',
+    waits: !askLive && !(seesWaiting && data.waits.failed) ? undefined : decides(refundRight) ? 'yours' : 'theirs',
     unsent: data.unsent.length > 0 || preset === 'unsent',
     methods: gateways.map((value) => ({ value, label: methodOf(value) })),
     takers,
@@ -205,7 +205,7 @@ function Payments({ schoolId }: { schoolId: string }) {
   const waits = askLive ? data.waiting.length : undefined
   const counts = countOf(
     accountant
-      ? { '': data.list.loading ? undefined : data.mine.count, today: data.today?.count, month: data.thisMonth?.count, reversed: data.takenBack?.count, waiting: waits, unsent: data.unsent.length }
+      ? { '': data.todayRead ? data.payments.mine.length : undefined, today: data.today?.count, month: data.thisMonth?.count, reversed: data.takenBack?.count, waiting: waits, unsent: data.todayRead ? data.unsent.length : undefined }
       : { '': data.takenBack?.count, waiting: waits, today: data.today?.count, month: data.thisMonth?.count },
   )
 
@@ -222,9 +222,11 @@ function Payments({ schoolId }: { schoolId: string }) {
   const openReceipt = (r: PaymentRow) => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: r.waiting?.paymentId ?? r.id } })
 
   // ── State ──
-  const source = search ? data.found : shown === 'reversed' ? data.reversed : shown === 'waiting' ? { loading: false, failed: false, retry: () => {} } : data.list
+  const source = search ? data.found : shown === 'reversed' ? data.reversed : shown === 'waiting' ? data.waits : data.list
+  const ownDay = !search && (preset === 'mine' || preset === 'unsent')
+  const failed = source.failed || (ownDay && data.list.earlierFailed && !data.todayRead)
   const nothingYet = data.today?.count === 0 && data.thisMonth?.count === 0 && data.takenBack?.count === 0
-  const state: ListStateKind | null = rows.length > 0 ? null : source.loading ? 'loading' : source.failed ? 'error' : narrowed || search ? 'filtered' : 'empty'
+  const state: ListStateKind | null = rows.length > 0 ? null : source.loading ? 'loading' : failed ? 'error' : narrowed || search ? 'filtered' : 'empty'
   const none =
     shown === 'waiting' ? (
       <>
@@ -252,7 +254,7 @@ function Payments({ schoolId }: { schoolId: string }) {
     if (shown === 'waiting') return decides(refundRight) ? k('line.waitsForYou') : k('line.waits', { name: approver })
     if (narrowed) return data.list.complete ? paymentsLine(shown === 'reversed' ? 'reversed' : 'payments', rows.length, total) : undefined
     if (shown === 'reversed') return data.takenBack && paymentsLine('reversed', data.takenBack.count, data.takenBack.amount)
-    if (preset === 'mine' || preset === 'unsent') return paymentsLine(preset, rows.length, total)
+    if (ownDay) return !data.todayRead ? undefined : paymentsLine(preset, rows.length, total)
     const sums = preset === 'today' ? data.today : data.thisMonth
     return sums && paymentsLine('payments', sums.count, sums.net)
   }
@@ -369,14 +371,16 @@ function Payments({ schoolId }: { schoolId: string }) {
       />
     </TableBeside>
   )
-  const earlier = data.list.earlierFailed && (
+  const partly = shown !== 'received' && source.failed && rows.length > 0
+  const retry = partly ? source.retry : data.list.retry
+  const missing = (partly || data.list.earlierFailed) && (
     <div role="alert" className="flex items-start gap-3 rounded-xl bg-[rgb(var(--state-danger-bg))] py-3 pe-3 ps-3.5 text-text-primary">
       <TriangleAlert aria-hidden="true" className="mt-px h-5 w-5 flex-none text-[rgb(var(--state-danger-fg))]" strokeWidth={1.75} />
       <div className="min-w-0 flex-1">
-        <b className="block font-semibold">{k('earlier.title')}</b>
-        <p className="m-0 mt-0.5 text-sm leading-5.5 text-text-secondary">{k('earlier.body')}</p>
+        <b className="block font-semibold">{k(partly ? 'someFailed' : 'earlier.title')}</b>
+        {!partly && <p className="m-0 mt-0.5 text-sm leading-5.5 text-text-secondary">{k('earlier.body')}</p>}
       </div>
-      <Button variant="plain" onClick={() => void data.list.retry()}>
+      <Button variant="plain" onClick={() => void retry()}>
         <RefreshCw aria-hidden="true" className="text-[rgb(var(--state-danger-fg))]" />
         {k('earlier.retry')}
       </Button>
@@ -390,7 +394,7 @@ function Payments({ schoolId }: { schoolId: string }) {
       {offline}
       {band}
       {table}
-      {earlier}
+      {missing}
     </>
   )
   const dialogs = (

@@ -637,6 +637,7 @@
       "retry": "Try again"
     },
     "failed": "Payments didn’t load",
+    "someFailed": "Some payments didn’t load",
     "noun": "payments",
     "search": "Name or receipt",
     "paidBy": "Paid by",

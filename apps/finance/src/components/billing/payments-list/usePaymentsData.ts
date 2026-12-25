@@ -4,12 +4,13 @@
  * a page at a time, the latest first, only as far back as this month's first
  * day. When the first page doesn't hold the month, refunds and voids are asked
  * for by status too, so they are never lost behind a page that didn't load.
+ * A read that failed says so: it is never a none or a 0.
  */
 import { useEffect, useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { getPayment, paymentKeys, useDashboardSummary, useMoneyRequests, usePaperDelivery, usePaymentsSummary, useRefundRequests, useSchoolPaymentsInfinite } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
-import { keptAmount, moneyIn, monthsPeriod, monthOf, reachesPast, receivedIn, receivedOf, takenBackIn, type CalendarKind, type PaymentRow, type Span, type WaitingMoney } from '../../../lib/finance'
+import { keptAmount, monthsPeriod, monthOf, reachesPast, receivedIn, receivedOf, takenBackIn, type CalendarKind, type PaymentRow, type Span, type WaitingMoney } from '../../../lib/finance'
 import { roundMoney } from '../../../utils/amount'
 
 const PAGE = 100
@@ -18,7 +19,8 @@ type PaymentPages = ReturnType<typeof useSchoolPaymentsInfinite>
 /** Reads on, a page at a time, until the rows reach back past `day`; a page that fails stops it. */
 function useReadBackTo(list: PaymentPages, day: string, timeZone: string | undefined): boolean {
   const { hasMore, isFetchingNextPage, error, loadMore, items } = list
-  const there = !hasMore || reachesPast(items, day, timeZone)
+  const nothingRead = !!error && items.length === 0
+  const there = (!hasMore && !nothingRead) || reachesPast(items, day, timeZone)
   useEffect(() => {
     if (!there && !isFetchingNextPage && !error) loadMore()
   }, [there, isFetchingNextPage, error, loadMore])
@@ -94,6 +96,9 @@ export function usePaymentsData(o: PaymentsWanted) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the queries' array is new on every render; askedKey says when it changed
   }, [asks, held, askedKey])
 
+  const waits = [refunds, voids]
+  const waitsFailed = waits.filter((r) => r.state !== 'ready' && r.state !== 'loading' && r.state !== 'off')
+
   const mineIds = useMemo(() => payments.mine.map((p) => p.id), [payments.mine])
   const sent = usePaperDelivery(schoolId, 'receipt', mineIds, { canRead: o.delivery })
   const unsent = useMemo(() => {
@@ -104,6 +109,8 @@ export function usePaymentsData(o: PaymentsWanted) {
   const dayTotals = daySummary.data ? receivedOf(daySummary.data) : undefined
   /** Every payment of today is among the rows, so they say how it was paid; otherwise the server does. */
   const rowsHoldToday = !!dayTotals && payments.today.length >= dayTotals.count
+  /** Whose payments of today are whose is known once all of today is read. */
+  const todayRead = !list.isLoading && (complete || rowsHoldToday || reachesPast(list.items, today, timeZone))
   const cash = useDashboardSummary(schoolId, undefined, { enabled: o.methods && !!dayTotals && !list.isLoading && !rowsHoldToday }).data?.cashToday
   /** Today's money by method, a named wallet's taken out of the cards'. */
   const byMethod = useMemo(() => {
@@ -134,13 +141,15 @@ export function usePaymentsData(o: PaymentsWanted) {
     /** Today's money by the server's method name; null while it isn't known. */
     byMethod,
     payments,
-    mine: { count: payments.mine.length, amount: moneyIn(payments.mine) },
+    /** `payments.mine` and `unsent` hold all of today; false while it is read, and when a read failed. */
+    todayRead,
     waiting,
-    waitingReady: refunds.state === 'ready' && voids.state === 'ready',
+    waitingReady: waits.every((r) => r.state === 'ready'),
+    waits: { loading: waits.some((r) => r.state === 'loading'), failed: waitsFailed.length > 0, retry: () => waitsFailed.forEach((r) => r.refetch()) },
     unsent,
     delivery: sent.data,
     list: { loading: list.isLoading, failed: !!list.error && list.items.length === 0, earlierFailed: !!list.error && list.items.length > 0, complete, retry: () => (list.items.length > 0 ? list.loadMore() : list.refetch()) },
-    reversed: { loading: list.isLoading || reversedReads.some((r) => r.isLoading), failed: reversedReads.some((r) => !!r.error), retry: () => reversedReads.filter((r) => r.error).forEach((r) => r.refetch()) },
+    reversed: { loading: list.isLoading || reversedReads.some((r) => r.isLoading), failed: reversedReads.some((r) => !!r.error), retry: () => [list, ...reversedReads].filter((r) => r.error).forEach((r) => r.refetch()) },
     found: { items: found.items.map(way), loading: found.isLoading, failed: !!found.error && found.items.length === 0, hasMore: found.hasMore, loadMore: found.loadMore, loadingMore: found.isFetchingNextPage, retry: found.refetch },
   }
 }

@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
@@ -47,6 +48,10 @@ function open(id: keyof typeof ROLE, search: Record<string, unknown> = {}, state
     </QueryClientProvider>,
   )
 }
+/** These reads answer 500, over whatever the school serves. */
+const fail = (...paths: string[]) =>
+  server.use(...paths.map((path) => http.get(`/api/finance/schools/:schoolId/${path}`, () => HttpResponse.json({ message: 'Could not be read' }, { status: 500 }))))
+const failedView = () => screen.findByText('Payments didn’t load', {}, { timeout: 15_000 })
 const heads = () => screen.getAllByRole('columnheader').map((c) => c.textContent?.trim()).filter(Boolean)
 const seen = (text: string | RegExp) => screen.findByText(text, {}, { timeout: 5000 })
 const button = (name: RegExp) => screen.queryByRole('button', { name })
@@ -125,5 +130,47 @@ describe('Payments on the sample school', () => {
     open('accountant')
     fireEvent.click(await seen('Amelia Adams'))
     expect(h.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/payments/$paymentId/receipt' }))
+  })
+
+  it('admin: refunds and voids whose read failed say so, not that nothing was refunded', async () => {
+    open('admin')
+    fail('payments')
+    expect(await failedView()).toBeTruthy()
+    expect(button(/^Try again$/)).toBeTruthy()
+    expect(screen.queryByText('Nothing refunded or voided this month.')).toBeNull()
+  })
+
+  it('admin: when only the list fails, refunds and voids are still read by status', async () => {
+    open('admin')
+    server.use(http.get('/api/finance/schools/:schoolId/payments', ({ request }) => (new URL(request.url).searchParams.get('status') ? undefined : HttpResponse.json({ message: 'Could not be read' }, { status: 500 }))))
+    await seen('June Jordan')
+    expect(screen.getAllByRole('row')).toHaveLength(4)
+  })
+
+  it('principal: what waits, when its reads failed, says so with no count, and Try again reads it', async () => {
+    open('principal', { show: 'waiting' }, 'waiting')
+    fail('refunds', 'money-requests')
+    expect(await failedView()).toBeTruthy()
+    expect(screen.queryByText('Nothing waits.')).toBeNull()
+    expect(button(/^Waits for you$/)).toBeTruthy()
+    server.use(...(sampleScenarios['finance-payments-payments:waiting'] ?? []), ...sampleSchoolHandlers({ persona: 'principal', drawn: true }))
+    fireEvent.click(button(/^Try again$/)!)
+    await screen.findAllByRole('button', { name: /^Approve/ }, { timeout: 5000 })
+  })
+
+  it('principal: requests that came stay when the others failed, and the page says some are missing', async () => {
+    open('principal', { show: 'waiting' }, 'waiting')
+    fail('money-requests')
+    expect(await screen.findByText('Some payments didn’t load', {}, { timeout: 15_000 })).toBeTruthy()
+    expect(screen.getAllByRole('row').length).toBeGreaterThan(1)
+    expect(button(/^Waits for you$/)).toBeTruthy()
+  })
+
+  it('accountant: their own day, when the list failed, has no count', async () => {
+    open('accountant')
+    fail('payments')
+    expect(await failedView()).toBeTruthy()
+    expect(button(/^Today, everyone\W*14$/)).toBeTruthy()
+    expect(button(/^Today, mine$/)).toBeTruthy()
   })
 })
