@@ -303,27 +303,25 @@ const settingsModule: ModuleConfig = {
     {
       id: 'you',
       label: 'You',
+      // A person's own pages need no settings right.
       items: [
         {
           id: 'my-account',
           label: 'Your profile',
           icon: CircleUser,
           href: '/settings/account',
-          permission: { action: 'view', resource: 'settings' },
         },
         {
           id: 'preferences',
           label: 'Preferences',
           icon: SlidersHorizontal,
           href: '/settings/preferences',
-          permission: { action: 'view', resource: 'settings' },
         },
         {
           id: 'security',
           label: 'Sign-in & security',
           icon: KeyRound,
           href: '/settings/security',
-          permission: { action: 'view', resource: 'settings' },
         },
       ],
     },
