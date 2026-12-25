@@ -64,7 +64,7 @@ import { HOLDS, sampleAbsenceTemplate, sampleAbsences, sampleTextQueue } from '.
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
-import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
+import { FAMILY_BILLS_PAID, LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
@@ -693,7 +693,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const url = new URL(request.url)
       const student = url.searchParams.get('studentId')
       // A parent reads one child's bills: what is open is what is late.
-      if (persona === 'parent' && student && ownChildren?.has(student)) return HttpResponse.json(page(LATE_INVOICES.filter((i) => i.studentId === student), url))
+      // What is paid stands beside it, for the receipts.
+      if (persona === 'parent' && student && ownChildren?.has(student)) {
+        return HttpResponse.json(page([...LATE_INVOICES, ...FAMILY_BILLS_PAID.map((b) => b.invoice)].filter((i) => i.studentId === student), url))
+      }
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       if (url.searchParams.get('status') !== 'overdue') return undefined
       return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
@@ -701,6 +704,11 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => {
       const invoice = LATE_INVOICES.find((i) => i.id === params.invoiceId) ?? DRAWN_RECEIPTS.find((r) => r.invoice.id === params.invoiceId)?.invoice
       return !readsMoney(persona) ? refused('FORBIDDEN') : invoice && HttpResponse.json(invoice)
+    }),
+    http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', ({ params }) => {
+      const paid = FAMILY_BILLS_PAID.find((b) => b.invoice.id === params.invoiceId)
+      if (persona !== 'parent' || !paid || !ownChildren?.has(paid.invoice.studentId)) return undefined
+      return HttpResponse.json([paid.payment])
     }),
     // Ranked by lateness only: the accounts with nothing late are left out, as on the server.
     http.get('/api/finance/schools/:schoolId/student-accounts', ({ request }) => {
