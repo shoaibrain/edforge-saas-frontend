@@ -60,7 +60,7 @@ export interface FamilyDay {
   events: readonly FamilyEvent[]
 }
 
-export interface FamilyEvent {
+interface FamilyEvent {
   eventType: string
   description?: string
   startTime?: string

@@ -3,16 +3,22 @@
  * names come with the payments themselves.
  */
 import { useQuery } from '@tanstack/react-query'
-import { getSchoolPayments, getStudentAccounts, useFinanceSwitches, useLateBills, usePayment, usePaperDelivery, usePaymentsSummary, useRefundRequests, useSendPapers } from '@edforge/finance-services'
-import { takenToday, unsentOf } from './model/accountant-today'
+import { getSchoolPayments, getStudentAccounts, useDashboardSummary, useFinanceSwitches, useLateBills, usePayment, usePaperDelivery, usePaymentsSummary, useRefundRequests, useSendPapers } from '@edforge/finance-services'
+import type { ReadState } from '@edforge/api-client/hooks'
+import { needsOf, takenToday, unsentOf, type NeedCheck } from './model/accountant-today'
 
 /** One page is a busy morning; past it, the ways paid aren't counted. */
 const PAGE = 100
+
+/** Off and refused are answers: there is nothing of that kind for this person. */
+const answered = (state: ReadState): NeedCheck => (state === 'loading' ? 'waiting' : state === 'failed' || state === 'missing' ? 'failed' : 'done')
 
 export function useAccountantToday(schoolId: string, today: string, dayOf: (iso: string) => string, canMoney: boolean) {
   // Taken since today began, which is today's.
   const till = usePaymentsSummary(schoolId, { from: today }, { enabled: canMoney })
   const late = useLateBills(schoolId, { canRead: canMoney })
+  // The same read `late` is counted from, held here to ask it again.
+  const dashboard = useDashboardSummary(schoolId, undefined, { enabled: canMoney })
   const oldest = useQuery({
     queryKey: ['today', 'oldest-late', schoolId],
     queryFn: () => getStudentAccounts(schoolId, { sort: 'daysLate', limit: 1 }),
@@ -37,7 +43,31 @@ export function useAccountantToday(schoolId: string, today: string, dayOf: (iso:
   const waiting = refunds.state === 'ready' ? refunds.rows : []
   const refunded = usePayment(waiting[0]?.paymentId ?? null, schoolId)
 
+  const lateStates = [late.count.state, late.amount.state]
+  // A count the server couldn't finish can't say there is none.
+  const lateShort = late.count.state === 'known' && !!late.count.partial && !late.count.value
+  const checks = {
+    receipts: !payments.data
+      ? (payments.isError ? 'failed' : 'waiting')
+      : !taken.length ? 'done' : !delivers ? answered(switches.state) : answered(delivery.state),
+    late: lateStates.includes('loading') ? 'waiting' : lateStates.includes('unavailable') || lateShort ? 'failed' : 'done',
+    refunds: refunds.state === 'ready' && refunds.partial && !waiting.length ? 'failed' : answered(refunds.state),
+  } satisfies Record<string, NeedCheck>
+  const { failed, clear } = needsOf(checks)
+  // A failed payments read has its own block and button on the page.
+  const unread = failed.filter((part) => part !== 'receipts' || !payments.isError)
+
+  const retry = () => {
+    if (checks.late === 'failed') void dashboard.refetch()
+    if (checks.refunds === 'failed') refunds.refetch()
+    if (checks.receipts === 'failed') {
+      if (switches.state === 'failed') switches.refetch()
+      else delivery.refetch()
+    }
+  }
+
   return {
+    needs: { failed: unread, clear, waiting: !clear && !failed.length, retry },
     till,
     late,
     daysLate: oldest.data?.items?.[0]?.daysLate,

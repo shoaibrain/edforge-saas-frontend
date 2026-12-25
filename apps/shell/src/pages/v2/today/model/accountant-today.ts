@@ -71,3 +71,12 @@ export function unsentOf(taken: readonly PaymentFacts[], delivery: readonly Deli
     total: rows.reduce((sum, p) => sum + p.amount, 0),
   }
 }
+
+type NeedPart = 'receipts' | 'late' | 'refunds'
+export type NeedCheck = 'done' | 'waiting' | 'failed'
+
+/** Nothing needs anyone only once every part has answered. */
+export function needsOf(checks: Readonly<Record<NeedPart, NeedCheck>>) {
+  const parts = Object.keys(checks) as NeedPart[]
+  return { failed: parts.filter((p) => checks[p] === 'failed'), clear: parts.every((p) => checks[p] === 'done') }
+}

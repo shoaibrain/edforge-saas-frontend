@@ -157,6 +157,10 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
     }
   })
 
+  const unread = read.needs.failed.length ? (
+    <ErrorState size="inline" title={t('accountantToday.needsFailed', { parts: names(read.needs.failed.map((part) => t(`accountantToday.part.${part}`))) })} onRetry={read.needs.retry} />
+  ) : null
+
   const failed = read.till.isError || read.payments.isError
   const retry = () => { void read.till.refetch(); void read.payments.refetch() }
   const loading = (!till && !read.till.isError) || read.payments.isLoading
@@ -183,8 +187,17 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
             </p>
           )}
           <OverviewPair wide={0}>
-            {needs.length ? (
+            {unread ? (
+              <div className="flex min-w-0 flex-col gap-4.5">
+                {needs.length > 0 && <OverviewNeeds title={t('accountantToday.needsYou')} rows={needs} />}
+                {unread}
+              </div>
+            ) : needs.length ? (
               <OverviewNeeds title={t('accountantToday.needsYou')} rows={needs} />
+            ) : read.needs.waiting ? (
+              <Skeleton className="h-13 rounded-2xl" />
+            ) : !read.needs.clear ? (
+              <div />
             ) : (
               <p className="m-0 flex items-center gap-2.5 rounded-2xl border-[0.5px] border-dashed border-separator px-4 py-3.5 text-sm leading-5 text-text-secondary">
                 <CircleCheck aria-hidden="true" className="h-4.5 w-4.5 flex-none text-state-success-fg" />

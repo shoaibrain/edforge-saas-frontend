@@ -75,6 +75,47 @@ describe('an accountant’s Today', () => {
     expect(sent[0]).toHaveLength(2)
   })
 
+  const paid = (path: string) => `/api/finance/${path}`
+  const down = () => new HttpResponse(null, { status: 500 })
+  const drawer = () => screen.findByRole('heading', { name: 'Your drawer' }, wait)
+
+  it('says what couldn’t be read, and never that nothing needs you', async () => {
+    let asked = 0
+    server.use(
+      http.get(paid('schools/:schoolId/dashboard/summary'), () => { asked += 1; return down() }),
+      http.get(paid('schools/:schoolId/refunds'), down),
+      http.get(paid('flags/my'), down),
+    )
+    show()
+    expect(await screen.findByText("Couldn't load receipts, late invoices and refunds. This list may be incomplete.", undefined, { timeout: 15000 })).toBeInTheDocument()
+    expect(screen.queryByText(/Nothing needs you/)).not.toBeInTheDocument()
+    const before = asked
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await vi.waitFor(() => expect(asked).toBeGreaterThan(before))
+  }, 30000)
+
+  it('keeps what it could read beside what it couldn’t', async () => {
+    server.use(http.get(paid('schools/:schoolId/refunds'), down))
+    show()
+    expect(await screen.findByText("Couldn't load refunds. This list may be incomplete.", undefined, { timeout: 15000 })).toBeInTheDocument()
+    expect(screen.getByText('24 invoices are late')).toBeInTheDocument()
+  }, 30000)
+
+  it('waits for every read before saying nothing needs you', async () => {
+    let answer = () => {}
+    const held = new Promise<void>((done) => { answer = done })
+    server.use(
+      http.get(paid('schools/:schoolId/dashboard/summary'), async () => { await held; return HttpResponse.json({ invoicesByStatus: { overdue: 0 }, overdue: 0 }) }),
+      http.get(paid('schools/:schoolId/refunds'), () => HttpResponse.json({ items: [], hasMore: false })),
+      http.get(paid('schools/:schoolId/billing-messages'), () => HttpResponse.json({ items: [] })),
+    )
+    show()
+    await drawer()
+    expect(screen.queryByText(/Nothing needs you/)).not.toBeInTheDocument()
+    answer()
+    expect(await screen.findByText(/Nothing needs you/, undefined, wait)).toBeInTheDocument()
+  })
+
   it('says the payments couldn’t be read, and keeps the takings', async () => {
     server.use(...sampleScenarios['shell-today-today:error'])
     show()
