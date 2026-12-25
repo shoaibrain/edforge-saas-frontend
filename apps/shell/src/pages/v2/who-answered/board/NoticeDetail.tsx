@@ -69,7 +69,7 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed, 
           : `Published ${when(published, now, zone)}`
 
   return (
-    <section aria-label={n.title} data-clarity-mask="true" className={cn('min-w-0', !pushed && cn(card, 'px-5.5 pt-4.5 pb-5.5'))}>
+    <section aria-label={n.title} data-clarity-mask="true" className={cn('min-w-0', pushed ? 'pt-6' : cn(card, 'px-5.5 pt-4.5 pb-5.5'))}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-55 flex-1">
           <Title className={cn('ef-display m-0 font-[650]', pushed ? 'text-2xl leading-7.5' : 'text-lg leading-6.5 font-semibold')}>{n.title}</Title>
@@ -158,7 +158,7 @@ function Receipts({ notice: n, receipts, now, zone }: { notice: NoticeResponseDt
     const within = n.publishAt ? halfWithin(n.publishAt, data.items) : null
     body = (
       <>
-        <p className="m-0 mb-3.5 text-phone-subhead leading-5.5">
+        <p className="m-0 mb-3.5 text-phone-subhead leading-5.5 text-text-primary">
           <b className="font-semibold text-text-primary">
             {n.requiresAck ? `${data.readCount} read it, ${data.acknowledgedCount} acknowledged.` : `${data.readCount} ${data.readCount === 1 ? 'has' : 'have'} read it.`}
           </b>{' '}
