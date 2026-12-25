@@ -3,7 +3,7 @@
  * active roster narrowed by grade and name.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 
 const h = vi.hoisted(() => ({
   bulk: vi.fn(),
@@ -44,7 +44,7 @@ afterEach(cleanup)
 const list = () => screen.getByRole('list', { name: 'feeAssignments.students' })
 
 describe('FeeAssignmentsDrawer', () => {
-  it('narrows the roster by grade and by name', () => {
+  it('narrows the roster by grade and by name', async () => {
     render(<FeeAssignmentsDrawer fee={bus} schoolId="s-1" onClose={vi.fn()} />)
     expect(within(list()).getAllByRole('checkbox')).toHaveLength(4)
     fireEvent.click(screen.getByRole('button', { name: /"grade":"2"|^2$|Grade 2/ }))
@@ -54,13 +54,14 @@ describe('FeeAssignmentsDrawer', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'bik' } })
     expect(within(list()).getByText('Bikash Lama')).toBeInTheDocument()
     expect(within(list()).queryByText('Chandra Thapa')).not.toBeInTheDocument()
+    await act(async () => {})
   })
 
   it('assigns the students picked from the start date and says how many', async () => {
     render(<FeeAssignmentsDrawer fee={bus} schoolId="s-1" onClose={vi.fn()} />)
     fireEvent.click(screen.getByRole('button', { name: /"grade":"1"|^1$|Grade 1/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'feeAssignments.selectAll' }))
-    fireEvent.click(screen.getByRole('button', { name: /feeAssignments\.assign/ }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /feeAssignments\.assign/ })) })
     await vi.waitFor(() => expect(h.bulk).toHaveBeenCalled())
     expect(h.bulk).toHaveBeenCalledWith({ feeStructureId: 'bus', dto: { studentIds: ['a', 'b'], action: 'assign', effectiveFrom: '2026-11-29' } })
     expect(h.toast.success).toHaveBeenCalledWith(expect.stringContaining('feeAssignments.result.assigned:{"count":2}'))
@@ -73,7 +74,7 @@ describe('FeeAssignmentsDrawer', () => {
     expect(screen.getByText('feeAssignments.unknownStudent')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: /Asha Rai/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /feeAssignments\.unknownStudent/ }))
-    fireEvent.click(screen.getByRole('button', { name: /feeAssignments\.end/ }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /feeAssignments\.end/ })) })
     await vi.waitFor(() => expect(h.bulk).toHaveBeenCalled())
     expect(h.bulk).toHaveBeenCalledWith({ feeStructureId: 'bus', dto: { studentIds: ['a', 'gone'], action: 'end' } })
     expect(h.toast.warning).toHaveBeenCalledWith(expect.stringContaining('feeAssignments.result.failed:{"count":1}'))

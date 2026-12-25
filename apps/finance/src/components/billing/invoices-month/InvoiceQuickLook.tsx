@@ -23,7 +23,8 @@ export interface InvoiceQuickLookProps {
   sameFeeCount: number
   onClose: () => void
   returnFocus: () => void
-  onTakePayment: () => void
+  /** Absent when the person takes no payments. */
+  onTakePayment?: () => void
   onViewAccount: () => void
   onOpen: () => void
   onIssue: () => void
@@ -88,7 +89,7 @@ export function InvoiceQuickLook(p: InvoiceQuickLookProps) {
             <button type="button" className={cn(BTN, 'flex-1 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} onClick={p.onIssue} disabled={p.issuing} aria-busy={p.issuing || undefined}>
               {k('quick.issue')}
             </button>
-          ) : inv.amountDue > 0 ? (
+          ) : inv.amountDue > 0 && p.onTakePayment ? (
             <button type="button" className={cn(BTN, 'flex-1 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} onClick={p.onTakePayment}>
               {k('actions.takePayment')}
             </button>
