@@ -15,7 +15,7 @@ import { carryName } from '@edforge/config/carried-name'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import { useTranslation } from '@edforge/i18n'
-import { Button, DataTable, ErrorState, InlineAlert, MobilePageFrame, PageActions, PageHero, TableBeside, Tabs, buttonVariants, useIsPhone, useTableUrlState, useTableView, type ListSearch, type ListStateKind } from '@edforge/ui'
+import { Button, DataTable, ErrorState, InlineAlert, MobilePageFrame, PageActions, PageHero, TableBeside, buttonVariants, useIsPhone, useTableUrlState, useTableView, type ListSearch, type ListStateKind } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { useFinanceFlag, useIsSchoolAccountant, usePermission, usePersonas } from '@edforge/abac'
 import { owedSummary, useAcademicYears, useAccountFamilies, useCreateCollectionNote, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
@@ -63,7 +63,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
   const accountant = accountsLens(personas).columns === 'parent-phone'
   const lateFrom = accountant ? 30 : 60
-  // A user the personas name no Finance role for keeps the button; the server decides.
+  // A user the personas name no Finance role for keeps Take a payment in the quick look; the server decides.
   const canTake = personas.length === 0 || moneyRight(personas, 'take-payment') === 'do'
   const contract = useFinanceFlag('finS6Contracts')
   const canViewStudents = usePermission('view', 'students', schoolId)
@@ -115,7 +115,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
     ...(lateKnown ? { late: lateRows.filter((r) => inPreset(r, 'late')).length, promised: lateRows.filter((r) => inPreset(r, 'promised')).length } : {}),
   }
 
-  const sheet = accountsSheet({ t, money, day, gradeLabel, accountant, lateFrom, grades, contract, ranked: onLate })
+  const sheet = accountsSheet({ t, money, day, gradeLabel, accountant, lateFrom, grades, contract, ranked: onLate, phone })
   const go = (next: ListSearch) =>
     void navigate({
       to: '/accounts',
@@ -164,17 +164,53 @@ function Accounts({ schoolId }: { schoolId: string }) {
   }
   const canExport = !state && !list.hasMore
 
-  const takePayment = () => void navigate({ to: '/payments/record' })
   useDockPlace({
     shape: 'list',
     kind: l('title'),
     searchLabel: k('search'),
     find: { placeholder: k('search'), value: raw.q ?? '', onChange: (value) => url.set({ q: value || undefined }), matches: state === 'loading' ? undefined : rows.length },
-    jobs: canTake ? { [l('pay')]: { onPress: takePayment } } : {},
   })
+
+  // What the design's toolbar has no pill for: each is one choice under More, said in a line while it is on.
+  const shows = [
+    ['owes', k('showOwes')],
+    ...(contract
+      ? [
+          ['over60', l('toolbar.showOver60')],
+          ['previousDues', l('toolbar.showPreviousDues')],
+          ['onAgreement', l('toolbar.showOnAgreement')],
+          ['neverPaid', l('toolbar.showNeverPaid')],
+        ]
+      : []),
+  ] as [NonNullable<AccountsSearch['show']>, string][]
+  const more = [
+    ...shows.filter(([value]) => value !== view.show).map(([value, label]) => ({ label, onSelect: () => go({ show: value, sel: undefined }) })),
+    { label: enrolledOnly ? k('withLeavers') : k('enrolledOnly'), onSelect: () => go({ status: enrolledOnly ? 'all' : undefined, sel: undefined }) },
+    ...(onLate ? [{ label: view.order === 'amount' ? k('byDays') : k('byAmount'), onSelect: () => go({ order: view.order === 'amount' ? undefined : 'amount' }) }] : []),
+    ...(contract ? [{ label: k('byFamily'), onSelect: () => go({ group: 'family', sel: undefined }) }] : []),
+  ]
+  const narrowedBy = [
+    shows.find(([value]) => value === view.show)?.[1],
+    enrolledOnly ? undefined : l('toolbar.anyStatus'),
+    view.order === 'amount' ? l('toolbar.rankAmount') : undefined,
+  ].filter(Boolean)
 
   const subtitle = summary && !summary.truncated && owedNow !== null ? k('subtitle', { count: summary.accountsWithBalance, amount: money(owedNow) }) : undefined
   const filteredNote = view.grade && !contract && all.hasMore && !onLate ? l('phone.filteredLoadedNoTotal', { loaded: all.items.length }) : undefined
+  const note =
+    filteredNote || (!phone && narrowedBy.length > 0) ? (
+      <span className="flex flex-wrap items-center gap-2">
+        {filteredNote}
+        {!phone && narrowedBy.length > 0 && (
+          <>
+            {narrowedBy.join(' · ')}
+            <button type="button" className="font-semibold text-tint hover:underline" onClick={() => go({ show: undefined, status: undefined, order: undefined })}>
+              {l('empty.clear')}
+            </button>
+          </>
+        )}
+      </span>
+    ) : undefined
 
   const table = (
     <TableBeside
@@ -211,7 +247,8 @@ function Accounts({ schoolId }: { schoolId: string }) {
         onView={keepView}
         state={state}
         stateView={state === 'error' ? <ErrorState title={l('empty.error')} onRetry={() => void list.refetch()} /> : undefined}
-        note={filteredNote}
+        note={note}
+        more={phone ? undefined : more}
         foot={onLate ? k('foot') : undefined}
         onEndReached={list.hasMore ? () => list.loadMore() : undefined}
       />
@@ -228,14 +265,10 @@ function Accounts({ schoolId }: { schoolId: string }) {
           </span>
         </InlineAlert>
       )}
-      {contract && (
-        <Tabs
-          variant="segmented"
-          aria-label={l('toolbar.view')}
-          value={byFamily ? 'families' : 'children'}
-          onChange={(v) => go({ group: v === 'families' ? 'family' : undefined, sel: undefined })}
-          tabs={[{ id: 'children', label: l('toolbar.children') }, { id: 'families', label: l('toolbar.families') }]}
-        />
+      {contract && (phone || byFamily) && (
+        <Button variant="secondary" size="sm" className="self-start" onClick={() => go({ group: byFamily ? undefined : 'family', sel: undefined })}>
+          {byFamily ? k('byStudent') : k('byFamily')}
+        </Button>
       )}
       {byFamily ? (
         <AccountFamiliesList
@@ -324,7 +357,6 @@ function Accounts({ schoolId }: { schoolId: string }) {
                 ),
               },
             ]}
-            primary={canTake ? <Button onClick={takePayment}>{l('pay')}</Button> : undefined}
           />
         }
       />

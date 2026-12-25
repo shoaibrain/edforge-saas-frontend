@@ -2946,6 +2946,13 @@
     }
   },
   "accountsFamily": {
+    "lateWord": "late",
+    "withLeavers": "Include students who left",
+    "enrolledOnly": "Enrolled students only",
+    "byAmount": "Rank by amount overdue",
+    "byDays": "Rank by days late",
+    "byFamily": "Group by family",
+    "byStudent": "Show students",
     "noun": "students",
     "subtitle_one": "{{count}} student owes {{amount}}",
     "subtitle_other": "{{count}} students owe {{amount}}",

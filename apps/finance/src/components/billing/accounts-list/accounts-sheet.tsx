@@ -24,6 +24,8 @@ export interface AccountsSheetOptions {
   contract: boolean
   /** Offered on the late presets, where the server ranks. */
   ranked: boolean
+  /** A phone holds every filter in its Show sheet; wider screens keep Grade out and the rest under More. */
+  phone: boolean
 }
 
 export function lastContact(row: AccountRow, t: Translate, day: (iso: string) => string): string | null {
@@ -75,6 +77,12 @@ export function accountsSheet(o: AccountsSheetOptions): TableSheet<AccountRow> {
   }
   const owes: SheetColumn<AccountRow> = { id: 'owed', label: k('col.owes'), align: 'end', cell: owed }
   const late: SheetColumn<AccountRow> = { id: 'late', label: k('col.late'), cell: lateWords }
+  const phoneLate = (r: AccountRow) =>
+    r.daysLate !== null && r.daysLate > 0 ? (
+      <span className="whitespace-nowrap">
+        {lateWords(r)} <span className="text-[rgb(var(--text-secondary))]">{k('lateWord')}</span>
+      </span>
+    ) : null
   const contact: SheetColumn<AccountRow> = { id: 'contact', label: k('col.contact'), quiet: true, besideHidden: true, cell: (r) => lastContact(r, o.t, o.day) ?? '—' }
 
   return {
@@ -93,7 +101,7 @@ export function accountsSheet(o: AccountsSheetOptions): TableSheet<AccountRow> {
       value: (r) => (
         <span className="flex flex-col items-end">
           <b data-clarity-mask="true" className="tabular-nums">{o.money(r.owed)}</b>
-          <span className="text-sm">{lateWords(r)}</span>
+          <span className="text-sm">{phoneLate(r)}</span>
         </span>
       ),
     },
@@ -117,6 +125,8 @@ export function accountsSheet(o: AccountsSheetOptions): TableSheet<AccountRow> {
     },
     filters: [
       { key: 'grade', label: l('toolbar.grade'), all: l('toolbar.anyGrade'), choices: o.grades.map((g) => ({ value: g, label: o.gradeLabel(g) })) },
+      ...(o.phone
+        ? [
       { key: 'status', label: l('toolbar.status'), all: l('toolbar.enrolled'), choices: [{ value: 'all', label: l('toolbar.anyStatus') }] },
       {
         key: 'show',
@@ -135,6 +145,8 @@ export function accountsSheet(o: AccountsSheetOptions): TableSheet<AccountRow> {
         ],
       },
       ...(o.ranked ? [{ key: 'order', label: l('toolbar.rank'), all: l('toolbar.rankDays'), choices: [{ value: 'amount', label: l('toolbar.rankAmount') }] }] : []),
+          ]
+        : []),
     ],
     rowTap: 'quick',
   }

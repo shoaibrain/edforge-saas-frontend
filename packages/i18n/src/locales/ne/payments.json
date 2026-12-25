@@ -2946,6 +2946,13 @@
     }
   },
   "accountsFamily": {
+    "lateWord": "ढिलो",
+    "withLeavers": "छोडेका विद्यार्थी पनि देखाउनुहोस्",
+    "enrolledOnly": "भर्ना भएका विद्यार्थी मात्र",
+    "byAmount": "बाँकी रकम अनुसार क्रम",
+    "byDays": "ढिलो दिन अनुसार क्रम",
+    "byFamily": "परिवार अनुसार",
+    "byStudent": "विद्यार्थी देखाउनुहोस्",
     "noun": "विद्यार्थी",
     "subtitle_one": "{{count}} विद्यार्थीको {{amount}} बाँकी",
     "subtitle_other": "{{count}} विद्यार्थीको {{amount}} बाँकी",
