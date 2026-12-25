@@ -16,6 +16,7 @@ import { ClassStream } from './ClassStream'
 import { usePostKinds } from './usePostKinds'
 import { useStaffScoreCards } from './useScoreCards'
 
+const heading = 'ef-display m-0 mb-3 text-lg leading-6.5 font-semibold'
 const more = 'mt-3 inline-flex min-h-8 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-sm font-semibold text-[rgb(var(--tint-ink))]'
 
 export function ClassroomStreamView({ section, schoolId, closed }: { section: SectionResponseDto; schoolId: string; closed: boolean }) {
@@ -45,7 +46,7 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
       />
       <aside className="flex flex-col gap-7" aria-label={t('classroom.about')}>
         <section aria-label={t('classroom.students', { count: section.currentEnrollment })}>
-          <h2 className="m-0 mb-3 text-lg leading-6.5 font-semibold">{t('classroom.students', { count: section.currentEnrollment })}</h2>
+          <h2 className={heading}>{t('classroom.students', { count: section.currentEnrollment })}</h2>
           <ul className="m-0 grid list-none grid-cols-6 justify-items-center gap-x-1.5 gap-y-2 p-0">
             {students.map((s) => (
               <li key={s.studentId}>
@@ -59,7 +60,7 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
           </button>
         </section>
         <section aria-label={t('classroom.teacher')}>
-          <h2 className="m-0 mb-3 text-lg leading-6.5 font-semibold">{t('classroom.teacher')}</h2>
+          <h2 className={heading}>{t('classroom.teacher')}</h2>
           {section.primaryTeacherName ? (
             <div className="flex items-center gap-3">
               <Avatar size="sm" name={section.primaryTeacherName} decorative />
