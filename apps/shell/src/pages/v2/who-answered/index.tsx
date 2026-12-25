@@ -1,13 +1,14 @@
 /**
- * Who answered (/messages/sent/$sendId; `all` is the board with nothing chosen). Its `notice-board`
- * view is the notice board; /messages/sent is the list of family forms. The form answers view is not
- * built yet.
+ * Who answered. /messages/sent is the list of family forms; /messages/sent/$sendId
+ * is a form's answers; its `notice-board` view, and /messages/sent/all, are the
+ * notice board.
  */
 import type { ReactElement } from 'react'
 import { useParams, useRouterState } from '@tanstack/react-router'
 import { NotFound } from '../../../components/layout/NotFound'
 import { NoticeBoard } from './board/NoticeBoard'
 import { FormsList } from './forms/FormsList'
+import { Answers } from './responses/Answers'
 import { units } from './roles'
 
 export default function WhoAnsweredPage(): ReactElement {
@@ -17,5 +18,6 @@ export default function WhoAnsweredPage(): ReactElement {
   const sendId = !param || param === 'all' ? null : param
   if (view === null && !param) return units['pending-forms-list'].length ? <FormsList /> : <NotFound />
   if (view === 'notice-board' || (view === null && sendId === null)) return <NoticeBoard sendId={sendId} />
+  if ((view === null || view === 'responses') && sendId !== null) return <Answers formId={sendId} />
   return <NotFound />
 }
