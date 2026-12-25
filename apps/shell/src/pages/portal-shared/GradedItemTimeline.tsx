@@ -82,7 +82,6 @@ export function GradedItemTimeline({ grades, loading }: GradedItemTimelineProps)
     <section className="fp-section">
       <div className="fp-section-head">
         <h2 className="fp-section-title">Graded items <em>recent activity</em></h2>
-        <a className="fp-section-link" href="#">Export report →</a>
       </div>
       <div className="fp-timeline-card">
         <div className="flex flex-col gap-2">
