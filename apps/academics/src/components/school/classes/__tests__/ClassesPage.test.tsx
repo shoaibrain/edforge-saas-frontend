@@ -153,7 +153,14 @@ vi.mock('../../../../hooks/useScheduleResources', () => ({
 }))
 vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeature: (key: string) => key === 'acadAttendanceNudge' }))
 vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useRemindAttendance: () => ({ mutate: remindMutate }) }))
-vi.mock('../../../../hooks/useSections', () => ({ useDownloadRosterPdf: () => ({ mutateAsync: vi.fn() }) }))
+// Which classrooms the server says have had classwork this term; one left out is unknown.
+const classwork: Record<string, boolean> = {}
+vi.mock('../../../../hooks/useSections', () => ({
+  useDownloadRosterPdf: () => ({ mutateAsync: vi.fn() }),
+  useSectionsSummary: (_q: unknown, enabled: boolean) => ({
+    data: enabled ? { items: Object.entries(classwork).map(([sectionId, hasAnyThisTerm]) => ({ sectionId, courseName: sectionId.endsWith('-math') ? 'Math' : 'Art', classwork: { hasAnyThisTerm } })) } : undefined,
+  }),
+}))
 
 import { ClassesPage } from '../ClassesPage'
 
@@ -175,6 +182,7 @@ describe('Classes', () => {
     Object.assign(who, { role: 'Principal', lead: true, admin: false })
     search.value = {}
     actions.value = null
+    for (const id of Object.keys(classwork)) delete classwork[id]
   })
 
   it('gives a leader the facts line, the grade heads and the four presets', () => {
@@ -215,6 +223,25 @@ describe('Classes', () => {
     renderPage()
     ;(actions.value as { onPress: () => void }[])[0]!.onPress()
     expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/create', search: { add: 'section' } })
+  })
+
+  it('lists every class holding a classroom with no classwork, and says both numbers', () => {
+    Object.assign(classwork, { k: false, g1: true, '9b': true, '9b-math': false })
+    search.value = { today: 'nowork' }
+    renderPage()
+    expect(screen.getAllByRole('button', { name: /No classwork yet\s*2/ }).length).toBeGreaterThan(0)
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === '2 classrooms have no classwork this term · in 2 classes')).toBeInTheDocument()
+    expect(screen.getByText('Classwork this term')).toBeInTheDocument()
+    expect(screen.getByText('None in Math')).toBeInTheDocument()
+    expect(screen.getByText('Ana Ruiz')).toBeInTheDocument()
+    expect(screen.getByText('Bella Rivera')).toBeInTheDocument()
+    expect(screen.queryByText('Ben Lee')).not.toBeInTheDocument()
+  })
+
+  it('leaves No classwork yet out when no class is without it', () => {
+    Object.assign(classwork, { k: true })
+    renderPage()
+    expect(screen.queryByRole('button', { name: /No classwork yet/ })).not.toBeInTheDocument()
   })
 
   it('shows under To fix who is enrolled in another grade', () => {
