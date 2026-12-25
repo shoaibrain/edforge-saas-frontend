@@ -61,6 +61,8 @@ export const ACAD_UI_FLAGS = {
   // The v2 Take attendance page: drawn only for the captures until design 2.0.4 is pinned and its
   // waiting states pass; the classroom's attendance step stays for everyone until then.
   acadTakeAttendancePage: 'sample',
+  // The v2 bus pages (Drive mode, My child's bus): the internal test school only, until the school-wide release.
+  acadBusPages: 'internal',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS
@@ -105,7 +107,7 @@ export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
 ]
 
 /** Flags whose part sends through another switch's feature. Every other flag's switch has the flag's own name. */
-const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages' }
+const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages', acadBusPages: 'acadTransport' }
 
 /** The server switch an 'internal' flag waits for, or null where the backend has none. A new flag waits for one. */
 export function serverSwitchFor(flag: AcadFlag): string | null {

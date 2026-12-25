@@ -14,7 +14,9 @@ import { useQuery } from '@tanstack/react-query'
 import { CircleCheck, Navigation, Phone, Square } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolSettings } from '@edforge/date-utils'
-import { usePersonas } from '@edforge/abac'
+import { useAcadFlag, usePersonas } from '@edforge/abac'
+import { useFeatureSwitches } from '@edforge/api-client/features'
+import { Navigate } from '@tanstack/react-router'
 import { apiGet } from '@edforge/api-client'
 import { schoolProfileKey } from '@edforge/api-client/school-reads'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -52,7 +54,7 @@ function Head({ title, sub }: { title: string; sub?: string }) {
   )
 }
 
-export default function DrivePage() {
+function DrivePage() {
   const { t, i18n } = useTranslation('people')
   const schoolId = useActiveSchoolId()
   const drive = useDrive(schoolId)
@@ -235,4 +237,13 @@ export default function DrivePage() {
       <LiveSplit main={main} side={side} sideOnPhone={false} />
     </div>
   )
+}
+
+/** Behind acadBusPages: switched off, the address goes home. */
+export default function DriveRoute() {
+  const on = useAcadFlag('acadBusPages')
+  const { status } = useFeatureSwitches()
+  if (on) return <DrivePage />
+  // The school's switches are still on their way: a deep link waits for the answer.
+  return status === 'loading' ? <LiveSkeleton /> : <Navigate to={"/home" as never} replace />
 }

@@ -23,6 +23,11 @@ vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<Record<string, 
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('../../../lib/care-transport/useDrive', () => ({ useDrive: () => drive.value }))
 
+vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()), Navigate: ({ to }: { to: string }) => <p>went to {to}</p> }))
+const gate = vi.hoisted(() => ({ on: true, status: 'ready' }))
+vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: () => gate.on }))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: gate.status }) }))
+
 import DrivePage from '../drive'
 
 const ROUTE: AssignedRoute = {
@@ -47,6 +52,11 @@ function state(over: Record<string, unknown> = {}) {
     ...over,
   }
 }
+
+beforeEach(() => {
+  gate.on = true
+  gate.status = 'ready'
+})
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -185,5 +195,20 @@ describe('Drive mode', () => {
     drive.value = state({ run: RUN })
     renderPage()
     expect(await screen.findByRole('link', { name: 'Help' })).toBeInTheDocument()
+  })
+})
+
+describe('the page switch', () => {
+  it('goes home while switched off', () => {
+    gate.on = false
+    renderPage()
+    expect(screen.getByText('went to /home')).toBeInTheDocument()
+  })
+
+  it('waits for the school’s switches before deciding', () => {
+    gate.on = false
+    gate.status = 'loading'
+    renderPage()
+    expect(screen.queryByText('went to /home')).not.toBeInTheDocument()
   })
 })
