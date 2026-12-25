@@ -346,10 +346,14 @@ function ImportStudents() {
   const alreadyHere = filled.filter((r) => r.kind === 'skip').length
   const fixRows = filled.filter((r) => r.kind === 'fix' && !out.has(r.row))
 
+  const askingOrder = dates?.order === 'ask' && !choices?.order
+  /** A birthday that only waits for the month-or-day answer isn't a fault to name. */
+  const faults = (r: CheckedRow): CheckedRow => (askingOrder && !r.dateOfBirth ? { ...r, notes: r.notes.filter((n) => n.key !== 'birthday') } : r)
+
   /** A row a question will settle isn't fixed by hand. */
   const waitsForAnswer = (r: CheckedRow) =>
     (!!r.gradeRaw && !r.gradeLevel && unknownGrades.has(r.gradeRaw)) ||
-    r.notes[0]?.key === 'section' || (dates?.order === 'ask' && !choices?.order && !r.dateOfBirth && r.notes[0]?.key === 'birthday')
+    r.notes[0]?.key === 'section' || (askingOrder && !r.dateOfBirth && faults(r).notes.length === 0)
   const toFix: RowFix[] = register
     ? []
     : fixRows
@@ -368,7 +372,7 @@ function ImportStudents() {
               gender: sent?.genderRaw ?? '',
               guardianPhone: sent?.guardianPhone ?? '',
             },
-            problem: { columnId: FIELD_OF[reason?.field ?? ''] ?? NOTE_FIELD[r.notes[0]?.key ?? ''] ?? 'name', message: notesText(r) },
+            problem: { columnId: FIELD_OF[reason?.field ?? ''] ?? NOTE_FIELD[r.notes[0]?.key ?? ''] ?? 'name', message: notesText(faults(r)) },
           }
         })
   // As drawn: the gender column only when a row's problem is the gender.
@@ -594,7 +598,7 @@ function ImportStudents() {
       : step === 'check' && !checking && !checkError && toAdd > 0
         ? { label: tr('addN', { count: toAdd, n: number(toAdd) }), shortLabel: tr('addShort', { n: number(toAdd) }), onPress: () => void add(), enabled: true }
         : undefined
-  const note = step === 'match' ? <ImportCommitNote leftOut={0} next /> : step === 'check' && leftOut > 0 ? <ImportCommitNote leftOut={leftOut} /> : undefined
+  const note = step === 'match' ? <ImportCommitNote leftOut={0} next /> : step === 'check' && leftOut > 0 && going.length > 0 ? <ImportCommitNote leftOut={leftOut} /> : undefined
 
   const facts = <ImportFileFacts fileName={register?.parsed.fileName ?? book?.name ?? ''} kept={false} rowCount={register?.parsed.rowCount ?? sheet?.cells.length ?? 0} />
   const chosenRow = toFix.find((r) => r.rowNumber === selected)
