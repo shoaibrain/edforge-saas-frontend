@@ -507,17 +507,25 @@ const protectedRoute = createRoute({
 const TodayPlace = placePage('today', HomePage)
 
 // A parent's Today is another page on uat (config/nav-v2), so /home sends them there.
+const homeRedirect = (user: Parameters<typeof v2Role>[0], schoolId: Parameters<typeof v2Role>[1]) =>
+  todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+
 function HomeRoute() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const to = todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+  const to = homeRedirect(user, schoolId)
   return to ? <Navigate to={to} replace /> : <TodayPlace />
 }
 
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
+  // Someone sent elsewhere never sees a Today page, so none is fetched for them.
+  component: Object.assign(HomeRoute, {
+    preload: async () => {
+      if (!homeRedirect(useAuthStore.getState().user, useAppStore.getState().activeSchoolId)) await TodayPlace.preload?.()
+    },
+  }),
 })
 
 const schoolsRoute = createRoute({
