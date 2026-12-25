@@ -260,6 +260,7 @@
     "loading": "Loading your room…",
     "ask": "Ask",
     "goHome": "Ask to go home",
+    "goHomeSubSample": "Your mother agrees first, then the residence head",
     "goHomeSub": "A parent or guardian agrees first, then the residence head",
     "asked": "Asked",
     "approved": "Approved",
