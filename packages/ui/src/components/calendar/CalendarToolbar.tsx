@@ -72,7 +72,7 @@ export function CalendarToolbar({
       .filter(Boolean)
       .join(' · ')
   const navButton = cn(
-    'flex h-10 w-10 items-center justify-center rounded-full text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
+    'flex h-10 w-10 touch:h-11 touch:w-11 items-center justify-center rounded-full text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
     focusRingInset,
   )
   const trigger = useCalendarPanelTrigger()
@@ -92,7 +92,7 @@ export function CalendarToolbar({
           type="button"
           onClick={onToday}
           className={cn(
-            'h-10 rounded-lg border border-[rgb(var(--border-primary))] px-4 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
+            'h-10 touch:h-11 rounded-lg border border-[rgb(var(--border-primary))] px-4 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
             focusRingInset,
           )}
         >

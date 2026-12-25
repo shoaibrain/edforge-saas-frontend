@@ -119,7 +119,7 @@ export function CalendarShell({
       }}
       data-calendar-panel-trigger=""
       className={cn(
-        'flex h-10 shrink-0 items-center gap-2 rounded-lg border border-[rgb(var(--border-primary))] px-3 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
+        'flex h-10 touch:h-11 shrink-0 items-center gap-2 rounded-lg border border-[rgb(var(--border-primary))] px-3 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
         popover && 'bg-[rgb(var(--background-tertiary))]',
         focusRingInset,
       )}
