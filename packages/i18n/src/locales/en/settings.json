@@ -1135,7 +1135,9 @@
       "families": "Other families see your initials, not your photo.",
       "idCard": "Your ID card keeps the school photo.",
       "takeOff": "Take it off any time and your school photo comes back."
-    }
+    },
+    "saved": "Your photo is saved.",
+    "notPicture": "Choose a JPEG, PNG or WebP picture."
   },
   "studentPhotos": {
     "title": "Student photos",
