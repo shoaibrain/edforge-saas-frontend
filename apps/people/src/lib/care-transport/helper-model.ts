@@ -54,7 +54,7 @@ export interface Scan {
 }
 
 /** The server waits this long at a stop before a child can be recorded as not there. */
-export const STOP_WAIT_SECONDS = 120
+const STOP_WAIT_SECONDS = 120
 
 /** The school may ask for a longer wait than the server's, never a shorter one. */
 export const stopWaitSeconds = (minutes?: number) => Math.max(STOP_WAIT_SECONDS, (minutes ?? 0) * 60)
