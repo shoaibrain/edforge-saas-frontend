@@ -1,11 +1,12 @@
 /**
  * The family and the statement on a phone (finance-accounts-statement): each
  * brother or sister with what they owe, then this year's lines newest first
- * with the balance after each.
+ * with the balance after each. A statement cut short says so and shows no
+ * balances, since they would be partial.
  */
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { GroupedList, ListRow } from '@edforge/ui'
+import { Button, GroupedList, ListRow } from '@edforge/ui'
 import { useAccountStatement, useCurrentAcademicYear, useFamilySummary, useStudentFamily } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
@@ -30,7 +31,20 @@ export function PhoneStatement({ schoolId, studentId, accountId, settings, money
   return (
     <>
       {family && <AccountFamily summary={family} studentId={studentId} money={money} />}
-      {rows.length > 0 && (
+      {statement.isError && (
+        <div role="alert" className="flex items-center gap-3 px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">
+          <span className="flex-1">{t('studentAccount.ledger.loadFailed')}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void statement.refetch()}>
+            {t('actions.retry')}
+          </Button>
+        </div>
+      )}
+      {!statement.isError && statement.data?.truncated && (
+        <p role="status" className="mx-4 mb-2 rounded-lg bg-[rgb(var(--state-warning-bg))] px-3 py-2 text-sm text-[rgb(var(--state-warning-fg))]">
+          {t('studentAccount.ledger.truncated')}
+        </p>
+      )}
+      {!statement.isError && rows.length > 0 && (
         <GroupedList header={t('studentAccount.ledger.tab')}>
           {rows.map((row) => {
             const open = row.link
@@ -47,7 +61,7 @@ export function PhoneStatement({ schoolId, studentId, accountId, settings, money
                 value={
                   <span data-clarity-mask="true" className="flex flex-col items-end tabular-nums">
                     <span className={row.amount < 0 ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-primary))]'}>{`${row.amount < 0 ? '−' : '+'}${money(Math.abs(row.amount))}`}</span>
-                    <span className="text-xs">{t('studentAccount.ledger.balanceAfter', { amount: money(row.balance) })}</span>
+                    {!statement.data?.truncated && <span className="text-xs">{t('studentAccount.ledger.balanceAfter', { amount: money(row.balance) })}</span>}
                   </span>
                 }
                 onPress={open}
