@@ -12,6 +12,8 @@
  */
 
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/fixtures/test'
 import { mockSchoolAtScale } from '../../e2e/fixtures/scale'
@@ -40,7 +42,7 @@ export interface MapEntry {
   state?: string
   size?: string
   open?: { role: 'button' | 'link' | 'tab'; name: string }
-  /** After `open`: more clicks, or typing into a field found by its label, in order. */
+  /** After `open`: more clicks, typing into a field found by its label, or choosing a sample file, in order. */
   steps?: Step[]
   /**
    * Other personas this state is also judged as (not locked): the lock gives a screen's states for its
@@ -87,11 +89,24 @@ export interface MapEntry {
 export type Step = (
   | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
   | { fill: ({ label: string } | { selector: string }) & { text: string } }
+  /** Gives a file input (hidden ones too) a file kept in scripts/design-parity/samples, named without a path. */
+  | { upload: { selector: string; file: string } }
   /** The signal goes, after what came before: the page keeps what it read and hears the browser's offline event. */
   | { offline: true }
 ) & {
   /** Only on these devices: a step the frame draws on some widths (a quick look beside the list, never on a phone). */
   devices?: Device[]
+}
+
+const SAMPLES = fileURLToPath(new URL('./samples', import.meta.url))
+
+/**
+ * A sample file for an `upload` step. Only a bare name: map.json comes from the pull request under
+ * judgement, and any other path would hand a file of the judging machine to its app.
+ */
+export function sampleFile(name: string): string {
+  if (!/^[a-z0-9][a-z0-9-]*\.(csv|xlsx)$/.test(name)) throw new Error(`not a sample file name: ${name}`)
+  return join(SAMPLES, name)
 }
 
 /** Takes the browser offline the way a lost signal does: requests fail, navigator.onLine is false, `offline` fires. */
@@ -380,6 +395,9 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'academics-classes-rollcall:saving': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:save-error': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:changing': '2027-02-10T17:46:00.000Z',
+  // "This month" from the day: the drawn January on its last school day, and February's first morning before anything is marked.
+  ...Object.fromEntries(['default', 'big', 'offline'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-01-29T17:48:00.000Z'])),
+  ...Object.fromEntries(['empty', 'error', 'loading'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-02-01T17:48:00.000Z'])),
   'shell-today-new-school:default': '2026-08-21T17:20:00.000Z',
   'shell-today-new-school:loading': '2026-08-21T17:20:00.000Z',
   'shell-today-new-school:error': '2026-08-21T17:20:00.000Z',
@@ -471,11 +489,13 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     if (step.devices && !step.devices.includes(d)) continue
     try {
       if ('offline' in step) await goOffline(page)
+      else if ('upload' in step) await page.locator(step.upload.selector).first().setInputFiles(sampleFile(step.upload.file), { timeout: 5_000 })
       else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
       else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
       await page.waitForTimeout(400)
     } catch {
       if ('offline' in step) return 'could not take the page offline'
+      if ('upload' in step) return `could not choose ${step.upload.file} in ${step.upload.selector}`
       return 'click' in step
         ? `could not open: ${'selector' in step.click ? step.click.selector : `${step.click.role} /${step.click.name}/`}`
         : `could not type into ${'selector' in step.fill ? step.fill.selector : `/${step.fill.label}/`}`

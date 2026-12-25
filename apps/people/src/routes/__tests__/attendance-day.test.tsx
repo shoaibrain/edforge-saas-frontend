@@ -235,17 +235,35 @@ describe('Staff attendance by faces', () => {
     noSaveButton()
   })
 
-  it('says it could not load and reads again on Try again', async () => {
+  const DAY_READS = [
+    ['the day’s saved marks', `/schools/${SCHOOL}/staff-attendance`],
+    ['the approved leave', `/schools/${SCHOOL}/leave`],
+  ]
+
+  it.each(DAY_READS)('offers no save while %s is still being read', async (_, slow) => {
+    const ok = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation((url: string, params?: unknown) => (url === slow ? new Promise(() => {}) : ok(url, params)))
+    renderUi()
+    await waitFor(() => expect(api.apiGet.mock.calls.map(([u]) => u)).toEqual(expect.arrayContaining(['/staff', `/schools/${SCHOOL}/leave`, `/schools/${SCHOOL}/staff-attendance`])))
+    await act(() => new Promise((done) => setTimeout(done, 50)))
+    expect(screen.getByText('Loading staff attendance…')).toBeInTheDocument()
+    noSaveButton()
+  })
+
+  it.each(DAY_READS)('offers no save when %s cannot be read, and draws the day after Try again', async (_, failing) => {
     const ok = api.apiGet.getMockImplementation()!
     api.apiGet.mockImplementation(async (url: string, params?: unknown) => {
-      if (url === `/schools/${SCHOOL}/staff-attendance`) throw Object.assign(new Error('down'), { status: 500 })
+      if (url === failing) throw Object.assign(new Error('down'), { status: 500 })
       return ok(url, params)
     })
     renderUi()
     expect(await screen.findByText("Couldn't load today’s attendance")).toBeInTheDocument()
+    noSaveButton()
     api.apiGet.mockImplementation(ok)
     await userEvent.click(screen.getByRole('button', { name: /Try again/ }))
     expect(await screen.findByText('3 in · 0 absent · 0 late')).toBeInTheDocument()
+    expect(saveButton()).toBeInTheDocument()
+    expect(api.apiPut).not.toHaveBeenCalled()
   })
 
   it('says it is off where the school has not turned it on', async () => {
