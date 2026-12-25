@@ -161,6 +161,11 @@ describe('Progress', () => {
     expect(monthAttendance(trends, ['a', 'b'])).toEqual({ rate: 100, absent3: 0, days: { recorded: 1, expected: 25 } })
   })
 
+  it('counts the marked days from the coverage the server sends', () => {
+    const trends = { a: { rate: 100, totalDays: 1, absentDays: 0, expectedDays: 26, coveragePct: 3.8 } }
+    expect(monthAttendance(trends, ['a'])).toEqual({ rate: 100, absent3: 0, days: { recorded: 1, expected: 26 } })
+  })
+
   it('has no rate before any day is recorded', () => {
     expect(monthAttendance({}, ['a'])).toEqual({ rate: null, absent3: 0 })
   })

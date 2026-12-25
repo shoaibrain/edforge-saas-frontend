@@ -6,7 +6,7 @@
  * forms lane, passed in as `parts.Filled` so this page never draws its own.
  */
 import type { ComponentType, ReactNode } from 'react'
-import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow, cn, focusRing } from '@edforge/ui'
+import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
 import type { ItemAction, LeaderRowView } from './model/leader-view'
 
 export interface TodayParts {
@@ -87,11 +87,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
         </div>
       ) : (
         <>
-          <OverviewLead
-            eyebrow={view.eyebrow}
-            sentence={view.sentenceHref && view.sentence ? <a href={view.sentenceHref} className={cn('rounded-md text-inherit no-underline hover:underline', focusRing)}>{view.sentence}</a> : view.sentence}
-            figures={view.figures}
-          />
+          <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} sentenceHref={view.sentence ? view.sentenceHref : undefined} figures={view.figures} />
           {phone && jobs}
           <DaySpine
             label="The school day, period by period"
