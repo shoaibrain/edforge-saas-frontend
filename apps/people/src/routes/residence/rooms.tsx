@@ -17,9 +17,10 @@ import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/d
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, PillSelect, SearchPill, Segmented, type PageHeroPrimary } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { officeTakesIt, rtAccess } from '../../lib/care-transport/access'
+import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
 import { byFloor, countPlan, findRooms, gradeSpan, previewFrom, roomPlan, tapBed, type Bed, type Room } from '../../lib/care-transport/rooms'
 import { GiveBedSheet } from './GiveBedSheet'
+import { useHeadTakes } from './useHeadTakes'
 
 export default function RoomsRoute() {
   const { t } = useTranslation('people')
@@ -29,6 +30,7 @@ export default function RoomsRoute() {
   const account = useOwnAccount(user?.id)
   const staffId = account.data?.staffId
   const admin = useIsTenantAdmin()
+  const headTakes = useHeadTakes()
   const residences = useResidences(schoolId)
 
   // The server already narrows a residence head to their own residences.
@@ -54,7 +56,7 @@ export default function RoomsRoute() {
   if (residences.state !== 'ready') return shell(<ErrorState title={t('rooms.error')} onRetry={() => void residences.refetch()} />)
   if (!residence || !schoolId) return shell(<EmptyState title={t('rooms.none')} />)
 
-  const canGive = access === 'act' && officeTakesIt(admin, personas)
+  const canGive = access === 'act' && serverTakesIt(admin, personas, headTakes)
   return (
     <Plan
       key={residence.residenceId}
