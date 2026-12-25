@@ -90,7 +90,8 @@ export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, 
     const sender = senderOf(m, conversation.members, staff, { office: t('office'), someone }, staffName)
     return asOffice && sender.writtenBy ? { name: sender.writtenBy, forOffice: true } : { name: sender.name, forOffice: false }
   }
-  const faceOf = (m: Line) => ({ id: partyKey(m.sender), name: nameOf(m).name })
+  // By writer for office staff, so two colleagues' replies are never run together under one name.
+  const faceOf = (m: Line) => ({ id: partyKey(asOffice && m.sentBy ? m.sentBy : m.sender), name: nameOf(m).name })
   const lineOf = (m: Line): ConversationMessage => {
     const sender = nameOf(m)
     const quoted = m.replyToSeq === undefined ? undefined : bySeq.get(m.replyToSeq)

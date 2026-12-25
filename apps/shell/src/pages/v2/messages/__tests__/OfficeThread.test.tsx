@@ -1,0 +1,95 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type * as Hooks from '@edforge/api-client/hooks'
+import type { Conversation } from '@edforge/api-client/hooks'
+import { viewerIn } from '../conversation-model'
+import { ThreadPane } from '../ThreadPane'
+
+const seen = vi.hoisted(() => ({ mark: vi.fn(), readSeq: 0 }))
+
+vi.mock('@edforge/api-client/hooks', async (orig) => ({
+  ...(await orig<typeof Hooks>()),
+  useConversationMessages: (_s: string, id: string | null) =>
+    id
+      ? {
+          state: 'ready',
+          data: {
+            items: [
+              { seq: 1, sender: { kind: 'guardian', id: 'g1' }, text: 'Can Anna leave early?', sentAt: '2027-02-10T16:00:00Z' },
+              { seq: 2, sender: { kind: 'office', id: 'sc' }, sentBy: { kind: 'staff', id: 's14' }, text: 'Yes, at 10:50.', sentAt: '2027-02-10T16:10:00Z' },
+              { seq: 3, sender: { kind: 'office', id: 'sc' }, sentBy: { kind: 'staff', id: 's2' }, text: 'Laura knows.', sentAt: '2027-02-10T16:20:00Z' },
+            ],
+            reads: [{ party: { kind: 'office', id: 'sc' }, lastReadSeq: seen.readSeq }],
+          },
+          refetch: vi.fn(),
+        }
+      : { state: 'off', data: undefined, refetch: vi.fn() },
+  useRecipients: (_s: string, o: { canRead: boolean }) => ({ state: o.canRead ? 'ready' : 'off', rows: o.canRead ? [{ party: { kind: 'staff', id: 's2' }, kind: 'staff', name: 'Daniel Okafor' }] : [] }),
+  useSendMessage: () => ({ mutate: vi.fn() }),
+  useMarkConversationRead: () => ({ mutate: seen.mark }),
+}))
+vi.mock('react-i18next', async () => {
+  const en = (await import('../../../../../../../packages/i18n/src/locales/en/messages.json')).default as Record<string, unknown>
+  const t = (key: string, vars: Record<string, unknown> = {}) => {
+    const found = key.split('.').reduce<unknown>((at, part) => (at as Record<string, unknown> | undefined)?.[part], en)
+    return typeof found === 'string' ? found.replace(/\{\{(\w+)\}\}/g, (_, v) => String(vars[v])) : key
+  }
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }) }
+})
+
+const conversation = {
+  conversationId: 'c1',
+  schoolId: 'sc',
+  kind: 'direct',
+  members: [
+    { party: { kind: 'office', id: 'sc' }, label: 'School office' },
+    { party: { kind: 'guardian', id: 'g1' }, label: 'Sarah Carter' },
+  ],
+  lastSeq: 3,
+  lastMessageAt: '2027-02-10T16:20:00Z',
+  lastMessagePreview: 'Laura knows.',
+  unread: 0,
+  createdAt: '2027-02-10T16:00:00Z',
+} as Conversation
+
+const when = { timeZone: 'America/Denver', language: 'en', today: '2027-02-10', yesterdayWord: 'Yesterday' }
+const open = (staff: boolean, me: string) =>
+  render(<ThreadPane schoolId="sc" conversation={conversation} segment="office" role={staff ? 'Staff' : 'Parent'} me={me} staff={staff} when={when} onBack={() => {}} />)
+
+beforeEach(() => {
+  cleanup()
+  seen.mark.mockClear()
+  seen.readSeq = 3
+})
+
+describe('an office conversation', () => {
+  it('is named for the family when office staff open it, and shows who answered for the office', () => {
+    open(true, 'staff:s14')
+    expect(screen.getAllByText('Sarah Carter').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/School office/)).toBeNull()
+    expect(screen.getAllByText('for the office')).toHaveLength(2)
+    expect(screen.getByText('conversation.you')).toBeTruthy()
+    expect(screen.getByText('Daniel Okafor')).toBeTruthy()
+  })
+
+  it('never shows a family who wrote the office’s reply', () => {
+    open(false, 'guardian:g1')
+    expect(screen.queryByText('for the office')).toBeNull()
+    expect(screen.queryByText('Daniel Okafor')).toBeNull()
+  })
+
+  it('shares the office’s read position: read by one is read for all', () => {
+    open(true, 'staff:s14')
+    expect(seen.mark).not.toHaveBeenCalled()
+    seen.readSeq = 1
+    cleanup()
+    open(true, 'staff:s14')
+    expect(seen.mark).toHaveBeenCalledWith(3)
+  })
+
+  it('leaves a colleague conversation as the person’s own', () => {
+    expect(viewerIn({ members: [{ party: { kind: 'staff', id: 's1' } }] }, 'staff:s14', true)).toBe('staff:s14')
+    expect(viewerIn(conversation, 'guardian:g1', false)).toBe('guardian:g1')
+  })
+})

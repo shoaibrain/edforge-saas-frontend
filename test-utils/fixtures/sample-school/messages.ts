@@ -168,7 +168,7 @@ const OFFICE_TALKS: Array<{ key: string; guardian: string; child: string; unread
   { key: '1', guardian: 'Sarah Carter', child: 'Anna', unread: 1, when: at('10:41'), lines: [['family', at('09:52'), 'Anna has a dentist appointment on Friday at 11:00 AM. Can she leave at the end of period 2? Her father will collect her.'], [14, at('10:06'), 'Yes. Her father signs her out at the office counter at 10:50 AM. Laura Patterson knows she is leaving early.'], ['family', at('10:41'), 'Does she need a note from the dentist?']] },
   { key: '2', guardian: 'Kevin West', child: 'Aiden', unread: 1, when: at('10:31'), lines: [['family', at('10:31'), 'Aiden lost his bus pass. Can he get a new one?']] },
   { key: '3', guardian: 'Angela Thomas', child: 'Maya', unread: 0, when: at('14:40', '9'), lines: [['family', at('14:14', '9'), 'Is the school open on Feb 19?'], [2, at('14:40', '9'), 'No, it is closed for staff learning day. Buses don’t run that day.']] },
-  { key: '4', guardian: 'Harold Bennett', child: 'Ryan', unread: 0, when: at('09:20', '8'), lines: [['family', at('09:05', '8'), 'Can I get a copy of the January fee receipt?'], [14, at('09:20', '8'), 'It’s in Fees in the app, under January.']] },
+  { key: '4', guardian: 'Harold Bennett', child: 'Ryan', unread: 0, when: at('16:05', '8'), lines: [['family', at('15:58', '8'), 'Can I get a copy of the January fee receipt?'], [14, at('16:05', '8'), 'It’s in Fees in the app, under January.']] },
   { key: '5', guardian: 'Christopher Edwards', child: 'Marcus', unread: 0, when: at('15:52', '8'), lines: [['family', at('15:30', '8'), 'Marcus left his lunch box in the Grade 2 room.'], [14, at('15:52', '8'), 'Found it. It’s at the office counter.']] },
 ]
 
