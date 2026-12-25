@@ -79,7 +79,7 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
   const startDate = typedStart ?? term?.examStartDate ?? ''
   const chosen = ctx.gradeOrder.filter((g) => grades.includes(g))
   const without = coursesQuery.isLoading || coursesQuery.isError ? [] : ctx.gradeOrder.filter((g) => !withCourses.includes(g))
-  const through = (from: string, to: string) => t('examSchedule.span', { from, to })
+  const through = (from: number, to: number) => t('examSchedule.span', { from, to })
   const gradeList = (codes: readonly string[]) => gradeListLabel(codes, ctx.gradeOrder, ctx.gradeLabel, through)
   // "Grades 6 to 12"; a school's own codes ("Nursery, LKG") already read as names.
   const gradesText = (codes: readonly string[]) => (codes.every((g) => /^\d+$/.test(g)) ? k('gradesText', { count: codes.length, grades: gradeList(codes) }) : gradeList(codes))

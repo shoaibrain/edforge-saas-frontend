@@ -7319,8 +7319,9 @@
   "examSchedule": {
     "title": "Exam",
     "back": "Exams",
-    "grades": "Grades {{grades}}",
     "span": "{{from}} to {{to}}",
+    "noteOpens": "Scoring opens {{date}}, once every paper is sat.",
+    "grades": "Grades {{grades}}",
     "stage": "Exam stage",
     "schedule": "Schedule",
     "scoring": "Scoring",
