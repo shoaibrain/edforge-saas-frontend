@@ -12,7 +12,7 @@ import { ABACContext, useIsTenantAdmin } from '@edforge/abac'
 import { useNightAttendance, useOwnAccount, usePasses, useResidences, useSaveNightAttendance } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
-import { useFramePage } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
 import { EmptyState, ErrorState, LoadingState, NoAccess, PageHero, RollCall, Segmented, type AttendanceRollEntry } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -76,7 +76,7 @@ export default function NightAttendanceRoute() {
 
 function Page({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex w-full max-w-240 flex-col gap-4 p-4 md:p-8">
+    <div className="flex w-full flex-col gap-4">
       <PageHero variant="page" title={title} description={sub} descriptionBelow />
       {children}
     </div>
@@ -138,6 +138,9 @@ function Sheet({ schoolId, residenceId, name, date, timeZone }: { schoolId: stri
   }
 
   // A save asked for with no connection goes as soon as there is one.
+  const done = !!sheet.data && sheet.data.version > 0 && Object.keys(draft.marks).length === 0 && count.toCount === 0
+  // Until tonight's count is in, this is a task: no dock over the faces.
+  useDockPlace(done ? null : { shape: 'task', kind: 'Residence' })
   const ready = connected && draft.queued && !!sheet.data && count.toCount === 0 && !save.isPending && !failed
   useEffect(() => {
     if (ready) void send()
@@ -150,7 +153,6 @@ function Sheet({ schoolId, residenceId, name, date, timeZone }: { schoolId: stri
   if (!sheet.data) return <ErrorState title={t('night.error')} onRetry={() => void sheet.refetch()} />
   if (roll.length === 0) return <EmptyState title={t('night.empty')} />
 
-  const saved = sheet.data.version > 0 && Object.keys(draft.marks).length === 0 && count.toCount === 0
   return (
     <RollCall
       kind="safety"
@@ -158,6 +160,7 @@ function Sheet({ schoolId, residenceId, name, date, timeZone }: { schoolId: stri
       label={name}
       groupOf={(e) => roomOf.get(e.personId)}
       compact
+      groupColumns
       viewSwitch={false}
       hint={[t('night.counted'), count.away ? t('night.onPass', { n: count.away }) : null].filter(Boolean).join(' · ')}
       onMark={(change) => {
@@ -169,7 +172,7 @@ function Sheet({ schoolId, residenceId, name, date, timeZone }: { schoolId: stri
       onSave={() => void send()}
       saving={save.isPending}
       pending={!connected}
-      saved={saved}
+      saved={done}
       saveFail={failed ? { title: failed } : undefined}
     />
   )

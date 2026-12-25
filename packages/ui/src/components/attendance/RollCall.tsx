@@ -137,6 +137,8 @@ export interface RollCallProps {
   hint?: ReactNode
   /** Groups seats under headings (rooms, stops), keyed by person. */
   groupOf?: (entry: AttendanceRollEntry) => string | undefined
+  /** Desktop: the groups stand side by side, three to a row (a residence's rooms). */
+  groupColumns?: boolean
   /** Four smaller seats to a row on a phone, for long grouped rolls (rooms, stops). */
   compact?: boolean
   /** The Faces / List switch (RC-8). @default true */
@@ -215,6 +217,7 @@ export function RollCall({
   hint,
   groupOf,
   compact = false,
+  groupColumns = false,
   viewSwitch = true,
   readOnly = false,
   showNotMarked = false,
@@ -532,6 +535,7 @@ export function RollCall({
         </>
       )}
 
+      <div className={groupColumns ? 'lg:grid lg:grid-cols-3 lg:gap-x-16' : 'contents'}>
       {groups.map((group) => (
         <section key={group.key} aria-label={group.heading} inert={saving || undefined} aria-busy={saving || undefined}>
           {group.heading && <h2 className="mb-1.5 mt-4 text-phone-subhead font-semibold text-[rgb(var(--text-secondary))]">{group.heading}</h2>}
@@ -544,6 +548,7 @@ export function RollCall({
                 // of padding (and the margin taking it back) leave room for the edge seats' focus ring.
                 '-m-1 grid list-none gap-2 p-1 will-change-transform [contain:layout_paint_style] md:grid-cols-[repeat(auto-fill,minmax(112px,1fr))]',
                 compact ? 'grid-cols-4' : 'grid-cols-[repeat(auto-fill,minmax(100px,1fr))]',
+                groupColumns && 'lg:grid-cols-4',
               )}
             >
               {group.entries.map((entry) => (
@@ -559,6 +564,7 @@ export function RollCall({
           )}
         </section>
       ))}
+      </div>
 
       {leaveLine && !saved && <p className="px-1 pt-6.25 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{leaveLine}</p>}
 
