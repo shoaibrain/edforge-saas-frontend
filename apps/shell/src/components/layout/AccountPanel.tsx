@@ -10,12 +10,13 @@
  * - Language: a page built for many languages (LG-1): each in its own
  *   script with its name in the reading language beneath, the device's and
  *   the school's first, the rest in alphabetical order, and a search;
+ * - Add to Home Screen, on a phone or iPad that can and does not have it yet;
  * - Settings and Sign out.
  *
  * The account circle that opens it never carries another action (R-28).
  */
 import { useMemo, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Languages, LogOut, Moon, School, Search, Settings, Sun } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Languages, LogOut, Moon, School, Search, Settings, SquarePlus, Sun } from 'lucide-react'
 import { Avatar } from '@edforge/ui'
 import { PlainInput } from '@edforge/ui/forms'
 import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
@@ -26,13 +27,15 @@ import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { useSaveLanguage } from '../../hooks/useLanguagePreference'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { useSettings } from '../../lib/shell-context'
+import { useInstallPrompt } from '../../hooks/useInstallPrompt'
 import { roleLineOf } from '../../lib/shell-people'
 import { APP_LANGUAGES, baseLanguage, readingName, selfName, type AppLanguage } from '../../config/languages'
 import { cn } from '../../lib/utils'
+import { InstallSteps } from './InstallSteps'
 import { SchoolChoiceList } from './SchoolSwitcher'
 import './account.css'
 
-export type AccountView = 'account' | 'language' | 'schools' | 'display'
+export type AccountView = 'account' | 'language' | 'schools' | 'display' | 'install'
 
 export interface AccountPanelProps {
   /** `menu`: the desktop popover (pop-ups open to the side). `sheet`: phone and iPad, touch sizes. */
@@ -53,6 +56,7 @@ function AccountRows({ surface, touch, onView, go, close }: Omit<AccountPanelPro
   const avatarSrc = useCurrentUserAvatar()
   const display = useDisplayState()
   const { schools, activeSchool, activeSchoolId } = useSchoolChoices()
+  const { way, install } = useInstallPrompt()
 
   if (!user) return null
   const name = user.displayName || user.name
@@ -102,6 +106,22 @@ function AccountRows({ surface, touch, onView, go, close }: Omit<AccountPanelPro
           <span className="am-l">{t('settings')}</span>
           <ChevronRight aria-hidden="true" className="am-go" />
         </a>
+        {touch && way && (
+          <button
+            type="button"
+            className="am-row"
+            data-account-row="install"
+            onClick={() => {
+              if (way === 'ios') return onView('install')
+              close()
+              void install()
+            }}
+          >
+            <SquarePlus aria-hidden="true" />
+            <span className="am-l">{t('accountSheet.install.row')}</span>
+            {way === 'ios' && <ChevronRight aria-hidden="true" className="am-go" />}
+          </button>
+        )}
         <button
           type="button"
           className="am-row out"
@@ -261,6 +281,28 @@ function SchoolsPage({ back, close, inSheet }: { back: () => void; close: () => 
   )
 }
 
+function InstallPage({ back, inSheet }: { back: () => void; inSheet: boolean }) {
+  const { t } = useTranslation('nav')
+  return (
+    <div className="am-body">
+      {!inSheet && (
+        <div className="am-subh">
+          <button type="button" className="am-back" onClick={back}>
+            <ChevronLeft aria-hidden="true" />
+            {t('account.back')}
+          </button>
+          <b>{t('accountSheet.install.row')}</b>
+          <span />
+        </div>
+      )}
+      <div className="px-4 pb-4">
+        <p className="m-0 mb-3 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('accountSheet.install.inSafari')}</p>
+        <InstallSteps />
+      </div>
+    </div>
+  )
+}
+
 export function AccountPanel(props: AccountPanelProps) {
   const { view, onView, close, surface } = props
   const { t } = useTranslation('nav')
@@ -268,5 +310,6 @@ export function AccountPanel(props: AccountPanelProps) {
   if (view === 'language') return <LanguagePage back={() => onView('display')} backLabel={t('account.display.title')} inSheet={surface === 'sheet'} />
   if (view === 'display') return <DisplayPage back={back} inSheet={surface === 'sheet'} onLanguage={() => onView('language')} />
   if (view === 'schools') return <SchoolsPage back={back} close={close} inSheet={surface === 'sheet'} />
+  if (view === 'install') return <InstallPage back={back} inSheet={surface === 'sheet'} />
   return <AccountRows {...props} />
 }
