@@ -126,6 +126,12 @@ export function LeaderOverview() {
       : []),
   ]
 
+  const unavailable = !!attendance.data?.sectionCompletion.unavailable
+  const unchecked = [
+    unavailable ? 'Attendance' : '',
+    inbox.state === 'failed' ? 'results waiting to publish' : '',
+    inquiries.state === 'failed' ? 'enrollment applications' : '',
+  ].filter(Boolean)
   const loading = year.isLoading || (!!yearId && ((canAttendance && attendance.isLoading) || (examPerms.view && exams.isLoading)))
   const failed = year.isError || attendance.isError || exams.isError
   const refused = [year.error, attendance.error, exams.error].some((e) => readApiError(e)?.status === 403)
@@ -150,7 +156,12 @@ export function LeaderOverview() {
     </section>
   ) : (
     <>
-      <h2 className="ef-display mb-4 mt-1 text-3xl font-bold leading-9 tracking-[-0.02em] max-md:text-2xl max-md:leading-7.5">{headline(needs.length, exam, today)}</h2>
+      <h2 className="ef-display mb-4 mt-1 text-3xl font-bold leading-9 tracking-[-0.02em] max-md:text-2xl max-md:leading-7.5">{headline(needs.length, exam, today, canAttendance && !unavailable)}</h2>
+      {unchecked.length > 0 && (
+        <p role="status" className="mb-4 mt-0 text-phone-footnote text-text-secondary">
+          Couldn’t check just now: {new Intl.ListFormat('en-US').format(unchecked).replace(/^./, (c) => c.toUpperCase())}.
+        </p>
+      )}
       {exam && <ExamLine line={track(exam, today)} from={today} />}
       {needs.length > 0 && <NeedList title="Needs you" rows={needs} lead />}
       {also.length > 0 && <NeedList title="Also waiting" rows={also} />}
