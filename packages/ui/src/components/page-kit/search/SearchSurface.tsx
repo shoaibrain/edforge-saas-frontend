@@ -43,7 +43,7 @@ export function SearchSurface({ sheet = false, onClose, label = 'Search', childr
 
   if (sheet) {
     return (
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={label} data-dock-hides="true"
+      <div ref={ref} role="dialog" aria-modal="true" aria-label={label} data-dock-hides="true" data-search-surface=""
         className={cn('fixed inset-0 z-50 flex flex-col bg-background-primary', className)}>
         {children}
       </div>
@@ -53,7 +53,7 @@ export function SearchSurface({ sheet = false, onClose, label = 'Search', childr
     <>
       <div ref={scrim} aria-hidden="true" onClick={onClose}
         className="fixed inset-0 z-40 bg-[color-mix(in_srgb,rgb(var(--background-overlay))_24%,transparent)]" />
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={label}
+      <div ref={ref} role="dialog" aria-modal="true" aria-label={label} data-search-surface=""
         className={cn(
           'fixed left-[calc(50%+var(--sidebar,0px)/2)] top-14 z-50 flex max-h-140 w-155 -translate-x-1/2 flex-col overflow-hidden rounded-[20px] bg-background-elevated shadow-[var(--shadow-popover)] dark:border-[0.5px] dark:border-separator',
           'touch:left-4 touch:right-4 touch:top-10 touch:max-h-155 touch:w-auto touch:translate-x-0',

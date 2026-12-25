@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AttendanceMonthHeat, type HeatmapDay } from '../AttendanceMonthHeat'
@@ -18,7 +18,7 @@ describe('AttendanceMonthHeat keyboard (#1213)', () => {
     expect(buttons.filter((b) => b.tabIndex === 0)).toHaveLength(1)
     const today = grid.querySelector<HTMLButtonElement>('[data-ad="2026-12-03"]')!
     expect(today.tabIndex).toBe(0)
-    today.focus()
+    act(() => today.focus())
     await userEvent.keyboard('{ArrowLeft}')
     expect(document.activeElement).toBe(grid.querySelector('[data-ad="2026-12-02"]'))
     await userEvent.keyboard('{ArrowDown}')
@@ -43,7 +43,7 @@ const cell = (ad: string) => document.querySelector<HTMLButtonElement>(`[data-ad
 describe('AttendanceMonthHeat roving grid (#1209)', () => {
   it('moves the one tab stop with focus', async () => {
     render(<Controlled />)
-    cell('2026-12-03').focus()
+    act(() => cell('2026-12-03').focus())
     await userEvent.keyboard('{ArrowRight}')
     expect(document.activeElement).toBe(cell('2026-12-04'))
     const stops = Array.from(document.querySelectorAll<HTMLButtonElement>('button[data-ad]')).filter((b) => b.tabIndex === 0)
@@ -53,7 +53,7 @@ describe('AttendanceMonthHeat roving grid (#1209)', () => {
   it('Home and End go to the week\'s ends inside the month', async () => {
     render(<Controlled />)
     // 1 Dec 2026 is a Tuesday: the first row starts with November days.
-    cell('2026-12-03').focus()
+    act(() => cell('2026-12-03').focus())
     await userEvent.keyboard('{Home}')
     expect(document.activeElement).toBe(cell('2026-12-01'))
     await userEvent.keyboard('{End}')
@@ -65,7 +65,7 @@ describe('AttendanceMonthHeat roving grid (#1209)', () => {
   it('Page Down and Page Up change month and keep the day', async () => {
     const onMonthChange = vi.fn()
     render(<Controlled onMonthChange={onMonthChange} />)
-    cell('2026-12-03').focus()
+    act(() => cell('2026-12-03').focus())
     await userEvent.keyboard('{PageDown}')
     expect(onMonthChange).toHaveBeenLastCalledWith('2027-01')
     expect(document.activeElement).toBe(cell('2027-01-03'))
@@ -77,7 +77,7 @@ describe('AttendanceMonthHeat roving grid (#1209)', () => {
   it('an arrow past the 1st turns to the previous month on its last day', async () => {
     const onMonthChange = vi.fn()
     render(<Controlled onMonthChange={onMonthChange} />)
-    cell('2026-12-01').focus()
+    act(() => cell('2026-12-01').focus())
     await userEvent.keyboard('{ArrowLeft}')
     expect(onMonthChange).toHaveBeenLastCalledWith('2026-11')
     expect(document.activeElement).toBe(cell('2026-11-30'))
