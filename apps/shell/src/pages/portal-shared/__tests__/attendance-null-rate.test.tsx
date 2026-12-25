@@ -6,6 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import { initI18n } from '@edforge/i18n'
 import type { AttendanceSummary } from '../../../hooks/usePortalStudentAttendance'
 import { PortalAttendanceHero } from '../PortalAttendanceHero'
 import { AttendancePatterns } from '../../parent-portal/sections/AttendancePatterns'
@@ -15,6 +16,8 @@ vi.mock('@edforge/ui', () => ({ Skeleton: () => <div data-testid="skeleton" /> }
 const summary = (attendanceRate: number | null, totalDays: number): AttendanceSummary => ({
   totalDays, presentDays: totalDays, absentDays: 0, lateDays: 0, excusedDays: 0, attendanceRate,
 })
+
+initI18n()
 
 describe('PortalAttendanceHero, null rate', () => {
   it('shows "—" and the awaiting line, never NaN', () => {

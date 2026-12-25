@@ -4,6 +4,7 @@
  */
 
 import type { StudentGradesResponseDto } from '@aibrains/shared-types'
+import { useTranslation } from '@edforge/i18n'
 import { Skeleton } from '@edforge/ui'
 
 export interface GpaHeroSectionProps {
@@ -13,6 +14,8 @@ export interface GpaHeroSectionProps {
 }
 
 export function GpaHeroSection({ data, loading, childName }: GpaHeroSectionProps) {
+  const { t } = useTranslation('portal')
+
   if (loading) {
     return (
       <section className="fp-progress-hero" style={{ padding: '40px 44px' }}>
@@ -109,11 +112,11 @@ export function GpaHeroSection({ data, loading, childName }: GpaHeroSectionProps
         </p>
         <div className="fp-hero-stats">
           <div className="fp-hero-stat">
-            <div className="fp-hero-stat-label">Credits</div>
+            <div className="fp-hero-stat-label">{t('grades.credits')}</div>
             <div className={`fp-hero-stat-val ${totalCredits > 0 ? '' : 'empty'}`}>{totalCredits > 0 ? totalCredits : '—'}</div>
           </div>
           <div className="fp-hero-stat">
-            <div className="fp-hero-stat-label">Courses</div>
+            <div className="fp-hero-stat-label">{t('grades.courses')}</div>
             <div className="fp-hero-stat-val">{courseCount}<em>active</em></div>
           </div>
           <div className="fp-hero-stat">
