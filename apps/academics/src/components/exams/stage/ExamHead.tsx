@@ -1,6 +1,20 @@
 /** An exam page where the dock carries Back (phone and iPad): the page names itself and hands the dock its actions. */
+import { useEffect } from 'react'
 import { useDockPlace, type DockPlace } from '@edforge/config/dock-place'
 import { Segmented } from '@edforge/ui'
+import { useAcademicsI18n } from '../../../lib/i18n'
+import { publishTrail } from '../../../lib/classroom-title'
+
+/** The breadcrumb as the design draws it, "Exams › the exam", which stands in for a back link. A view within the exam adds its own name. */
+export function useExamTrail(examId: string, name: string | undefined, leaf?: string) {
+  const { t } = useAcademicsI18n()
+  const exams = t('enterScores.exams')
+  useEffect(() => {
+    if (!name) return
+    const exam = { label: name, path: `/academics/exams/${examId}` }
+    return publishTrail(`/exams/${examId}`, [{ label: exams, path: '/academics/exams' }, exam, ...(leaf ? [{ label: leaf }] : [])])
+  }, [examId, name, leaf, exams])
+}
 
 export function ExamDock({ back, jobs, more }: Pick<DockPlace, 'back' | 'jobs' | 'more'>) {
   useDockPlace({ shape: 'record', kind: 'Assessment', back, jobs, more })

@@ -15,7 +15,7 @@ import { EmptyState, ErrorState, FactsLine, NoAccess, OfflineBanner, PageHead, R
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import type { ClassPaper } from '../../../lib/exams/stage'
 import { gradeListLabel } from '../../../lib/exams/grades'
-import { ExamDock, Title } from './ExamHead'
+import { ExamDock, Title, useExamTrail } from './ExamHead'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 const TOUCH = '(pointer: coarse)'
@@ -33,6 +33,7 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
 
   const { exam, papers, ctx } = read
   const grades = exam?.gradeLevels?.length ? k('grades', { grades: gradeListLabel(exam.gradeLevels, ctx.gradeOrder, ctx.gradeLabel) }) : ''
+  useExamTrail(examId, exam?.examName)
   const toList = () => void navigate({ to: '/exams' })
   const head = docked ? (
     <>
@@ -40,7 +41,7 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
       <Title title={exam?.examName ?? k('title')} sub={grades} />
     </>
   ) : (
-    <PageHead title={exam?.examName ?? k('title')} sub={grades} back={{ label: k('back'), onPress: toList }} />
+    <PageHead title={exam?.examName ?? k('title')} sub={grades} />
   )
 
   if (read.denied) return <>{<NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />}</>

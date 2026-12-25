@@ -22,7 +22,7 @@ import { gradeListLabel } from '../../../lib/exams/grades'
 import { getSectionRoster } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { CloseScoring } from './CloseScoring'
-import { ExamDock, Stages, Title } from './ExamHead'
+import { ExamDock, Stages, Title, useExamTrail } from './ExamHead'
 import { PaperCheck } from './PaperCheck'
 
 const TOUCH = '(hover: none) and (pointer: coarse)'
@@ -52,13 +52,14 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
   const title = one ? `${one.courseName} · ${one.sectionName}` : k('title')
   const sub = [exam?.examName, one ? '' : grades].filter(Boolean).join(' · ')
   const backWord = one ? k('title') : k('back')
+  useExamTrail(examId, exam?.examName, one ? title : undefined)
   const head = docked ? (
     <>
       <ExamDock back={{ label: backWord, href: '/academics/exams', onPress: back }} more={[{ label: k('details'), icon: FileText, onPress: details }]} />
       <Title title={title} sub={sub} />
     </>
   ) : (
-    <PageHead title={title} sub={sub} back={{ label: backWord, onPress: back }} actions={<MoreMenu label={k('more')} items={[{ label: k('details'), onSelect: details }]} />} />
+    <PageHead title={title} sub={sub} actions={<MoreMenu label={k('more')} items={[{ label: k('details'), onSelect: details }]} />} />
   )
 
   if (read.denied) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />
