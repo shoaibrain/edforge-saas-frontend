@@ -28,6 +28,7 @@ export function Row({ lead, title, sub, trailing, onPress }: RowProps) {
   return (
     <button
       type="button"
+      data-row-id=""
       onClick={onPress}
       className={cn('ef-press flex w-full items-center gap-3 border-t border-[rgb(var(--separator))] px-4 py-2.5 text-left first:border-t-0', focusRingInset)}
     >

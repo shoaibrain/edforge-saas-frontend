@@ -8,7 +8,7 @@ import { Search, Banknote, Clock, Lock } from 'lucide-react'
 import { useFinanceFlag } from '@edforge/abac'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, Input, Skeleton, useIsPhone } from '@edforge/ui'
+import { Avatar, Skeleton, useIsPhone } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import {
   useCloseDrawer,
@@ -68,16 +68,19 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
 
   const list = (
     <div>
-      <Input
-        type="search"
-        autoFocus={!phone}
-        prefix={<Search aria-hidden="true" className="h-4.5 w-4.5" />}
-        value={query}
-        placeholder={k('searchPlaceholder')}
-        aria-label={k('searchLabel')}
-        onChange={(e) => setQuery(e.target.value)}
-        className="min-h-12 rounded-[var(--radius-lg)] border-transparent bg-[rgb(var(--background-tertiary))]"
-      />
+      <label className="flex h-12 items-center gap-2.5 rounded-[14px] bg-[rgb(var(--background-tertiary))] px-3.5 text-[rgb(var(--text-secondary))] focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]">
+        <Search aria-hidden="true" className="h-5 w-5 shrink-0" />
+        {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- the drawn search is one filled box, icon and text together */}
+        <input
+          type="search"
+          autoFocus={!phone}
+          value={query}
+          placeholder={k('searchPlaceholder')}
+          aria-label={k('searchLabel')}
+          onChange={(e) => setQuery(e.target.value)}
+          className="min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 placeholder:text-[rgb(var(--text-secondary))] focus:ring-0 focus:outline-none"
+        />
+      </label>
       {searching ? (
         found.isError ? (
           <ReadFailed message={k('searchFailed')} onRetry={() => void found.refetch()} />
