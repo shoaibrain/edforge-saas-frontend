@@ -3,8 +3,8 @@
  * day of the week, one sentence on what is wrong, and a quick look beside a
  * lesson. A teacher opens on their own week.
  */
-import { useMemo, useRef, useState } from 'react'
-import { Link } from '@tanstack/react-router'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { CalendarDays, Printer } from 'lucide-react'
 import {
   EmptyState,
@@ -23,6 +23,7 @@ import {
 import { schoolToday } from '@edforge/date-utils'
 import { useAcadFlag } from '@edforge/abac'
 import { useDockPlace } from '@edforge/config/dock-place'
+import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useSettings } from '../../../../lib/shell-context'
 import { useTimetableRange } from '../../../../hooks/useTimetableRange'
 import { useTouchWide } from '../../../../hooks/useTouchWide'
@@ -110,12 +111,23 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
   // A tablet in the hand carries Print in the dock; a desktop draws it beside the title.
   const tablet = useTouchWide()
   const printable = leader && !phone && !failed && plan.classes.length > 0
-  useDockPlace({
-    shape: 'record',
-    kind: 'Section (class)',
-    back: teacher ? { label: 'Today', href: '/home' } : { label: 'Academics', href: '/academics' },
-    jobs: printable && tablet ? { Print: { icon: Printer, style: 'quiet', onPress: () => window.print() } } : undefined,
-  })
+  const back = teacher ? { label: 'Today', href: '/home' } : { label: 'Academics', href: '/academics' }
+  // Print is no job of the class record, so a tablet's dock draws it as the page's own action beside Back:
+  // the page then says it is pushed instead of saying it is a record.
+  const navigate = useNavigate()
+  const offerPrint = printable && tablet
+  useDockPlace(offerPrint ? null : { shape: 'record', kind: 'Section (class)', back })
+  useEffect(() => {
+    if (!offerPrint) return
+    const handle = publishPhoneChrome({
+      chrome: 'pushed',
+      title: 'Timetable',
+      hideTabBar: false,
+      pageBack: { label: back.label, onPress: () => void navigate({ to: back.href } as never) },
+      secondaryAction: { label: 'Print', icon: Printer, onPress: () => window.print() },
+    })
+    return () => handle.release()
+  }, [offerPrint, back.label, back.href, navigate])
 
   const body = () => {
     if (refused) return <NoAccess title="The timetable is for staff" who="Families see their child's day on Today." />
