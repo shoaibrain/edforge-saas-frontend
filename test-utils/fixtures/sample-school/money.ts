@@ -70,11 +70,12 @@ const taken = (student: string, amount: number, by: keyof typeof GATEWAY, when: 
 /** This morning's 14 payments, the latest first. */
 export const PAYMENTS_TODAY: readonly Payment[] = COUNTER_TODAY.map((p, i) => taken(p.student, p.amount, p.by, at(TODAY, p.at), `R-${LATEST_RECEIPT - i}`, 'c0000000')).map((p, i) => (i === 0 ? { ...p, invoiceNumber: 'INV-2026-0428' } : p))
 const latest = PAYMENTS_TODAY[0]
-/** Blake Bennett's receipt, the only one of this morning's whose bill is drawn. */
-export const LATEST_PAPER = {
-  receiptNumber: latest.receiptNumber, paymentId: latest.id, invoiceNumber: 'INV-2026-0428', transactionId: latest.id, studentName: latest.studentName, studentId: latest.studentId, schoolName: SAMPLE.school.name, paidDate: TODAY,
+const latestDrawn: Partial<Receipt> = {
+  receiptNumber: latest.receiptNumber ?? undefined, paymentId: latest.id, invoiceNumber: 'INV-2026-0428', transactionId: latest.id, studentName: latest.studentName, studentId: latest.studentId, schoolName: SAMPLE.school.name, paidDate: TODAY,
   amount: latest.amount, currency, gateway: latest.gateway, paidBy: latest.createdByName, lineItems: [{ description: 'January tuition', amount: latest.amount, quantity: 1, discount: 0, taxAmount: 0, total: latest.amount }],
-} as Receipt
+}
+/** Blake Bennett's receipt, the only one of this morning's whose bill is drawn. */
+export const LATEST_PAPER = latestDrawn as Receipt
 
 /** February's three payments taken back, the latest first. */
 export const PAYMENTS_REVERSED: readonly Payment[] = REVERSED_IN_FEBRUARY.map((r): Payment => {
