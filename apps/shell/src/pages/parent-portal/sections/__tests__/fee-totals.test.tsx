@@ -71,9 +71,9 @@ describe('written-off bills on the parent page', () => {
     invoice('none', { status: 'written_off', grandTotal: 100, dueDate: '2000-01-01', billingPeriod: 'Mar' }),
   ]
 
-  it('counts only what was paid, as settled', () => {
+  it('counts neither as paid nor as waiting to be paid, like the Paid tab', () => {
     render(<FeeStatStrip invoices={written} formatCurrency={String} />)
-    expect(figure('stats.invoicesPaid')).toBe('2 / 2')
+    expect(figure('stats.invoicesPaid')).toBe('1 / 1')
     expect(figure('stats.yearProgress')).toBe('100%')
   })
 
@@ -82,6 +82,8 @@ describe('written-off bills on the parent page', () => {
     expect(screen.getByText('140 total')).toBeInTheDocument()
     expect(screen.queryByText('Mar')).not.toBeInTheDocument()
     expect(container.querySelector('.lucide-triangle-alert, .lucide-alert-triangle')).toBeNull()
+    // Jan was paid; Feb was written off, so it carries no paid tick.
+    expect(container.querySelectorAll('.lucide-check')).toHaveLength(1)
   })
 })
 
