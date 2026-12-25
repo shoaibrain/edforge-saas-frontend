@@ -217,7 +217,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   if (search.view === 'notice') {
     return (
-      <NoticesView schoolId={schoolId} school={activeSchool ?? { name: schoolName }} role={role} openId={openId} when={when} onOpen={(c) => go({ view: 'notice', c })} onBack={() => go({})} />
+      <NoticesView schoolId={schoolId} school={activeSchool ?? { name: schoolName }} role={role} openId={openId} when={when} onOpen={(c) => go({ view: 'notice', c })} />
     )
   }
   if (read.state === 'refused') return <NoAccess page={t('title')} />
