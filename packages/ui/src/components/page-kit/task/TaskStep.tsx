@@ -72,7 +72,7 @@ export function TaskStep({
           <h2
             id={id}
             className={cn(
-              "m-0 min-w-0 flex-1 text-phone-body leading-6 font-semibold",
+              "m-0 min-w-0 flex-1 text-base leading-6 tracking-normal font-semibold",
               todo
                 ? "text-[rgb(var(--text-secondary))]"
                 : "text-[rgb(var(--text-primary))]",
@@ -104,7 +104,7 @@ export function TaskStep({
           ) : null}
         </div>
         {state === "done" && answer ? (
-          <p className="mt-2 mb-0 ml-10 text-phone-footnote text-[rgb(var(--text-secondary))]">
+          <p className="mt-2 mb-0 ml-10 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
             {answer}
           </p>
         ) : null}

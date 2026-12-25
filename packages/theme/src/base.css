@@ -21,11 +21,19 @@
   --text-3xs: 0.625rem; /* 10px */
   --text-4xs: 0.5625rem; /* 9px */
 
-  /* Phone type scale (#756 spec §3.2). Line heights come from leading-*. */
+  /* Phone type scale (#756 spec §3.2). Up to title3 each size carries the line height the design draws it
+     with and no tracking; a leading-* or tracking-* beside it still wins. The larger sizes take both from leading-*. */
   --text-phone-footnote: 0.8125rem; /* 13px */
+  --text-phone-footnote--line-height: 1.125rem;
+  --text-phone-footnote--letter-spacing: 0em;
   --text-phone-subhead: 0.9375rem; /* 15px */
+  --text-phone-subhead--line-height: 1.25rem;
+  --text-phone-subhead--letter-spacing: 0em;
   --text-phone-body: 1.0625rem; /* 17px */
+  --text-phone-body--line-height: 1.375rem;
+  --text-phone-body--letter-spacing: 0em;
   --text-phone-title3: 1.375rem; /* 22px */
+  --text-phone-title3--line-height: 1.75rem;
   --text-phone-title2: 1.625rem; /* 26px */
   --text-phone-title1: 1.75rem; /* 28px */
   --text-phone-figure: 2rem; /* 32px */

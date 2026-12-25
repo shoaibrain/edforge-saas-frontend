@@ -56,7 +56,7 @@ const TOUCH = "(hover: none) and (pointer: coarse)";
 
 /** The scroll edge behind the bar: content fades under it as it scrolls (BB-1). */
 const EDGE =
-  "before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:bottom-0 before:-z-10 before:bg-[var(--scroll-edge-bg)] before:[-webkit-backdrop-filter:var(--scroll-edge-filter)] before:[backdrop-filter:var(--scroll-edge-filter)] before:[mask-image:linear-gradient(to_top,black_calc(100%-24px),transparent)] before:content-['']";
+  "before:pointer-events-none before:absolute before:inset-x-0 before:-top-5 before:bottom-0 before:-z-10 before:[background:linear-gradient(var(--scroll-edge-bg),var(--scroll-edge-bg)),var(--scroll-edge-bg)] before:[-webkit-backdrop-filter:var(--scroll-edge-filter)] before:[backdrop-filter:var(--scroll-edge-filter)] before:[mask-image:linear-gradient(to_top,black_calc(100%-24px),transparent)] before:content-['']";
 
 function useKeyboardInset(open: boolean): number {
   const [inset, setInset] = useState(0);
@@ -191,8 +191,9 @@ export function TaskCommit({
             id={lineId}
             role={failed ? "alert" : undefined}
             className={cn(
-              "order-first basis-full px-2.5 text-center leading-4.5 [&_b]:text-[rgb(var(--text-primary))]",
+              "order-first basis-full px-2.5 text-center [&_b]:text-[rgb(var(--text-primary))]",
               footnote ? "text-phone-footnote" : "text-sm tabular-nums",
+              "leading-4.5",
               lineTone,
             )}
           >
