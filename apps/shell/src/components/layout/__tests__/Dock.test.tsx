@@ -219,7 +219,7 @@ describe('Search (DK-13)', () => {
     renderDock('ipad')
     expect(dockOwnsSearch()).toBe(true)
     cleanup()
-    unregister()
+    act(() => unregister())
     renderDock()
     expect(dockOwnsSearch()).toBe(false)
   })
@@ -246,7 +246,7 @@ describe('Search (DK-13)', () => {
     renderDock()
     expect(document.querySelector('[data-dock]')).toBeNull()
     expect(dockOwnsSearch()).toBe(false)
-    unregister()
+    act(() => unregister())
   })
 
   it('reads "खोज्नुहोस्" in Nepali', async () => {
@@ -257,7 +257,7 @@ describe('Search (DK-13)', () => {
     const unregister = registerSearch(() => {})
     renderDock()
     expect(screen.getByRole('button', { name: 'खोज्नुहोस्' })).toBeInTheDocument()
-    unregister()
+    act(() => unregister())
   })
 })
 
@@ -606,7 +606,7 @@ describe('Students and parents', () => {
     expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Your account, Pooja Parent' })).toBeInTheDocument()
     expect(row()).toHaveAttribute('data-dock', 'portal')
-    unregister()
+    act(() => unregister())
   })
 
   it('a student: Today and Calendar, with you', () => {
@@ -712,6 +712,7 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     unregister = registerSearch(() => {})
   })
   afterEach(() => {
+    cleanup()
     place?.release()
     place = null
     unregister?.()
@@ -1031,6 +1032,7 @@ describe('Design 2.0.2: hold Today or Back, and a pushed screen in the v2 frame'
     resetPageTrail()
   })
   afterEach(() => {
+    cleanup()
     place?.release()
     place = null
     unregister?.()
