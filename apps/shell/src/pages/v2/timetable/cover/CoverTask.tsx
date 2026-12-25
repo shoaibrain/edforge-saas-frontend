@@ -40,7 +40,11 @@ import {
   useOfferCover,
   useSectionsSummary,
   useTimetable,
+  type CoverFree,
   type CoverOffer,
+  type CoverOffers,
+  type CreateCoverOffer,
+  type KindRead,
 } from '@edforge/api-client/hooks'
 import { schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '../../../../stores/auth.store'
@@ -106,8 +110,8 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
 
   const day = useTimetable(schoolId, { sectionId }, today)
   const classes = useSectionsSummary(schoolId, { date: today })
-  const free = useCoverFree(schoolId, sectionId, classPeriodId)
-  const offers = useCoverOffers(schoolId, { canRead: free.state !== 'refused' })
+  const free = useCoverFree(schoolId, sectionId, classPeriodId) as KindRead<CoverFree>
+  const offers = useCoverOffers(schoolId, { canRead: free.state !== 'refused' }) as KindRead<CoverOffers>
   const offer = useOfferCover(schoolId)
   const act = useCoverOfferAction(schoolId)
 
@@ -225,7 +229,10 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
     const onSuccess = (o: CoverOffer) =>
       showHigToast({ message: `${name} is covering ${head ? coverTitle(head, true).replace(/^Cover /, '') : 'the class'}`, onUndo: () => act.mutate({ offerId: o.offerId, action: 'release', version: o.version }, { onSuccess: released(name) }) })
     if (open) act.mutate({ offerId: open.offerId, action: 'assign', staffId: pick.staffId }, { onSuccess, onError: fail(tried) })
-    else offer.mutate({ sectionId, classPeriodId, staffIds: [pick.staffId], assign: pick.staffId }, { onSuccess, onError: fail(tried) })
+    else {
+      const given = { sectionId, classPeriodId, staffIds: [pick.staffId], assign: pick.staffId } satisfies Omit<CreateCoverOffer, 'schoolId'>
+      offer.mutate(given, { onSuccess, onError: fail(tried) })
+    }
   }
   const busy = offer.isPending || act.isPending
   // Nothing failed to save, so the commit keeps its own word: the reason sits on the foot's line.

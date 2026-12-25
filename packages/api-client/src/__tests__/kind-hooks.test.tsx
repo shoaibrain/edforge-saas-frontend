@@ -122,6 +122,10 @@ const section = [
   write('useAddLesson', () => kinds.useAddLesson(S), { sectionId: 'x1', title: 'Ratios' }, 'POST', '/academics/sections/x1/lessons?schoolId=s1', { title: 'Ratios' }),
   write('useSaveLesson', () => kinds.useSaveLesson(S), { sectionId: 'x1', lessonId: 'l1', version: 1 }, 'PATCH', '/academics/sections/x1/lessons/l1?schoolId=s1', { version: 1 }),
   write('useSaveDiary', () => kinds.useSaveDiary(S), { sectionId: 'x1', date: DAY, note: 'Bring a ruler' }, 'PUT', `/academics/sections/x1/diary/${DAY}?schoolId=s1`, { note: 'Bring a ruler' }),
+  read('useCoverOffers', () => kinds.useCoverOffers(S, { date: DAY }), '/academics/cover-offers', { schoolId: S, date: DAY }),
+  read('useCoverFree', () => kinds.useCoverFree(S, 'x1', 'p3'), '/academics/cover-offers', { schoolId: S, view: 'free', sectionId: 'x1', classPeriodId: 'p3' }),
+  write('useOfferCover', () => kinds.useOfferCover(S), { sectionId: 'x1', classPeriodId: 'p3', staffIds: ['t1'] }, 'POST', '/academics/cover-offers', { schoolId: S, sectionId: 'x1', classPeriodId: 'p3', staffIds: ['t1'] }),
+  write('useAnswerCoverOffer', () => kinds.useAnswerCoverOffer(S), { offerId: 'o1', action: 'accept' }, 'PATCH', '/academics/cover-offers/o1?schoolId=s1', { action: 'accept' }),
 ]
 
 const course = [
@@ -353,9 +357,6 @@ const NEXT_RELEASE: Row[] = [
   write('useAddComment', () => kinds.useAddComment(S, 'x1', post), 'Done', 'POST', `${X}/stream/classwork/w1/comments?schoolId=s1`, { text: 'Done' }),
   write('useDeleteComment', () => kinds.useDeleteComment(S, 'x1', post), 'c1', 'DELETE', `${X}/stream/classwork/w1/comments/c1?schoolId=s1`),
   write('useHideComment', () => kinds.useHideComment(S, 'x1', post), { commentId: 'c1', hidden: true }, 'PUT', `${X}/stream/classwork/w1/comments/c1/visibility?schoolId=s1`, { hidden: true }),
-  read('useCoverFree', () => kinds.useCoverFree(S, 'x1', 'p3'), '/academics/cover-offers', { schoolId: S, view: 'free', sectionId: 'x1', classPeriodId: 'p3' }),
-  read('useCoverOffers', () => kinds.useCoverOffers(S), '/academics/cover-offers', { schoolId: S }),
-  write('useOfferCover', () => kinds.useOfferCover(S), { sectionId: 'x1', classPeriodId: 'p3', staffIds: ['t1'] }, 'POST', '/academics/cover-offers', { schoolId: S, sectionId: 'x1', classPeriodId: 'p3', staffIds: ['t1'] }),
   write('useCoverOfferAction', () => kinds.useCoverOfferAction(S), { offerId: 'o1', action: 'accept', expectedVersion: 1 }, 'PATCH', '/academics/cover-offers/o1?schoolId=s1', { action: 'accept', expectedVersion: 1 }),
   write('useCopyOfferings', () => kinds.useCopyOfferings(S), { fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }, 'POST', '/academics/course-offerings/copy', { schoolId: S, fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }),
   read('useDayEvents', () => kinds.useDayEvents(S, DAY), EV),
@@ -365,7 +366,12 @@ const NEXT_RELEASE: Row[] = [
   write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),
 ]
 
-const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document].flat()
+const calendar = [
+  write('useAddCalendarEvent', () => kinds.useAddCalendarEvent(S), { kind: 'club', title: 'Robotics', date: DAY, isAllDay: true, audience: 'whole_school' }, 'POST', '/schools/s1/calendar-events', { kind: 'club', title: 'Robotics', date: DAY, isAllDay: true, audience: 'whole_school' }),
+  write('useRemoveCalendarEvent', () => kinds.useRemoveCalendarEvent(S), { date: DAY, eventKey: 'other.0a1b2c3d4e.0' }, 'DELETE', `/schools/s1/calendar-dates/${DAY}/events/other.0a1b2c3d4e.0`),
+]
+
+const ROWS: Row[] = [calendar, timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
 function mount<T>(use: () => T, on: Record<string, boolean> = switches(true)) {

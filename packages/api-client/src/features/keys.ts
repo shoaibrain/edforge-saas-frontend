@@ -110,6 +110,8 @@ export const FEATURE_KEYS = [
   'acadImageThumbnails',
   'acadAbsenceQueueRoles',
   'acadFeeReminders',
+  // Backend release 2 (edforge 4491d229).
+  'acadCalendarAddEvent',
   // From open shoaibrain/edforge PR 2461 (#2392, backend release 2); dark until the server answers it.
   'acadCoverOffers',
   // Proposed for backend release 2, not built yet: the UI follows the proposed schema in

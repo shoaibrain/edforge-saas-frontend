@@ -301,3 +301,10 @@ export const COVER_FREE = [
 ] as const
 /** asked and covered: the leader asked, or Elena Cooper took it, at 10:48 AM. */
 export const COVER_AT = '10:48'
+
+/** The receipts a parent's Fees lists (finance/parent/fees), the latest first: the Carters' three paid bills. */
+export const FAMILY_PAID: ReadonlyArray<{ student: string; month: 'Nov' | 'Dec' | 'Jan'; amount: number; by: 'card' | 'bank'; paidOn: string; receipt: string }> = [
+  { student: 'Anna Carter', month: 'Jan', amount: 3600, by: 'card', paidOn: '2027-01-28', receipt: 'R-1129' },
+  { student: 'Ethan Carter', month: 'Dec', amount: 4500, by: 'bank', paidOn: '2026-12-29', receipt: 'R-1104' },
+  { student: 'Ethan Carter', month: 'Nov', amount: 4500, by: 'card', paidOn: '2026-11-25', receipt: 'R-0864' },
+]
