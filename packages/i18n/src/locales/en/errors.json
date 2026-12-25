@@ -44,6 +44,11 @@
         "who": "Published results reach families on Today.",
         "page": "Exams"
       },
+      "schoolNew": {
+        "title": "Only the school admin adds a school",
+        "who": "Ask your school admin if a school is missing.",
+        "page": "New school"
+      },
       "examsNew": {
         "title": "Exams are planned by the principal's office",
         "who": "Ask the principal or the exam coordinator.",
