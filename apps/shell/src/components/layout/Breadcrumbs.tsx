@@ -412,11 +412,13 @@ export function Breadcrumbs() {
     [trail, pathname, role, persona, tNav],
   )
 
-  // A family reads a student's record from Today, and has no Students list to go back to.
-  const familyRecord = portalPersona(user, activeSchoolId) !== null && pathname.startsWith('/academics/students/')
+  // A family reads a record or a class from Today, and has no staff list to go back to.
+  const familyPage =
+    portalPersona(user, activeSchoolId) !== null &&
+    (pathname.startsWith('/academics/students/') || /^\/academics\/classrooms\/[^/]+$/.test(pathname))
 
   // A trail of the page alone says nothing the title does not.
-  if (familyRecord || breadcrumbs.length < 2) {
+  if (familyPage || breadcrumbs.length < 2) {
     return null
   }
 

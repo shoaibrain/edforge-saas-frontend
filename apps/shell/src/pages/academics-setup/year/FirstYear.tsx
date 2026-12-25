@@ -25,17 +25,16 @@ import {
   ListRow,
   LockedValue,
   MobilePageFrame,
-  MonthRibbon,
   OptionCardGroup,
   Skeleton,
   StatusWord,
   SummaryRail,
   SummaryRecord,
   Switch,
-  TermBars,
   type CheckItem,
   type FormStepState,
 } from '@edforge/ui'
+import { MonthRibbon, TermBars } from '@edforge/ui/components/scheduling/MonthRibbon'
 import { Input } from '@edforge/ui/forms'
 import { cn } from '@/lib/utils'
 import type { PlanCalendar, PlanYear } from './plan'
