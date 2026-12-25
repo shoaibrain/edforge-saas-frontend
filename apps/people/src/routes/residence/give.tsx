@@ -18,9 +18,11 @@ import {
 } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { readApiError } from '@edforge/api-client/errors'
-import { officeTakesIt, rtAccess } from '../../lib/care-transport/access'
+import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
 import { bedCandidates, gradeSpan, roomPlan, suitsWho, type Room } from '../../lib/care-transport/rooms'
 import { useRoll } from './useRoll'
+import { HostelFeeLine } from './HostelFeeLine'
+import { useHeadTakes } from './useHeadTakes'
 
 export default function GiveBedView({ residenceId, studentId }: { residenceId?: string; studentId?: string }) {
   const { t } = useTranslation('people')
@@ -29,6 +31,7 @@ export default function GiveBedView({ residenceId, studentId }: { residenceId?: 
   const account = useOwnAccount(user?.id)
   const staffId = account.data?.staffId
   const admin = useIsTenantAdmin()
+  const headTakes = useHeadTakes()
   const residences = useResidences(schoolId)
   const open = useMemo(() => (residences.data ?? []).filter((r) => r.isActive), [residences.data])
   const own = open.find((r) => !!staffId && r.wardenStaffIds?.includes(staffId))
@@ -42,7 +45,7 @@ export default function GiveBedView({ residenceId, studentId }: { residenceId?: 
   const page = (body: React.ReactNode) => <TaskPage>{body}</TaskPage>
   if (residences.state === 'loading' || account.state === 'loading') return page(<LoadingState label={t('rooms.loading')} size="page" />)
   if (residences.state === 'off') return page(<EmptyState title={t('rooms.off')} />)
-  if (residences.state === 'refused' || (residences.state === 'ready' && (access !== 'act' || !officeTakesIt(admin, personas)))) {
+  if (residences.state === 'refused' || (residences.state === 'ready' && (access !== 'act' || !serverTakesIt(admin, personas, headTakes)))) {
     return page(<NoAccess page={t('give.title')} title={t('give.noAccess')} who={t('give.who')} />)
   }
   if (residences.state !== 'ready') return page(<ErrorState title={t('rooms.error')} onRetry={() => void residences.refetch()} />)
@@ -127,6 +130,7 @@ function Give({ schoolId, residence, studentId, sample }: GiveProps) {
   )
 
   const next = (
+    <div className="flex flex-col gap-2">
     <RecordGroup aria-label={t('give.next')} className="mb-0">
       {/* No read says what the fee will be, or that a family is told. */}
       {sample && <RecordRow lead={<Wallet aria-hidden="true" className="size-4.5 flex-none" />} title={t('give.feeTitle')} sub={t('give.feeSample')} />}
@@ -137,6 +141,8 @@ function Give({ schoolId, residence, studentId, sample }: GiveProps) {
         sub={where ? t('give.rollSub', { room: where.room }) : t('give.rollLater')}
       />
     </RecordGroup>
+      {!sample && <HostelFeeLine schoolId={schoolId} residenceId={residence.residenceId} />}
+    </div>
   )
 
   const head = staff.rows.find((s) => residence.wardenStaffIds?.includes(s.staffId))
