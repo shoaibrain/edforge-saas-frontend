@@ -1,0 +1,55 @@
+/// <reference types="@testing-library/jest-dom" />
+/** A "no contact" mark on a brother's or sister's record also covers this child's guardian cards. */
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { render, cleanup, screen } from '@testing-library/react'
+import type { StudentProfileResponseDto } from '@aibrains/shared-types'
+
+vi.mock('../FamilyGroupPanel', () => ({ FamilyGroupPanel: () => null }))
+vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
+vi.mock('../../../../hooks/usePresenceSummary', () => ({ usePresenceSummary: () => ({ data: undefined }) }))
+vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: { siblings: [{ studentId: 's-2' }] } }) }))
+const reads = vi.hoisted(() => ({ guardians: [] as object[], in: true }))
+vi.mock('../../../../hooks/useContactReach', async () => {
+  const { mayReachContact } = await import('@edforge/types')
+  return { useContactReach: () => ({ known: reads.in, mayReach: (c: object) => mayReachContact(c, reads.guardians) }) }
+})
+
+import { FamilyTab } from '../FamilyTab'
+
+const student = {
+  studentId: 's-1',
+  schoolId: 'school-1',
+  firstName: 'Nisha',
+  lastName: 'Rai',
+  guardians: [{ guardianId: 'g-1', firstName: 'Ram', lastName: 'Rai', relationship: 'father', isPrimary: true, phone: '+9779800000001', email: 'ram@example.test' }],
+  emergencyContacts: [],
+} as unknown as StudentProfileResponseDto
+
+afterEach(() => {
+  cleanup()
+  reads.guardians = []
+  reads.in = true
+})
+
+const contacts = (container: HTMLElement) => container.querySelectorAll('a[href^="tel:"], a[href^="mailto:"], a[href^="https://wa.me"]')
+
+describe('FamilyTab and the brothers’ and sisters’ records', () => {
+  it('gives no number or link, and shows the mark, when a sibling’s record restricts the guardian', () => {
+    reads.guardians = [{ firstName: 'Ram', lastName: 'Rai', phone: '+9779800000001', contactRestricted: true }]
+    const { container } = render(<FamilyTab student={student} canEdit={false} />)
+    expect(contacts(container)).toHaveLength(0)
+    expect(screen.getByText('guardian.contactRestricted')).toBeInTheDocument()
+  })
+
+  it('gives nothing while the records are still being read, and claims no mark', () => {
+    reads.in = false
+    const { container } = render(<FamilyTab student={student} canEdit={false} />)
+    expect(contacts(container)).toHaveLength(0)
+    expect(screen.queryByText('guardian.contactRestricted')).not.toBeInTheDocument()
+  })
+
+  it('offers the call when no record restricts the guardian', () => {
+    const { container } = render(<FamilyTab student={student} canEdit={false} />)
+    expect(container.querySelector('a[href="tel:+9779800000001"]')).not.toBeNull()
+  })
+})
