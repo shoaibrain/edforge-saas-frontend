@@ -6566,6 +6566,7 @@
     },
     "emptyTitle": "No students yet",
     "emptyBody": "Bring in last year's list from a spreadsheet, or admit students one at a time. Classes are ready for them.",
+    "emptyBodyReadOnly": "Students show here once they're admitted.",
     "importSheet": "Import a spreadsheet",
     "admitOne": "Admit one student",
     "errorTitle": "Students couldn't load",

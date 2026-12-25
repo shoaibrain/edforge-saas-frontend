@@ -1904,6 +1904,7 @@
     "empty": {
       "title": "No staff added yet",
       "body": "Add people one at a time. Each person can be given a login later.",
+      "bodyReadOnly": "Staff show here once they're added.",
       "import": "Import a spreadsheet"
     },
     "filtered": {

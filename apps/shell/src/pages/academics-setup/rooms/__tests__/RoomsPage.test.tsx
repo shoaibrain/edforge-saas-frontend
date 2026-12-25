@@ -170,6 +170,14 @@ describe('desktop (DeskRooms)', () => {
     expect(screen.queryByRole('button', { name: 'Delete room 101' })).not.toBeInTheDocument()
   })
 
+  it('does not ask someone who cannot add rooms to add them', async () => {
+    perms.granted = new Set(['view:scheduling'])
+    svc.rooms = []
+    renderPage()
+    expect(await screen.findByText("Rooms show here once they're added.")).toBeInTheDocument()
+    expect(screen.queryByText(/Add the rooms/)).not.toBeInTheDocument()
+  })
+
   it('edits a room and sends only the changed field', async () => {
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'Room 101, Classroom' }))

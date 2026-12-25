@@ -165,7 +165,7 @@ function Empty({ canCreate, onAdd }: { canCreate: boolean; onAdd: () => void }) 
   return (
     <div className="flex flex-col items-center gap-2 rounded-[14px] bg-[rgb(var(--background-secondary))] px-6 py-14 text-center">
       <h2 className="m-0 text-phone-headline font-semibold text-[rgb(var(--text-primary))]">{k('empty.title')}</h2>
-      <p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{k('empty.body')}</p>
+      <p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{k(canCreate ? 'empty.body' : 'empty.bodyReadOnly')}</p>
       {canCreate && (
         <Button className="mt-2 min-h-11" onClick={onAdd}>
           <Plus className="h-4 w-4" aria-hidden="true" />
