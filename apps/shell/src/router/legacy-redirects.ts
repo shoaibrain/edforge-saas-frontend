@@ -84,7 +84,6 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { from: '/settings/school/year', to: '/academics/setup/year' },
 
   // Settings pages folded into Preferences.
-  { from: '/settings/notifications', to: '/settings/preferences' },
   { from: '/settings/general', to: '/settings/preferences' },
 
   // The old Roles & permissions URL: its Assignments tab is gone (D1); people's roles live in Users & access.

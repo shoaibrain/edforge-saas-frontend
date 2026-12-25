@@ -14,6 +14,7 @@
  */
 
 import {
+  Bell,
   GraduationCap,
   GalleryVerticalEnd,
   Users,
@@ -42,6 +43,7 @@ import {
   UserCheck,
   FileSignature,
 } from 'lucide-react'
+import type { FeatureKey } from '@edforge/api-client/features'
 import type { PlaceGlyphId } from '@edforge/ui'
 import type { Action, Resource } from '@edforge/abac'
 import { opensLeave } from '@/lib/opens-leave'
@@ -84,6 +86,9 @@ export interface NavItem {
 
   // Shown only while the active school has this module switch on (`features.<name>`)
   requiresSchoolFeature?: 'staffAttendance'
+
+  // Shown only while the tenant's feature switch is on
+  requiresSwitch?: FeatureKey
 
   // Badge for notifications/counts
   badge?: number | string
@@ -316,6 +321,14 @@ const settingsModule: ModuleConfig = {
           icon: SlidersHorizontal,
           href: '/settings/preferences',
           permission: { action: 'view', resource: 'settings' },
+        },
+        {
+          id: 'notifications',
+          label: 'Notifications',
+          icon: Bell,
+          href: '/settings/notifications',
+          permission: { action: 'view', resource: 'settings' },
+          requiresSwitch: 'acadMessagePrefs',
         },
         {
           id: 'security',
