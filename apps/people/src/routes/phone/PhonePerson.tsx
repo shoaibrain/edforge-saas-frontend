@@ -128,7 +128,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
       {/* A status change dated ahead, as on a wider profile (#921 / #928). */}
       <ScheduledChangeBanner staff={staff} enabled={isAdmin} />
       {(tel || shownEmail(staff.email) || canRecord) && (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-2">
           {tel && (
             <a href={`tel:${tel}`} className={ACTION}>
               <Phone className="h-5 w-5" aria-hidden="true" />
