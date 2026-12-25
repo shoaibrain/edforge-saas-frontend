@@ -32,6 +32,7 @@ import { FeesList } from '../../components/configuration/fees-page/FeesList'
 import { FeeQuickLook, type FeeAction } from '../../components/configuration/fees-page/FeeQuickLook'
 import { FeeActionDialog } from '../../components/configuration/fees-page/FeeActionDialog'
 import { FeeAssignmentsDrawer } from '../../components/configuration/fee-assignments/FeeAssignmentsDrawer'
+import { GradeFees } from '../../components/configuration/fees-page/GradeFees'
 import { FeesSheet } from '../../components/configuration/fees-page/FeesSheet'
 import { printFeeSchedule, sheetModel } from '../../components/configuration/fees-page/fee-sheet'
 import { buildFeesView, type FeeChip, type FeeFlag } from '../../components/configuration/fees-page/fees-view'
@@ -121,6 +122,37 @@ export default function FeeStructuresPage() {
     )
   }
 
+  const viewTabs = (
+    <Tabs
+      variant="segmented"
+      aria-label={k('toolbar.view')}
+      value={search.view ?? 'grade'}
+      onChange={(v) => set({ view: v === 'grade' ? undefined : (v as 'list' | 'sheet'), sel: undefined, grade: undefined })}
+      tabs={[{ id: 'grade', label: k('toolbar.byGrade') }, { id: 'list', label: k('toolbar.byFee') }, { id: 'sheet', label: k('toolbar.sheet') }]}
+    />
+  )
+  const quickLook = (row: CatalogEntry) => (
+    <FeeQuickLook
+                key={row.fee.id}
+                row={row}
+                schoolId={schoolId}
+                grades={gradeCodes}
+                calendar={calendar}
+                lang={lang}
+                money={money}
+                gradeLabel={gradeLabel}
+                onClose={() => set({ sel: undefined })}
+                returnFocus={() => focusRow(row.fee.id)}
+                onAction={(a) =>
+                  a === 'assign'
+                    ? set({ assign: row.fee.id })
+                    : a === 'edit' || a === 'price'
+                      ? void navigate({ to: a === 'edit' ? '/configuration/fee-structures/$feeId/edit' : '/configuration/fee-structures/$feeId/price', params: { feeId: row.fee.id } })
+                      : setAction({ row, action: a })
+                }
+              />
+  )
+
   const head = (
     <>
       {years.length > 0 && (
@@ -147,6 +179,14 @@ export default function FeeStructuresPage() {
 
   return (
     <SetupFrame title={k('title')} ownTitle>
+      {!search.view ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {head}
+          <span className="flex-1" />
+          {viewTabs}
+        </div>
+      ) : (
+      <>
       <FeesBand
         view={view}
         search={search}
@@ -176,16 +216,34 @@ export default function FeeStructuresPage() {
           onChange={(v) => set({ grade: v || undefined, sel: undefined })}
         />
         <span className="flex-1" />
-        <Tabs
-          variant="segmented"
-          aria-label={k('toolbar.view')}
-          value={search.view ?? 'list'}
-          onChange={(v) => set({ view: v === 'sheet' ? 'sheet' : undefined, sel: undefined })}
-          tabs={[{ id: 'list', label: k('toolbar.byFee') }, { id: 'sheet', label: k('toolbar.sheet') }]}
-        />
+        {viewTabs}
       </div>
+      </>
+      )}
 
-      {search.view === 'sheet' ? (
+      {!search.view ? (
+        !ready ? (
+          <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
+        ) : view.all.length === 0 || gradeCodes.length === 0 ? (
+          <p className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.none', { year: yearLabel })}</p>
+        ) : (
+          <div className={cn(selected && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>
+            <GradeFees
+              entries={view.all}
+              grades={gradeCodes}
+              grade={search.grade && gradeCodes.includes(search.grade) ? search.grade : gradeCodes[0]!}
+              selectedId={search.sel}
+              gradeLabel={gradeLabel}
+              money={money}
+              k={k}
+              onGrade={(grade) => set({ grade, sel: undefined })}
+              onOpen={(row) => set({ sel: row.fee.id })}
+              onAdd={() => void navigate({ to: '/configuration/fee-structures/new' })}
+            />
+            {selected && <div className="xl:sticky xl:top-4">{quickLook(selected)}</div>}
+          </div>
+        )
+      ) : search.view === 'sheet' ? (
         ready ? (
           <FeesSheet view={view} grades={gradeCodes} per={per} onPer={(p) => set({ per: p === 'year' ? undefined : p })} gradeLabel={gradeLabel} money={money} selectedGrade={search.grade} onPrint={printSheet} />
         ) : (
@@ -227,27 +285,7 @@ export default function FeeStructuresPage() {
             onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, type: undefined, chip: 'all' }) : undefined}
           />
           {selected && (
-            <div className="xl:sticky xl:top-4">
-              <FeeQuickLook
-                key={selected.fee.id}
-                row={selected}
-                schoolId={schoolId}
-                grades={gradeCodes}
-                calendar={calendar}
-                lang={lang}
-                money={money}
-                gradeLabel={gradeLabel}
-                onClose={() => set({ sel: undefined })}
-                returnFocus={() => focusRow(selected.fee.id)}
-                onAction={(a) =>
-                  a === 'assign'
-                    ? set({ assign: selected.fee.id })
-                    : a === 'edit' || a === 'price'
-                      ? void navigate({ to: a === 'edit' ? '/configuration/fee-structures/$feeId/edit' : '/configuration/fee-structures/$feeId/price', params: { feeId: selected.fee.id } })
-                      : setAction({ row: selected, action: a })
-                }
-              />
-            </div>
+            <div className="xl:sticky xl:top-4">{quickLook(selected)}</div>
           )}
         </div>
       )}

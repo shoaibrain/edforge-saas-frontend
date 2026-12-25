@@ -249,7 +249,7 @@ export const FEE_FLAGS = ['copies', 'no_tuition', 'test', 'never_billed'] as con
 export interface FeesSearch {
   /** Academic year id; absent = the current year. */
   year?: string
-  view?: 'sheet'
+  view?: 'list' | 'sheet'
   q?: string
   type?: (typeof FEE_GROUPS)[number]
   /** Absent: in use. */
@@ -265,7 +265,7 @@ export interface FeesSearch {
 export function validateFeesSearch(raw: Raw): FeesSearch {
   return {
     year: str(raw.year),
-    view: oneOf(raw.view, ['sheet'] as const),
+    view: oneOf(raw.view, ['list', 'sheet'] as const),
     q: typed(raw.q),
     type: oneOf(raw.type, FEE_GROUPS),
     chip: oneOf(raw.chip, FEE_CHIPS),

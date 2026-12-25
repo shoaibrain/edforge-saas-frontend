@@ -44,7 +44,7 @@ vi.mock('../../../layouts/FinanceLayout', () => ({
 }))
 vi.mock('../../../components/configuration/FeeStructureForm', () => ({ FeeStructureForm: () => <div>fee form</div> }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => h.search }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => ({ view: 'list', ...h.search }) }))
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
 }))
@@ -136,3 +136,24 @@ describe('Fee structures', () => {
     expect(within(panel).queryByText('feesPage.quick.thisYear')).toBeNull()
   })
 })
+
+describe('Fee setup by grade', () => {
+  it('opens on the first grade with its fees, and a fee opens its quick look', () => {
+    h.search = { view: undefined }
+    render(<Page />)
+    expect(screen.getByRole('heading', { level: 2, name: /1/ })).toBeInTheDocument()
+    expect(names_()).toEqual(['adm', 'spt', 'pri'])
+    fireEvent.click(screen.getByRole('button', { name: /Tuition · Primary/ }))
+    expect(h.navigate.mock.calls[0]![0].search({})).toEqual({ sel: 'pri' })
+  })
+
+  it('leaves another grade’s tuition out', () => {
+    h.search = { view: undefined, grade: '2' }
+    render(<Page />)
+    expect(names_()).toEqual(['adm', 'spt'])
+  })
+})
+
+function names_() {
+  return Array.from(document.querySelectorAll('button[data-row-id]')).map((el) => el.getAttribute('data-row-id'))
+}

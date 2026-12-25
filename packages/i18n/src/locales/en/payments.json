@@ -3164,6 +3164,7 @@
     }
   },
   "feesPage": {
+    "byGrade": {"grades": "Grades", "tuition": "{{amount}} a month in tuition", "noTuition": "No tuition", "none": "No fees for this grade yet.", "how": {"monthly": "Monthly", "quarterly": "Each term", "annual": "Once a year", "one_time": "Once"}, "optIn": "students who sign up", "add": "Add a fee", "hint": "A change applies from the next bill. Invoices already issued keep their amounts."},
     "title": "Fee structures",
     "band": "What a year at school costs",
     "newFee": "New fee",
@@ -3213,7 +3214,7 @@
       "grade": "Grade",
       "anyGrade": "Any grade",
       "view": "Show as",
-      "byFee": "By fee",
+      "byGrade": "By grade", "byFee": "By fee",
       "sheet": "Price sheet"
     },
     "chips": {
@@ -4330,6 +4331,8 @@
     "error": "The assignment could not be saved. Try again."
   },
   "setupFrame": {
+    "parts": "Fee setup parts",
+    "part": {"fees": "Fees", "discounts": "Discounts", "methods": "Ways to pay"},
     "back": "Finance"
   },
   "phoneLists": {
