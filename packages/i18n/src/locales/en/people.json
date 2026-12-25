@@ -1837,7 +1837,7 @@
     "unsaved": "Changes not saved yet",
     "save": "Save {{date}}",
     "saved": "Attendance saved for {{date}}",
-    "conflict": "Someone else saved this day after you opened it. Their register is shown now; check it and save again.",
+    "conflict": "Someone else saved this day after you opened it. Theirs is shown with your changes on top; check it and save again.",
     "search": "Search a name",
     "discardTitle": "Discard the marks for {{date}}?",
     "discardBody": "You marked people here but haven't saved. Another day drops these marks.",
@@ -2111,6 +2111,7 @@
     "markFailedRest": "Nothing was saved.",
     "tryAgain": "Try again",
     "undoFailed": "Couldn’t undo marking {{name}} in.",
+    "markFailedClash": "Someone else saved today first.",
     "cover": {
       "goes": "{{classes}} goes to {{name}}",
       "go": "{{classes}} go to {{name}}",
