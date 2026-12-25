@@ -5,7 +5,8 @@ import { MyScores } from '../MyScores'
 
 const reads = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 vi.mock('../../../hooks/usePortalScores', () => ({ usePortalScores: () => reads.current }))
-vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string, o?: { score?: number; max?: number }) => (o?.score !== undefined ? `${o.score} of ${o.max}` : key) }) }))
+vi.mock('../../../hooks/usePortalCurrentAcademicYear', () => ({ usePortalGradingPeriods: () => ({ data: [{ id: 't1', name: 'Fall term' }] }) }))
+vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string, o?: { score?: number; max?: number; term?: string }) => (o?.score !== undefined ? `${o.score} of ${o.max}` : o?.term ? `${o.term} report card` : key) }) }))
 
 const ok = (items: unknown[]) => ({ data: { items }, isError: false, refetch: vi.fn() })
 const show = () => render(<MyScores studentId="s" schoolId="c" academicYearId="y" onBack={vi.fn()} />)
@@ -15,11 +16,12 @@ describe('MyScores', () => {
     reads.current = {
       sharing: true,
       shared: ok([{ sectionId: 'a', assignmentId: '1', name: 'Math quiz, ratios', earnedPoints: 18, possiblePoints: 20 }]),
-      cards: ok([{ cardId: 'k', courseScores: [{ examCourseId: 'e', courseName: 'History', grade: 'B−' }] }]),
+      cards: ok([{ cardId: 'k', termId: 't1', courseScores: [{ examCourseId: 'e', courseName: 'History', grade: 'B−' }] }]),
     }
     show()
     expect(screen.getByText('18 of 20')).toBeInTheDocument()
     expect(screen.getByText('B−')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Fall term report card' })).toBeInTheDocument()
   })
 
   it('says a failed read failed, not that there is nothing', () => {

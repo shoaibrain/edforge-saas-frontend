@@ -264,6 +264,8 @@
     "excused": "Excused",
     "missing": "Missing",
     "noScore": "No score",
-    "loading": "Loading scores"
+    "loading": "Loading scores",
+    "card": "रिपोर्ट कार्ड",
+    "cardTitle": "{{term}} रिपोर्ट कार्ड"
   }
 }

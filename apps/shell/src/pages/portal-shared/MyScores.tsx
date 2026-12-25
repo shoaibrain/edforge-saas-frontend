@@ -12,11 +12,18 @@ import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { Button, ErrorState, GroupedList, ListRow, SkeletonRows } from '@edforge/ui'
 import { usePortalScores, type SharedScore } from '../../hooks/usePortalScores'
+import { usePortalGradingPeriods } from '../../hooks/usePortalCurrentAcademicYear'
 
 export function MyScores({ studentId, schoolId, academicYearId, childName, onBack }: { studentId: string; schoolId: string; academicYearId?: string; childName?: string; onBack: () => void }) {
   const { t } = useTranslation('portal')
   const k = (key: string, o?: Record<string, unknown>) => String(t(`myScores.${key}`, o as never))
   const { sharing, shared, cards } = usePortalScores(studentId, schoolId, academicYearId)
+  // A card is named after its term; the card read itself carries no name.
+  const terms = usePortalGradingPeriods(schoolId, academicYearId ?? '')
+  const titled = (termId: string | undefined) => {
+    const term = terms.data?.find((p) => p.id === termId)?.name
+    return term ? k('cardTitle', { term }) : k('card')
+  }
 
   const value = (s: SharedScore) =>
     s.isExcused ? k('excused') : s.isMissing ? k('missing') : s.earnedPoints === undefined ? k('noScore') : k('of', { score: s.earnedPoints, max: s.possiblePoints })
@@ -68,7 +75,8 @@ export function MyScores({ studentId, schoolId, academicYearId, childName, onBac
             const published = c.publishedAt ? k('published', { date: formatSchoolDate(c.publishedAt, 'monthDay') }) : ''
             return (
               <div key={c.cardId} className="mb-4">
-                <GroupedList aria-label={published || k('cards')}>
+                <h3 className="mx-1 mb-2 text-phone-subhead font-bold">{titled(c.termId)}</h3>
+                <GroupedList aria-label={titled(c.termId)}>
                   {c.courseScores.map((line) => (
                     <ListRow key={line.examCourseId} title={line.courseName ?? k('subject')} value={line.notGraded ? k('noScore') : line.grade} />
                   ))}
