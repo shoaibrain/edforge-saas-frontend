@@ -16,7 +16,7 @@ import { createRemoteRouter } from '@edforge/config/remote-router'
 import { LOADING_DELAY_MS, LoadingState, MfeNotFoundBoundary, RouteError } from '@edforge/ui'
 import { FinanceLayout } from './layouts/FinanceLayout'
 import { OverviewRoute } from './routes/overview-route'
-import { validateInvoicesSearch, validatePaymentsSearch } from './lib/finance/search'
+import { validateBillsSearch, validateInvoicesSearch, validatePaymentsSearch, type AccountsSearch, type BillsSearch } from './lib/finance/search'
 import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateDiscountRulesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch, validateRepeatsSearch } from './lib/finance'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
 
@@ -171,7 +171,7 @@ const accountsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/accounts',
     component: StudentAccountsPage,
-    validateSearch: validateAccountsSearch,
+    validateSearch: (raw: Record<string, unknown>): AccountsSearch | BillsSearch => (raw.view === 'bills' ? validateBillsSearch(raw) : validateAccountsSearch(raw)),
 })
 
 // One student's account, keyed by the student: every page that links here

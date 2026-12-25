@@ -22,7 +22,8 @@ import {
   type DailyAttendanceSummary,
   type AttendanceAlert,
 } from '../services/academics.service'
-import type { DashboardOverviewResponse, EnrollmentSummaryResponse } from '../services/academics.service'
+import type { DashboardOverviewDto } from '@aibrains/shared-types'
+import type { EnrollmentSummaryResponse } from '../services/academics.service'
 import type { SectionListResponseDto } from '@aibrains/shared-types'
 export type { AttendanceAlert } from '../services/academics.service'
 import { useCurrentAcademicYear, useGradingPeriods } from './useSchool'
@@ -79,10 +80,10 @@ export function useAcademicsOverview(
 
   // Primary: unified dashboard overview endpoint (1 call instead of 3)
   const client = useQueryClient()
-  const dashboard = useQuery<DashboardOverviewResponse, Error>({
+  const dashboard = useQuery<DashboardOverviewDto, Error>({
     queryKey: overviewKeys.dashboardOverview(schoolId!, academicYearId!, today),
     // Today's read of the same overview, when the shell made it.
-    ...seedFrom<DashboardOverviewResponse>(client, shellKeys.dashboardOverview(schoolId ?? '', academicYearId ?? '', today)),
+    ...seedFrom<DashboardOverviewDto>(client, shellKeys.dashboardOverview(schoolId ?? '', academicYearId ?? '', today)),
     queryFn: () => getDashboardOverview(schoolId!, academicYearId!, today),
     enabled,
     staleTime: 60 * 1000,

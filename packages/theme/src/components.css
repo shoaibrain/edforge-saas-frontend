@@ -309,8 +309,8 @@ button[aria-busy='true'] {
    each place as wide as its glyph and word. Every place keeps the full row as
    its target; where you are is a glass lens inset in it. A narrow phone first
    tightens the row (dk-tight), then folds the words (dk-fold); a word is never
-   cut. The shell's scroll owner condenses the dock; the measuring is on load
-   and resize only (ef-dock-measure turns transitions off while it reads). */
+   cut. The shell's scroll owner condenses the dock; the measuring is on load,
+   resize and a change of text size only (ef-dock-measure turns transitions off while it reads). */
 .ef-dock {
   position: absolute;
   z-index: 40;
@@ -440,6 +440,11 @@ html[lang='ne'] .ef-dock-tab {
 .ef-dock[data-device='ipad'] .ef-dock-circ > svg {
   width: 24px;
   height: 24px;
+}
+.ef-dock-ruler {
+  position: absolute;
+  visibility: hidden;
+  font: 600 12px/14px var(--font-sans);
 }
 .ef-dock-name {
   white-space: nowrap;
@@ -1128,11 +1133,12 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 
 @layer components {
   /* The kit's segmented control (kit bundle.css .ef-seg, shell.css .ef-seg.sm): a tertiary track 2px round its
-     segments; the chosen one lifts onto the elevated ground. Radios (aria-checked), toggles (aria-pressed) or tabs. */
-  .ef-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 10px; background: rgb(var(--background-tertiary)); position: relative; }
+     segments; the chosen one lifts onto the elevated ground. Radios (aria-checked), toggles (aria-pressed) or tabs.
+     With larger text a segment that has no room moves to a new line, so no label runs over the next. */
+  .ef-seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 2px; gap: 2px; border-radius: 10px; background: rgb(var(--background-tertiary)); position: relative; }
   .ef-seg button {
     appearance: none; border: 0; background: transparent; font: inherit; font-size: 14px; line-height: 22px; font-weight: 600; color: rgb(var(--text-secondary));
-    min-width: 44px; height: 36px; padding: 0 10px; border-radius: var(--radius-sm); cursor: pointer; position: relative; z-index: 1;
+    min-width: 44px; min-height: 36px; padding: 0 10px; border-radius: var(--radius-sm); cursor: pointer; position: relative; z-index: 1;
     transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast);
   }
   .ef-seg button[aria-checked="true"], .ef-seg button[aria-pressed="true"], .ef-seg [role="tab"][aria-selected="true"] {
@@ -1140,10 +1146,12 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   }
   .ef-seg [data-tone="danger"][aria-checked="true"] { background: rgb(var(--state-danger-mark)); color: rgb(var(--on-state-danger-mark)); box-shadow: none; }
   .ef-seg [data-tone="warning"][aria-checked="true"] { background: rgb(var(--state-warning-mark)); color: rgb(var(--on-state-warning-mark)); box-shadow: none; }
+  /* A bar given the whole width shares it out, each segment at least as wide as its words. */
+  .ef-seg.w-full > button { min-width: fit-content; }
   .ef-seg.unmarked { box-shadow: inset 0 0 0 1px rgb(var(--separator)); }
-  .ef-seg.sm button { height: 28px; min-width: 0; padding: 0 9px; font-size: 12px; }
+  .ef-seg.sm button { min-height: 28px; min-width: 0; padding: 0 9px; font-size: 12px; }
   @media (max-width: 1023px), (pointer: coarse) {
-    .ef-seg.sm button { height: 34px; padding: 0 12px; font-size: 14px; }
+    .ef-seg.sm button { min-height: 34px; padding: 0 12px; font-size: 14px; }
     /* The segment keeps the kit's height; the finger gets 44px. */
     .ef-seg button::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
   }
