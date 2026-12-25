@@ -863,6 +863,13 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     expect(row()).not.toHaveAttribute('data-dock', 'context')
   })
 
+  it('the vice principal keeps the job of a page about themselves (My leave)', () => {
+    v2('/people/leave', VP)
+    says({ shape: 'list', kind: 'Leave', self: true, jobs: { 'Ask for leave': { onPress: () => {} } } })
+    renderDock()
+    expect(screen.getByRole('button', { name: 'Ask for leave' })).toBeInTheDocument()
+  })
+
   it('a task, a page that says nothing, or the v2 frame off: the dock as before', () => {
     v2('/academics/students', PRINCIPAL)
     renderDock()

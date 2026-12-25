@@ -126,6 +126,9 @@ const CONTROLS = "button, a[href], input, select, textarea";
 /** The grid width (px) from which a wideOnly fifth column fits without cutting a word. */
 const WIDE_GRID = 1100;
 
+// On a selected or open row, faint text takes the secondary colour: tertiary falls below 4.5:1 on those fills.
+const LIFT_FAINT = "[--text-tertiary:var(--text-secondary)]";
+
 /** The grid's nearest box: its wrappers may be `display: contents`, which have no width. */
 function boxOf(el: HTMLElement | null) {
   let box = el?.parentElement ?? null;
@@ -900,6 +903,7 @@ export function DataTable<Row>({
                                   }
                                   className={cn(
                                     "group relative flex min-h-28 cursor-pointer flex-col gap-3 rounded-xl px-4 py-3.5 shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]",
+                                    (on || openId === id) && LIFT_FAINT,
                                     on
                                       ? "bg-tint-soft"
                                       : openId === id
@@ -1119,6 +1123,7 @@ export function DataTable<Row>({
                           className={cn(
                             "outline-none transition-colors duration-100 focus-visible:shadow-[inset_0_0_0_2px_rgb(var(--border-focus))]",
                             canOpen && "cursor-pointer",
+                            (on || current) && LIFT_FAINT,
                             on
                               ? "bg-tint-soft"
                               : current
@@ -1463,6 +1468,7 @@ function PhoneRows<Row>({
     const cls = cn(
       "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start transition-colors duration-100",
       on && "bg-tint-soft",
+      on && LIFT_FAINT,
     );
     const pressable = canPick
       ? {

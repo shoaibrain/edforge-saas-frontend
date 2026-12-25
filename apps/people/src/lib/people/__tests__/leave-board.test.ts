@@ -1,59 +1,91 @@
 import { describe, expect, it } from 'vitest'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
-import { buildLeaveBoard, schoolMonthOf } from '..'
+import { awayRows, dayOrder, leaveGroups, leaveRows, leaveSummary, monthWeeks, schoolMonthOf, waitingRows } from '..'
 
-const TODAY = '2026-11-27' // a Friday
+const TODAY = '2026-11-25' // a Wednesday
 const SUN_FRI = [0, 1, 2, 3, 4, 5]
 const l = (id: string, staffId: string, over: Partial<LeaveRequestResponseDto>) =>
   ({ leaveId: id, staffId, staffName: `${staffId} Rai`, leaveType: 'sick', startDate: TODAY, endDate: TODAY, durationType: 'full_day', totalDays: 1, status: 'approved', ...over }) as LeaveRequestResponseDto
 
 const leaves = [
-  l('a', 'anita', { startDate: '2026-11-26', endDate: '2026-11-27' }),
-  l('b', 'bikash', { status: 'pending', leaveType: 'personal', startDate: '2026-11-26', endDate: '2026-11-26' }),
-  l('c', 'pooja', { status: 'pending', durationType: 'half_day_pm' }),
+  l('a', 'anita', { startDate: '2026-11-24', endDate: '2026-11-25' }),
+  l('b', 'bikash', { status: 'pending', startDate: '2026-11-27', endDate: '2026-12-01', createdAt: '2026-11-20T00:00:00Z' }),
+  l('c', 'pooja', { status: 'pending', durationType: 'half_day_pm', startDate: '2026-11-30', endDate: '2026-11-30', createdAt: '2026-11-10T00:00:00Z' }),
   l('d', 'dipak', { status: 'rejected', startDate: '2026-11-10', endDate: '2026-11-10' }),
-  l('e', 'hari', { leaveType: 'annual', startDate: '2026-11-02', endDate: '2026-11-06' }),
-  l('f', 'ram', { status: 'pending', startDate: '2027-02-01', endDate: '2027-02-02' }),
-  l('g', 'old', { startDate: '2026-09-01', endDate: '2026-09-02' }),
+  l('e', 'hari', { startDate: '2026-11-02', endDate: '2026-11-06', status: 'completed' }),
+  l('f', 'ram', { status: 'pending', startDate: '2027-01-11', endDate: '2027-01-12', createdAt: '2026-11-24T00:00:00Z' }),
+  l('g', 'gita', { startDate: '2026-12-02', endDate: '2026-12-02' }),
+  l('h', 'anita', { startDate: '2026-11-29', endDate: '2026-11-30' }),
+  l('x', 'gone', { status: 'cancelled' }),
 ]
 const month = schoolMonthOf(TODAY, 'ad')
+const rows = leaveRows({ leaves, today: TODAY, schoolDays: SUN_FRI, closures: new Map([['2026-11-30', 'Udhauli']]) })
+const ids = (list: readonly { leave: { leaveId: string } }[]) => list.map((r) => r.leave.leaveId)
+const days = (id: string) => rows.find((r) => r.leave.leaveId === id)!.days
 
-describe('leave board', () => {
-  const board = buildLeaveBoard({ leaves, month, today: TODAY, schoolDays: SUN_FRI })
-
-  it('lists waiting requests first by default, including ones outside the month', () => {
-    expect(board.rows.map((r) => r.leave.leaveId)).toEqual(['b', 'c', 'f'])
-    expect(board.chips).toEqual({ wait: 3, away: 1, ok: 2, no: 1, all: 6 })
+describe('the Leave place’s rows', () => {
+  it('holds what is asked and what is approved, never a turned down or cancelled request', () => {
+    expect(ids(rows).sort()).toEqual(['a', 'b', 'c', 'e', 'f', 'g', 'h'])
   })
 
-  it('flags a waiting request that falls on a day someone is already away', () => {
-    expect(board.rows.find((r) => r.leave.leaveId === 'b')?.overlaps).toBe(1)
-    expect(board.rows.find((r) => r.leave.leaveId === 'f')?.overlaps).toBe(0)
+  it('counts school days: not the weekly day off, not a holiday, half for half a day', () => {
+    expect(days('b')).toBe(3) // Fri 27, Sun 29, Tue 1: Saturday and the 30th are closed
+    expect(days('c')).toBe(0) // asked for on a holiday
+    expect(leaveRows({ leaves: [leaves[2]!], today: TODAY, schoolDays: SUN_FRI, closures: new Map() })[0]!.days).toBe(0.5)
   })
 
-  it('counts approved leave only as away, hatches waiting, skips days off', () => {
-    const fri = board.strip.find((d) => d.day === TODAY)!
-    expect([fri.away, fri.waiting, fri.today]).toEqual([1, 1, true])
-    expect(fri.marks.find((m) => m.leaveId === 'c')).toEqual({ series: 'sick', waiting: true, half: true, leaveId: 'c' })
-    const sat = board.strip.find((d) => d.day === '2026-11-28')!
-    expect([sat.off, sat.away, sat.marks.length]).toEqual([true, 0, 0])
-    expect(board.awayToday).toBe(1)
+  it('reads the oldest ask first, and never counts a request as away', () => {
+    expect(ids(waitingRows(rows))).toEqual(['c', 'b', 'f'])
+    expect(ids(awayRows(rows))).toEqual(['a'])
   })
 
-  it('totals working days off in the month by type', () => {
-    expect(board.monthByType).toEqual([{ type: 'annual', days: 5 }, { type: 'sick', days: 2 }])
-    expect(board.monthDays).toBe(7)
+  it('a day names who is away now, then who is asking, then the rest by name', () => {
+    expect(ids(dayOrder(rows))).toEqual(['a', 'c', 'b', 'f', 'h', 'g', 'e'])
   })
 
-  it('filters by chip, day and name', () => {
-    expect(buildLeaveBoard({ leaves, month, today: TODAY, schoolDays: SUN_FRI, chip: 'ok' }).rows.map((r) => r.leave.leaveId)).toEqual(['e', 'a'])
-    expect(buildLeaveBoard({ leaves, month, today: TODAY, schoolDays: SUN_FRI, chip: 'all', day: '2026-11-26' }).rows.map((r) => r.leave.leaveId)).toEqual(['b', 'a'])
-    expect(buildLeaveBoard({ leaves, month, today: TODAY, schoolDays: SUN_FRI, q: 'hari' }).rows.map((r) => r.leave.leaveId)).toEqual(['e'])
+  it('sums requests waiting, people away today and people with leave this month', () => {
+    expect(leaveSummary(rows, month)).toEqual({ waiting: 3, awayToday: 1, month: 4 })
+  })
+})
+
+describe('a month as a list', () => {
+  it('reads this week, next week into the next month, then what is over', () => {
+    expect(leaveGroups(rows, month, TODAY, SUN_FRI).map((g) => [g.group, ids(g.rows)])).toEqual([
+      ['week', ['a', 'b']],
+      ['next', ['h', 'c', 'g']],
+      ['earlier', ['e']],
+    ])
   })
 
-  it('puts waiting first under All, then the soonest (S8-08)', () => {
-    expect(buildLeaveBoard({ leaves, month, today: TODAY, schoolDays: SUN_FRI, chip: 'all' }).rows.map((r) => r.leave.leaveId)).toEqual(['b', 'c', 'f', 'e', 'd', 'a'])
-    // An asked-for order is the reader's own.
-    expect(buildLeaveBoard({ leaves, month, today: TODAY, schoolDays: SUN_FRI, chip: 'all', sort: 'name' }).rows[0].leave.leaveId).toBe('a')
+  it('leaves the rest of the month under later', () => {
+    const first = '2026-11-01'
+    const early = leaveRows({ leaves, today: first, schoolDays: SUN_FRI, closures: new Map() })
+    expect(leaveGroups(early, month, first, SUN_FRI).map((g) => [g.group, ids(g.rows)])).toEqual([
+      ['week', ['e']],
+      ['later', ['a', 'b', 'h', 'c']],
+    ])
+  })
+
+  it('another month reads week by week, each named for its first school day', () => {
+    const monFri = [1, 2, 3, 4, 5]
+    const december = schoolMonthOf('2026-12-01', 'ad')
+    // b began in November: it stands in the month's first week.
+    expect(leaveGroups(rows, december, TODAY, SUN_FRI).map((g) => [g.group, g.from, ids(g.rows)])).toEqual([['weekOf', '2026-11-29', ['b', 'g']]])
+    expect(leaveGroups(rows, schoolMonthOf('2027-01-01', 'ad'), TODAY, monFri).map((g) => [g.group, g.from, ids(g.rows)])).toEqual([['weekOf', '2027-01-11', ['f']]])
+    expect(leaveGroups(rows, schoolMonthOf('2027-03-01', 'ad'), TODAY, SUN_FRI)).toEqual([])
+  })
+})
+
+describe('a month as weeks', () => {
+  it('starts on Sunday with the closed days named', () => {
+    const weeks = monthWeeks(month, SUN_FRI, TODAY, new Map([['2026-11-11', 'Tihar'], ['2026-11-12', undefined]]))
+    expect(weeks[0]![0]!.day).toBe('2026-11-01')
+    expect(weeks.every((w) => w.length === 7)).toBe(true)
+    const day = (d: string) => weeks.flat().find((x) => x.day === d)!
+    expect(day('2026-11-07').closed).toEqual({ name: undefined })
+    expect(day('2026-11-11').closed).toEqual({ name: 'Tihar' })
+    expect(day('2026-11-12').closed).toEqual({ name: undefined })
+    expect(day('2026-11-10').closed).toBe(false)
+    expect(day('2026-12-05')).toMatchObject({ inMonth: false, closed: false })
   })
 })
