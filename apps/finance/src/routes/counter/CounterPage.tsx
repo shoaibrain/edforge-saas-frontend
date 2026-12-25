@@ -30,10 +30,11 @@ export default function CounterPage() {
 function useOwnDrawer(schoolId: string): string | null | undefined {
   const personas = usePersonas(undefined, schoolId)
   const own = personas.includes('accountant') && !personas.includes('admin') && !personas.includes('principal')
+  /** Undefined while the sign-in is read; empty when it names nobody, so no drawer is guessed. */
   const [userId, setUserId] = useState<string>()
   useEffect(() => {
     // The server records the services' user id, not the sign-in's own.
-    void getIdTokenPayload().then((p) => setUserId(((p as Record<string, unknown> | null)?.['custom:edforgeUserId'] as string | undefined) ?? p?.sub))
+    void getIdTokenPayload().then((p) => setUserId(((p as Record<string, unknown> | null)?.['custom:edforgeUserId'] as string | undefined) ?? p?.sub ?? ''))
   }, [])
   return own ? userId : null
 }
@@ -63,6 +64,11 @@ function Counter({ schoolId, search }: { schoolId: string; search: CounterSearch
           title={c.step === 'find' ? k('whoTitle') : k('title')}
           sub={c.step === 'find' ? k('whoSub') : undefined}
         />
+      ) : null}
+      {!desktop && c.step === 'find' ? (
+        <h1 data-head-at-rest="" className="mt-0 mb-3 font-display text-[1.875rem] leading-9 font-[650] tracking-[-0.02em]">
+          {k('whoTitle')}
+        </h1>
       ) : null}
       {c.step === 'find' && <FindStep schoolId={schoolId} today={c.today} own={own} onPick={c.pick} />}
       {c.step === 'pay' && <PayStep c={c} />}

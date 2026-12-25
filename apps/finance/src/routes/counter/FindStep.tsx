@@ -4,7 +4,7 @@
  * that fails says so; it never reads as "nobody owes".
  */
 import { useMemo, useState } from 'react'
-import { Search, Banknote, Lock } from 'lucide-react'
+import { Search, Banknote, Clock, Lock } from 'lucide-react'
 import { useFinanceFlag } from '@edforge/abac'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
@@ -17,13 +17,13 @@ import {
   useStudentAccountsInfinite,
 } from '@edforge/finance-services'
 import type { StudentAccount } from '@edforge/types'
-import type { ManualMethod } from '../../lib/finance'
 import { useSchoolTimeZone } from '../../hooks/useSchoolToday'
 import { CloseDrawerDialog } from '../../components/billing/payments-month/CloseDrawerDialog'
 import { drawerView, type DrawerView } from './model'
 import { dayLabel, calendarKind } from '../../lib/finance'
 import { useFinanceSettings } from '../../layouts/FinanceLayout'
 import { useCounterWords } from './words'
+import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 import { Card, ReadFailed, Row, SectionTitle } from './parts'
 
 const SHOWN = 6
@@ -38,6 +38,7 @@ export interface FindStepProps {
 
 export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
   const { k, money } = useCounterWords()
+  const { t } = useTranslation('payments')
   const phone = useIsPhone()
   const [query, setQuery] = useState('')
   const found = useSearchStudents(schoolId, query.trim())
@@ -53,8 +54,13 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
       key={a.studentId}
       lead={<Avatar name={a.studentFullName ?? a.studentName} src={personPicture('student', a.studentId)} size="md" decorative />}
       title={a.studentFullName ?? a.studentName}
-      sub={a.gradeLevel}
-      trailing={money(a.balance)}
+      sub={a.gradeLevel ? gradeLabelOf(a.gradeLevel, t) : undefined}
+      trailing={
+        <span className="flex flex-col items-end gap-0.5">
+          {money(a.balance)}
+          {a.daysLate ? <Late days={a.daysLate} /> : null}
+        </span>
+      }
       onPress={() => onPick(a.studentId)}
     />
   )
@@ -69,6 +75,7 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
         placeholder={k('searchPlaceholder')}
         aria-label={k('searchLabel')}
         onChange={(e) => setQuery(e.target.value)}
+        className="min-h-12 rounded-[var(--radius-lg)] border-transparent bg-[rgb(var(--background-tertiary))]"
       />
       {searching ? (
         found.isError ? (
@@ -82,7 +89,7 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
                 key={s.studentId}
                 lead={<Avatar name={s.fullName} src={personPicture('student', s.studentId)} size="md" decorative />}
                 title={s.fullName}
-                sub={s.currentGradeLevel}
+                sub={s.currentGradeLevel ? gradeLabelOf(s.currentGradeLevel, t) : undefined}
                 onPress={() => onPick(s.studentId)}
               />
             ))}
@@ -117,13 +124,26 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
   return (
     <div className="md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-start md:gap-7">
       {list}
-      {own === undefined ? <Skeleton className="h-60 w-full" /> : <Drawer schoolId={schoolId} today={today} own={own} />}
+      {own === '' ? (
+        <ReadFailed message={k('drawerFailed')} onRetry={() => window.location.reload()} />
+      ) : own === undefined ? <Skeleton className="h-60 w-full" /> : <Drawer schoolId={schoolId} today={today} own={own} />}
     </div>
   )
 }
 
+function Late({ days }: { days: number }) {
+  const { k } = useCounterWords()
+  const tone = days > 30 ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-md px-1.5 text-xs font-semibold ${tone}`}>
+      <Clock aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.25} />
+      {k('daysLate', { count: days })}
+    </span>
+  )
+}
+
 function Drawer({ schoolId, today, own }: { schoolId: string; today: string; own: string | null }) {
-  const { k, money, method } = useCounterWords()
+  const { k, money, method, gateway } = useCounterWords()
   const { i18n } = useTranslation('payments')
   const settings = useFinanceSettings()
   const timeZone = useSchoolTimeZone()
@@ -145,6 +165,11 @@ function Drawer({ schoolId, today, own }: { schoolId: string; today: string; own
       </h2>
       <p className="mt-1 mb-0 font-display text-3xl leading-8.5 font-[650] tabular-nums [font-variation-settings:'wdth'_88]">{money(view.total)}</p>
       <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{k('receipts', { count: view.count })}</p>
+      {view.total > 0 ? (
+        <div aria-hidden="true" className="mt-3 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
+          {view.rows.map((r, i) => (r.amount > 0 ? <span key={r.method} className="bg-[rgb(var(--text-primary))]" style={{ flexGrow: r.amount, opacity: 1 - i * 0.22 }} /> : null))}
+        </div>
+      ) : null}
       <dl className="mt-3.5 mb-1 border-t border-[rgb(var(--separator))]">
         {view.rows.map((r) => (
           <div key={r.method} className="flex items-baseline justify-between border-b border-[rgb(var(--separator))] py-2.25 text-sm">
@@ -200,7 +225,7 @@ function Drawer({ schoolId, today, own }: { schoolId: string; today: string; own
                 key={p.id}
                 lead={<Avatar name={p.studentName} src={personPicture('student', p.studentId)} size="md" decorative />}
                 title={p.studentName}
-                sub={[p.receiptNumber, method(p.gateway as ManualMethod), p.paidAt ? time(p.paidAt) : null].filter(Boolean).join(' · ')}
+                sub={[p.receiptNumber, gateway(p.gateway), p.paidAt ? time(p.paidAt) : null].filter(Boolean).join(' · ')}
                 trailing={money(p.amount)}
                 onPress={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: p.id } })}
               />

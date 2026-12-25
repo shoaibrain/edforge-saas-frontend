@@ -13,7 +13,7 @@ export function Card({ className, children, ...props }: HTMLAttributes<HTMLEleme
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="mx-1 mt-5.5 mb-2 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{children}</h2>
+  return <h2 className="mx-1 mt-5.5 mb-2 font-display text-lg leading-6.5 font-semibold text-[rgb(var(--text-primary))]">{children}</h2>
 }
 
 interface RowProps {
