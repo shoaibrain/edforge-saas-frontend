@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({ role: 'parent' as string }))
 vi.mock('../../../../config/nav-v2', () => ({ v2Role: () => state.role, placeHref: () => null }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: unknown) => unknown) => pick({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../../stores/auth.store', () => ({ useAuthStore: (pick: (s: unknown) => unknown) => pick({ user: {} }) }))
+vi.mock('../AccountantPage', () => ({ AccountantPage: () => <p>accountant</p> }))
 vi.mock('../LeaderPage', () => ({ LeaderPage: () => <p>leader</p> }))
 vi.mock('../ParentPage', () => ({ ParentPage: () => <p>parent</p> }))
 vi.mock('../StudentPage', () => ({ StudentPage: () => <p>student</p> }))
@@ -22,6 +23,7 @@ describe('TodayV2', () => {
     ['teacher', 'shell-today-today'],
     ['parent', 'shell-today-today'],
     ['student', 'shell-today-student'],
+    ['accountant', 'shell-today-today'],
   ])('names the screen it draws for %s', (role, unit) => {
     state.role = role
     const { container } = render(<TodayV2 />)
