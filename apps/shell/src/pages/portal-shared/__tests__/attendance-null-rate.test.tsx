@@ -13,8 +13,7 @@ import { AttendancePatterns } from '../../parent-portal/sections/AttendancePatte
 vi.mock('@edforge/ui', () => ({ Skeleton: () => <div data-testid="skeleton" /> }))
 
 const summary = (attendanceRate: number | null, totalDays: number): AttendanceSummary => ({
-  studentId: 'stu-1', studentName: 'Maya', schoolId: 'sch-1', halfDay: 0, dateRange: { start: '2026-08-01', end: '2026-12-14' },
-  totalDays, present: totalDays, absent: 0, late: 0, excused: 0, attendanceRate,
+  totalDays, presentDays: totalDays, absentDays: 0, lateDays: 0, excusedDays: 0, attendanceRate,
 })
 
 describe('PortalAttendanceHero, null rate', () => {

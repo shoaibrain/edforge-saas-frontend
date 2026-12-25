@@ -13,16 +13,11 @@ describe('AttendancePatterns (FE#1093)', () => {
     render(
       <AttendancePatterns
         summary={{
-          studentId: 'stu-1',
-          studentName: 'Maya',
-          schoolId: 'sch-1',
-          dateRange: { start: '2026-08-01', end: '2026-12-14' },
           totalDays: 45,
-          present: 43,
-          absent: 2,
-          late: 0,
-          excused: 0,
-          halfDay: 0,
+          presentDays: 43,
+          absentDays: 2,
+          lateDays: 0,
+          excusedDays: 0,
           attendanceRate: 95.5,
         }}
         records={[]}

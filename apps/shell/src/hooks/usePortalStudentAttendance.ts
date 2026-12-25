@@ -28,15 +28,24 @@ const portalAttendanceKeys = {
 // TYPES
 // ============================================================================
 
-export type AttendanceSummary = StudentAttendanceSummaryDto
+type Sent = StudentAttendanceSummaryDto
+
+/** The pages' names for the counts; the values and their types are the published response's. */
+export interface AttendanceSummary
+  extends Pick<Sent, 'totalDays' | 'attendanceRate' | 'expectedDays' | 'recordedDays' | 'expectedRate' | 'markedRate' | 'coveragePct'> {
+  presentDays: Sent['present']
+  absentDays: Sent['absent']
+  lateDays: Sent['late']
+  excusedDays: Sent['excused']
+}
 
 /** A count that did not arrive is a failed read: it is never drawn as an empty card. */
-function complete(summary: AttendanceSummary): AttendanceSummary {
-  const counts = [summary?.totalDays, summary?.present, summary?.absent, summary?.late, summary?.excused]
-  if (counts.some((n) => typeof n !== 'number') || summary.attendanceRate === undefined) {
+function fromResponse(sent: Sent): AttendanceSummary {
+  const { present, absent, late, excused, ...rest } = sent
+  if ([rest.totalDays, present, absent, late, excused].some((n) => typeof n !== 'number') || rest.attendanceRate === undefined) {
     throw new Error('The attendance summary is incomplete')
   }
-  return summary
+  return { ...rest, presentDays: present, absentDays: absent, lateDays: late, excusedDays: excused }
 }
 
 export interface AttendanceRecord {
@@ -64,7 +73,7 @@ export function usePortalAttendanceSummary(
   return useQuery({
     queryKey: portalAttendanceKeys.summary(studentId),
     queryFn: async () =>
-      complete(await apiGet<AttendanceSummary>(
+      fromResponse(await apiGet<Sent>(
         `/academics/students/${studentId}/attendance/summary`,
         {
           schoolId,
