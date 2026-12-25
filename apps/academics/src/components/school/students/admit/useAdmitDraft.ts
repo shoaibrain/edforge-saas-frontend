@@ -11,7 +11,7 @@ import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { toast } from 'sonner'
 import { useAcadFlag } from '@edforge/abac'
 import { useAdmitStudent, useCheckDuplicate, useCreateEnrollment, useCreateStudent, useLinkSharedContact, useStudent } from '../../../../hooks/useStudents'
-import { useAddFamilyMember, useCreateFamily } from '../../../../hooks/useFamily'
+import { useAddFamilyMember, useCreateFamily, useStudentFamily } from '../../../../hooks/useFamily'
 import { GRADE_LEVEL_DESCRIPTORS } from '../../../../schemas/edfi-descriptors'
 import { enrollStudentInSection, getStudent, parseApiError, type CreateEnrollmentDto, type CreateStudentDto } from '../../../../services/academics.service'
 import { studentRefusal } from '../../../../lib/student-refusals'
@@ -58,7 +58,6 @@ export function useAdmitDraft({
   finishId,
   siblingId,
   familiesOn,
-  familyIdOf,
   t,
 }: {
   schoolId: string
@@ -67,7 +66,6 @@ export function useAdmitDraft({
   finishId?: string
   siblingId?: string
   familiesOn: boolean
-  familyIdOf: (studentId: string) => string | undefined
   t: Translate
 }) {
   const navigate = useNavigate()
@@ -135,8 +133,18 @@ export function useAdmitDraft({
   const sibling = useStudent({ studentId: draft.siblingId ?? '', schoolId, enabled: !!draft.siblingId })
   // A record with no guardian list (the child has left this school) was not read.
   const siblingData = sibling.data && Array.isArray(sibling.data.guardians) && sibling.data.guardians.length > 0 ? sibling.data : undefined
-  /** The parents behind the linked brother or sister. Nothing is admitted or saved without them. */
-  const parents: 'none' | 'reading' | 'failed' | 'read' = !draft.siblingId ? 'none' : siblingData ? 'read' : sibling.isError || sibling.data ? 'failed' : 'reading'
+  // Asked of the server for this one child: the school's family list stops at 200.
+  const siblingFamily = useStudentFamily(draft.siblingId ?? '', schoolId, { enabled: familiesOn && !!draft.siblingId })
+  const siblingFamilyId = siblingFamily.data?.family?.id
+  const familyUnread = familiesOn && !siblingFamily.data
+  /** The parents and family behind the linked brother or sister. Nothing is admitted or saved without them. */
+  const parents: 'none' | 'reading' | 'failed' | 'read' = !draft.siblingId
+    ? 'none'
+    : siblingData && !familyUnread
+      ? 'read'
+      : sibling.isError || (!!sibling.data && !siblingData) || (familiesOn && siblingFamily.isError)
+        ? 'failed'
+        : 'reading'
   useEffect(() => {
     if (!siblingData) return
     const parents = parentsFromGuardians(siblingData.guardians ?? [])
@@ -217,8 +225,7 @@ export function useAdmitDraft({
 
   const admissionFamily = (): AdmissionFamily | undefined => {
     if (draft.familyMode !== 'join' || !draft.siblingId || !familiesOn) return undefined
-    const existing = familyIdOf(draft.siblingId)
-    if (existing) return { familyId: existing }
+    if (siblingFamilyId) return { familyId: siblingFamilyId }
     const p = familyContactGuardian(guardians)
     return { create: { name: familyName(), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } } }
   }
@@ -226,7 +233,7 @@ export function useAdmitDraft({
   const linkFamily = async (studentId: string) => {
     if (draft.familyMode !== 'join' || !draft.siblingId || !familiesOn) return
     try {
-      let familyId = familyIdOf(draft.siblingId)
+      let familyId = siblingFamilyId
       if (!familyId) {
         const p = familyContactGuardian(guardians)
         const made = await createFamily.mutateAsync({ schoolId, name: familyName(), primaryContact: { name: p ? `${p.firstName} ${p.lastName}` : draft.lastName, phone: p?.phone || undefined } })
@@ -360,7 +367,10 @@ export function useAdmitDraft({
     finishStudent,
     siblingData,
     parents,
-    readParentsAgain: () => void sibling.refetch(),
+    readParentsAgain: () => {
+      void sibling.refetch()
+      if (familiesOn) void siblingFamily.refetch()
+    },
     lookup,
     withheld,
     finishFailed: !!finishId && finishing.isError,

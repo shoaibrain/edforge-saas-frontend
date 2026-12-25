@@ -93,7 +93,6 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
     finishId: search.finish,
     siblingId: search.sibling,
     familiesOn: data.familiesOn,
-    familyIdOf: (id) => data.familyOf.get(id)?.familyId,
     t,
   })
   const { draft, phone, linked, admitted } = form
