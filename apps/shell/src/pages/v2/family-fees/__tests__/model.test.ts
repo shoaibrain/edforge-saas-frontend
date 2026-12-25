@@ -42,10 +42,9 @@ describe('receipts', () => {
   const payment = (id: string, over: Partial<Payment> = {}) =>
     ({ id, receiptNumber: `R-${id}`, amount: 100, paidAt: '2027-01-28T10:00:00Z', gateway: 'cash', status: 'completed', ...over }) as Payment
 
-  it('looks at the bills something was paid on, newest first', () => {
-    const bills = [invoice('old', { amountPaid: 1, dueDate: '2026-11-30' }), invoice('none'), invoice('new', { amountPaid: 1 })]
-    expect(paidOn(bills, 5).map((i) => i.id)).toEqual(['new', 'old'])
-    expect(paidOn(bills, 1).map((i) => i.id)).toEqual(['new'])
+  it('looks for receipts on the bills something was paid on', () => {
+    const bills = [invoice('old', { amountPaid: 1, dueDate: '2026-11-30' }), invoice('none'), invoice('draft', { amountPaid: 1, status: 'draft' }), invoice('new', { amountPaid: 1 })]
+    expect(paidOn(bills).map((i) => i.id)).toEqual(['old', 'new'])
   })
 
   it('draws one receipt for a payment over two children’s bills, and none for a payment that did not go through', () => {

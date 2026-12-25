@@ -1,12 +1,12 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 import type { Invoice, Payment } from '@edforge/types'
 
 const SCHOOL = 'school-1'
-const server = vi.hoisted(() => ({ bills: new Map<string, unknown[]>(), billsFail: false, payments: [] as unknown[] }))
+const server = vi.hoisted(() => ({ bills: new Map<string, unknown[]>(), billsFail: false, payments: [] as unknown[], byBill: new Map<string, unknown[]>(), opened: [] as unknown[] }))
 
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${Object.values(o).join(' ')}` : k), i18n: { language: 'en' } }),
@@ -36,8 +36,8 @@ vi.mock('../../../../hooks/useAllStudentInvoices', async () => {
 })
 vi.mock('@edforge/finance-services', async (original) => ({
   ...(await original<typeof FinanceServices>()),
-  getInvoicePayments: () => Promise.resolve(server.payments),
-  useDownloadReceiptPdf: () => ({ mutate: () => {} }),
+  getInvoicePayments: (_school: string, bill: string) => Promise.resolve(server.byBill.get(bill) ?? server.payments),
+  useDownloadReceiptPdf: () => ({ mutate: (vars: unknown) => server.opened.push(vars) }),
   useDownloadStatementPdf: () => ({ mutate: () => {} }),
 }))
 
@@ -61,6 +61,8 @@ beforeEach(() => {
   server.billsFail = false
   money.currencyConfigured = true
   server.payments = []
+  server.byBill = new Map()
+  server.opened = []
 })
 
 describe('a parent’s Fees', () => {
@@ -78,7 +80,18 @@ describe('a parent’s Fees', () => {
     server.payments = [{ id: 'p', receiptNumber: 'R-1', amount: 4500, paidAt: '2020-01-28T10:00:00Z', gateway: 'cash', status: 'completed' } as Payment]
     open()
     expect(await screen.findByText('familyFees.nothing')).toBeInTheDocument()
-    expect(await screen.findByRole('button', { name: /\$4,500.*familyFees\.receiptLine Ethan/ })).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: /\$4,500.*familyFees\.receiptLine Ethan/ }))
+    expect(server.opened).toEqual([{ paymentId: 'p', schoolId: SCHOOL, receiptNumber: 'R-1' }])
+  })
+
+  it('reaches every receipt through All, past the first year of bills', async () => {
+    const months = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2019, i, 28)).toISOString().slice(0, 10))
+    server.bills.set('a', months.map((due, i) => invoice({ id: `b${i}`, status: 'paid', amountDue: 0, amountPaid: 100 + i, dueDate: due })))
+    months.forEach((due, i) => server.byBill.set(`b${i}`, [{ id: `p${i}`, receiptNumber: `R-${i}`, amount: 100 + i, paidAt: `${due}T10:00:00Z`, gateway: 'cash', status: 'completed' }]))
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'familyFees.allLabel' }))
+    // The oldest bill's receipt, which is not among the twelve read at first.
+    expect(await screen.findByRole('button', { name: /\$100.*familyFees\.receiptLine/ })).toBeInTheDocument()
   })
 
   it('shows no symbol, never a guessed one, when neither the school nor the bill says the currency', async () => {

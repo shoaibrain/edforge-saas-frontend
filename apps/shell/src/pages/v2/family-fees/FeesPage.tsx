@@ -157,12 +157,13 @@ interface ReceiptsProps {
   children: readonly ChildOfMine[]
   /** Each child's billing account, for its statement. */
   accounts: ReadonlyMap<string, string>
+  all: boolean
+  onAll: () => void
 }
 
-function Receipts({ schoolId, receipts, children, accounts }: ReceiptsProps) {
+function Receipts({ schoolId, receipts, children, accounts, all, onAll }: ReceiptsProps) {
   const w = useWords()
   const { t } = w
-  const [all, setAll] = useState(false)
   const receipt = useDownloadReceiptPdf()
   const statement = useDownloadStatementPdf()
   const nameOf = (studentId: string) => children.find((c) => c.studentId === studentId)?.firstName ?? ''
@@ -180,8 +181,8 @@ function Receipts({ schoolId, receipts, children, accounts }: ReceiptsProps) {
     <section>
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="ef-display m-0 text-phone-title3 font-[650] leading-7">{t('familyFees.receipts')}</h2>
-        {receipts.rows.length > SHOWN && !all && (
-          <Button variant="plain" size="sm" aria-label={t('familyFees.allLabel')} onClick={() => setAll(true)}>{t('familyFees.all')}</Button>
+        {!all && (receipts.rows.length > SHOWN || receipts.more) && (
+          <Button variant="plain" size="sm" aria-label={t('familyFees.allLabel')} onClick={onAll}>{t('familyFees.all')}</Button>
         )}
       </div>
       <div className={cn(CARD, 'overflow-hidden px-4 py-1')}>
@@ -195,11 +196,10 @@ function Receipts({ schoolId, receipts, children, accounts }: ReceiptsProps) {
             onOpen={() => statement.mutate({ schoolId, accountId, studentName: nameOf(studentId) })}
           />
         ))}
-        {receipts.isLoading ? (
-          <SkeletonRow index={0} kind="today" lead="tile" />
-        ) : receipts.isError ? (
+        {receipts.isError ? (
           <ErrorState size="inline" title={t('familyFees.receiptsFailed')} onRetry={receipts.retry} />
         ) : (
+          // The rows already read stay while older ones come in.
           rows.map((r) => (
             <PaperRow
               key={r.paymentId}
@@ -211,6 +211,7 @@ function Receipts({ schoolId, receipts, children, accounts }: ReceiptsProps) {
             />
           ))
         )}
+        {receipts.isLoading && <SkeletonRow index={0} kind="today" lead="tile" />}
       </div>
     </section>
   )
@@ -240,7 +241,8 @@ function Family({ schoolId, list }: { schoolId: string; list: ChildOfMine[] }) {
   const { schools, activeSchool } = useSchoolChoices()
   const ids = list.map((c) => c.studentId)
   const bills = useFamilyBills(schoolId, ids)
-  const receipts = useFamilyReceipts(schoolId, bills.byChild)
+  const [allReceipts, setAllReceipts] = useState(false)
+  const receipts = useFamilyReceipts(schoolId, bills.byChild, allReceipts)
   const asOf = bills.asOf ? w.time(bills.asOf) : undefined
   const school = schools.length < 2 ? activeSchool?.name : undefined
 
@@ -269,7 +271,7 @@ function Family({ schoolId, list }: { schoolId: string; list: ChildOfMine[] }) {
           return account ? [[studentId, account] as const] : []
         }),
       )
-      const receiptsPart = <Receipts schoolId={schoolId} receipts={receipts} accounts={accounts}>{list}</Receipts>
+      const receiptsPart = <Receipts schoolId={schoolId} receipts={receipts} accounts={accounts} all={allReceipts} onAll={() => setAllReceipts(true)}>{list}</Receipts>
       const childCards = cards.map((fees) => <ChildBills key={fees.child.studentId} fees={fees} />)
       body = (
         <BillCurrency.Provider value={[...byChild.values()].flat()[0]?.currency}>

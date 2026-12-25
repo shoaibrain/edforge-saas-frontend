@@ -79,11 +79,8 @@ export function familyOwedOf(cards: readonly ChildFees[]): FamilyOwed | null {
 }
 
 /** The bills something was paid on, newest due first: the ones that can have a receipt. */
-export function paidOn(invoices: readonly Invoice[], most: number): Invoice[] {
-  return invoices
-    .filter((i) => i.amountPaid > 0 && i.status !== 'draft')
-    .sort((a, b) => b.dueDate.localeCompare(a.dueDate))
-    .slice(0, most)
+export function paidOn(invoices: readonly Invoice[]): Invoice[] {
+  return invoices.filter((i) => i.amountPaid > 0 && i.status !== 'draft')
 }
 
 export interface ReceiptRow {

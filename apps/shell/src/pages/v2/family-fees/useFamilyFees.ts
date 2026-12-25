@@ -9,7 +9,7 @@ import type { Invoice } from '@edforge/types'
 import { flattenFinancePages, getInvoicePayments, paymentKeys, type FinancePaginatedResponse } from '@edforge/finance-services'
 import { paidOn, receiptsOf, type ReceiptRow } from './model'
 
-/** The most bills whose payments are read at once: a year of monthly bills. */
+/** The bills whose payments are read before All is asked for: a year of monthly bills. */
 const RECEIPT_BILLS = 12
 
 export interface FamilyBills {
@@ -53,11 +53,11 @@ export function useFamilyBills(schoolId: string, studentIds: readonly string[]):
   return { ...read, retry }
 }
 
-export function useFamilyReceipts(schoolId: string, byChild: FamilyBills['byChild']) {
-  const bills = [...(byChild ?? [])]
-    .flatMap(([studentId, invoices]) => paidOn(invoices, RECEIPT_BILLS).map((invoice) => ({ studentId, invoice })))
+export function useFamilyReceipts(schoolId: string, byChild: FamilyBills['byChild'], all: boolean) {
+  const paid = [...(byChild ?? [])]
+    .flatMap(([studentId, invoices]) => paidOn(invoices).map((invoice) => ({ studentId, invoice })))
     .sort((a, b) => b.invoice.dueDate.localeCompare(a.invoice.dueDate))
-    .slice(0, RECEIPT_BILLS)
+  const bills = all ? paid : paid.slice(0, RECEIPT_BILLS)
   const reads = useQueries({
     queries: bills.map(({ invoice }) => ({
       queryKey: paymentKeys.invoicePayments(schoolId, invoice.id),
@@ -68,6 +68,8 @@ export function useFamilyReceipts(schoolId: string, byChild: FamilyBills['byChil
   const rows: ReceiptRow[] = receiptsOf(reads.map((r, i) => ({ studentId: bills[i].studentId, payments: r.data ?? [] })))
   return {
     rows,
+    /** Paid bills not read yet, so there may be older receipts. */
+    more: paid.length > bills.length,
     isLoading: !byChild || reads.some((r) => r.isLoading),
     isError: reads.some((r) => r.isError),
     retry: () => reads.forEach((r) => r.isError && void r.refetch()),
