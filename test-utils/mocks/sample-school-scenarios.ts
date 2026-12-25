@@ -179,6 +179,7 @@ const MESSAGES = 'pending-messages-segments'
 const inbox = (answer: Parameters<typeof http.get>[1]) => ['/api/messages/system/inbox', '/api/messages/conversations'].map((path) => http.get(path, answer))
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  [`${MESSAGES}:default`]: [],
   [`${MESSAGES}:empty`]: inbox(() => HttpResponse.json({ items: [] })),
   [`${MESSAGES}:loading`]: inbox(held),
   [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
