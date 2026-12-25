@@ -49,6 +49,12 @@ export function PillSelect({ label, value, options, onChange, active = false, hu
       <div className={cn('relative', className)}>
         <ListboxButton
           aria-label={hideLabel ? undefined : selected ? `${label}: ${selected.label}` : label}
+          // Headless keeps Enter for submitting a form, as a native select does; a filter pill is a button.
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            e.preventDefault()
+            e.currentTarget.click()
+          }}
           className={cn(
             'inline-flex h-10 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm transition-colors duration-150',
             focusRing,
