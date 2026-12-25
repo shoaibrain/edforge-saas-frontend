@@ -88,7 +88,6 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/finance/reports/collections': null,
   '/finance/families/$familyId': null,
   '/messages': null,
-  '/messages/send': null,
   '/people/residence': null,
   '/people/residence/rooms': null,
   '/people/residence/night-attendance': null,

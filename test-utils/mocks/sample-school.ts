@@ -14,7 +14,7 @@
 import { sampleNotes, sampleNotices, sampleOfficeTalks, sampleStaffTalks, sampleTalks } from '../fixtures/sample-school/messages'
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
-import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
+import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, NoticeResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
 import {
   SAMPLE,
   academicYearDto,
@@ -74,6 +74,7 @@ import { EXAM_ONLY_COURSES, UNIT_CHANGE_REQUESTS, UNIT_PAPERS, UNIT_SCORES, UNIT
 import { GRADING_POLICY } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
+import { groupMembers, sampleGroups, sampleTags, savedNotice } from '../fixtures/sample-school/notices'
 
 const A = '/api/academics'
 const TODAY = SAMPLE.now.date
@@ -143,7 +144,6 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  */
 export const SWITCHES_ON = {
   acadStudentLeave: true,
-  acadNotices: true,
   acadApprovalsInbox: true,
   acadCalendarEventDetail: true,
   acadFamilyCount: true,
@@ -235,6 +235,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const family = persona === 'parent' || persona === 'student'
   let day = staffAttendanceDay()
   let trip = tripAt(now)
+  let notice: NoticeResponseDto | undefined
   let times = meetingTimes()
   let consent = me?.staffId && SAMPLE_ROUTES.some((r) => r.driverStaffId === me.staffId) ? consentOf(me.staffId) : null
   // The one student who signs in (the design's Ethan Carter) sees their own record and classes only.
@@ -469,6 +470,22 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json(page(SECTIONS.map((s) => s.dto).filter((s) => !teacherId || s.primaryTeacherId === teacherId), url, 200))
     }),
     // Before sections/:sectionId, which would read these words as an id.
+    // Who a notice can go to besides grades and classrooms, and the notice itself as the server keeps it.
+    http.get(`${A}/schools/:schoolId/tags`, () => HttpResponse.json(sampleTags())),
+    http.get(`${A}/schools/:schoolId/groups`, () => HttpResponse.json(sampleGroups())),
+    http.get(`${A}/schools/:schoolId/groups/:groupId/members`, () => HttpResponse.json(groupMembers(now))),
+    http.post(`${A}/notices`, async ({ request }) => {
+      notice = savedNotice((await request.json()) as Record<string, unknown>, now)
+      return HttpResponse.json(notice, { status: 201 })
+    }),
+    http.get(`${A}/notices/:noticeId`, ({ params, request }) => (notice?.noticeId === params.noticeId ? HttpResponse.json(notice) : notFound(new URL(request.url).pathname))),
+    http.patch(`${A}/notices/:noticeId`, async ({ params, request }) => {
+      const body = (await request.json()) as Record<string, unknown>
+      if (!notice || notice.noticeId !== params.noticeId) return notFound(new URL(request.url).pathname)
+      if (body.version !== notice.version) return HttpResponse.json({ code: 'NOTICE_CHANGED', message: 'The notice changed' }, { status: 409 })
+      notice = savedNotice(body, now, notice)
+      return HttpResponse.json(notice)
+    }),
     http.get(`${A}/sections/summary`, ({ request }) => onlyToday(request, () => sectionsSummary(new URL(request.url).searchParams.get('teacher') === 'me' ? me?.staffId ?? '-' : undefined))),
     http.get(`${A}/sections/grade-mismatches`, () => HttpResponse.json(gradeMismatches())),
     http.get(`${A}/sections/:sectionId/students`, ({ params, request }) => {
