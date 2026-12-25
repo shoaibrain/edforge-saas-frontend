@@ -25,6 +25,7 @@ import {
   TableBeside,
   cn,
   focusRing,
+  freshTime,
   useIsPhone,
   useMediaQuery,
   useOnlineStatus,
@@ -130,6 +131,8 @@ function Payments({ schoolId }: { schoolId: string }) {
   const methodOf = (gateway: string | undefined) => (gateway === 'apple_pay' ? k('method.apple_pay') : gateway === 'cheque' && checks ? k('method.check') : formatPaymentGateway(gateway, t))
   /** "by cash", "by bank transfer": a method that isn't a name takes no capital inside a sentence. */
   const byMethod = (gateway: string | undefined) => (gateway === 'cash' || PAPER.includes(gateway ?? '') ? methodOf(gateway).toLocaleLowerCase(lang) : methodOf(gateway))
+  /** British English joins a list with no comma before "and", as the page is written. */
+  const listOf = (words: string[]) => new Intl.ListFormat(lang === 'ne' ? 'ne' : 'en-GB').format(words)
   const askers = useUserDisplayNames(data.waiting.map((r) => r.waiting?.askedBy))
   const staffName = (id: string) => askers[id] ?? t('receiptPage.someone')
   const nameOf = (r: PaymentRow) => (r.payment && paymentStudentLine(r.payment, t)) || r.payment?.receiptNumber || k('unnamed')
@@ -299,7 +302,7 @@ function Payments({ schoolId }: { schoolId: string }) {
     inDock
       ? null
       : [
-          ...(sheetReady ? [{ label: k('daySheet'), short: k('daySheet'), kind: 'plain' as const, icon: Download, onPress: daySheet }] : []),
+          ...(sheetReady ? [{ label: k('daySheet'), short: k('daySheet'), kind: 'plain' as const, icon: Download, onPress: daySheet, enabled: online }] : []),
           ...(action ? [{ label: action.label, short: action.label, kind: asks ? ('plain' as const) : ('filled' as const), icon: action.icon, onPress: action.onPress, enabled: action.enabled }] : []),
         ],
   )
@@ -308,15 +311,19 @@ function Payments({ schoolId }: { schoolId: string }) {
   const sub = data.today && !nothingYet ? k('today', { ...count(data.today.count), n: num(data.today.count), amount: money(data.today.net) }) : k('todayDate', { date: dayOf(today, true) })
   const readWell = !reading && !nothingYet && !data.list.failed && !data.list.earlierFailed
   // Nothing on this page is kept to send later, so another page's waiting saves aren't counted here.
-  const fresh = !online || readWell ? <FreshLine asOf={data.readAt} timeZone={timeZone} waiting={0} /> : null
-  // Each button that is off says why: the page's own action, then the paper in the rows (a phone's rows have none).
+  // With no internet the page's own line below says the time instead.
+  const fresh = online && readWell ? <FreshLine asOf={data.readAt} timeZone={timeZone} waiting={0} /> : null
+  // One sentence names the buttons that are off, and only those on this screen (a phone's rows have no Print).
   const printsInRows = !phone && shown === 'received' && rows.some((r) => r.payment?.receiptNumber) && !(preset === 'unsent' && !search)
-  const whyOff = [sendAll ? k('offline.send') : canTake && k('offline.take'), printsInRows && k('offline.print')].filter(Boolean).join(' ')
+  const off = [action && (sendAll ? 'send' : 'take'), printsInRows && 'print', !inDock && sheetReady && 'daySheet'].filter((job): job is string => !!job).map((job) => k(`offline.job.${job}`))
+  const needs = off.length > 0 ? k('offline.needs', { count: off.length, what: listOf(off) }) : k('offline.newer')
+  const readAt = data.readAt ? freshTime(data.readAt, data.payments.today.map(paymentMoment)) : null
   const offline = !online && (
     <div role="status" data-page-offline="" className="phone:-mb-2 flex items-center gap-2.5 rounded-xl bg-background-secondary px-3.5 py-2.5 text-sm leading-5.5 text-text-secondary shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]">
       <WifiOff aria-hidden="true" className="h-5 w-5 flex-none" strokeWidth={1.75} />
       <span>
-        <b className="font-semibold text-text-primary">{k('offline.title')}</b> {whyOff}
+        <b className="font-semibold text-text-primary">{k('offline.title')}</b> {readAt && `${k('offline.asOf', { time: timeOf(new Date(readAt).toISOString()) })} `}
+        {needs.charAt(0).toLocaleUpperCase(lang) + needs.slice(1)}
       </span>
     </div>
   )
@@ -324,8 +331,7 @@ function Payments({ schoolId }: { schoolId: string }) {
   const others = Object.entries(data.byMethod ?? {}).filter(([gateway, amount]) => gateway !== 'cash' && amount > 0)
   const otherMoney = roundMoney(others.reduce((n, [, amount]) => n + amount, 0))
   const otherNames = [...new Set(others.map(([gateway]) => gateway).sort((a, b) => PAPER.indexOf(a) - PAPER.indexOf(b)).map(byMethod))]
-  // British English joins a list with no comma before "and", as the page is written.
-  const listed = new Intl.ListFormat(lang === 'ne' ? 'ne' : 'en-GB').format(otherNames)
+  const listed = listOf(otherNames)
   const showToday = (method: string) => url.set({ filters: { show: 'today', method }, sel: undefined })
   const cash = data.byMethod?.cash ?? 0
   const dot = <span aria-hidden="true" className="mx-1.5 text-text-tertiary">·</span>
@@ -446,7 +452,7 @@ function Payments({ schoolId }: { schoolId: string }) {
             primary={
               <>
                 {sheetReady && (
-                  <Button variant="plain" onClick={daySheet}>
+                  <Button variant="plain" onClick={daySheet} disabled={!online}>
                     <Download aria-hidden="true" />
                     {k('daySheet')}
                   </Button>

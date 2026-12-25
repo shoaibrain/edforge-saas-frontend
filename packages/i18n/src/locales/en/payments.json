@@ -628,9 +628,16 @@
     },
     "offline": {
       "title": "No internet.",
-      "take": "Taking a payment needs a connection.",
-      "send": "Sending receipts needs a connection.",
-      "print": "Printing a receipt needs a connection.",
+      "asOf": "Payments as of {{time}}.",
+      "job": {
+        "take": "taking a payment",
+        "send": "sending receipts",
+        "print": "printing",
+        "daySheet": "the day sheet"
+      },
+      "needs_one": "{{what}} needs a connection.",
+      "needs_other": "{{what}} need a connection.",
+      "newer": "Reconnect to see newer ones.",
       "paper": "Printing and sharing a receipt need a connection.",
       "reverse": "Refunds and voids need a connection.",
       "decide": "Approving and declining need a connection.",

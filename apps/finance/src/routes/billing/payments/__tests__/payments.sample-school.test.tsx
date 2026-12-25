@@ -3,7 +3,7 @@
  * day (Wednesday, February 10, 2027 at 10:48 AM): 14 payments today, 96 this month, three taken back.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -57,6 +57,7 @@ const goOffline = () =>
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     window.dispatchEvent(new Event('offline'))
   })
+const offlineLine = () => document.querySelector('[data-page-offline]')?.textContent
 const heads = () => screen.getAllByRole('columnheader').map((c) => c.textContent?.trim()).filter(Boolean)
 const seen = (text: string | RegExp) => screen.findByText(text, {}, { timeout: 5000 })
 const button = (name: RegExp) => screen.queryByRole('button', { name })
@@ -218,8 +219,8 @@ describe('Payments on the sample school', () => {
     await seen('June Jordan')
     expect((button(/^Take payment$/) as HTMLButtonElement).disabled).toBe(false)
     goOffline()
-    expect(screen.getByText('As of 10:48 AM · offline')).toBeTruthy()
-    expect(document.querySelector('[data-page-offline]')?.textContent).toBe('No internet. Taking a payment needs a connection.')
+    expect(screen.queryByText(/^As of/)).toBeNull()
+    expect(offlineLine()).toBe('No internet. Payments as of 10:48 AM. Taking a payment and the day sheet need a connection.')
     expect((button(/^Take payment$/) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByText('June Jordan')).toBeTruthy()
     expect(screen.queryByText(/kept on this device|waiting to send/i)).toBeNull()
@@ -229,9 +230,38 @@ describe('Payments on the sample school', () => {
     open('vice-principal')
     await seen('June Jordan')
     goOffline()
-    expect(screen.getByText('As of 10:48 AM · offline')).toBeTruthy()
     expect(button(/^Take payment$/)).toBeNull()
-    expect(screen.queryByText(/Taking a payment/)).toBeNull()
+    expect(offlineLine()).toBe('No internet. Payments as of 10:48 AM. The day sheet needs a connection.')
+  })
+
+  it('no internet: the Day sheet is off, and on again with the connection', async () => {
+    open('accountant')
+    await waitFor(() => expect((button(/^Day sheet$/) as HTMLButtonElement).disabled).toBe(false), { timeout: 5000 })
+    goOffline()
+    expect((button(/^Day sheet$/) as HTMLButtonElement).disabled).toBe(true)
+    act(() => {
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+      window.dispatchEvent(new Event('online'))
+    })
+    expect((button(/^Day sheet$/) as HTMLButtonElement).disabled).toBe(false)
+    expect(offlineLine()).toBeUndefined()
+  })
+
+  it('no internet: a principal deciding what waits has no Take payment, and isn’t told about one', async () => {
+    open('principal', { show: 'waiting' }, 'waiting')
+    await card()
+    goOffline()
+    expect(button(/^Take payment$/)).toBeNull()
+    expect(offlineLine()).toBe('No internet. Payments as of 10:48 AM. The day sheet needs a connection.')
+  })
+
+  it('no internet, in Nepali', async () => {
+    await initI18n().changeLanguage('ne')
+    open('admin')
+    await seen('June Jordan')
+    goOffline()
+    expect(offlineLine()).toMatch(/^इन्टरनेट छैन। .+ सम्मका भुक्तानी। भुक्तानी लिन र दिनको विवरण डाउनलोड गर्न इन्टरनेट चाहिन्छ।$/)
+    await initI18n().changeLanguage('en')
   })
 
   it('no internet: the counter before the first payment takes none', async () => {
@@ -254,7 +284,7 @@ describe('Payments on the sample school', () => {
     goOffline()
     expect(off(/^Send 2 receipts$/)).toBe(true)
     expect(off(/^Send receipt R-/)).toBe(true)
-    expect(document.querySelector('[data-page-offline]')?.textContent).toBe('No internet. Sending receipts needs a connection.')
+    expect(offlineLine()).toBe('No internet. Payments as of 10:48 AM. Sending receipts and the day sheet need a connection.')
   })
 
   it('no internet: Print is off in the rows, and print, share and undo beside them', async () => {
@@ -267,7 +297,7 @@ describe('Payments on the sample school', () => {
     expect((look.getByRole('button', { name: 'Share' }) as HTMLButtonElement).disabled).toBe(false)
     goOffline()
     expect(off(/^Print again R-/)).toBe(true)
-    expect(document.querySelector('[data-page-offline]')?.textContent).toBe('No internet. Taking a payment needs a connection. Printing a receipt needs a connection.')
+    expect(offlineLine()).toBe('No internet. Payments as of 10:48 AM. Taking a payment, printing and the day sheet need a connection.')
     for (const name of ['Print again', 'Share']) expect((look.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true)
     const undo = look.getAllByRole('button', { name: /refund|void/i }) as HTMLButtonElement[]
     expect(undo.length).toBeGreaterThan(0)
