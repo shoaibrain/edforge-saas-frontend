@@ -130,6 +130,10 @@ export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, 
 
 /** A quiet morning: every class took attendance, no leave is waiting, every exam paper is written. */
 const QUIET_MORNING: readonly HttpHandler[] = [
+  // An accountant with nothing late, nothing waiting and every receipt sent.
+  http.get('/api/finance/schools/:schoolId/dashboard/summary', () => HttpResponse.json({ invoicesByStatus: { overdue: 0 }, overdue: 0, truncated: false })),
+  http.get('/api/finance/schools/:schoolId/refunds', () => HttpResponse.json({ items: [], hasMore: false })),
+  http.get('/api/finance/schools/:schoolId/billing-messages', () => HttpResponse.json({ items: [] })),
   // A parent with nothing to pay.
   http.get('/api/finance/schools/:schoolId/invoices', ({ request }) => (new URL(request.url).searchParams.has('studentId') ? HttpResponse.json({ items: [], hasMore: false }) : undefined)),
   http.get(`${A}/sections/summary`, () => {
@@ -181,6 +185,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${TODAY_PAGE}:loading`]: [
     http.get(`${A}/sections`, ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? held() : undefined)),
     students(({ request }) => (request.headers.get('x-role-context') === 'Parent' ? held() : undefined)),
+    // The accountant asks for the day's takings from today on.
+    http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => (new URL(request.url).searchParams.has('to') ? undefined : held())),
   ],
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
   ['shell-today-counselor:default']: [],
@@ -199,6 +205,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ...Object.fromEntries(['big', 'offline', 'panel', 'returned'].map((s) => [`${TODAY_PAGE}:${s}`, []])),
   // The office's Today can't read the payments; a leader's Staff away can't read the staff summary, and the day keeps the names and marks.
   [`${TODAY_PAGE}:error`]: [
+    // The accountant's list of the day's payments can't be read; the takings still can.
+    http.get('/api/finance/schools/:schoolId/payments', ({ request }) => (new URL(request.url).searchParams.get('limit') === '100' ? failed('Payments')() : undefined)),
     // A parent's second child can't be read; the first still draws.
     http.get(`${A}/students/:studentId/attendance`, ({ params }) => (params.studentId === studentNamed('Anna Carter').id ? failed('Attendance')() : undefined)),
     http.get(`${A}/sections`, ({ request }) => {
