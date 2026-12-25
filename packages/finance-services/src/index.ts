@@ -252,6 +252,7 @@ export {
   useFamilySummary,
   useInitiatePayment,
   useVerifyPayment,
+  isPaymentUnconfirmed,
   usePayment,
   usePaymentReceipt,
   useStudentAccounts,

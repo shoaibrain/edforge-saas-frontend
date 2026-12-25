@@ -390,6 +390,12 @@ export function useRereadInvoice(schoolId: string) {
   )
 }
 
+/** The server answers `failed` while the gateway is still deciding; only the payment's own status tells. */
+export function isPaymentUnconfirmed(verified: { payment?: { status?: string } } | undefined): boolean {
+  const status = verified?.payment?.status
+  return status === 'pending' || status === 'processing'
+}
+
 /**
  * Family-billing (FB) — open invoices across every student of a family plus
  * a suggested allocation, powering the multi-target manual-payment flow.
@@ -441,6 +447,9 @@ export function useVerifyPayment(
     enabled: !!sessionId,
     retry: 2,
     staleTime: Infinity,
+    // A payment the gateway hasn't confirmed stays pending until it is asked about again.
+    refetchInterval: (query) =>
+      isPaymentUnconfirmed(query.state.data) && query.state.dataUpdateCount < 5 ? 15_000 : false,
   })
 }
 
