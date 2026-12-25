@@ -1,7 +1,8 @@
 /**
  * Tonight's marks not yet on the server, kept on this device so a lost
  * connection or a reload loses none of them. Only student ids and marks are
- * kept, one night per residence, and they go once the save lands.
+ * kept, and a night's marks go only once its save lands or the person who took
+ * them lets them go.
  */
 import { useCallback, useEffect, useState } from 'react'
 import type { NightMark } from '../../lib/care-transport/night-attendance'
@@ -22,16 +23,33 @@ function read(key: string): Draft {
   }
 }
 
+/** The oldest night before `today` whose count for this residence never reached the server. */
+export function unsentNight(residence: string, today: string): string | undefined {
+  try {
+    const prefix = `${PREFIX}${residence}:`
+    return Object.keys(window.localStorage)
+      .filter((k) => k.startsWith(prefix))
+      .map((k) => k.slice(prefix.length))
+      .filter((night) => night < today && Object.keys(read(`${residence}:${night}`).marks).length > 0)
+      .sort()[0]
+  } catch {
+    return undefined
+  }
+}
+
+export function discardNight(key: string): void {
+  try {
+    window.localStorage.removeItem(PREFIX + key)
+  } catch {
+    /* nothing was kept */
+  }
+}
+
 export function useNightDraft(key: string) {
   const [draft, setDraft] = useState<Draft>(() => read(key))
 
   useEffect(() => {
     try {
-      // An earlier night's marks are of no use: the sheet they were for has passed.
-      const night = key.slice(key.lastIndexOf(':') + 1)
-      for (const k of Object.keys(window.localStorage)) {
-        if (k.startsWith(PREFIX) && !k.endsWith(`:${night}`)) window.localStorage.removeItem(k)
-      }
       if (draft === EMPTY) window.localStorage.removeItem(PREFIX + key)
       else window.localStorage.setItem(PREFIX + key, JSON.stringify(draft))
     } catch {
