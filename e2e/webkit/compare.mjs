@@ -26,8 +26,10 @@ for (const dir of readdirSync(OUT).filter((d) => d.endsWith('-webkit'))) {
       const extra = (w[key] ?? []).filter((x) => !noise(x) && !theirs.has(kind(x)))
       if (extra.length) found.push(`${key}: ${extra.slice(0, 5).join(' | ')}`)
     }
-    const boxes = new Map((c.boxes ?? []).map((b) => [b.what, b]))
-    const moved = (w.boxes ?? []).filter((b) => {
+    // Two controls can share a name (both month arrows), so pair them in document order.
+    const numbered = (list) => { const seen = {}; return (list ?? []).map((b) => ({ ...b, what: `${b.what} #${(seen[b.what] = (seen[b.what] ?? 0) + 1)}` })) }
+    const boxes = new Map(numbered(c.boxes).map((b) => [b.what, b]))
+    const moved = numbered(w.boxes).filter((b) => {
       const o = boxes.get(b.what)
       return o && Math.max(Math.abs(b.w - o.w), Math.abs(b.h - o.h), Math.abs(b.x - o.x), Math.abs(b.y - o.y)) > 12
     })
