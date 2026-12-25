@@ -23,7 +23,6 @@ import { placeHref, v2Role, type V2Role } from '@/config/nav-v2'
 import { useSettings } from '@/lib/shell-context'
 import { useAppStore } from '@/stores/app.store'
 import { useAuthStore } from '@/stores/auth.store'
-import { headline } from '../../who-answered/responses/model'
 import { PickMenu } from '../notice/parts'
 import { usePicker } from '../notice/use-picker'
 import { KINDS, MAX_QUESTIONS, blockedBy, createBody, draftOf, emptyDraft, newQuestion, updateBody, type DraftQuestion, type FormDraft } from './model'
@@ -175,7 +174,7 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
   }
   const question = (id: string, patch: Partial<DraftQuestion>) => change({ questions: draft.questions.map((q) => (q.id === id ? { ...q, ...patch } : q)) })
 
-  const leave = () => void navigate({ to: '/messages/sent' })
+  const leave = () => void navigate({ to: '/messages/sent' as string })
   const back = async () => {
     if (dirty && !(await confirm({ tier: 2, title: 'Leave without saving?', body: 'What you typed here will be lost.', confirmLabel: 'Leave' }))) return
     leave()
@@ -232,9 +231,9 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
   const read = published && answers.state === 'ready' && !answers.stale && !answers.hasMore && unanswered.state === 'ready' && !unanswered.stale
   const answeredCount = read ? (answers.rows?.length ?? 0) : undefined
   const total = read ? (answers.rows?.length ?? 0) + (unanswered.total ?? 0) : 0
-  const lead = headline(draft.questions)
+  const lead = draft.questions[0]?.type === 'yes_no' ? draft.questions[0] : undefined
   const said = (v: boolean) => (lead ? (answers.rows ?? []).filter((a) => a.answers[lead.id] === v).length : 0)
-  const toAnswers = () => void navigate({ to: (saved && placeHref('who-answered', role, { sendId: saved.id })) || '/messages/sent' })
+  const toAnswers = () => void navigate({ to: (saved && placeHref('who-answered', role, { sendId: saved.id })) || ('/messages/sent' as string) })
   const closeButton = (
     <Button variant="danger-text" disabled={!online || busy} onClick={() => void close()}>
       Close the form
