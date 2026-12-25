@@ -30,7 +30,7 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
   const settings = workspaceSettingsDto()
   const regional = { ...settings.regional, defaultWeekStartsOn: 'sunday' as const }
   return [
-    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional, featureSwitches: { acadCalendarEventDetail: true, acadCalendarAddEvent: true, acadCalendarFamilyVisibility: true } })),
+    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional, featureSwitches: { acadCalendarEventDetail: true, acadCalendarAddEvent: true, acadCalendarFamilyVisibility: true, acadAttendanceNudge: true } })),
     http.get('/api/tenants/:tenantId/settings', () => HttpResponse.json({ ...settings, regional })),
     http.get(`${A}/attendance/school-calendar`, async () => {
       if (state === 'loading') await delay('infinite')

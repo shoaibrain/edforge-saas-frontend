@@ -84,7 +84,7 @@ export function SchoolDayView({ label, day, classes, kinds, now, selected, onSel
       {beside && (
         <section aria-labelledby={needed ? heading : undefined} className={cn(CARD, 'flex min-w-0 flex-col gap-2.5 p-4', needed && 'touch:-order-1')}>
           {needed && (
-            <h2 id={heading} className="m-0 mb-0.5 flex items-baseline gap-2 font-display text-phone-body font-[650] leading-5.5 tracking-normal [font-variation-settings:'wdth'_88]">
+            <h2 id={heading} className="m-0 mb-0.5 flex items-baseline gap-2 font-display text-phone-body font-semibold leading-5.5 tracking-normal [font-variation-settings:'wdth'_88]">
               {words.needsSomeone}
               <span className="font-sans text-phone-footnote font-medium leading-4.5 text-text-secondary">{words.things(day.needs.length)}</span>
             </h2>

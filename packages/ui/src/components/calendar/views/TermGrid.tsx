@@ -122,8 +122,10 @@ function Day({ day, today, number, words }: { day: TermDay; today: string; numbe
         day.outside ? 'text-text-tertiary' : (day.closed || day.date < today) && 'text-text-secondary',
         day.closed && 'bg-background-tertiary',
         now && 'bg-tint font-bold text-on-tint',
-        // The line runs on across the days of a run, so it reaches half the gap on each side.
-        !now && day.exam && "relative after:absolute after:-inset-x-[3px] after:-bottom-px after:h-[3px] after:bg-[rgb(var(--area-academics-mark))] after:content-['']",
+        !now &&
+          day.exam &&
+          /* allow-arbitrary-spacing: the line runs on across the days of a run, so it reaches half the gap on each side */
+          "relative after:absolute after:-inset-x-[3px] after:-bottom-px after:h-[3px] after:bg-[rgb(var(--area-academics-mark))] after:content-['']",
       )}
     >
       {number}

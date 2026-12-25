@@ -32,14 +32,16 @@ import {
   type DayNeed,
   type OwnDayRow,
 } from '@edforge/ui'
+import { useFeature } from '@edforge/api-client/features'
 import { classesPerPeriod, lessonMarks, useOwnPeriods, useSchoolLessons, useTeacherLessons, useWallClasses, type SchoolLesson } from '../../../components/calendar'
 import { placeHref } from '../../../config/nav-v2'
 import { clockWords, dayName, WEEKDAYS, weekdayOf } from './dates'
 import { itemLook, lessonLook } from './looks'
+import { RemindTeachers } from './RemindTeachers'
 import { StepLink } from './StepLink'
 import type { Look, Scene } from './scene'
 import { minuteOn } from './useSchoolClock'
-import { comingUpTo } from './views'
+import { comingUpTo, leads } from './views'
 import { WORDS } from './words'
 
 const lessonKey = (lesson: Pick<SchoolLesson, 'class' | 'period'>) => `${lesson.class}|${lesson.period}`
@@ -58,6 +60,7 @@ export function LeaderDay({ scene }: { scene: Scene }) {
   const { place, clock, phone, bell, items, kinds, role, today, dates, filters, selected, onSelect } = scene
   const now = minuteOn(place.day, clock)
   const { lessons, coverUnknown, isLoading, isError, retry } = useSchoolLessons(place.day, now, true)
+  const canRemind = useFeature('acadAttendanceNudge') && leads(role)
   const find = filters.find.trim()
   const every = place.all || find !== ''
   const classes = useWallClasses(lessons, place.day, every)
@@ -107,8 +110,11 @@ export function LeaderDay({ scene }: { scene: Scene }) {
   }
 
   const cover = placeHref('timetable/cover', role)
-  const actionFor = ({ mark, item }: DayNeed) =>
-    mark === 'noTeacher' ? <StepLink href={cover}>{WORDS.findCover}</StepLink> : item?.next ? <StepLink href={item.next.href} plain>{item.next.label}</StepLink> : null
+  const actionFor = ({ id, mark, item }: DayNeed) => {
+    if (mark === 'noTeacher') return <StepLink href={cover}>{WORDS.findCover}</StepLink>
+    if (mark === 'notMarked' && canRemind) return <RemindTeachers key={id} date={place.day} sectionIds={lessons.filter((lesson) => lesson.mark === mark && `${mark}-${lesson.period}` === id).map((lesson) => lesson.class)} />
+    return item?.next ? <StepLink href={item.next.href} plain>{item.next.label}</StepLink> : null
+  }
   return (
     <>
       {banner}
