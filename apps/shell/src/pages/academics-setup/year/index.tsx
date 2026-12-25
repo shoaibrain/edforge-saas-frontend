@@ -11,7 +11,7 @@
  */
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Archive, CalendarDays, Check } from 'lucide-react'
+import { Archive, Check } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { formatSchoolDate, localDigits, useSchoolDate } from '@edforge/date-utils'
@@ -148,9 +148,6 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     const startYear = canEditCalendar ? () => setView('start') : null
     const empty = (
       <div className="mx-auto mt-14 flex max-w-sm flex-col items-center gap-3 px-6 text-center">
-        <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-2xl bg-[rgb(var(--area-academics))] text-[rgb(var(--text-inverted))]">
-          <CalendarDays className="h-7.5 w-7.5" />
-        </span>
         <h2 className="m-0 text-[1.375rem] font-bold leading-7 text-[rgb(var(--text-primary))]">{t('year.firstRun.title')}</h2>
         <p className="m-0 text-[0.9375rem] leading-[1.375rem] text-[rgb(var(--text-secondary))]">{t('year.firstRun.body')}</p>
         {startYear && !phone && (
