@@ -19,7 +19,7 @@ import {
   type AnyRoute,
 } from '@tanstack/react-router'
 import { legacyPaths, legacyTarget } from './router/legacy-redirects'
-import { Toaster } from 'sonner'
+import { ShellToaster } from './components/layout/ShellToaster'
 import { MotionConfig } from 'framer-motion'
 import { defaultTransition } from '@edforge/ui/motion'
 import { ShellProvider, useShell } from './lib/shell-context'
@@ -45,7 +45,6 @@ import { loadNamespaces, loadSettingsWords, useLocaleEffect } from '@edforge/i18
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
 import { usePresenceHeartbeat } from './hooks/usePresence'
-import { toasterPlacement } from './lib/toaster'
 import { LOADING_DELAY_MS, useBreakpoint } from '@edforge/ui'
 import { useSignInLanguage } from './hooks/useLanguagePreference'
 
@@ -170,20 +169,6 @@ function ThemeSync() {
   }, [])
 
   return null
-}
-
-// ============================================================================
-// TOASTER
-// ============================================================================
-
-/**
- * The app's one toaster, at the top so a toast never covers a Save button or
- * a drawer's footer: top right on a tablet or desktop, top centre on a phone
- * (`toasterPlacement`, #976 QA P2).
- */
-function ShellToaster() {
-  const placement = toasterPlacement(useBreakpoint())
-  return <Toaster {...placement} richColors closeButton toastOptions={{ duration: 4000, className: 'font-sans' }} />
 }
 
 // ============================================================================
