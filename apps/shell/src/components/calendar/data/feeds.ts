@@ -19,7 +19,7 @@ import { examsOf, examTermsOf, examWindowsOf, isExamBlock } from './exams'
 import { billItems, openBills } from './family-fees'
 import { ownChildren, ownGrades } from './own-grades'
 import { schoolYearOf, type SchoolYear } from './school-year'
-import { EXAMS, EXAMS_LAYER, FEES, GRADES_DUE, HEALTH_LAYER, isFamily, isFor, isPaying, LEADERS, MEETINGS, REPORT_CARDS, SCHOOL_EVENTS } from './who-sees'
+import { EXAMS, FEES, GRADES_DUE, HEALTH_LAYER, isFamily, isFor, isPaying, LEADERS, MEETINGS, REPORT_CARDS, SCHOOL_EVENTS } from './who-sees'
 
 const HIDDEN: FeedResult = { state: 'hidden' }
 const UNREAD: FeedResult = { state: 'unavailable' }
@@ -222,7 +222,7 @@ export function calendarFeeds(client: QueryClient): CalendarFeed[] {
           const fold = { key: run.id, title: `${run.title} begin`, where: same('where'), who: same('who'), opens: first.id }
           for (const exam of firsts) folded.set(exam.id, { ...exam, fold })
         }
-        return { state: 'ready', items: [...runs, ...timed.map((exam) => folded.get(exam.id) ?? exam)], ...(!isFor(personas, EXAMS_LAYER) && { unlisted: true }) }
+        return { state: 'ready', items: [...runs, ...timed.map((exam) => folded.get(exam.id) ?? exam)], ...(!isFor(personas, EXAMS) && { unlisted: true }) }
       },
     },
     {
