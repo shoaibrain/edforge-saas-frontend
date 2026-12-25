@@ -218,7 +218,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
 
   return (
     <>
-      <PageTitle title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />

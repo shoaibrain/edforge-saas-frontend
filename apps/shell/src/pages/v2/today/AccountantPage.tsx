@@ -167,7 +167,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
 
   return (
     <>
-      <PageTitle title={t('familyToday.title')} line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title={t('familyToday.title')} line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
       </div>

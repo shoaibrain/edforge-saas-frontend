@@ -15,7 +15,6 @@ import { PageSchoolLines } from './PageSchoolLines'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { SignOutGuard } from './SignOutGuard'
-import { PhoneInstallBanner } from './PhoneInstallBanner'
 import { GlobalSearch } from '../search/GlobalSearch'
 import { endAppStart } from './AppStartLoader'
 import { useAppStore } from '../../stores/app.store'
@@ -247,7 +246,6 @@ export function AppShell({ children }: AppShellProps) {
         {!isPhone && !ownOfflineLine && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] my-2 rounded-xl" />}
         <div className={!wide ? 'h-full' : 'flex-1 min-h-0'}>{main}</div>
       </div>
-      {isPhone && !onTaskScreen && <PhoneInstallBanner dockVisible={showDock} />}
       {showDock && <Dock device={dockDevice} onFinding={setFinding} />}
       <PageSchoolLines />
       <GlobalSearch />
