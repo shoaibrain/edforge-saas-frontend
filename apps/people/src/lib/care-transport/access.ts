@@ -102,3 +102,12 @@ export function routeAccess(
   if (personas.some((p) => (LEADERS as readonly Persona[]).includes(p))) return 'read'
   return 'none'
 }
+
+/**
+ * Whether the server will take a new stay or a pass decision from them. It
+ * admits the administration only, so a residence head who is nothing else is
+ * not offered either until it admits them too.
+ */
+export function officeTakesIt(admin: boolean, personas: readonly Persona[]): boolean {
+  return admin || personas.some((p) => (LEADERS as readonly Persona[]).includes(p))
+}

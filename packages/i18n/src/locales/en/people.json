@@ -2034,6 +2034,7 @@
     "grade": "Grade {{grade}}",
     "leaves": "Leaves in {{month}}",
     "headsGive": "Residence heads give beds.",
+    "officeGives": "The school office gives beds for now.",
     "rule": {
       "girlsOne": "Girls · Grade {{from}}",
       "girlsMany": "Girls · Grades {{from}} to {{to}}",
