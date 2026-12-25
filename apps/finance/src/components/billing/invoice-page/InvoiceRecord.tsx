@@ -89,7 +89,8 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const share = useShareInvoice()
   const sharePdf = () => share.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber, title: invoice.invoiceNumber })
   // Who to call comes from the account read: the server leaves out a guardian who may not be contacted.
-  const guardian = useStudentAccountsInfinite(schoolId, { studentId: invoice.studentId, include: 'payerContact' }).items[0]?.payerContact
+  const account = useStudentAccountsInfinite(schoolId, { studentId: invoice.studentId, include: 'payerContact' }).items[0]
+  const guardian = account?.payerContact
   const guardianName = guardian?.name ?? ''
   const print = () => download.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber })
 
@@ -112,7 +113,8 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const figure = money(!voided && left > 0 ? left : charged)
   const symbol = /^\D+/.exec(figure)?.[0] ?? ''
   const gradeLevel = (invoice as { gradeLevel?: string }).gradeLevel
-  const standing = left > 0 ? k('owes', { amount: money(left) }) : k('paidUp')
+  /* The account's own balance, over every bill: this invoice alone can't say a family is paid up. Unread says nothing. */
+  const standing = account ? (account.balance > 0 ? k('owes', { amount: money(account.balance) }) : k('paidUp')) : ''
   const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet' }
   /* Where reminding is the only money job, the drawing names who gets it. */
   const remindName = !onTake && guardianName ? k('remindName', { name: guardianName.split(' ')[0] }) : null

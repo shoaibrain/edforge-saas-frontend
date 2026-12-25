@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   payments: [] as unknown,
   auditCalls: [] as unknown[][],
   offline: false,
+  accounts: [] as { balance: number }[],
   invoice: {
     id: 'inv-7',
     invoiceNumber: 'INV-2082-0007',
@@ -38,7 +39,7 @@ vi.mock('@edforge/finance-services', () => ({
   usePaperDelivery: () => ({ data: undefined }),
   usePdfErrorToast: () => () => {},
   downloadInvoicePdf: vi.fn(),
-  useStudentAccountsInfinite: () => ({ items: [] }),
+  useStudentAccountsInfinite: () => ({ items: h.accounts }),
   useDownloadInvoicePdf: () => ({ mutate: vi.fn() }),
   useLedgerAudit: (...args: unknown[]) => {
     h.auditCalls.push(args)
@@ -117,5 +118,17 @@ describe('offline, before the invoice was ever read', () => {
     expect(screen.getByText('error.failedToLoad')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'actions.retry' })).toBeTruthy()
     h.offline = false
+  })
+})
+
+describe('the student row', () => {
+  it("speaks of the whole account, and says nothing while it is unread", () => {
+    render(<InvoiceDetailPage />)
+    expect(screen.queryByText(/invoicePage\.(owes|paidUp)/)).toBeNull()
+    cleanup()
+    h.accounts = [{ balance: 900 }]
+    render(<InvoiceDetailPage />)
+    expect(screen.getByText(/invoicePage\.owes/)).toBeTruthy()
+    h.accounts = []
   })
 })
