@@ -294,7 +294,7 @@ export default function BringInGolden() {
       case "no-access":
         return (
           <NoAccess
-            title="Only the principal or school admin imports students"
+            title="Only the office imports students"
             who="Your school admin can import a list, or give you access."
           />
         );
