@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { StudentAccount } from '@edforge/types'
-import { accountChipOf, accountListParams, accountRow, loadedAccountsView } from '../accounts-view'
+import { accountListParams, accountRow, accountsViewOf, loadedAccountsView } from '../accounts-view'
 
 const acc = (id: string, grade: string, balance: number, over: Partial<StudentAccount> = {}) =>
   ({ id, studentId: id, schoolId: 's', studentName: id, gradeLevel: grade, balance, totalPaid: 0, createdAt: '', updatedAt: '', ...over }) as StudentAccount
@@ -29,13 +29,14 @@ describe('loadedAccountsView', () => {
   })
 })
 
-describe('accountChipOf', () => {
-  it('widens to everyone for All or the old Nothing owed; any other chip is Owes', () => {
-    expect(accountChipOf({ chip: 'all' })).toBe('all')
-    expect(accountChipOf({ chip: 'clear' })).toBe('all')
-    expect(accountChipOf({ chip: 'late' })).toBe('late')
-    expect(accountChipOf({ chip: 'previous' })).toBe('owes')
-    expect(accountChipOf({})).toBe('owes')
+describe('accountsViewOf', () => {
+  it('opens on the late preset; All and the old links keep working', () => {
+    expect(accountsViewOf({})).toMatchObject({ chip: 'late', show: undefined })
+    expect(accountsViewOf({ chip: 'all' }).chip).toBe('all')
+    expect(accountsViewOf({ chip: 'promised' }).chip).toBe('promised')
+    expect(accountsViewOf({ chip: 'owes' })).toMatchObject({ chip: 'all', show: 'owes' })
+    expect(accountsViewOf({ chip: 'previous' })).toMatchObject({ chip: 'all', show: 'previousDues' })
+    expect(accountsViewOf({ flag: 'over60' })).toMatchObject({ chip: 'all', show: 'over60' })
   })
 })
 
