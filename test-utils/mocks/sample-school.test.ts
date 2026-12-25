@@ -45,6 +45,7 @@ import { getResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, classByKey, sectionDto, staffNamed, studentNamed } from '../fixtures/sample-school'
 import { daysBetween } from '../fixtures/sample-school/day'
+import { WINTER_EXAM } from '../fixtures/sample-school/exam-sheets'
 import { MANY_EXAMS } from '../fixtures/sample-school/exams'
 import { sampleRoute } from '../../e2e/fixtures/sample-school'
 import { sampleSchoolHandlers } from './sample-school'
@@ -508,7 +509,7 @@ describe('the records the screens are drawn on', () => {
     ['academics-students-record', '/academics/students/$studentId', `/academics/students/${ethan.id}`],
     ['academics-classes-rollcall--as-teacher', '/academics/classrooms/$sectionId/attendance', `/academics/classrooms/${b8}/attendance`],
     ['people-staff-give-login--sent', '/people/staff/$staffId', `/people/staff/${staffNamed('Rebecca Sanders').id}`],
-    ['academics-exams-exam', '/academics/exams/$examId', '/academics/exams/$examId'],
+    ['academics-exams-exam', '/academics/exams/$examId', `/academics/exams/${WINTER_EXAM.examId}`],
     ['shell-search-search--as-principal', '/search', '/home'],
     ['shell-search-search--in-a-list@vice-principal', '/search', '/finance/invoices'],
   ])('%s', (screen, route, opens) => expect(sampleRoute(screen, route)).toBe(opens))
