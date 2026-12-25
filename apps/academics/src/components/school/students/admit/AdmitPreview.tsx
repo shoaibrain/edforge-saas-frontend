@@ -36,11 +36,7 @@ export function InvoiceTile() {
   return (
     <span
       aria-hidden="true"
-      // guardrail-allow style/colour-literal: white icon on the saturated finance tile in both themes
-      className={
-        /* allow-hardcoded-color: white icon on the saturated area tile in both themes */
-        'grid h-8 w-8 place-items-center rounded-[var(--radius-md)] bg-[rgb(var(--area-finance-tile))] text-white'
-      }
+      className="grid h-8 w-8 place-items-center rounded-[var(--radius-md)] bg-area-finance-tile text-on-badge"
     >
       <Wallet className="h-4 w-4" />
     </span>
