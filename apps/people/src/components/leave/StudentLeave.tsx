@@ -5,8 +5,8 @@
  * month (a phone has the lists alone). A row opens the request while it is
  * the viewer's to answer, and the student otherwise.
  */
-import type { ReactNode } from 'react'
-import { CalendarCheck } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { CalendarCheck, Plus } from 'lucide-react'
 import { useSearch, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, schoolDayOf, useSchoolDate, weekdayName } from '@edforge/date-utils'
@@ -16,6 +16,8 @@ import { useDockPlace } from '@edforge/config/dock-place'
 import { navigateApp } from '@edforge/config/school-context-channel'
 import { EmptyLine, EmptyState, ErrorState, OfflineLine, QueueLead, QueueListSkeleton, QueueMonthSkeleton, QueueRow, QueueSection, QueueSplit, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useSchoolDays } from '../../hooks/usePeopleData'
+import { useHomerooms } from '../../hooks/useHomerooms'
+import { RecordStudentLeave } from './RecordStudentLeave'
 import { useStudentLeavePlace } from '../../hooks/useStudentLeavePlace'
 import { calendarKindOf, leaveClasses, monthLabel, onDay, othersByClass, schoolMonthOf, studentLead, weekdayOf, type LeaveSearch, type StudentLeaveRow } from '../../lib/people'
 import { DecideStudentLeave } from './DecideStudentLeave'
@@ -61,7 +63,11 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
 
   const nowLabel = localDigits(monthLabel(now, language?.startsWith('ne') ? 'ne' : 'en'), language)
   const mine = rows.filter((r) => r.waiting && (leads || r.mine))
-  const request = mine.find((r) => r.leave.leaveId === search.req)
+  // Kept while its panel is open: once someone else answers, the row leaves the queue and the panel says so.
+  const [held, setHeld] = useState<StudentLeaveRow>()
+  const waitingOpen = mine.find((r) => r.leave.leaveId === search.req)
+  if (waitingOpen && waitingOpen !== held) setHeld(waitingOpen)
+  const request = waitingOpen ?? (held && held.leave.leaveId === search.req ? held : undefined)
   const openRequest = (req: string | undefined) => void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, req }), replace: true })
   const others = leads ? [] : othersByClass(rows)
   const ahead = rows.filter((r) => !r.waiting && r.leave.toDate >= today)
@@ -90,6 +96,17 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
   }
   const time = read.asOf && formatSchoolTime(new Date(read.asOf), { language })
 
+  const rooms = useHomerooms(schoolId, !leads)
+  const canRecord = leads || !!rooms?.length
+  const recording = !!search.rec && canRecord
+  const setRec = (rec: true | undefined) => void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, rec }), replace: true })
+  const recordButton = (label: string, look: string) => canRecord && (
+    <button type="button" className={`ef-btn touch:text-base touch:leading-5.5 ${look}`} disabled={!online} onClick={() => setRec(true)}>
+      <Plus aria-hidden="true" />
+      {label}
+    </button>
+  )
+
   const body = (): ReactNode => {
     if (isError) return <ErrorState className="max-w-160" title={t('leaveBoard.student.error')} onRetry={read.refetch} />
     if (isLoading) {
@@ -110,6 +127,7 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
             icon={<CalendarCheck />}
             title={t('leaveBoard.student.emptyTitle')}
             description={t('leaveBoard.student.empty')}
+            action={recordButton(t('leaveBoard.student.recordFor'), 'filled')}
           />
         </>
       )
@@ -127,7 +145,7 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
                 row={r}
                 sub={line(r)}
                 asked={askedLine(r)}
-                selected={r === request}
+                selected={r.leave.leaveId === request?.leave.leaveId}
                 open={{ href: `/people/leave?whose=students&req=${r.leave.leaveId}`, onPress: () => openRequest(r.leave.leaveId) }}
               />
             ))}
@@ -179,11 +197,13 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
     )
   }
 
+  const records = !phone && !isError && !isLoading && !nothing
   return (
-    <LeaveFrame sub={sub()} whose={whose}>
+    <LeaveFrame sub={sub()} action={records && recordButton(t('leaveBoard.record.open'), 'plain mt-3')} whose={whose}>
       {body()}
       {request && !online && <span data-page-offline="" hidden />}
       {request && <DecideStudentLeave key={request.leave.leaveId} schoolId={schoolId} row={request} onClose={() => openRequest(undefined)} />}
+      {recording && !request && <RecordStudentLeave schoolId={schoolId} rooms={leads ? undefined : rooms} onClose={() => setRec(undefined)} />}
     </LeaveFrame>
   )
 }

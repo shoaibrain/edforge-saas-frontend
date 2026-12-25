@@ -1490,7 +1490,10 @@
       "donePast": "Leave recorded for {{name}}.",
       "undoReason": "Recorded by mistake",
       "undone": "Undone. {{name}} isn’t recorded as away.",
-      "undoFailed": "Couldn’t take it back. {{name}} still has the leave."
+      "undoFailed": "Couldn’t take it back. {{name}} still has the leave.",
+      "from": "From",
+      "order": "Ends before it starts",
+      "to": "To"
     },
     "noAccess": "You can't open Leave",
     "range": "{{from}} to {{to}}",
@@ -1570,7 +1573,8 @@
         "family": "Family",
         "travel": "Travel",
         "other": "Other"
-      }
+      },
+      "recordFor": "Record leave for a student"
     },
     "my": {
       "yearName": "Year {{name}}",
@@ -1690,11 +1694,53 @@
       "offline": "No internet. Decide when you’re back online.",
       "for": "Leave request for {{name}}",
       "whySeen": "{{name}} sees this",
-      "whySeenFamily": "optional · the family sees this",
-      "failedRestFamily": "Nothing changed: the family still sees it as waiting.",
+      "whySeenFamily": "optional",
+      "failedRestFamily": "Nothing changed: the request is still waiting.",
       "back": "Back",
       "turnedDown": "Turned down. The leave isn’t on the board.",
-      "turnDownFailed": "Didn’t turn it down."
+      "turnDownFailed": "Didn’t turn it down.",
+      "someone": "Someone",
+      "changed": "Someone changed this; here’s the latest.",
+      "by": {
+        "approved": "{{name}} approved it at {{time}}.",
+        "rejected": "{{name}} turned it down at {{time}}.",
+        "cancelled": "{{name}} cancelled it at {{time}}."
+      },
+      "status": {
+        "approved": "Approved",
+        "rejected": "Turned down",
+        "cancelled": "Cancelled"
+      },
+      "byLine": "by {{name}} · {{time}}",
+      "note": "Note: “{{note}}”"
+    },
+    "studentRecord": {
+      "who": "Who",
+      "another": "Choose someone else",
+      "matching": "Matching students",
+      "homeroomOnly": "Students of {{class}}, your homeroom.",
+      "kind": "What kind of leave",
+      "whichDays": "Which days",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "dates": "Pick dates",
+      "said": "What the family said",
+      "whoSees": "Only the family, the homeroom teacher and the school’s leaders see this.",
+      "pickWho": "Pick who will be away",
+      "pickOtherDays": "Pick days that aren’t already asked for",
+      "joins": "It joins the requests waiting for a decision. Attendance doesn’t change.",
+      "joinsYours": "It joins the requests waiting for you. Attendance doesn’t change.",
+      "record_one": "Record {{n}} school day",
+      "record_other": "Record {{n}} school days",
+      "overlap": "{{name}} already has leave from {{dates}}.",
+      "openIt": "Open it",
+      "tooLong": "Leave covers at most {{n}} days.",
+      "failed": "Didn’t record it.",
+      "kept": "What you typed is still here.",
+      "tryAgain": "Try again",
+      "done": "Leave recorded for {{name}}. It waits for a decision.",
+      "undo": "Undo",
+      "undoFailed": "Couldn’t undo it. Open the request and check."
     }
   },
   "attendance": {

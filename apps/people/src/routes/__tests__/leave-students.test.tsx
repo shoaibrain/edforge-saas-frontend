@@ -180,7 +180,8 @@ describe('what it says', () => {
     it('turns down with a reason the family sees, or none', async () => {
       const panel = await request()
       await userEvent.click(within(panel).getByRole('button', { name: 'Turn down' }))
-      expect(panel).toHaveTextContent('optional · the family sees this')
+      expect(panel).toHaveTextContent('optional')
+      expect(panel).not.toHaveTextContent('the family sees')
       await userEvent.click(within(panel).getByRole('button', { name: 'Turn down' }))
       await waitFor(() => expect(sent).toHaveBeenLastCalledWith(ask.studentId, ask.leaveId, { action: 'reject', version: ask.version }))
     })
@@ -188,7 +189,42 @@ describe('what it says', () => {
     it('a refusal keeps the panel and says nothing changed', async () => {
       const panel = await request(409)
       await userEvent.click(within(panel).getByRole('button', { name: /^Approve/ }))
-      expect(await within(panel).findByRole('alert')).toHaveTextContent('Didn’t approve it. Nothing changed: the family still sees it as waiting.')
+      expect(await within(panel).findByRole('alert')).toHaveTextContent('Didn’t approve it. Nothing changed: the request is still waiting.')
+    })
+
+    const answeredBy = (by: string, patch = 409) => {
+      const done = { ...ask, status: 'approved' as const, decidedBy: by, decidedAt: '2027-02-10T14:52:00.000Z', version: ask.version + 1 }
+      let taken = false
+      server.use(
+        http.get('/api/academics/students/:studentId/leave-requests', () => HttpResponse.json({ items: [taken ? done : ask] })),
+        http.get('/api/academics/leave-requests', ({ request: r }) => {
+          const status = new URL(r.url).searchParams.get('status')
+          return HttpResponse.json({ items: STUDENT_LEAVE.map((l) => (taken && l.leaveId === ask.leaveId ? done : l)).filter((l) => l.status === status) })
+        }),
+        http.get('/api/users/:userId/display-name', ({ params }) => HttpResponse.json({ userId: params.userId, displayName: 'Daniel Okafor' })),
+        http.patch('/api/academics/students/:studentId/leave-requests/:leaveId', () => {
+          taken = true
+          return HttpResponse.json({ statusCode: patch, message: 'No' }, { status: patch })
+        }),
+      )
+      route.search = { whose: 'students', req: ask.leaveId }
+      open('Principal')
+      return screen.findByRole('dialog', { name: /^Leave request for/ }, { timeout: 4000 })
+    }
+
+    it('someone else answered first: says who and what, with nothing left to press', async () => {
+      const panel = await answeredBy('someone-else')
+      await userEvent.click(within(panel).getByRole('button', { name: 'Turn down' }))
+      await userEvent.click(within(panel).getByRole('button', { name: 'Turn down' }))
+      await waitFor(() => expect(within(panel).getByRole('status')).toHaveTextContent('Someone changed this; here’s the latest. Daniel Okafor approved it at 7:52 AM.'))
+      expect(panel).toHaveTextContent('by Daniel Okafor · 7:52 AM')
+      expect(within(panel).queryByRole('button', { name: /^Approve|^Turn down|^Try again/ })).toBeNull()
+    })
+
+    it('an approval that landed with the reply lost counts as approved', async () => {
+      const panel = await answeredBy('me', 500)
+      await userEvent.click(within(panel).getByRole('button', { name: /^Approve/ }))
+      expect(await screen.findByText(/^Approved\./)).toBeInTheDocument()
     })
   })
 
@@ -232,15 +268,15 @@ describe('states', () => {
     expect(screen.queryByRole('grid')).toBeNull()
   })
 
-  it('offers no Record leave: there is no form for a student', async () => {
+  it('offers Record leave, with or without requests', async () => {
     const list = open('Principal')
     await section(/^Waiting for you/)
-    expect(screen.queryByRole('button', { name: /^Record leave/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Record leave/ })).toBeInTheDocument()
     list.unmount()
     answerWith([])
     open('Principal')
     await screen.findByRole('heading', { name: 'No student leave waiting' })
-    expect(screen.queryByRole('button', { name: /^Record leave/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Record leave/ })).toBeInTheDocument()
   })
 
   it('error: says what didn’t load and tries again', async () => {
