@@ -20,7 +20,8 @@
 import { Navigate } from '@tanstack/react-router'
 import { usePermissionCheck } from '@edforge/abac'
 import { normalizePlatformLanguage, useTranslation } from '@edforge/i18n'
-import { Button, InlineAlert, LockedValue, SegmentedControl, Select, useBreakpoint } from '@edforge/ui'
+import { Button, InlineAlert, LockedValue, SegmentedControl, useBreakpoint } from '@edforge/ui'
+import { NativeSelect } from '@edforge/ui/forms'
 import { formatSchoolDate, schoolToday, useSchoolDate } from '@edforge/date-utils'
 import type { WorkspaceLockHolder } from '@edforge/types'
 import { useAuthStore } from '@/stores/auth.store'
@@ -148,12 +149,12 @@ function DesktopWorkspace() {
           <SettingsRow
             title={t('workspace.page.fields.defaultCurrency')}
             description={t('workspace.page.why.currency')}
-            action={<Select aria-label={t('workspace.page.fields.defaultCurrency')} buttonClassName="min-w-56" value={regional.defaultCurrency} onChange={(v) => v && set('defaultCurrency', v)} options={currencies} />}
+            action={<NativeSelect aria-label={t('workspace.page.fields.defaultCurrency')} selectClassName="min-w-56" value={regional.defaultCurrency} onChange={(v) => v && set('defaultCurrency', v)} options={currencies} />}
           />
           <SettingsRow
             title={t('workspace.page.fields.defaultTimezone')}
             description={t('workspace.page.why.timezone')}
-            action={<Select aria-label={t('workspace.page.fields.defaultTimezone')} buttonClassName="min-w-56" value={regional.defaultTimezone} onChange={(v) => v && set('defaultTimezone', v)} options={tz} />}
+            action={<NativeSelect aria-label={t('workspace.page.fields.defaultTimezone')} selectClassName="min-w-56" value={regional.defaultTimezone} onChange={(v) => v && set('defaultTimezone', v)} options={tz} />}
           />
           <SettingsRow
             title={t('workspace.page.fields.defaultCalendarSystem')}

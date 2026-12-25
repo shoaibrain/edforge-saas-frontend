@@ -20,7 +20,7 @@ import {
   getBsSupportedRange,
   isBsYearSupported,
 } from '@aibrains/shared-types'
-import { adMonthShort, bsMonthMatrix, bsMonthName, localDigits, useDualDates, weekdayName } from '@edforge/date-utils'
+import { adMonthShort, bsMonthMatrix, bsMonthName, localDigits, weekdayName } from '@edforge/date-utils'
 import { CalendarGrid } from './calendar/CalendarGrid'
 import { focusRingInset } from '../utils'
 import { bsTypedText, parseBsTypedDate, type BsTypedDateError } from './bs-typed-date'
@@ -55,7 +55,6 @@ function deviceToday(): string {
 export function BsDatePicker({ value, onChange, minDate, maxDate, today, defaultYear, autoFocusTyped, disabled, className }: BsDatePickerProps) {
   const { t, i18n } = useTranslation('common')
   const bsLocale = (i18n.language === 'ne' ? 'ne' : 'en') as 'en' | 'ne'
-  const dual = useDualDates()
   const num = (n: number | string) => localDigits(n, bsLocale)
   const tr = (key: string, fallback: string, options?: Record<string, unknown>) =>
     t(`bsDatePicker.${key}`, { defaultValue: fallback, ...options })
@@ -296,7 +295,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
             ))}
           </select>
           <div className="text-xs text-[rgb(var(--text-tertiary))]">
-            {dual && adSpan}
+            {adSpan}
           </div>
         </div>
         <button
@@ -338,7 +337,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
       {value && (
         <div className="mt-2 pt-2 border-t border-[rgb(var(--border-secondary))] text-xs text-[rgb(var(--text-tertiary))] flex justify-between">
           <span>BS: {currentBs.year}/{String(currentBs.month).padStart(2, '0')}/{String(currentBs.day).padStart(2, '0')}</span>
-          {dual && <span>AD: {value}</span>}
+          <span>AD: {value}</span>
         </div>
       )}
     </div>
