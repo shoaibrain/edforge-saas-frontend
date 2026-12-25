@@ -9,15 +9,16 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf, workspaceSettingsDto } from '../fixtures/sample-school'
+import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto } from '../fixtures/sample-school'
 import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
-import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
-import { DRAWN_INVOICE, askedVoid, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
-import { SWITCHES_ON, scoresAsked } from './sample-school'
+import { DRAWN_INVOICE, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, drawnAccount, expectedNotes, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
+import { MONEY_BIG } from '../fixtures/sample-school/drawn'
+import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
+import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked } from './sample-school'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -39,6 +40,45 @@ const paymentAs = (answer: typeof refundedPayment) => http.get('/api/finance/pay
 const bounced = http.get('/api/finance/schools/:schoolId/billing-messages', () =>
   HttpResponse.json({ items: [{ kind: 'receipt', id: PAID_RECEIPT.payment.id, state: 'failed', deliveryKnown: true, messages: [] }] }),
 )
+
+const PAYMENTS = 'finance-payments-payments'
+const F = '/api/finance/schools/:schoolId'
+type PeriodSummary = (from: string, to: string) => ReturnType<typeof paymentsSummaryOf>
+/** A school's payments: its totals by period, and today's money by method. */
+const counter = (summary: PeriodSummary, cashToday: ReturnType<typeof cashTodayOf>) => [
+  http.get(`${F}/payments/summary`, ({ request }) => {
+    const q = new URL(request.url).searchParams
+    return HttpResponse.json(summary(q.get('from') ?? TODAY, q.get('to') ?? TODAY))
+  }),
+  http.get(`${F}/dashboard/summary`, () => HttpResponse.json(moneyDashboard(cashToday))),
+]
+const noPayments = [
+  ...counter((from, to) => paymentsSummaryOf(from, to, { total: 0, payments: 0 }), cashTodayOf(0, 0, {})),
+  http.get(`${F}/payments`, () => HttpResponse.json({ items: [], hasMore: false })),
+  http.get(`${F}/refunds`, () => HttpResponse.json({ items: [], hasMore: false })),
+  http.get(`${F}/approvals`, () => HttpResponse.json({ items: [], truncated: false })),
+  http.get(`${F}/student-accounts`, ({ request }) => (new URL(request.url).searchParams.get('sort') ? undefined : HttpResponse.json({ items: EXPECTED_ACCOUNTS, hasMore: false }))),
+  http.get(`${F}/collection-notes`, ({ request }) => HttpResponse.json({ items: expectedNotes(new URL(request.url).searchParams.get('studentId')), hasMore: false })),
+]
+/** Today's page of payments answers; the ones before it don't. The payments taken back are asked for by status, and answer. */
+const earlierPaymentsFail = http.get(`${F}/payments`, ({ request }) => {
+  const q = new URL(request.url).searchParams
+  if (q.get('status')) return undefined
+  return q.get('cursor') ? HttpResponse.json({ message: 'Payments could not be read' }, { status: 500 }) : HttpResponse.json({ items: PAYMENTS_TODAY, hasMore: true, lastEvaluatedKey: 'earlier' })
+})
+/** The drawn refund, then more that wait, each on one of this morning's payments: only their number is drawn. */
+const bigWaiting = Array.from({ length: MONEY_BIG.waiting }, (_, i) => {
+  const first = waitingRefund()
+  const p = PAYMENTS_TODAY[i]
+  return i === 0 ? first : { ...first, id: relatedId(p.id, 'c3000000'), paymentId: p.id, invoiceId: p.invoiceId, studentId: p.studentId, amount: p.amount, reason: 'Paid twice' }
+})
+const bigCounter = [
+  ...counter(
+    (from, to) => (from === to ? paymentsSummaryOf(from, to, MONEY_BIG.today) : paymentsSummaryOf(from, to, MONEY_BIG.month, MONEY_BIG.voided, MONEY_BIG.refunded)),
+    cashTodayOf(MONEY_BIG.today.total, MONEY_BIG.today.payments, MONEY_BIG.today.byMethod),
+  ),
+  http.get(`${F}/refunds`, ({ request }) => (new URL(request.url).searchParams.get('status') === 'pending_approval' ? HttpResponse.json({ items: bigWaiting, hasMore: false }) : undefined)),
+]
 
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
@@ -102,6 +142,49 @@ const yesterday = marks(({ request }) => {
   }))
   return HttpResponse.json({ items, hasMore: false })
 })
+
+type Mark = Partial<Pick<SectionAttendanceResponseDto, 'status' | 'excuseReason' | 'checkInTime'>>
+/** A class's saved marks for one day: everyone in but the students named. */
+const savedDay = (day: string, others: Readonly<Record<string, Mark>>, savedAt: string, by?: string) =>
+  marks(({ request }) => {
+    const q = new URL(request.url).searchParams
+    const s = sectionById(q.get('sectionId'))
+    if (!s || q.get('date') !== day) return undefined
+    const saved = at(day, savedAt)
+    const items = studentsOf(s.class).map((x): SectionAttendanceResponseDto => ({
+      sectionAttendanceId: relatedId(x.id, 'a9000000'), studentId: x.id, studentName: name(x), schoolId: SAMPLE.school.id, sectionId: s.dto.sectionId, academicYearId: SAMPLE.year.id, date: day,
+      status: 'present', parentNotified: false, createdAt: saved, updatedAt: saved, updatedBy: by, version: 1, ...others[name(x)],
+    }))
+    return HttpResponse.json({ items, hasMore: false })
+  })
+/** February 9 as the design draws it: Damian Russell late, Naomi Thompson out sick, saved by the class's teacher. */
+const dayBefore = () => savedDay(YESTERDAY, { 'Damian Russell': { status: 'late', checkInTime: '09:41' }, 'Naomi Thompson': { status: 'excused', excuseReason: 'sick' } }, '09:44', staffDto(staffNamed('Claire Greene')).userId)
+/** A classroom closed on November 24: its days are read, never changed. */
+const closedClass = http.get('/api/academics/sections/:sectionId', ({ params }) => {
+  const s = sectionById(params.sectionId)
+  return s && HttpResponse.json({ ...s.dto, sectionName: 'Grade 8 study skills', status: 'closed', endDate: '2026-11-24' })
+})
+const closedDay = savedDay('2026-11-10', { 'Rafael Barnes': { status: 'excused', excuseReason: 'appointment' } }, '09:40')
+
+/** February 8, nothing saved until the roll is: then it reads back what was sent. */
+const savesBlankDay = (): HttpHandler[] => {
+  let sent: SectionAttendanceResponseDto[] | null = null
+  const day = addDays(TODAY, -2)
+  return [
+    marks(({ request }) => (sent && new URL(request.url).searchParams.get('date') === day ? HttpResponse.json({ items: sent, hasMore: false }) : undefined)),
+    saveMarks(async ({ request }) => {
+      const body = (await request.json()) as { sectionId: string; records: { studentId: string; status: SectionAttendanceResponseDto['status'] }[] }
+      const s = sectionById(body.sectionId)
+      if (!s) return undefined
+      const saved = at(TODAY, '10:48')
+      sent = body.records.map((r): SectionAttendanceResponseDto => ({
+        sectionAttendanceId: relatedId(r.studentId, 'a9000000'), studentId: r.studentId, studentName: '', schoolId: SAMPLE.school.id, sectionId: body.sectionId, academicYearId: SAMPLE.year.id, date: day,
+        status: r.status, parentNotified: false, createdAt: saved, updatedAt: saved, version: 1,
+      }))
+      return HttpResponse.json({ recorded: sent.length, failed: 0, errors: [] })
+    }),
+  ]
+}
 
 const classes = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/sections', answer)
 /** Every read the Classes page opens with, refused. */
@@ -375,6 +458,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${PARENT}:loading`]: [onlyEthan, bus(held)],
 
   [`${EXAMS}:default`]: [],
+  // Offline reads the school as it is; the harness cuts the signal once the page has read it.
+  [`${EXAMS}:offline`]: [],
   [`${EXAMS}:big`]: [exams(({ request }) => HttpResponse.json({ items: examsFor('admin', new URL(request.url), MANY_EXAMS), hasMore: false }))],
   [`${EXAMS}:empty`]: [exams(() => HttpResponse.json({ items: [], hasMore: false }))],
   [`${EXAMS}:error`]: [exams(() => HttpResponse.json({ message: 'Exams could not be read' }, { status: 500 }))],
@@ -399,9 +484,21 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
 
   // Grade 8 B at 9:41 AM or later: the school's own marks are the saved roll (Owen Wright late at 9:36 AM, Simon Myers absent).
   [`${ROLL}:default`]: [],
+  // The design's alert slot: the school as it is.
+  [`${ROLL}:alert`]: [],
   [`${ROLL}:saved`]: [],
-  [`${ROLL}:reason`]: [],
+  [`${ROLL}:reason`]: [savedDay(TODAY, { 'Owen Wright': { status: 'late', checkInTime: '09:36' }, 'Simon Myers': { status: 'excused', excuseReason: 'sick' } }, '09:41')],
   [`${ROLL}:changing`]: [],
+  // The day before, reached from the saved page's date button.
+  ...Object.fromEntries(['past', 'past-changing', 'past-menu', 'past-clear-ask', 'past-cleared'].map((state) => [`${ROLL}:${state}`, [dayBefore()]])),
+  [`${ROLL}:pick`]: [],
+  [`${ROLL}:clear-ask`]: [],
+  // February 8: nothing was saved.
+  [`${ROLL}:past-blank`]: [],
+  [`${ROLL}:past-blank-marked`]: [],
+  [`${ROLL}:past-blank-saved`]: savesBlankDay(),
+  [`${ROLL}:closed`]: [closedClass, closedDay],
+  [`${ROLL}:closed-blank`]: [closedClass],
   // Math in 9 B, which nobody has marked yet.
   [`${ROLL}:period`]: [],
   // The capture cuts the network once the roll is read.
@@ -440,6 +537,19 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:error`]: [classes(failed('Classes'))],
   [`${CLASSES}:no-access`]: noClasses,
   [`${CLASSES}:loading`]: [classes(held)],
+
+  // The refund that waits and the two receipts not sent yet are in the school as it is.
+  [`${PAYMENTS}:default`]: [],
+  [`${PAYMENTS}:selected`]: [],
+  [`${PAYMENTS}:unsent`]: [],
+  [`${PAYMENTS}:waiting`]: [],
+  // The capture cuts the network once the page is read.
+  [`${PAYMENTS}:offline`]: [],
+  // Its totals only: the approved screen draws the same three payments taken back.
+  [`${PAYMENTS}:big`]: bigCounter,
+  [`${PAYMENTS}:empty`]: noPayments,
+  [`${PAYMENTS}:error`]: [earlierPaymentsFail],
+  [`${PAYMENTS}:loading`]: [http.get(`${F}/payments`, held), http.get(`${F}/payments/summary`, held), http.get(`${F}/dashboard/summary`, held)],
 
   [`${FINANCE_HOME}:default`]: homeAs(DRAWN_MONEY.usual),
   [`${FINANCE_HOME}:big`]: homeAs(DRAWN_MONEY.big),
