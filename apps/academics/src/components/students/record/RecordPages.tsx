@@ -114,7 +114,7 @@ function Attendance({ data }: RecordSubPageProps) {
               <i
                 key={d.date}
                 className={
-                  d.status === 'present' ? 'h-1.5 flex-1 rounded-[1px] bg-separator' : d.status === 'late' ? 'h-3 flex-1 rounded-[1px] bg-state-warning-mark' : 'h-3 flex-1 rounded-[1px] bg-state-danger-mark'
+                  d.status === 'present' ? 'h-3 flex-1 rounded-[1px] bg-[rgb(var(--state-neutral-mark)/0.55)]' : d.status === 'late' ? 'h-3 flex-1 rounded-[1px] bg-state-warning-mark' : 'h-3 flex-1 rounded-[1px] bg-state-danger-mark'
                 }
               />
             ))}
