@@ -51,8 +51,10 @@ export function ClassCode({ row, size = 'md' }: { row: ClassRow; size?: 'md' | '
               'leading-5.5',
               // The frame's widths: 44px at least in the table, 68px in a phone row (100px for an early-years name).
               size === 'md' ? 'min-w-11' : row.pre ? 'w-25' : 'w-17',
-              // A class with no grade keeps its own name, which is too long for the code's slot: it wraps.
-              size === 'row' && !row.grade && 'line-clamp-2 w-25 whitespace-normal break-words text-phone-subhead',
+              // A phone row's slot is fixed: a long name wraps inside it instead of printing over the teacher.
+              size === 'row' && 'line-clamp-2 whitespace-normal break-words',
+              // A class with no grade keeps its own name, which is too long for the code's slot.
+              size === 'row' && !row.grade && 'w-25 text-phone-subhead',
             ),
       )}
     >
