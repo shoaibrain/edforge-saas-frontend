@@ -42,18 +42,6 @@ async function mockNewNepalSchool(page: Page) {
   await page.route('**/api/schools?**', (r) => r.fulfill(json({ items: [], hasMore: false })))
 }
 
-/** The school as the wizard creates it. The shared fixture's school says 'BS', which is not a value the API sends. */
-async function mockNepalSchool(page: Page) {
-  await page.route('**/api/schools?**', (r) => r.fulfill(json({
-    items: [{
-      schoolId: E2E_TENANT.schoolId, tenantId: E2E_TENANT.tenantId, name: E2E_TENANT.schoolName,
-      schoolCode: 'E2E-01', schoolType: 'k12', status: 'active', calendarSystem: 'bikram_sambat',
-      currentAcademicYearId: E2E_TENANT.academicYearId,
-    }],
-    hasMore: false,
-  })))
-}
-
 async function toWorkspaceStep(page: Page) {
   await page.goto('/')
   await expect(page).toHaveURL(/\/onboarding$/)
@@ -120,7 +108,6 @@ test.describe('Nepal school onboarding', () => {
       page.on('console', (m) => {
         if (m.type() === 'error' && !m.location().url.includes('/_vercel/')) errors.push(m.text())
       })
-      await mockNepalSchool(page)
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
       await page.waitForLoadState('networkidle')
@@ -131,7 +118,6 @@ test.describe('Nepal school onboarding', () => {
   test('Finance shows Nepali rupees', async ({ page }) => {
     await pinSchoolDay(page)
     await mockFinanceApi(page)
-    await mockNepalSchool(page)
     await page.goto('/finance')
     await expect(page.getByText(/NPR/).first()).toBeVisible()
   })
@@ -139,7 +125,6 @@ test.describe('Nepal school onboarding', () => {
   test('a payment is dated in Bikram Sambat', async ({ page }) => {
     await pinSchoolDay(page)
     await mockFinanceApi(page, { payments: [payment({ paidAt: '2026-01-15T06:00:00.000Z', createdAt: '2026-01-15T06:00:00.000Z' })] })
-    await mockNepalSchool(page)
     await page.goto('/finance/payments?month=all')
     await page.getByRole('cell', { name: /RCT-2082-0001/ }).last().click()
     // 15 January 2026 is 1 Magh 2082, 11:45 in Kathmandu.
