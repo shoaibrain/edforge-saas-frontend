@@ -28,6 +28,8 @@ import { usePicker } from '../notice/use-picker'
 import { KINDS, MAX_QUESTIONS, blockedBy, createBody, draftOf, emptyDraft, newQuestion, updateBody, type DraftQuestion, type FormDraft } from './model'
 import { Preview } from './Preview'
 
+// The list of forms arrives with the who-answered page; until then the way back is Messages.
+const FORMS = '/messages'
 const MAKERS: readonly V2Role[] = ['admin', 'principal', 'vice-principal', 'staff']
 const KIND_ICON = { yes_no: ToggleLeft, choice: List, text: Type } as const
 const chip = 'ef-press inline-flex min-h-9 items-center gap-1.5 rounded-full border-0 px-3.5 py-1.5 text-sm leading-5 font-medium disabled:opacity-60 phone:min-h-11 md:touch:min-h-11'
@@ -54,7 +56,7 @@ export function FormCompose() {
   const title = editId ? 'Family form' : 'New family form'
   // Only the editor is a task; a refusal or a switched-off school is an ordinary page with its way back.
   const editing = !!role && MAKERS.includes(role) && switches.status !== 'loading' && switches.isOn('acadGuardianForms')
-  useDockPlace(editing ? { shape: 'task', kind: 'Notice and form' } : { shape: 'record', kind: 'Notice and form', back: { label: 'Forms', href: '/messages/sent' } })
+  useDockPlace(editing ? { shape: 'task', kind: 'Notice and form' } : { shape: 'record', kind: 'Notice and form', back: { label: 'Forms', href: FORMS } })
 
   if (!role || !MAKERS.includes(role)) {
     return (
@@ -174,7 +176,7 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
   }
   const question = (id: string, patch: Partial<DraftQuestion>) => change({ questions: draft.questions.map((q) => (q.id === id ? { ...q, ...patch } : q)) })
 
-  const leave = () => void navigate({ to: '/messages/sent' as string })
+  const leave = () => void navigate({ to: FORMS as string })
   const back = async () => {
     if (dirty && !(await confirm({ tier: 2, title: 'Leave without saving?', body: 'What you typed here will be lost.', confirmLabel: 'Leave' }))) return
     leave()
@@ -233,7 +235,7 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
   const total = read ? (answers.rows?.length ?? 0) + (unanswered.total ?? 0) : 0
   const lead = draft.questions[0]?.type === 'yes_no' ? draft.questions[0] : undefined
   const said = (v: boolean) => (lead ? (answers.rows ?? []).filter((a) => a.answers[lead.id] === v).length : 0)
-  const toAnswers = () => void navigate({ to: (saved && placeHref('who-answered', role, { sendId: saved.id })) || ('/messages/sent' as string) })
+  const toAnswers = () => void navigate({ to: (saved && placeHref('who-answered', role, { sendId: saved.id })) || (FORMS as string) })
   const closeButton = (
     <Button variant="danger-text" disabled={!online || busy} onClick={() => void close()}>
       Close the form
