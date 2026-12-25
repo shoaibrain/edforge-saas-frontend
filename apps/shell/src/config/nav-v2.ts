@@ -52,7 +52,11 @@ export const NAV_DESIGN = NAV.design
 export function v2Role(user: Pick<UserIdentity, 'globalRole' | 'assignments'> | null, schoolId: string | null): V2Role | null {
   if (!user) return null
   if (user.globalRole === 'TenantAdmin') return 'admin'
-  switch (schoolId ? user.assignments[schoolId] : undefined) {
+  const school = schoolId ? user.assignments[schoolId] : undefined
+  // A residence's warden, a bus's driver or helper: the school role is Staff, the design role the assignment.
+  const held = school === 'Staff' ? assignedAt(schoolId)[0] : undefined
+  if (held && ownDockIsDrawn(held)) return held
+  switch (school) {
     case 'Principal':
       return 'principal'
     case 'VicePrincipal':
@@ -60,8 +64,7 @@ export function v2Role(user: Pick<UserIdentity, 'globalRole' | 'assignments'> | 
     case 'Teacher':
       return 'teacher'
     case 'Staff':
-      // A residence's warden, a bus's driver or helper: the school role is Staff, the design role the assignment.
-      return assignedAt(schoolId)[0] ?? 'staff'
+      return 'staff'
     case 'Accountant':
       return 'accountant'
     case 'Nurse':
@@ -301,6 +304,12 @@ const ROLE_PLACES = new Map<string, V2RolePlaces>()
  * The nav a role draws: its own, and after it the places of whatever else the
  * person is assigned to, so a teacher who is also a warden keeps both sets.
  */
+/** Until every page of a role's dock is drawn, its holder keeps the staff places and gets the drawn ones after them. */
+function ownDockIsDrawn(role: V2Role): boolean {
+  const every = drawsEveryPlace()
+  return PERSONAS[role].dock.every((entry) => placeOf(entry, role, every))
+}
+
 function navOf(role: V2Role): { dock: NavEntry[]; more: NavEntry[] } {
   const own = PERSONAS[role]
   const has = new Set([...own.dock, ...own.more].map((e) => e.place ?? e.module))
