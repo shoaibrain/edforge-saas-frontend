@@ -23,6 +23,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
   usePasses: () => ready([{ leaveId: 'p1', residenceId: 'r1', studentId: 's9', studentName: 'Summer Porter', status: 'out', destination: 'Home', expectedOut: '2027-02-10T10:00:00Z', expectedReturn: '2027-02-11T17:00:00Z' }]),
 }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => (to: { href: string }) => state.gone.push(to.href) }))
+vi.mock('../residence/useHeadTakes', () => ({ useHeadTakes: () => false }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolSettings: () => ({ timezone: 'UTC' }), useSchoolToday: () => '2027-02-10' }))
 

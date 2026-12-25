@@ -16,13 +16,14 @@ import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, RecordGroup, RecordRow, type PageHeroPrimary } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { officeTakesIt, rtAccess } from '../../lib/care-transport/access'
+import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
 import { tonightOf, type Tonight } from '../../lib/care-transport/overview'
 import { groupPasses } from '../../lib/care-transport/passes'
 import { clockLabel } from '../../lib/care-transport/pass-words'
 import { countPlan, roomPlan } from '../../lib/care-transport/rooms'
 import { usePassWords } from './usePassWords'
 import { useRoll } from './useRoll'
+import { useHeadTakes } from './useHeadTakes'
 
 interface Residence {
   residenceId: string
@@ -46,13 +47,14 @@ export default function ResidenceOverview() {
   const account = useOwnAccount(user?.id)
   const staffId = account.data?.staffId
   const admin = useIsTenantAdmin()
+  const headTakes = useHeadTakes()
   const residences = useResidences(schoolId)
   const open = useMemo(() => (residences.data ?? []).filter((r) => r.isActive), [residences.data])
   const own = open.find((r) => !!staffId && r.wardenStaffIds?.includes(staffId))
   const personas = usePersonas({ warden: !!own })
   const access = rtAccess('care/overview', personas)
   const acts = access === 'act' && (admin || !!own)
-  const give = acts && officeTakesIt(admin, personas) && (own ?? open[0]) ? () => void navigate({ href: `/people/residence/rooms?give=1&residence=${encodeURIComponent((own ?? open[0]).residenceId)}` }) : undefined
+  const give = acts && serverTakesIt(admin, personas, headTakes) && (own ?? open[0]) ? () => void navigate({ href: `/people/residence/rooms?give=1&residence=${encodeURIComponent((own ?? open[0]).residenceId)}` }) : undefined
   useDockPlace(access === 'none' || !open.length ? null : { shape: 'list', kind: 'Residence', jobs: give ? { 'Give a bed': { onPress: give, icon: BedDouble } } : {} })
   const [reports, setReports] = useState<Record<string, Report>>({})
   const report = useCallback((id: string, r: Report) => setReports((all) => (JSON.stringify(all[id]) === JSON.stringify(r) ? all : { ...all, [id]: r })), [])
