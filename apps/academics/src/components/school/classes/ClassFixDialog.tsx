@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { readApiError } from '@edforge/api-client/errors'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { AskDialog } from '@edforge/ui'
+import { AskDialog, RadioGroup } from '@edforge/ui'
 import { sectionKeys } from '../../../hooks/useSections'
 import { sectionRuleKeys } from '../../../hooks/useSectionRules'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -96,22 +96,26 @@ export function ClassFixDialog({ fix, targets, schoolId, yearId, num, digits, on
       onCancel={onClose}
     >
       {kind === 'move' && (
-        <div role="radiogroup" aria-label={t('classes.fix.pick', { grade: enrolled })}>
-          {targets.map((c) => (
-            <label key={c.id} className="flex min-h-14 cursor-pointer items-center gap-3 border-t-[0.5px] border-separator px-4 py-2 first:border-t-0">
-              {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- the drawn row (name, teacher, size) is not a RadioGroup card; a native radio keeps arrow keys and VoiceOver */}
-              <input type="radio" name="class-fix-target" checked={c.id === target?.id} onChange={() => setPicked(c.id)} disabled={write.isPending} className="m-0 h-4.5 w-4.5 flex-none accent-tint" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-phone-subhead font-semibold leading-5 text-text-primary">{c.name}</span>
-                <span className="block text-phone-footnote leading-4.5 tabular-nums text-text-secondary">
+        <RadioGroup
+          aria-label={t('classes.fix.pick', { grade: enrolled })}
+          className="gap-0 [&>label]:min-h-14 [&>label]:items-center [&>label]:border-t-[0.5px] [&>label]:border-separator [&>label]:px-4 [&>label]:py-2 [&>label:first-child]:border-t-0"
+          value={target?.id}
+          onChange={setPicked}
+          disabled={write.isPending}
+          options={targets.map((c) => ({
+            value: c.id,
+            label: (
+              <>
+                <span className="block text-phone-subhead font-semibold leading-5">{c.name}</span>
+                <span className="block text-phone-footnote font-normal leading-4.5 tabular-nums text-text-secondary">
                   {[c.teacherName, c.capacity ? t('classes.fix.seats', { students: num(c.students), capacity: num(c.capacity) }) : t('classes.fix.students', { count: c.students, value: num(c.students) })]
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
-              </span>
-            </label>
-          ))}
-        </div>
+              </>
+            ),
+          }))}
+        />
       )}
     </AskDialog>
   )
