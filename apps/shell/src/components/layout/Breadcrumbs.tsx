@@ -27,7 +27,7 @@ import { useTranslation } from '@edforge/i18n'
 import { cn } from '../../lib/utils'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
-import { phonePersona } from '../../lib/phone-persona'
+import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { LEVEL_1, MODULE_PLACES, PORTAL_PLACES, hasModuleLevel, wideNavGroups } from '../../lib/persona-places'
 import type { PhonePersona } from '../../lib/phone-persona'
 import { isPlacePage, placeRouteAt, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
@@ -413,8 +413,11 @@ export function Breadcrumbs() {
     [trail, pathname, role, persona, tNav],
   )
 
+  // A family's class page hangs off no list they can open ("Classrooms" is for teaching staff).
+  const familyClass = !!portalPersona(user, activeSchoolId) && /^\/academics\/classrooms\/[^/]+$/.test(pathname)
+
   // A trail of the page alone says nothing the title does not.
-  if (breadcrumbs.length < 2) {
+  if (familyClass || breadcrumbs.length < 2) {
     return null
   }
 
