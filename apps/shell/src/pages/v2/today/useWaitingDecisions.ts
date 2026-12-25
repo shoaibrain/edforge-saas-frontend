@@ -11,6 +11,8 @@ import type { NeedWords } from './model/leader-page'
 export interface WaitingDecisions {
   results: NeedWords | null
   refunds: NeedWords | null
+  /** The inbox answered for everything this person decides, so no card means nothing waits. */
+  answered: boolean
 }
 
 const schoolDay = (at: string, timeZone: string | undefined) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date(at))
@@ -20,12 +22,14 @@ export function useWaitingDecisions(schoolId: string, { canRead, refunds, money,
   const items = canRead ? inbox.data?.items : undefined
   const waiting = refunds && items ? refundsOf(items) : []
   const studentId = waiting.length === 1 ? waiting[0].finance?.studentIds?.[0] : undefined
+  const unavailable = inbox.data?.unavailable ?? []
+  const answered = !!items && !inbox.stale && !unavailable.includes('results_publish') && !(refunds && unavailable.includes('finance'))
   const record = useStudentRecord(schoolId, studentId, { canRead: !!studentId })
   const student = studentId && record.data ? `${record.data.firstName} ${record.data.lastName}` : undefined
   const requestedAt = waiting.length === 1 ? waiting[0].finance?.requestedAt : undefined
   const askedOn = requestedAt ? schoolDay(requestedAt, timeZone) : undefined
   return useMemo(
-    () => ({ results: items ? resultsNeed(items) : null, refunds: items && refunds ? refundsNeed(items, money, { student, askedOn, today }) : null }),
-    [items, refunds, money, student, askedOn, today],
+    () => ({ results: items ? resultsNeed(items) : null, refunds: items && refunds ? refundsNeed(items, money, { student, askedOn, today }) : null, answered }),
+    [items, refunds, money, student, askedOn, today, answered],
   )
 }

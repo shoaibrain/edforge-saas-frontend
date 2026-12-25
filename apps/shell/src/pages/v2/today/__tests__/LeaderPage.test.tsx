@@ -56,13 +56,13 @@ vi.mock('../useThisWeek', () => ({
 vi.mock('../useExamsToWrite', () => ({
   useExamsToWrite: (_s: string, _d: string, { canRead }: { canRead: boolean }) => (!canRead ? null : attendance.quiet ? [] : [{ examName: 'Winter term exams', startDate: '2027-02-12', papersNotWritten: 4, papersWithoutWriter: 4 }]),
 }))
-const waits = vi.hoisted(() => ({ asked: [] as { canRead: boolean; refunds: boolean }[], on: false }))
+const waits = vi.hoisted(() => ({ asked: [] as { canRead: boolean; refunds: boolean }[], on: false, answered: true }))
 vi.mock('../useWaitingDecisions', () => ({
   useWaitingDecisions: (_s: string, { canRead, refunds }: { canRead: boolean; refunds: boolean }) => {
     waits.asked.push({ canRead, refunds })
     return canRead && waits.on
-      ? { results: { key: 'results-to-publish', title: 'Unit test 2 results are ready to publish', action: { label: 'Check and publish', to: 'exam', params: { examId: 'e' } } }, refunds: refunds ? { key: 'refunds-waiting', title: '1 refund is waiting', action: { label: 'Review 1 refund', to: 'approvals' } } : null }
-      : { results: null, refunds: null }
+      ? { results: { key: 'results-to-publish', title: 'Unit test 2 results are ready to publish', action: { label: 'Check and publish', to: 'exam', params: { examId: 'e' } } }, refunds: refunds ? { key: 'refunds-waiting', title: '1 refund is waiting', action: { label: 'Review 1 refund', to: 'approvals' } } : null, answered: true }
+      : { results: null, refunds: null, answered: waits.answered }
   },
 }))
 vi.mock('../useStaffAway', () => ({

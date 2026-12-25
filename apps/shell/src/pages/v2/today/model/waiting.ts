@@ -6,7 +6,7 @@
 import type { ApprovalInboxItemDto } from '@aibrains/shared-types'
 import type { NeedWords } from './leader-page'
 
-export const resultsOf = (items: readonly ApprovalInboxItemDto[]) => items.filter((i) => !!i.results && !!i.approve)
+const resultsOf = (items: readonly ApprovalInboxItemDto[]) => items.filter((i) => !!i.results && !!i.approve)
 export const refundsOf = (items: readonly ApprovalInboxItemDto[]) => items.filter((i) => i.finance?.type === 'refund' && !!i.approve)
 
 const day = (d: string) => new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`))
