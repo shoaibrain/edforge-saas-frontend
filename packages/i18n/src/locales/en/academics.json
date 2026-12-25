@@ -6023,6 +6023,8 @@
       "documents": {
         "heading": "Documents",
         "body": "The photo, birth certificate, transfer certificate and other papers. Only school staff can open them.",
+        "familyEmptyBody": "Nothing here for you to open yet.",
+        "familyBody": "Papers the school holds that you can open.",
         "add": "Add document",
         "addTitle": "Add a document",
         "addBody": "The file uploads now and appears in the list once it has been checked.",

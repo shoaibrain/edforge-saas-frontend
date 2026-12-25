@@ -81,7 +81,7 @@ function Page(props: RecordSubPageProps) {
     case 'guardians':
       return <Guardians {...props} />
     case 'documents':
-      return <DocumentsTab studentId={props.student.studentId} schoolId={props.student.schoolId} canEdit={props.canEdit} />
+      return <DocumentsTab studentId={props.student.studentId} schoolId={props.student.schoolId} canEdit={props.canEdit} family={props.data.sees.family} />
   }
 }
 
@@ -253,8 +253,8 @@ function Family({ student, data, canEdit, onOpen }: RecordSubPageProps) {
             <RecordRow
               key={g.guardianId ?? `${g.firstName} ${g.lastName}`}
               title={`${g.firstName} ${g.lastName}`}
-              // A contact-restricted guardian never gets Call.
-              sub={[relationshipLabel(g.relationship, t), g.contactRestricted ? k('contactRestricted') : g.phone].filter(Boolean).join(' · ')}
+              // A contact-restricted guardian never gets Call, and a family is never told which adult that is.
+              sub={[relationshipLabel(g.relationship, t), g.contactRestricted ? (data.sees.family ? '' : k('contactRestricted')) : g.phone].filter(Boolean).join(' · ')}
               job={!data.sees.family && g.phone && !g.contactRestricted ? { label: k('call'), icon: <Phone aria-hidden="true" />, onPress: () => window.location.assign(`tel:${g.phone}`) } : undefined}
             />
           ))}

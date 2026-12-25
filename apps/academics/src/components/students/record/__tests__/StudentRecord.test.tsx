@@ -87,6 +87,17 @@ describe('student record', () => {
     expect(screen.getByText('studentRecord.health')).toBeInTheDocument()
   })
 
+  it('tells a family nothing of which adult must not be contacted', () => {
+    for (const reader of ['parent', 'student'] as const) {
+      const { unmount } = show(reader, 'family')
+      expect(screen.getByText('Dale Carter')).toBeInTheDocument()
+      expect(screen.queryByText(/contactRestricted/)).not.toBeInTheDocument()
+      unmount()
+    }
+    show('principal', 'family')
+    expect(screen.getByText(/contactRestricted/)).toBeInTheDocument()
+  })
+
   it('offers no Call for a guardian who must not be contacted', () => {
     show('principal', 'family')
     expect(screen.getAllByRole('button', { name: /studentRecord.call/ })).toHaveLength(1)

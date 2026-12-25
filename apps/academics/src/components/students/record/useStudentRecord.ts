@@ -1,6 +1,7 @@
 /** The reads behind a student's record. Each runs only for a reader the page shows it to. */
 import { useQuery } from '@tanstack/react-query'
 import { usePersonas } from '@edforge/abac'
+import { useFeature } from '@edforge/api-client/features'
 import { useSchoolToday } from '@edforge/date-utils'
 import { useInvoices } from '@edforge/finance-services'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -13,7 +14,10 @@ import { money, recordPersona, recordSees, term } from '../../../lib/school/reco
 
 export function useStudentRecord(student: StudentProfileResponseDto, schoolId: string) {
   const persona = recordPersona(usePersonas(undefined, schoolId))
-  const sees = recordSees(persona)
+  // A parent is shown papers only where the school has turned that on; the server refuses them otherwise.
+  const guardianPapers = useFeature('acadGuardianDocuments')
+  const may = recordSees(persona)
+  const sees = { ...may, papers: may.papers && (persona !== 'parent' || guardianPapers) }
   const today = useSchoolToday()
   const year = useCurrentAcademicYear(schoolId).data
   const studentId = student.studentId

@@ -38,6 +38,14 @@ for (const [persona, role] of [['parent', 'Parent'], ['student', 'Student']] as 
       await expect(page.getByRole('heading', { level: 1, name: /Ethan Carter/ })).toBeVisible()
     })
 
+    test('is offered papers only where the server would open them', async ({ page }) => {
+      await mockSampleSchool(page, { persona })
+      await page.goto(mine)
+      await expect(page.getByRole('button', { name: /^Health/ })).toBeVisible()
+      // The school has not turned papers on for parents; a student always reads their own.
+      await expect(page.getByRole('button', { name: 'Papers' })).toHaveCount(persona === 'student' ? 1 : 0)
+    })
+
     test('gets nothing of another family’s child', async ({ page }) => {
       await mockSampleSchool(page, { persona })
       const other = SAMPLE.students.find((s) => s.familyId !== ethan.familyId)!
