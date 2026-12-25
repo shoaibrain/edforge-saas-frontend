@@ -24,6 +24,7 @@ import {
   PageActions,
   PageHero,
   Segmented,
+  Skeleton,
   SkeletonRows,
   SkeletonStatus,
   cn,
@@ -249,8 +250,12 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
       )
     if (loading)
       return (
-        <SkeletonStatus label={title}>
-          <SkeletonRows rows={6} />
+        // The sentence, the as-of line, the chart and the list, as drawn.
+        <SkeletonStatus>
+          <Skeleton className="mb-4.5 h-9 w-55 rounded-[10px]" />
+          <Skeleton className="mb-4.5 h-6 w-1/2" />
+          <Skeleton className="mb-6 h-52.5 w-full rounded-2xl" />
+          <SkeletonRows rows={phone ? 7 : 9} className="[&>*+*]:border-t-0" />
         </SkeletonStatus>
       )
     if (failed) return <ErrorState title={t(date === today ? 'gateTimes.error' : 'gateTimes.errorPast')} description={t('gateTimes.errorBody')} onRetry={retry} />
