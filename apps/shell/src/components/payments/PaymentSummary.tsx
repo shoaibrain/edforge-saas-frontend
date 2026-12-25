@@ -20,6 +20,9 @@ export function PaymentSummary({ invoice, compact = false }: PaymentSummaryProps
   const settings = useSettings()
   const { format } = useCurrency(settings)
   const fmt = (amount: number) => format(amount)
+  const closed = invoice.status === 'cancelled' || invoice.status === 'written_off'
+  const due = closed ? 0 : invoice.amountDue
+  const credited = invoice.amountCredited ?? 0
 
   if (compact) {
     return (
@@ -28,7 +31,7 @@ export function PaymentSummary({ invoice, compact = false }: PaymentSummaryProps
           {t('summary.amountDue')}
         </span>
         <span className="text-lg font-bold text-[rgb(var(--text-primary))]">
-          {fmt(invoice.amountDue)}
+          {fmt(due)}
         </span>
       </div>
     )
@@ -54,6 +57,7 @@ export function PaymentSummary({ invoice, compact = false }: PaymentSummaryProps
           bold
         />
       </div>
+      {credited > 0 && <SummaryRow label={t('summary.chargeReduced')} value={`-${fmt(credited)}`} />}
       {invoice.amountPaid > 0 && (
         <SummaryRow
           label={t('summary.amountPaid')}
@@ -61,13 +65,13 @@ export function PaymentSummary({ invoice, compact = false }: PaymentSummaryProps
           className="text-[rgb(var(--state-success-fg))] "
         />
       )}
-      {invoice.amountDue > 0 && invoice.amountDue !== invoice.grandTotal && (
+      {(closed || (due > 0 && due !== invoice.grandTotal)) && (
         <div className="border-t border-[rgb(var(--border-primary))] pt-2">
           <SummaryRow
             label={t('summary.balanceDue')}
-            value={fmt(invoice.amountDue)}
+            value={fmt(due)}
             bold
-            className="text-[rgb(var(--state-danger-fg))] "
+            className={due > 0 ? 'text-[rgb(var(--state-danger-fg))]' : undefined}
           />
         </div>
       )}

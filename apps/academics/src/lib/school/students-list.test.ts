@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classCode, classSections, inPreset, maskPhone, personaSees, registerSectionOf, reviewReasons, sectionsPerGrade, studentsPersona, termAttendance } from './students-list'
+import { classCode, classSections, inPreset, joinedDay, maskPhone, personaSees, registerSectionOf, reviewReasons, rollEntryDay, sectionsPerGrade, studentsPersona, termAttendance } from './students-list'
 
 const words = { gradeName: (g: string) => (/^\d+$/.test(g) ? `Grade ${g}` : g), short: (g: string) => g, section: (g: string, l: string) => `${g} ${l}` }
 
@@ -53,10 +53,9 @@ describe('students list rules', () => {
     expect(inPreset(row('active', ['duplicate'], 0, false, null, true), 'tofix')).toBe(true)
   })
 
-  it("keeps a pair's other record out of every preset but To fix", () => {
-    const other = { status: 'active', review: [] as never, leftThisYear: false, attendance: { rate: 70, missed: 6 }, joined: '2027-02-03', duplicate: true, second: true }
-    expect(inPreset(other, 'tofix')).toBe(true)
-    for (const p of ['review', 'new', 'left', 'absent'] as const) expect(inPreset(other, p)).toBe(false)
+  it("counts a pair's other record like any other until the pair is merged or dismissed", () => {
+    const other = { status: 'active', review: [] as never, leftThisYear: false, attendance: { rate: 70, missed: 6 }, joined: '2027-02-03', duplicate: true }
+    for (const p of ['tofix', 'new', 'absent'] as const) expect(inPreset(other, p)).toBe(true)
   })
 
   it('shows a parent phone in full only to leaders and the office', () => {
@@ -64,5 +63,39 @@ describe('students list rules', () => {
     expect(personaSees('vice-principal')).toEqual({ fullPhone: true, bulk: true })
     expect(personaSees('staff')).toEqual({ fullPhone: true, bulk: false })
     expect(personaSees('teacher')).toEqual({ fullPhone: false, bulk: false })
+  })
+})
+
+describe('the day the roll was entered', () => {
+  const days = (shared: number, others: number) => [...Array(shared).fill('2026-05-08'), ...Array.from({ length: others }, (_, i) => `2026-06-${String(i + 1).padStart(2, '0')}`)]
+
+  it('is the date most of the school shares, so nobody entered with it reads as new', () => {
+    expect(rollEntryDay(days(271, 2))).toBe('2026-05-08')
+  })
+
+  it('is no date when joining days are spread, or the list is too short to tell', () => {
+    expect(rollEntryDay(days(9, 20))).toBeNull()
+    expect(rollEntryDay(days(19, 0))).toBeNull()
+    expect(rollEntryDay(Array(40).fill(undefined))).toBeNull()
+  })
+})
+
+describe('the day a student joined', () => {
+  const on = (entered: string | undefined, source?: 'admission' | 'transfer' | 'import') => joinedDay(entered, source, '2026-08-24', '2026-08-24')
+
+  it('reads how the enrollment began when the read says so', () => {
+    expect(on('2026-08-24', 'admission')).toBe('2026-08-24')
+    expect(on('2026-08-24', 'transfer')).toBe('2026-08-24')
+    expect(on('2026-09-08', 'import')).toBeNull()
+  })
+
+  it('falls back to the day the roll was entered when it does not', () => {
+    expect(on('2026-08-24')).toBeNull()
+    expect(on('2026-09-08')).toBe('2026-09-08')
+  })
+
+  it('is nothing before this year, or with no date', () => {
+    expect(on('2025-09-01', 'admission')).toBeNull()
+    expect(on(undefined, 'admission')).toBeNull()
   })
 })

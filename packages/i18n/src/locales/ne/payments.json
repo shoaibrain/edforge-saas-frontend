@@ -3113,9 +3113,9 @@
       "year": "यो वर्ष, {{year}}",
       "yearNone": "यो वर्ष",
       "paidOf": "{{billed}} बिलमध्ये तिरेको",
-      "yearCaption_one": "{{count}} बिल · {{owed}} बाँकी",
-      "yearCaption_other": "{{count}} बिल · {{owed}} बाँकी",
-      "yearBar": "तिरेको {{paid}}, बाँकी {{owed}}",
+      "yearCaption_one": "{{count}} बिल",
+      "yearCaption_other": "{{count}} बिल",
+      "yearBar": "{{billed}} को बिलमध्ये {{paid}} तिरेको",
       "check": "पहिले जाँच्नुहोस्",
       "checkNone": "जाँच्नुपर्ने केही छैन।",
       "checks": {
@@ -3622,7 +3622,6 @@
     "hero": {
       "band": "यो वर्षको बिल र बाँकी",
       "billed": "यो वर्ष बिल गरिएको",
-      "definition": "बाँकी = यो वर्षका खुला बिल = म्याद नपुगेको + ढिलो",
       "loading": "यो वर्षका अङ्क लोड हुँदै",
       "owedBracket": "बाँकी {{amount}}",
       "late": {
@@ -4529,6 +4528,7 @@
     "paidBy": "{{name}} ले तिरेको",
     "paid": "के तिरियो",
     "nowPaid": "अब तिरियो",
+    "asOf": "{{date}} सम्मको",
     "previousDues": "पहिलेको बाँकी",
     "print": "प्रिन्ट",
     "share": "सेयर",

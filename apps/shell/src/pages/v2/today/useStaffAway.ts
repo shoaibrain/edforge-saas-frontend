@@ -6,7 +6,7 @@
  */
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useStaffAttendance, useStaffLeave, useStaffList, useStaffSummary, type LeaveReturnTime } from '@edforge/api-client/hooks'
+import { useLeaveForToday, useStaffAttendance, useStaffList, useStaffSummary, type LeaveReturnTime } from '@edforge/api-client/hooks'
 import { useFeature } from '@edforge/api-client/features'
 import { getCalendarDates } from '@/services/calendar.service'
 import { staffAwayView, type StaffAwayView, type StaffName } from './model/staff-away'
@@ -16,7 +16,7 @@ const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00
 export type StaffAway = { state: 'off' | 'loading' } | { state: 'failed'; retry: () => void } | { state: 'ready'; view: StaffAwayView | null }
 
 export function useStaffAway(schoolId: string, today: string, { canRead }: { canRead: boolean }): StaffAway {
-  const away = useStaffLeave(schoolId, { from: today, to: today, status: 'approved' }, { canRead })
+  const { away } = useLeaveForToday(schoolId, today, { canRead })
   const marks = useStaffAttendance(schoolId, { from: today, to: today }, { canRead })
   const staff = useStaffList(schoolId, {}, { canRead })
   const summary = useStaffSummary(schoolId, { canRead })

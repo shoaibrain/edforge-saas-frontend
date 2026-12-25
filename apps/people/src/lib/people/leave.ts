@@ -153,8 +153,3 @@ export function mergeLeaves(window: readonly LeaveRequestResponseDto[] | undefin
   for (const l of month ?? []) byId.set(l.leaveId, l)
   return [...byId.values()]
 }
-
-/** Other people's approved or under-way leave overlapping this request, for "Who else is off". */
-export function othersOff(leaves: readonly LeaveRequestResponseDto[], leave: Pick<LeaveRequestResponseDto, 'leaveId' | 'staffId' | 'startDate' | 'endDate'>): LeaveRequestResponseDto[] {
-  return leaves.filter((o) => o.leaveId !== leave.leaveId && o.staffId !== leave.staffId && isTaken(o.status) && o.startDate <= leave.endDate && o.endDate >= leave.startDate)
-}

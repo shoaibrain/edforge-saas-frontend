@@ -201,10 +201,10 @@ describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js si
     expect(figures(render(<Sidebar />).container)).toEqual([['people', '3']])
   })
 
-  it("admin: the dock's places and Academics in the Main list, Settings under the line; Today lit", () => {
+  it("admin: the dock's places in the Main list, Calendar and Settings under the line; Today lit", () => {
     const side = v2('/home', ADMIN)
-    expect(main(side)).toEqual(['Today', 'People', 'Finance', 'Calendar', 'Academics'])
-    expect(under(side)).toEqual(['Settings'])
+    expect(main(side)).toEqual(['Today', 'Academics', 'People', 'Finance'])
+    expect(under(side)).toEqual(['Calendar', 'Settings'])
     expect(lit(side)).toEqual(['Today'])
     expect(side.querySelectorAll('.sep')).toHaveLength(1)
     expect(screen.getByRole('button', { name: /^Your account, Asha Thapa, \S/ })).toBeInTheDocument()
@@ -219,11 +219,11 @@ describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js si
     expect(side.querySelector('a.sub2[aria-current="page"]')).toHaveAttribute('data-sidebar-item', 'students')
   })
 
-  it("admin on Students: Academics isn't one of the dock's modules, so nothing opens and nothing is lit", () => {
+  it('admin on Students: Academics opens with its pages and Students lit', () => {
     const side = v2('/academics/students', ADMIN)
-    expect(open(side)).toEqual([])
-    expect(pages(side)).toEqual([])
-    expect(lit(side)).toEqual([])
+    expect(open(side)).toEqual(['Academics'])
+    expect(pages(side).slice(0, 4)).toEqual(['Overview', 'Students', 'Classes', 'Exams'])
+    expect(lit(side)).toEqual(['Students'])
   })
 
   it('vice principal: no Finance', () => {
@@ -247,7 +247,7 @@ describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js si
   it('nurse, counselor and staff each get Settings; a place with no page on uat yet is not drawn', () => {
     expect([main(v2('/home', at('Nurse'))), under(v2('/home', at('Nurse')))]).toEqual([['Today', 'Students', 'Calendar'], ['Settings']])
     expect([main(v2('/home', at('Counselor'))), under(v2('/home', at('Counselor')))]).toEqual([['Today', 'Students', 'Calendar'], ['Settings']])
-    expect([main(v2('/home', at('Staff'))), under(v2('/home', at('Staff')))]).toEqual([['Today', 'Calendar', 'People'], ['Settings']])
+    expect([main(v2('/home', at('Staff'))), under(v2('/home', at('Staff')))]).toEqual([['Today', 'Leave', 'Calendar', 'People'], ['Settings']])
   })
 
   it('Calendar sits in the Main list with the places, lit on its page', () => {

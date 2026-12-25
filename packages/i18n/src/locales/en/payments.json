@@ -3113,9 +3113,9 @@
       "year": "This year, {{year}}",
       "yearNone": "This year",
       "paidOf": "paid of {{billed}} billed",
-      "yearCaption_one": "{{count}} invoice · {{owed}} still owed",
-      "yearCaption_other": "{{count}} invoices · {{owed}} still owed",
-      "yearBar": "Paid {{paid}}, still owed {{owed}}",
+      "yearCaption_one": "{{count}} invoice",
+      "yearCaption_other": "{{count}} invoices",
+      "yearBar": "Paid {{paid}} of {{billed}} billed",
       "check": "Check first",
       "checkNone": "Nothing to check.",
       "checks": {
@@ -3622,7 +3622,6 @@
     "hero": {
       "band": "This year's billing and what is owed",
       "billed": "Billed this year",
-      "definition": "owed = this year's open invoices = not due + late",
       "loading": "Loading this year's figures",
       "owedBracket": "Owed {{amount}}",
       "late": {
@@ -4529,6 +4528,7 @@
     "paidBy": "paid by {{name}}",
     "paid": "What it paid",
     "nowPaid": "now paid",
+    "asOf": "as of {{date}}",
     "previousDues": "Previous dues",
     "print": "Print",
     "share": "Share",

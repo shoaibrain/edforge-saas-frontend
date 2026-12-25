@@ -8,7 +8,7 @@
  */
 import { minutesOf } from '../../../../lib/teacher-day'
 import type { LeaderItem } from './leader-view'
-import { busAideWords, coverWords, leaveWords, noTeacherWords, notMarkedWords } from './words'
+import { busAideWords, coverWords, leaveWords, noTeacherWords, notMarkedWords, ownClassWords } from './words'
 
 export interface DayClassPeriod {
   classPeriodId: string
@@ -28,7 +28,7 @@ export interface ClassToday {
   sectionName?: string
   primaryTeacherName?: string
   studentCount: number
-  attendance: { state: 'not_started' | 'in_progress' | 'complete' | 'empty' }
+  attendance: { state: 'not_started' | 'in_progress' | 'complete' | 'empty'; recordedCount?: number; byStatus?: object }
 }
 
 export interface StaffMark {
@@ -51,6 +51,7 @@ export interface LeaveToday {
 const LEADER_LINKS = {
   notMarked: 'classes/list#not-marked',
   findCover: 'timetable/cover',
+  takeAttendance: 'take-attendance/roll#period',
   leave: 'leave/leave',
 } as const
 
@@ -119,6 +120,46 @@ export function noTeacherItems(periods: readonly DayClassPeriod[], marks: readon
   return out
 }
 
+/**
+ * A principal or vice principal who also teaches: each of their periods on its
+ * hour. Take attendance is on the running or next one still unmarked, and on any
+ * that ended unmarked, which is said in the warning tone. A class that isn't
+ * expected to take attendance has no button. The register is one for each class
+ * and day, so a class that meets twice is asked for once.
+ */
+export function ownClassItems(periods: readonly DayClassPeriod[], classes: readonly ClassToday[], staffId: string, now: string, expected?: ReadonlyMap<string, boolean | undefined>): { items: LeaderItem[]; unmarked: Set<string> } {
+  const at = minutesOf(now)
+  const byId = new Map(classes.map((c) => [c.sectionId, c]))
+  const mine = periods
+    .filter((p) => (p.cover ? p.cover.substituteStaffId === staffId : p.staff.some((s) => s.staffId === staffId && s.role !== 'staff')) && !Number.isNaN(time(p.startTime)))
+    .sort((a, b) => time(a.startTime) - time(b.startTime))
+  const unmarked = new Set<string>()
+  let asked = false
+  const askedFor = new Set<string>()
+  const items = mine.map((p): LeaderItem => {
+    const c = byId.get(p.sectionId)
+    const state = c?.attendance.state
+    const due = !askedFor.has(p.sectionId) && expected?.get(p.sectionId) !== false && (state === 'not_started' || state === 'in_progress')
+    const past = time(p.endTime) <= at
+    const ask = due && (past || !asked)
+    if (due && !past) asked = true
+    if (ask) askedFor.add(p.sectionId)
+    if (due && past) unmarked.add(p.sectionId)
+    const by = c?.attendance.byStatus as Record<string, number | undefined> | undefined
+    const taken = c && state === 'complete' ? { of: c.studentCount, inCount: (c.attendance.recordedCount ?? c.studentCount) - (by?.absent ?? 0) - (by?.excused ?? 0) } : undefined
+    const w = ownClassWords({ className: p.sectionName, subject: p.courseName, room: p.room, students: c?.studentCount, taken })
+    return {
+      key: `own-${p.sectionId}-${p.classPeriodId}`,
+      periodId: p.classPeriodId,
+      tone: due && past ? 'warning' : undefined,
+      title: w.title,
+      sub: w.sub,
+      action: ask ? { label: w.action, look: 'tonal', to: LEADER_LINKS.takeAttendance, params: { sectionId: p.sectionId } } : undefined,
+    }
+  })
+  return { items, unmarked }
+}
+
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 /** Why the teacher is away, in the approved words. Only training is drawn (Ryan Doyle). */
@@ -128,6 +169,13 @@ function awayWhy(leave: LeaveToday, today: string): string | null {
   const end = new Date(`${leave.endDate}T00:00:00Z`)
   const days = (end.getTime() - new Date(`${today}T00:00:00Z`).getTime()) / 86_400_000
   return days > 0 && days < 7 ? `is at training until ${WEEKDAY[end.getUTCDay()]}` : null
+}
+
+/** The server couldn't read the covers: said on the period that is on, or the next one, so it never looks like a clear day. */
+export function coverUnreadItems(periods: readonly DayClassPeriod[], now: string): LeaderItem[] {
+  const at = minutesOf(now)
+  const p = [...periods].filter((x) => time(x.endTime) > at).sort((a, b) => time(a.startTime) - time(b.startTime))[0]
+  return p ? [{ key: 'cover-unavailable', periodId: p.classPeriodId, tone: 'warning', title: 'Cover unavailable', sub: 'Who is covering couldn’t be read, so classes with no teacher aren’t listed.' }] : []
 }
 
 /** Covers already arranged, on the period they cover, until it ends. Said only when the absence's reason is one the design words. */

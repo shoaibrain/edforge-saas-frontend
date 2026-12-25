@@ -44,7 +44,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { calendarKind, dayLabel } from '../../../lib/finance'
-import { moneyRight, decides, type FinancePersona, type MoneyAction } from '../../../lib/money/rights'
+import { moneyRight, decides, type MoneyAction, isFinancePersona, reversalRight } from '../../../lib/money/rights'
 import { useShareReceipt } from '../../../lib/share-receipt'
 import { amountInWords, dollarsInWords } from '../../../utils/amount-in-words'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
@@ -64,7 +64,9 @@ const DOCK_GLYPH = { width: 20, height: 20 }
 const PrintGlyph = (props: LucideProps) => <Printer {...props} style={DOCK_GLYPH} />
 const ShareGlyph = (props: LucideProps) => <Share {...props} style={DOCK_GLYPH} />
 
-const FINANCE: readonly string[] = ['admin', 'principal', 'vice-principal', 'accountant', 'parent']
+
+/** The server puts the request's id in front of an approved refund's reason; a person reads only the reason. */
+const refundReason = (reason?: string) => reason?.replace(/^Refund request [0-9a-f]{8}-[0-9a-f-]{27}:\s*/i, '')
 
 export default function FinanceReceiptPage() {
   const { paymentId } = useParams({ strict: false }) as { paymentId: string }
@@ -133,7 +135,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const money = (n: number) => (Number.isInteger(n) ? formatWhole(n) : format(n))
   const today = useSchoolToday()
 
-  const personas = usePersonas(undefined, schoolId).filter((p): p is FinancePersona => FINANCE.includes(p))
+  const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
   const right = (action: MoneyAction) => moneyRight(personas, action)
   const flag = useFinanceFlag('finMoneyApprovals')
   const moneyRequests = useMoneyRequests(flag ? schoolId : undefined)
@@ -256,10 +258,10 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
 
   // Same day: the person who takes money may void it. After the day closes the principal does, and the office asks.
   const sameDay = receipt.paidDate.slice(0, 10) === today
-  const voidRight = right(sameDay ? 'void-payment-same-day' : 'void-payment-after-close')
+  const voidRight = reversalRight(personas, sameDay ? 'void-payment-same-day' : 'void-payment-after-close', flag)
   const voidMode = status !== 'completed' || waiting ? null : voidRight === 'do' || decides(voidRight) ? 'do' : voidRight === 'ask' && askLive ? 'ask' : null
-  const refundRight = right('refund')
-  const refundMode = !canRefund(payment) || waiting ? null : decides(refundRight) ? 'do' : refundRight === 'ask' && askLive ? 'ask' : null
+  const refundRight = reversalRight(personas, 'refund', flag)
+  const refundMode = !canRefund(payment) || waiting ? null : refundRight === 'do' || decides(refundRight) ? 'do' : refundRight === 'ask' && askLive ? 'ask' : null
 
   const paper = (
     <ReceiptPaper
@@ -307,7 +309,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       </div>
       <div className="rcp-sub mt-2.5">
         {status === 'refunded' && lastRefund
-          ? [k('refundedBy', { method, date: shortDate(lastRefund.refundedAt ?? lastRefund.createdAt) }), lastRefund.reason].filter(Boolean).join(' · ')
+          ? [k('refundedBy', { method, date: shortDate(lastRefund.refundedAt ?? lastRefund.createdAt) }), refundReason(lastRefund.reason)].filter(Boolean).join(' · ')
           : status === 'cancelled'
             ? receipt.voidReason
               ? k('voidedWhy', { reason: receipt.voidReason })
@@ -377,7 +379,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
             <Row
               key={share.invoiceId ?? `previous-${share.studentId}`}
               title={share.kind === 'previous' ? k('previousDues') : (single && invoice?.invoiceNumber) || share.invoiceNumber || receipt.invoiceNumber}
-              sub={single ? [billedFor(receipt.lineItems.map((l) => l.description), lang), settled ? k('nowPaid') : null].filter(Boolean).join(' · ') : share.studentName}
+              sub={single ? [billedFor(receipt.lineItems.map((l) => l.description), lang), settled ? k('nowPaid') : null].filter(Boolean).join(' · ') : [share.studentName, share.asOf ? k('asOf', { date: calendar === 'bs' ? shortDate(share.asOf) : `${shortDate(share.asOf)}, ${share.asOf.slice(0, 4)}` }) : null].filter(Boolean).join(' · ')}
               value={plain(share.amount)}
               href={share.invoiceId ? `/finance/invoices/${share.invoiceId}` : `/finance/accounts/${share.studentId}`}
               onPress={() =>
@@ -396,7 +398,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
             <Fact
               key={r.id}
               title={shortDate(r.refundedAt ?? r.createdAt)}
-              sub={[r.reason, r.status === 'completed' ? null : refundWord(r.status, t).label].filter(Boolean).join(' · ')}
+              sub={[refundReason(r.reason), r.status === 'completed' ? null : refundWord(r.status, t).label].filter(Boolean).join(' · ')}
               value={plain(-r.amount)}
             />
           ))}
@@ -435,7 +437,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   return (
     <div className="rcp" ref={setPage}>
       {!isPhone && (
-        <div className="touch:hidden">
+        <div className="pointer-coarse:hidden">
           <div className="rcp-head">
           <div className="min-w-0 flex-1">
             <h1 className="rcp-title" data-head-at-rest="">{k('title', { number })}</h1>

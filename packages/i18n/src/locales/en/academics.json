@@ -212,6 +212,13 @@
     }
   },
   "studentProfile": {
+    "staffMustKnow": {
+      "title": "Staff must know",
+      "fromRecord": "From the allergy list, until the nurse writes one",
+      "loadFailed": "Couldn't load this.",
+      "retry": "Try again"
+    },
+    "notShown": "Not shown to you",
     "tabsAria": "Student profile sections",
     "overview": {
       "attendanceTrendAria": "Student attendance trend",
@@ -6563,7 +6570,7 @@
     "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
     "offlineTitle": "You're offline",
     "offlineBody": "This list hasn't been saved on this device yet. It shows once the connection is back.",
-    "offlineLine": "You're offline. Showing what was saved at {{time}}. Changes you make now will send when you're back.",
+    "offlineLine": "No internet. Showing what was here at {{time}}. Changes wait on this device and send by themselves.",
     "tryAgain": "Try again",
     "deny": {
       "title": "Students is for school staff",
@@ -6681,7 +6688,7 @@
     "savedBy": "{{name}} saved this day at {{time}}.",
     "savedDay": "This day was saved at {{time}}.",
     "changingDay": "Changing the attendance saved for {{day}}. Families aren't sent a new message about a past day.",
-    "hintBlank": "Nobody is marked for this day. Tap a student to mark them.",
+    "hintBlank": "Nothing is saved for this day yet. Only the students you mark are saved.",
     "hintClearTouch": "Tap a face to change it. Touch and hold a face to clear its saved mark.",
     "hintClearDesktop": "Tap a face to change it. Right-click a face to clear its saved mark.",
     "closedOn": "This classroom closed on {{day}}. You can read its attendance, but not change it.",
@@ -6823,6 +6830,9 @@
       "students_one": "{{value}} student",
       "students_other": "{{value}} students",
       "alsoTeach": "you teach {{subject}} here too",
+      "scores": "{{exam}} scores:",
+      "scoresCount": "{{entered}} of {{total}}",
+      "enterScores": "Enter scores",
       "homeroomOf": "Homeroom teacher of {{name}}",
       "classes_one": "{{value}} class",
       "classes_other": "{{value}} classes",

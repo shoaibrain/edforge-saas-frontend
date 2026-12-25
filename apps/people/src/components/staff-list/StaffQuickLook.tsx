@@ -86,7 +86,7 @@ export function StaffQuickLook({
           ...(leader.away
             ? [
                 { term: t('staffDir.look.away'), value: leader.away },
-                ...(leader.cover ? [{ term: t('staffDir.look.goesTo'), value: <CoverText cover={leader.cover} plain /> }] : []),
+                ...(leader.cover && (leader.cover.teaches || leader.cover.hasClassrooms !== undefined) ? [{ term: t('staffDir.look.goesTo'), value: <CoverText cover={leader.cover} plain /> }] : []),
               ]
             : [
                 {
