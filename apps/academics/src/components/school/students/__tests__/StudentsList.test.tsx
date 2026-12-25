@@ -93,6 +93,7 @@ const PAIR: StudentPair = {
 const list = (rows: StudentRow[], pairs: StudentPair[] = [PAIR]): Data => ({
   rows,
   total: rows.length,
+  enrolled: rows.filter((r) => r.student.status === 'active').length,
   perGrade: new Map([
     ['8', 2],
     ['10', 1],
@@ -159,6 +160,13 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     await show()
     expect(screen.getByText('6 students enrolled · Winter term')).toBeInTheDocument()
     expect(preset(/^All7$/)).toBeInTheDocument()
+  })
+
+  it('takes "enrolled" from the school’s enrollments, not from the status on each record', async () => {
+    data.value = { ...list(ROWS), enrolled: 4 }
+    await show()
+    expect(screen.getByText('4 students enrolled · Winter term')).toBeInTheDocument()
+    expect(preset(/^All6$/)).toBeInTheDocument()
   })
 
   it.each(['Principal', 'VicePrincipal', 'Counselor', 'Nurse', 'Accountant', 'Staff'])('the %s reads the same totals, whether or not pairs can be read', async (role) => {

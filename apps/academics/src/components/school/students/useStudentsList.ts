@@ -7,7 +7,7 @@ import type { StudentListInclude, StudentListItemDto, StudentResponseDto } from 
 import { useDuplicateCandidates } from '../../../hooks/useStudents'
 import { useAllSchoolSections } from '../../../hooks/useSections'
 import { useCurrentAcademicYear, useGradingPeriods } from '../../../hooks/useSchool'
-import { useMovements } from '../../../hooks/useEnrollments'
+import { useMovements, useEnrollmentSummary } from '../../../hooks/useEnrollments'
 import type { StudentListView } from '../../../services/academics.service'
 import { pickTerm, periodId, type ProgressPeriod } from '../../../lib/progress'
 import { duplicateIndex } from '../../../lib/school/students'
@@ -58,6 +58,8 @@ export interface StudentsList {
   sections: ReadonlyMap<string, ClassSection>
   termName: string | null
   yearId: string | null
+  /** Students enrolled this year, as Academics and Today count them; null while unknown or not readable. */
+  enrolled: number | null
   attendanceOn: boolean
   loading: boolean
   error: unknown
@@ -124,6 +126,8 @@ export function useStudentsList(schoolId: string): StudentsList {
   const yearEnd = year.data?.endDate?.slice(0, 10) ?? ''
   const movesTo = yearEnd && yearEnd < today ? yearEnd : today
   const canSeeMovements = !!useResourcePermissions('enrollment').view
+  // The one enrolled figure Academics and Today show: enrollment records, not the status on each student record.
+  const summary = useEnrollmentSummary({ schoolId, yearId: yearId ?? '', enabled: canSeeMovements })
   // A phone reads the year's exits only once "Left" is asked for (its request budget); until then "Left" has no count.
   const phone = useIsPhone()
   const [exitsAsked, setExitsAsked] = useState(false)
@@ -160,6 +164,7 @@ export function useStudentsList(schoolId: string): StudentsList {
   return {
     rows,
     total: roster.total,
+    enrolled: summary.data?.totalEnrolled ?? null,
     perGrade,
     sections,
     termName,
