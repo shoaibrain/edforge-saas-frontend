@@ -154,9 +154,9 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
 
   return (
     <section aria-labelledby={id} className={CARD}>
-      <div className="flex items-center gap-3.5">
+      <div className="flex flex-wrap items-center gap-3.5">
         <Avatar name={`${child.firstName} ${child.lastName}`} personId={child.studentId} personKind="student" size="lg" decorative className="h-14 w-14 text-lg" />
-        <div className="min-w-0">
+        <div className="min-w-24 flex-1">
           <h2 id={id} className="ef-display m-0 text-phone-title3 font-[650] leading-7" data-clarity-mask="true">{child.firstName}</h2>
           {child.gradeLevel && <p className="m-0 text-sm leading-5.5 text-text-secondary">{w.classOf(child)}</p>}
         </div>
@@ -186,8 +186,8 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
       {owed && (
         <div className="flex items-center gap-3 border-t-[0.5px] border-separator pt-3.5 phone:flex-col phone:items-stretch">
           <div className="min-w-0 flex-1">
-            <b className="block text-phone-body font-semibold tabular-nums">{t('familyToday.due', { amount: money(owed.amount) })}</b>
-            <span className={cn('block text-phone-footnote', owed.daysLate > 0 ? 'text-state-warning-fg' : 'text-text-secondary')}>
+            <b className="block text-phone-body font-semibold leading-5.5 tabular-nums">{t('familyToday.due', { amount: money(owed.amount) })}</b>
+            <span className={cn('block text-phone-footnote leading-5.5', owed.daysLate > 0 ? 'text-state-warning-fg' : 'text-text-secondary')}>
               {owed.daysLate > 0
                 ? t('familyToday.dueLate', { what: owed.what ?? t('familyToday.fees'), count: owed.daysLate, n: w.n(owed.daysLate) })
                 : t('familyToday.dueOn', { what: owed.what ?? t('familyToday.fees'), day: formatSchoolDate(owed.dueDate, 'monthDay', { language: w.language }) })}
@@ -302,7 +302,7 @@ function Parent({ schoolId, href }: Props) {
 
   return (
     <>
-      <PageTitle title={t('familyToday.title')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
+      <PageTitle today title={t('familyToday.title')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>

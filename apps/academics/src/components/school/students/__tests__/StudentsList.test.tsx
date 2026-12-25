@@ -223,6 +223,18 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     }
   })
 
+  it('never shows or calls a number the row gives as a restricted parent’s', async () => {
+    const guardians = [
+      { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', contactRestricted: true },
+      { relationship: 'father', firstName: 'Owen', lastName: 'Carter' },
+    ]
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians, guardianName: 'Ruth Carter', guardianPhone: '(970) 555-0110' })])
+    search.value = { sel: '0412' }
+    await show()
+    expect(screen.queryByText(/0110/)).toBeNull()
+    expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+  })
+
   it('a vice principal without students:create fixes and selects but is offered no admit or import', async () => {
     who.role = 'VicePrincipal'
     who.create = false
@@ -321,6 +333,8 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     data.value = list([], [])
     await show()
     expect(screen.getByRole('heading', { name: 'No students yet' })).toBeInTheDocument()
+    // With no classes, nothing says they are ready.
+    expect(screen.queryByText(/Classes are ready/)).not.toBeInTheDocument()
     screen.getByRole('button', { name: /Import a spreadsheet/ }).click()
     expect(navigate).toHaveBeenLastCalledWith({ to: '/students/import' })
     screen.getByRole('button', { name: 'Admit one student' }).click()
@@ -347,6 +361,19 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(rows[1]).toHaveTextContent('Fever')
     expect(screen.getByRole('link', { name: 'Call Ruth Brooks' })).toHaveAttribute('href', 'tel:9705550122')
     expect(screen.getByText(/1 has no word from home · 1 class hasn’t taken attendance · As of/)).toBeInTheDocument()
+  })
+
+  it('with no contact on the day, names the person whose number it dials, never a restricted parent', async () => {
+    search.value = { show: 'today' }
+    const guardians = [
+      { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', contactRestricted: true },
+      { relationship: 'father', firstName: 'Omar', lastName: 'Carter' },
+    ]
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians, guardianName: 'Omar Carter', guardianPhone: '(970) 555-0199' })])
+    absent.byStudent = new Map([['0412', { word: null, excused: false, guardian: null }]])
+    await show()
+    expect(screen.getByRole('link', { name: 'Call Omar Carter' })).toHaveAttribute('href', 'tel:9705550199')
+    expect(screen.queryByText(/Ruth/)).not.toBeInTheDocument()
   })
 
   it('says when no attendance has been taken yet, never that everyone is in', async () => {
