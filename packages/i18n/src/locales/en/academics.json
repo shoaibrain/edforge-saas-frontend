@@ -6831,6 +6831,7 @@
     "cardCount_one": "{{value}} student",
     "cardCount_other": "{{value}} students",
     "nearlyFull": "nearly full",
+    "noneToday": "No attendance today",
     "noTeacher": "No homeroom teacher",
     "mismatchLine": "{{name}} is enrolled in {{grade}}",
     "remind": "Remind",
