@@ -29,6 +29,7 @@ import {
   useBreakpoint,
 } from '@edforge/ui'
 import { useActiveSchool } from '@/lib/shell-context'
+import { useAuthStore } from '@/stores/auth.store'
 import { tenantService } from '@/services/tenant.service'
 import { clock } from '../classes/parts'
 import { span, usualPeriodMinutes } from './day'
@@ -80,8 +81,10 @@ export function DrawnDayPage({ schoolId, data, canEdit, canCreate }: { schoolId:
   const beforeLunch = lunch ? [...lessons].reverse().find((p) => toMinutes(p.endTime) <= toMinutes(lunch.startTime)) : undefined
 
   const openBell = () => void navigate(main && canEdit ? to({ shift: main.bell.bellScheduleId }) : PLANNER)
-  const value = (text: string, onPress: () => void) => (
-    <SettingValue readOnly={!canEdit} onPress={onPress}>
+  // The school week and school hours are school configuration, which the server lets only an admin save.
+  const isAdmin = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin')
+  const value = (text: string, onPress: () => void, may = canEdit) => (
+    <SettingValue readOnly={!may} onPress={onPress}>
       {text}
     </SettingValue>
   )
@@ -107,9 +110,9 @@ export function DrawnDayPage({ schoolId, data, canEdit, canCreate }: { schoolId:
               {hours && (
                 <SettingsRule icon={Sunrise}>
                   {sentence(k(days.length ? 'drawn.runs' : 'drawn.runsHours', { days: '[[days]]', from: '[[from]]', to: '[[to]]' }), {
-                    days: value(daysText, () => void navigate({ to: '/academics/setup/year', search: { manage: true } } as never)),
-                    from: value(at(hours.start), planner),
-                    to: value(at(hours.end), planner),
+                    days: value(daysText, () => void navigate({ to: '/academics/setup/year', search: { manage: true } } as never), isAdmin),
+                    from: value(at(hours.start), planner, isAdmin),
+                    to: value(at(hours.end), planner, isAdmin),
                   })}
                 </SettingsRule>
               )}
