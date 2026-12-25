@@ -3,6 +3,7 @@ export { SchoolPaperPreview, type SchoolPaperPreviewProps } from './SchoolPaperP
 export {
   PAPER,
   brandFromSchool,
+  PAPER,
   contrastRatio,
   inkOnFill,
   inkOnPaper,
