@@ -313,7 +313,7 @@ export default function InvoiceDetailPage() {
               format={format}
               isPending={cancelMutation.isPending || voidRequest.ask.isPending}
               asks={voidRequest.asks ? { approver: voidRequest.principal || t('receiptPage.thePrincipal'), amount: format(invoice.amountDue ?? 0), student: invoice.studentName } : undefined}
-              approverOnly={invoice.status === 'overdue' && !approver}
+              approverOnly={!voidRequest.asks && invoice.status === 'overdue' && !approver}
               onConfirm={handleConfirmCancel}
               onClose={() => setShowCancelDialog(false)}
             />
