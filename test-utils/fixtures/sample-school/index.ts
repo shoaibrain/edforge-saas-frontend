@@ -354,8 +354,8 @@ function personaEmail(p: SamplePersona): string {
 
 /**
  * The schools the captures' organization has: the design is scored at its "few" size, three schools
- * (kit/shell.js FEW). Staff work at all three, so the sidebar head is the switcher and a page names its
- * school, as drawn; a family sees one.
+ * (kit/shell.js FEW). Staff work at all three and a parent's family is at all three, so the sidebar head is
+ * the switcher and a page names its school, as drawn; a student is at one.
  */
 export const FEW_SCHOOLS = [SAMPLE.school, ...SAMPLE.otherSchools.slice(0, 2)]
 
@@ -363,7 +363,7 @@ export const FEW_SCHOOLS = [SAMPLE.school, ...SAMPLE.otherSchools.slice(0, 2)]
 export function sessionProfile(id: string): CurrentUserProfileDto {
   const { persona: p, schoolRole } = sessionPersona(id)
   const school = SAMPLE.school
-  const worksAt = schoolRole === 'Parent' || schoolRole === 'Student' ? [school] : FEW_SCHOOLS
+  const worksAt = schoolRole === 'Student' ? [school] : FEW_SCHOOLS
   return {
     userId: p.userId,
     email: personaEmail(p),

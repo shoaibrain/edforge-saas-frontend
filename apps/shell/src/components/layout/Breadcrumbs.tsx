@@ -216,6 +216,31 @@ interface BreadcrumbItem {
 /** A remote names one URL segment (a person, a classroom) with `edforge:crumb` { segment, label }. */
 const CRUMB_EVENT = 'edforge:crumb'
 
+/**
+ * A page that lives under one place and belongs to another (Enter scores is
+ * under its class and reads "Exams › Unit test 2 › Science · 10 A") sends its
+ * whole trail: `edforge:trail` { path, items }, the last item being the page.
+ */
+const TRAIL_EVENT = 'edforge:trail'
+
+interface SentTrail {
+  path: string
+  items: { label: string; path?: string }[]
+}
+
+function useSentTrail(): SentTrail | null {
+  const [sent, setSent] = useState<SentTrail | null>(null)
+  useEffect(() => {
+    const onTrail = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<SentTrail>>).detail
+      setSent(detail?.path && detail.items?.length ? { path: detail.path, items: detail.items } : null)
+    }
+    window.addEventListener(TRAIL_EVENT, onTrail)
+    return () => window.removeEventListener(TRAIL_EVENT, onTrail)
+  }, [])
+  return sent
+}
+
 function useCrumbLabels(): Record<string, string> {
   const [labels, setLabels] = useState<Record<string, string>>({})
   useEffect(() => {
@@ -282,6 +307,7 @@ export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
   const named = useCrumbLabels()
+  const sent = useSentTrail()
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, activeSchoolId)
@@ -413,6 +439,16 @@ export function Breadcrumbs() {
   // Making or reading one family form sits under the list of forms, not under Messages.
   const formView = pathname === '/messages/send' && (matches[matches.length - 1]?.search as { view?: string } | undefined)?.view === 'form'
   const breadcrumbs = useMemo(() => {
+    if (sent && pathname.endsWith(sent.path)) {
+      return sent.items.map((item, index) => ({
+        id: `crumb-sent-${index}`,
+        label: item.label,
+        path: item.path ?? '',
+        isCurrentPage: index === sent.items.length - 1,
+        isDynamic: false,
+        isNonNavigable: !item.path,
+      }))
+    }
     if (formView) {
       if (named.send === 'Family forms') return []
       const crumb = (id: string, label: string, path: string, isCurrentPage: boolean): BreadcrumbItem => ({ id, label, path, isCurrentPage, isDynamic: false, isNonNavigable: false })
@@ -420,7 +456,7 @@ export function Breadcrumbs() {
     }
     const own = role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
     return FORM_ANSWERS.test(pathname) ? own.filter((crumb) => crumb.path !== '/messages') : own
-  }, [trail, pathname, role, persona, tNav, formView, named])
+  }, [trail, pathname, role, persona, tNav, formView, named, sent])
 
   // A family's class page hangs off no list they can open ("Classrooms" is for teaching staff).
   const familyClass = !!portalPersona(user, activeSchoolId) && /^\/academics\/classrooms\/[^/]+$/.test(pathname)
