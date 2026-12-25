@@ -35,7 +35,8 @@ test.describe('Your picture — student', () => {
     await expect(row).toContainText('Add your own')
     await row.click()
 
-    await expect.poll(() => new URL(page.url()).pathname).toBe('/your-picture')
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/settings')
+    expect(new URL(page.url()).search).toBe('?view=student-photos')
     await expect(page.getByText('Your school photo shows now')).toBeVisible()
     await expect(page.getByText('Your ID card keeps the school photo.')).toBeVisible()
     const chooser = page.waitForEvent('filechooser')
@@ -57,7 +58,7 @@ test.describe('Your picture — student', () => {
       await expect(account.getByRole('link', { name: 'Settings', exact: true })).toBeVisible()
       await page.waitForLoadState('networkidle')
       await expect(account.getByText('Your picture')).toHaveCount(0)
-      await page.goto('/your-picture')
+      await page.goto('/settings?view=student-photos')
       await expect.poll(() => new URL(page.url()).pathname).toBe('/home')
     })
   }

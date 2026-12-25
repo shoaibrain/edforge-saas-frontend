@@ -140,6 +140,5 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /student-portal/attendance  → /student-portal
 /student-portal/grades  → /student-portal
 /student-portal/schedule  → /student-portal
-/terms
-/your-picture"
+/terms"
 `;

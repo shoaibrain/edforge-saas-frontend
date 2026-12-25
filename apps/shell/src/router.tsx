@@ -74,7 +74,6 @@ const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
 const SettingsPage = lazyRouteComponent(() => import('./pages/SettingsPage'))
 const AccountPage = lazyRouteComponent(() => import('./pages/settings/account'))
-const YourPicturePage = lazyRouteComponent(() => import('./pages/YourPicturePage'))
 const SecurityPage = lazyRouteComponent(() => import('./pages/settings/security'))
 const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/preferences'))
 const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
@@ -520,12 +519,6 @@ const homeRoute = createRoute({
   component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
 })
 
-const yourPictureRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/your-picture',
-  component: YourPicturePage,
-})
-
 const schoolsRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/schools',
@@ -566,6 +559,7 @@ const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/',
   component: () => null, // SettingsPage renders the phone list or opens Your profile
+  validateSearch: (search: Record<string, unknown>): { view?: 'student-photos' } => (search.view === 'student-photos' ? { view: 'student-photos' } : {}),
 })
 
 const settingsAccountRoute = createRoute({
@@ -936,8 +930,7 @@ const routeTree = rootRoute.addChildren([
   ]),
   protectedRoute.addChildren([
     homeRoute,
-    yourPictureRoute,
-    schoolsRoute,
+      schoolsRoute,
     ...devRoutes,
     settingsRoute.addChildren([
       settingsIndexRoute,

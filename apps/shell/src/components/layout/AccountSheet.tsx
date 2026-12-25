@@ -64,11 +64,11 @@ function Body({ view, setView, close }: { view: AccountView; setView: (v: Accoun
   const sheetNav = useSheetNavigation()
   // The destination takes over the sheet's history entry, so Back returns to the page under it (SH-01),
   // and the trip lets the page's "‹ Account" come back here (CA-6).
-  const go = (to: string) => {
+  const go = (to: string, search?: Record<string, string>) => {
     startAccountTrip({ from: opener.href, to, replace: sheetNav.replace })
     sheetNav.closeForNavigation()
     close()
-    void navigate({ to, replace: sheetNav.replace })
+    void navigate({ to, search: search as never, replace: sheetNav.replace })
   }
   return (
     <div className="am-sheet-b">

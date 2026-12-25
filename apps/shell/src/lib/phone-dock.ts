@@ -97,8 +97,6 @@ export function pushedParent(pathname: string): string | null {
   if (roll) return roll[1]
   // The calendar opens pushed from Today and the Academics overview (§6.7, D5).
   if (owns(path, '/calendar') || owns(path, '/academics/calendar')) return '/home'
-  // A student's own photo is pushed from Today.
-  if (path === '/your-picture') return '/home'
   return SETUP.find(([re]) => re.test(path))?.[1] ?? null
 }
 

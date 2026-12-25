@@ -43,7 +43,7 @@ export interface AccountPanelProps {
   view: AccountView
   onView: (view: AccountView) => void
   /** Goes to a page and closes the account; the container decides how (the sheet keeps the trip back, CA-6). */
-  go: (to: string) => void
+  go: (to: string, search?: Record<string, string>) => void
   close: () => void
 }
 
@@ -81,10 +81,10 @@ function AccountRows({ surface, touch, onView, go, close }: Omit<AccountPanelPro
         {ownPicture && (
           <a
             className="am-row"
-            href="/your-picture"
+            href="/settings?view=student-photos"
             onClick={(e) => {
               e.preventDefault()
-              go('/your-picture')
+              go('/settings', { view: 'student-photos' })
             }}
           >
             <Camera aria-hidden="true" />
