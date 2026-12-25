@@ -6998,6 +6998,7 @@
     "loading": "Loading the paper",
     "dropTitle": "Choose a spreadsheet",
     "dropBody": "Excel or CSV. One student per row, with a name or exam number and a column for each part of the paper.",
+    "leftOut": "फाइलमा {{parts}} पनि छ। त्यो अर्को शिक्षकले अंक दिने भाग हो, त्यसैले जस्ताको तस्तै छोडिन्छ।",
     "templateLead": "Starting fresh? ",
     "templateLink": "Download this class's sheet",
     "promise": "Nothing is saved until you have checked it.",

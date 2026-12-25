@@ -6998,6 +6998,7 @@
     "loading": "Loading the paper",
     "dropTitle": "Choose a spreadsheet",
     "dropBody": "Excel or CSV. One student per row, with a name or exam number and a column for each part of the paper.",
+    "leftOut": "The file also has {{parts}}. Another teacher scores it, so it's left as it is.",
     "templateLead": "Starting fresh? ",
     "templateLink": "Download this class's sheet",
     "promise": "Nothing is saved until you have checked it.",

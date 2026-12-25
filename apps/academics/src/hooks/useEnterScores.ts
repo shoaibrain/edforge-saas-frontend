@@ -399,10 +399,11 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
   const addMany = useCallback(
     async (batch: Record<string, MarkEdit>): Promise<boolean> => {
       if (!exam || !mp) return false
-      const sendable = Object.fromEntries(Object.entries(batch).filter(([, e]) => isIn(e, parts)))
-      const ids = Object.keys(sendable)
       const had = new Map([...base.current].filter((e): e is [string, SavedScore] => !!e[1]))
-      const diff = markSheetDiff(sendable, had, mp)
+      // Only the parts the reader scores are taken from the sheet; the others stay as saved.
+      const sendable = Object.fromEntries(Object.entries(batch).filter(([, e]) => isIn(e, mine)).map(([id, e]) => [id, overSaved(e, editFromSaved(had.get(id), mp), mine, parts)]))
+      const ids = Object.keys(sendable)
+      const diff = markSheetDiff(sendable, had, mp, mine.length < parts.length)
       const reread = () => queryClient.invalidateQueries({ queryKey: ['exam-scores', exam.examId] })
       try {
         if (diff.creates.length) {
@@ -436,7 +437,7 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
       bump(ids)
       return true
     },
-    [exam, mp, parts, schoolId, queryClient, bump, hasSheets, putKept, setEdits],
+    [exam, mp, parts, mine, schoolId, queryClient, bump, hasSheets, putKept, setEdits],
   )
 
   const state: SaveState = Object.values(unsaved).includes('unsent') ? 'failed' : queued.length ? 'saving' : savedAt ? 'saved' : 'idle'
@@ -466,6 +467,7 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     exam,
     paper,
     parts,
+    mine,
     rows,
     order,
     edits,

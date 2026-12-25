@@ -18,6 +18,8 @@ const TOUCH = '(hover: none) and (pointer: coarse)'
 interface Sheet {
   fileName: string
   rows: SheetRow[]
+  /** Parts the file has a column for that someone else scores. */
+  left: string[]
 }
 
 async function cellsOf(file: File): Promise<unknown[][]> {
@@ -45,7 +47,8 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
   const desktop = !phone && !touch
   const online = useOnlineStatus()
   const s = useEnterScores(sectionId, askedExam, t('enterScores.single'))
-  const { parts, rows: students, paper, saved } = s
+  // The sheet is read for the parts this reader scores; another teacher's columns are left out, and said so.
+  const { mine: parts, rows: students, paper, saved } = s
   const title = s.section ? paperTitle(s.section) : ''
   const crumb = s.section ? classroomTitle(s.section) : ''
   const toMarks = () => void navigate({ to: '/classrooms/$sectionId/marks', params: { sectionId }, search: s.exam ? { exam: s.exam.examId } : {} })
@@ -79,7 +82,9 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
       const cells = await cellsOf(file)
       const head = headingRow(cells, parts)
       if (head < 0) return setUnread('columns')
-      setSheet({ fileName: file.name, rows: readRows(cells, head, matchColumns(cells[head]!, parts), known) })
+      const found = matchColumns(cells[head]!, s.parts).parts
+      const left = s.parts.filter((p) => found[p.code] !== undefined && !parts.some((x) => x.code === p.code)).map((p) => p.label)
+      setSheet({ fileName: file.name, rows: readRows(cells, head, matchColumns(cells[head]!, parts), known), left })
     } catch {
       setUnread('file')
     }
@@ -164,6 +169,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
   return frame(
     <>
       <ImportSteps current="check" />
+      {sheet.left.length > 0 && <ImportNotice tone="neutral">{k('leftOut', { parts: sheet.left.join(', ') })}</ImportNotice>}
       <div className={desktop ? 'grid grid-cols-2 items-start gap-6' : 'flex flex-col gap-4'}>
         <div className={desktop ? undefined : 'order-2'}>
           <ImportFileFacts fileName={sheet.fileName} rowCount={sheet.rows.length} />
