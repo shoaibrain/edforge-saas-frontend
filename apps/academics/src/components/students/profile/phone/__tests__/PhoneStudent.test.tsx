@@ -111,6 +111,16 @@ describe('The student on a phone (E4)', () => {
     expect(within(records).getByText('2 classes')).toBeInTheDocument()
   })
 
+  it('never puts a restricted guardian on the Call action', () => {
+    const mother = { firstName: 'Maya', lastName: 'Tamang', relationship: 'mother', phone: '9800000002', isPrimary: true, contactRestricted: true }
+    const father = { firstName: 'Prakash', lastName: 'Tamang', relationship: 'father', phone: '9800000001', isPrimary: false }
+    const { unmount } = render(<PhoneStudent student={{ ...(student as object), guardians: [mother, father] } as never} more={[]} />)
+    expect(within(screen.getByRole('navigation', { name: 'Quick actions' })).getByRole('link', { name: /Call father/ })).toHaveAttribute('href', 'tel:9800000001')
+    unmount()
+    render(<PhoneStudent student={{ ...(student as object), guardians: [mother] } as never} more={[]} />)
+    expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+  })
+
   it('goes back to the family it was opened from, and leaves fees and payment out without billing', () => {
     m.billing = false
     render(<PhoneStudent student={student} fromFamily="f2" more={[]} />)

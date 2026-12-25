@@ -8,7 +8,6 @@ import {
   firstName,
   gradeCounts,
   latestByStudent,
-  primaryGuardian,
   sortPeople,
   sparkPoints,
   summarizePeople,
@@ -156,11 +155,8 @@ describe('student panel helpers', () => {
     expect(classroomName(undefined, 'Section B')).toBe('B')
   })
 
-  it('picks the primary guardian, else the first, and a first name', () => {
-    expect(primaryGuardian([{ id: 1 }, { id: 2, isPrimary: true }])).toEqual({ id: 2, isPrimary: true })
-    expect(primaryGuardian([{ id: 1, isPrimary: false }, { id: 2, isPrimary: false }])).toEqual({ id: 1, isPrimary: false })
-    expect(primaryGuardian(undefined)).toBeNull()
-    expect(firstName('Alice Kent')).toBe('Alice')
+  it('takes a first name', () => {
+    expect(firstName('Aashiya Khatun')).toBe('Aashiya')
   })
 })
 

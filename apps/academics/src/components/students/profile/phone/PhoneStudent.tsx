@@ -26,7 +26,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { useActiveSchoolId } from '../../../../stores/app.store'
 import { useStudentFamily } from '../../../../hooks/useFamily'
-import { ATTENDANCE_TREND_DAYS, LOW_ATTENDANCE_THRESHOLD } from '../../../../lib/school/students'
+import { ATTENDANCE_TREND_DAYS, LOW_ATTENDANCE_THRESHOLD, callablePhone } from '../../../../lib/school/students'
 import { ABSENT_RUN_DAYS, markTone, relationshipLabel } from '../../../../lib/school/studentRecord'
 import type { AttendanceStatus } from '../../../../services/academics.service'
 import { gradeName } from '../../../school/curriculum/labels'
@@ -61,7 +61,7 @@ export function PhoneStudent({ student, fromFamily, more }: PhoneStudentProps) {
   const { trend, mark, absentRun, report, home } = glance
   const g = (key: string, o?: Record<string, unknown>) => t(`studentProfile.glance.${key}`, o)
 
-  const guardian = (student.guardians ?? []).find((g) => !!g.phone)
+  const guardian = (student.guardians ?? []).find((g) => !!callablePhone(g))
   const tab = (to: StudentSearch['tab']) => push({ to: '/students/$studentId', params: { studentId: student.studentId }, search: { tab: to, ...(fromFamily ? { family: fromFamily } : {}) } })
   const back =
     fromFamily && fam?.id === fromFamily
