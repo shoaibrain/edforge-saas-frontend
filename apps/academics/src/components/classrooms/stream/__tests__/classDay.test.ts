@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { classComingUp, type ComingSources } from '../classComingUp'
-import { classPeriods, nowAndNext, periodsUsed, taughtOn, weekCourses } from '../classTimetable'
+import { classPeriods, nowAndNext, periodsUsed, taughtOn, weekCourses, wholeWeek } from '../classTimetable'
 
 const BELL = [
   { periodId: 'p1', classPeriodName: 'Period 1', startTime: '09:30', endTime: '10:15' },
@@ -37,6 +37,17 @@ describe('the class day', () => {
   })
 })
 
+describe('a teacher’s own classrooms', () => {
+  const bell = BELL.slice(0, 3)
+  const every = WEEK.flatMap((dayOfWeek) => ['p1', 'p2'].map((classPeriodId) => ({ dayOfWeek, classPeriodId })))
+
+  it('draw a day only when they fill every teaching period of the week', () => {
+    expect(wholeWeek(bell, [{ ...rows[0], meetings: every }], WEEK)).toBe(true)
+    expect(wholeWeek(bell, [{ ...rows[0], meetings: every.slice(1) }], WEEK)).toBe(false)
+    expect(wholeWeek(bell, rows, WEEK)).toBe(false)
+  })
+})
+
 describe('coming up for a class', () => {
   const sources: ComingSources = {
     homework: [{ postId: 'h', title: 'Fractions worksheet', due: '2027-02-12' }, { postId: 'old', title: 'Old', due: '2027-02-01' }],
@@ -60,5 +71,14 @@ describe('coming up for a class', () => {
     const { shown, later } = classComingUp(sources, { today: '2027-02-10', to: '2027-03-10', grade: '8', sectionIds: ['s'] })
     expect(shown.map((d) => d.title)).toEqual(['Parent-teacher meeting', 'Fractions worksheet', 'Winter term exams'])
     expect(later).toMatchObject({ date: '2027-02-24', title: 'Spring break' })
+  })
+
+  it('calls a staff day no school, and a part of a day not', () => {
+    const events = [
+      { eventKey: 'ptm', eventType: 'conference_day', description: 'Meetings', date: '2027-02-11', isAllDay: false },
+      { eventKey: 'staff', eventType: 'teacher_only', description: 'Conference day', date: '2027-02-24', isAllDay: true },
+    ]
+    const { shown } = classComingUp({ homework: [], exams: [], meetings: [], events }, { today: '2027-02-10', to: '2027-03-10', grade: '8', sectionIds: ['s'] })
+    expect(shown.map((d) => d.title)).toEqual(['Conference day'])
   })
 })

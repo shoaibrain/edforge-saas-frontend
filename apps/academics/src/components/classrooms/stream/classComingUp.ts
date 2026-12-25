@@ -4,7 +4,7 @@
  * words them, this picks and orders.
  */
 
-export const NO_SCHOOL = new Set(['holiday', 'break', 'non_instructional_day', 'student_holiday', 'weather_day', 'conference_day', 'teacher_only', 'in_service'])
+const NO_SCHOOL = new Set(['holiday', 'break', 'non_instructional_day', 'student_holiday', 'weather_day', 'conference_day', 'teacher_only', 'in_service'])
 export const AHEAD_DAYS = 28
 const SHOWN = 3
 
