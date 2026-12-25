@@ -11,7 +11,7 @@ import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useBuses, useCreateRoute } from '@edforge/api-client/hooks'
 import { useFramePage } from '@edforge/config/dock-place'
-import { LiveNotice, LiveSkeleton, NoAccess } from '@edforge/ui'
+import { LiveNotice, LiveSkeleton, NativeSelect, NoAccess } from '@edforge/ui'
 import { Field, Input } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
@@ -107,19 +107,13 @@ function AddRoutePage() {
       >
         {t('addRoute.another')}
       </button>
-      <label className={`${card} flex items-center justify-between gap-3`}>
-        {t('addRoute.bus')}
-        <select className="touch" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
-          <option value="">{t('addRoute.noBus')}</option>
-          {(buses.data?.items ?? [])
-            .filter((b) => b.isActive)
-            .map((b) => (
-              <option key={b.vehicleId} value={b.vehicleId}>
-                {`${b.label} · ${t('buses.seats', { count: b.seats })}`}
-              </option>
-            ))}
-        </select>
-      </label>
+      <NativeSelect
+        label={t('addRoute.bus')}
+        optionalText={null}
+        options={[{ value: '', label: t('addRoute.noBus') }, ...(buses.data?.items ?? []).filter((b) => b.isActive).map((b) => ({ value: b.vehicleId, label: `${b.label} · ${t('buses.seats', { count: b.seats })}` }))]}
+        value={vehicleId}
+        onChange={(v) => setVehicleId(v ?? '')}
+      />
       {create.isError && <LiveNotice tone="error">{t('buses.saveFailed')}</LiveNotice>}
       <button type="submit" className="ef-btn filled touch self-start" disabled={!ready || create.isPending}>
         {t('addRoute.save')}
