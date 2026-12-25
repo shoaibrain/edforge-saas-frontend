@@ -9,7 +9,7 @@ import type { LeaveType } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { Button, QuickLookPanel, cn } from '@edforge/ui'
+import { Button, QuickLookPanel, cn, useOnlineStatus } from '@edforge/ui'
 import { Combobox, Field, Textarea } from '@edforge/ui/forms'
 import { leaveSeries, leaveTypeKey, offeredLeaveTypes, type PersonRow } from '../../lib/people'
 import { ChoiceChip, Segmented } from '../people-ui/choices'
@@ -37,6 +37,7 @@ export function RecordLeave({ people, onClose, onSave, busy, defaultDay, default
 }) {
   const { t } = useTranslation('people')
   const { today } = useSchoolDate()
+  const online = useOnlineStatus()
   const archetype = useTenantContext().archetype ?? null
   const offered = offeredLeaveTypes(archetype)
   const [staffId, setStaffId] = useState<string | null>(defaultStaffId ?? null)
@@ -78,7 +79,7 @@ export function RecordLeave({ people, onClose, onSave, busy, defaultDay, default
       }
       actions={
         <>
-          <Button className="flex-1" isLoading={busy} onClick={() => (bad ? setTried(true) : onSave({ staffId: staffId!, leaveType: type, startDate: from, endDate: end, durationType: half ? halfOf : 'full_day', reason: reason.trim() }))}>
+          <Button className="flex-1" isLoading={busy} disabled={!online} onClick={() => (bad ? setTried(true) : onSave({ staffId: staffId!, leaveType: type, startDate: from, endDate: end, durationType: half ? halfOf : 'full_day', reason: reason.trim() }))}>
             {t('leaveBoard.record.save')}
           </Button>
           <Button variant="outline" onClick={onClose}>{t('addStaff.cancel')}</Button>
@@ -105,6 +106,7 @@ export function RecordLeave({ people, onClose, onSave, busy, defaultDay, default
       <Field label={t('leaveBoard.record.why')} optionalText={t('addStaff.optional')} controlId="record-why">
         <Textarea id="record-why" rows={2} maxLength={500} value={reason} placeholder={t('leaveBoard.record.whyPh')} onChange={(e) => setReason(e.target.value)} />
       </Field>
+      {!online && <p role="status" className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('leaveBoard.record.offline')}</p>}
     </QuickLookPanel>
   )
 }
