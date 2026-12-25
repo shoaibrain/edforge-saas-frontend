@@ -137,10 +137,10 @@ export const quietWords = {
   dismissal: 'Nothing is waiting for you before dismissal.',
 }
 
-/** "No class has taken attendance yet", rather than that nobody is in: no student has any mark. */
-export function noneMarkedSentence(a: { in: Figure; absent: Figure; late: Figure }, enrolled: Figure): string | null {
+/** "No class has taken attendance yet", rather than an empty lead: a school day with no mark at all. */
+export function noneMarkedSentence(noneTaken: boolean, enrolled: Figure): string | null {
   const n = figureValue(enrolled)
-  return n !== undefined && n > 0 && [a.in, a.absent, a.late].every((f) => figureValue(f) === 0) ? 'No class has taken attendance yet' : null
+  return noneTaken && n !== undefined && n > 0 ? 'No class has taken attendance yet' : null
 }
 
 /** "All 438 students are marked": once every enrolled student has a mark, in or absent. */

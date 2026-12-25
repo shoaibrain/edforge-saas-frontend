@@ -136,8 +136,8 @@ export function useAttendanceToday(schoolId: Id, academicYearId: Id, date: strin
     retry,
   })
   return useMemo(() => {
-    const of = (pick: keyof AttendanceToday) => read({ data, error }, canRead, (overview) => attendanceToday(overview)[pick])
-    return { in: of('in'), late: of('late'), absent: of('absent'), notMarked: of('notMarked'), classes: read({ data, error }, canRead, homeroomClasses) }
+    const of = (pick: Exclude<keyof AttendanceToday, 'noneTaken'>) => read({ data, error }, canRead, (overview) => attendanceToday(overview)[pick])
+    return { in: of('in'), late: of('late'), absent: of('absent'), notMarked: of('notMarked'), classes: read({ data, error }, canRead, homeroomClasses), noneTaken: canRead && !!data && attendanceToday(data).noneTaken }
   }, [data, error, canRead])
 }
 
