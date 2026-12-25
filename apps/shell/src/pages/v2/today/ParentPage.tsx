@@ -7,7 +7,7 @@
 import { useId, type ReactNode } from 'react'
 import { BookOpen, CircleCheck, CircleX, Clock, FileText, Wallet, type LucideIcon } from 'lucide-react'
 import { isSampleCapture, useFinanceFlag } from '@edforge/abac'
-import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, SkeletonRow, buttonVariants, cn } from '@edforge/ui'
+import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, SkeletonRow, buttonVariants, cn, focusRing } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useStudentBus } from '@edforge/api-client/hooks'
 import { formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
@@ -23,6 +23,7 @@ import { usePortalStudentAttendance } from '../../../hooks/usePortalStudentAtten
 import { useStudentClasswork } from '../../../hooks/useStudentClasswork'
 import { useStudentSections } from '../../../hooks/useStudentSections'
 import { PortalAccessError } from '../../portal-shared/PortalAccessError'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
 import { comingUpFor, dueSoonOf, examDayOf, markOf, owedOf, type Booking, type UpRow } from './model/parent-today'
 import { useFamilyDays, useMyChildren, useParentMeeting, type ChildOfMine } from './useParentToday'
@@ -51,15 +52,15 @@ function clockText(value: string, language: string, timeZone: string | undefined
 function useWords() {
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
+  const { zone } = useSchoolZone()
+  const today = schoolToday(zone)
   return {
     t,
     language,
     today,
-    timeZone: settings.timezone ?? undefined,
+    timeZone: zone,
     n: (value: number) => localDigits(String(value), language),
-    time: (value: string) => clockText(value, language, settings.timezone ?? undefined),
+    time: (value: string) => clockText(value, language, zone),
     day: (date: string) => (date === today ? t('parentToday.today') : weekdayName(weekdayOf(date), language)),
     names: (names: readonly string[]) =>
       names.length > 1 ? `${names.slice(0, -1).join(', ')}${t('familyToday.and')}${names[names.length - 1]}` : names[0] ?? '',
@@ -91,6 +92,35 @@ function CardSkeleton() {
   )
 }
 
+/** A child's three pages: today's parent pages until the child's record is built for families. */
+const KID_PAGES = [
+  { key: 'attendance', to: '/parent-portal/attendance' },
+  { key: 'grades', to: '/parent-portal/grades' },
+  { key: 'timetable', to: '/parent-portal/schedule' },
+] as const
+
+const ofChild = (to: string, child: ChildOfMine) => `${to}?child=${encodeURIComponent(child.studentId)}`
+
+/** `bare`: under a child's load error there's no card, so no hairline, and the row lines up with the cards' text. */
+function KidPages({ child, bare }: { child: ChildOfMine; bare?: boolean }) {
+  const { t } = useTranslation('portal')
+  const name = child.firstName
+  return (
+    <nav aria-label={t('parentToday.pages', { name })} className={cn('flex flex-wrap gap-x-6', bare ? 'px-5' : '-mb-2.5 mt-auto border-t-[0.5px] border-separator pt-1.5')}>
+      {KID_PAGES.map(({ key, to }) => (
+        <a
+          key={key}
+          href={ofChild(to, child)}
+          aria-label={t(`parentToday.pageOf.${key}`, { name })}
+          className={cn('inline-flex min-h-9 items-center rounded text-phone-subhead font-medium leading-5 text-tint no-underline hover:underline phone:min-h-11 touch:min-h-11', focusRing)}
+        >
+          {t(`parentToday.page.${key}`)}
+        </a>
+      ))}
+    </nav>
+  )
+}
+
 function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolId: string; child: ChildOfMine; days: FamilyDays; term?: string; feesHref: string | null; primary: boolean }) {
   const w = useWords()
   const { t } = w
@@ -106,7 +136,12 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const payHere = useFinanceFlag('finFamilyPay')
 
   if (attendance.isError || invoices.error || invoices.isPartialError) {
-    return <ErrorState size="inline" title={t('parentToday.childFailed', { name: child.firstName })} onRetry={() => { void attendance.refetch(); void invoices.refetch?.() }} />
+    return (
+      <div className="min-w-0">
+        <ErrorState size="inline" title={t('parentToday.childFailed', { name: child.firstName })} onRetry={() => { void attendance.refetch(); void invoices.refetch?.() }} />
+        <KidPages child={child} bare />
+      </div>
+    )
   }
   if (attendance.isLoading || invoices.isLoading || days.isLoading) return <CardSkeleton />
 
@@ -119,9 +154,9 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
 
   return (
     <section aria-labelledby={id} className={CARD}>
-      <div className="flex items-center gap-3.5">
+      <div className="flex flex-wrap items-center gap-3.5">
         <Avatar name={`${child.firstName} ${child.lastName}`} personId={child.studentId} personKind="student" size="lg" decorative className="h-14 w-14 text-lg" />
-        <div className="min-w-0">
+        <div className="min-w-24 flex-1">
           <h2 id={id} className="ef-display m-0 text-phone-title3 font-[650] leading-7" data-clarity-mask="true">{child.firstName}</h2>
           {child.gradeLevel && <p className="m-0 text-sm leading-5.5 text-text-secondary">{w.classOf(child)}</p>}
         </div>
@@ -151,8 +186,8 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
       {owed && (
         <div className="flex items-center gap-3 border-t-[0.5px] border-separator pt-3.5 phone:flex-col phone:items-stretch">
           <div className="min-w-0 flex-1">
-            <b className="block text-phone-body font-semibold tabular-nums">{t('familyToday.due', { amount: money(owed.amount) })}</b>
-            <span className={cn('block text-phone-footnote', owed.daysLate > 0 ? 'text-state-warning-fg' : 'text-text-secondary')}>
+            <b className="block text-phone-body font-semibold leading-5.5 tabular-nums">{t('familyToday.due', { amount: money(owed.amount) })}</b>
+            <span className={cn('block text-phone-footnote leading-5.5', owed.daysLate > 0 ? 'text-state-warning-fg' : 'text-text-secondary')}>
               {owed.daysLate > 0
                 ? t('familyToday.dueLate', { what: owed.what ?? t('familyToday.fees'), count: owed.daysLate, n: w.n(owed.daysLate) })
                 : t('familyToday.dueOn', { what: owed.what ?? t('familyToday.fees'), day: formatSchoolDate(owed.dueDate, 'monthDay', { language: w.language }) })}
@@ -160,12 +195,13 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
           </div>
           {(payHere || feesHref) && (
             // The drawn Pay has no sheet yet: it is on in the capture build alone, and the live button opens Fees.
-            <a href={payHere ? '#' : feesHref!} className={cn(buttonVariants({ variant: primary ? 'filled' : 'gray', size: 'md' }), 'no-underline touch:text-base phone:h-12 phone:w-full phone:text-base')}>
+            <a href={payHere ? '#' : ofChild(feesHref!, child)} className={cn(buttonVariants({ variant: primary ? 'filled' : 'gray', size: 'md' }), 'no-underline touch:text-base phone:h-12 phone:w-full phone:text-base')}>
               {payHere ? t('parentToday.payAmount', { amount: money(owed.amount) }) : t('familyToday.pay')}
             </a>
           )}
         </div>
       )}
+      <KidPages child={child} />
     </section>
   )
 }

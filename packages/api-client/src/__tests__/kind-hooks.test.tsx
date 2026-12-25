@@ -145,6 +145,12 @@ const exam = [
   read('useScores', () => kinds.useScores(S, 'e1', { examCourseId: 'p1' }), '/academics/exams/e1/scores', { schoolId: S, examCourseId: 'p1' }),
   write('useSaveScores', () => kinds.useSaveScores(S, 'e1'), { scores: [] }, 'POST', '/academics/exams/e1/scores/bulk?schoolId=s1', { scores: [] }),
   write('useCorrectScore', () => kinds.useCorrectScore(S, 'e1'), { scoreId: 'm1', marksObtained: 41 }, 'PATCH', '/academics/exams/e1/scores/m1?schoolId=s1', { marksObtained: 41 }),
+  read('useExamScoreSheets', () => kinds.useExamScoreSheets(S, 'e1', { examCourseId: 'p1' }), '/academics/exams/e1/score-sheets', { schoolId: S, examCourseId: 'p1' }),
+  write('useMoveScoreSheet', () => kinds.useMoveScoreSheet(S, 'e1'), { action: 'return', examCourseId: 'p1', sectionId: 'x1', part: 'whole', expectedVersion: 2, note: 'Check row 4' }, 'POST', '/academics/exams/e1/score-sheets/return?schoolId=s1', { examCourseId: 'p1', sectionId: 'x1', part: 'whole', expectedVersion: 2, note: 'Check row 4' }),
+  read('useScoreChanges', () => kinds.useScoreChanges(S, 'e1', { status: 'pending' }), '/academics/exams/e1/score-change-requests', { schoolId: S, status: 'pending' }),
+  write('useRequestScoreChange', () => kinds.useRequestScoreChange(S, 'e1'), { examCourseId: 'p1', enrollmentId: 'n1', rawScore: 41, reason: 'Added wrong' }, 'POST', '/academics/exams/e1/score-change-requests?schoolId=s1', { examCourseId: 'p1', enrollmentId: 'n1', rawScore: 41, reason: 'Added wrong' }),
+  write('useDecideScoreChange', () => kinds.useDecideScoreChange(S, 'e1'), { requestId: 'q1', decision: 'approve', expectedVersion: 1 }, 'POST', '/academics/exams/e1/score-change-requests/q1/approve?schoolId=s1', { expectedVersion: 1 }),
+  read('useScoreHistory', () => kinds.useScoreHistory(S, 'e1', 'm1'), '/academics/exams/e1/scores/m1/history', { schoolId: S }),
 ]
 
 const attendance = [
@@ -152,6 +158,7 @@ const attendance = [
   read('useSectionDays', () => kinds.useSectionDays(S, 'x1', week), '/academics/section-attendance', { schoolId: S, sectionId: 'x1', ...week }),
   read('useStudentDays', () => kinds.useStudentDays(S, 'x1', 'st1', week), '/academics/section-attendance/student/st1', { schoolId: S, sectionId: 'x1', startDate: week.from, endDate: week.to }),
   read('useSchoolDay', () => kinds.useSchoolDay(S, Y, DAY), '/academics/attendance/overview', { schoolId: S, academicYearId: Y, date: DAY }),
+  read('useSchoolAbsences', () => kinds.useSchoolAbsences(S, DAY), '/academics/attendance', { schoolId: S, date: DAY, status: 'absent,excused', include: 'guardianContact', limit: 200 }),
   read('useAttendanceDue', () => kinds.useAttendanceDue(S, { mine: true }), '/academics/attendance/summary', { schoolId: S, view: 'backlog', teacher: 'me' }),
   read('useAttendanceFollowUps', () => kinds.useAttendanceFollowUps(S, { days: 3 }), '/academics/attendance/follow-ups', { schoolId: S, days: 3 }),
   read('useTakesAttendance', () => kinds.useTakesAttendance(S), '/schools/s1/configuration'),
