@@ -31,11 +31,13 @@ export function nextExam(exams: readonly { examName: string; startDate?: string;
   return ahead ? { name: ahead.examName, start: ahead.startDate!.slice(0, 10), end: (ahead.endDate ?? ahead.startDate!).slice(0, 10) } : null
 }
 
-export function headline(things: number, exam: ExamWindow | null, today: string): string {
+/** `checked` is false when attendance wasn't read, so nothing may be claimed clear. */
+export function headline(things: number, exam: ExamWindow | null, today: string, checked = true): string {
   const needs = things === 1 ? '1 thing needs you' : `${things} things need you`
-  if (!exam) return things ? `${needs} today.` : 'Nothing needs you today.'
+  if (!exam) return things ? `${needs} today.` : checked ? 'Nothing needs you today.' : 'Today in Academics'
   const starts = daysBetween(today, exam.start) === 1 ? 'tomorrow' : daysBetween(today, exam.start) < 7 ? weekdayOf(exam.start) : shortDate(exam.start)
-  return things ? `Exams start ${starts}. ${needs} first.` : `Exams start ${starts}. Nothing needs you first.`
+  if (things) return `Exams start ${starts}. ${needs} first.`
+  return checked ? `Exams start ${starts}. Nothing needs you first.` : `Exams start ${starts}.`
 }
 
 export interface Track {

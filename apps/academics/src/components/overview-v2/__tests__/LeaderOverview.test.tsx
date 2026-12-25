@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { LeaderOverview } from '../LeaderOverview'
 
-const state = vi.hoisted(() => ({ remind: vi.fn(), canRemind: true, attendanceError: null as unknown }))
+const state = vi.hoisted(() => ({ remind: vi.fn(), canRemind: true, attendanceError: null as unknown, unavailable: false, inboxFailed: false }))
 const read = vi.hoisted(() => <T,>(data: T) => ({ data, error: null, isError: false, isLoading: false, isSuccess: true, refetch: vi.fn() }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
@@ -10,7 +10,7 @@ vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10', useSchoolSettings: () => ({ timezone: 'UTC' }) }))
 vi.mock('@edforge/api-client/features', () => ({ useFeature: () => state.canRemind }))
 vi.mock('@edforge/api-client/hooks', () => ({
-  useApprovalsInbox: () => read({ items: [{ kind: 'results_publish', id: 'x1', title: 'Publish results: Unit test 2' }] }),
+  useApprovalsInbox: () => (state.inboxFailed ? { ...read(undefined), state: 'failed' } : read({ items: [{ kind: 'results_publish', id: 'x1', title: 'Publish results: Unit test 2' }] })),
   useInquirySummary: () => read({ byStage: { new: 3, admitted: 2 } }),
   useRemindAttendance: () => ({ mutate: state.remind, isPending: false }),
   useSectionsSummary: () => read({ items: [{ sectionId: 'a', sectionName: 'Grade 7 A', primaryTeacherName: 'Bella Rivera' }] }),
@@ -18,7 +18,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../hooks/useAttendance', () => ({
   useAttendanceOverview: () => ({
-    ...read({ isInstructionalDay: true, sectionCompletion: { totalSections: 2, sections: [{ sectionId: 'a', courseName: '', sectionNumber: 'A', isComplete: false }] } }),
+    ...read({ isInstructionalDay: true, sectionCompletion: state.unavailable ? { totalSections: 0, unavailable: true, sections: [] } : { totalSections: 2, sections: [{ sectionId: 'a', courseName: '', sectionNumber: 'A', isComplete: false }] } }),
     error: state.attendanceError,
     isError: !!state.attendanceError,
   }),
@@ -33,6 +33,8 @@ describe('LeaderOverview', () => {
     state.remind.mockReset()
     state.canRemind = true
     state.attendanceError = null
+    state.unavailable = false
+    state.inboxFailed = false
   })
 
   it('names the class and its teacher, and reminds them for today', () => {
@@ -48,6 +50,15 @@ describe('LeaderOverview', () => {
     state.canRemind = false
     render(<LeaderOverview />)
     expect(screen.getByRole('button', { name: 'See which' })).toBeInTheDocument()
+  })
+
+  it('claims nothing clear when attendance could not be read, and names what was not checked', () => {
+    state.unavailable = true
+    state.inboxFailed = true
+    render(<LeaderOverview />)
+    expect(screen.getByText('Today in Academics')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Couldn’t check just now: Attendance and results waiting to publish.')
+    expect(screen.queryByText(/Nothing needs you/)).not.toBeInTheDocument()
   })
 
   it('says the day could not load rather than showing an empty one', () => {
