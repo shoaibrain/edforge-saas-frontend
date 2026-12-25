@@ -3208,6 +3208,7 @@
         "over": "Higher than {{max}}",
         "notNumber": "Enter a number",
         "saved": "Saved {{mark}} for {{name}}",
+        "notSaved": "Not saved",
         "saveFailed": "Couldn't save the mark for {{name}}: {{reason}}",
         "leftGroup": "Left this classroom · {{count}}",
         "leftGroup_other": "Left this classroom · {{count}}",
