@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 
-const state = vi.hoisted(() => ({ path: '/home', leave: 3 as number | undefined, bills: 1 as number | undefined, mode: 'daily_presence', loaded: true, schoolDay: true, marked: false }))
+const state = vi.hoisted(() => ({ path: '/home', leave: 3 as number | undefined, bills: 1 as number | undefined, mode: 'daily_presence', loaded: true, schoolDay: true, marked: false, bare: false }))
 const reads = vi.hoisted(() => ({ leave: vi.fn(), day: vi.fn(), classes: vi.fn(), bills: vi.fn() }))
 /** A homeroom (no course) not started, a class that meets today half done, one that meets today done, one that doesn't meet today. */
 const items = vi.hoisted(() => [
@@ -23,12 +23,13 @@ vi.mock('@edforge/api-client/hooks', () => ({
   },
   useTimetable: (_school: string, whose: unknown, _date: string, access: { canRead: boolean }) => {
     reads.day(whose, access.canRead)
-    return { data: access.canRead && state.loaded ? { isSchoolDay: state.schoolDay, periods: [{ sectionId: 'math' }, { sectionId: 'science' }] } : undefined }
+    const answer = state.bare ? {} : { isSchoolDay: state.schoolDay, periods: [{ sectionId: 'math' }, { sectionId: 'science' }] }
+    return { data: access.canRead && state.loaded ? answer : undefined }
   },
   useSectionsSummary: (_school: string, query: { mine: boolean }, access: { canRead: boolean }) => {
     reads.classes(query.mine, access.canRead)
     const rows = items.map(({ state: s, ...c }) => ({ ...c, attendance: { state: state.marked ? 'complete' : s } }))
-    return { data: access.canRead && state.loaded ? { items: rows } : undefined }
+    return { data: access.canRead && state.loaded ? (state.bare ? {} : { items: rows }) : undefined }
   },
 }))
 
@@ -45,7 +46,7 @@ import type { V2Role } from '../../config/nav-v2'
 const needs = (role: V2Role | null, peopleOpen = true) => Object.fromEntries(renderHook(() => useV2Needs(role, peopleOpen)).result.current)
 
 beforeEach(() => {
-  Object.assign(state, { path: '/home', leave: 3, bills: 1, mode: 'daily_presence', loaded: true, schoolDay: true, marked: false })
+  Object.assign(state, { path: '/home', leave: 3, bills: 1, mode: 'daily_presence', loaded: true, schoolDay: true, marked: false, bare: false })
   reads.leave.mockClear()
   reads.day.mockClear()
   reads.classes.mockClear()
@@ -99,6 +100,13 @@ describe('useV2Needs', () => {
     expect(needs('principal')).toEqual({})
     expect(needs('teacher')).toEqual({})
     expect(needs('parent')).toEqual({})
+  })
+
+  it('a teacher: an answer without its lists draws no figure and takes no page down', () => {
+    state.bare = true
+    expect(needs('teacher')).toEqual({})
+    state.mode = 'per_section_granular'
+    expect(needs('teacher')).toEqual({})
   })
 
   it('none on the Schools hub, and none for a count of nothing', () => {

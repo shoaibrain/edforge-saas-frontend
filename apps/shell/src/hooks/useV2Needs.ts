@@ -34,9 +34,10 @@ function useOwnClassesNotMarked(schoolId: string, canRead: boolean, today: strin
   const classes = useSectionsSummary(schoolId, { mine: true, date: today }, { canRead })
   if (!canRead || !day.data || !classes.data) return undefined
   if (day.data.isSchoolDay === false) return 0
-  const meets = new Set(day.data.periods.map((p) => p.sectionId))
-  const due = classes.data.items.filter((c) => (policy === 'daily_presence' ? !c.courseId : !c.courseId || meets.has(c.sectionId)))
-  return due.filter((c) => c.attendance.state === 'not_started' || c.attendance.state === 'in_progress').length
+  // The frame runs on every teacher page, so an answer without its lists counts nothing and never takes the page down.
+  const meets = new Set((day.data.periods ?? []).map((p) => p.sectionId))
+  const due = (classes.data.items ?? []).filter((c) => (policy === 'daily_presence' ? !c.courseId : !c.courseId || meets.has(c.sectionId)))
+  return due.filter((c) => c.attendance?.state === 'not_started' || c.attendance?.state === 'in_progress').length
 }
 
 /** `peopleOpen`: the person may open People; without it no leave is read. */
