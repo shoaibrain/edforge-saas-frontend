@@ -6183,7 +6183,59 @@
       "activeNotEnrolled": "Active, not enrolled this year",
       "notMarkedYet": "Not marked yet",
       "coveragePct": "marked on {{pct}}% of school days",
-      "coverageDays": "{{recorded}} of {{expected}} days marked"
+      "coverageDays": "{{recorded}} of {{expected}} days marked",
+      "leaving": {
+        "title": "Leaving the school",
+        "action": "Leaves the school",
+        "backFallback": "Student",
+        "cancel": "Cancel",
+        "number": "ID {{number}}",
+        "lastDay": "Last day at school",
+        "today": "Today · {{date}}",
+        "yesterday": "Yesterday · {{date}}",
+        "pick": "Pick a date",
+        "lastDayHint": "Attendance is taken up to {{date}}.",
+        "why": "Why {{name}} is leaving",
+        "reason": {
+          "moving": "Moving to another school",
+          "movingAway": "Family moving away",
+          "finished": "Finished school here",
+          "stopped": "Stopped coming",
+          "other": "Other"
+        },
+        "outcome": "From {{date}}, {{name}} is listed as left. Nothing on the record is deleted.",
+        "commit": "Mark {{name}} as left",
+        "saving": "Saving…",
+        "chooseReason": "Choose why {{name}} is leaving.",
+        "offline": "No internet. Connect to record this.",
+        "loadFailed": "Couldn't open this student.",
+        "noYear": "Set the current school year first.",
+        "changes": {
+          "title": "What changes",
+          "attendance": "Attendance stops after {{date}}",
+          "attendanceLine": "{{name}} leaves the class list from {{date}}.",
+          "listed": "Listed as left",
+          "listedLine": "Find the record there or by name, any time.",
+          "kept": "Nothing is deleted",
+          "keptLine": "Grades, attendance, papers and sent invoices stay. Draft invoices are cancelled."
+        },
+        "failed": {
+          "changed": "Someone else changed this record. Reload and check it.",
+          "role": "Your role can't record this.",
+          "notEnrolled": "This student has no enrollment this year.",
+          "refused": "Couldn't save. The last day can't be before the student joined.",
+          "other": "Couldn't save. Nothing changed."
+        },
+        "done": {
+          "title": "{{name}} left on {{date}}",
+          "detail": "{{reason}}. From {{from}} the student is listed as left and is off class lists. The record is kept.",
+          "back": "Back to {{name}}"
+        },
+        "gone": {
+          "title": "This student isn't here any more",
+          "detail": "{{name}} has already left. The record is kept."
+        }
+      }
     },
     "promotionRules": {
       "title": "Promotion rules",
@@ -6543,6 +6595,8 @@
     "ql": {
       "label": "Quick look",
       "close": "Close",
+      "recent": "Recent",
+      "absentToday": "Absent today",
       "presentTerm": "present this term",
       "call": "Call",
       "openRecord": "Open record",
@@ -6572,7 +6626,7 @@
     "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
     "offlineTitle": "You're offline",
     "offlineBody": "This list hasn't been saved on this device yet. It shows once the connection is back.",
-    "offlineLine": "No internet. Showing what was here at {{time}}. Changes wait on this device and send by themselves.",
+    "offlineLine": "No internet. Showing what was here at {{time}}.",
     "tryAgain": "Try again",
     "deny": {
       "title": "Students is for school staff",
