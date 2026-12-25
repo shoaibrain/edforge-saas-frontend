@@ -5,7 +5,7 @@
  * month (a phone has the lists alone). A row opens the student.
  */
 import type { ReactNode } from 'react'
-import { CalendarCheck, Plus } from 'lucide-react'
+import { CalendarCheck } from 'lucide-react'
 import { useSearch, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, schoolDayOf, useSchoolDate, weekdayName } from '@edforge/date-utils'
@@ -85,14 +85,6 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
   }
   const time = read.asOf && formatSchoolTime(new Date(read.asOf), { language })
 
-  // Recording leave for a student has no drawn form yet, so neither button opens anything.
-  const recordButton = (label: string, look: string) => (
-    <button type="button" className={`ef-btn touch:text-base touch:leading-5.5 ${look}`}>
-      <Plus aria-hidden="true" />
-      {label}
-    </button>
-  )
-
   const body = (): ReactNode => {
     if (isError) return <ErrorState className="max-w-160" title={t('leaveBoard.student.error')} onRetry={read.refetch} />
     if (isLoading) {
@@ -113,7 +105,6 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
             icon={<CalendarCheck />}
             title={t('leaveBoard.student.emptyTitle')}
             description={t('leaveBoard.student.empty')}
-            action={recordButton(t('leaveBoard.student.recordFor'), 'filled')}
           />
         </>
       )
@@ -174,6 +165,5 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
     )
   }
 
-  const records = !phone && !isError && !isLoading && !nothing
-  return <LeaveFrame sub={sub()} action={records && recordButton(t('leaveBoard.record.open'), 'plain mt-3')} whose={whose}>{body()}</LeaveFrame>
+  return <LeaveFrame sub={sub()} whose={whose}>{body()}</LeaveFrame>
 }
