@@ -21,11 +21,15 @@ const m = vi.hoisted(() => ({
   apiGet: vi.fn(),
 }))
 vi.mock('../../../lib/shell-context', async (orig) => ({ ...(await orig<object>()), useSettings: () => ({ timezone: 'UTC' }) }))
-vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useParams: () => m.params, useNavigate: () => m.navigate }))
+vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()), Navigate: ({ to }: { to: string }) => <p>went to {to}</p>, useParams: () => m.params, useNavigate: () => m.navigate }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (select: (s: unknown) => unknown) => select({ activeSchoolId: SCHOOL }) }))
 vi.mock('../../../hooks/useParentChildren', () => ({ useParentChildren: () => m.family }))
 vi.mock('../../../lib/api', () => ({ apiGet: m.apiGet }))
 vi.mock('@edforge/api-client/hooks', () => ({ useStudentBus: (_s: string, id: string | undefined) => (id ? m.bus : { state: 'loading' }) }))
+
+const gate = vi.hoisted(() => ({ on: true, status: 'ready' }))
+vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: () => gate.on }))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: gate.status }) }))
 
 import ChildBusPage from '../ChildBusPage'
 
@@ -65,6 +69,8 @@ beforeEach(() => {
   m.bus = ready(busView())
   m.apiGet.mockResolvedValue({ institutionTelephones: [{ institutionTelephoneNumberTypeDescriptor: 'Main', telephoneNumber: '(555) 010-2000' }] })
   setDesktop()
+  gate.on = true
+  gate.status = 'ready'
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -164,5 +170,20 @@ describe('My child’s bus', () => {
     vi.useRealTimers()
     await userEvent.click(screen.getByRole('button', { name: /Anna/ }))
     expect(m.navigate).toHaveBeenCalledWith({ to: '/home/bus/$studentId', params: { studentId: 'k-anna' } })
+  })
+})
+
+describe('the page switch', () => {
+  it('goes home while switched off', () => {
+    gate.on = false
+    renderPage()
+    expect(screen.getByText('went to /home')).toBeInTheDocument()
+  })
+
+  it('waits for the school’s switches before deciding', () => {
+    gate.on = false
+    gate.status = 'loading'
+    renderPage()
+    expect(screen.queryByText('went to /home')).not.toBeInTheDocument()
   })
 })

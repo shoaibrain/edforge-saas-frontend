@@ -110,6 +110,7 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/academics/print': null,
   '/academics/timetable': null,
   '/academics/students/$studentId/leave': null,
+  '/home/bus/$studentId': null,
   '/settings/leave-edforge': null,
 }
 

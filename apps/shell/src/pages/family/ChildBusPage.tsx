@@ -10,10 +10,12 @@
  * A parent sees only their own child, and the bus only while its trip runs.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from '@tanstack/react-router'
+import { Navigate, useNavigate, useParams } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Bus, Phone } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { useAcadFlag } from '@edforge/abac'
+import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useStudentBus } from '@edforge/api-client/hooks'
 import { schoolProfileKey } from '@edforge/api-client/school-reads'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -55,7 +57,7 @@ function Head({ title, sub }: { title: string; sub?: string }) {
   )
 }
 
-export default function ChildBusPage() {
+function ChildBus() {
   const { t, i18n } = useTranslation('portal')
   const { studentId } = useParams({ strict: false }) as { studentId?: string }
   const navigate = useNavigate()
@@ -257,4 +259,13 @@ export default function ChildBusPage() {
       />
     </div>
   )
+}
+
+/** Behind acadBusPages: switched off, the address goes home. */
+export default function ChildBusPage() {
+  const on = useAcadFlag('acadBusPages')
+  const { status } = useFeatureSwitches()
+  if (on) return <ChildBus />
+  // The school's switches are still on their way: a deep link waits for the answer.
+  return status === 'loading' ? <LiveSkeleton /> : <Navigate to="/home" replace />
 }
