@@ -5,7 +5,7 @@
  * M1.6 (per-row list action) call sites depend on:
  *   - mutationFn invokes the service with (schoolId, invoiceId)
  *   - onSuccess constructs a Blob with `application/pdf` MIME,
- *     creates an anchor, clicks it, schedules cleanup at 100ms
+ *     creates an anchor, clicks it, cleans up at once
  *   - filename uses `invoiceNumber` when present, falls back to
  *     `invoice-<8-char-id>.pdf` otherwise
  *
@@ -54,8 +54,6 @@ function wrapper({ children }: { children: ReactNode }) {
   )
 }
 
-const CLEANUP_MS = 100
-
 describe('useDownloadInvoicePdf', () => {
   // `vi.spyOn` returns more-specific `MockInstance<TSpecificSig>` types
   // that don't widen to the abstract `ReturnType<typeof vi.spyOn>`. The
@@ -67,8 +65,6 @@ describe('useDownloadInvoicePdf', () => {
   let revokeObjectURLSpy: any
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let appendChildSpy: any
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let removeChildSpy: any
 
   beforeEach(() => {
     apiGetMock.mockReset()
@@ -87,20 +83,16 @@ describe('useDownloadInvoicePdf', () => {
       .spyOn(URL, 'revokeObjectURL')
       .mockImplementation(() => {})
     appendChildSpy = vi.spyOn(document.body, 'appendChild')
-    removeChildSpy = vi.spyOn(document.body, 'removeChild')
   })
 
   afterEach(async () => {
     vi.useRealTimers() // safe no-op if fake timers weren't enabled
-    // The hook removes its anchor and revokes the URL 100 ms after a download, on a real timer.
-    // Let it fire inside the test that started it: left pending, it fired in the next test's
-    // "not yet removed" window on a loaded CI machine (uat build 6e1ac444).
-    // In act: the hook is still mounted and react-query reports the finished mutation on a timer.
-    await act(() => new Promise((resolve) => setTimeout(resolve, CLEANUP_MS + 50)))
+    // The hook is still mounted and react-query reports the finished mutation on a 0 ms timer:
+    // let it arrive inside act.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     createObjectURLSpy.mockRestore()
     revokeObjectURLSpy.mockRestore()
     appendChildSpy.mockRestore()
-    removeChildSpy.mockRestore()
   })
 
   it('calls the C.1.5 endpoint with (schoolId, invoiceId)', async () => {
@@ -209,11 +201,8 @@ describe('useDownloadInvoicePdf', () => {
     expect(blobArg.type).toBe('application/pdf')
   })
 
-  it('cleans up the anchor + revokes the object URL after 100ms', async () => {
-    // Fake timers ONLY for this spec — RTL's waitFor uses real timers
-    // internally so global fake-timer usage breaks the other specs.
-    vi.useFakeTimers()
-
+  it('removes the anchor and revokes the object URL after the click', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click')
     const blob = new Blob(['%PDF-...'], { type: 'application/pdf' })
     apiGetMock.mockResolvedValueOnce({ data: blob })
 
@@ -222,16 +211,9 @@ describe('useDownloadInvoicePdf', () => {
       await result.current.mutateAsync({ schoolId: 's', invoiceId: 'i' })
     })
 
-    // Pre-timeout: anchor inserted, NOT yet removed/revoked.
-    expect(appendChildSpy).toHaveBeenCalled()
-    expect(removeChildSpy).not.toHaveBeenCalled()
-    expect(revokeObjectURLSpy).not.toHaveBeenCalled()
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(100)
-    })
-
-    expect(removeChildSpy).toHaveBeenCalled()
+    expect(getAnchor()!.isConnected).toBe(false)
     expect(revokeObjectURLSpy).toHaveBeenCalledWith('blob:test-url')
+    expect(revokeObjectURLSpy.mock.invocationCallOrder[0]).toBeGreaterThan(click.mock.invocationCallOrder[0]!)
+    click.mockRestore()
   })
 })
