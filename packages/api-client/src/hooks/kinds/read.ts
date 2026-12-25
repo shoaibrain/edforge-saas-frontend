@@ -144,7 +144,7 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
     const pages = state === 'ready' && data ? data.pages : []
     return {
       state,
-      rows: pages.flatMap((page) => page.items),
+      rows: pages.flatMap((page) => page.items ?? []),
       total: pages[0]?.total,
       partial: pages.some((page) => page.partial),
       hasMore: state === 'ready' && hasNextPage,
