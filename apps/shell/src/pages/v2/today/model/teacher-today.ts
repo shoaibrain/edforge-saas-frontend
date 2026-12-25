@@ -7,7 +7,7 @@
 import type { OverviewBellPeriod } from '@edforge/ui'
 import { minutesOf } from '../../../../lib/teacher-day'
 import type { DayClassPeriod } from './leader-items'
-import { clock, plural } from './words'
+import { clock, plural, TIMES_UNREAD } from './words'
 
 export interface BellSlot {
   periodId: string
@@ -100,11 +100,27 @@ export function teacherToday(o: {
   lessons?: ReadonlyMap<string, string>
   /** The server couldn't read who is covering: say so where the room would be, never the room as if nobody covers. */
   coverUnavailable?: boolean
+  /** The school's clock is unread: every class of the day by name, no time and nothing that depends on one. */
+  timeless?: boolean
 }): TeacherTodayView {
   const at = minutesOf(o.now)
   const mine = ordered(o.coverUnavailable ? o.periods.map((p) => ({ ...p, room: COVER_UNAVAILABLE })) : o.periods)
   const ownPeriods = new Set(mine.map((p) => p.classPeriodId))
   const slots = [...o.bell].sort((a, b) => minutesOf(a.startTime) - minutesOf(b.startTime))
+
+  if (o.timeless) {
+    return {
+      card: null,
+      bell: null,
+      day: mine.length
+        ? {
+            summary: `${plural(mine.length, 'class', 'classes')} today. ${TIMES_UNREAD}`,
+            rows: mine.map((p) => ({ key: `${p.sectionId}-${p.classPeriodId}`, time: '', per: '', title: titleOf(p), sub: [p.periodName, p.room].filter(Boolean).join(' · '), sectionId: p.sectionId })),
+            more: 0,
+          }
+        : null,
+    }
+  }
 
   const bellNow = slots.find((s) => minutesOf(s.startTime) <= at && at < minutesOf(s.endTime) && !s.pause)
   const current = mine.find((p) => t(p.startTime) <= at && at < t(p.endTime))

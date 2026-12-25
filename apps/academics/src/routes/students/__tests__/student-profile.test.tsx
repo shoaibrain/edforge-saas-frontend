@@ -1,14 +1,14 @@
 /**
- * The student profile (/students/$studentId): a student who left this school
+ * The record's address (/students/$studentId): a student who left this school
  * shows the historical banner with their years here, also when the full
- * profile is closed to this school; a student with no login offers Give login;
- * the status reads in the roster's words, and a student who left offers
- * Re-enroll.
+ * profile is closed to this school; a student with no login offers Give login
+ * and a student who left offers Re-enroll.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
+import { asHostingFailure } from '@edforge/api-client/errors'
 
 const STUDENT_ID = '11111111-1111-4111-8111-111111111111'
 
@@ -24,7 +24,6 @@ vi.mock('@edforge/i18n', async () => ({
 }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ edit: true }) }))
-vi.mock('@edforge/ui/motion', () => ({ AnimatedIcon: () => <span /> }))
 vi.mock('../../../hooks/useSchool', () => ({ useAcademicYears: () => ({ data: [{ yearId: 'ay-83', name: '2083' }] }) }))
 vi.mock('@edforge/date-utils', async (orig) => ({ ...(await orig<object>()), useSchoolDate: () => ({ format: (day: string) => day }) }))
 
@@ -38,22 +37,26 @@ vi.mock('../../../hooks', async () => ({
   useStudentAtSchool: () => atSchool,
   useStudentProfileActions: (await vi.importActual<{ useStudentProfileActions: unknown }>('../../../hooks/useStudentProfileActions')).useStudentProfileActions,
 }))
-vi.mock('../../../components/students/profile/useGuardianLinkRepair', () => ({ useGuardianLinkRepair: () => ({ repair: vi.fn(), repairingId: null }) }))
-vi.mock('../../../components/students/profile', async () => ({
-  ProfileHeader: (await vi.importActual<{ ProfileHeader: unknown }>('../../../components/students/profile/ProfileHeader')).ProfileHeader,
-  ProfileHeaderSkeleton: () => <div />,
-  OverviewTab: () => <div>overview tab</div>,
-  OverviewTabSkeleton: () => <div />,
-  EnrollmentTab: () => <div />,
-  FamilyTab: () => <div />,
-  ProfileTab: () => <div />,
-  DemographicsTab: () => <div />,
+vi.mock('../../../components/students/record/useStudentRecord', () => ({
+  useStudentRecord: () => ({ persona: 'admin', sees: { demographics: true }, cards: [] }),
+}))
+vi.mock('../../../components/students/record/usePrintReportCard', () => ({ usePrintReportCard: () => undefined }))
+vi.mock('../../../components/students/record/StudentRecord', () => ({
+  StudentRecord: ({ student: s, actions }: { student: { fullName: string }; actions: { label: string; onSelect: () => void }[] }) => (
+    <div>
+      <h1>{s.fullName}</h1>
+      {actions.map((a) => (
+        <button key={a.label} type="button" onClick={a.onSelect}>
+          {a.label}
+        </button>
+      ))}
+    </div>
+  ),
 }))
 vi.mock('../../../components/enrollment/EnrollExistingStudentModal', () => ({ EnrollExistingStudentModal: () => null }))
 vi.mock('../../../components/students/EditStudentModal', () => ({ EditStudentModal: () => null }))
 vi.mock('../../../components/students/profile/AddToSectionModal', () => ({ AddToSectionModal: () => null }))
-vi.mock('../../../components/students/profile/AddGuardianModal', () => ({ AddGuardianModal: () => null }))
-vi.mock('../../../components/students/profile/EditGuardianModal', () => ({ EditGuardianModal: () => null }))
+vi.mock('../../../components/students/profile/EditDemographicsModal', () => ({ EditDemographicsModal: () => null }))
 vi.mock('../../../components/common', () => ({ NotFound: () => <div>not found</div> }))
 vi.mock('../../../components/school/students/ReEnrollDialog', () => ({
   ReEnrollStudentDialog: ({ student: s, schoolId }: { student: { studentId: string }; schoolId: string }) => <div role="dialog" aria-label="Re-enroll">{`${s.studentId} ${schoolId}`}</div>,
@@ -98,7 +101,6 @@ describe('student profile', () => {
   it('shows no historical banner for a student of this school, and whether they have a login', () => {
     render(<StudentProfilePage />)
     expect(screen.getByRole('heading', { name: 'Asha Rai' })).toBeInTheDocument()
-    expect(screen.getByText('school.students.login.none')).toBeInTheDocument()
     expect(screen.queryByText(/has left this school/)).not.toBeInTheDocument()
   })
 
@@ -107,7 +109,7 @@ describe('student profile', () => {
     render(<StudentProfilePage />)
     const banner = screen.getByText('Asha Rai has left this school').closest('[role="status"]') as HTMLElement
     expect(within(banner).getByRole('listitem')).toHaveTextContent('2083 · Grade 5 · Transferred · 2026-04-14 to 2026-08-01')
-    expect(screen.getByText('overview tab')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Asha Rai', level: 1 })).toBeInTheDocument()
   })
 
   it('keeps the historical record readable when the full profile is closed to this school', () => {
@@ -136,27 +138,29 @@ describe('student profile', () => {
     expect(screen.queryByText(/Failed to Load Profile/)).not.toBeInTheDocument()
   })
 
+  it('says the record did not open, with Try again, when the hosting refused the read', () => {
+    const error = asHostingFailure({ response: { status: 403, data: '<html></html>' } })
+    profile = { isLoading: false, isError: true, error }
+    render(<StudentProfilePage />)
+    expect(within(screen.getByRole('alert')).getByRole('button', { name: /Try again|tryAgain/ })).toBeInTheDocument()
+    expect(screen.queryByText('noAccess.studentProfile')).not.toBeInTheDocument()
+  })
+
   it('offers Give login in the actions for a student with no login', async () => {
     render(<StudentProfilePage />)
-    await userEvent.click(screen.getByRole('button', { name: 'common.actions' }))
     await userEvent.click(screen.getByRole('button', { name: 'school.students.login.action' }))
     expect(screen.getByRole('dialog', { name: 'Give login' })).toHaveTextContent(`${STUDENT_ID} asha@example.test`)
   })
 
-  it('does not offer Give login when the student has one', async () => {
+  it('does not offer Give login when the student has one', () => {
     profile = { data: { ...student, hasLogin: true }, isLoading: false, isError: false }
     render(<StudentProfilePage />)
-    expect(screen.getByText('school.students.login.has')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'common.actions' }))
     expect(screen.queryByRole('button', { name: 'school.students.login.action' })).not.toBeInTheDocument()
   })
 
-  it('reads a left student’s status as the roster does, and offers Re-enroll in the actions', async () => {
+  it('offers Re-enroll to a student who left', async () => {
     profile = { data: { ...student, status: 'inactive', hasLogin: true }, isLoading: false, isError: false }
     render(<StudentProfilePage />)
-    expect(screen.getByText('school.students.status.left')).toBeInTheDocument()
-    expect(screen.queryByText('status.inactive')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'common.actions' }))
     await userEvent.click(screen.getByRole('button', { name: 'school.students.reEnroll.action' }))
     expect(screen.getByRole('dialog', { name: 'Re-enroll' })).toHaveTextContent(`${STUDENT_ID} school-1`)
   })
@@ -164,20 +168,16 @@ describe('student profile', () => {
   it.each(['withdrawn', 'transferred', 'graduated'])('offers Re-enroll to a %s student', async (status) => {
     profile = { data: { ...student, status }, isLoading: false, isError: false }
     render(<StudentProfilePage />)
-    await userEvent.click(screen.getByRole('button', { name: 'common.actions' }))
     expect(screen.getByRole('button', { name: 'school.students.reEnroll.action' })).toBeInTheDocument()
   })
 
   it('offers no Re-enroll to an active student, or when the school has no current year', async () => {
     const view = render(<StudentProfilePage />)
-    expect(screen.getByText('school.students.status.active')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'common.actions' }))
     expect(screen.queryByRole('button', { name: 'school.students.reEnroll.action' })).not.toBeInTheDocument()
     view.unmount()
     profile = { data: { ...student, status: 'withdrawn' }, isLoading: false, isError: false }
     currentYear = undefined
     render(<StudentProfilePage />)
-    await userEvent.click(screen.getByRole('button', { name: 'common.actions' }))
     expect(screen.queryByRole('button', { name: 'school.students.reEnroll.action' })).not.toBeInTheDocument()
   })
 })

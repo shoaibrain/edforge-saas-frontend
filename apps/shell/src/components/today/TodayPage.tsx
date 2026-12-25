@@ -28,6 +28,7 @@ import { useHomeGreeting } from '../../hooks/useHomeGreeting'
 import { useHomeAcademicYear, useStaffOnStaff, useTodayAttendanceDetail, useTodayByGrade } from '../../hooks/useHomeData'
 import { useMySections } from '../../hooks/useMySections'
 import type { DeckId } from '../../lib/today-cards'
+import { InstallRow } from '../layout/InstallRow'
 import { DayList, NeedsYou, type DayItem } from '../home/phone/TodayLists'
 import { TodayDeck } from '../home/phone/TodayDeck'
 import { useNum } from '../home/phone/hooks'
@@ -185,6 +186,7 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
         <div data-page="today" className="-mx-4 -mt-3 flex flex-col">
           <p className="mx-4 mb-3 text-phone-footnote text-[rgb(var(--text-secondary))]">{date}</p>
           <OfflineBanner className="mx-4 mb-3 rounded-xl" />
+          <InstallRow className="mx-4 mb-5" />
           <TodayDeck cards={merged.cards} settled={merged.settled} abilities={merged.abilities} />
           <NeedsYou rows={merged.needs} />
           <OfficeWays schoolId={schoolId} className="mt-6 px-4" />

@@ -20,6 +20,8 @@ import {
   type EnrollmentFilterParams,
   type TransferStudentParams,
   type MarkNoShowBody,
+  withdrawStudent,
+  type WithdrawStudentParams,
 } from '../services/academics.service'
 import type { EnrollmentSummaryResponse } from '../services/academics.service'
 import type { EnrollmentResponseDto } from '@aibrains/shared-types'
@@ -134,6 +136,19 @@ export function useTransferStudent() {
 // ============================================================================
 // MARK NO-SHOW
 // ============================================================================
+
+/** A student leaves the school: the server ends their enrollment and class places for the year. */
+export function useWithdrawStudent() {
+  const queryClient = useQueryClient()
+  return useMutation<void, Error, { schoolId: string; yearId: string; studentId: string; body: WithdrawStudentParams }>({
+    mutationFn: ({ schoolId, yearId, studentId, body }) => withdrawStudent(schoolId, yearId, studentId, body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['sections'] })
+      queryClient.invalidateQueries({ queryKey: enrollmentKeys.all })
+      queryClient.invalidateQueries({ queryKey: ['students'] })
+    },
+  })
+}
 
 export function useMarkNoShow() {
   const queryClient = useQueryClient()
