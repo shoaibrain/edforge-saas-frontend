@@ -1,5 +1,5 @@
 /** Today's absence notes and the text queue, as the design's two screens draw them. */
-import { SAMPLE, relatedId } from '.'
+import { SAMPLE, relatedId, staffNamed, userIdOf } from '.'
 
 const BODY = '{studentFirstName} was marked absent at Alder Ridge School today, {date}. If this is wrong, please call the office at (970) 555-0145.'
 
@@ -8,12 +8,15 @@ export const sampleAbsenceTemplate = () => ({
   language: 'en',
   body: BODY,
   templateVersion: 1,
-  approvedBy: relatedId(SAMPLE.school.id, 'daniel'),
+  approvedBy: userIdOf(staffNamed('Daniel Okafor')),
   approvedAt: '2027-01-22T17:00:00Z',
 })
 
 /** Who is left on the queue: child, parent, last four digits, or why no chat can open. */
 const QUEUE: Array<[child: string, parent: string, digits: string, blocked?: 'no_phone' | 'no_consent']> = [
+  ['Summer Porter', 'Dorothy Porter', '0119'],
+  ['Nathan Davis', 'Anthony Davis', '0122'],
+  ['Zoe Lee', 'Melissa Lee', '0125'],
   ['Naomi Wood', 'Angela Wood', '0128'],
   ['Allison Turner', 'Craig Turner', '0148'],
   ['Theo Hunt', 'Jennifer Hunt', '0152'],
@@ -41,11 +44,20 @@ export const sampleTextQueue = () => ({
   })),
 })
 
-/** Today's absent children, for the notes page: the queue's families by classroom. */
+/** The 14 children the notes screen draws as absent, in their homerooms. */
+const ABSENT: Array<[child: string, classroom: string]> = [
+  ['Zoe Lee', 'Grade 1'], ['Theo Hunt', 'Grade 2'], ['James Alvarez', 'Grade 3 A'], ['Noah Graham', 'Grade 4 A'], ['Evelyn Chen', 'Grade 4 A'],
+  ['Naomi Wood', 'Grade 5 A'], ['Andrew Morales', 'Grade 5 A'], ['Allison Turner', 'Grade 6 A'], ['Priya Taylor', 'Grade 6 A'], ['Marcus Richardson', 'Grade 7 B'],
+  ['Summer Porter', 'Grade 8 A'], ['Ruby Peterson', 'Grade 8 A'], ['Nathan Davis', 'Grade 9 B'], ['Theo Richardson', 'Grade 10 A'],
+]
+
 export const sampleAbsences = () =>
-  QUEUE.map(([child], i) => ({
+  ABSENT.map(([child, classroom], i) => ({
     studentId: relatedId(SAMPLE.school.id, `ab5e00${String(i).padStart(2, '0')}`),
     studentName: child,
     status: 'absent',
-    classroomName: ['Grade 5 A', 'Grade 6 B', 'Grade 8 C'][i % 3],
+    classroomName: classroom,
   }))
+
+/** Who the dry run says can't get a text, as the screen marks them. */
+export const HOLDS: Readonly<Record<string, string>> = { 'Andrew Morales': 'no_phone', 'Theo Richardson': 'no_consent' }

@@ -14,6 +14,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
   useSectionsSummary: () => ({ state: 'ready', data: { items: [] }, refetch: vi.fn() }),
   useSchoolDay: () => ({ state: 'ready', data: { sectionCompletion: { sections: [] } }, refetch: vi.fn() }),
   useAbsenceNoteTemplate: () => ({ state: 'ready', data: { body: '{studentFirstName} {date}', language: 'en', approvedAt: '2027-01-22T00:00:00Z' }, refetch: vi.fn() }),
+  useRecipients: () => ({ rows: [], state: 'ready', refetch: vi.fn() }),
   useSaveAbsenceNoteTemplate: () => ({ mutate, isPending: false, isError: false }),
   useCheckAbsenceNotes: () => ({ mutate, isError: false }),
   useQueueAbsenceNotes: () => ({ mutate, isPending: false, isError: false }),
@@ -58,7 +59,7 @@ describe('today’s absence notes', () => {
   it('does not say everyone is in when the absences could not be read', () => {
     state.absences = 'failed'
     notes(true)
-    expect(screen.getByText('Couldn’t load today’s absences')).toBeTruthy()
+    expect(screen.getByText("Couldn't load today’s absences")).toBeTruthy()
   })
 
   it('gives a leader no send button and runs no dry run', () => {

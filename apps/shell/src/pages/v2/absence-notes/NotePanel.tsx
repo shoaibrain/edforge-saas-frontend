@@ -4,7 +4,7 @@
  */
 import { useState } from 'react'
 import type { AbsenceTemplateDto } from '@aibrains/shared-types'
-import { useSaveAbsenceNoteTemplate } from '@edforge/api-client/hooks'
+import { useRecipients, useSaveAbsenceNoteTemplate } from '@edforge/api-client/hooks'
 import { Button, Textarea, cn } from '@edforge/ui'
 import { Bubble, card, heading, quiet } from './parts'
 import { DATE_SLOT, NAME_SLOT, fromEditable, renderNote, toEditable } from './model'
@@ -22,6 +22,9 @@ export function NotePanel({ schoolId, template, sends, sample, date }: {
   date: string
 }) {
   const save = useSaveAbsenceNoteTemplate(schoolId)
+  // Who approved it, by name where the directory can be read.
+  const staff = useRecipients(schoolId, { canRead: !!template })
+  const by = staff.rows?.find((r) => r.party.id === template?.approvedBy)?.name
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
   const writing = sends && (editing || !template)
@@ -71,14 +74,14 @@ export function NotePanel({ schoolId, template, sends, sample, date }: {
   return (
     <section aria-label="The note families get" className={cn(card, 'p-5 lg:sticky lg:top-18')}>
       <h2 className={heading}>{sends ? 'The note, as it reads in your texts' : 'The note families get'}</h2>
-      <Bubble title="Absence notice" body={renderNote(template.body, sample, date)} />
+      <Bubble title="Absent today" body={renderNote(template.body, sample, date)} />
       <p className={cn('mb-3', quiet)}>{sample ? `Shown for ${sample}. Each family sees their own child’s name.` : 'Each family sees their own child’s name.'}</p>
-      <p className={cn('mb-0.5', quiet)}>{`Approved on ${approved}`}</p>
+      <p className={cn('mb-0.5', quiet)}>{by ? `Approved by ${by} on ${approved}` : `Approved on ${approved}`}</p>
       {sends && (
         <>
           <Button
             variant="plain"
-            className="-ms-3"
+            className="-ms-3 touch:text-base touch:leading-5.5"
             onClick={() => {
               setText(toEditable(template.body))
               setEditing(true)

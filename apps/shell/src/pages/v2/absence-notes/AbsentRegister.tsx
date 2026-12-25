@@ -22,7 +22,7 @@ export function AbsentRegister({ groups, leftOut, onToggle, asOf }: {
       <div className="border-t-[0.5px] border-separator pt-1 md:columns-2 md:gap-6">
         {groups.map((g) => (
           <div key={g.key} className="break-inside-avoid pb-1.5 pt-2.5">
-            <h3 className="m-0 mb-1.5 text-phone-footnote font-semibold text-text-secondary">{g.label}</h3>
+            <h3 className="m-0 mb-1.5 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{g.label}</h3>
             <ul className="m-0 grid list-none gap-0.5 p-0">
               {g.children.map((c) => {
                 const on = !c.hold && !leftOut?.has(c.studentId)
@@ -32,18 +32,26 @@ export function AbsentRegister({ groups, leftOut, onToggle, asOf }: {
                   <>
                     <Avatar decorative name={c.name} personKind="student" className={cn('h-9 w-9 flex-none text-sm', faded && 'opacity-40')} />
                     <span className="min-w-0 flex-1">
-                      <b className={cn('block text-phone-subhead font-medium', faded && 'text-text-secondary')}>{c.name}</b>
+                      <b className={cn('block text-phone-subhead font-medium leading-5.25', faded && 'text-text-secondary')}>{c.name}</b>
                       {sub && <small className="block text-phone-footnote leading-4.5 text-text-secondary">{sub}</small>}
                     </span>
                   </>
                 )
                 return (
                   <li key={c.studentId} data-clarity-mask="true">
-                    {onToggle && !c.hold ? (
-                      <button type="button" aria-pressed={on} onClick={() => onToggle(c.studentId)} className={cn(face, 'cursor-pointer hover:bg-background-tertiary', focusRing)}>
+                    {onToggle ? (
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        aria-disabled={c.hold ? true : undefined}
+                        onClick={() => {
+                          if (!c.hold) onToggle(c.studentId)
+                        }}
+                        className={cn(face, !c.hold && 'cursor-pointer hover:bg-background-tertiary', focusRing)}
+                      >
                         {body}
                         {on && (
-                          <span aria-hidden="true" className="grid h-5.5 w-5.5 flex-none place-items-center rounded-full bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]">
+                          <span aria-hidden="true" className="grid h-5.5 w-5.5 flex-none place-items-center rounded-full bg-[rgb(var(--tint))] text-background-secondary">
                             <Check className="h-3.5 w-3.5 stroke-3" />
                           </span>
                         )}

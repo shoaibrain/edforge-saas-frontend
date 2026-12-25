@@ -4,16 +4,17 @@
  * message arrived.
  */
 import { useState, type ReactNode } from 'react'
-import { Check, CircleCheck, Clock, ExternalLink, MessageSquare, Minus } from 'lucide-react'
+import { Check, CircleCheck, Clock, ExternalLink, ListPlus, MessageSquare, Minus } from 'lucide-react'
 import type { WhatsappQueueItemDto } from '@aibrains/shared-types'
 import { useAbsenceNoteQueue, useMarkAbsenceNote } from '@edforge/api-client/hooks'
-import { Avatar, Button, EmptyState, ErrorState, NoAccess, Skeleton, useOnlineStatus, buttonVariants, cn } from '@edforge/ui'
+import { Avatar, Button, EmptyState, ErrorState, OfflineLine, Skeleton, useOnlineStatus, buttonVariants, cn } from '@edforge/ui'
 import { formatSchoolTime } from '@edforge/date-utils'
+import { Refused } from './Refused'
 import { Bubble, Calm, card, quiet } from './parts'
 import { BLOCKED, families, firstName, maskedNumber, queueKey, queueView, type Done } from './model'
 
 const PAGE = 25
-const groupHead = 'mx-4 mb-1 mt-3 text-phone-footnote font-semibold text-text-secondary'
+const groupHead = 'mx-4 mb-1 mt-3 text-phone-footnote font-semibold leading-4.5 text-text-secondary'
 
 /** The absence note inside the chat link, to show what the person is about to send. */
 function messageOf(link: string): { title: string; body: string } | null {
@@ -29,10 +30,10 @@ function messageOf(link: string): { title: string; body: string } | null {
 
 function Row({ item, sub, end, dim }: { item: WhatsappQueueItemDto; sub: string; end?: ReactNode; dim?: boolean }) {
   return (
-    <li data-clarity-mask="true" className="flex min-h-13 items-center gap-3 border-t-[0.5px] border-separator py-2 pe-3 ps-4 first:border-t-0">
+    <li data-clarity-mask="true" className="relative flex min-h-13 items-center gap-3 py-2 pe-3 ps-4 before:absolute before:start-15 before:end-0 before:top-0 before:h-[0.5px] before:bg-separator first:before:hidden">
       <Avatar decorative name={item.studentName ?? item.guardianName ?? '?'} personKind="student" className="h-8 w-8 flex-none text-xs" />
       <span className="min-w-0 flex-1">
-        <b className={cn('block text-phone-subhead font-medium', dim && 'text-text-secondary')}>{item.guardianName ?? 'No parent on file'}</b>
+        <b className={cn('block text-phone-subhead font-medium leading-5.25', dim && 'text-text-secondary')}>{item.guardianName ?? 'No parent on file'}</b>
         <span className="block text-phone-footnote leading-4.5 text-text-secondary">{sub}</span>
       </span>
       {end}
@@ -48,10 +49,10 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
   const [failed, setFailed] = useState<{ item: WhatsappQueueItemDto; status: Done['status'] } | null>(null)
 
   if (!sends || queue.state === 'refused' || queue.data?.readOnly) {
-    return <NoAccess title="You can’t open the text queue" who="The school office texts families from it: an organization admin or office staff." />
+    return <Refused title="You can’t open the text queue" who="The school office texts families from it: an organization admin or office staff." />
   }
   if (queue.state === 'off') return <Calm title="This school doesn’t text families from EdForge." detail="Families still get the school’s notes in Messages. An organization admin can turn the text queue on in Settings." />
-  if (queue.state === 'failed' || queue.state === 'missing') return <ErrorState title="Couldn’t load the text queue" onRetry={queue.refetch} />
+  if (queue.state === 'failed' || queue.state === 'missing') return <ErrorState title="Couldn't load the text queue" onRetry={queue.refetch} />
   if (queue.state === 'loading' || !queue.data) {
     return (
       <div aria-busy="true">
@@ -95,8 +96,13 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
       <EmptyState
         icon={<MessageSquare />}
         title="No families waiting"
-        description="When you put today’s absence notes on the queue, each family lands here about two minutes later, ready to open one by one."
-        action={<Button variant="filled" onClick={onSendNotes}>See today’s absence notes</Button>}
+        description="When you send today’s absence notes by text, each family lands here about two minutes later, ready to open one by one."
+        action={
+          <Button variant="filled" className="touch:text-base touch:leading-5.5 [&_svg]:h-5 [&_svg]:w-5" onClick={onSendNotes}>
+            <ListPlus aria-hidden="true" />
+            Send today’s absence notes
+          </Button>
+        }
       />
     )
   }
@@ -109,10 +115,14 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
   const strip = [...done.map((d) => ({ item: d.item, at: d.status as string })), ...(current ? [{ item: current, at: 'current' }] : []), ...waiting.map((item) => ({ item, at: 'waiting' })), ...blocked.map((item) => ({ item, at: 'blocked' }))]
   const WORD: Record<string, string> = { opened: 'opened', skipped: 'skipped', current: 'now', waiting: 'waiting', blocked: 'can’t be reached by text' }
   const message = current?.link ? messageOf(current.link) : null
+  // After an open the card moves on by itself, and says it is the next family.
+  const next = done.at(-1)?.status === 'opened'
+  const openLabel = current ? `${next ? 'Next: open' : 'Open'} the text to ${firstName(current.guardianName)}` : ''
 
   return (
     <>
-      <p className="m-0 mb-1.5 text-base leading-6">
+      {!online && <OfflineLine offline savesHere={false} asOf={formatSchoolTime(new Date())} note="texts can’t be opened until you’re back online" className="mb-2" />}
+      <p className="m-0 mb-1.5 text-base leading-6 text-text-primary">
         <b className="font-semibold">{finished ? `All ${families(done.length)} done.` : `${opened} of ${families(view.openable)} opened.`}</b>{' '}
         {finished
           ? `${opened} ${opened === 1 ? 'text' : 'texts'} opened, ${done.length - opened} skipped. EdForge knows only that each text was opened; your phone shows whether it arrived.`
@@ -121,10 +131,10 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
       {queue.stale && <p role="status" className="mb-2 text-sm leading-5 text-state-warning-fg">Couldn’t refresh the queue, so it may be out of date.</p>}
       <ol aria-label="Families on the queue, in order" className="mb-4.5 mt-2.5 flex list-none flex-wrap gap-1.5 p-0">
         {strip.map(({ item, at }) => (
-          <li key={queueKey(item)} aria-label={`${item.studentName ?? 'A student'}, ${WORD[at]}`} data-clarity-mask="true" className={cn('relative rounded-full', at === 'current' && 'ring-2 ring-[rgb(var(--tint))] ring-offset-2 ring-offset-[rgb(var(--background-primary))]')}>
+          <li key={queueKey(item)} aria-label={`${item.studentName ?? 'A student'}, ${WORD[at]}`} data-clarity-mask="true" className={cn('relative rounded-full', at === 'current' && 'after:absolute after:-inset-1 after:rounded-full after:shadow-[0_0_0_2px_rgb(var(--tint))]')}>
             <Avatar decorative name={item.studentName ?? '?'} personKind="student" className={cn('h-9 w-9 text-sm', (at === 'opened' || at === 'skipped') && 'opacity-40', at === 'blocked' && 'opacity-55')} />
             {(at === 'opened' || at === 'skipped' || at === 'blocked') && (
-              <span aria-hidden="true" className="absolute -bottom-0.75 -end-0.75 grid h-4.5 w-4.5 place-items-center rounded-full bg-background-secondary">
+              <span aria-hidden="true" className={cn('absolute -bottom-0.75 -end-0.75 grid h-4.5 w-4.5 place-items-center rounded-full bg-background-secondary shadow-[0_0_0_1.5px_rgb(var(--background-primary))]', at === 'blocked' ? 'text-text-secondary' : 'text-text-primary')}>
                 {at === 'opened' ? <Check className="h-3 w-3 stroke-3" /> : <Minus className="h-3 w-3 stroke-3" />}
               </span>
             )}
@@ -135,18 +145,18 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
         {current && (
           <section aria-label="Family to message now" className={cn(card, 'p-5 lg:sticky lg:top-18')}>
             {done.at(-1)?.status === 'opened' && (
-              <div role="status" data-clarity-mask="true" className="mb-4 flex items-start gap-2.5 rounded-xl bg-background-tertiary px-3.5 py-3 text-sm leading-5">
-                <CircleCheck aria-hidden="true" className="h-5 w-5 flex-none" />
+              <div role="status" data-clarity-mask="true" className="mb-4 mt-3.5 flex items-start gap-2.5 rounded-xl bg-background-tertiary px-3.5 py-3 text-sm leading-5">
+                <CircleCheck aria-hidden="true" strokeWidth={2.5} className="h-5 w-5 flex-none" />
                 <span>
                   <b className="font-semibold">{`Opened the text to ${firstName(done.at(-1)!.item.guardianName)} at ${formatSchoolTime(new Date(done.at(-1)!.at))}.`}</b> Send it there; EdForge can’t see whether it arrived.
                 </span>
               </div>
             )}
-            <p className="m-0 mb-3 text-phone-footnote font-semibold text-text-secondary">{`Family ${view.position} of ${view.openable}`}</p>
+            <p className="m-0 mb-3 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{next ? `Next family · ${view.position} of ${view.openable}` : `Family ${view.position} of ${view.openable}`}</p>
             <div data-clarity-mask="true" className="flex items-center gap-3.5">
-              <span aria-hidden="true" className="relative h-15 w-15 flex-none">
-                <Avatar decorative name={current.guardianName ?? '?'} className="h-11 w-11 text-sm" />
-                <Avatar decorative name={current.studentName ?? '?'} personKind="student" className="absolute bottom-0 end-0 h-8 w-8 text-xs ring-2 ring-[rgb(var(--background-secondary))]" />
+              <span aria-hidden="true" className="relative h-14 w-14 flex-none">
+                <Avatar decorative name={current.guardianName ?? '?'} className="absolute start-0 top-0 h-8.5 w-8.5 text-xs" />
+                <Avatar decorative name={current.studentName ?? '?'} personKind="student" className="absolute bottom-0 end-0 h-7 w-7 text-xs" />
               </span>
               <div className="min-w-0">
                 <h2 className="ef-display m-0 text-2xl leading-7.5">{current.guardianName}</h2>
@@ -156,7 +166,7 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
             </div>
             {message && (
               <>
-                <p className="mb-1.5 mt-4.5 text-phone-footnote font-semibold text-text-secondary">The message, ready in your texts</p>
+                <p className="mb-1.5 mt-4.5 text-phone-footnote font-semibold leading-4.5 text-text-secondary">The message, ready in your texts</p>
                 <Bubble title={message.title} body={message.body} foot="You press send there" />
               </>
             )}
@@ -173,18 +183,18 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => record(current, 'opened')}
-                  className={cn(buttonVariants({ variant: 'filled' }), 'min-h-12 phone:basis-full')}
+                  className={cn(buttonVariants({ variant: 'filled' }), 'min-h-12 text-base leading-5.5 phone:basis-full [&_svg]:h-5 [&_svg]:w-5')}
                 >
                   <ExternalLink aria-hidden="true" />
-                  {`Open the text to ${firstName(current.guardianName)}`}
+                  {openLabel}
                 </a>
               ) : (
-                <Button variant="filled" className="min-h-12 phone:basis-full" aria-disabled="true">
+                <Button variant="filled" className="min-h-12 text-base leading-5.5 phone:basis-full [&_svg]:h-5 [&_svg]:w-5" aria-disabled="true">
                   <ExternalLink aria-hidden="true" />
-                  {`Open the text to ${firstName(current.guardianName)}`}
+                  {openLabel}
                 </Button>
               )}
-              <Button variant="plain" disabled={!online || mark.isPending} onClick={() => record(current, 'skipped')}>Skip this family</Button>
+              <Button variant="plain" className="touch:text-base touch:leading-5.5" disabled={!online || mark.isPending} onClick={() => record(current, 'skipped')}>Skip this family</Button>
             </div>
             {!online && <p className={cn('mt-2', quiet)}>Opening a text needs the internet.</p>}
           </section>
@@ -207,7 +217,7 @@ export function QueueView({ schoolId, sends, onSendNotes }: { schoolId: string; 
                       key={queueKey(i)}
                       item={i}
                       sub={[i.blockedReason && BLOCKED[i.blockedReason], i.studentName && `for ${firstName(i.studentName)}`].filter(Boolean).join(' · ')}
-                      end={<Button variant="plain" aria-label={`Skip ${i.guardianName ?? i.studentName}`} disabled={!online || mark.isPending} onClick={() => record(i, 'skipped')}>Skip</Button>}
+                      end={<Button variant="plain" className="touch:text-base touch:leading-5.5" aria-label={`Skip ${i.guardianName ?? i.studentName}`} disabled={!online || mark.isPending} onClick={() => record(i, 'skipped')}>Skip</Button>}
                     />
                   ))}
                 </ul>

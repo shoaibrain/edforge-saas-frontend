@@ -52,7 +52,7 @@ export const holdsOf = (dry: Pick<AbsenceTextSendDto, 'recipients'> | undefined)
 
 export const holdWords: Record<Hold, string> = {
   here: 'Marked present since, left out',
-  no_phone: 'No phone number for the family',
+  no_phone: 'No phone number for the family; call them',
   no_guardian: 'No parent on file',
   restricted: 'The school mustn’t contact this parent',
 }
