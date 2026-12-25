@@ -12,6 +12,8 @@ import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, kn
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { getSchoolPayments, getStudentAccounts, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
 import { useQuery } from '@tanstack/react-query'
+import { ApprovalsPanel } from './approvals/ApprovalsPanel'
+import { DECISIONS_HREF, useDecisionsPanel } from './approvals/useDecisionsPanel'
 import { useHomeAcademicYear } from '../../../hooks/useHomeData'
 import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from './useSchoolClock'
@@ -107,13 +109,16 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const findCover = useAcadFlag('acadTodayFindCover')
   const messageParents = useAcadFlag('acadTodayMessageParents')
   const assignWriters = useAcadFlag('acadTodayAssignWriters')
+  // Leave is decided on Today itself where the inbox is on (shell/today/approvals); elsewhere it opens Leave.
+  const { on: inboxOn, open: deciding, money: sees, close } = useDecisionsPanel(schoolId)
   // A part with no page behind it is drawn only where its flag is on (the capture build), and leads nowhere there.
   const href = useCallback<PlaceHref>((to, params) => {
     const drawn = (to === 'timetable/cover' && findCover) || (to === 'send-to-families/notice' && messageParents) || (to === 'exam' && assignWriters)
     // The By bill view isn't built yet, so the late invoices open on the Invoices list, narrowed to them.
     const late = to === 'accounts/by-bill#late' && placed('accounts') ? '/finance/invoices?late=true' : null
+    if (to === 'leave/leave' && inboxOn) return DECISIONS_HREF
     return placed(to, params) ?? late ?? (drawn ? '#' : null)
-  }, [placed, findCover, messageParents, assignWriters])
+  }, [placed, findCover, messageParents, assignWriters, inboxOn])
   // The attendance sentence opens today's absent students, with a guardian to call, for the admin and the principal.
   const students = persona === 'vice-principal' ? null : placed('students')
   const absentToday = students && `${students}?show=today`
@@ -226,6 +231,18 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
       </div>
       <LeaderToday view={view} parts={PARTS} />
+      {inboxOn && (
+        <ApprovalsPanel
+          open={deciding}
+          onClose={close}
+          schoolId={schoolId}
+          today={today}
+          asOf={clock(now)}
+          money={sees}
+          href={placed}
+          formatMoney={money}
+        />
+      )}
     </>
   )
 }
