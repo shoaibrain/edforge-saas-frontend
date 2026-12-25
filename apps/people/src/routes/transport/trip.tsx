@@ -48,28 +48,21 @@ const readList = (key: string): string[] => {
   }
 }
 
-/** When the wait at this stop began, kept through a reload. */
+/** When the wait at this stop began, kept through a reload. It only ever counts for its own stop. */
 function useStopWait(key: string | undefined) {
-  const [since, setSince] = useState<number | null>(null)
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const stored = key ? Number(localStorage.getItem(key)) : 0
-    setSince(stored || null)
-  }, [key])
+  const [, tick] = useState(0)
+  const since = key ? Number(localStorage.getItem(key)) || null : null
   useEffect(() => {
     if (!since) return
-    setNow(Date.now())
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    const timer = window.setInterval(() => tick((n) => n + 1), 1000)
     return () => window.clearInterval(timer)
   }, [since])
   return {
-    waited: since ? Math.max(0, Math.floor((now - since) / 1000)) : null,
+    waited: since ? Math.max(0, Math.floor((Date.now() - since) / 1000)) : null,
     begin: () => {
       if (!key || since) return
-      const at = Date.now()
-      localStorage.setItem(key, String(at))
-      setNow(at)
-      setSince(at)
+      localStorage.setItem(key, String(Date.now()))
+      tick((n) => n + 1)
     },
   }
 }
@@ -130,12 +123,6 @@ function HelperPage() {
 
   const wait = useStopWait(trip && stop && direction === 'to_school' && handovers ? `edforge.helper.wait.${trip.tripId}.${stop.stopId}` : undefined)
   const waitOver = wait.waited !== null && wait.waited >= STOP_WAIT_SECONDS
-  const late = waitOver ? waiting.map((r) => r.studentId).join() : ''
-  const { tap } = queue
-  useEffect(() => {
-    if (!late) return
-    void tap(late.split(',').map((studentId) => ({ studentId, event: 'notAtStop' as const, waitedSeconds: STOP_WAIT_SECONDS })))
-  }, [late, tap])
 
   const head = (where: string, big: string, line?: string) => (
     <header className="mb-4">
@@ -164,6 +151,12 @@ function HelperPage() {
       </div>
     )
   }
+  const notices = (
+    <>
+      {queue.offline && <LiveNotice>{t('helper.offline', { count: queue.unsent })}</LiveNotice>}
+      {queue.refused && <LiveNotice tone="error">{t('helper.refused')}</LiveNotice>}
+    </>
+  )
   if (!route) {
     return (
       <div>
@@ -202,6 +195,7 @@ function HelperPage() {
     const riding = route.riders.filter((r) => !excused(r)).length
     return (
       <div>
+        {notices}
         {head(sub, title)}
         <h2 className="m-0 text-xl font-semibold">{t('helper.before', { count: riding, stops: stops.length })}</h2>
         <p className={`m-0 mt-1 text-phone-subhead ${quiet}`}>{t('helper.driverStarts')}</p>
@@ -217,12 +211,6 @@ function HelperPage() {
     )
   }
 
-  const notices = (
-    <>
-      {queue.offline && <LiveNotice>{t('helper.offline', { count: queue.taps.length })}</LiveNotice>}
-      {queue.refused && <LiveNotice tone="error">{t('helper.refused')}</LiveNotice>}
-    </>
-  )
   const onBoard = aboard(rides)
 
   if (!stop) {
@@ -398,7 +386,19 @@ function HelperPage() {
                   <b className="block text-base tabular-nums">
                     {t('helper.waiting', { time: `${Math.floor(Math.max(0, STOP_WAIT_SECONDS - wait.waited) / 60)}:${String(Math.max(0, STOP_WAIT_SECONDS - wait.waited) % 60).padStart(2, '0')}` })}
                   </b>
-                  <span className={`text-sm ${quiet}`}>{t('helper.thenTold', { count: waiting.length, names: waiting.map((r) => r.name).join(', ') })}</span>
+                  <span className={`block text-sm ${quiet}`}>{waitOver ? t('helper.sayWho') : t('helper.thenSay', { names: waiting.map((r) => r.name).join(', ') })}</span>
+                  {waitOver &&
+                    waiting.map((r) => (
+                      <button
+                        key={r.studentId}
+                        type="button"
+                        className="ef-btn plain touch me-2 mt-2"
+                        data-clarity-mask="true"
+                        onClick={() => void queue.tap([{ studentId: r.studentId, event: 'notAtStop', waitedSeconds: wait.waited! }])}
+                      >
+                        {t('helper.isNotHere', { name: r.name })}
+                      </button>
+                    ))}
                 </>
               )}
             </div>

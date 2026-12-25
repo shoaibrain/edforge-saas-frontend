@@ -4,7 +4,7 @@
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
@@ -86,8 +86,62 @@ describe('the helper page', () => {
     open()
     await userEvent.click(screen.getByRole('button', { name: 'Theo' }))
     expect(await screen.findByText(/1 tap is saved on this phone/)).toBeInTheDocument()
-    expect(JSON.parse(localStorage.getItem('edforge.helper.taps.t1')!)).toHaveLength(1)
+    expect(JSON.parse(localStorage.getItem('edforge.transport.taps.t1')!).scans).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Theo' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  const waitedAt = (stopId: string) => localStorage.setItem(`edforge.helper.wait.t1.${stopId}`, String(Date.now() - 180_000))
+  const handovers = (riders: object[]) => [route('to_school', riders)]
+
+  it('tells no family by the clock: the helper says who is not there', async () => {
+    waitedAt('s1')
+    serve(handovers([rider('a', 'Theo', 's1'), rider('b', 'Lily', 's1')]))
+    open()
+    await new Promise((r) => setTimeout(r, 1500))
+    expect(scansSent()).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: "Lily isn't here" }))
+    expect(scansSent()).toEqual([expect.objectContaining({ studentId: 'b', event: 'notAtStop' })])
+    expect(scansSent()[0]!.waitedSeconds).toBeGreaterThanOrEqual(120)
+  })
+
+  it('records nothing more when a tick is taken back after the wait', async () => {
+    api.apiPost.mockRejectedValue(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK', request: {} }))
+    waitedAt('s1')
+    serve(handovers([rider('a', 'Theo', 's1'), rider('b', 'Lily', 's1')]))
+    open()
+    await userEvent.click(screen.getByRole('button', { name: 'Theo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Theo' }))
+    await new Promise((r) => setTimeout(r, 1500))
+    const saved = JSON.parse(localStorage.getItem('edforge.transport.taps.t1')!) as { scans: { event: string }[] }
+    expect(saved.scans.map((x) => x.event)).toEqual(['boarded', 'undo'])
+  })
+
+  it("does not carry one stop's wait to the next", async () => {
+    waitedAt('s1')
+    serve([route('to_school', [rider('a', 'Theo', 's1'), rider('c', 'Aria', 's2')], [{ tripId: 't1', studentId: 'a', boardedAt: '2027-02-10T08:12:00Z' }])])
+    open()
+    await userEvent.click(screen.getByRole('button', { name: /leave stop/i }))
+    expect(screen.queryByRole('button', { name: "Aria isn't here" })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Wait 2 min' })).toBeInTheDocument()
+    expect(scansSent()).toEqual([])
+  })
+
+  it('sends taps saved for a trip that has since ended, with the time they were made', async () => {
+    const at = '2027-02-10T08:12:00.000Z'
+    localStorage.setItem('edforge.transport.taps.t0', JSON.stringify({ schoolId: 'school-hill', routeId: 'r1', scans: [{ studentId: 'a', event: 'boarded', at, mutationId: 'm0' }] }))
+    serve([route(null, [rider('a', 'Theo', 's1')])])
+    open()
+    await waitFor(() => expect(scansSent()).toEqual([expect.objectContaining({ studentId: 'a', at, mutationId: 'm0' })]))
+    expect(api.apiPost.mock.calls[0]![0]).toContain('/trips/t0/scans')
+    await waitFor(() => expect(localStorage.getItem('edforge.transport.taps.t0')).toBeNull())
+  })
+
+  it('shows taps that have not gone, also after the trip ends', async () => {
+    api.apiPost.mockRejectedValue(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK', request: {} }))
+    localStorage.setItem('edforge.transport.taps.t0', JSON.stringify({ schoolId: 'school-hill', routeId: 'r1', scans: [{ studentId: 'a', event: 'boarded', at: '2027-02-10T08:12:00.000Z', mutationId: 'm0' }] }))
+    serve([route(null, [rider('a', 'Theo', 's1')])])
+    open()
+    expect(await screen.findByText(/1 tap is saved on this phone/)).toBeInTheDocument()
   })
 
   it('hands a child to a listed adult, and shows who must never take them', async () => {
