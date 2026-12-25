@@ -195,7 +195,8 @@ function Grades({ student, data }: RecordSubPageProps) {
   // A family has no read of the exam the print needs, so none is asked for.
   const print = usePrintReportCard(data.sees.family ? undefined : card, student.schoolId)
   const prints = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
-  if (!card) return <Note>{data.cardsFailed ? k('loadFailed') : k('gradesNone')}</Note>
+  if (data.cardsFailed) return <Note>{k('loadFailed')}</Note>
+  if (!card) return <Note>{k('gradesNone')}</Note>
   return (
     <>
     <RecordGroup heading={card.publishedAt ? k('published', { date: fullDay(card.publishedAt) }) : undefined} aria-label={k('grades')}>

@@ -100,7 +100,9 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   // Save and the bulk actions need both whole answers (edforge#1665): a roll call on a missing or failed
   // read would write marks over ones it never saw.
   const readLoading = roster.isLoading || records.isLoading
-  const complete = !readLoading && !!roster.data && !!records.data && !roster.isError && !records.isError
+  // The server takes a mark for a student another classroom holds, so a failed policy or locks read blocks too.
+  const locksFailed = policy.isError || (daily && locksQuery.isError)
+  const complete = !readLoading && !!roster.data && !!records.data && !roster.isError && !records.isError && !locksFailed
   const rulesReady = !calendarDay.isLoading && !policy.isLoading && (!daily || !locksQuery.isLoading)
   const holiday = calendarDay.data != null && !calendarDay.data.isInstructionalDay
   const holidayReason = calendarDay.data?.calendarEvents?.[0]?.description ?? ''
@@ -359,6 +361,8 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     retry: () => {
       void roster.refetch?.()
       void records.refetch?.()
+      if (policy.isError) void policy.refetch()
+      if (daily && locksQuery.isError) void locksQuery.refetch()
     },
     students,
     ids,
