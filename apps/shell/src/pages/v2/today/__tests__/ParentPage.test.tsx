@@ -9,7 +9,7 @@ import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-sc
 import { SAMPLE } from '../../../../../../../test-utils/fixtures/sample-school'
 
 vi.mock('../../../../lib/shell-context', () => ({
-  useSettings: () => ({ timezone: 'America/Denver', currency: 'USD', locale: 'en-US', dateFormat: 'MMM D, YYYY' }),
+  useSettings: () => ({ timezone: 'America/Denver', currency: 'USD', currencyConfigured: true, locale: 'en-US', dateFormat: 'MMM D, YYYY' }),
   useShell: () => ({ activeSchoolYear: undefined }),
 }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))

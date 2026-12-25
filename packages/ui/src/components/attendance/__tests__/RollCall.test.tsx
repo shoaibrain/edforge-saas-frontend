@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
@@ -351,6 +352,30 @@ describe('<RollCall> past days (not marked, clear, read only)', () => {
     expect(onClear).toHaveBeenCalledWith(id(2))
     menuOn(/Aarav Sharma, here/)
     expect(screen.queryByRole('menuitem', { name: 'Clear saved mark' })).not.toBeInTheDocument()
+  })
+
+  it('from the keyboard, "Came in" and "mark here" leave the focus on that face', async () => {
+    const user = userEvent.setup()
+    render(<Harness initial={[entry(1, 'Aarav Sharma'), entry(2, 'Anu Sharma', 'Unexcused Absence')]} />)
+    screen.getByRole('button', { name: 'Came in' }).focus()
+    await user.keyboard('{Enter}')
+    expect(document.activeElement).toHaveAttribute('data-mark', 'late')
+    screen.getByRole('button', { name: /mark here/ }).focus()
+    await user.keyboard('{Enter}')
+    expect(document.activeElement).toHaveAttribute('data-mark', 'here')
+  })
+
+  it('after saving, the focus goes to the saved rows, not the top of the page', async () => {
+    const user = userEvent.setup()
+    function Saving() {
+      const [saved, setSaved] = useState(false)
+      return <Harness initial={day} saved={saved} savedNote="Saved at 10:41 AM." onSave={() => setSaved(true)} />
+    }
+    render(<Saving />)
+    screen.getByRole('button', { name: 'Save attendance' }).focus()
+    await user.keyboard('{Enter}')
+    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement).toContainElement(screen.getByText('Saved at 10:41 AM.'))
   })
 
   it('can leave out Came in', () => {

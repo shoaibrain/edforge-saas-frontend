@@ -105,7 +105,9 @@ export function useSearchIndex(): SearchIndex {
 
   const [opened, setOpened] = useState(0)
   // `opened` counts the rows remembered here: the store is read again after each.
-  const recent = useMemo(() => (opened >= 0 ? readRecent(schoolId) : []), [schoolId, opened])
+  // An expired sign-in that no signal can check must not list names to whoever holds the device.
+  const unchecked = useAuthStore((s) => s.sessionUnchecked)
+  const recent = useMemo(() => (opened >= 0 && !unchecked ? readRecent(schoolId) : []), [schoolId, opened, unchecked])
   const remember = useCallback(
     (hit: SearchHit) => {
       rememberRecent(schoolId, hit)
