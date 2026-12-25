@@ -16,9 +16,15 @@ import {
   studentResponseSchema,
   userPermissionsResponseSchema,
   workspaceSettingsResponseSchema,
+  residenceOccupancyResponseSchema,
+  residenceResponseSchema,
+  residencyResponseSchema,
+  residentialLeaveResponseSchema,
+  rollCallSheetResponseSchema,
 } from '@aibrains/shared-types'
 // @ts-expect-error the generator is plain JavaScript
 import { build, findSource, serialize } from '../../../scripts/sample-school/generate.mjs'
+import { GIRLS_RESIDENCE_ID, SAMPLE_OCCUPANCY, SAMPLE_PASSES, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from './residence'
 import { SAMPLE, academicYearDto, enrollmentDto, familyListItem, schoolDto, sectionDto, sessionPermissions, sessionPersona, sessionProfile, staffDto, studentDto, studentNamed, studentsOf, workspaceSettingsDto } from '.'
 import { studentAttendance, studentProfileDto } from './student-record'
 
@@ -43,6 +49,24 @@ describe('the sample school as API responses (published @aibrains/shared-types)'
     schoolResponseSchema.parse(schoolDto())
     academicYearResponseSchema.parse(academicYearDto())
     workspaceSettingsResponseSchema.parse(workspaceSettingsDto())
+  })
+})
+
+describe('the residences as the design draws them', () => {
+  it('parse as published', () => {
+    for (const r of SAMPLE_RESIDENCES) residenceResponseSchema.strict().parse(r)
+    for (const h of SAMPLE_OCCUPANCY) residenceOccupancyResponseSchema.strict().parse(h)
+    for (const r of SAMPLE_RESIDENCIES) residencyResponseSchema.strict().parse(r)
+    for (const p of SAMPLE_PASSES) residentialLeaveResponseSchema.strict().parse(p)
+    rollCallSheetResponseSchema.strict().parse(sheetFor(GIRLS_RESIDENCE_ID, SAMPLE.now.date, 'night'))
+  })
+  it("girls: 40 beds, 36 taken, 3 free, 1 out of use; 3 away tonight; boys: 32 and 28", () => {
+    expect(SAMPLE_RESIDENCES.map((r) => [r.beds, r.occupied])).toEqual([[40, 36], [32, 28]])
+    const beds = SAMPLE_OCCUPANCY[0].rooms.flatMap((r) => r.beds.map((b) => !b.studentId && !(r.outOfUse && b.bed === '4')))
+    expect(beds.filter(Boolean)).toHaveLength(3)
+    expect(sheetFor(GIRLS_RESIDENCE_ID, SAMPLE.now.date, 'night')!.counts).toMatchObject({ residents: 36, onLeave: 3, unmarked: 33 })
+    expect(passesAt(`${SAMPLE.now.date}T23:59:00.000Z`).some((p) => p.overdue)).toBe(false)
+    expect(passesAt('2027-02-11T03:00:00.000Z').filter((p) => p.overdue)).toHaveLength(1)
   })
 })
 
