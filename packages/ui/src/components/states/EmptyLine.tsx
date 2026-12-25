@@ -17,7 +17,7 @@ export interface EmptyLineProps {
 
 export function EmptyLine({ children, action, className }: EmptyLineProps) {
   return (
-    <p role="status" className={cn('ef-oneline', className)}>
+    <p className={cn('ef-oneline', className)}>
       {children}
       {action ? (
         <>

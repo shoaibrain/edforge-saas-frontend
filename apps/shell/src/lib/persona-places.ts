@@ -21,7 +21,7 @@ import type { LucideIcon } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
 import { CalendarDays, CalendarX, ClipboardCheck, Clock, Coins, CreditCard, FileSignature, FileText, GraduationCap, Home, LayoutGrid, Presentation, Receipt, Settings, UserCheck, UsersRound, Wallet } from 'lucide-react'
 import type { NavItem, NavItemGroup } from '../config/sidebar-modules'
-import { isSchoolLead } from '@edforge/abac'
+import { opensLeave } from './opens-leave'
 import { basePersona, type PhonePersona, type PortalPersona } from './phone-persona'
 
 export type DockModule = 'academics' | 'finance' | 'people'
@@ -156,7 +156,7 @@ export const MODULE_PLACES: Record<DockModule, PlaceDef[]> = {
   people: [
     { id: 'people:overview', labelKey: 'overview', href: '/people', icon: LayoutGrid, glyph: 'overview', permission: STAFF_VIEW, sidebarId: 'people-home' },
     { id: 'people:staff', labelKey: 'staff', href: '/people/staff', icon: UserCheck, glyph: 'staff', permission: STAFF_VIEW, requiresActiveSchool: true, sidebarId: 'staff-directory' },
-    { id: 'people:leave', labelKey: 'leave', href: '/people/leave', icon: CalendarX, glyph: 'leave', permission: STAFF_VIEW, visibleTo: (user, schoolId) => isSchoolLead(user, schoolId), requiresActiveSchool: true, sidebarId: 'people-leave' },
+    { id: 'people:leave', labelKey: 'leave', href: '/people/leave', icon: CalendarX, glyph: 'leave', permission: STAFF_VIEW, visibleTo: opensLeave, requiresActiveSchool: true, sidebarId: 'people-leave' },
     { id: 'people:attendance', labelKey: 'attendance', href: '/people/attendance', icon: Clock, glyph: 'attendance', permission: STAFF_VIEW, requiresActiveSchool: true, requiresSchoolFeature: 'staffAttendance' },
   ],
 }

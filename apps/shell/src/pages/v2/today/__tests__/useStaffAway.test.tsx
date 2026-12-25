@@ -7,7 +7,7 @@ const marks = ready({ enabled: true, days: [] })
 const staff = { state: 'ready', rows: [], refetch: () => {} }
 const summary = ready({ total: 48, notSignedInToday: 4 })
 vi.mock('@edforge/api-client/hooks', () => ({
-  useStaffLeave: () => away,
+  useLeaveForToday: () => ({ away }),
   useStaffAttendance: () => marks,
   useStaffList: () => staff,
   useStaffSummary: () => summary,
