@@ -55,10 +55,10 @@ test.describe('Record leave, on the sample school', () => {
     await page.getByRole('button', { name: 'Record leave' }).click()
     const panel = page.getByRole('dialog', { name: 'Record leave' })
     await expect(panel).toContainText('Pick who is away')
-    // The roster: a name typed finds everyone of that name, each with what they do.
+    // The roster: a name typed finds everyone of that name, each with their department.
     await panel.getByRole('combobox', { name: 'Who' }).pressSequentially('rivera')
     await expect(page.getByRole('option')).toHaveCount(4)
-    await page.getByRole('option', { name: 'Paul Rivera · History' }).click()
+    await page.getByRole('option', { name: 'Paul Rivera Middle School' }).click()
     await expect(panel).toContainText('Wednesday, Feb 10, 2027')
     await expect(panel).toContainText('Paul Rivera off today, sick.')
     await panel.getByRole('button', { name: 'Record and approve 1 day' }).click()

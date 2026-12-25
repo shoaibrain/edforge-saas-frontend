@@ -27,7 +27,7 @@ export function WhoField({ people, person, loading, does, onChange, inputRef }: 
   const q = query.trim().toLowerCase()
   const starts = (text?: string) => !!text && ` ${text.toLowerCase()}`.includes(` ${q}`)
   const found = q ? people.filter((p) => starts(p.name) || starts(p.staff.staffUniqueId)) : []
-  const face = (p: PersonRow) => <StaffAvatar staffId={p.id} name={p.name} photoUrl={p.staff.photoUrl} size="xs" />
+  const face = (p: PersonRow) => <StaffAvatar decorative staffId={p.id} name={p.name} photoUrl={p.staff.photoUrl} size="xs" />
   // Two people of one name are told apart by their staff ID.
   const line = (p: PersonRow) => (p.sameName > 0 && p.staff.staffUniqueId ? `${does(p)} · ${p.staff.staffUniqueId}` : does(p))
 
