@@ -50,7 +50,7 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
       <div className="flex items-baseline gap-3">
         <h2 id={id} className="ef-display m-0 text-lg font-semibold leading-6.5 tracking-[-0.01em]">{title}</h2>
         {link && (
-          <Go href={link.href} onSelect={link.onSelect} className="ml-auto inline-flex min-h-6 items-center gap-0.5 rounded text-sm font-semibold text-tint-ink no-underline">
+          <Go href={link.href} onSelect={link.onSelect} className="ml-auto inline-flex items-center gap-0.5 rounded text-sm font-semibold text-tint-ink no-underline">
             {link.label}
             <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5" />
           </Go>
