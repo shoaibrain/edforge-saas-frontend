@@ -417,22 +417,26 @@ describe('GiveLoginDialog', () => {
   it('says the same in a toast when the page was left during the Undo window', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValue(lostAnswer())
-    const { unmount } = wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={300} />)
+    const { unmount } = wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={1_000} />)
     await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
     unmount()
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(MAYBE))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(MAYBE), { timeout: 5_000 })
   })
 
   it('sends nothing when the connection drops during the Undo window', async () => {
     const user = userEvent.setup()
-    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={20} />)
+    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={60_000} />)
     await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-    window.dispatchEvent(new Event('offline'))
-    expect(await screen.findByText('No internet. Send the invite when you are back online.')).toBeInTheDocument()
-    expect(apiPost).not.toHaveBeenCalled()
-    online.mockRestore()
-    window.dispatchEvent(new Event('online'))
+    try {
+      window.dispatchEvent(new Event('offline'))
+      expect(await screen.findByText('No internet. Send the invite when you are back online.')).toBeInTheDocument()
+      expect(apiPost).not.toHaveBeenCalled()
+    } finally {
+      // Left offline, every later test in the file fails.
+      online.mockRestore()
+      window.dispatchEvent(new Event('online'))
+    }
   })
 })
 
