@@ -100,11 +100,12 @@ const KID_PAGES = [
 
 const ofChild = (to: string, child: ChildOfMine) => `${to}?child=${encodeURIComponent(child.studentId)}`
 
-function KidPages({ child }: { child: ChildOfMine }) {
+/** `bare`: under a child's load error there's no card, so no hairline, and the row lines up with the cards' text. */
+function KidPages({ child, bare }: { child: ChildOfMine; bare?: boolean }) {
   const { t } = useTranslation('portal')
   const name = child.firstName
   return (
-    <nav aria-label={t('parentToday.pages', { name })} className="mt-auto flex flex-wrap gap-x-6 border-t-[0.5px] border-separator pt-1.5">
+    <nav aria-label={t('parentToday.pages', { name })} className={cn('flex flex-wrap gap-x-6', bare ? 'px-5' : '-mb-2.5 mt-auto border-t-[0.5px] border-separator pt-1.5')}>
       {KID_PAGES.map(({ key, to }) => (
         <a
           key={key}
@@ -135,9 +136,9 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
 
   if (attendance.isError || invoices.error || invoices.isPartialError) {
     return (
-      <div className="flex min-w-0 flex-col gap-3.5">
+      <div className="min-w-0">
         <ErrorState size="inline" title={t('parentToday.childFailed', { name: child.firstName })} onRetry={() => { void attendance.refetch(); void invoices.refetch?.() }} />
-        <KidPages child={child} />
+        <KidPages child={child} bare />
       </div>
     )
   }
