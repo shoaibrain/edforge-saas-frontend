@@ -3,10 +3,11 @@
  * route's trip in one row, and what needs a person now.
  *
  * Differences from the drawing, until the server has the data: no rider counts, delays, Missing
- * ladder, papers or map. A finished trip where no one checked the bus is not drawn there; it takes
- * a "Needs you now" row.
+ * ladder, papers or map, and no call button (no crew phone in these reads). A child never marked
+ * off takes a "Needs you now" row (errata E-31); "checked" and "not checked" wait for the empty-bus
+ * check to be recorded.
  */
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Navigate } from '@tanstack/react-router'
 import { Bus, TriangleAlert } from 'lucide-react'
@@ -15,7 +16,7 @@ import { useSchoolSettings } from '@edforge/date-utils'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { apiGet } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
-import { useBuses, useLiveTrips, useRoutes } from '@edforge/api-client/hooks'
+import { useBuses, useLiveTrips, useRoutes, useStudentRecord } from '@edforge/api-client/hooks'
 import { useFramePage } from '@edforge/config/dock-place'
 import { EmptyState, ErrorState, LiveSection, LiveSkeleton, LiveTrack, NoAccess } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -25,7 +26,46 @@ import { tripRows, type TripCheck, type TripRow } from '../../lib/care-transport
 
 const card = 'rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] px-4'
 const quiet = 'text-[rgb(var(--text-secondary))]'
-const loud = 'font-semibold text-[rgb(var(--state-danger-fg))]'
+
+function useChildName(schoolId: string, studentId: string) {
+  const { t } = useTranslation('people')
+  const read = useStudentRecord(schoolId, studentId, { role: 'Staff' })
+  return read.data ? `${read.data.firstName} ${read.data.lastName}` : t('trips.aChild')
+}
+
+function ChildName({ schoolId, studentId }: { schoolId: string; studentId: string }) {
+  return <li data-clarity-mask="true">{useChildName(schoolId, studentId)}</li>
+}
+
+function MarkedRow({ schoolId, bus, check, ended }: { schoolId: string; bus: string; check: TripCheck; ended: string }) {
+  const { t } = useTranslation('people')
+  const [open, setOpen] = useState(false)
+  const name = useChildName(schoolId, check.leftOnBoard[0]!)
+  const more = check.leftOnBoard.length - 1
+  const title = more ? t('trips.markedMore', { name, count: more, bus }) : t('trips.marked', { name, bus })
+  return (
+    <li className="flex items-start gap-3 py-3">
+      <TriangleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 flex-none text-[rgb(var(--state-danger-fg))]" />
+      <span className="min-w-0">
+        {more ? (
+          <button type="button" className="ef-btn plain touch -ms-3 h-auto text-left" aria-expanded={open} onClick={() => setOpen(!open)} data-clarity-mask="true">
+            <b className="text-base">{title}</b>
+          </button>
+        ) : (
+          <b className="block text-base" data-clarity-mask="true">{title}</b>
+        )}
+        <span className={`block text-sm ${quiet}`}>{ended}</span>
+        {open && (
+          <ul className="m-0 mt-2 list-none p-0 text-sm">
+            {check.leftOnBoard.map((id) => (
+              <ChildName key={id} schoolId={schoolId} studentId={id} />
+            ))}
+          </ul>
+        )}
+      </span>
+    </li>
+  )
+}
 
 function TripsPage() {
   const { t, i18n } = useTranslation('people')
@@ -57,7 +97,8 @@ function TripsPage() {
   }, [client])
 
   const rows = tripRows(routes.data?.items ?? [], buses.data?.items ?? [], live.data?.items ?? [], checks.data?.items ?? [])
-  const missed = rows.filter((r) => r.check?.status === 'missed')
+  const marked = rows.flatMap((r) => r.marked.map((check) => ({ bus: r.bus, check })))
+  const onBoard = marked.reduce((n, m) => n + m.check.leftOnBoard.length, 0)
   const running = rows.filter((r) => r.trip)
 
   const head = (sub?: string) => (
@@ -94,37 +135,26 @@ function TripsPage() {
     )
   }
 
-  const trip = (row: TripRow) => t(row.check?.direction === 'from_school' ? 'trips.afternoon' : 'trips.morning')
   const word = (row: TripRow) => {
-    if (row.check?.status === 'missed') return t('trips.notChecked')
     if (row.trip) return t(row.trip.stale ? 'trips.noSignal' : 'trips.onRoad')
-    if (row.check?.checkedAt) return t('trips.checkedAt', { time: at(row.check.checkedAt) })
+    if (row.last) return t(row.last.direction === 'to_school' ? 'trips.atSchool' : 'trips.done')
     return t('trips.noTrip')
   }
-  const lead = missed.length
-    ? t('trips.leadMissed', { count: missed.length, name: missed[0].name })
-    : running.length
-      ? t('trips.leadRunning', { count: running.length })
-      : t('trips.leadQuiet')
+  const ended = (check: TripCheck) => {
+    const trip = t(check.direction === 'from_school' ? 'trips.afternoon' : 'trips.morning')
+    return check.endedAt ? t('trips.ended', { trip, time: at(check.endedAt) }) : t('trips.started', { trip, time: at(check.startedAt) })
+  }
+  const lead = onBoard ? t('trips.leadMarked', { count: onBoard }) : running.length ? t('trips.leadRunning', { count: running.length }) : t('trips.leadQuiet')
 
   return (
     <div>
       {head(t('trips.sub', { count: rows.length }))}
       <h2 className="m-0 mb-4 text-xl font-semibold">{lead}</h2>
-      {missed.length > 0 && (
+      {marked.length > 0 && (
         <LiveSection title={t('trips.needs')}>
           <ul className={`${card} m-0 list-none`} role="list">
-            {missed.map((row) => (
-              <li key={row.routeId} className="flex items-start gap-3 py-3">
-                <TriangleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 flex-none text-[rgb(var(--state-danger-fg))]" />
-                <span className="min-w-0">
-                  <b className="block text-base">{t('trips.missedTitle', { name: row.name, trip: trip(row) })}</b>
-                  <span className={`block text-sm ${quiet}`}>
-                    {row.check!.endedAt ? t('trips.ended', { time: at(row.check!.endedAt) }) : t('trips.started', { time: at(row.check!.startedAt) })}
-                  </span>
-                  {row.check!.leftOnBoard.length > 0 && <span className={`block text-sm ${loud}`}>{t('trips.stillOn', { count: row.check!.leftOnBoard.length })}</span>}
-                </span>
-              </li>
+            {marked.map(({ bus, check }) => (
+              <MarkedRow key={check.tripId} schoolId={schoolId} bus={bus} check={check} ended={ended(check)} />
             ))}
           </ul>
         </LiveSection>
@@ -137,7 +167,7 @@ function TripsPage() {
               <span className="order-last col-span-2 md:order-none md:col-span-1">
                 {row.at !== null && row.stops > 1 && <LiveTrack count={row.stops} at={row.at} label={t('trips.atStop', { n: row.at + 1, total: row.stops })} />}
               </span>
-              <span className={`text-right text-sm ${row.check?.status === 'missed' ? loud : quiet}`}>{word(row)}</span>
+              <span className={`text-right text-sm ${quiet}`}>{word(row)}</span>
             </li>
           ))}
         </ul>

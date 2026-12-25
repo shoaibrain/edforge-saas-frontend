@@ -1,6 +1,6 @@
 /**
- * Trips today (people/transport/transport-overview): one row per route, and the finished trips
- * no one confirmed empty (edforge #2638, `GET /transport/trip-checks`, typed here until a
+ * Trips today (people/transport/transport-overview): one row per route, and the children still
+ * marked on a finished trip (edforge #2638, `GET /transport/trip-checks`, typed here until a
  * published package carries it).
  */
 import type { BusTripDirection, TransportRouteResponseDto, TransportVehicleResponseDto, TripViewDto } from '@aibrains/shared-types'
@@ -19,13 +19,17 @@ export interface TripCheck {
 
 export interface TripRow {
   routeId: string
+  /** The bus's own name, or the route's where no bus is set. */
+  bus: string
   name: string
   stops: number
   /** The last stop the bus has reached, when the server keeps stop times. */
   at: number | null
   trip?: TripViewDto
-  /** The day's latest check of a finished trip; a missed one outranks a later checked one. */
-  check?: TripCheck
+  /** The day's latest finished trip. */
+  last?: TripCheck
+  /** Finished trips with a child never marked off: each needs a person until none is left (E-31). */
+  marked: TripCheck[]
 }
 
 export function tripRows(
@@ -44,14 +48,16 @@ export function tripRows(
       const bus = vehicles.find((v) => v.vehicleId === route.vehicleId)?.label
       return {
         routeId: route.routeId,
+        bus: bus ?? route.name,
         name: [bus, route.name].filter(Boolean).join(' · '),
         stops: route.stops.length,
         at: trip && reached >= 0 ? reached : null,
         trip,
-        check: finished.find((c) => c.status === 'missed') ?? finished[0],
+        last: finished[0],
+        marked: finished.filter((c) => c.leftOnBoard.length > 0),
       }
     })
   // What needs a person comes first, then what is on the road.
-  const rank = (r: TripRow) => (r.check?.status === 'missed' ? 0 : r.trip ? 1 : 2)
+  const rank = (r: TripRow) => (r.marked.length ? 0 : r.trip ? 1 : 2)
   return rows.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, undefined, { numeric: true }))
 }
