@@ -25,6 +25,8 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useStaffList: () => ({ state: 'ready', rows: [] }),
   useGiveBed: () => ({ mutateAsync: (body: unknown) => Promise.resolve((state.saved.push(body), {})), isPending: false }),
 }))
+vi.mock('../residence/useHeadTakes', () => ({ useHeadTakes: () => false }))
+vi.mock('../residence/HostelFeeLine', () => ({ HostelFeeLine: () => null }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10' }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
