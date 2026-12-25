@@ -5,9 +5,9 @@ import { schoolToday } from '@edforge/date-utils'
 import { absencesByStudent, attendanceTaken } from '../../../lib/school/absent-today'
 
 /**
- * Today's absences for the admin's and the principal's Students list. The
- * school's day (which classes haven't taken attendance) is read only while the
- * list shows them.
+ * Today's absences for the admin's and the principal's Students list, read while
+ * the list or a student's quick look shows them. The school's day (which classes
+ * haven't taken attendance) is read only for the list.
  */
 export function useAbsentToday(schoolId: string, academicYearId: string | null, { canRead, shown }: { canRead: boolean; shown: boolean }) {
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
