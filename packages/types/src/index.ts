@@ -18,6 +18,7 @@ export * from './billing'
 
 // Family types (families, siblings, members, open-invoices)
 export * from './family'
+export * from './family-contact'
 
 // Payment types (gateways, payments, receipts)
 export * from './payment'
