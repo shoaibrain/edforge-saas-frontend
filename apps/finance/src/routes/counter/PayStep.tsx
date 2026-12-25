@@ -240,7 +240,7 @@ export function PayStep({ c }: { c: Counter }) {
           aria-label={k('paidBy')}
           value={c.method}
           onChange={(v) => c.setMethod(v as Counter['method'])}
-          tabs={c.methods.map((m) => ({ id: m, label: method(m) }))}
+          tabs={c.methods.map((m) => ({ id: m, label: method(m), disabled: held }))}
         />
       ) : (
         // Wallet schools have seven ways to pay: they wrap, where one row would run off a phone.

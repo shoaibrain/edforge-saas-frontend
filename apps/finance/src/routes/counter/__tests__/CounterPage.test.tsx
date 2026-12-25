@@ -316,3 +316,26 @@ describe('with no internet', () => {
     expect(screen.getByRole('status').textContent).toContain('Showing what was here at')
   })
 })
+
+describe('with the keyboard', () => {
+  it('lands on what was taken once the money is recorded', async () => {
+    show()
+    type('300')
+    fireEvent.click(take())
+    const amount = await screen.findByRole('heading', { name: '$300' })
+    await waitFor(() => expect(amount).toHaveFocus())
+  })
+
+  it('moves between the ways to pay with the arrows, and holds them while an answer is unknown', async () => {
+    h.record.mockRejectedValueOnce({ response: { status: 504 } })
+    show()
+    const cash = screen.getByRole('radio', { name: 'Cash' })
+    fireEvent.keyDown(cash, { key: 'ArrowRight' })
+    expect(cash).not.toBeChecked()
+    fireEvent.keyDown(screen.getByRole('radio', { checked: true }), { key: 'ArrowLeft' })
+    expect(cash).toBeChecked()
+    fireEvent.click(take())
+    await screen.findByRole('button', { name: 'Check if it was recorded' })
+    for (const r of screen.getAllByRole('radio')) expect(r).toBeDisabled()
+  })
+})
