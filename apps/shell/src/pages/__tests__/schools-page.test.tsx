@@ -15,6 +15,10 @@ const state = vi.hoisted(() => ({
   schools: [] as School[],
 }))
 
+// The older hub: drawn with the v2 frame off, and above ten schools.
+vi.mock('../../config/nav-v2', () => ({ v2FrameOn: () => false }))
+vi.mock('../v2/schools/AllSchools', () => ({ AllSchools: () => null }))
+vi.mock('../../hooks/useSchoolPulses', () => ({ HUB_FIGURES_MAX: 10 }))
 vi.mock('@tanstack/react-router', () => ({
   Navigate: ({ to }: { to: string }) => <p data-testid="redirect">{to}</p>,
 }))

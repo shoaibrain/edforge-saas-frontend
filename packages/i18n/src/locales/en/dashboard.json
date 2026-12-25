@@ -362,5 +362,29 @@
       "title": "Today's routine",
       "time": "{{start}} to {{end}}"
     }
+  },
+  "allSchools": {
+    "title": "All schools",
+    "inOf": "{{in}} of {{all}}",
+    "across_one": "students are in across {{n}} school",
+    "across_other": "students are in across {{n}} schools",
+    "collected": "of {{billed}} fees collected this year ({{rate}}%)",
+    "unread_one": "Couldn’t read attendance for {{n}} school. The others are up to date.",
+    "unread_other": "Couldn’t read attendance for {{n}} schools. The others are up to date.",
+    "first": "{{school}} needs you first",
+    "notTaken_one": "{{n}} class hasn’t taken attendance.",
+    "notTaken_other": "{{n}} classes haven’t taken attendance.",
+    "behind": "{{school}} is also furthest behind on fees, at {{rate}}% paid.",
+    "see_one": "See the class at {{school}}",
+    "see_other": "See the {{n}} classes at {{school}}",
+    "openToday": "Open {{school}}’s Today",
+    "schools": "Schools",
+    "students_one": "{{n}} student",
+    "students_other": "{{n}} students",
+    "inToday": "in today",
+    "paid": "fees paid",
+    "notMarked_one": "{{n}} class not marked",
+    "notMarked_other": "{{n}} classes not marked",
+    "nothing": "Nothing waiting"
   }
 }
