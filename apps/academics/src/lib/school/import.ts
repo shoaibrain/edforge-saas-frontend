@@ -5,7 +5,7 @@
  * Check rows (new, returning, needs a fix, skip), and the CSVs (template, rows
  * to fix). Pure, so the page and tests share one implementation.
  */
-import { bsToGregorian } from '@aibrains/shared-types'
+import { bsToGregorian, type ImportRowReasonCode } from '@aibrains/shared-types'
 import { csvCell } from '@edforge/ui/csv'
 import type { ImportMapping, ImportRowReason, ImportRowResult, SaveImportMappingBody } from '../../types/wave1'
 
@@ -238,7 +238,7 @@ export function importPayload(r: ReadRow): Record<string, string> {
 }
 
 /** A server reason in our words, with what the file held; codes we don't know keep the server's message. */
-export function reasonNote(reason: ImportRowReason, r: Pick<ReadRow, 'dateRaw' | 'genderRaw' | 'gradeRaw'>, numberOf: (studentId: string) => string | undefined): RowNote {
+export function reasonNote(reason: Omit<ImportRowReason, 'code'> & { code: ImportRowReasonCode }, r: Pick<ReadRow, 'dateRaw' | 'genderRaw' | 'gradeRaw'>, numberOf: (studentId: string) => string | undefined): RowNote {
   const id = reason.studentIds?.[0] ? numberOf(reason.studentIds[0]) : undefined
   const server: RowNote = { key: 'server', values: { message: reason.message } }
   switch (reason.code) {

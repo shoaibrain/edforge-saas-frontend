@@ -18,7 +18,7 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAttendancePolicy } from '../../../hooks/useAttendance'
 import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { isCurrentTerm, periodId, type MarkRow, type ProgressFocus } from '../../../lib/progress'
+import { periodId, type MarkRow, type ProgressFocus } from '../../../lib/progress'
 import { StudentPanel } from '../people/StudentPanel'
 import { useProgressData } from './useProgressData'
 import { AttendanceCard, MarksCard } from './ProgressCards'
@@ -256,7 +256,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
                     className={cn('inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-sm', on ? 'bg-[rgb(var(--background-secondary))] font-semibold text-[rgb(var(--text-primary))] shadow-sm' : 'font-medium text-[rgb(var(--text-secondary))]')}
                   >
                     {p.name}
-                    {isCurrentTerm(p, data.today) && <span className="text-xs font-medium text-[rgb(var(--text-secondary))]">{t('classrooms.progress.current')}</span>}
+                    {p.isCurrent && <span className="text-xs font-medium text-[rgb(var(--text-secondary))]">{t('classrooms.progress.current')}</span>}
                   </button>
                 )
               })}
