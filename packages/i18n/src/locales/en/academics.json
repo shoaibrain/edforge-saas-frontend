@@ -7384,7 +7384,14 @@
     "wait_one": "{{count}} paper waits for you to check.",
     "wait_other": "{{count}} papers wait for you to check.",
     "done": "{{n}} of {{all}} are checked.",
-    "rest": "{{scoring}} being scored, {{unstarted}} not started.",
+    "rest": "{{scoring}} and {{unstarted}}.",
+    "beingScored_one": "{{count}} is being scored",
+    "beingScored_other": "{{count}} are being scored",
+    "unstartedCount_one": "{{count}} hasn't started",
+    "unstartedCount_other": "{{count}} haven't started",
+    "askedBy": "{{who}} asks to change {{student}}'s {{course}} in {{section}} from {{from}} to {{to}}: \"{{reason}}\"",
+    "approvedOn": "{{course}} {{section}} was approved {{date}}",
+    "idle": "{{name}} hasn't started {{course}} in {{classes}}.",
     "class": "Class",
     "check": "Check",
     "checkPaper": "Check {{paper}}",
@@ -7434,8 +7441,6 @@
     "lockHelp": "Its scores can no longer be changed or sent back.",
     "cancel": "Cancel",
     "openPaper": "Open {{paper}}, {{state}}",
-    "papersOf": "Papers of {{name}}",
-    "details": "Exam details and subjects",
-    "more": "More"
+    "papersOf": "Papers of {{name}}"
   }
 }

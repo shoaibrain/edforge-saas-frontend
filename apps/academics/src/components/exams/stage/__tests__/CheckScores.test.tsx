@@ -32,7 +32,8 @@ const sheet = (sectionName: string, courseName: string, state: string, entered: 
 const papers = classPapers([sheet('8A', 'Math', 'submitted', 17, 'Theory'), sheet('8A', 'Math', 'submitted', 17, 'Practical'), sheet('8A', 'English', 'checked', 18), sheet('9A', 'Math', 'entering', 0)] as never)
 
 const read = {
-  ctx: { schoolId: 's', perms: { view: true, transition: true }, gradeOrder: ['8', '9'], gradeLabel: (g: string) => `Grade ${g}` },
+  sheetOrder: ['English', 'Math', 'Science'],
+  ctx: { schoolId: 's', lang: 'en', perms: { view: true, transition: true }, gradeOrder: ['8', '9'], gradeLabel: (g: string) => `Grade ${g}` },
   exam: { examId: 'e1', examName: 'Unit test 2', status: 'in_progress', gradeLevels: ['8', '9'] },
   on: true,
   papers,
@@ -53,6 +54,13 @@ describe('CheckScores', () => {
     expect(screen.getByText(/1 paper waits for you to check\. 1 of 3 are checked\./)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Check Math 8A' })).toBeInTheDocument()
     expect(screen.getByText('Not started')).toBeInTheDocument()
+  })
+
+  it('names who has not started, and puts the subjects in the order the exam lists them', () => {
+    const named = classPapers([{ ...sheet('9A', 'Math', 'entering', 0), teachers: [{ staffId: 't1', name: 'Dana Reed' }] }, sheet('9A', 'English', 'checked', 18)] as never)
+    render(<CheckScores read={{ ...read, papers: named }} examId="e1" />)
+    expect(screen.getByText("Dana Reed hasn't started Math in 9A.")).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Class', 'English', 'Math'])
   })
 
   it('shows no register when the change requests could not be read', () => {
