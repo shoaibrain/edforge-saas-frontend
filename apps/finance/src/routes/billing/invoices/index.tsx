@@ -268,7 +268,8 @@ function DesktopInvoices() {
     { id: 'export', label: k('selection.exportRows'), applicableIds: [...picked], onAction: () => exportRows(pickedRows) },
   ]
 
-  if (yearsQuery.isError) {
+  /* Offline, a first read waits with no data and no error: that is not an empty school. */
+  if (yearsQuery.isError || (yearsQuery.fetchStatus === 'paused' && !yearsQuery.data)) {
     return (
       <div className="p-6">
         <PageHero variant="page" title={t('invoices.title')} />
