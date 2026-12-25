@@ -207,15 +207,24 @@ const absentMorning: HttpHandler[] = [
   }),
 ]
 
+const MESSAGES = 'pending-messages-segments'
+const inbox = (answer: Parameters<typeof http.get>[1]) => ['/api/messages/system/inbox', '/api/messages/conversations'].map((path) => http.get(path, answer))
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   [`${NOTES}:default`]: absentMorning,
+  [`${NOTES}:offline`]: absentMorning,
   [`${TEXT_QUEUE}:default`]: absentMorning,
+  [`${TEXT_QUEUE}:offline`]: absentMorning,
   // Nobody absent, or a read that failed.
   [`${NOTES}:empty`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? HttpResponse.json({ items: [], hasMore: false }) : undefined)), ...absentMorning],
   [`${NOTES}:error`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? failed('Attendance')() : undefined)), ...absentMorning],
   [`${TEXT_QUEUE}:empty`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: [], pending: 0 }))],
   [`${TEXT_QUEUE}:error`]: [http.get('/api/messages/whatsapp/queue', failed('The text queue'))],
+  [`${MESSAGES}:default`]: [],
+  [`${MESSAGES}:empty`]: inbox(() => HttpResponse.json({ items: [] })),
+  [`${MESSAGES}:loading`]: inbox(held),
+  [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
+  [`${MESSAGES}:offline`]: [],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),
