@@ -30,7 +30,7 @@ import {
   type UseFormReturn,
 } from '@edforge/forms'
 import { ReadOnlyFormNotice } from '../../common/ReadOnlyFormNotice'
-import { Button, ChangeDiff, CheckList, DateInput, ErrorSummary, FormStep, GuidedFormLayout, InlineAlert, LockedValue, SummaryRail, WeekGrid, type ErrorSummaryItem, type FormStepState, type WeekBusyCell, type WeekGridPeriod, ConfirmSheet } from '@edforge/ui'
+import { Button, ChangeDiff, CheckList, DateInput, ErrorSummary, FormStep, GuidedFormLayout, InlineAlert, LockedValue, SummaryRail, WeekGrid, type ErrorSummaryItem, type FormStepState, type WeekBusyCell, type WeekGridPeriod, ConfirmSheet, useIsPhone } from '@edforge/ui'
 import { getSchoolContext, navigateApp } from '@edforge/config/school-context-channel'
 import { ArrowLeft, DoorOpen, Lightbulb, Lock, Plus, RotateCw, School, Sparkles, Trash2, User } from 'lucide-react'
 import {
@@ -215,6 +215,7 @@ export function ClassroomFormPage(props: ClassroomFormPageProps) {
 }
 
 function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) {
+  const phone = useIsPhone()
   const { t } = useAcademicsI18n()
   const tp = useCallback((key: string, values?: Record<string, unknown>) => t(`classrooms.page.${key}`, values), [t])
   const navigate = useNavigate()
@@ -628,6 +629,13 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
   )
 
   const enrolled = section?.currentEnrollment ?? 0
+
+  const suggestButton = (
+    <Button type="button" variant="outline" size="sm" onClick={suggestTimes}>
+      <Sparkles className="h-4 w-4 text-[rgb(var(--tint-ink))]" aria-hidden="true" />
+      {tp('week.suggest')}
+    </Button>
+  )
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-6">
@@ -1097,35 +1105,38 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                   </button>
                 </InlineAlert>
               ) : (
-                <WeekGrid
-                  id="meetings"
-                  label={tp('week.label')}
-                  days={days.map((d) => ({ id: d, label: dayLabels[d] }))}
-                  periods={gridPeriods}
-                  value={values.meetings}
-                  onChange={setMeetings}
-                  busy={gridBusy}
-                  target={target}
-                  placedTitle={shortIdentifier}
-                  previous={isEdit ? initialMeetings : undefined}
+                // On a phone the five days keep a readable width and the grid scrolls inside its own box.
+                <div className="flex flex-col gap-3">
+                  {phone && <div className="flex justify-end">{suggestButton}</div>}
+                  <div className="overflow-x-auto">
+                    <div className="min-w-120">
+                      <WeekGrid
+                        id="meetings"
+                        label={tp('week.label')}
+                        days={days.map((d) => ({ id: d, label: dayLabels[d] }))}
+                        periods={gridPeriods}
+                        value={values.meetings}
+                        onChange={setMeetings}
+                        busy={gridBusy}
+                        target={target}
+                        placedTitle={shortIdentifier}
+                        previous={isEdit ? initialMeetings : undefined}
                  
-                  labels={{
-                    thisClassroom: tp('week.thisClassroom'),
-                    free: tp('week.free'),
-                    noSchool: tp('week.noSchool'),
-                    teacherBusy: tp('week.teacherBusy'),
-                    roomBusy: tp('week.roomBusy'),
-                    clash: tp('week.clash'),
-                    previous: tp('week.previous'),
-                    placed: (count, of) => (of ? tp('week.placedOf', { count, target: of }) : tp('week.placed', { count })),
-                  }}
-                  actions={
-                    <Button type="button" variant="outline" size="sm" onClick={suggestTimes}>
-                      <Sparkles className="h-4 w-4 text-[rgb(var(--tint-ink))]" aria-hidden="true" />
-                      {tp('week.suggest')}
-                    </Button>
-                  }
-                />
+                        labels={{
+                          thisClassroom: tp('week.thisClassroom'),
+                          free: tp('week.free'),
+                          noSchool: tp('week.noSchool'),
+                          teacherBusy: tp('week.teacherBusy'),
+                          roomBusy: tp('week.roomBusy'),
+                          clash: tp('week.clash'),
+                          previous: tp('week.previous'),
+                          placed: (count, of) => (of ? tp('week.placedOf', { count, target: of }) : tp('week.placed', { count })),
+                        }}
+                        actions={phone ? undefined : suggestButton}
+                      />
+                    </div>
+                  </div>
+                </div>
               )}
               <p className="text-xs text-[rgb(var(--text-tertiary))]">{tp('week.help')}</p>
             </FormStep>
@@ -1135,7 +1146,7 @@ function ClassroomForm({ mode, section, grade, guide }: ClassroomFormPageProps) 
                 aria-labelledby="close-classroom"
                 className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[rgb(var(--state-danger-border)/0.5)] px-5 py-4"
               >
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-60">
                   <h2 id="close-classroom" className="text-base font-semibold text-[rgb(var(--text-primary))]">
                     {tp('close.title')}
                   </h2>
