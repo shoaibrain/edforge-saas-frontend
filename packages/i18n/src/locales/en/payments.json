@@ -4541,7 +4541,7 @@
     "leftOf": "Left to pay of {{amount}}",
     "paidInFull": "Paid in full, {{amount}}",
     "offline": "No internet.",
-    "offlineDetail": "Changes wait until you are back.",
+    "offlineDetail": "You can’t make changes until you’re back online.",
     "undelivered": "The invoice email didn’t arrive.",
     "student": "Student",
     "happened": "What happened",
