@@ -403,7 +403,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/notices/:noticeId`, ({ params, request }) => (notice?.noticeId === params.noticeId ? HttpResponse.json(notice) : notFound(new URL(request.url).pathname))),
     http.patch(`${A}/notices/:noticeId`, async ({ params, request }) => {
       const body = (await request.json()) as Record<string, unknown>
-      if (notice?.noticeId !== params.noticeId) return notFound(new URL(request.url).pathname)
+      if (!notice || notice.noticeId !== params.noticeId) return notFound(new URL(request.url).pathname)
       if (body.version !== notice.version) return HttpResponse.json({ code: 'NOTICE_CHANGED', message: 'The notice changed' }, { status: 409 })
       notice = savedNotice(body, now, notice)
       return HttpResponse.json(notice)
