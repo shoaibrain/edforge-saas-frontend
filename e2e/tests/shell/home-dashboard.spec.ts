@@ -5,19 +5,18 @@ import { test, expect } from '../../fixtures/test'
 import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/roles'
 
 test.describe('Today on a desktop', () => {
-  test('opens on the Today band with the attendance column @smoke', async ({ page }) => {
+  test('opens on the title and the usual jobs @smoke', async ({ page }) => {
     await page.goto('/home')
-    const band = page.getByRole('region', { name: 'Today', exact: true })
-    // The page head carries the one title and the day (Round 4 C-01); the band carries the figures.
+    // The approved Today: one title and the usual jobs over the school day. It has no band of figure cards.
     await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
-    await expect(band.getByText('Attendance', { exact: true })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Your usual jobs' })).toBeVisible()
   })
 
   test('Today renders without console errors', async ({ page }) => {
     const errors = await collectConsoleErrors(page)
     await page.goto('/home')
     await expect(page.getByRole('complementary', { name: 'Navigation', exact: true })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Today', exact: true }).getByText('Attendance', { exact: true })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Your usual jobs' })).toBeVisible()
     // External resources (fonts/CDNs) are unreachable in sandboxed E2E
     // environments — only application errors are the gate here.
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
@@ -38,9 +37,10 @@ test.describe('Role-flavored home — Student', () => {
 test.describe('Role-flavored home — Parent', () => {
   test.use({ role: 'Parent' })
 
-  test('Parent lands on the family portal home', async ({ page }) => {
+  test('a parent’s Today is at /home, with their children on it', async ({ page }) => {
     await page.goto('/home')
-    await expect(page).toHaveURL(/\/parent-portal$/)
+    await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+    await expect(page).toHaveURL(/\/home$/)
     const links = page.getByRole('complementary', { name: 'Navigation', exact: true }).getByRole('link')
     await expect(links).toHaveText(['Today', 'Fees', 'Settings'])
   })
