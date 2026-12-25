@@ -164,10 +164,10 @@ describe('DemographicsTab', () => {
   it('handles missing optional fields: listed rows say not shown, not unset or none', () => {
     const { container } = render(
       <DemographicsTab
-        student={makeStudent({ withheldFields: ['disabilities', 'belowPovertyLine', 'ethnicityDescriptor'] })}
+        student={makeStudent({ withheldFields: ['disabilities', 'povertyStatus', 'demographics'] })}
       />,
     )
-    expect(container.textContent?.match(/Not shown to you/g)).toHaveLength(3)
+    expect(container.textContent?.match(/Not shown to you/g)).toHaveLength(5)
     expect(container.textContent).not.toMatch(/No disabilities recorded/i)
   })
 })

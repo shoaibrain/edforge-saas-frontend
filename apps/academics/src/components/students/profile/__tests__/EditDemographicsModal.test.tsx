@@ -199,4 +199,22 @@ describe('EditDemographicsModal', () => {
     await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
     expect(mutateAsyncSpy.mock.calls[0][0].data).not.toHaveProperty('disabilities')
   })
+
+  it('leaves a set listed under one name out of the sheet and the save', async () => {
+    const { container, queryByRole } = render(
+      <EditDemographicsModal
+        student={makeStudent({ withheldFields: ['demographics', 'povertyStatus', 'scholarship'] })}
+        onClose={() => {}}
+      />,
+    )
+    expect(queryByRole('combobox', { name: /language|mother tongue/i })).toBeNull()
+    expect(queryByRole('checkbox', { name: /poverty/i })).toBeNull()
+    fireEvent.submit(container.querySelector('form')!)
+
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    const { data } = mutateAsyncSpy.mock.calls[0][0]
+    for (const key of ['languageDescriptor', 'motherTongueDescriptor', 'ethnicityDescriptor', 'belowPovertyLine', 'scholarshipCategory']) {
+      expect(data).not.toHaveProperty(key)
+    }
+  })
 })

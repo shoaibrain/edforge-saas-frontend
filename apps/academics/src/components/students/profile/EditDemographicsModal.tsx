@@ -168,56 +168,63 @@ export function EditDemographicsModal({
             )}
           />
 
-          <Controller
-            name="languageDescriptor"
-            control={control}
-            render={({ field }) => (
-              <NativeSelect
-                label={t('studentProfile.demographics.primaryLanguage')}
-                optionalText={null}
-                value={field.value ?? ''}
-                onChange={(v) => field.onChange(v ?? '')}
-                disabled={isSubmitting}
-                clearable
-                placeholder={t('studentProfile.demographics.notSpecifiedOption')}
-                options={languageOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) }))}
-              />
-            )}
-          />
-
-          <Controller
-            name="motherTongueDescriptor"
-            control={control}
-            render={({ field }) => (
-              <NativeSelect
-                label={t('studentProfile.demographics.motherTongue')}
-                optionalText={null}
-                value={field.value ?? ''}
-                onChange={(v) => field.onChange(v ?? '')}
-                disabled={isSubmitting}
-                clearable
-                placeholder={t('studentProfile.demographics.notSpecifiedOption')}
-                options={languageOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) }))}
-              />
-            )}
-          />
-
-          <Field
-            label={t('studentProfile.demographics.ethnicityDescriptorUri')}
-            optionalText={null}
-            helperText={
-              <>
-                {t('studentProfile.demographics.ethnicityHelper')}{' '}
-                {t('studentProfile.demographics.format')}: <code>uri://...</code>
-              </>
-            }
-          >
-            <Input
-              {...register('ethnicityDescriptor')}
-              placeholder="uri://ed-fi.org/EthnicityDescriptor#..."
-              disabled={isSubmitting}
+          {!isOmitted(student, 'languageDescriptor') && (
+            <Controller
+              name="languageDescriptor"
+              control={control}
+              render={({ field }) => (
+                <NativeSelect
+                  label={t('studentProfile.demographics.primaryLanguage')}
+                  optionalText={null}
+                  value={field.value ?? ''}
+                  onChange={(v) => field.onChange(v ?? '')}
+                  disabled={isSubmitting}
+                  clearable
+                  placeholder={t('studentProfile.demographics.notSpecifiedOption')}
+                  options={languageOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) }))}
+                />
+              )}
             />
-          </Field>
+          )}
+
+          {!isOmitted(student, 'motherTongueDescriptor') && (
+            <Controller
+              name="motherTongueDescriptor"
+              control={control}
+              render={({ field }) => (
+                <NativeSelect
+                  label={t('studentProfile.demographics.motherTongue')}
+                  optionalText={null}
+                  value={field.value ?? ''}
+                  onChange={(v) => field.onChange(v ?? '')}
+                  disabled={isSubmitting}
+                  clearable
+                  placeholder={t('studentProfile.demographics.notSpecifiedOption')}
+                  options={languageOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) }))}
+                />
+              )}
+            />
+          )}
+
+          {!isOmitted(student, 'ethnicityDescriptor') && (
+            <Field
+              label={t('studentProfile.demographics.ethnicityDescriptorUri')}
+              optionalText={null}
+              helperText={
+                <>
+                  {t('studentProfile.demographics.ethnicityHelper')}{' '}
+                  {t('studentProfile.demographics.format')}: <code>uri://...</code>
+                </>
+              }
+            >
+              <Input
+                {...register('ethnicityDescriptor')}
+                placeholder="uri://ed-fi.org/EthnicityDescriptor#..."
+                disabled={isSubmitting}
+              />
+            </Field>
+          )}
+
         </section>
 
         {/* Disabilities */}
@@ -302,20 +309,22 @@ export function EditDemographicsModal({
             )}
           />
 
-          <Controller
-            name="belowPovertyLine"
-            control={control}
-            render={({ field }) => (
-              <Checkbox
-                label={t('studentProfile.demographics.belowPovertyLine')}
-                checked={!!field.value}
-                onChange={(e) => field.onChange(e.target.checked)}
-                disabled={isSubmitting}
-              />
-            )}
-          />
+          {!isOmitted(student, 'belowPovertyLine') && (
+            <Controller
+              name="belowPovertyLine"
+              control={control}
+              render={({ field }) => (
+                <Checkbox
+                  label={t('studentProfile.demographics.belowPovertyLine')}
+                  checked={!!field.value}
+                  onChange={(e) => field.onChange(e.target.checked)}
+                  disabled={isSubmitting}
+                />
+              )}
+            />
+          )}
 
-          {belowPovertyLine && (
+          {belowPovertyLine && !isOmitted(student, 'scholarshipCategory') && (
             <Field label={t('studentProfile.demographics.scholarshipCategory')} optionalText={null}>
               <Input
                 {...register('scholarshipCategory')}

@@ -293,8 +293,12 @@ export function DemographicsTab({ student, canEdit = false, locale = 'en' }: Dem
         ) : (
           <BooleanRow label={t('studentProfile.demographics.belowPovertyLine')} value={student.belowPovertyLine} />
         )}
-        {student.belowPovertyLine && (
-          <TextRow label={t('studentProfile.demographics.scholarshipCategory')} value={student.scholarshipCategory} />
+        {isOmitted(student, 'scholarshipCategory') ? (
+          <NotShownRow label={t('studentProfile.demographics.scholarshipCategory')} />
+        ) : (
+          student.belowPovertyLine && (
+            <TextRow label={t('studentProfile.demographics.scholarshipCategory')} value={student.scholarshipCategory} />
+          )
         )}
       </section>
 
