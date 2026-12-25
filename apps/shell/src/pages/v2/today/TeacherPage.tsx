@@ -113,17 +113,19 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
             {messageParents && home && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${home.view.title.replace('Your class, ', '')} parents`}</JobChip>}
           </nav>
         )}
-        {day && (
+        {(day || yourClass) && (
           <OverviewPair>
-            <OverviewSection
-              title={DAY_TITLE}
-              summary={day.summary}
-              rows={day.rows.map((r) => ({
-                key: r.key, date: { day: r.time, date: r.per, now: r.now }, title: r.title, sub: r.sub,
-                href: href('classroom/stream', { sectionId: r.sectionId }) ?? undefined,
-              }))}
-              foot={day.more > 0 && seeDay ? { text: `${day.more} more today`, label: 'See the day', href: seeDay } : undefined}
-            />
+            {day && (
+              <OverviewSection
+                title={DAY_TITLE}
+                summary={day.summary}
+                rows={day.rows.map((r) => ({
+                  key: r.key, date: { day: r.time, date: r.per, now: r.now }, title: r.title, sub: r.sub,
+                  href: href('classroom/stream', { sectionId: r.sectionId }) ?? undefined,
+                }))}
+                foot={day.more > 0 && seeDay ? { text: `${day.more} more today`, label: 'See the day', href: seeDay } : undefined}
+              />
+            )}
             {yourClass}
           </OverviewPair>
         )}
