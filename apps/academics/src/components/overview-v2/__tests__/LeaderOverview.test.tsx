@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { LeaderOverview } from '../LeaderOverview'
 
-const state = vi.hoisted(() => ({ remind: vi.fn(), canRemind: true, attendanceError: null as unknown, unavailable: false, inboxFailed: false }))
+const state = vi.hoisted(() => ({ remind: vi.fn(), canRemind: true, attendanceError: null as unknown, unavailable: false, inboxFailed: false, noClasses: false }))
 const read = vi.hoisted(() => <T,>(data: T) => ({ data, error: null, isError: false, isLoading: false, isSuccess: true, refetch: vi.fn() }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
@@ -11,6 +11,8 @@ vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10', useS
 vi.mock('@edforge/api-client/features', () => ({ useFeature: () => state.canRemind }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useApprovalsInbox: () => (state.inboxFailed ? { ...read(undefined), state: 'failed' } : read({ items: [{ kind: 'results_publish', id: 'x1', title: 'Publish results: Unit test 2' }] })),
+  figureValue: () => 0,
+  useStudentsEnrolled: () => ({ state: 'ready' }),
   useInquirySummary: () => read({ byStage: { new: 3, admitted: 2 } }),
   useRemindAttendance: () => ({ mutate: state.remind, isPending: false }),
   useSectionsSummary: () => read({ items: [{ sectionId: 'a', sectionName: 'Grade 7 A', primaryTeacherName: 'Bella Rivera' }] }),
@@ -18,7 +20,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../hooks/useAttendance', () => ({
   useAttendanceOverview: () => ({
-    ...read({ isInstructionalDay: true, sectionCompletion: state.unavailable ? { totalSections: 0, unavailable: true, sections: [] } : { totalSections: 2, sections: [{ sectionId: 'a', courseName: '', sectionNumber: 'A', isComplete: false }] } }),
+    ...read({ isInstructionalDay: true, sectionCompletion: state.unavailable ? { totalSections: 0, unavailable: true, sections: [] } : state.noClasses ? { totalSections: 0, sections: [] } : { totalSections: 2, sections: [{ sectionId: 'a', courseName: '', sectionNumber: 'A', isComplete: false }] } }),
     error: state.attendanceError,
     isError: !!state.attendanceError,
   }),
@@ -35,6 +37,7 @@ describe('LeaderOverview', () => {
     state.attendanceError = null
     state.unavailable = false
     state.inboxFailed = false
+    state.noClasses = false
   })
 
   it('names the class and its teacher, and reminds them for today', () => {
@@ -66,5 +69,18 @@ describe('LeaderOverview', () => {
     render(<LeaderOverview />)
     expect(screen.getByText("Today's Academics couldn't load")).toBeInTheDocument()
     expect(screen.queryByText('Needs you')).not.toBeInTheDocument()
+  })
+
+  it('offers the next first step where there are no classes, and lays out the rest on request', () => {
+    state.noClasses = true
+    render(<LeaderOverview />)
+    expect(screen.getByText(/1 of 3 done/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add classes' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    expect(screen.queryByText('Add your classes')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: 'See all steps' }))
+    expect(screen.getByText('Add your classes')).toBeInTheDocument()
+    expect(screen.getByText('Bring in students')).toBeInTheDocument()
+    expect(screen.queryByText('Plan your first exam')).not.toBeInTheDocument()
   })
 })

@@ -8,10 +8,10 @@ import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { usePermission } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
-import { useApprovalsInbox, useInquirySummary, useRemindAttendance, useSectionsSummary } from '@edforge/api-client/hooks'
+import { figureValue, useApprovalsInbox, useInquirySummary, useRemindAttendance, useSectionsSummary, useStudentsEnrolled } from '@edforge/api-client/hooks'
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import { readApiError } from '@edforge/api-client'
-import { Button, ErrorState, MobilePageFrame, NoAccess, OfflineBanner, Skeleton, SkeletonRow, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { ErrorState, MobilePageFrame, NoAccess, OfflineBanner, Skeleton, SkeletonRow, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { NoCurrentAcademicYearEmptyState } from '../common'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useAttendanceOverview } from '../../hooks/useAttendance'
@@ -19,6 +19,7 @@ import { useCurrentAcademicYear, useGradingPeriods } from '../../hooks/useSchool
 import { useYearExams } from '../../hooks/useExams'
 import { useExamPermissions } from '../../hooks/useExamsContext'
 import { useSchoolClassPeriods } from '../../hooks/useScheduleResources'
+import { FirstSteps } from './FirstSteps'
 import { NeedList, type Need } from './NeedList'
 import { classList, firstPeriodEnded, headline, longDate, missingClasses, nextExam, openInquiries, shortDate, track, weekdayOf, type Track } from './model'
 
@@ -67,6 +68,7 @@ export function LeaderOverview() {
   const exams = useYearExams(schoolId, yearId, examPerms.view && !!yearId)
   const inbox = useApprovalsInbox(schoolId)
   const inquiries = useInquirySummary(schoolId)
+  const students = useStudentsEnrolled(schoolId, yearId, { canRead: attendance.data?.sectionCompletion.totalSections === 0 })
 
   const term = (terms.data ?? []).find((p) => p.startDate && p.endDate && p.startDate.slice(0, 10) <= today && today <= p.endDate.slice(0, 10))
   const line = [longDate(today), term?.name].filter(Boolean).join(' · ')
@@ -137,6 +139,7 @@ export function LeaderOverview() {
   const refused = [year.error, attendance.error, exams.error].some((e) => readApiError(e)?.status === 403)
   /** A school with a year and no classes yet: the first thing to do stands where the list would. */
   const noClasses = attendance.data?.sectionCompletion.totalSections === 0 && !attendance.data.sectionCompletion.unavailable
+  const enrolled = figureValue(students)
   const retry = () => void Promise.all([year.refetch(), attendance.refetch(), exams.refetch()])
   const body = refused ? (
     <NoAccess title="Academics isn't part of your work here" who="You can still open Students. Ask your school admin if you need more." />
@@ -147,13 +150,7 @@ export function LeaderOverview() {
   ) : loading ? (
     <Loading />
   ) : noClasses ? (
-    <section className="flex max-w-180 flex-wrap items-center gap-4 rounded-[var(--radius-md)] bg-background-secondary p-4">
-      <div className="min-w-0 flex-1">
-        <h2 className="m-0 text-phone-headline font-semibold">Add your classes</h2>
-        <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">Grades, sections and homeroom teachers. Unlocks attendance and timetables. About 10 minutes.</p>
-      </div>
-      <Button onClick={open('/classrooms/create')}>Add classes</Button>
-    </section>
+    <FirstSteps students={enrolled === undefined || enrolled === null ? undefined : enrolled > 0} exam={exams.data ? exams.data.items.length > 0 : undefined} onAddClasses={open('/classrooms/create')} />
   ) : (
     <>
       <h2 className="ef-display mb-4 mt-1 text-3xl font-bold leading-9 tracking-[-0.02em] max-md:text-2xl max-md:leading-7.5">{headline(needs.length, exam, today, canAttendance && !unavailable)}</h2>
