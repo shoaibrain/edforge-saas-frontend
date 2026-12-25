@@ -311,3 +311,10 @@ export const WEEK_EVENTS: readonly DrawnEvent[] = [
   { day: '2027-02-12', from: '13:00', to: '15:30', what: 'Exams, Grades 6 to 8', where: 'Their own classrooms', type: 'exam_window', grades: ['6', '7', '8'], expected: 119 },
   { day: '2027-02-12', from: '15:30', to: '16:15', what: 'Clubs: art, chess and coding', where: 'Rooms 3, 5 and the lab', type: 'school_program', expected: 96 },
 ]
+
+/** The receipts a parent's Fees lists (finance/parent/fees), the latest first: the Carters' three paid bills. */
+export const FAMILY_PAID: ReadonlyArray<{ student: string; month: 'Nov' | 'Dec' | 'Jan'; amount: number; by: 'card' | 'bank'; paidOn: string; receipt: string }> = [
+  { student: 'Anna Carter', month: 'Jan', amount: 3600, by: 'card', paidOn: '2027-01-28', receipt: 'R-1129' },
+  { student: 'Ethan Carter', month: 'Dec', amount: 4500, by: 'bank', paidOn: '2026-12-29', receipt: 'R-1104' },
+  { student: 'Ethan Carter', month: 'Nov', amount: 4500, by: 'card', paidOn: '2026-11-25', receipt: 'R-0864' },
+]
