@@ -6910,7 +6910,9 @@
       "mismatch": "Grade mismatch",
       "studentId": "ID {{number}}",
       "mismatchBody": "The enrollment says {{enrolled}}, but the student sits in {{class}} and takes {{grade}} courses. Report cards and the state report read the enrollment, so one of the two is wrong.",
-      "remindedAt": "Reminded at {{time}}"
+      "remindedAt": "Reminded at {{time}}",
+      "changeGrade": "Change enrollment to {{grade}}",
+      "moveGrade": "Move to a {{grade}} class"
     },
     "teacher": {
       "yourClass": "Your class",
@@ -6947,7 +6949,24 @@
     },
     "offline": "You're offline. Showing what was saved at {{time}}.",
     "offlineNoTime": "You're offline. Showing what was saved last.",
-    "reminded": "Reminded {{time}}"
+    "reminded": "Reminded {{time}}",
+    "fix": {
+      "gradeTitle": "Change {{name}}'s enrollment to {{grade}}?",
+      "gradeBody": "The student record, report cards and the state report will say {{grade}}, the same as {{class}} and its courses. The record keeps the old entry in its history. The family isn't told.",
+      "gradeConfirm": "Change to {{grade}}",
+      "gradeDone": "{{name}} is enrolled in {{grade}} now",
+      "moveTitle": "Move {{name}} to a {{grade}} class?",
+      "moveBody": "{{name}}'s {{own}} courses end today and the new class's {{grade}} courses start tomorrow. The timetable and homeroom teacher change.",
+      "pick": "{{grade}} class",
+      "moveConfirm": "Move to {{class}}",
+      "moveDone": "{{name}} moves to {{class}} tomorrow",
+      "seats": "{{students}} of {{capacity}} students",
+      "students_one": "{{value}} student",
+      "students_other": "{{value}} students",
+      "refused": "That couldn't be done. Nothing changed.",
+      "unsure": "Couldn't confirm that. Try again; it won't be done twice.",
+      "stale": "The enrolled grade has changed since this list was read. Close and look again."
+    }
   },
   "studentRecord": {
     "students": "Students",
