@@ -4,6 +4,7 @@
  */
 import type { NoticeListDto, NoticeReceiptsDto, NoticeResponseDto } from '@aibrains/shared-types'
 import { SAMPLE, relatedId, staffNamed } from '.'
+import { BUS_2_GROUP } from './notices'
 
 const SCHOOL = SAMPLE.school.id
 const author = staffNamed('Nathan Lawson').id
@@ -14,7 +15,7 @@ function notice(n: number, over: Pick<NoticeResponseDto, 'title' | 'body' | 'aud
 }
 
 export const BOARD_NOTICES: NoticeResponseDto[] = [
-  notice(1, { title: 'Bus 2 leaves 15 minutes early on Friday', body: 'Because of the road work at Cedar, Bus 2 leaves school at 3:50\u00a0PM on Friday, Feb 12 instead of 4:05\u00a0PM. Please be at your stop 15 minutes early. Tuesday’s times are as usual.', audience: 'families', audienceStudentCount: 38, status: 'published', requiresAck: true, publishAt: '2027-02-10T15:45:00.000Z', updatedAt: '2027-02-10T15:45:00.000Z' }),
+  notice(1, { title: 'Bus 2 leaves 15 minutes early on Friday', body: 'Because of the road work at Cedar, Bus 2 leaves school at 3:50\u00a0PM on Friday, Feb 12 instead of 4:05\u00a0PM. Please be at your stop 15 minutes early. Tuesday’s times are as usual.', audience: 'families', audienceStudentCount: 38, groupIds: [BUS_2_GROUP], status: 'published', requiresAck: true, publishAt: '2027-02-10T14:00:00.000Z', updatedAt: '2027-02-10T14:00:00.000Z' }),
   notice(2, { title: 'Staff meeting on Friday at 3:00 PM', body: 'In the hall. Winter term exam duties and the proctoring roster.', audience: 'staff', status: 'published', requiresAck: true, publishAt: '2027-02-10T15:30:00.000Z', updatedAt: '2027-02-10T15:30:00.000Z' }),
   notice(3, { title: 'School closed on Feb 19', body: 'Staff learning day. Buses don’t run that day.', audience: 'school', status: 'published', requiresAck: false, publishAt: '2027-02-09T20:15:00.000Z', updatedAt: '2027-02-09T20:15:00.000Z' }),
   notice(4, { title: 'Winter term exam schedule', body: 'Exams for Grades 6 to 12 run from Friday, Feb 12 to Monday, Feb 22: Grades 9 to 12 from 10:00 AM to 12:30 PM, Grades 6 to 8 from 1:00 to 3:30 PM. Bring the testing ticket every day.', audience: 'families', gradeLevels: ['6', '7', '8', '9', '10', '11', '12'], status: 'published', requiresAck: true, publishAt: '2027-02-12T14:00:00.000Z', updatedAt: '2027-02-09T18:00:00.000Z' }),
@@ -37,7 +38,7 @@ export function boardReceipts(noticeId: string): NoticeReceiptsDto {
   const items = (READS[noticeId] ?? []).flatMap(([role, read, acked]) =>
     Array.from({ length: read }, (_, k) => {
       // Most read within the first minutes, the rest through the morning.
-      const minute = 1 + (i < 20 ? i : 20 + (i - 20) * 9)
+      const minute = i < 20 ? 1 + Math.round(i * 1.25) : 26 + (i - 20) * 9
       const readAt = new Date(start + Math.min(minute, 250) * 60_000).toISOString()
       return { userId: relatedId(SCHOOL, `ab1${String(i++).padStart(5, '0')}`), role, readAt, ...(k < acked && { acknowledgedAt: readAt }) }
     }),
