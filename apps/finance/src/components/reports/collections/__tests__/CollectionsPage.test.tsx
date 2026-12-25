@@ -28,6 +28,7 @@ vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2026-27', isCurrent: true }], isSuccess: true, isError: false, refetch: vi.fn() }),
   useDashboardSummary: (_s: string, f: { feeType?: string }) => ({ data: h.failed ? undefined : f.feeType && h.narrowed ? h.narrowed : h.summary, isError: h.failed, refetch: vi.fn() }),
 }))
+vi.mock('../../../billing/audit/AuditExportDialog', () => ({ AuditExportDialog: ({ schoolId }: { schoolId: string }) => <div role="dialog">audit for {schoolId}</div> }))
 vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => true }))
 vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<typeof Ui>()), useIsPhone: () => false }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
@@ -66,6 +67,12 @@ describe('the model', () => {
   })
 })
 
+/** Export always holds the audit; the report's file is only there with figures to put in it. */
+function expectNoFile() {
+  fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+  expect(screen.queryByRole('menuitem', { name: /This report/ })).toBeNull()
+}
+
 describe('the page', () => {
   it('leads with what is still out and opens a class’s accounts', () => {
     render(<CollectionsPage />)
@@ -96,7 +103,7 @@ describe('the page', () => {
     expect(screen.getByText('There are too many records to read at once, so no totals can be shown here.')).toBeTruthy()
     expect(document.body.textContent).not.toContain('$')
     expect(document.body.textContent).not.toContain('paid')
-    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
+    expectNoFile()
     expect(screen.queryByRole('button', { name: 'Print' })).toBeNull()
   })
 
@@ -107,7 +114,8 @@ describe('the page', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'transport' } })
     expect(screen.getByText('There are too many records to read at once, so no totals can be shown here.')).toBeTruthy()
     expect(document.querySelector('[data-row-id]')).toBeNull()
-    expect((screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+    expect(screen.getByRole('menuitem', { name: /This report/ })).toHaveAttribute('aria-disabled', 'true')
     expect(document.querySelector('[data-print-sheet]')).toBeNull()
   })
 
@@ -120,6 +128,7 @@ describe('the page', () => {
   it('puts the screen’s own words and figures in the file, with the school and the date', () => {
     render(<CollectionsPage />)
     fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'This report' }))
     const [csv, name] = h.download.mock.calls[0]!
     for (const text of ['Alder Ridge School', 'As of ', '$300 of this year’s bills is still out.', 'Dec,$300,3,11', 'Bank transfer,$600', 'Grade 10']) expect(csv).toContain(text)
     expect(name).toMatch(/^collections-\d{4}-\d{2}-\d{2}\.csv$/)
@@ -136,6 +145,26 @@ describe('the page', () => {
     h.failed = true
     render(<CollectionsPage />)
     expect(screen.queryByRole('button', { name: 'Print' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
+    expectNoFile()
+  })
+})
+
+describe('Export', () => {
+  const open = () => fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+
+  it('offers the report or the audit', () => {
+    render(<CollectionsPage />)
+    open()
+    expect(screen.getByRole('menuitem', { name: 'This report' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Audit log' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('audit for s')
+  })
+
+  it('still offers the audit when the report didn’t load', () => {
+    h.failed = true
+    render(<CollectionsPage />)
+    open()
+    expect(screen.queryByRole('menuitem', { name: 'This report' })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: 'Audit log' })).toBeInTheDocument()
   })
 })

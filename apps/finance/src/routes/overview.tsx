@@ -9,7 +9,7 @@
 import { useLayoutEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { Banknote, ChartColumn, ChevronRight, Download, Lock, Phone, Receipt, Send } from 'lucide-react'
+import { Banknote, ChartColumn, ChevronRight, Lock, Phone, Receipt, Send } from 'lucide-react'
 import { useFinanceFlag, usePersonas } from '@edforge/abac'
 import { useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
@@ -22,7 +22,6 @@ import {
   ErrorState,
   Figure,
   JobChip,
-  MoreMenu,
   OfflineBanner,
   OverviewTask,
   PageSchoolLine,
@@ -38,7 +37,6 @@ import { useAppStore } from '../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../layouts/FinanceLayout'
 import { useLocalNumbers } from '../hooks/useLocalNumbers'
 import { useFinanceHome, type FinanceHome } from '../components/overview-home/useFinanceHome'
-import { AuditExportDialog } from '../components/billing/audit/AuditExportDialog'
 import { YearUnavailable } from '../components/shared/YearUnavailable'
 import { isFinancePersona, moneyRight, type FinancePersona } from '../lib/money/rights'
 import { CALL_AFTER_DAYS, CALL_FIRST, type LateFamily } from '../lib/money/home'
@@ -87,7 +85,6 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
   const drawerCloses = useFinanceFlag('finS6Contracts')
   const switches = useFinanceSwitches(schoolId, { canRead: mayRemind })
   const sends = mayRemind && switches.state === 'ready' && !!switches.data?.finRemindSend
-  const [auditOpen, setAuditOpen] = useState(false)
   const title = accountant ? k('today') : k('title')
   // On a phone the shell's bar draws the title and the school.
   useLayoutEffect(() => publishPhoneChrome({ chrome: 'root', title, hideTabBar: false }).release, [title])
@@ -124,7 +121,6 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
           {k('reports')}
         </Button>
       )}
-      {!phone && <MoreMenu label={k('more')} items={[{ label: t('overviewPage.audit.action'), icon: <Download className="h-4 w-4" aria-hidden="true" />, onSelect: () => setAuditOpen(true) }]} />}
     </header>
   )
 
@@ -142,7 +138,6 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
         />
       </div>
       {body}
-      {auditOpen && <AuditExportDialog schoolId={schoolId} settings={settings} today={data.today} onClose={() => setAuditOpen(false)} />}
     </div>
   )
 

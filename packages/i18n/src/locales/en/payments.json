@@ -3581,7 +3581,6 @@
       "online": "eSewa, Khalti and cards"
     },
     "audit": {
-      "action": "Export audit",
       "title": "Export audit",
       "description": "The school's finance activity log for the days you pick, as a CSV file.",
       "from": "From",
@@ -4603,7 +4602,6 @@
     "title": "Finance",
     "today": "Today",
     "asOf": "As of {{time}}",
-    "more": "More actions",
     "loading": "Loading Finance",
     "needsYou": "Needs you",
     "lateTitle_one": "{{count}} family is more than {{days}} days late",
@@ -4730,6 +4728,9 @@
     "billed": "Billed",
     "out": "Still out",
     "who": "Who is late",
-    "showing": "Showing {{shown}} of {{total}}, most still out first."
+    "showing": "Showing {{shown}} of {{total}}, most still out first.",
+    "exportReport": "This report",
+    "exportAudit": "Audit log",
+    "exportWaits": "The figures for this fee are still loading."
   }
 }
