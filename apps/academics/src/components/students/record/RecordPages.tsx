@@ -1,13 +1,15 @@
 /** A record's pages, one level down (design 2.0, academics/students/record). */
 import type { ReactNode } from 'react'
+import { Fragment } from 'react'
 import { ChevronLeft, FileText, Phone } from 'lucide-react'
+import { formatSchoolTime } from '@edforge/date-utils'
 import { RecordColumns, RecordGroup, RecordRow, recordButton } from '@edforge/ui'
 import { useDockOwnsBack } from '@edforge/config/dock-place'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { isNgScore } from '../../../lib/exams/cards'
 import { isOmitted } from '../../../lib/school/optional-fields'
 import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRecord'
-import { unexplained, type RecordPageId, type TermDay } from '../../../lib/school/record'
+import { unexplained, termMonths, type StripCell, type RecordPageId, type TermDay } from '../../../lib/school/record'
 import { useStudentFamily } from '../../../hooks/useFamily'
 import { gradeName } from '../../school/curriculum/labels'
 import { FamilyTab } from '../profile/FamilyTab'
@@ -92,39 +94,81 @@ function Note({ children }: { children: ReactNode }) {
   return <p className="mx-4 mb-6 mt-0 text-phone-footnote leading-4.5 text-text-secondary">{children}</p>
 }
 
+const CELL: Record<StripCell, string> = {
+  present: 'bg-state-neutral-mark opacity-55',
+  absent: 'bg-state-danger-mark',
+  late: 'bg-state-warning-mark',
+  none: 'shadow-[inset_0_0_0_1px_rgb(var(--separator))]',
+  off: 'flex-[0.35]!',
+  today: 'bg-text-primary',
+  ahead: 'shadow-[inset_0_0_0_1px_rgb(var(--separator))] opacity-60',
+}
+
 function Attendance({ data }: RecordSubPageProps) {
-  const { k, day } = useRecordFormat()
+  const { k, day, formatDate, i18n } = useRecordFormat()
+  // A register's clock time is the school's already; a full timestamp is read in the school's zone.
+  const clock = (at: string) =>
+    /^\d{2}:\d{2}/.test(at)
+      ? formatSchoolTime(`2000-01-01T${at.slice(0, 5)}:00Z`, { timeZone: 'UTC', language: i18n.language })
+      : formatSchoolTime(at, { language: i18n.language })
   const t = data.term
   if (data.marksFailed) return <Note>{k('loadFailed')}</Note>
   if (!t) return <Note>{k('loading')}</Note>
   if (!t.days.length) return <Note>{k('notMarkedYet')}</Note>
   const noReason = new Set(data.sees.reason ? unexplained(t).map((d) => d.date) : [])
-  const list = (days: readonly TermDay[], line: (d: TermDay) => string) =>
-    [...days].reverse().map((d) => <RecordRow key={d.date} title={line(d)} value={day(d.date)} light />)
+  const month = (date: string) => formatDate(date.slice(0, 10), { month: 'long' })
+  // Newest month first, each under its own name.
+  const byMonth = (days: readonly TermDay[], heading: string, line: (d: TermDay) => string) =>
+    [...new Set([...days].reverse().map((d) => d.date.slice(0, 7)))].map((m) => (
+      <RecordGroup key={m} heading={k(heading, { month: month(`${m}-01`) })}>
+        {days.filter((d) => d.date.startsWith(m)).map((d) => (
+          <RecordRow
+            key={d.date}
+            title={
+              <span className="flex gap-4">
+                <span className="w-24 flex-none text-phone-footnote font-semibold tabular-nums">{formatDate(d.date, { month: 'long', day: 'numeric' })}</span>
+                <span className="min-w-0 font-normal">{line(d)}</span>
+              </span>
+            }
+            light
+          />
+        ))}
+      </RecordGroup>
+    ))
   return (
     <RecordColumns
       start={
         <section className="mb-6 rounded-xl bg-background-secondary p-5">
-          <p className="m-0 flex items-end gap-4">
+          <p className="m-0 mb-3.5 flex items-end gap-4">
             <span className="text-3xl font-bold tabular-nums text-text-primary">{k('percent', { value: t.rate })}</span>
             <span className="pb-1 text-phone-footnote text-text-secondary">{k('atSchoolSince', { date: day(t.days[0]!.date) })}</span>
           </p>
-          <span role="img" aria-label={k('termSummary', { days: t.days.length, absent: t.absent.length, late: t.late.length })} className="mt-3 flex h-3 items-end gap-0.5">
-            {t.days.map((d) => (
-              <i
-                key={d.date}
-                className={
-                  d.status === 'present' ? 'h-1.5 flex-1 rounded-[1px] bg-separator' : d.status === 'late' ? 'h-3 flex-1 rounded-[1px] bg-state-warning-mark' : 'h-3 flex-1 rounded-[1px] bg-state-danger-mark'
-                }
-              />
+          <div role="img" aria-label={k('termSummary', { days: t.days.length, absent: t.absent.length, late: t.late.length })} className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
+            {termMonths(t.days, data.today).map((m) => (
+              <Fragment key={m.month}>
+                <span className="text-phone-footnote font-semibold text-text-secondary">{month(m.month)}</span>
+                <span className="flex h-6 items-stretch gap-0.5">
+                  {m.cells.map((c, i) => (
+                    <i key={i} className={`min-w-0 flex-1 rounded-[3px] ${CELL[c]}`} />
+                  ))}
+                </span>
+              </Fragment>
             ))}
-          </span>
+          </div>
+          <p className="m-0 mt-3 flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-text-secondary">
+            {(['present', 'absent', 'late', 'none'] as const).map((c) => (
+              <span key={c} className="inline-flex items-center gap-1.5">
+                <i aria-hidden="true" className={`inline-block h-3.5 w-2 rounded-sm ${CELL[c]}`} />
+                {k(`key.${c}`)}
+              </span>
+            ))}
+          </p>
         </section>
       }
       end={
         <>
-          {t.absent.length > 0 && <RecordGroup heading={k('absent')}>{list(t.absent, (d) => d.note ?? (noReason.has(d.date) ? k('noReason') : k(d.status === 'excused' ? 'excused' : 'absentWord')))}</RecordGroup>}
-          {t.late.length > 0 && <RecordGroup heading={k('late')}>{list(t.late, (d) => d.note ?? k('lateWord'))}</RecordGroup>}
+          {byMonth(t.absent, 'absentIn', (d) => d.note ?? (noReason.has(d.date) ? k('noReason') : k(d.status === 'excused' ? 'excused' : 'absentWord')))}
+          {byMonth(t.late, 'lateIn', (d) => d.note ?? (d.at ? k('inAt', { time: clock(d.at) }) : k('lateWord')))}
           {!t.absent.length && !t.late.length && <Note>{k('noAbsences')}</Note>}
         </>
       }

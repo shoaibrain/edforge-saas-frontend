@@ -25,8 +25,6 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { PanelLeft, Search } from 'lucide-react'
 import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useBarLine, useHeadControlsPlace, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { useAppStore } from '../../stores/app.store'
-import { portalPersona } from '../../lib/phone-persona'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
 import { openSearch } from '@edforge/config/search-channel'
@@ -155,10 +153,8 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   const rootTitle = useRootTitle(chrome)
   const published = usePublishedPageActions()
   const line = useBarLine()
-  // A family's one academics page is their student's record: there is no section of theirs to name above it.
-  const user = useAuthStore((s) => s.user)
-  const schoolId = useAppStore((s) => s.activeSchoolId)
-  const family = portalPersona(user, schoolId) !== null
+  // A student's record opens on the student: the approved frame names no section above it.
+  const record = /^\/academics\/students\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pathname)
   const actions = published && <BarActionButtons actions={published.actions} variant="phone" />
   const trailing =
     actions ? <span className="flex items-center gap-2">{actions}</span> : undefined
@@ -201,7 +197,7 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   // the dock carries the module's places (SH-4).
   return (
     <header className="flex min-h-11 items-center gap-2 pt-[calc(var(--safe-top)+8px)] pl-[max(1rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))]">
-      <p className="m-0 min-w-0 flex-1 truncate text-phone-subhead font-semibold leading-5 text-[rgb(var(--text-secondary))]">{family ? '' : sections?.section}</p>
+      <p className="m-0 min-w-0 flex-1 truncate text-phone-subhead font-semibold leading-5 text-[rgb(var(--text-secondary))]">{record ? '' : sections?.section}</p>
       {trailing}
     </header>
   )

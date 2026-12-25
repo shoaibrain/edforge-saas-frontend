@@ -6711,6 +6711,10 @@
     }
   },
   "studentRecord": {
+    "absentIn": "{{month}} मा अनुपस्थित",
+    "lateIn": "{{month}} मा ढिलो",
+    "inAt": "{{time}} मा आएको",
+    "key": {"present": "विद्यालयमा", "absent": "अनुपस्थित", "late": "ढिलो", "none": "हाजिरी छैन"},
     "today": "आज",
     "you": "तपाईं",
     "youAnd": "तपाईं र {{name}}",

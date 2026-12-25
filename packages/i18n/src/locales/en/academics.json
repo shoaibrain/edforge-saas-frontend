@@ -6711,6 +6711,10 @@
     }
   },
   "studentRecord": {
+    "absentIn": "Absent in {{month}}",
+    "lateIn": "Late in {{month}}",
+    "inAt": "In at {{time}}",
+    "key": {"present": "At school", "absent": "Absent", "late": "Late", "none": "No mark"},
     "today": "Today",
     "you": "You",
     "youAnd": "You and {{name}}",
