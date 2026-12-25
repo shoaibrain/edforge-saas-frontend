@@ -65,7 +65,8 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
     schoolId,
     useMemo(() => [date], [date]),
   )
-  const { plan, loading, failed, refused, retry } = useDayPlan(schoolId, date, sittings)
+  const day = useDayPlan(schoolId, date, sittings)
+  const { plan, refused } = day
   const [lens, setLens] = useState<Lens>(teacher && ranged ? 'me' : 'school')
   const [find, setFind] = useState('')
   const [picked, setPicked] = useState<Picked | null>(null)
@@ -74,7 +75,14 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
   const readAt = useRef<string | null>(null)
   const term = useTermName(schoolId, today)
   const mine = lens === 'me'
-  const myDay = useMyDay(schoolId, date, mine && phone)
+  const own = useMyDay(schoolId, date, mine && phone)
+  const myDay = own.items
+  const failed = day.failed || own.failed
+  const loading = day.loading || own.loading
+  const retry = () => {
+    if (day.failed) day.retry()
+    if (own.failed) own.retry()
+  }
 
   const first_ = myDay[0]
   const [period, setPeriod] = useState<number | null>(null)
@@ -93,7 +101,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
 
   const first = plan.periods[0]?.start
   const last = plan.periods.at(-1)?.end
-  const line = [term, plan.periods.length ? `${plural(plan.periods.length, 'period')}${first && last ? `, ${clock(first)} to ${clock(last)}` : ''}` : '']
+  const line = [term, !failed && plan.periods.length ? `${plural(plan.periods.length, 'period')}${first && last ? `, ${clock(first)} to ${clock(last)}` : ''}` : '']
     .filter(Boolean)
     .join(' · ')
 

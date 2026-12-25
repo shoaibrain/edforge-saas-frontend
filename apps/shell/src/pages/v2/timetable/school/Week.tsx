@@ -43,7 +43,8 @@ export function Week({
     return days.map((d) => items.filter((p) => p.date === d.date && (!cls || className(p.sectionName) === cls)))
   }, [range.data, days, cls])
 
-  if (isError && !range.data) return <ErrorState title="The timetable couldn’t load" onRetry={() => void range.refetch()} />
+  if (isError && (!range.data || hasNextPage))
+    return <ErrorState title="The timetable couldn’t load" onRetry={() => void (hasNextPage ? fetchNextPage() : range.refetch())} />
   if (range.isPending || hasNextPage) return <Skeleton className="h-96 rounded-2xl" />
 
   const lessons = byDay.flat()

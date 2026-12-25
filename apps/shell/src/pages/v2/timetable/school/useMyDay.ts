@@ -8,5 +8,10 @@ export function useMyDay(schoolId: string, date: string, enabled: boolean) {
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage && !isError) void fetchNextPage()
   }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage])
-  return range.items
+  return {
+    items: range.items,
+    loading: enabled && (range.isLoading || (!!hasNextPage && !isError)),
+    failed: enabled && isError && (!range.data || !!hasNextPage),
+    retry: () => void (hasNextPage ? fetchNextPage() : range.refetch()),
+  }
 }

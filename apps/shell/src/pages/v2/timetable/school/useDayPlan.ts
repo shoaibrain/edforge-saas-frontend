@@ -22,8 +22,8 @@ export function useDayPlan(schoolId: string, date: string, sittings: readonly Si
     plan,
     loading,
     refused: isError && readApiError(day.error).status === 403,
-    failed: isError && !day.data,
-    stale: isError && !!day.data,
-    retry: () => void day.refetch(),
+    // A later page that failed leaves part of the school: none of it is shown as the whole.
+    failed: isError && (!day.data || !!hasNextPage),
+    retry: () => void (hasNextPage ? fetchNextPage() : day.refetch()),
   }
 }
