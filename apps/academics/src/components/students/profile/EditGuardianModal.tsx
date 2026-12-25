@@ -6,19 +6,20 @@
  * `guardianId` and replaces that entry in place instead of appending.
  */
 
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, NativeSelect, Checkbox } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, Checkbox, SaveConflictSheet } from '@edforge/ui'
+import { formatSchoolTime } from '@edforge/date-utils'
 import { useDiscardConfirm } from '../../common/useDiscardConfirm'
 import { useTenantContext } from '@edforge/forms'
 import { guardianRelationshipSchema, phoneFormatForArchetype } from '@aibrains/shared-types'
 import { useUpdateStudent } from '../../../hooks'
 import { useActiveSchoolId } from '../../../stores/app.store'
-import { guardiansNow } from '../../../lib/school/guardians-now'
+import { saveGuardians } from '../../../lib/school/save-guardians'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -54,6 +55,28 @@ const guardianFormSchema = z.object({
 
 type GuardianFormData = z.infer<typeof guardianFormSchema>
 
+type Guardian = NonNullable<StudentProfileResponseDto['guardians']>[number]
+
+const formValues = (g: Guardian): GuardianFormData => ({
+  firstName: g.firstName,
+  lastName: g.lastName,
+  relationship: g.relationship,
+  email: g.email || '',
+  phone: g.phone || '',
+  isPrimary: !!g.isPrimary,
+  canPickup: !!g.canPickup,
+})
+
+const FIELD_LABELS: Record<keyof GuardianFormData, string> = {
+  firstName: 'firstName',
+  lastName: 'lastName',
+  relationship: 'relationship',
+  email: 'email',
+  phone: 'phone',
+  isPrimary: 'primaryContact',
+  canPickup: 'pickupAuthorized',
+}
+
 // ============================================================================
 // MAIN COMPONENT
 // ============================================================================
@@ -64,7 +87,7 @@ export function EditGuardianModal({
   student,
   guardianId,
 }: EditGuardianModalProps) {
-  const { t } = useAcademicsI18n()
+  const { t, i18n } = useAcademicsI18n()
   const firstInputRef = useRef<HTMLInputElement>(null)
   const updateMutation = useUpdateStudent()
   const schoolId = useActiveSchoolId()
@@ -85,6 +108,7 @@ export function EditGuardianModal({
     handleSubmit,
     control,
     reset,
+    getValues,
     setError,
     formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useForm<GuardianFormData>({
@@ -100,19 +124,22 @@ export function EditGuardianModal({
     },
   })
 
-  // Reset form from the selected guardian when the modal opens
+  // What the person was shown when they opened this guardian; a save is checked against it.
+  const shown = useRef<{ id: string; values: GuardianFormData } | null>(null)
+  const [conflict, setConflict] = useState<{ latest: GuardianFormData; keys: (keyof GuardianFormData)[]; savedAt?: string } | null>(null)
+
   useEffect(() => {
-    if (open && guardian) {
-      reset({
-        firstName: guardian.firstName,
-        lastName: guardian.lastName,
-        relationship: guardian.relationship,
-        email: guardian.email || '',
-        phone: guardian.phone || '',
-        isPrimary: !!guardian.isPrimary,
-        canPickup: !!guardian.canPickup,
-      })
+    if (!open) {
+      shown.current = null
+      setConflict(null)
+      return
     }
+    if (!guardian) return
+    const values = formValues(guardian)
+    const first = shown.current?.id !== guardian.guardianId
+    if (first) shown.current = { id: guardian.guardianId ?? '', values }
+    // A later read of the same guardian keeps what was typed.
+    reset(values, first ? undefined : { keepDirtyValues: true })
   }, [open, guardian, reset])
 
   // Auto-focus first input
@@ -131,21 +158,42 @@ export function EditGuardianModal({
     )
     if ('email' in changed) changed.email = data.email || undefined
 
+    const before = shown.current?.values
+    let found: typeof conflict = null
+    let gone = false
     try {
-      const current = await guardiansNow(student.studentId, schoolId)
-      if (!current.some((g) => g.guardianId === guardianId)) {
+      const saved = await saveGuardians(
+        student.studentId,
+        schoolId,
+        (latest) => {
+          const theirs = latest.guardians.find((g) => g.guardianId === guardianId)
+          if (!theirs) {
+            gone = true
+            return null
+          }
+          const now = formValues(theirs)
+          const keys = (Object.keys(changed) as (keyof GuardianFormData)[]).filter(
+            (key) => before && now[key] !== before[key] && now[key] !== (changed[key] ?? ''),
+          )
+          if (keys.length > 0) {
+            found = { latest: now, keys, savedAt: latest.updatedAt }
+            return null
+          }
+          // Spread the stored guardian first so guardianId, hasPortalAccess and every
+          // field this form does not expose survive; the backend replaces the whole array.
+          return latest.guardians.map((g) => (g.guardianId === guardianId ? { ...g, ...changed } : g))
+        },
+        (body) => updateMutation.mutateAsync({ studentId: student.studentId, data: body, silent: true }),
+      )
+      if (gone) {
         toast.error(t('studentProfile.guardian.gone'))
         onClose()
         return
       }
-      // Spread the stored guardian first so guardianId, hasPortalAccess and every
-      // field this form does not expose survive; the backend replaces the whole array.
-      const guardians = current.map((g) => (g.guardianId === guardianId ? { ...g, ...changed } : g))
-      await updateMutation.mutateAsync({
-        studentId: student.studentId,
-        data: { guardians },
-        silent: true,
-      })
+      if (!saved) {
+        setConflict(found)
+        return
+      }
       toast.success(t('studentProfile.guardian.saved'))
       onClose()
     } catch (error) {
@@ -160,6 +208,20 @@ export function EditGuardianModal({
   })
 
   if (!guardian) return null
+
+  const display = (key: keyof GuardianFormData, values: Partial<GuardianFormData>) => {
+    const value = values[key]
+    if (typeof value === 'boolean') return t(value ? 'common:yes' : 'common:no')
+    if (key === 'relationship') return t(`studentProfile.guardian.relationships.${value}`)
+    return String(value ?? '')
+  }
+  // Both choices start again from the latest; "mine" keeps what was typed on top of it.
+  const rebase = (keepMine: boolean) => {
+    if (!conflict || !shown.current) return
+    shown.current = { ...shown.current, values: conflict.latest }
+    reset(conflict.latest, keepMine ? { keepDirtyValues: true } : undefined)
+    setConflict(null)
+  }
 
   return (
     <Modal presentation="panel"
@@ -302,6 +364,33 @@ export function EditGuardianModal({
         </ModalFooter>
       </form>
       {discardSheet}
+      {conflict && (
+        <SaveConflictSheet
+          rows={conflict.keys.map((key) => ({
+            label: t(`studentProfile.guardian.${FIELD_LABELS[key]}`),
+            latest: display(key, conflict.latest),
+            mine: display(key, getValues()),
+          }))}
+          text={{
+            title: t('studentProfile.guardian.changedTitle'),
+            savedAt: conflict.savedAt ? t('common:saveConflict.savedAt', { time: formatSchoolTime(conflict.savedAt, { language: i18n.language }) }) : undefined,
+            body: t('common:saveConflict.body'),
+            latest: t('common:saveConflict.latest'),
+            yours: t('common:saveConflict.yours'),
+            foot: t('common:saveConflict.foot'),
+            saveMine: t('common:saveConflict.saveMine'),
+            useLatest: t('common:saveConflict.useLatest'),
+            empty: t('common:saveConflict.empty'),
+          }}
+          busy={isSubmitting}
+          onClose={() => setConflict(null)}
+          onSaveMine={() => {
+            rebase(true)
+            void onSubmit()
+          }}
+          onUseLatest={() => rebase(false)}
+        />
+      )}
     </Modal>
   )
 }

@@ -31,7 +31,8 @@ import {
   type ProfileForm,
 } from '@/lib/settings/school-profile'
 import { weekdayName } from '@edforge/date-utils'
-import { SaveConflictNotice } from '@/components/settings/SaveConflictNotice'
+import { SaveConflictSheet } from '@/components/settings/SaveConflictSheet'
+import { listChange } from '@/lib/settings/list-change'
 import { sameValue, saveOverLatest } from '@/lib/settings/save-over-latest'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 
@@ -81,7 +82,7 @@ export function SchoolRecordPanel({ part, schoolId, school, day: loadedDay, onCl
   const [base, setBase] = useState(() => ({ profile: profileOf(school), day: loadedDay }))
   const [profile, setProfile] = useState(base.profile)
   const [day, setDay] = useState(base.day)
-  const [conflict, setConflict] = useState<{ saved: typeof base; changed: string[] } | null>(null)
+  const [conflict, setConflict] = useState<{ saved: typeof base; changed: string[]; savedAt?: string } | null>(null)
   // Errors show once a save was tried, then follow the typing.
   const [showErrors, setShowErrors] = useState(false)
 
@@ -193,8 +194,10 @@ export function SchoolRecordPanel({ part, schoolId, school, day: loadedDay, onCl
     periodDuration: t('schoolProfile.fields.periodMinutes'),
     schoolDays: t('saveConflict.schoolDays'),
   }
+  const dayNames = (days: DayForm['schoolDays']) => days.map((d) => weekdayName(d, i18n.language))
+  const daysChange = (days: DayForm['schoolDays']) => listChange(dayNames(base.day.schoolDays), dayNames(days), (key, options) => t(key, options), i18n.language)
   const conflictValue = (key: string, values: { profile: ProfileForm; day: DayForm }) => {
-    if (key === 'schoolDays') return values.day.schoolDays.map((d) => weekdayName(d, i18n.language)).join(', ')
+    if (key === 'schoolDays') return dayNames(values.day.schoolDays).join(', ')
     if (key === 'schoolType') return t(`schoolProfile.types.${values.profile.schoolType}`, { defaultValue: values.profile.schoolType })
     return String({ ...values.profile, ...values.day }[key as keyof ProfileForm] ?? '')
   }
@@ -270,14 +273,19 @@ export function SchoolRecordPanel({ part, schoolId, school, day: loadedDay, onCl
         )}
       </form>
       {conflict && (
-        <div className="mt-3.5">
-          <SaveConflictNotice
-            rows={conflict.changed.map((key) => ({ label: conflictLabels[key] ?? key, theirs: conflictValue(key, conflict.saved), mine: conflictValue(key, { profile, day }) }))}
-            busy={save.isPending}
-            onKeepMine={() => resolve(true)}
-            onUseSaved={() => resolve(false)}
-          />
-        </div>
+        <SaveConflictSheet
+          rows={conflict.changed.map((key) => ({
+            label: conflictLabels[key] ?? key,
+            latest: conflictValue(key, conflict.saved),
+            mine: conflictValue(key, { profile, day }),
+            ...(key === 'schoolDays' && { latestNote: daysChange(conflict.saved.day.schoolDays), mineNote: daysChange(day.schoolDays) }),
+          }))}
+          savedAt={conflict.savedAt}
+          busy={save.isPending}
+          onClose={() => setConflict(null)}
+          onSaveMine={() => resolve(true)}
+          onUseLatest={() => resolve(false)}
+        />
       )}
       <ModalFooter>
         <Button variant="outline" onClick={onClose} disabled={save.isPending}>

@@ -18,7 +18,7 @@ import type { TFunction } from 'i18next'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { readApiError } from '@edforge/api-client'
 import { Button, GroupedList, InlineAlert, Input, ListRow, NativeSelect, Sheet, cn } from '@edforge/ui'
-import { SaveConflictNotice } from '@/components/settings/SaveConflictNotice'
+import { SaveConflictSheet } from '@/components/settings/SaveConflictSheet'
 import { saveOverLatest } from '@/lib/settings/save-over-latest'
 import { tenantService } from '@/services/tenant.service'
 import { useActiveSchool } from '@/lib/shell-context'
@@ -151,7 +151,7 @@ function SchoolHoursSheet({ schoolId, values, onClose }: { schoolId: string; val
   // The hours the sheet was opened on: `values` follows later reads.
   const [base, setBase] = useState<SchoolHoursValues>(values)
   const [draft, setDraft] = useState<SchoolHoursValues>(values)
-  const [conflict, setConflict] = useState<{ saved: SchoolHoursValues; changed: (keyof SchoolHoursValues)[] } | null>(null)
+  const [conflict, setConflict] = useState<{ saved: SchoolHoursValues; changed: (keyof SchoolHoursValues)[]; savedAt?: string } | null>(null)
   const problem = hoursProblem(draft)
   const changes = hoursChanges(base, draft)
   const save = useMutation({
@@ -169,6 +169,7 @@ function SchoolHoursSheet({ schoolId, values, onClose }: { schoolId: string; val
       return {
         saved: { startTime: latest.startTime ?? from.startTime, endTime: latest.endTime ?? from.endTime, periodDuration: latest.periodDuration ?? from.periodDuration },
         changed: changed as (keyof SchoolHoursValues)[],
+        savedAt: latest.updatedAt,
       }
     },
     onSuccess: async (found) => {
@@ -206,17 +207,19 @@ function SchoolHoursSheet({ schoolId, values, onClose }: { schoolId: string; val
         </label>
         {usual !== null && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('day.schoolHours.periodFromBells', { minutes: usual })}</p>}
         {conflict && (
-          <SaveConflictNotice
-            rows={conflict.changed.map((key) => ({ label: t(labels[key]), theirs: String(conflict.saved[key]), mine: String(draft[key]) }))}
+          <SaveConflictSheet
+            rows={conflict.changed.map((key) => ({ label: t(labels[key]), latest: String(conflict.saved[key]), mine: String(draft[key]) }))}
+            savedAt={conflict.savedAt}
             busy={save.isPending}
-            onKeepMine={() => {
+            onClose={() => setConflict(null)}
+            onSaveMine={() => {
               const to = { ...conflict.saved, ...changes }
               setBase(conflict.saved)
               setDraft(to)
               setConflict(null)
               save.mutate({ from: conflict.saved, to })
             }}
-            onUseSaved={() => {
+            onUseLatest={() => {
               setDraft((d) => {
                 const kept = hoursChanges(base, d)
                 for (const key of conflict.changed) delete kept[key]

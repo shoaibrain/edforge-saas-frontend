@@ -564,5 +564,18 @@
     "findByName": "Find by name",
     "noOneByThatName": "No one by that name here."
   },
-  "unanswered": "No answer came back, so this may have been saved. Check before trying again."
+  "unanswered": "No answer came back, so this may have been saved. Check before trying again.",
+  "saveConflict": {
+    "title": "These settings have changed",
+    "savedAt": "Saved at {{time}}",
+    "body": "Your changes aren’t saved yet. Choose which to keep.",
+    "latest": "Latest",
+    "yours": "Yours",
+    "foot": "Saving yours leaves their other changes in place. Using the latest drops your changes.",
+    "saveMine": "Save mine",
+    "useLatest": "Use the latest",
+    "empty": "Nothing",
+    "adds": "adds {{items}}",
+    "removes": "removes {{items}}"
+  }
 }

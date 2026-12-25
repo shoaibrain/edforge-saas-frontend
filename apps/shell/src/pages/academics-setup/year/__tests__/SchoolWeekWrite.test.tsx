@@ -106,30 +106,34 @@ describe('the configuration write (PATCH)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
-  it('shows a week someone else saved meanwhile, keeps the ticks, and writes only on Keep mine', async () => {
+  const conflict = () => screen.findByRole('dialog', { name: 'These settings have changed' })
+
+  it('shows a week someone else saved meanwhile and writes only on Save mine', async () => {
     const api = servePlanner({ years: SETTING_UP })
     renderPage()
     const sheet = await openWeek()
     fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Friday' }))
     api.saveWeekElsewhere([1, 2, 3])
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
-    expect(await within(sheet).findByText('Saved now: Monday, Tuesday, Wednesday')).toBeInTheDocument()
-    expect(within(sheet).getByText('Yours: Sunday, Monday, Tuesday, Wednesday, Thursday')).toBeInTheDocument()
-    expect(within(sheet).getByRole('checkbox', { name: 'Friday' })).toHaveAttribute('aria-checked', 'false')
+    const ask = await conflict()
+    expect(within(ask).getByText('Monday, Tuesday, Wednesday')).toBeInTheDocument()
+    expect(within(ask).getByText('removes Sunday, Thursday, and Friday')).toBeInTheDocument()
+    expect(within(ask).getByText('Sunday, Monday, Tuesday, Wednesday, Thursday')).toBeInTheDocument()
     expect(api.writes).toHaveLength(0)
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Keep mine' }))
+    fireEvent.click(within(ask).getByRole('button', { name: 'Save mine' }))
     await waitFor(() => expect(api.writes).toHaveLength(1))
     expect(api.writes[0]!.body).toEqual({ schoolDays: [0, 1, 2, 3, 4] })
   })
 
-  it('takes the saved week on Use the saved one, writing nothing', async () => {
+  it('takes the latest week on Use the latest, writing nothing', async () => {
     const api = servePlanner({ years: SETTING_UP })
     renderPage()
     const sheet = await openWeek()
     fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Friday' }))
     api.saveWeekElsewhere([1, 2, 3])
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
-    fireEvent.click(await within(sheet).findByRole('button', { name: 'Use the saved one' }))
+    fireEvent.click(within(await conflict()).getByRole('button', { name: 'Use the latest' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'These settings have changed' })).not.toBeInTheDocument())
     expect(within(sheet).getByRole('checkbox', { name: 'Thursday' })).toHaveAttribute('aria-checked', 'false')
     expect(within(sheet).getByRole('checkbox', { name: 'Monday' })).toHaveAttribute('aria-checked', 'true')
     expect(api.writes).toHaveLength(0)

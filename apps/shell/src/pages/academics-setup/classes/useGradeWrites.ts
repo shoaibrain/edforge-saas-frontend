@@ -13,6 +13,7 @@ import { tenantService } from '@/services/tenant.service'
 import { useUpdateBellSchedule } from '@/hooks/useBellSchedules'
 import { labelKey, orderByCatalog } from './grades'
 import { planShiftMove, runShiftMove, type ShiftOption } from './shift-move'
+import { getBellSchedules } from '@/services/bell-schedule.service'
 
 type Labels = Record<string, Record<string, string>>
 
@@ -117,8 +118,17 @@ export function useSaveGrade({ schoolId, enabled, labels, shiftOptions }: GradeW
         ])
       }
       if (save.shiftId) {
-        const plan = planShiftMove(shiftOptions, save.code, save.shiftId)
-        await runShiftMove(plan, shiftOptions, ({ bellScheduleId, gradeLevels }) => updateBell.mutateAsync({ bellScheduleId, data: { gradeLevels } }))
+        // The move is planned on the shifts as saved now, and each write is refused if one moves again.
+        const bells = (await getBellSchedules(schoolId)).items as Array<{ bellScheduleId: string; gradeLevels?: string[]; version?: number }>
+        const latest = new Map(bells.map((b) => [b.bellScheduleId, b]))
+        const options = shiftOptions.map((o) => ({ ...o, gradeLevels: latest.has(o.bellScheduleId) ? (latest.get(o.bellScheduleId)!.gradeLevels ?? []) : o.gradeLevels }))
+        const versions = new Map(bells.map((b) => [b.bellScheduleId, b.version]))
+        const plan = planShiftMove(options, save.code, save.shiftId)
+        await runShiftMove(plan, options, async ({ bellScheduleId, gradeLevels }) => {
+          const version = versions.get(bellScheduleId)
+          const saved = await updateBell.mutateAsync({ bellScheduleId, data: { gradeLevels, ...(version !== undefined && { expectedVersion: version }) } as { gradeLevels: string[] } })
+          versions.set(bellScheduleId, (saved as { version?: number } | undefined)?.version)
+        })
       }
     },
   })

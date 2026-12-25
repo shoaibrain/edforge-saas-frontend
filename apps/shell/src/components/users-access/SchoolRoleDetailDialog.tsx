@@ -21,7 +21,7 @@ import { catalogFor, humanize } from '@/lib/role-matrix'
 import type { SchoolNameOf, Translate } from '@/lib/users-access'
 import { tenantService } from '@/services/tenant.service'
 import { getSchoolRole, type UserResponseDto } from '@/services/users.service'
-import { SaveConflictNotice } from '@/components/settings/SaveConflictNotice'
+import { SaveConflictSheet } from '@/components/settings/SaveConflictSheet'
 import { sameValue, saveOverLatest } from '@/lib/settings/save-over-latest'
 import { useAccessRefusal } from './useAccountWrites'
 
@@ -265,11 +265,12 @@ function RoleDetailForm({
         {refused && <InlineAlert variant="warning">{t('usersAccess.drawer.roleDetail.refused')}</InlineAlert>}
         {alert}
         {conflict && (
-          <SaveConflictNotice
-            rows={conflict.changed.map((key) => ({ label: fieldLabel[key], theirs: shown(key, conflict.saved), mine: shown(key, mine) }))}
+          <SaveConflictSheet
+            rows={conflict.changed.map((key) => ({ label: fieldLabel[key], latest: shown(key, conflict.saved), mine: shown(key, mine) }))}
             busy={saving}
-            onKeepMine={() => resolve(true)}
-            onUseSaved={() => resolve(false)}
+            onClose={() => setConflict(null)}
+            onSaveMine={() => resolve(true)}
+            onUseLatest={() => resolve(false)}
           />
         )}
       </div>

@@ -17,7 +17,8 @@ import { Button, Drawer } from '@edforge/ui'
 import { tenantService } from '@/services/tenant.service'
 import { cn } from '@/lib/utils'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
-import { SaveConflictNotice } from '@/components/settings/SaveConflictNotice'
+import { SaveConflictSheet } from '@/components/settings/SaveConflictSheet'
+import { listChange } from '@/lib/settings/list-change'
 import { saveOverLatest } from '@/lib/settings/save-over-latest'
 
 /** The configuration write: the days the school is open, Sunday = 0, in order. */
@@ -47,6 +48,7 @@ export function SchoolWeekSheet({
   // The week the sheet was opened on; a save is checked against it.
   const [base, setBase] = useState<number[]>([...days])
   const [theirs, setTheirs] = useState<number[] | null>(null)
+  const [savedAt, setSavedAt] = useState<string>()
   if (open !== wasOpen) {
     setWasOpen(open)
     if (open) {
@@ -69,6 +71,7 @@ export function SchoolWeekSheet({
     onSuccess: (outcome, from) => {
       if (!outcome.saved) {
         setTheirs(schoolWeekBody(outcome.latest.schoolDays ?? from).schoolDays)
+        setSavedAt(outcome.latest.updatedAt)
         return
       }
       toast.success(t('year.week.saved'))
@@ -87,7 +90,8 @@ export function SchoolWeekSheet({
     }
     save.mutate(base)
   }
-  const dayNames = (list: readonly number[]) => list.map((day) => weekdayName(day, i18n.language)).join(', ')
+  const names = (list: readonly number[]) => list.map((day) => weekdayName(day, i18n.language))
+  const change = (list: readonly number[]) => listChange(names(base), names(list), (key, options) => t(key, options), i18n.language)
   return (
     <Drawer
       open={open}
@@ -107,24 +111,6 @@ export function SchoolWeekSheet({
         </div>
       }
     >
-      {theirs && (
-        <div className="mb-3">
-          <SaveConflictNotice
-            rows={[{ label: t('year.week.title'), theirs: dayNames(theirs), mine: dayNames(schoolWeekBody(picked).schoolDays) }]}
-            busy={save.isPending}
-            onKeepMine={() => {
-              setBase(theirs)
-              setTheirs(null)
-              save.mutate(theirs)
-            }}
-            onUseSaved={() => {
-              setPicked(theirs)
-              setBase(theirs)
-              setTheirs(null)
-            }}
-          />
-        </div>
-      )}
       <ul role="group" aria-label={t('year.week.title')} className="m-0 flex list-none flex-col p-0">
         {schoolWeek([]).map(({ weekday }) => {
           const on = picked.includes(weekday)
@@ -158,6 +144,30 @@ export function SchoolWeekSheet({
         </p>
       )}
       {lockNote && <p className="m-0 mt-3 text-sm text-[rgb(var(--text-secondary))]">{lockNote}</p>}
+      {theirs && (
+        <SaveConflictSheet
+          rows={[{
+            label: t('year.week.title'),
+            latest: names(theirs).join(', '),
+            mine: names(schoolWeekBody(picked).schoolDays).join(', '),
+            latestNote: change(theirs),
+            mineNote: change(schoolWeekBody(picked).schoolDays),
+          }]}
+          savedAt={savedAt}
+          busy={save.isPending}
+          onClose={() => setTheirs(null)}
+          onSaveMine={() => {
+            setBase(theirs)
+            setTheirs(null)
+            save.mutate(theirs)
+          }}
+          onUseLatest={() => {
+            setPicked(theirs)
+            setBase(theirs)
+            setTheirs(null)
+          }}
+        />
+      )}
     </Drawer>
   )
 }
