@@ -2,9 +2,10 @@
  * Add a course (design `academics-curriculum-add-course`): name, code, subject
  * area, grades and periods a week. The course's type, credits and length are
  * saved as the usual ones, said on the page, and changed on the course's own
- * page. Teachers are chosen later, when a class takes the course.
+ * page. Naming a teacher for a grade makes that grade's classes with the
+ * course; a grade left as "Choose later" makes none.
  */
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useResourcePermissions } from '@edforge/abac'
@@ -18,6 +19,7 @@ import { CalendarDays, CircleCheck, Minus, Plus, Users } from 'lucide-react'
 import {
   Button,
   ChipMultiSelect,
+  Combobox,
   ErrorState,
   Field,
   InlineAlert,
@@ -37,10 +39,12 @@ import { useAllSchoolCourses, courseKeys } from '../../../hooks/useCourses'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { useActiveSchoolId } from '../../../stores/app.store'
+import { sectionKeys, useAllSchoolSections } from '../../../hooks/useSections'
+import { ENDED_EMPLOYMENT, flattenStaffData, getStaffDisplayName, useSchoolStaff } from '../../../hooks/useStaff'
+import { addCourse, newProgress, planClasses, type AddCourseInput, type PlannedClass } from './classes'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { freeCourseCode, suggestCourseCode, defaultCreditType } from '../../../lib/course-rules'
 import { courseRefusalText } from '../../../lib/course-rule-messages'
-import { createCourse } from '../../../services/academics.service'
 import { ACADEMIC_SUBJECT_OPTIONS, deriveSubjectAreaFromAcademicSubject, type CourseFormData } from '../../../schemas/course.form'
 import { useCourseServerChecks } from '../course-page/useCourseServerChecks'
 
@@ -56,6 +60,10 @@ export function AddCoursePage() {
   const yearName = useYearLabel()(year.data ?? undefined)
   const courses = useAllSchoolCourses(schoolId, {}, perms.create)
   const grades = useSchoolEnabledGradeOptions(perms.create ? schoolId || null : null)
+  const makesClasses = useResourcePermissions('scheduling').create && perms.create
+  const yearId = year.data?.yearId
+  const sections = useAllSchoolSections(schoolId, makesClasses ? yearId : undefined)
+  const staff = useSchoolStaff(schoolId, makesClasses)
   const sub = yearName && !courses.isLoading && !courses.isError ? t('curriculumModule.addCourse.sub', { year: yearName, count: courses.courses.length }) : undefined
 
   if (!perms.create) {
@@ -72,14 +80,28 @@ export function AddCoursePage() {
       </Shell>
     )
   }
-  if (courses.isLoading || grades.isLoading) {
+  if (courses.isLoading || grades.isLoading || year.isLoading || (makesClasses && (sections.isLoading || staff.isLoading))) {
     return (
       <Shell>
         <LoadingState label={t('curriculumModule.addCourse.loading')} size="page" />
       </Shell>
     )
   }
-  return <Form schoolId={schoolId} sub={sub} courses={courses.courses} gradeOptions={grades.options} />
+  const teachers: Teachers | undefined =
+    makesClasses && yearId
+      ? {
+          sections: sections.sections,
+          failed: sections.isError || staff.isError,
+          retry: () => {
+            sections.retry()
+            void staff.refetch()
+          },
+          options: flattenStaffData(staff.data)
+            .filter((s) => !s.employmentStatus || !ENDED_EMPLOYMENT.has(s.employmentStatus))
+            .map((s) => ({ value: s.staffId, label: getStaffDisplayName(s) })),
+        }
+      : undefined
+  return <Form schoolId={schoolId} yearId={yearId} sub={sub} courses={courses.courses} gradeOptions={grades.options} teachers={teachers} />
 }
 
 /** Whether the shell, not the page, names the task and carries its way out. */
@@ -112,14 +134,23 @@ function Shell({ children, sub, footer }: { children: ReactNode; sub?: string; f
   )
 }
 
+interface Teachers {
+  sections: ReturnType<typeof useAllSchoolSections>['sections']
+  options: { value: string; label: string }[]
+  failed: boolean
+  retry: () => void
+}
+
 interface FormProps {
   schoolId: string
+  yearId?: string
+  teachers?: Teachers
   sub?: string
   courses: ReturnType<typeof useAllSchoolCourses>['courses']
   gradeOptions: ReturnType<typeof useSchoolEnabledGradeOptions>['options']
 }
 
-function Form({ schoolId, sub, courses, gradeOptions }: FormProps) {
+function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormProps) {
   const { t, i18n } = useAcademicsI18n()
   const navigate = useNavigate()
   const online = useOnlineStatus()
@@ -132,11 +163,15 @@ function Form({ schoolId, sub, courses, gradeOptions }: FormProps) {
   const [grades, setGrades] = useState<string[]>([])
   const [periods, setPeriods] = useState<number>()
   const [savedAt, setSavedAt] = useState<number>()
+  const [picked, setPicked] = useState<Record<string, string>>({})
+  const progress = useRef(newProgress())
   const save = useMutation({
-    mutationFn: createCourse,
-    onSuccess: () => {
-      setSavedAt(Date.now())
+    mutationFn: (input: AddCourseInput) => addCourse(input, progress.current),
+    onSuccess: () => setSavedAt(Date.now()),
+    onSettled: () => {
+      if (!progress.current.courseId) return
       void queryClient.invalidateQueries({ queryKey: courseKeys.lists() })
+      void queryClient.invalidateQueries({ queryKey: sectionKeys.all })
     },
   })
 
@@ -169,8 +204,16 @@ function Form({ schoolId, sub, courses, gradeOptions }: FormProps) {
     : undefined
   const ready = !!name.trim() && !!code && !!subject && grades.length > 0 && !codeTaken && online
 
-  const gradeNames = gradeOptions.filter((o) => grades.includes(o.value)).map((o) => o.label)
-  const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(gradeNames)
+  const chosen = gradeOptions.filter((o) => grades.includes(o.value))
+  const conjunction = new Intl.ListFormat(i18n.language, { type: 'conjunction' })
+  const list = conjunction.format(chosen.map((o) => o.label))
+  const planned: PlannedClass[] = teachers && !teachers.failed
+    ? planClasses(teachers.sections, chosen.map((o) => o.value)).map((c) => ({ ...c, teacherId: picked[c.grade] }))
+    : []
+  const toMake = planned.filter((c) => c.teacherId)
+  const makes = toMake.length
+    ? t('curriculumModule.addCourse.teachers.makes', { count: toMake.length, classes: conjunction.format(toMake.map((c) => c.label)) })
+    : t('curriculumModule.addCourse.teachers.none')
   const summary = [name.trim(), list, periods ? t('curriculumModule.addCourse.periods.count', { count: periods }) : ''].filter(Boolean).join(' · ')
 
   const edit = <T,>(set: (v: T) => void) => (v: T) => {
@@ -179,7 +222,7 @@ function Form({ schoolId, sub, courses, gradeOptions }: FormProps) {
   }
   const submit = () => {
     if (!ready || save.isPending) return
-    save.mutate({
+    save.mutate({ academicYearId: yearId, classes: planned, course: {
       schoolId,
       courseName: name.trim(),
       courseCode: code,
@@ -190,11 +233,38 @@ function Form({ schoolId, sub, courses, gradeOptions }: FormProps) {
       creditType,
       ...(curriculumRef && { curriculumRef }),
       ...(periods && { periodsPerWeek: periods }),
-    } as Parameters<typeof createCourse>[0])
+    } as AddCourseInput['course'] })
   }
   const cancel = () => void navigate({ to: '/curriculum', search: { tab: 'courses' } })
 
-  if (savedAt) return <Done sub={sub} name={name.trim()} grades={list} periods={periods} savedAt={savedAt} inHand={inHand} />
+  const unnamed = chosen.filter((o) => !picked[o.value]).length
+  if (savedAt) {
+    return <Done sub={sub} name={name.trim()} grades={list} periods={periods} savedAt={savedAt} inHand={inHand} classes={conjunction.format(toMake.map((c) => c.label))} unnamed={unnamed} />
+  }
+  // The course is in and something after it isn't: its fields are no longer this page's to change.
+  if (save.isError && progress.current.courseId) {
+    const missing = (save.variables?.classes ?? []).filter((c) => c.teacherId && !progress.current.made.has(c.sectionNumber))
+    const text = missing.length
+      ? t('curriculumModule.addCourse.partial.classes', { name: name.trim(), classes: conjunction.format(missing.map((c) => c.label)) })
+      : t('curriculumModule.addCourse.partial.offerings', { name: name.trim() })
+    const again = () => save.mutate(save.variables!)
+    return (
+      <Shell
+        sub={sub}
+        footer={inHand ? <TaskCommit busy={save.isPending ? t('common:hig.saving') : undefined} wayOut={{ label: t('curriculumModule.addCourse.done.back'), onPress: cancel }} commit={{ label: t('common:tryAgain'), onPress: again, enabled: online }} /> : null}
+      >
+        <div className="flex flex-col gap-5">
+          <InlineAlert variant="danger">{text}</InlineAlert>
+          {!inHand && (
+            <div className="flex justify-end gap-3">
+              <Button variant="secondary" onClick={cancel}>{t('curriculumModule.addCourse.done.back')}</Button>
+              <Button disabled={!online} onClick={again}>{t('common:tryAgain')}</Button>
+            </div>
+          )}
+        </div>
+      </Shell>
+    )
+  }
 
   // A lost answer doesn't claim nothing was saved.
   const status = save.isError ? readApiError(save.error).status : undefined
@@ -210,7 +280,7 @@ function Form({ schoolId, sub, courses, gradeOptions }: FormProps) {
       footer={
         inHand ? (
           <TaskCommit
-            outcome={phone || !ready ? undefined : summary}
+            outcome={!ready ? undefined : phone ? (teachers ? makes : undefined) : summary}
             blocked={blocked}
             failed={failure}
             busy={save.isPending ? t('common:hig.saving') : undefined}
@@ -256,6 +326,11 @@ function Form({ schoolId, sub, courses, gradeOptions }: FormProps) {
             value={grades}
             onChange={edit(setGrades)}
           />
+          {planned.length > 0 && (
+            <p className="m-0 mt-2 text-sm text-text-secondary">
+              {t('curriculumModule.addCourse.teachers.inGrades', { count: planned.length, classes: conjunction.format(planned.map((c) => c.label)) })}
+            </p>
+          )}
         </div>
         <div>
           <p id="add-course-periods" className="m-0 mb-2 text-sm font-medium text-text-primary">
@@ -273,6 +348,56 @@ function Form({ schoolId, sub, courses, gradeOptions }: FormProps) {
             </Button>
           </div>
         </div>
+        {teachers && chosen.length > 0 && (
+          <section aria-labelledby="add-course-teachers">
+            <h2 id="add-course-teachers" className="m-0 mb-2 px-1 font-display text-base font-[650] text-text-primary">
+              {t('curriculumModule.addCourse.teachers.title')}
+            </h2>
+            {teachers.failed ? (
+              <InlineAlert variant="neutral">
+                {t('curriculumModule.addCourse.teachers.loadError')}{' '}
+                <Button type="button" variant="plain" onClick={teachers.retry}>{t('common:tryAgain')}</Button>
+              </InlineAlert>
+            ) : (
+              <>
+                <ul className="m-0 list-none divide-y divide-[rgb(var(--separator))] rounded-xl bg-[rgb(var(--background-secondary))] p-0">
+                  {chosen.map((grade) => {
+                    const here = planned.filter((c) => c.grade === grade.value)
+                    const nearest = teachers.sections.find(
+                      (s) => s.gradeLevel === grade.value && s.primaryTeacherName && subject && courses.find((c) => c.courseId === s.courseId)?.subjectArea === deriveSubjectAreaFromAcademicSubject(subject),
+                    )
+                    return (
+                      <li key={grade.value} className="flex items-center gap-3 px-4 py-3 phone:flex-wrap">
+                        <Users className="h-5 w-5 flex-none text-text-secondary" aria-hidden="true" />
+                        <div className="min-w-0 flex-1">
+                          <p className="m-0 text-phone-body font-medium text-text-primary">{grade.label}</p>
+                          <p className="m-0 text-sm text-text-secondary">
+                            {picked[grade.value]
+                              ? t('curriculumModule.addCourse.teachers.takes', { count: here.length, classes: conjunction.format(here.map((c) => c.label)) })
+                              : nearest
+                                ? t('curriculumModule.addCourse.teachers.laterNear', { teacher: nearest.primaryTeacherName, grade: grade.label, course: nearest.courseName })
+                                : t('curriculumModule.addCourse.teachers.later')}
+                          </p>
+                        </div>
+                        <Combobox
+                          label={t('curriculumModule.addCourse.teachers.for', { grade: grade.label })}
+                          optionalText={null}
+                          className="w-56 phone:w-full [&_label]:sr-only"
+                          clearable
+                          options={teachers.options}
+                          value={picked[grade.value] ?? null}
+                          placeholder={t('curriculumModule.addCourse.choose')}
+                          onChange={(v) => edit(setPicked)({ ...picked, [grade.value]: v ?? '' })}
+                        />
+                      </li>
+                    )
+                  })}
+                </ul>
+                <p className="m-0 mt-2 px-1 text-sm text-text-secondary" aria-live="polite">{makes}</p>
+              </>
+            )}
+          </section>
+        )}
         <p className="m-0 text-sm text-text-secondary">{t('curriculumModule.addCourse.usual')}</p>
         {!inHand && (
           <div className="mt-1 flex items-center gap-3 border-t border-[rgb(var(--separator))] pt-4">
@@ -298,7 +423,7 @@ function Form({ schoolId, sub, courses, gradeOptions }: FormProps) {
   )
 }
 
-function Done({ sub, name, grades, periods, savedAt, inHand }: { sub?: string; name: string; grades: string; periods?: number; savedAt: number; inHand: boolean }) {
+function Done({ sub, name, grades, periods, savedAt, inHand, classes, unnamed }: { sub?: string; name: string; grades: string; periods?: number; savedAt: number; inHand: boolean; classes: string; unnamed: number }) {
   const { t, i18n } = useAcademicsI18n()
   const navigate = useNavigate()
   const time = new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit', timeZone: getSchoolContext().resolvedSettings?.timezone }).format(savedAt)
@@ -309,6 +434,7 @@ function Done({ sub, name, grades, periods, savedAt, inHand }: { sub?: string; n
       <div className="flex flex-col gap-5">
         <InlineAlert variant="neutral" icon={<CircleCheck className="h-4 w-4" aria-hidden="true" />}>
           {t('curriculumModule.addCourse.done.added', { name, grades })}
+          {classes && ` ${t('curriculumModule.addCourse.done.classes', { classes })}`}
         </InlineAlert>
         <section aria-labelledby="add-course-next">
           <h2 id="add-course-next" className="m-0 mb-2 px-1 font-display text-base font-[650] text-text-primary">
@@ -327,6 +453,7 @@ function Done({ sub, name, grades, periods, savedAt, inHand }: { sub?: string; n
                 {t('curriculumModule.addCourse.done.timetable')}
               </Button>
             </li>
+            {unnamed > 0 && (
             <li className="flex items-center gap-3 px-4 py-3">
               <Users className="h-5 w-5 flex-none text-text-secondary" aria-hidden="true" />
               <div className="min-w-0 flex-1">
@@ -334,6 +461,7 @@ function Done({ sub, name, grades, periods, savedAt, inHand }: { sub?: string; n
                 <p className="m-0 text-sm text-text-secondary">{t('curriculumModule.addCourse.done.noTeacherSub', { name })}</p>
               </div>
             </li>
+            )}
           </ul>
         </section>
         {!inHand && (

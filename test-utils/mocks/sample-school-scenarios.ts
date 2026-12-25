@@ -303,6 +303,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:reminded`]: reminders,
   // As drawn: 42 courses, and a school that offers Grades 6 to 10.
   ['academics-curriculum-add-course:default']: [
+    http.get('/api/academics/courses/code-availability', () => HttpResponse.json({ code: 'PFN', available: true })),
     http.get('/api/schools/:schoolId', () => HttpResponse.json({ ...schoolDto(), enabledGradeLevels: GRADE_LEVEL_OPTIONS.filter((o) => /^Grade ([6-9]|10)$/.test(o.label)).map((o) => o.value) })),
     http.get('/api/academics/courses', () => HttpResponse.json({ items: Array.from({ length: 42 }, (_, i) => ({ ...courseDto(LESSONS[i % LESSONS.length]), courseId: `course-${i}`, courseCode: `C${i + 100}` })), hasMore: false, total: 42 })),
   ],
