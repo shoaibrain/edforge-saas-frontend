@@ -581,8 +581,9 @@ export interface StudentDescriptorPatchInput {
 export async function updateStudentDescriptors(
   studentId: string,
   data: StudentDescriptorPatchInput,
+  schoolId: string,
 ): Promise<StudentResponseDto> {
-  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors`, data)
+  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors?schoolId=${encodeURIComponent(schoolId)}`, data)
 }
 
 /**
@@ -768,8 +769,8 @@ export async function startIemisImport(
  * Returns the full record. Frontend should call this every 2s while
  * `status` is `queued` or `running`, and stop on `succeeded` / `failed`.
  */
-export async function getIemisImportJob(jobId: string): Promise<IemisImportJob> {
-  return apiGet<IemisImportJob>(`/academics/students/import/iemis/jobs/${jobId}`)
+export async function getIemisImportJob(jobId: string, schoolId: string): Promise<IemisImportJob> {
+  return apiGet<IemisImportJob>(`/academics/students/import/iemis/jobs/${jobId}`, { schoolId })
 }
 
 // ============================================================================
@@ -2532,16 +2533,17 @@ export async function createExamCourse(
 export async function updateExamCourse(
   examId: string,
   examCourseId: string,
+  schoolId: string,
   data: UpdateExamCourseDto,
 ): Promise<ExamCourseWithWarnings> {
-  return apiPatch<ExamCourseWithWarnings>(`/academics/exams/${examId}/courses/${examCourseId}`, data)
+  return apiPatch<ExamCourseWithWarnings>(`/academics/exams/${examId}/courses/${examCourseId}?schoolId=${encodeURIComponent(schoolId)}`, data)
 }
 
 /**
  * Remove a subject from an exam. DELETE …/courses/{examCourseId}
  */
-export async function deleteExamCourse(examId: string, examCourseId: string): Promise<void> {
-  return apiDelete(`/academics/exams/${examId}/courses/${examCourseId}`)
+export async function deleteExamCourse(examId: string, examCourseId: string, schoolId: string): Promise<void> {
+  return apiDelete(`/academics/exams/${examId}/courses/${examCourseId}?schoolId=${encodeURIComponent(schoolId)}`)
 }
 
 // ============================================================================
@@ -2659,51 +2661,59 @@ export async function getResultCards(params: ResultCardListParams): Promise<Resu
   return apiGet<ResultCardListResponseDto>('/academics/result-cards', queryParams)
 }
 
-/** One result card. GET /academics/result-cards/{cardId}?enrollmentId= (re-read before publishing, R31). */
-export async function getResultCard(cardId: string, enrollmentId: string): Promise<ResultCardResponseDto> {
-  return apiGet<ResultCardResponseDto>(`/academics/result-cards/${cardId}`, { enrollmentId })
+/** The query every single-card call sends: the server refuses anyone but a tenant admin without `schoolId`. */
+function cardQuery(enrollmentId: string, schoolId: string): string {
+  return `?enrollmentId=${encodeURIComponent(enrollmentId)}&schoolId=${encodeURIComponent(schoolId)}`
+}
+
+/** One result card. GET /academics/result-cards/{cardId}?enrollmentId=&schoolId= (re-read before publishing, R31). */
+export async function getResultCard(cardId: string, enrollmentId: string, schoolId: string): Promise<ResultCardResponseDto> {
+  return apiGet<ResultCardResponseDto>(`/academics/result-cards/${cardId}`, { enrollmentId, schoolId })
 }
 
 /**
- * Update operator conduct. PATCH /academics/result-cards/{cardId}/conduct?enrollmentId=
+ * Update operator conduct. PATCH /academics/result-cards/{cardId}/conduct?enrollmentId=&schoolId=
  * `enrollmentId` is required (Invariant 3 — the entity is keyed by it).
  */
 export async function updateResultCardConduct(
   cardId: string,
   enrollmentId: string,
+  schoolId: string,
   conduct: string,
 ): Promise<ResultCardResponseDto> {
   return apiPatch<ResultCardResponseDto>(
-    `/academics/result-cards/${cardId}/conduct?enrollmentId=${encodeURIComponent(enrollmentId)}`,
+    `/academics/result-cards/${cardId}/conduct${cardQuery(enrollmentId, schoolId)}`,
     { conduct },
   )
 }
 
 /**
- * Update class-teacher remark. PATCH /academics/result-cards/{cardId}/remark?enrollmentId=
+ * Update class-teacher remark. PATCH /academics/result-cards/{cardId}/remark?enrollmentId=&schoolId=
  */
 export async function updateResultCardRemark(
   cardId: string,
   enrollmentId: string,
+  schoolId: string,
   classTeacherRemark: string,
 ): Promise<ResultCardResponseDto> {
   return apiPatch<ResultCardResponseDto>(
-    `/academics/result-cards/${cardId}/remark?enrollmentId=${encodeURIComponent(enrollmentId)}`,
+    `/academics/result-cards/${cardId}/remark${cardQuery(enrollmentId, schoolId)}`,
     { classTeacherRemark },
   )
 }
 
 /**
- * Publish a result card (terminal). PATCH /academics/result-cards/{cardId}/publish?enrollmentId=
+ * Publish a result card (terminal). PATCH /academics/result-cards/{cardId}/publish?enrollmentId=&schoolId=
  * A second publish returns 409 RESULT_ALREADY_PUBLISHED.
  */
 export async function publishResultCard(
   cardId: string,
   enrollmentId: string,
+  schoolId: string,
   notes?: string,
 ): Promise<ResultCardResponseDto> {
   return apiPatch<ResultCardResponseDto>(
-    `/academics/result-cards/${cardId}/publish?enrollmentId=${encodeURIComponent(enrollmentId)}`,
+    `/academics/result-cards/${cardId}/publish${cardQuery(enrollmentId, schoolId)}`,
     notes ? { notes } : {},
   )
 }
