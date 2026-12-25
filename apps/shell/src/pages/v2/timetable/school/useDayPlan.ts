@@ -2,9 +2,9 @@
 import { useEffect, useMemo } from 'react'
 import { useClassPeriods } from '../../../../hooks/useClassPeriods'
 import { useSchoolTimetable } from '../../../../hooks/useSchoolTimetable'
-import { dayPlan } from './model'
+import { dayPlan, type Sitting } from './model'
 
-export function useDayPlan(schoolId: string, date: string) {
+export function useDayPlan(schoolId: string, date: string, sittings: readonly Sitting[]) {
   const day = useSchoolTimetable(schoolId, date)
   const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = day
   // The wall says how many lessons the whole school has, so it waits for the last page.
@@ -14,8 +14,8 @@ export function useDayPlan(schoolId: string, date: string) {
   const bells = useClassPeriods(schoolId)
   const plan = useMemo(() => {
     const breaks = (bells.data?.items ?? []).filter((p) => p.periodType === 'lunch').map((p) => ({ start: p.startTime, end: p.endTime }))
-    return dayPlan(day.data?.pages.flatMap((p) => p.periods) ?? [], breaks)
-  }, [day.data, bells.data])
+    return dayPlan(day.data?.pages.flatMap((p) => p.periods) ?? [], breaks, sittings)
+  }, [day.data, bells.data, sittings])
   const loading = day.isPending || bells.isPending || (hasNextPage && !isError)
   return {
     plan,

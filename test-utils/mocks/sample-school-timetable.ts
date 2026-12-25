@@ -7,6 +7,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw'
 import type { TimetablePeriodDto } from '@aibrains/shared-types'
 import { SAMPLE, relatedId, staffNamed } from '../fixtures/sample-school'
 import { addDays } from '../fixtures/sample-school/day'
+import { SAMPLE_EXAMS } from '../fixtures/sample-school/exams'
 
 const TODAY = SAMPLE.now.date
 const TEACHING = SAMPLE.bell.filter((p) => p.kind === 'instructional')
@@ -83,6 +84,7 @@ function classList(big: boolean) {
     id: c.id,
     name: c.name,
     room: c.room,
+    homeroomStaffId: c.homeroomStaffId as string | undefined,
   }))
   if (!big) return real
   const made = ['Kindergarten', ...Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`)].flatMap((g, k) =>
@@ -121,6 +123,9 @@ export function wholeSchoolDay(date: string, big = false): TimetablePeriodDto[] 
   if (day < 0 || day > 4) return []
   return classList(big).flatMap((c, ci) => {
     const key = short(c.name)
+    // Its homeroom teacher takes every lesson but Math; Claire Greene and Stuart Bennett teach across classes, so their own are left as drawn.
+    const own = SAMPLE.staff.find((p) => p.id === c.homeroomStaffId)
+    const homeroom = own && !['Claire Greene', 'Stuart Bennett'].includes(`${own.firstName} ${own.lastName}`) ? own : null
     return subjects(day, ci, key).map((subject, k): TimetablePeriodDto => {
       const cell = `${key}:${k}`
       const mine = MINE[day].some(([p, cls]) => p === k && cls === key)
@@ -132,7 +137,9 @@ export function wholeSchoolDay(date: string, big = false): TimetablePeriodDto[] 
           ? [person(me().id, 'Claire Greene')]
           : twice
             ? [person(relatedId(SAMPLE.classes[0].id, 'e0000001'), 'Stuart Bennett')]
-            : [person(relatedId(c.id, `d000000${k}`), `${subject} teacher ${key}`)]
+            : homeroom && subject !== 'Math'
+              ? [person(homeroom.id, `${homeroom.firstName} ${homeroom.lastName}`)]
+              : [person(relatedId(c.id, `d000000${k}`), subject === 'Math' && key === '10 A' ? 'Stuart Bennett' : `${subject} teacher ${key}`)]
       const moved = day === 2 && cell === '7 B:5' ? 'Science lab' : day === 3 && cell === '12 A:2' ? 'Library' : c.room
       return {
         order: k + 1,
@@ -190,5 +197,23 @@ export function timetableHandlers({ big = false }: { big?: boolean } = {}): Http
         nonSchoolDates: days.filter((d) => weekday(d) < 0 || weekday(d) > 4),
       })
     }),
+  ]
+}
+
+/** Friday's English papers of the Winter term exams: Grades 9 to 12 at 10:00, Grades 6 to 8 at 1:00. */
+export function winterPaperHandlers(): HttpHandler[] {
+  const exam = SAMPLE_EXAMS.find((e) => e.examName === 'Winter term exams')!
+  const grades = ['6', '7', '8', '9', '10', '11', '12']
+  const courseIdOf = (grade: string) => relatedId(SAMPLE.school.id, `e7${grade.padStart(6, '0')}`)
+  const papers = grades.map((grade) => ({
+    examCourseId: relatedId(exam.examId, `e9${grade.padStart(6, '0')}`), examId: exam.examId, schoolId: SAMPLE.school.id, tenantId: SAMPLE.tenant.id,
+    courseId: courseIdOf(grade), courseName: 'English', maxMarks: 100, passingMarks: 60, sittingDate: exam.startDate,
+    startTime: Number(grade) >= 9 ? '10:00' : '13:00', endTime: Number(grade) >= 9 ? '13:00' : '15:00',
+    version: 1, createdAt: exam.createdAt, updatedAt: exam.updatedAt,
+  }))
+  const courses = grades.map((grade) => ({ courseId: courseIdOf(grade), schoolId: SAMPLE.school.id, courseName: 'English', gradeLevels: [grade] }))
+  return [
+    http.get('/api/academics/exams/:examId/courses', ({ params }) => (params.examId === exam.examId ? HttpResponse.json({ items: papers, hasMore: false }) : undefined)),
+    http.get('/api/academics/courses', () => HttpResponse.json({ items: courses, hasMore: false })),
   ]
 }

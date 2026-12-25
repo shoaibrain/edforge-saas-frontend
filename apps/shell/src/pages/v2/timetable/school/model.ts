@@ -5,7 +5,7 @@
 import type { TimetablePeriodDto } from '@edforge/types/scheduling'
 import { plural } from '../../today/model/words'
 
-type ExceptionKind = 'no' | 'two' | 'room'
+type ExceptionKind = 'exam' | 'no' | 'two' | 'room'
 
 interface Teacher {
   id: string
@@ -46,10 +46,30 @@ export interface Break {
   end: string
 }
 
+/** One paper: who sits it and when. */
+export interface Sitting {
+  date: string
+  grades: readonly string[]
+  start: string
+  end: string | null
+  subject: string
+}
+
+const minutesOf = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5))
+
+/** A paper takes a period's place when it covers half of it or more. A paper with no end takes the period it starts in. */
+export function takes(paper: Pick<Sitting, 'start' | 'end'>, period: Period): boolean {
+  if (!period.start || !period.end) return false
+  const [from, to] = [minutesOf(period.start), minutesOf(period.end)]
+  const start = minutesOf(paper.start)
+  const end = paper.end ? minutesOf(paper.end) : to
+  return Math.min(end, to) - Math.max(start, from) >= (to - from) / 2
+}
+
 const hhmm = (value: string | null) => (value ? value.slice(0, 5) : null)
 /** "Grade 8 B" reads "8 B" on the wall, and Kindergarten "K". */
 const short = (name: string) => name.replace(/^Grade /, '').replace(/^Kindergarten$/, 'K')
-const gradeOf = (name: string) => short(name).split(' ')[0]
+export const gradeOf = (name: string) => short(name).split(' ')[0]
 /** Kindergarten and the years before it sort ahead of Grade 1. */
 const rank = (grade: string) => (/^\d+$/.test(grade) ? Number(grade) : 0)
 const byClass = (a: string, b: string) => rank(gradeOf(a)) - rank(gradeOf(b)) || short(a).localeCompare(short(b), undefined, { numeric: true })
@@ -68,7 +88,7 @@ function ownRoom(periods: readonly TimetablePeriodDto[]): string | null {
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
 }
 
-export function dayPlan(day: readonly TimetablePeriodDto[], breaks: readonly Break[] = []): DayPlan {
+export function dayPlan(day: readonly TimetablePeriodDto[], breaks: readonly Break[] = [], sittings: readonly Sitting[] = []): DayPlan {
   const periods = [...new Map(day.map((p) => [p.classPeriodId, p])).values()]
     .sort((a, b) => a.order - b.order || (a.startTime ?? '').localeCompare(b.startTime ?? ''))
     .map(
@@ -97,8 +117,9 @@ export function dayPlan(day: readonly TimetablePeriodDto[], breaks: readonly Bre
         if (!p) return null
         const teachers = teachersOf(p)
         const twice = teachers.find((t) => (places.get(key(period.id, t.id)) ?? 0) > 1)
-        const exception: Lesson['exception'] =
-          teachers.length === 0
+        const exception: Lesson['exception'] = sittings.some((x) => x.grades.includes(gradeOf(name)) && takes(x, period))
+          ? { kind: 'exam', word: 'Exam' }
+          : teachers.length === 0
             ? { kind: 'no', word: 'No teacher' }
             : twice
               ? {
@@ -162,6 +183,33 @@ export function daySentence(plan: DayPlan, weekday: string): string {
   return `${lead}. ${said[0].toUpperCase()}${said.slice(1)}. Every other lesson is as planned.`
 }
 
+const clockOf = (hm: string) => {
+  const [h, m] = hm.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+const span = (values: number[]) => (values.length > 1 ? `${values[0]} to ${values[values.length - 1]}` : `${values[0]}`)
+
+/** "Friday, Feb 12: Winter term exams begin. Grades 9 to 12 sit English at 10:00 AM in place of Periods 2 to 4, …" */
+export function examSentence(sittings: readonly Sitting[], plan: DayPlan, lead: string, exam: { name: string; first: boolean }): string {
+  const groups = new Map<string, { start: string; end: string | null; subject: string; grades: Set<string> }>()
+  for (const s of sittings) {
+    const key = `${s.start} ${s.subject}`
+    const group = groups.get(key) ?? { ...s, grades: new Set<string>() }
+    s.grades.forEach((g) => group.grades.add(g))
+    groups.set(key, group)
+  }
+  const parts = [...groups.values()]
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .map((g) => {
+      const grades = [...g.grades].map(Number).sort((a, b) => a - b)
+      const periods = plan.periods.filter((p) => takes(g, p)).map((p) => p.number)
+      const place = periods.length ? ` in place of ${periods.length > 1 ? 'Periods' : 'Period'} ${span(periods)}` : ''
+      return `${grades.length > 1 ? 'Grades' : 'Grade'} ${span(grades)} sit ${g.subject} at ${clockOf(g.start)}${place}`
+    })
+  return `${lead}: ${exam.name} ${exam.first ? 'begin' : 'continue'}. ${parts.length === 2 ? parts.join(', and ') : andList(parts)}. Every other lesson is as planned.`
+}
+
 /** A phone's period row: how many classes, and what is wrong in it. */
 export function periodLine(plan: DayPlan, index: number): { text: string; warn: boolean } {
   const lessons = plan.classes.flatMap((c) => c.lessons[index] ?? [])
@@ -169,7 +217,13 @@ export function periodLine(plan: DayPlan, index: number): { text: string; warn: 
   const none = count('no')
   const two = count('two')
   const moved = count('room')
-  const bits = [none ? `${none} without a teacher` : '', two ? 'a teacher in 2 places' : '', moved ? `${moved} in another room` : ''].filter(Boolean)
+  const sitting = count('exam')
+  const bits = [
+    sitting ? `${sitting} sitting the exam` : '',
+    none ? `${none} without a teacher` : '',
+    two ? 'a teacher in 2 places' : '',
+    moved ? `${moved} in another room` : '',
+  ].filter(Boolean)
   return {
     text: [plural(lessons.length, 'class', 'classes'), ...bits].join(', '),
     warn: none > 0 || two > 0,

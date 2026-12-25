@@ -17,7 +17,7 @@ import { secondRecords, studentListItem, studentsListed } from '../fixtures/samp
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
 import { scoresAsked } from './sample-school'
-import { timetableHandlers } from './sample-school-timetable'
+import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -256,6 +256,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
 
   // The whole school's week as the design draws it.
   ...Object.fromEntries(['default', 'quicklook', 'find', 'week', 'school', 'offline', 'no-access'].map((state) => [`academics-timetable-whole-school:${state}`, timetableHandlers()])),
+  'academics-timetable-whole-school:friday': [...timetableHandlers(), ...winterPaperHandlers()],
   'academics-timetable-whole-school:big': timetableHandlers({ big: true }),
   'academics-timetable-whole-school:empty': [http.get('/api/academics/sections', ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? HttpResponse.json({ date: '2027-02-10', schoolId: SAMPLE.school.id, isSchoolDay: true, bell: null, periods: [] }) : undefined))],
   'academics-timetable-whole-school:error': [http.get('/api/academics/sections', ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? HttpResponse.json({ message: 'The timetable could not be read' }, { status: 500 }) : undefined))],

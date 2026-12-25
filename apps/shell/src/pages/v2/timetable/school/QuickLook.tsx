@@ -11,6 +11,7 @@ const WHY: Record<NonNullable<Lesson['exception']>['kind'], (lesson: Lesson, oth
   two: (lesson, others, cls) =>
     `${lesson.teachers[0]?.name ?? 'This teacher'} teaches ${lesson.subject} to ${[cls, ...others].join(' and ')} at the same time. One of them needs another teacher or another period.`,
   room: (lesson) => `This lesson is in ${lesson.room}, not in the class’s own room.`,
+  exam: () => 'This lesson gives way to an exam paper.',
 }
 
 export function QuickLook({
@@ -58,10 +59,19 @@ export function QuickLook({
       className="ef-elevated absolute z-20 flex w-80 flex-col gap-2 rounded-[14px] bg-background-elevated p-4 shadow-popover"
     >
       <div className="flex items-center gap-2">
-        <b className="flex-1 text-phone-body font-semibold leading-5.5">
+        <b className="text-phone-body font-semibold leading-5.5">
           {lesson.subject} · {cls}
         </b>
-        <IconButton ref={close} size="icon" variant="secondary" className="rounded-full text-text-secondary [&_svg]:stroke-[2.25]" iconSize={16} icon={X} label="Close" onClick={onClose} />
+        <IconButton
+          ref={close}
+          size="icon"
+          variant="secondary"
+          className="rounded-full text-text-secondary [&_svg]:stroke-[2.25]"
+          iconSize={16}
+          icon={X}
+          label="Close"
+          onClick={onClose}
+        />
       </div>
       <span className="text-phone-footnote text-text-secondary">{`${weekday}s, Period ${period.number}${period.start ? `, ${clock(period.start)}` : ''}`}</span>
       {lesson.teachers.length > 0 && who && <p className="m-0 text-phone-footnote">{who}</p>}

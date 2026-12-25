@@ -9,6 +9,8 @@ const at = (date: string) => new Date(`${date}T12:00:00Z`)
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 const plus = (date: string, days: number) => iso(new Date(at(date).getTime() + days * 86_400_000))
 export const weekdayName = (date: string) => at(date).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
+/** "Feb 12" */
+export const monthDay = (date: string) => at(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 export const shortDay = (date: string) => weekdayName(date).slice(0, 3)
 
 /** Sunday to Saturday of the week to show: at a weekend with no school, the coming one. */

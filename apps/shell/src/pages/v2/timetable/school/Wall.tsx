@@ -29,9 +29,9 @@ export function PeriodHead({ plan }: { plan: DayPlan }) {
             <small className="block text-xs font-normal leading-4 tabular-nums text-text-tertiary">{p.start && clock(p.start).replace(/ [AP]M$/, '')}</small>
           </span>
           {plan.lunch?.after === i && (
-            <span className="text-center text-xs leading-4.5 text-text-tertiary">
+            <span className="text-center text-phone-footnote font-semibold leading-4.5 text-text-primary">
               Lunch
-              <small className="block text-xs leading-4">{clock(plan.lunch.start).replace(/ [AP]M$/, '')}</small>
+              <small className="block text-xs font-normal leading-4 tabular-nums text-text-tertiary">{clock(plan.lunch.start).replace(/ [AP]M$/, '')}</small>
             </span>
           )}
         </Fragment>
@@ -47,6 +47,7 @@ const INK: Record<NonNullable<Lesson['exception']>['kind'], string> = {
   no: 'bg-state-danger-mark font-semibold text-on-state-danger-mark hover:bg-state-danger-mark',
   two: 'bg-state-warning-mark font-semibold text-on-state-warning-mark hover:bg-state-warning-mark',
   room: 'font-semibold text-text-primary',
+  exam: 'font-semibold text-text-primary',
 }
 
 export function Wall({
@@ -113,8 +114,14 @@ export function Wall({
                     aria-label={`${c.name}, Period ${plan.periods[i].number}, ${lesson.subject}${lesson.exception ? `, ${lesson.exception.word}` : ''}`}
                     onClick={() => onPick({ cls: c.name, period: i })}
                   >
-                    {lesson.exception?.kind === 'room' && (
-                      <i aria-hidden="true" className="mr-1.5 inline-block h-1.75 w-1.75 rounded-full bg-text-secondary align-[1px]" />
+                    {(lesson.exception?.kind === 'room' || lesson.exception?.kind === 'exam') && (
+                      <i
+                        aria-hidden="true"
+                        className={cn(
+                          'mr-1.5 inline-block h-1.75 w-1.75 rounded-full align-[1px]',
+                          lesson.exception.kind === 'exam' ? 'bg-[rgb(var(--area-academics-mark))]' : 'bg-text-secondary',
+                        )}
+                      />
                     )}
                     {lesson.exception ? lesson.exception.word : hit ? `${c.name} · ${lesson.subject}` : lesson.subject}
                   </button>

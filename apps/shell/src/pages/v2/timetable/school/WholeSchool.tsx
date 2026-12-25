@@ -17,7 +17,6 @@ import {
   buttonVariants,
   useIsPhone,
   useOnlineStatus,
-  usePageActions,
   MobilePageFrame,
 } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
@@ -25,18 +24,20 @@ import { useAcadFlag } from '@edforge/abac'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { useSettings } from '../../../../lib/shell-context'
 import { useTimetableRange } from '../../../../hooks/useTimetableRange'
+import { useTouchWide } from '../../../../hooks/useTouchWide'
 import { PageTitle } from '../../PageTitle'
 import { useTermName } from '../../today/useTermName'
 import { clock, plural } from '../../today/model/words'
 import { DayList } from './DayList'
-import { className, daySentence, periodLine } from './model'
+import { className, daySentence, examSentence, periodLine } from './model'
 import { QuickLook } from './QuickLook'
 import { useDayPlan } from './useDayPlan'
+import { useExamDays } from './useExamDay'
 import { useMyDay } from './useMyDay'
 import { PeriodSheet } from './PeriodSheet'
 import { Wall, type Picked } from './Wall'
 import { Week } from './Week'
-import { schoolDays, weekOf, weekdayName } from './days'
+import { monthDay, schoolDays, weekOf, weekdayName } from './days'
 
 type Lens = 'me' | 'school'
 
@@ -59,7 +60,11 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
   const [chosen, setDate] = useState<string | null>(null)
   const date = days.find((d) => d.date === (chosen ?? today))?.date ?? days[0].date
   const weekday = weekdayName(date)
-  const { plan, loading, failed, retry } = useDayPlan(schoolId, date)
+  const { sittings, exam } = useExamDays(
+    schoolId,
+    useMemo(() => [date], [date]),
+  )
+  const { plan, loading, failed, retry } = useDayPlan(schoolId, date, sittings)
   const [lens, setLens] = useState<Lens>(teacher && ranged ? 'me' : 'school')
   const [find, setFind] = useState('')
   const [picked, setPicked] = useState<Picked | null>(null)
@@ -68,11 +73,6 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
   const readAt = useRef<string | null>(null)
   const term = useTermName(schoolId, today)
   const mine = lens === 'me'
-  useDockPlace({
-    shape: 'record',
-    kind: 'Section (class)',
-    back: teacher ? { label: 'Today', href: '/home' } : { label: 'Academics', href: '/academics' },
-  })
   const myDay = useMyDay(schoolId, date, mine && phone)
 
   const first_ = myDay[0]
@@ -98,9 +98,15 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
 
   if (online && !loading && !failed)
     readAt.current = clock(new Date().toLocaleTimeString('en-GB', { timeZone: settings.timezone, hour: '2-digit', minute: '2-digit' }))
-  // A tablet in the hand carries Print in the shell's head; a desktop draws it beside the title.
+  // A tablet in the hand carries Print in the dock; a desktop draws it beside the title.
+  const tablet = useTouchWide()
   const printable = leader && !phone && !failed && plan.classes.length > 0
-  const inBar = usePageActions(printable ? [{ label: 'Print', icon: Printer, onPress: () => window.print() }] : null, { ipadAtRest: true })
+  useDockPlace({
+    shape: 'record',
+    kind: 'Section (class)',
+    back: teacher ? { label: 'Today', href: '/home' } : { label: 'Academics', href: '/academics' },
+    jobs: printable && tablet ? { Print: { icon: Printer, style: 'quiet', onPress: () => window.print() } } : undefined,
+  })
 
   const body = () => {
     if (failed) return <ErrorState title="The timetable couldn’t load" onRetry={retry} />
@@ -174,7 +180,13 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
           )}
           {!mine && !phone && <span className="flex-1" />}
           {!mine && !phone && (
-            <SearchPill value={find} onChange={setFind} placeholder="Class, teacher or room" label="Find a class, teacher or room" className="w-60" />
+            <SearchPill
+              value={find}
+              onChange={setFind}
+              placeholder="Class, teacher or room"
+              label="Find a class, teacher or room"
+              className="w-60 rounded-lg border-transparent bg-[rgb(var(--background-tertiary))]"
+            />
           )}
         </div>
         {mine ? (
@@ -199,7 +211,9 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
           )
         ) : (
           <>
-            <p className="mx-1 mb-4 mt-0 text-phone-body leading-6 text-text-primary">{daySentence(plan, weekday)}</p>
+            <p className="mx-1 mb-4 mt-0 text-phone-body leading-6 text-text-primary">
+              {exam && sittings.length > 0 ? examSentence(sittings, plan, `${weekday}, ${monthDay(date)}`, exam) : daySentence(plan, weekday)}
+            </p>
             {phone ? (
               <>
                 <DayList
@@ -254,7 +268,7 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
             <div className="min-w-0 flex-1">
               <PageTitle title={cls ?? 'Timetable'} line={cls ? ['Timetable', term].filter(Boolean).join(' · ') : line || undefined} />
             </div>
-            {printable && !inBar && (
+            {printable && !tablet && (
               <Button variant="plain" className="mb-4 flex-none gap-2 print:hidden" onClick={() => window.print()}>
                 <Printer aria-hidden="true" className="h-4.5 w-4.5" />
                 Print

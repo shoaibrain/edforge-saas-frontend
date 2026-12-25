@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TimetablePeriodDto } from '@edforge/types/scheduling'
-import { dayPlan, daySentence, findsLesson, periodLine } from '../school/model'
+import { dayPlan, daySentence, examSentence, findsLesson, periodLine } from '../school/model'
 import { schoolDays, weekOf } from '../school/days'
 
 const lesson = (cls: string, order: number, over: Partial<TimetablePeriodDto> = {}): TimetablePeriodDto => ({
@@ -73,5 +73,28 @@ describe('the school week', () => {
 
   it('looks ahead at a weekend', () => {
     expect(weekOf('2027-02-13')[1]).toBe('2027-02-15')
+  })
+})
+
+describe('an exam day', () => {
+  const paper = { date: '2027-02-12', grades: ['10'], start: '10:00', end: '13:00', subject: 'English' }
+
+  it('gives the exam the periods the paper covers by half or more', () => {
+    const times = [
+      ['09:30', '10:15'],
+      ['10:15', '11:00'],
+      ['13:00', '13:45'],
+    ]
+    const day = times.map(([startTime, endTime], i) => ({ ...lesson('10 A', i + 1), startTime, endTime }))
+    const plan = dayPlan(day, [], [paper])
+    expect(plan.classes[0].lessons.map((l) => l?.exception?.kind)).toEqual([undefined, 'exam', undefined])
+  })
+
+  it('says who sits what, and when', () => {
+    const day = [{ ...lesson('10 A', 1), startTime: '10:15', endTime: '11:00' }]
+    const sittings = [paper, { ...paper, grades: ['9'] }]
+    expect(examSentence(sittings, dayPlan(day, [], sittings), 'Friday, Feb 12', { name: 'Winter term exams', first: true })).toBe(
+      'Friday, Feb 12: Winter term exams begin. Grades 9 to 10 sit English at 10:00 AM in place of Period 1. Every other lesson is as planned.',
+    )
   })
 })
