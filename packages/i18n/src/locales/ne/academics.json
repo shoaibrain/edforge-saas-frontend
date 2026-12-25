@@ -6909,6 +6909,7 @@
     "absentWord": "अनुपस्थित",
     "lateWord": "ढिलो",
     "published": "{{date}} मा प्रकाशित",
+    "part": "{{part}} {{obtained}}/{{full}}",
     "classAverage": "कक्षाको औसत {{value}}",
     "notGraded": "अङ्क दिइएको छैन",
     "billDue": "म्याद {{date}}",

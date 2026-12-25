@@ -6909,6 +6909,7 @@
     "absentWord": "Absent",
     "lateWord": "Late",
     "published": "Published {{date}}",
+    "part": "{{part}} {{obtained}}/{{full}}",
     "classAverage": "Class average {{value}}",
     "notGraded": "Not scored",
     "billDue": "Due {{date}}",

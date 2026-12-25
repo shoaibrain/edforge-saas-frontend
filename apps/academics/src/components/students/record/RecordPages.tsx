@@ -1,6 +1,6 @@
 /** A record's pages, one level down (design 2.0, academics/students/record). */
 import type { ReactNode } from 'react'
-import { ChevronLeft, Phone } from 'lucide-react'
+import { ChevronLeft, Phone, Printer } from 'lucide-react'
 import { RecordColumns, RecordGroup, RecordRow, recordButton } from '@edforge/ui'
 import { useDockOwnsBack } from '@edforge/config/dock-place'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -16,6 +16,7 @@ import { useStudentProfileActions } from '../../../hooks'
 import { useGuardianLinkRepair } from '../profile/useGuardianLinkRepair'
 import { AddGuardianModal } from '../profile/AddGuardianModal'
 import { EditGuardianModal } from '../profile/EditGuardianModal'
+import { usePrintReportCard } from './usePrintReportCard'
 import { useRecordFormat } from './StudentRecord'
 import type { StudentRecordData } from './useStudentRecord'
 
@@ -131,21 +132,39 @@ function Attendance({ data }: RecordSubPageProps) {
   )
 }
 
-function Grades({ data }: RecordSubPageProps) {
+function Grades({ student, data }: RecordSubPageProps) {
   const { k, fullDay, formatNumber } = useRecordFormat()
   const card = data.cards[data.cards.length - 1]
+  const printCard = usePrintReportCard(card, student.schoolId)
+  const leads = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
   if (!card) return <Note>{k('gradesNone')}</Note>
   return (
+    <>
     <RecordGroup heading={card.publishedAt ? k('published', { date: fullDay(card.publishedAt) }) : undefined} aria-label={k('grades')}>
       {card.courseScores.map((c) => (
         <Fact
           key={c.courseId}
           label={c.courseName ?? c.courseId}
-          sub={c.classAverage == null ? undefined : k('classAverage', { value: formatNumber(Math.round(c.classAverage)) })}
+          sub={
+            [
+              // Where a subject is scored in parts (theory, practical), each part's marks are on the card.
+              ...(c.components ?? []).map((p) => (p.obtained == null ? '' : k('part', { part: p.label ?? p.code, obtained: formatNumber(p.obtained), full: formatNumber(p.fullMarks) }))),
+              c.classAverage == null ? '' : k('classAverage', { value: formatNumber(Math.round(c.classAverage)) }),
+            ]
+              .filter(Boolean)
+              .join(' · ') || undefined
+          }
           value={isNgScore(c) ? <span className="text-state-danger-ink">NG</span> : c.notGraded ? k('notGraded') : [c.rawScore == null ? '' : formatNumber(c.rawScore), c.grade].filter(Boolean).join(' · ')}
         />
       ))}
     </RecordGroup>
+    {leads && printCard && (
+      <button type="button" className={recordButton.plain} onClick={printCard}>
+        <Printer aria-hidden="true" />
+        {k('printCard')}
+      </button>
+    )}
+    </>
   )
 }
 
