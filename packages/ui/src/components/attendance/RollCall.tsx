@@ -154,6 +154,8 @@ export interface RollCallProps {
   saveIcon?: boolean
   /** Groups seats under headings (rooms, stops), keyed by person. */
   groupOf?: (entry: AttendanceRollEntry) => string | undefined
+  /** Desktop: the groups stand side by side, three to a row (a residence's rooms). */
+  groupColumns?: boolean
   /** Four smaller seats to a row on a phone, for long grouped rolls (rooms, stops). */
   compact?: boolean
   /** The Faces / List switch (RC-8). @default true */
@@ -236,6 +238,7 @@ export function RollCall({
   saveIcon = true,
   groupOf,
   compact = false,
+  groupColumns = false,
   viewSwitch = true,
   readOnly = false,
   showNotMarked = false,
@@ -283,6 +286,13 @@ export function RollCall({
   )
 
   const names = useMemo(() => seatNames(roll), [roll])
+  // Under a room's or a stop's own heading a first name only has to be unlike its neighbors'.
+  const groupNames = useMemo(() => {
+    if (!groupOf) return names
+    const byGroup = new Map<string | undefined, AttendanceRollEntry[]>()
+    for (const e of roll) byGroup.set(groupOf(e), [...(byGroup.get(groupOf(e)) ?? []), e])
+    return new Map([...byGroup.values()].flatMap((group) => [...seatNames(group)]))
+  }, [roll, names, groupOf])
   const count = useMemo(() => countRoll(roll), [roll])
   const markable = useMemo(() => roll.filter((e) => !e.away), [roll])
 
@@ -475,7 +485,8 @@ export function RollCall({
   const phone = useIsPhone()
   const coarse = useMediaQuery('(hover: none) and (pointer: coarse)')
   const device = phone ? 'phone' : coarse ? 'ipad' : 'desktop'
-  const footBar = !safety && !saved && bar
+  // A safety roll keeps its bar after saving: a head counted later is saved from the same place.
+  const footBar = safety || (!saved && bar)
   const barRef = useRef<HTMLDivElement>(null)
   const paneLeft = usePaneLeft(barRef, footBar && device === 'desktop')
   const buttonLabel = saveFail ? (retryLabel ?? t('attendanceRoll.tryAgain')) : saveLabel
@@ -537,11 +548,11 @@ export function RollCall({
           <p
             className={
               /* allow-arbitrary-spacing: the safety headcount leads at the review's 40px figure (RC-4) */
-              'ef-display text-[40px] font-[650] leading-11 tabular-nums text-[rgb(var(--text-primary))]'
+              'ef-display text-[40px] font-[650] leading-11 tracking-[-0.02em] tabular-nums text-[rgb(var(--text-primary))]'
             }
           >
             {t('attendanceRoll.headcount', { counted: n(count.here + count.late), total: n(count.total) })}
-            <span className="mt-1 block font-sans text-phone-body sm:ml-1.5 sm:mt-0 font-medium leading-6 text-[rgb(var(--text-secondary))] sm:inline">
+            <span className="mt-1 block font-sans text-phone-body tracking-normal sm:ml-1.5 sm:mt-0 font-medium leading-6 sm:leading-11 text-[rgb(var(--text-secondary))] sm:inline">
               {hint ?? t('attendanceRoll.counted')}
             </span>
           </p>
@@ -576,9 +587,10 @@ export function RollCall({
         </>
       )}
 
+      <div className={groupColumns ? 'lg:mt-4 lg:grid lg:grid-cols-3 lg:gap-x-6 lg:gap-y-1' : 'contents'}>
       {groups.map((group) => (
         <section key={group.key} aria-label={group.heading} inert={saving || undefined} aria-busy={saving || undefined}>
-          {group.heading && <h2 className="mb-1.5 mt-4 text-phone-subhead font-semibold text-[rgb(var(--text-secondary))]">{group.heading}</h2>}
+          {group.heading && <h2 className={cn('text-phone-subhead', groupColumns && 'leading-normal tracking-normal', 'mb-1.5 mt-4 font-semibold text-[rgb(var(--text-secondary))]')}>{group.heading}</h2>}
           {view === 'faces' ? (
             <ul
               role="list"
@@ -588,10 +600,11 @@ export function RollCall({
                 // of padding (and the margin taking it back) leave room for the edge seats' focus ring.
                 '-m-1 grid list-none gap-2 p-1 will-change-transform [contain:layout_paint_style] md:grid-cols-[repeat(auto-fill,minmax(112px,1fr))]',
                 compact ? 'grid-cols-4' : 'grid-cols-[repeat(auto-fill,minmax(100px,1fr))]',
+                groupColumns && 'lg:grid-cols-4',
               )}
             >
               {group.entries.map((entry) => (
-                <Seat key={entry.personId} entry={entry} shownName={names.get(entry.personId) ?? entry.firstName} compact={compact} {...handlers} />
+                <Seat key={entry.personId} entry={entry} shownName={groupNames.get(entry.personId) ?? entry.firstName} compact={compact} {...handlers} />
               ))}
             </ul>
           ) : (
@@ -603,39 +616,11 @@ export function RollCall({
           )}
         </section>
       ))}
+      </div>
 
       {leaveLine && !saved && <p className="px-1 pt-6.25 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{leaveLine}</p>}
 
-      {safety ? (
-        <>
-          <div aria-hidden="true" className="h-24" />
-          <div
-            className={cn(
-              'ef-glass sticky bottom-[max(28px,calc(12px+var(--content-safe-bottom,0px)))] z-20 -mx-1.5 flex items-center gap-2.5 rounded-full p-2',
-              'md:mx-auto md:w-140 md:max-w-full lg:mx-0 lg:w-auto lg:bottom-5 lg:rounded-[var(--radius-lg)]',
-            )}
-          >
-            <span aria-live="polite" className="min-w-0 flex-1 pl-2.5 text-sm leading-4.5 text-[rgb(var(--text-secondary))]">
-              {failLine || summary}
-            </span>
-            <button
-              type="button"
-              onClick={save}
-              aria-disabled={blocked || saving || undefined}
-              aria-describedby={blocked ? reasonId : undefined}
-              aria-busy={saving || undefined}
-              className={cn(
-                'inline-flex min-h-12 flex-none items-center justify-center gap-2 whitespace-nowrap rounded-full px-5.5 text-base font-semibold lg:min-h-11 lg:rounded-[var(--radius-md)]',
-                FILLED,
-                (blocked || saving) && 'cursor-not-allowed opacity-50 active:scale-100',
-              )}
-            >
-              {saving ? t('attendanceRoll.saving') : buttonLabel}
-            </button>
-          </div>
-        </>
-      ) : (
-        footBar && (
+      {footBar && (
           <>
             <div aria-hidden="true" className="ef-savebar-room" />
             {onTouch(device, (
@@ -674,12 +659,12 @@ export function RollCall({
                     {t('attendanceRoll.cancel')}
                   </button>
                 )}
-                <button type="button" className={cn('ef-btn filled', saveBlocked && 'cursor-not-allowed opacity-50')} onClick={save} aria-busy={saving || undefined} aria-disabled={saving || saveBlocked || undefined}>
+                <button type="button" className={cn('ef-btn filled', (saveBlocked || (safety && blocked)) && 'cursor-not-allowed opacity-50')} onClick={save} aria-describedby={safety && blocked ? reasonId : undefined} aria-busy={saving || undefined} aria-disabled={saving || saveBlocked || (safety && blocked) || undefined}>
                   {saving ? (
                     t('attendanceRoll.saving')
                   ) : (
                     <>
-                      {saveIcon && !saveFail && device === 'desktop' && <Check aria-hidden="true" className="h-4.5 w-4.5" />}
+                      {saveIcon && !saveFail && !safety && device === 'desktop' && <Check aria-hidden="true" className="h-4.5 w-4.5" />}
                       {buttonLabel}
                     </>
                   )}
@@ -687,8 +672,7 @@ export function RollCall({
               </div>
             ))}
           </>
-        )
-      )}
+        )}
 
       {menu && menuEntry && (
         <MarkMenu
@@ -760,11 +744,6 @@ export function RollCall({
 }
 
 const NONE: readonly AttendanceRollEntry[] = []
-
-const FILLED = cn(
-  'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] transition-transform duration-[var(--duration-fast)] ease-[var(--ease-spring)] active:scale-[0.96] motion-reduce:transition-none',
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]',
-)
 
 interface FocusStore {
   get: () => string | undefined
