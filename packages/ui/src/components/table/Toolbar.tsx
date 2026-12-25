@@ -152,7 +152,8 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
         <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} fmt={labels.formatNumber} />
       ))}
       {p.allAt === 'last' && all}
-      {(p.alert || (p.after?.length ?? 0) > 0) && <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />}
+      {/* The divider goes with what follows it: a preset with nothing in it steps out on a wide screen. */}
+      {[...(p.alert ? [p.alert] : []), ...(p.after ?? [])].some((c) => phone || url.preset === c.value || counts?.[c.value] !== 0) && <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />}
       {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} quiet={!phone} fmt={labels.formatNumber} />}
       {p.after?.map((c) => (
         <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} fmt={labels.formatNumber} />
