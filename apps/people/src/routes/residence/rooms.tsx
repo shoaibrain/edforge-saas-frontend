@@ -7,22 +7,32 @@
  * the organization admin. "From <date>" previews the plan once the stays that
  * have an end are over.
  */
-import { useContext, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { useContext, useMemo, useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { BedDouble, BookOpen, KeyRound, Plus } from 'lucide-react'
 import { ABACContext, isSampleCapture, useIsTenantAdmin, usePersonas } from '@edforge/abac'
-import { useOwnAccount, useResidenceRooms, useResidences, useResidencies, useStaffList, useStudentList } from '@edforge/api-client/hooks'
+import { useOwnAccount, useResidenceRooms, useResidences, useResidencies, useStaffList } from '@edforge/api-client/hooks'
 import { useSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, PillSelect, SearchPill, Segmented, type PageHeroPrimary } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
-import { byFloor, countPlan, findRooms, gradeSpan, previewFrom, roomPlan, tapBed, type Bed, type Room } from '../../lib/care-transport/rooms'
+import { byFloor, countPlan, findRooms, gradeSpan, previewFrom, roomPlan, suitsWho, tapBed, type Bed, type Room } from '../../lib/care-transport/rooms'
 import { GiveBedSheet } from './GiveBedSheet'
 import { useHeadTakes } from './useHeadTakes'
+import RoomView from './room'
+import GiveBedView from './give'
+import { useRoll } from './useRoll'
 
 export default function RoomsRoute() {
+  // A room is a view of this place, not a place of its own.
+  const { residence, room, give, student } = useSearch({ strict: false }) as { residence?: string; room?: string; give?: unknown; student?: string }
+  if (give) return <GiveBedView residenceId={residence} studentId={student} />
+  return residence && room ? <RoomView key={room} residenceId={residence} roomId={room} /> : <Rooms />
+}
+
+function Rooms() {
   const { t } = useTranslation('people')
   useFramePage()
   const schoolId = useActiveSchoolId()
@@ -65,6 +75,7 @@ export default function RoomsRoute() {
       others={open.length > 1 ? open : []}
       onResidence={setPicked}
       canGive={canGive}
+      opensRoom={rtAccess('rooms/room', personas) !== 'none'}
       // A residence head the server does not yet admit is told who does it for now.
       givenBy={access === 'act' ? 'rooms.officeGives' : 'rooms.headsGive'}
       sample={isSampleCapture(() => user?.tenantId)}
@@ -79,6 +90,7 @@ interface PlanProps {
   others: readonly { residenceId: string; name: string }[]
   onResidence: (residenceId: string) => void
   canGive: boolean
+  opensRoom: boolean
   givenBy: 'rooms.officeGives' | 'rooms.headsGive'
   /** The capture of the sample school, which draws what no read answers yet. */
   sample: boolean
@@ -88,7 +100,7 @@ interface PlanProps {
 /** "June": a stay's end is named by its month. */
 const monthName = (day: string, language: string) => new Intl.DateTimeFormat(language, { month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
 
-function Plan({ schoolId, residence, others, onResidence, canGive, givenBy, sample, shell }: PlanProps) {
+function Plan({ schoolId, residence, others, onResidence, canGive, givenBy, opensRoom, sample, shell }: PlanProps) {
   const { residenceId, name } = residence
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
@@ -96,13 +108,8 @@ function Plan({ schoolId, residence, others, onResidence, canGive, givenBy, samp
   const date = useSchoolDate()
   const occupancy = useResidenceRooms(schoolId, residenceId)
   const stays = useResidencies(schoolId, { residenceId })
-  const roster = useStudentList(schoolId, { include: ['classSection'], limit: 200 })
+  const students = useRoll(schoolId)
   const [later, setLater] = useState(false)
-  // A residence holds more students than one page of the roll.
-  const { hasMore, loadingMore, loadMore } = roster
-  useEffect(() => {
-    if (hasMore && !loadingMore) loadMore()
-  }, [hasMore, loadingMore, loadMore])
   const [search, setSearch] = useState('')
   const [floor, setFloor] = useState('all')
   const inDock = useDockOwnsSearch()
@@ -112,13 +119,11 @@ function Plan({ schoolId, residence, others, onResidence, canGive, givenBy, samp
   const from = useMemo(() => previewFrom(stays.data ?? [], today), [stays.data, today])
   const tonight = useMemo(() => (occupancy.data ? roomPlan(occupancy.data, stays.data ?? []) : []), [occupancy.data, stays.data])
   const rooms = useMemo(() => (later && from && occupancy.data ? roomPlan(occupancy.data, stays.data ?? [], from) : tonight), [later, from, occupancy.data, stays.data, tonight])
-  const students = useMemo(() => new Map(roster.rows.map((s) => [s.studentId, s])), [roster.rows])
 
   const freeRoom = tonight.find((r) => r.beds.some((b) => b.state === 'free'))
+  // The header and dock open the task; a free bed on the plan opens the sheet for that bed.
   const give =
-    canGive && !later && freeRoom
-      ? () => setGiving({ room: freeRoom, bed: freeRoom.beds.find((b) => b.state === 'free')!.bed })
-      : undefined
+    canGive && !later && freeRoom ? () => void navigate({ href: `/people/residence/rooms?give=1&residence=${encodeURIComponent(residenceId)}` }) : undefined
   const found = findRooms(rooms, search)
   useDockPlace(
     rooms.length
@@ -157,6 +162,7 @@ function Plan({ schoolId, residence, others, onResidence, canGive, givenBy, samp
     if (tap.open === 'give-bed') setGiving({ room, bed: tap.bed })
   }
 
+  const openRoom = (room: Room) => void navigate({ href: `/people/residence/rooms?residence=${encodeURIComponent(residenceId)}&room=${encodeURIComponent(room.roomId)}` })
   return shell(
     <>
       <h2 className="ef-display m-0 max-w-[32ch] text-phone-title3 leading-7 font-[650] tracking-[-.01em] md:text-phone-title2 md:leading-8">{lead}</h2>
@@ -186,7 +192,7 @@ function Plan({ schoolId, residence, others, onResidence, canGive, givenBy, samp
       </div>
       {shown.length === 0 && <EmptyState title={t('rooms.noMatch')} />}
       {byFloor(shown).map(({ floor: f, rooms: list }) => (
-        <Floor key={f} floor={f} rooms={list} fixed={search ? [] : fixedOn(f)} students={students} canGive={canGive && !later} onBed={open} />
+        <Floor key={f} floor={f} rooms={list} fixed={search ? [] : fixedOn(f)} students={students} canGive={canGive && !later} onBed={open} onRoom={opensRoom ? openRoom : undefined} />
       ))}
       {!canGive && <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t(givenBy)}</p>}
       {giving && (
@@ -213,12 +219,12 @@ interface Fixed {
   line?: string
 }
 
-function Floor({ floor, rooms, fixed, students, canGive, onBed }: { floor: string; rooms: Room[]; fixed: Fixed[]; students: Students; canGive: boolean; onBed: (room: Room, bed: Bed) => void }) {
+function Floor({ floor, rooms, fixed, students, canGive, onBed, onRoom }: { floor: string; rooms: Room[]; fixed: Fixed[]; students: Students; canGive: boolean; onBed: (room: Room, bed: Bed) => void; onRoom?: (room: Room) => void }) {
   const { t } = useTranslation('people')
   const free = countPlan(rooms).free
   // What is not a bedroom stands on the plan too, so a floor splits as it is built.
   const places = [
-    ...rooms.map((room) => <RoomCard key={room.roomId} room={room} students={students} canGive={canGive} onBed={onBed} />),
+    ...rooms.map((room) => <RoomCard key={room.roomId} room={room} students={students} canGive={canGive} onBed={onBed} onRoom={onRoom} />),
     ...fixed.map((f) => (
       <div key={f.title} className="min-w-0 flex-1 bg-[rgb(var(--background-primary))] p-2.5 text-[rgb(var(--text-secondary))]">
         <b className="text-phone-subhead font-semibold">{f.title}</b>
@@ -257,17 +263,21 @@ function Floor({ floor, rooms, fixed, students, canGive, onBed }: { floor: strin
   )
 }
 
-function RoomCard({ room, students, canGive, onBed }: { room: Room; students: Students; canGive: boolean; onBed: (room: Room, bed: Bed) => void }) {
+function RoomCard({ room, students, canGive, onBed, onRoom }: { room: Room; students: Students; canGive: boolean; onBed: (room: Room, bed: Bed) => void; onRoom?: (room: Room) => void }) {
   const { t } = useTranslation('people')
   const free = room.beds.filter((b) => b.state === 'free').length
   const span = gradeSpan(room)
-  const who = room.suits?.gender === 'female' ? 'girls' : room.suits?.gender === 'male' ? 'boys' : 'students'
+  const who = suitsWho(room)
   const rule = span ? t(span[0] === span[1] ? `rooms.rule.${who}One` : `rooms.rule.${who}Many`, { from: span[0], to: span[1] }) : null
   const suits = span ? t(span[0] === span[1] ? `rooms.suits.${who}One` : `rooms.suits.${who}Many`, { from: span[0], to: span[1] }) : null
   return (
     <div className="min-w-0 flex-1 px-2 pt-2.5 pb-3 md:px-2.5">
       <div className="flex items-baseline justify-between gap-1.5">
-        <b className="text-phone-subhead font-semibold text-[rgb(var(--tint-ink))]">{room.name}</b>
+        {onRoom ? (
+          <button type="button" onClick={() => onRoom(room)} aria-label={t('rooms.openRoom', { room: room.name })} className="border-0 bg-transparent p-0 font-sans text-phone-subhead font-semibold text-[rgb(var(--tint-ink))] underline-offset-3 hover:underline">{room.name}</button>
+        ) : (
+          <b className="text-phone-subhead font-semibold text-[rgb(var(--tint-ink))]">{room.name}</b>
+        )}
         <span className={free ? 'text-xs font-semibold text-[rgb(var(--tint-ink))]' : 'text-xs text-[rgb(var(--text-secondary))]'}>{free ? t('rooms.freeCount', { n: free }) : t('rooms.full')}</span>
       </div>
       {rule && <p className="m-0 text-xs leading-4 text-[rgb(var(--text-secondary))]">{rule}</p>}

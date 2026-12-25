@@ -6,7 +6,7 @@
  * off the page; it never turns into "nothing needs you".
  */
 import { useMemo } from 'react'
-import { useBusAideGaps, useLeaveForToday, useNoticesNotRead, useRangeEvents, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, useStaffList, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
+import { useBusAideGaps, useLeaveForToday, useNoticesNotRead, useRangeEvents, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
 import { useFeature } from '@edforge/api-client/features'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { withDatedTimes } from '../../../lib/teacher-day'
@@ -14,6 +14,7 @@ import { daySpine } from './model/day-spine'
 import { hangDay } from './model/hang'
 import { eventItems } from './model/day-events'
 import { eventSpan } from './model/coming-up'
+import { useAllStaff } from './useAllStaff'
 import { busAideItems, coverItems, coverUnreadItems, leaveItem, noTeacherItems, notMarkedItems, ownClassItems, type StaffMark } from './model/leader-items'
 import { leaderRows, type LeaderItem, type LeaderRowView } from './model/leader-view'
 import { quietWords } from './model/words'
@@ -30,7 +31,7 @@ export interface LeaderDay {
 
 const ok = (s: ReadState) => s === 'ready'
 
-export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId, later = true, timeless = false, teaches }: { canStaff?: boolean; yearId?: string; later?: boolean; timeless?: boolean; teaches?: string } = {}): LeaderDay {
+export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId, later = true, timeless = false, decidesLeave = true, teaches }: { canStaff?: boolean; yearId?: string; later?: boolean; timeless?: boolean; decidesLeave?: boolean; teaches?: string } = {}): LeaderDay {
   const timetable = useSchoolTimetable(schoolId, today)
   const bell = useClassPeriods(schoolId)
   const classes = useSectionsSummary(schoolId, { date: today })
@@ -47,7 +48,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
   const dayItems = useMemo(() => (events.data ? events.byDate.get(today) ?? [] : undefined) as (DayEvent & DayEventProposed)[] | undefined, [events.data, events.byDate, today])
   // Names are only needed where an event says who runs it.
   const namesNeeded = !!dayItems?.some((e) => e.responsibleStaffIds?.length)
-  const staffList = useStaffList(schoolId, {}, { canRead: canStaff && next && namesNeeded })
+  const staffList = useAllStaff(schoolId, { canRead: canStaff && next && namesNeeded })
   const noticeIds = useMemo(() => (dayItems ?? []).flatMap((e) => (e.noticeId ? [e.noticeId] : [])), [dayItems])
   const notSeen = useNoticesNotRead(schoolId, noticeIds, { canRead: canStaff && next })
 
@@ -60,7 +61,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const spine = daySpine(withDatedTimes(bell.data?.items ?? [], timetable.data.periods), now)
     const items: LeaderItem[] = []
     // What a row with nothing on it may say, only where the read behind it was read.
-    const known = { marked: false, taught: false, waiting: ok(waiting.state) && !!waiting.data }
+    const known = { marked: false, taught: false, waiting: decidesLeave && ok(waiting.state) && !!waiting.data }
     if (ok(classes.state) && classes.data) {
       const list = classes.data.items
       const sections = ok(register.state) ? register.data?.sectionCompletion?.sections : undefined
@@ -81,7 +82,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     }
     if (timetable.data.coverUnavailable) items.push(...coverUnreadItems(periods, now))
     if (ok(away.state) && away.data) items.push(...coverItems(periods, away.data.items, today, now))
-    if (ok(waiting.state) && waiting.data) {
+    if (decidesLeave && ok(waiting.state) && waiting.data) {
       const pending = waiting.data.items.map((l) => ({ ...l, requestedOn: l.createdAt?.slice(0, 10) }))
       const it = leaveItem(pending, today)
       if (it) items.push(it)
@@ -114,5 +115,5 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
       else if (known.waiting && r.st === 'end') quiet[r.key] = quietWords.dismissal
     }
     return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet, timeless), offClock: hung.offClock, inSession }
-  }, [register.state, register.data, timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, teaches, timeless])
+  }, [register.state, register.data, timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, decidesLeave, teaches, timeless])
 }

@@ -111,6 +111,11 @@ export function byFloor(rooms: readonly Room[]): { floor: string; rooms: Room[] 
 }
 
 /** The grades a room is for, as its first and last: one grade when they are the same. */
+/** Who a room is for, as the words say it. */
+export function suitsWho(room: Room): 'girls' | 'boys' | 'students' {
+  return room.suits?.gender === 'female' ? 'girls' : room.suits?.gender === 'male' ? 'boys' : 'students'
+}
+
 export function gradeSpan(room: Room): [string, string] | undefined {
   const grades = [...(room.suits?.gradeLevels ?? [])].sort(num)
   return grades.length ? [grades[0], grades[grades.length - 1]] : undefined
