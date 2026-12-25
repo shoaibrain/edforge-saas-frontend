@@ -37,7 +37,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { v2Role } from '../../../config/nav-v2'
-import { others, titleOf } from './conversation-model'
+import { others, titleOf, viewerIn } from './conversation-model'
 import { NotePane } from './NotePane'
 import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { PageTitle } from '../PageTitle'
@@ -107,7 +107,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   const q = find.trim().toLocaleLowerCase()
   const someone = t('someone')
-  const conversationRows = list.filter((c) => !q || titleOf(c, me, someone).toLocaleLowerCase().includes(q))
+  const conversationRows = list.filter((c) => !q || titleOf(c, viewerIn(c, me, staff), someone).toLocaleLowerCase().includes(q))
   const noteRows = notes.filter((n) => !q || n.title.toLocaleLowerCase().includes(q))
   const noteId = (n: SchoolMessage) => `${n.sendId}:${n.deliveredAt}`
 
@@ -248,7 +248,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
           />
         ))
       : conversationRows.map((c) => {
-          const title = titleOf(c, me, someone)
+          const self = viewerIn(c, me, staff)
+          const title = titleOf(c, self, someone)
           return (
             <ConversationRow
               key={c.conversationId}
@@ -256,7 +257,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
               at={listTime(c.lastMessageAt, when)}
               sub={aboutOf(c)}
               preview={c.lastMessagePreview}
-              faces={others(c, me, someone).slice(0, 2).map((p) => ({ id: `${p.party.kind}:${p.party.id}`, name: p.name }))}
+              faces={others(c, self, someone).slice(0, 2).map((p) => ({ id: `${p.party.kind}:${p.party.id}`, name: p.name }))}
               unread={c.unread}
               unreadWord={t('new')}
               open={c.conversationId === selected}
@@ -334,7 +335,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
         list={listPane}
         thread={thread}
         threadOpen={threadOpen}
-        threadTitle={conversation ? titleOf(conversation, me, someone) : (note?.title ?? t('title'))}
+        threadTitle={conversation ? titleOf(conversation, viewerIn(conversation, me, staff), someone) : (note?.title ?? t('title'))}
       />
     </div>
   )

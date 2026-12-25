@@ -53,7 +53,7 @@
   "someone": "Someone",
   "office": "School office",
   "you": "You",
-  "writtenBy": "Written by {{name}}",
+  "forOffice": "for the office",
   "groupSub": "{{count}} people · {{names}} and you",
   "today": "Today",
   "yesterday": "Yesterday",

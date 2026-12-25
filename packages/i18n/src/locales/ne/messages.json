@@ -53,7 +53,7 @@
   "someone": "कोही",
   "office": "विद्यालय कार्यालय",
   "you": "तपाईं",
-  "writtenBy": "{{name}} ले लेखेको",
+  "forOffice": "कार्यालयको तर्फबाट",
   "groupSub": "{{count}} जना · {{names}} र तपाईं",
   "today": "आज",
   "yesterday": "हिजो",

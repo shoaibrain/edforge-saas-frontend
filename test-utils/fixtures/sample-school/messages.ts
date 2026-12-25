@@ -163,6 +163,39 @@ function familyTalks(me: ConversationPartyDto) {
   })
 }
 
+/** Families writing to the school office, one child each, as the office inbox draws them. */
+const OFFICE_TALKS: Array<{ key: string; guardian: string; child: string; unread: number; when: string; lines: Array<['family' | number, string, string]> }> = [
+  { key: '1', guardian: 'Sarah Carter', child: 'Anna', unread: 1, when: at('10:41'), lines: [['family', at('09:52'), 'Anna has a dentist appointment on Friday at 11:00 AM. Can she leave at the end of period 2? Her father will collect her.'], [14, at('10:06'), 'Yes. Her father signs her out at the office counter at 10:50 AM. Laura Patterson knows she is leaving early.'], ['family', at('10:41'), 'Does she need a note from the dentist?']] },
+  { key: '2', guardian: 'Kevin West', child: 'Aiden', unread: 1, when: at('10:31'), lines: [['family', at('10:31'), 'Aiden lost his bus pass. Can he get a new one?']] },
+  { key: '3', guardian: 'Angela Thomas', child: 'Maya', unread: 0, when: at('14:40', '9'), lines: [['family', at('14:14', '9'), 'Is the school open on Feb 19?'], [2, at('14:40', '9'), 'No, it is closed for staff learning day. Buses don’t run that day.']] },
+  { key: '4', guardian: 'Harold Bennett', child: 'Ryan', unread: 0, when: at('09:20', '8'), lines: [['family', at('09:05', '8'), 'Can I get a copy of the January fee receipt?'], [14, at('09:20', '8'), 'It’s in Fees in the app, under January.']] },
+  { key: '5', guardian: 'Christopher Edwards', child: 'Marcus', unread: 0, when: at('15:52', '8'), lines: [['family', at('15:30', '8'), 'Marcus left his lunch box in the Grade 2 room.'], [14, at('15:52', '8'), 'Found it. It’s at the office counter.']] },
+]
+
+/** The office's shared inbox: what office staff and the school's leaders read and answer. */
+export function sampleOfficeTalks() {
+  const writer = (n: number) => ({ kind: 'staff' as const, id: SAMPLE.staff.find((s) => name(s) === DESIGN_STAFF[n])!.id })
+  return OFFICE_TALKS.map(({ key, guardian, child, unread, when, lines }) => {
+    const family = { kind: 'guardian' as const, id: relatedId(SAMPLE.school.id, `9100000${key}`) }
+    const items = lines.map(([from, sentAt, text], i) => ({ seq: i + 1, sender: from === 'family' ? family : office.party, ...(from === 'family' ? {} : { sentBy: writer(from) }), text, sentAt }))
+    return {
+      conversation: {
+        conversationId: relatedId(SAMPLE.school.id, `c000002${key}`),
+        schoolId: SAMPLE.school.id,
+        kind: 'direct' as const,
+        members: [office, { party: family, label: guardian }],
+        studentId: SAMPLE.students.find((s) => s.firstName === child && s.lastName === guardian.split(' ')[1])!.id,
+        lastSeq: items.length,
+        lastMessageAt: when,
+        lastMessagePreview: items[items.length - 1]!.text,
+        unread,
+        createdAt: items[0]!.sentAt,
+      },
+      messages: { items, reads: [] },
+    }
+  })
+}
+
 /** One staff member's conversations, by their own staff record. */
 export function sampleStaffTalks(me: { staffId: string }) {
   const staffAt = (n: number) => SAMPLE.staff.find((s) => name(s) === DESIGN_STAFF[n])!

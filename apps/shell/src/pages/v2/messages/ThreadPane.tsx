@@ -2,10 +2,10 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, type ConversationDay, type ConversationMessage } from '@edforge/ui'
-import { useConversationMessages, useMarkConversationRead, useSendMessage, type Conversation, type ConversationPage } from '@edforge/api-client/hooks'
+import { useConversationMessages, useMarkConversationRead, useRecipients, useSendMessage, type Conversation, type ConversationPage } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
 import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
-import { mergeMessages, myReadSeq, others, partyKey, quoteOf, readMarks, titleOf, transcriptDays } from './conversation-model'
+import { mergeMessages, myReadSeq, others, partyKey, quoteOf, readMarks, titleOf, transcriptDays, viewerIn } from './conversation-model'
 import { senderOf } from './sender'
 import { canReply, type Segment } from './segments'
 import type { When } from './when'
@@ -42,6 +42,12 @@ const dayDate = (day: string, when: When) => {
 export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
   const { t } = useTranslation('messages')
   const id = conversation.conversationId
+  // In an office thread a staff member speaks as the office.
+  const asOffice = staff && conversation.members.some((m) => m.party.kind === 'office')
+  const myStaffId = me.startsWith('staff:') ? me.slice('staff:'.length) : ''
+  const self = viewerIn(conversation, me, staff)
+  // Names for the colleagues who answered for the office: they are not members of the thread.
+  const colleagues = useRecipients(schoolId, { role, canRead: asOffice })
   const [before, setBefore] = useState<number | undefined>(undefined)
   const [kept, setKept] = useState<Line[]>([])
   const latest = useConversationMessages(schoolId, id, { role })
@@ -58,8 +64,8 @@ export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, 
 
   const items = mergeMessages([kept, latest.data?.items ?? []])
   const newest = items.at(-1)?.seq ?? 0
-  const readTo = latest.data ? myReadSeq(latest.data.reads, me) : 0
-  const unread = conversation.unread > 0 || (me !== '' && newest > readTo)
+  const readTo = latest.data ? myReadSeq(latest.data.reads, self) : 0
+  const unread = conversation.unread > 0 || (self !== '' && newest > readTo)
   const mark = markRead.mutate
   useEffect(() => {
     if (latest.data && newest > 0 && unread) mark(newest)
@@ -67,17 +73,23 @@ export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, 
   }, [latest.data, newest, unread, mark])
 
   const someone = t('someone')
-  const people = others(conversation, me, someone)
-  const title = titleOf(conversation, me, someone)
+  const people = others(conversation, self, someone)
+  const title = titleOf(conversation, self, someone)
 
   if (latest.state === 'loading') return <ConversationThreadSkeleton />
   if (latest.state !== 'ready') {
     return <ErrorState size="card" title={t('threadFailed')} onRetry={latest.refetch} />
   }
 
-  const marks = readMarks(latest.data!.reads, people, me)
+  const marks = readMarks(latest.data!.reads, people, self)
   const bySeq = new Map(items.map((m) => [m.seq, m]))
-  const nameOf = (m: Line) => senderOf(m, conversation.members, staff, { office: t('office'), someone })
+  const staffName = (staffId: string) => colleagues.rows.find((r) => r.party.kind === 'staff' && r.party.id === staffId)?.name
+  // Staff see who wrote an office reply, "for the office"; a family only ever sees the office.
+  const nameOf = (m: Line) => {
+    if (asOffice && m.sender.kind === 'office' && m.sentBy?.id === myStaffId) return { name: t('you'), forOffice: true }
+    const sender = senderOf(m, conversation.members, staff, { office: t('office'), someone }, staffName)
+    return asOffice && sender.writtenBy ? { name: sender.writtenBy, forOffice: true } : { name: sender.name, forOffice: false }
+  }
   const faceOf = (m: Line) => ({ id: partyKey(m.sender), name: nameOf(m).name })
   const lineOf = (m: Line): ConversationMessage => {
     const sender = nameOf(m)
@@ -86,8 +98,15 @@ export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, 
     return {
       id: String(m.seq),
       from: faceOf(m),
-      mine: partyKey(m.sender) === me,
-      at: [formatSchoolTime(m.sentAt, { timeZone: when.timeZone, language: when.language }), sender.writtenBy && t('writtenBy', { name: sender.writtenBy })].filter(Boolean).join(' · '),
+      mine: asOffice && m.sender.kind === 'office' ? m.sentBy?.id === myStaffId : partyKey(m.sender) === me,
+      at: sender.forOffice ? (
+        <>
+          <span className="mr-2">{t('forOffice')}</span>
+          {formatSchoolTime(m.sentAt, { timeZone: when.timeZone, language: when.language })}
+        </>
+      ) : (
+        formatSchoolTime(m.sentAt, { timeZone: when.timeZone, language: when.language })
+      ),
       text: m.text,
       replyTo: quoted && { name: nameOf(quoted).name, text: quoteOf(quoted.text) },
       readBy: marks.allRead === m.seq ? undefined : read?.map((p) => ({ id: partyKey(p.party), name: p.name })),
