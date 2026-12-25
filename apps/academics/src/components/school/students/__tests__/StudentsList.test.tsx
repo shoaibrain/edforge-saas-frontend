@@ -215,6 +215,12 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     }
   })
 
+  it('the quick look says a student is out today, and what home said', async () => {
+    search.value = { sel: '0412' }
+    await show()
+    expect(screen.getByText(/^Absent today ·/)).toHaveTextContent('Absent today · Fever')
+  })
+
   it('a vice principal without students:create fixes and selects but is offered no admit or import', async () => {
     who.role = 'VicePrincipal'
     who.create = false
