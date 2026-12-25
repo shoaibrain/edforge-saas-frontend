@@ -10,6 +10,7 @@ import { Phone } from 'lucide-react'
 import { lateSeverity } from '@edforge/ui'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { usePermission } from '@edforge/abac'
+import { useTakesPaymentFromRecord } from '../../../lib/school/counter'
 import { useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -188,6 +189,7 @@ function FeesDueRow({ studentId, settings, today }: { studentId: string; setting
   const { t, formatNumber, i18n } = useAcademicsI18n()
   const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const fees = useFeesDue(studentId, today)
+  const takes = useTakesPaymentFromRecord(useActiveSchoolId() || '')
   const k = (key: string, o?: Record<string, unknown>) => t(`studentsModule.phone.student.${key}`, o)
   if (fees.loading) return null
   const pay = `/finance/counter?studentId=${encodeURIComponent(studentId)}`
@@ -197,12 +199,15 @@ function FeesDueRow({ studentId, settings, today }: { studentId: string; setting
       value={fees.owed > 0 ? k('owed', { amount: formatWhole(fees.owed) }) : k(fees.hasAccount ? 'nothingOwed' : 'noAccount')}
       tone={fees.owed > 0 ? (fees.late && lateSeverity(fees.late.days) === 'danger' ? DANGER : WARN) : MUTED}
       caption={
-        fees.owed > 0 ? (
+        fees.owed > 0 && (fees.late || takes) ? (
           <>
-            {fees.late ? `${k('late', { count: fees.late.days, value: formatNumber(fees.late.days) })} · ` : ''}
-            <a href={pay} onClick={appLinkClick(pay)} className="text-[rgb(var(--action-secondary-fg))] hover:underline">
-              {t('studentsModule.phone.student.takePayment')}
-            </a>
+            {fees.late ? k('late', { count: fees.late.days, value: formatNumber(fees.late.days) }) : ''}
+            {fees.late && takes ? ' · ' : ''}
+            {takes && (
+              <a href={pay} onClick={appLinkClick(pay)} className="text-[rgb(var(--action-secondary-fg))] hover:underline">
+                {t('studentsModule.phone.student.takePayment')}
+              </a>
+            )}
           </>
         ) : undefined
       }

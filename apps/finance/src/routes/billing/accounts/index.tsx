@@ -19,6 +19,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Download } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { Button, InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
 import { useFinanceFlag } from '@edforge/abac'
 import { owedSummary, useAccountFamilies, useAcademicYears, useCreateCollectionNote, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
@@ -61,6 +62,7 @@ function DesktopStudentAccounts() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AccountsSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const can = useCanMoney(schoolId)
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const today = useSchoolToday()
@@ -184,7 +186,7 @@ function DesktopStudentAccounts() {
                 ),
               },
             ]}
-            primary={<Link to="/counter" className={cn(buttonVariants(), 'max-lg:h-11')}>{k('pay')}</Link>}
+            primary={can('take-payment') ? <Link to="/counter" className={cn(buttonVariants(), 'max-lg:h-11')}>{k('pay')}</Link> : undefined}
           />
         }
       />
@@ -320,7 +322,7 @@ function DesktopStudentAccounts() {
                 gradeLabel={gradeLabel}
                 onClose={() => set({ sel: undefined })}
                 returnFocus={() => focusRow(selected.account.studentId)}
-                onPay={() => void navigate({ to: '/counter', search: { studentId: selected.account.studentId }, state: carryName(selected.name) })}
+                onPay={!can('take-payment') ? undefined : () => void navigate({ to: '/counter', search: { studentId: selected.account.studentId }, state: carryName(selected.name) })}
                 onOpen={() => void navigate({ to: '/accounts/$studentId', params: { studentId: selected.account.studentId } })}
               />
             </div>

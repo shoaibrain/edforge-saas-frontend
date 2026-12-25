@@ -14,6 +14,7 @@ import { useMemo, useRef } from 'react'
 import { Plus } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { usePermission } from '@edforge/abac'
 import { InlineAlert, PageHero, PillSelect, SearchPill, Tabs, cn } from '@edforge/ui'
 import { useAcademicYears, useSchoolAgreements } from '@edforge/finance-services'
@@ -38,6 +39,7 @@ export default function AgreementsListPage() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AgreementsSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const can = useCanMoney(schoolId)
   // Anyone who views billing reads the agreements; only who manages billing starts one (Round 4, C-08).
   const managesBilling = usePermission('manage', 'billing', schoolId)
   const settings = useFinanceSettings()
@@ -192,11 +194,11 @@ export default function AgreementsListPage() {
                 onClose={() => set({ sel: undefined })}
                 returnFocus={() => focusRow(selected.agreement.id)}
                 onOpen={() => void navigate({ to: '/agreements/$agreementId', params: { agreementId: selected.agreement.id } })}
-                onPay={() => {
+                onPay={!can('take-payment') ? undefined : () => {
                   const kid = selected.kids[0]
                   void navigate({ to: '/counter', search: kid ? { studentId: kid.studentId } : {}, state: carryName(kid?.name) })
                 }}
-                onBill={() => {
+                onBill={!can('bill-students') ? undefined : () => {
                   const kid = selected.kids[0]
                   void navigate({ to: '/invoices/generate', search: kid ? { studentId: kid.studentId } : {}, state: carryName(kid?.name) })
                 }}

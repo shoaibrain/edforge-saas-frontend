@@ -9,6 +9,7 @@ import { carryName } from '@edforge/config/carried-name'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { GroupedList, ListRow, MobileCardList, MobileCardRow, MobilePageFrame, OfflineBanner, StickySaveBar } from '@edforge/ui'
 import { useStudentAccounts, useStudentInvoiceHistory } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -32,6 +33,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
   const settings = useFinanceSettings()
   const calendar = calendarKind(settings.calendarSystem)
   const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
+  const can = useCanMoney(schoolId)
   const accounts = useStudentAccounts(schoolId, { studentId })
   const history = useStudentInvoiceHistory(schoolId, studentId)
   const [showAll, setShowAll] = useState(false)
@@ -85,7 +87,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
         subtitle={account.gradeLevel ? gradeLabelOf(account.gradeLevel, t) : undefined}
         back={back}
         bottomBar={
-          account.balance > 0 ? (
+          account.balance > 0 && can('take-payment-from-family-record') ? (
             <StickySaveBar
               primary={{
                 label: k('takePayment'),
