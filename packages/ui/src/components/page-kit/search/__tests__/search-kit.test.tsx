@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { SearchField, SearchNone, SearchOption, SearchResults, SearchSection, SearchSurface, highlight, selectedIndex, useSearchList } from '..'
 
@@ -24,6 +25,22 @@ function Harness({ onClose = () => {} }: { onClose?: () => void }) {
     </SearchSurface>
   )
 }
+
+describe('Search list, first row ready', () => {
+  function First({ count, onPick }: { count: number; onPick: (i: number) => void }) {
+    const list = useSearchList(count, onPick, 'q', { first: true })
+    return <input aria-label="q" data-active={list.active} onKeyDown={list.onKeyDown} />
+  }
+
+  it('Enter acts on the first result without an arrow key, also once results arrive', async () => {
+    const onPick = vi.fn()
+    const { rerender } = render(<First count={0} onPick={onPick} />)
+    expect(screen.getByLabelText('q')).toHaveAttribute('data-active', '-1')
+    rerender(<First count={3} onPick={onPick} />)
+    await userEvent.type(screen.getByLabelText('q'), '{Enter}')
+    expect(onPick).toHaveBeenCalledWith(0)
+  })
+})
 
 describe('Search kit', () => {
   it('opens as a modal dialog with a combobox that drives the listbox', () => {
