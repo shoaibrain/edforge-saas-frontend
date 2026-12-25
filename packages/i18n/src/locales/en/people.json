@@ -2187,5 +2187,19 @@
     "getOn_other": "{{count}} get on",
     "getOff_one": "{{count}} gets off",
     "getOff_other": "{{count}} get off"
+  },
+  "addRoute": {
+    "title": "Add a route",
+    "noAccess": "Adding a route is the transport office's job",
+    "noAccessWho": "An organization admin can add it.",
+    "name": "Name, where it goes",
+    "stop": "Stop {{number}}",
+    "pickup": "Morning pickup",
+    "drop": "Afternoon drop",
+    "remove": "Remove stop {{number}}",
+    "another": "Add another stop",
+    "bus": "Bus",
+    "noBus": "Choose later",
+    "save": "Add route"
   }
 }

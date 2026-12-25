@@ -9,7 +9,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Navigate } from '@tanstack/react-router'
+import { Link, Navigate } from '@tanstack/react-router'
 import { Bus, TriangleAlert } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolSettings } from '@edforge/date-utils'
@@ -101,10 +101,27 @@ function TripsPage() {
   const onBoard = marked.reduce((n, m) => n + m.check.leftOnBoard.length, 0)
   const running = rows.filter((r) => r.trip)
 
+  const { isOn } = useFeatureSwitches()
+  const office = rtAccess('add-route/add', personas) === 'act'
+  const jobs = [
+    ['/transport/buses', 'buses.title'],
+    ...(office ? [['/transport/routes/new', 'addRoute.title']] : []),
+    ...(office && isOn('acadTransportGateBoarding') ? [['/transport/gate', 'gate.title']] : []),
+  ] as const
+
   const head = (sub?: string) => (
     <header className="mb-4">
       <h1 className="m-0">{t('trips.title')}</h1>
       {sub && <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{sub}</p>}
+      {allowed && (
+        <nav aria-label={t('trips.title')} className="mt-2 flex flex-wrap gap-2">
+          {jobs.map(([to, label]) => (
+            <Link key={to} to={to as never} className="ef-btn plain touch">
+              {t(label)}
+            </Link>
+          ))}
+        </nav>
+      )}
     </header>
   )
 
