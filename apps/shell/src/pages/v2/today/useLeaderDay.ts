@@ -103,13 +103,14 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const hung = hangDay(spine, items)
     const at = Number(now.slice(0, 2)) * 60 + Number(now.slice(3, 5))
     const mins = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : Number.NaN)
-    const inSession = new Set(periods.filter((p) => mins(p.startTime) <= at && at < mins(p.endTime)).map((p) => p.sectionId)).size
+    // With no clock there is no "now", so nothing is counted as being in session.
+    const inSession = timeless ? undefined : new Set(periods.filter((p) => mins(p.startTime) <= at && at < mins(p.endTime)).map((p) => p.sectionId)).size
     const quiet: Record<string, string> = {}
     const first = [...periods].filter((p) => p.startTime && p.endTime).sort((a, b) => mins(a.startTime) - mins(b.startTime))[0]
     for (const r of hung.rows) {
       if (r.items.length) continue
       if (known.marked && first && r.st === 'past' && r.periodId === first.classPeriodId) quiet[r.key] = quietWords.marked(first.endTime!)
-      else if (known.taught && r.st === 'now' && inSession > 1) quiet[r.key] = quietWords.taught(inSession)
+      else if (known.taught && r.st === 'now' && inSession !== undefined && inSession > 1) quiet[r.key] = quietWords.taught(inSession)
       else if (known.waiting && r.st === 'end') quiet[r.key] = quietWords.dismissal
     }
     return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet, timeless), offClock: hung.offClock, inSession }
