@@ -89,7 +89,7 @@ export function MobileCardRow({
             {meta && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{meta}</span>}
           </span>
           {trailing !== undefined && trailing !== null && (
-            <span className="ms-auto flex-none text-end text-base font-semibold tabular-nums phone:text-phone-subhead">{trailing}</span>
+            <span className="ms-auto max-w-full text-end text-base font-semibold tabular-nums phone:text-phone-subhead">{trailing}</span>
           )}
         </span>
         {pressable && <ChevronRight aria-hidden="true" data-row-chevron="" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))] phone:hidden" />}
