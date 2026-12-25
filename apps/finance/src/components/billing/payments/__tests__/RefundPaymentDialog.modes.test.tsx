@@ -5,7 +5,7 @@
  * the option.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, act, within } from '@testing-library/react'
 import type { CreateRefundDto, Payment } from '@edforge/types'
 
 vi.mock('@edforge/finance-services', () => ({
@@ -14,13 +14,10 @@ vi.mock('@edforge/finance-services', () => ({
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({ currency: 'NPR', dateFormat: 'YYYY-MM-DD', calendarSystem: 'gregorian', locale: 'en-US' }),
 }))
-vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n: number) => `NPR ${n}` }) }))
+vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n: number) => `NPR ${n}`, formatWhole: (n: number) => `NPR ${n}` }) }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 const approver = vi.hoisted(() => ({ value: true }))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => approver.value }))
-vi.mock('framer-motion', () => ({
-  motion: { div: ({ children, initial: _i, animate: _a, exit: _e, ...rest }: Record<string, unknown>) => <div {...rest}>{children as React.ReactNode}</div> },
-}))
 
 import { RefundPaymentDialog } from '../RefundPaymentDialog'
 import { canReducePrice } from '../refund-mode'
@@ -48,8 +45,14 @@ const family = single({
 })
 
 const reasonField = () => document.getElementById('refund-reason') as HTMLTextAreaElement
-const refundButton = () =>
-  screen.getAllByRole('button').find((b) => /paymentsList\.refund(Payment|Partial)/.test(b.textContent ?? '')) as HTMLButtonElement
+const refundButton = () => screen.getByTestId('refund-submit') as HTMLButtonElement
+/** Press the sheet's button, then its confirm. */
+const pressRefund = async () => {
+  await act(async () => fireEvent.click(refundButton()))
+  await act(async () =>
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /refundSheet\.refund/ })),
+  )
+}
 const radio = (mode: string) => screen.getByDisplayValue(mode) as HTMLInputElement
 
 function renderDialog(payment: Payment, onConfirm = vi.fn(async (_d: CreateRefundDto) => {})) {
@@ -82,7 +85,7 @@ describe('RefundPaymentDialog modes (FIN-5.8)', () => {
     expect(radio('return_money').checked).toBe(true)
     expect(screen.getByText('paymentsList.refundMode.return_money.consequence')).toBeTruthy()
     expect(screen.getByText('paymentsList.refundMode.price_reduced.consequence')).toBeTruthy()
-    await act(async () => fireEvent.click(refundButton()))
+    await pressRefund()
     expect(onConfirm.mock.calls[0][0]).not.toHaveProperty('mode')
     expect(onConfirm.mock.calls[0][0].idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
   })
@@ -92,10 +95,10 @@ describe('RefundPaymentDialog modes (FIN-5.8)', () => {
       throw { response: { status: 504 } }
     })
     renderDialog(single(), onConfirm)
-    await act(async () => fireEvent.click(refundButton()))
+    await pressRefund()
     fireEvent.click(radio('price_reduced'))
-    await act(async () => fireEvent.click(refundButton()))
-    await act(async () => fireEvent.click(refundButton()))
+    await pressRefund()
+    await pressRefund()
     const [first, second, retry] = onConfirm.mock.calls.map((c) => c[0])
     expect(first).not.toHaveProperty('mode')
     expect(second).toMatchObject({ amount: 500, reason: 'Discount agreed', mode: 'price_reduced' })
@@ -115,7 +118,7 @@ describe('RefundPaymentDialog modes (FIN-5.8)', () => {
     })
     renderDialog(single(), onConfirm)
     fireEvent.click(radio('price_reduced'))
-    await act(async () => fireEvent.click(refundButton()))
+    await pressRefund()
     expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundRefused.adjustmentsDisabled')
     expect(screen.queryByDisplayValue('price_reduced')).toBeNull()
     expect(screen.getByText('paymentsList.refundConsequence')).toBeTruthy()
@@ -134,7 +137,7 @@ describe('RefundPaymentDialog modes (FIN-5.8)', () => {
     })
     renderDialog(single(), onConfirm)
     fireEvent.click(radio('price_reduced'))
-    await act(async () => fireEvent.click(refundButton()))
+    await pressRefund()
     expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundRefused.approverRequired')
   })
 
