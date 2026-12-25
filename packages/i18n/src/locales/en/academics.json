@@ -6487,13 +6487,15 @@
       "absent": "Absent 5+ days",
       "myClasses": "My classes",
       "new": "New",
-      "tofix": "To fix"
+      "tofix": "To fix",
+      "today": "Absent today"
     },
     "col": {
       "student": "Student",
       "class": "Class",
       "attendance": "Attendance",
-      "parent": "Parent"
+      "parent": "Parent",
+      "today": "Today"
     },
     "status": {
       "active": "Active",
@@ -6603,7 +6605,39 @@
         "guardian_phone": "Same parent"
       }
     },
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "out": {
+      "none": "No word from home",
+      "excused": "Excused",
+      "call": "Call",
+      "callName": "Call {{name}}",
+      "noWord_one": "{{n}} has no word from home",
+      "noWord_other": "{{n}} have no word from home",
+      "waiting_one": "{{classes}} hasn’t taken attendance",
+      "waiting_other": "{{classes}} haven’t taken attendance",
+      "waitingMany_one": "{{n}} class hasn’t taken attendance",
+      "waitingMany_other": "{{n}} classes haven’t taken attendance",
+      "asOf": "As of {{time}}",
+      "empty": {
+        "early": {
+          "title": "No attendance yet today",
+          "body": "Absent students show here as each class saves."
+        },
+        "allIn": {
+          "title": "No one is absent today",
+          "body_one": "The one class due has taken attendance.",
+          "body_other": "All {{n}} classes have taken attendance."
+        },
+        "soFar": {
+          "title": "No one is marked absent yet",
+          "body": "Absent students show here as each class saves."
+        },
+        "unread": {
+          "title": "No one is marked absent",
+          "body": "Absent students show here as each class saves."
+        }
+      }
+    }
   },
   "takeAttendance": {
     "title": "{{name}} attendance",

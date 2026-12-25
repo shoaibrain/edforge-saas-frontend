@@ -58,6 +58,7 @@ import {
   staffLeaveBetween,
   staffSummary,
   todaySummary,
+  absences,
 } from '../fixtures/sample-school/day'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
@@ -438,6 +439,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const s = sectionById(url.searchParams.get('sectionId'))
       return HttpResponse.json({ items: s ? sectionAttendance(s, url.searchParams.get('date') ?? TODAY) : [], hasMore: false })
     }),
+    http.get(`${A}/attendance`, ({ request }) => HttpResponse.json({ items: (new URL(request.url).searchParams.get('date') ?? TODAY) === TODAY ? absences() : [], hasMore: false })),
     http.get(`${A}/attendance/policy`, () => HttpResponse.json(policy())),
     http.get(`${A}/attendance/presence-locks`, ({ request }) => HttpResponse.json({ schoolId: SAMPLE.school.id, date: new URL(request.url).searchParams.get('date') ?? TODAY, locks: [] })),
     http.get(`${A}/attendance/overview`, ({ request }) => onlyToday(request, attendanceOverview)),
