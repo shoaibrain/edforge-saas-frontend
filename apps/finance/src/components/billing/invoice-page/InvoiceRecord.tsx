@@ -228,17 +228,17 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       {history.length > 0 && (
         <section aria-label={k('happened')}>
           <h2 className="rcp-gh">{k('happened')}</h2>
-          <ol className="rcp-tl">
+          <div className="rcp-tl">
             {history.map((event) => (
-              <li key={event.key}>
+              <div key={event.key} className="rcp-ev">
                 <span aria-hidden="true" className="rcp-dot" data-on={event.strong || undefined} />
                 <span>
                   <b>{event.title}</b>
                   <small>{[day(event.at), event.time, event.sub].filter(Boolean).join(' · ')}</small>
                 </span>
-              </li>
+              </div>
             ))}
-          </ol>
+          </div>
         </section>
       )}
 

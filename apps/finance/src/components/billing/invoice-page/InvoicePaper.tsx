@@ -54,7 +54,7 @@ export function InvoicePaper(p: InvoicePaperProps) {
         <span>{p.total}</span>
       </div>
       <div className="mt-2 sp-soft">{p.due}</div>
-      <div className="mt-4.5 sp-soft text-[12px]">{p.note}</div>
+      <div className="mt-4.5 sp-soft text-xs leading-[1.6]">{p.note}</div>
     </div>
   )
 }
