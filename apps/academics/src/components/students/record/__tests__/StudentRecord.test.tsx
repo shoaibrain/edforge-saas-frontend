@@ -245,4 +245,15 @@ describe('student record', () => {
     show('parent', null)
     expect(screen.getByText('studentRecord.papersReady')).toBeInTheDocument()
   })
+
+  it('links the class and says since which grade the student has been here', () => {
+    const history = [
+      { schoolId: 'school-1', gradeLevel: '8', enrollmentDate: '2026-08-24' },
+      { schoolId: 'school-1', gradeLevel: '6', enrollmentDate: '2024-08-26' },
+      { schoolId: 'other', gradeLevel: '2', enrollmentDate: '2020-08-26' },
+    ]
+    show('principal', null, { ...(student as object), enrollmentHistory: history, classrooms: [{ classroomId: 'c-8b', name: 'Grade 8 B', teacherName: 'Claire Greene' }] } as never)
+    expect(screen.getByRole('link', { name: 'Grade 8 B' })).toHaveAttribute('href', '/academics/classrooms/c-8b')
+    expect(screen.getByText(/studentRecord.hereSince/)).toBeInTheDocument()
+  })
 })
