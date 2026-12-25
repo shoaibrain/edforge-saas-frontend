@@ -247,7 +247,7 @@ export function classesSheet(o: ClassesSheetOptions): TableSheet<ClassRow> {
               : []),
             { value: 'tofix', label: t('classes.presets.toFix') },
           ],
-          ...(o.noWork ? { alert: { value: 'nowork', label: t('classes.presets.noClasswork') } } : {}),
+          ...(o.noWork ? { alert: { value: 'nowork', label: t('classes.presets.noClasswork'), dot: true } } : {}),
         },
     filters: [{ key: 'grade', label: t('classes.grade.label'), all: t('classes.grade.all'), choices: o.grades }],
     bulk,

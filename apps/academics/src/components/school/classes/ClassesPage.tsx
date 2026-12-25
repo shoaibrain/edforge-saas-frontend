@@ -336,6 +336,17 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const students = rows.reduce((s, r) => s + r.students, 0)
   const gradeCount = new Set(rows.filter((r) => r.grade).map((r) => r.grade)).size
   const n = (count: number) => <b className="font-semibold text-text-primary">{num(count)}</b>
+  // A sentence with its number bold, wherever the language puts it.
+  const counted = (key: string, count: number) => {
+    const [before, ...after] = t(key, { count, value: num(count) }).split(num(count))
+    return (
+      <>
+        {before}
+        {n(count)}
+        {after.join(num(count))}
+      </>
+    )
+  }
 
   return (
     <div className={phone ? 'flex flex-col gap-3' : 'flex flex-col gap-4'}>
@@ -356,8 +367,8 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         )}
       </p>
       {applied === 'nowork' && noWorkRooms > 0 && (
-        <p className="m-0 text-sm font-semibold leading-5.5 tabular-nums text-text-primary">
-          {t('classes.noWork.classrooms', { count: noWorkRooms, value: num(noWorkRooms) })} · {t('classes.noWork.classes', { count: noWork.size, value: num(noWork.size) })}
+        <p className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
+          {counted('classes.noWork.classrooms', noWorkRooms)} · {counted('classes.noWork.classes', noWork.size)}
         </p>
       )}
       <TableBeside

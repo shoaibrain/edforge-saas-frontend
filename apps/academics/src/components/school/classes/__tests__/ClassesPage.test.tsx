@@ -224,7 +224,7 @@ describe('Classes', () => {
     search.value = { today: 'nowork' }
     renderPage()
     expect(screen.getAllByRole('button', { name: /No classwork yet\s*2/ }).length).toBeGreaterThan(0)
-    expect(screen.getByText('2 classrooms have no classwork this term · in 2 classes')).toBeInTheDocument()
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === '2 classrooms have no classwork this term · in 2 classes')).toBeInTheDocument()
     expect(screen.getByText('Classwork this term')).toBeInTheDocument()
     expect(screen.getByText('None in Math')).toBeInTheDocument()
     expect(screen.getByText('Ana Ruiz')).toBeInTheDocument()
