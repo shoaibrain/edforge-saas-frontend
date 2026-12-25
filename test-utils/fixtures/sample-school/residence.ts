@@ -108,8 +108,8 @@ export const SAMPLE_PASSES: readonly ResidentialLeaveResponseDto[] = PASSES.map(
 export const passesAt = (now: string): ResidentialLeaveResponseDto[] =>
   SAMPLE_PASSES.map((p) => ({ ...p, overdue: p.status === 'out' && p.expectedReturn < now }))
 
-/** A night's sheet as first opened: nobody marked, and those away on a pass named. */
-export function sheetFor(residenceId: string, date: string, session: RollCallSheetResponseDto['session']): RollCallSheetResponseDto | undefined {
+/** A night's sheet, those away on a pass named and the first `counted` of the rest already in (a warden saves it in parts). */
+export function sheetFor(residenceId: string, date: string, session: RollCallSheetResponseDto['session'], counted = 0): RollCallSheetResponseDto | undefined {
   const h = SAMPLE_OCCUPANCY.find((x) => x.residence.residenceId === residenceId)
   if (!h) return undefined
   const residents = h.rooms.flatMap((room) =>
@@ -120,8 +120,11 @@ export function sheetFor(residenceId: string, date: string, session: RollCallShe
     }),
   )
   const onLeave = residents.filter((r) => r.leave).length
+  const present = Math.min(counted, residents.length - onLeave)
+  const marked = new Set(residents.filter((r) => !r.leave).slice(0, present).map((r) => r.studentId))
   return {
-    schoolId: SCHOOL, residenceId, date, session, version: 0, residents,
-    counts: { residents: residents.length, onLeave, present: 0, late: 0, excused: 0, absent: 0, unmarked: residents.length - onLeave },
+    schoolId: SCHOOL, residenceId, date, session, version: present ? 1 : 0,
+    residents: residents.map((r) => (marked.has(r.studentId) ? { ...r, mark: 'present' as const } : r)),
+    counts: { residents: residents.length, onLeave, present, late: 0, excused: 0, absent: 0, unmarked: residents.length - onLeave - present },
   }
 }

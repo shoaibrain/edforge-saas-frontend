@@ -498,7 +498,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     http.get(`${A}/schools/:schoolId/residences/:residenceId/roll-calls/:date/:session`, ({ params, request }) => {
       if (family) return refused('PERMISSION_DENIED')
-      const sheet = sheetFor(String(params.residenceId), String(params.date), params.session as 'night')
+      // The approved screen is drawn part way through the count: 24 in, 9 to go.
+      const sheet = sheetFor(String(params.residenceId), String(params.date), params.session as 'night', 24)
       return sheet ? HttpResponse.json(sheet) : notFound(new URL(request.url).pathname)
     }),
 
