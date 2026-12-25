@@ -1960,6 +1960,7 @@
       "and": "{{a}} र {{b}}",
       "withSubject": "{{label}} {{subject}}",
       "noClasses": "कक्षा छैन",
+      "noClassesToday": "आज कक्षा छैन",
       "needs": "{{what}} मा कसैले पढाउँदैन",
       "needsRoom": "{{room}} को {{what}} मा कसैले पढाउँदैन",
       "allBut": "{{what}} बाहेक सबै कक्षामा कोही छ।",
