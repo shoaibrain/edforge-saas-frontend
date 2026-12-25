@@ -93,7 +93,7 @@ export function CategoryBreakdown({
                 {cat.name}
               </span>
               <span
-                className="text-xs font-mono tabular-nums text-[rgb(var(--text-primary))]"
+                className="text-xs font-mono tabular-nums whitespace-nowrap shrink-0 text-[rgb(var(--text-primary))]"
               >
                 {formatCurrency(cat.amount)}
               </span>
