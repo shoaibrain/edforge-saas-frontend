@@ -57,6 +57,11 @@
         "title": "Curriculum is for teaching staff",
         "who": "Your school admin can give you access.",
         "page": "Curriculum"
+      },
+      "leave": {
+        "title": "Only leaders record a student leaving",
+        "who": "Ask the principal, the vice principal or a school admin. The record stays open to you as before.",
+        "page": "Leaving the school"
       }
     }
   },
