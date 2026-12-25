@@ -1,0 +1,22 @@
+// @vitest-environment node
+import { existsSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { MAP, sampleFile } from './common'
+
+describe('a sample file for an upload step', () => {
+  it('is found by its name', () => {
+    expect(existsSync(sampleFile('students-check.csv'))).toBe(true)
+  })
+
+  it.each(['../map.json', '../../e2e/fixtures/users.csv', '/etc/passwd', 'sub/students.csv', 'students.csv/..', '.env', 'students.json'])(
+    'refuses %s: the map comes from the pull request under judgement',
+    (name) => {
+      expect(() => sampleFile(name)).toThrow('not a sample file name')
+    },
+  )
+
+  it('exists for every upload step in the map', () => {
+    const files = Object.values(MAP.screens).flatMap((s) => (s.steps ?? []).flatMap((step) => ('upload' in step ? [step.upload.file] : [])))
+    for (const file of files) expect(existsSync(sampleFile(file)), file).toBe(true)
+  })
+})
