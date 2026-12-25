@@ -7,6 +7,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 
 const h = vi.hoisted(() => ({
   bulk: vi.fn(),
+  refused: false,
+  refetch: vi.fn(),
   assignments: [] as Array<{ studentId: string; effectiveFrom: string }>,
   toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() },
 }))
@@ -20,7 +22,7 @@ vi.mock('@edforge/finance-services', () => ({
     ],
     isLoading: false,
   }),
-  useFeeAssignments: () => ({ data: h.assignments, isLoading: false }),
+  useFeeAssignments: () => (h.refused ? { data: undefined, isLoading: false, isError: true, refetch: h.refetch } : { data: h.assignments, isLoading: false }),
   useBulkFeeAssignments: () => ({ mutateAsync: h.bulk, isPending: false }),
 }))
 vi.mock('sonner', () => ({ toast: h.toast }))
@@ -37,6 +39,7 @@ const bus = { id: 'bus', name: 'Bus · Route A', gradeLevels: [], assignmentMode
 beforeEach(() => {
   h.bulk.mockReset().mockResolvedValue({ action: 'assign', changed: ['a', 'b'], unchanged: [], failed: [] })
   h.assignments = []
+  h.refused = false
   Object.values(h.toast).forEach((f) => f.mockReset())
 })
 afterEach(cleanup)
@@ -44,6 +47,17 @@ afterEach(cleanup)
 const list = () => screen.getByRole('list', { name: 'feeAssignments.students' })
 
 describe('FeeAssignmentsDrawer', () => {
+  it('says a failed read and offers it again, counting nobody', () => {
+    h.refused = true
+    render(<FeeAssignmentsDrawer fee={bus} schoolId="s-1" onClose={vi.fn()} />)
+    expect(screen.getByRole('alert').textContent).toContain('feeAssignments.readFailed')
+    expect(screen.queryByText(/feeAssignments\.subtitle/)).toBeNull()
+    expect(screen.queryByText('feeAssignments.none')).toBeNull()
+    expect(screen.queryByRole('list', { name: 'feeAssignments.students' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'feeAssignments.retry' }))
+    expect(h.refetch).toHaveBeenCalled()
+  })
+
   it('narrows the roster by grade and by name', async () => {
     render(<FeeAssignmentsDrawer fee={bus} schoolId="s-1" onClose={vi.fn()} />)
     expect(within(list()).getAllByRole('checkbox')).toHaveLength(4)

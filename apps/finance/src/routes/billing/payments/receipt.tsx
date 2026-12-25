@@ -247,10 +247,13 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const word = formatPaymentGateway(receipt.gateway, t)
   const method = ['bank_transfer', 'card', 'cash', 'cheque', 'stripe'].includes(receipt.gateway) ? word.toLocaleLowerCase(lang) : word
   const reference = receipt.transactionId && receipt.transactionId !== receipt.paymentId ? receipt.transactionId : undefined
-  const payer = payment.payerName || receipt.paidBy
+  // Only a recorded payer is named as one: the receipt's `paidBy` is who entered the payment.
+  const payer = payment.payerName
   const grade = payment.gradeLevel ? k('grade', { grade: payment.gradeLevel }) : undefined
   const words = settings.currency === 'NPR' || settings.currency === 'INR' ? amountInWords(receipt.amount, lang) : dollarsInWords(receipt.amount)
-  const receivedBy = payment.createdByName
+  // At the desk that person is who received the money. The server puts the student's name there when it has none.
+  const atDesk = ['cash', 'cheque', 'bank_transfer'].includes(receipt.gateway)
+  const receivedBy = payment.createdByName || (atDesk && receipt.paidBy !== receipt.studentName ? receipt.paidBy : undefined)
   // A figure in a column drops the currency sign, never the minus.
   const plain = (n: number) => `${n < 0 ? '−' : ''}${money(Math.abs(n)).replace(/^\D+/, '')}`
   const refunds = (payment.refunds ?? []).filter((r) => r.status !== 'failed')
@@ -282,10 +285,15 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
       dateLabel={k('date')}
       date={longDay}
       time={paidAt ? `${weekday} · ${time}` : undefined}
-      fromLabel={k('receivedFrom')}
+      fromLabel={k(payer ? 'receivedFrom' : 'paperFor')}
       from={
         <>
-          <b>{payer}</b> {k('for')} <b>{receipt.studentName}</b>
+          {payer && (
+            <>
+              <b>{payer}</b> {k('for')}{' '}
+            </>
+          )}
+          <b>{receipt.studentName}</b>
           {grade && `, ${grade}`}
         </>
       }
@@ -350,7 +358,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
           <AlertCircle aria-hidden="true" size={20} strokeWidth={1.75} />
           <div>
             <b>{k('undelivered')}</b>
-            <p>{k(bounceKnown ? 'emailBounced' : 'undeliveredDetail', { name: payer })}</p>
+            <p>{payer ? k(bounceKnown ? 'emailBounced' : 'undeliveredDetail', { name: payer }) : k(bounceKnown ? 'familyEmailBounced' : 'familyUndeliveredDetail')}</p>
           </div>
         </div>
       )}
@@ -359,10 +367,10 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
           title={deciding ? k('waitsForYou') : k('waitsFor', { name: approver })}
           what={
             <>
-              <b>{k('amountBack', { amount: money(waiting.amount).replace(/^\$\s/, '$') })}</b> {k('waitingWhat', { name: payer, method, why: waiting.reason })}
+              <b>{k('amountBack', { amount: money(waiting.amount).replace(/^\$\s/, '$') })}</b> {k(payer ? 'waitingWhat' : 'waitingWhatUnnamed', { name: payer, method, why: waiting.reason })}
             </>
           }
-          note={deciding ? k('approveNote', { asker, name: payer, when: askedWhen }) : k('waitingNote', { asker: mine ? k('you') : asker, name: approver, when: askedWhen })}
+          note={deciding ? k(payer ? 'approveNote' : 'approveNoteUnnamed', { asker, name: payer, when: askedWhen }) : k('waitingNote', { asker: mine ? k('you') : asker, name: approver, when: askedWhen })}
           approveLabel={k('approveAmount', { amount: money(waiting.amount) })}
           onApprove={deciding ? approveWaiting : undefined}
           onDecline={deciding ? declineWaiting : undefined}
@@ -483,7 +491,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
         <div className="rcp-cols">
           {main}
           <div className="sticky top-18">
-            <div className="rcp-label">{k('asReceived', { name: payer })}</div>
+            <div className="rcp-label">{payer ? k('asReceived', { name: payer }) : k('theReceipt')}</div>
             {paper}
           </div>
         </div>

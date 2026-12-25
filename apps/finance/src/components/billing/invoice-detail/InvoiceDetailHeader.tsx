@@ -13,6 +13,7 @@ import { Check, Loader2, MinusCircle, Send, TicketPercent, Wallet, XCircle } fro
 import { Avatar, Button, PdfAction } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
+import { billingPeriodName } from '@edforge/date-utils'
 import type { Invoice } from '@edforge/types'
 import { useDownloadInvoicePdf } from '@edforge/finance-services'
 import { personPicture } from '@edforge/ui/avatar'
@@ -51,7 +52,7 @@ export function InvoiceDetailHeader({
   onAdjustCharge,
   onApplyCreditNote,
 }: InvoiceDetailHeaderProps) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const downloadInvoice = useDownloadInvoicePdf()
   const payable = isPayable(invoice.status)
   const today = useSchoolToday()
@@ -116,7 +117,7 @@ export function InvoiceDetailHeader({
           {invoice.billingPeriod && (
             <>
               <span className="h-0.5 w-0.5 rounded-full bg-[rgb(var(--text-disabled))]" aria-hidden="true" />
-              <span>{invoice.billingPeriod}</span>
+              <span>{billingPeriodName(invoice, i18n.language)}</span>
             </>
           )}
           <span className="h-0.5 w-0.5 rounded-full bg-[rgb(var(--text-disabled))]" aria-hidden="true" />
