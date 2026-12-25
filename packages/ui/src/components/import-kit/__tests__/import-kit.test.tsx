@@ -4,7 +4,7 @@
  * page says the server keeps one.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { i18n, initI18n } from '@edforge/i18n'
 import { I18N_RESOURCES } from '@edforge/i18n/resources'
@@ -36,6 +36,7 @@ beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
 afterEach(async () => {
+  cleanup()
   reduced.value = false
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
