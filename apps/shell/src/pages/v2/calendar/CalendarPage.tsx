@@ -163,7 +163,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
       case 'term':
         return shownTerm ? [shownTerm.name, WORDS.run(dates.day(shownTerm.start), dates.day(shownTerm.end))] : [dates.monthYear(day), undefined]
       case 'year':
-        return school.dates ? [dates.schoolYear(school.dates.start, school.dates.end), WORDS.run(dates.month(school.dates.start), dates.month(school.dates.end))] : [dates.year(day), undefined]
+        return school.dates ? [dates.schoolYear(school.dates.start, school.dates.end), WORDS.run(dates.month(school.dates.start), dates.month(addIsoDays(dates.monthStart(school.dates.start), -1)))] : [dates.year(day), undefined]
       case 'schedule':
         return [WORDS.from(dates.day(day), day === today), term?.name]
     }
