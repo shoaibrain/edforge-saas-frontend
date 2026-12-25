@@ -70,7 +70,7 @@ function allowedPage(page: RecordPageId | null, sees: StudentRecordData['sees'],
 
 export function StudentRecord({ student, data, page: asked, actions, canEdit }: StudentRecordProps) {
   const navigate = useNavigate()
-  const { k, t, money } = useRecordFormat()
+  const { k, t, money, day } = useRecordFormat()
   const { sees } = data
   const page = allowedPage(asked, sees, canEdit)
   useFramePage()
@@ -159,7 +159,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
             <Attention data={data} onOpen={open} />
             <RecordGroup heading={k('thisTerm')}>
               {sees.attendance && (
-                <RecordRow title={k('attendance')} sub={attendanceLine(data, k)} after={<TermStrip data={data} />} onPress={() => open('attendance')} />
+                <RecordRow title={k('attendance')} sub={attendanceLine(data, k, day)} after={<TermStrip data={data} />} onPress={() => open('attendance')} />
               )}
               {sees.grades && <RecordRow title={k('grades')} sub={data.cardsFailed ? k('loadFailed') : data.cards.length ? k('gradesPublished') : k('gradesNone')} onPress={() => open('grades')} />}
               {sees.fees && <RecordRow title={k('fees')} sub={data.moneyFailed ? k('loadFailed') : data.money ? (owing > 0 ? k('owing', { amount: money(owing) }) : k('nothingOwing')) : undefined} onPress={() => open('fees')} />}
@@ -190,11 +190,12 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
 
 type Words = ReturnType<typeof useRecordFormat>['k']
 
-function attendanceLine(data: StudentRecordData, k: Words): string | undefined {
+function attendanceLine(data: StudentRecordData, k: Words, day: (date: string) => string): string | undefined {
   if (data.marksFailed) return k('loadFailed')
   if (!data.term) return undefined
   if (!data.term.days.length) return k('notMarkedYet')
-  return data.term.absent.length ? k('absentDays', { count: data.term.absent.length }) : k('noAbsences')
+  const { absent } = data.term
+  return absent.length ? k('absentDays', { count: absent.length, date: day(absent.map((d) => d.date).sort().at(-1)!) }) : k('noAbsences')
 }
 
 /** Every marked school day a hairline, only the absences inked (CL-4). */
