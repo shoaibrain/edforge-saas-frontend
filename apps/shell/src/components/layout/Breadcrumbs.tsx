@@ -20,6 +20,7 @@
  *   in-page back link.
  */
 
+import { useAssigned } from '../../config/place-assignments'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useMatches } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
@@ -431,6 +432,7 @@ export function Breadcrumbs() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matches, tNav, named])
 
+  useAssigned()
   const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
   const pathname = matches[matches.length - 1]?.pathname ?? '/'
   const breadcrumbs = useMemo(() => {
