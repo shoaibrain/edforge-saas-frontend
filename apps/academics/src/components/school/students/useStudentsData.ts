@@ -20,7 +20,7 @@
  * leaving the page cancels what is still in flight.
  */
 import { useEffect, useMemo } from 'react'
-import { familyContactId, isRestrictedContact, withFamilyMarks } from '@edforge/types'
+import { familyContactId, withFamilyMarks } from '@edforge/types'
 import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import type { StudentListInclude, StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
@@ -30,6 +30,7 @@ import { useCurrentAcademicYear, useGradingPeriods } from '../../../hooks/useSch
 import { useAcademicsOverview } from '../../../hooks/useAcademicsOverview'
 import { useYearFileLabel, useYearLabel } from '../../../hooks/useYearLabel'
 import { useCanListFamilies, useEveryFamily } from '../../../hooks/useFamily'
+import { familyContact, type FamilyContact } from '../../../lib/school/families'
 import type { StudentListView } from '../../../services/academics.service'
 import { dayMarks, schoolMarked } from '../../../lib/school/attendance'
 import {
@@ -61,7 +62,7 @@ export interface ClassroomRef {
 export interface FamilyEntry {
   familyId: string
   name: string
-  contact: { name: string; phone?: string }
+  contact: FamilyContact
   studentIds: string[]
 }
 
@@ -263,18 +264,13 @@ export function useStudentsData(schoolId: string): StudentsData {
   const familyList = useMemo(() => (families.data?.items ?? []).filter((f) => f != null), [families.data])
   const familyEntries = useMemo<FamilyEntry[]>(
     () =>
-      familyList.map((f) => {
-        const members = new Set(f.memberStudentIds ?? [])
-        const guardians = students.filter((s) => members.has(s.studentId)).flatMap((s) => s.guardians ?? [])
-        const marked = isRestrictedContact({ ...f.primaryContact, contactId: familyContactId(f) }, guardians)
-        return {
-          familyId: f.id,
-          name: f.name,
-          contact: { name: f.primaryContact.name, phone: marked ? undefined : f.primaryContact.phone },
-          studentIds: f.memberStudentIds ?? [],
-        }
-      }),
-    [familyList, students],
+      familyList.map((f) => ({
+        familyId: f.id,
+        name: f.name,
+        contact: familyContact(f.primaryContact, familyContactId(f), f.guardians, f.children?.length ?? 0),
+        studentIds: f.memberStudentIds ?? [],
+      })),
+    [familyList],
   )
   const familyOf = useMemo(() => {
     const map = new Map<string, FamilyRef>()

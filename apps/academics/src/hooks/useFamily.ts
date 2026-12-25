@@ -112,7 +112,7 @@ export function useEveryFamily(schoolId: string, options: { enabled?: boolean; s
   const allowed = useCanListFamilies(schoolId)
   const enabled = (options.enabled ?? true) && !!schoolId && allowed
   const staleTime = options.staleTime ?? 60 * 1000
-  const params = { limit: 200, includeMembers: true }
+  const params = { limit: 200, includeMembers: true, include: 'members' as const }
   const first = useQuery<FamilyListResponseDto, Error>({
     queryKey: familyKeys.list(schoolId, params),
     queryFn: ({ signal }) => listFamilies(schoolId, params, signal) as Promise<FamilyListResponseDto>,
