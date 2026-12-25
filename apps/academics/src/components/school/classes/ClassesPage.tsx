@@ -14,7 +14,7 @@ import { Plus, WifiOff } from 'lucide-react'
 import { useAcadFlag, usePermission } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
 import { useRemindAttendance } from '@edforge/api-client/hooks'
-import { readApiError } from '@edforge/api-client/errors'
+import { isUnansweredWrite, readApiError } from '@edforge/api-client/errors'
 import { useDockPlace, useFramePage, type DockFind } from '@edforge/config/dock-place'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { formatSchoolDate, localDigits } from '@edforge/date-utils'
@@ -194,7 +194,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           },
           onError: (e) => {
             if (readApiError(e).status === 403) toast.error(t('school.classrooms.remind.leaderOnly'))
-            else toast.error(t('school.classrooms.remind.failed', { count: targets.length }))
+            else toast.error(isUnansweredWrite(e) ? t('common:unanswered') : t('school.classrooms.remind.failed', { count: targets.length }))
           },
         },
       )

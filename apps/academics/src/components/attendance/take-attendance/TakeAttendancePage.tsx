@@ -238,7 +238,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
   const absentBefore = useMemo(() => new Set((yesterday.data ?? []).filter((r) => r.status === 'absent').map((r) => r.studentId)), [yesterday.data])
   const [saving, setSaving] = useState(false)
   // FR-4: a save the server refused is said beside the button, which becomes Try again; offline keeps its banner.
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<false | 'error' | 'unanswered'>(false)
 
   const name = classroomTitle(section)
   useEffect(() => publishClassroomCrumb(section.sectionId, name), [section.sectionId, name])
@@ -411,9 +411,9 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
       setSaving(false)
       setHeld(false)
       setSaved(true)
-    } else if (status === 'offline' || status === 'error') {
+    } else if (status === 'offline' || status === 'error' || status === 'unanswered') {
       setSaving(false)
-      setFailed(status === 'error')
+      setFailed(status === 'offline' ? false : status)
     }
   }, [saving, status, roll.dirty, setSaved])
   // A save kept on this device (no signal, a reload, a refusal) that has now gone out shows the saved
@@ -445,14 +445,14 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
     // Clearing is not queued for later: without a connection the save is refused and the marks are kept.
     if (!roll.offline.isOnline) {
       setSaving(false)
-      setFailed(true)
+      setFailed('error')
       return
     }
     const onlyClears = roll.changedIds.every((id) => cleared.includes(id))
     void roll.clearAndSave(cleared).then((refused) => {
       if (refused > 0) {
         setSaving(false)
-        setFailed(true)
+        setFailed('error')
       } else if (onlyClears) {
         setSaving(false)
         setSaved(true)
@@ -593,7 +593,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         viewerId={schoolId}
         timeZone={timeZone}
         leaveLine={leaveLines.length ? leaveLines.join(' · ') : undefined}
-        saveFail={failed ? { title: t('takeAttendance.saveFail'), detail: t('takeAttendance.saveFailKept') } : undefined}
+        saveFail={failed ? { title: t(failed === 'unanswered' ? 'classrooms.progress.roll.state.unanswered' : 'takeAttendance.saveFail'), detail: t('takeAttendance.saveFailKept') } : undefined}
       />
       <ReasonSheet
         open={!!why}

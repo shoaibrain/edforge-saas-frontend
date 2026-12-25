@@ -3336,7 +3336,8 @@
           "saving": "Saving…",
           "saved": "Saved",
           "unsaved": "Unsaved changes",
-          "failed": "Couldn't save. Try again."
+          "failed": "Couldn't save. Try again.",
+          "unanswered": "No answer came back. Sending it again."
         },
         "offline": "Offline: saved on this device, sends when back online",
         "leaveTitle": "Leave without saving?",

@@ -11,7 +11,7 @@ import { toast } from 'sonner'
 import { showErrorToast } from '../lib/requestIdToast'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate } from '@edforge/date-utils'
-import { readApiError } from '@edforge/api-client/errors'
+import { isUnansweredWrite, readApiError } from '@edforge/api-client/errors'
 import { parseApiError } from '../services/people.service'
 import type { StaffAttendanceDayDto } from '@aibrains/shared-types'
 import { STAFF_ATTENDANCE_VERSION_CONFLICT, toEntries, type RegisterLine } from '../lib/people'
@@ -40,7 +40,7 @@ export function useSaveStaffDay(schoolId: string | null | undefined, date: strin
         void reread()
         return 'conflict'
       }
-      showErrorToast(parseApiError(err).message, err)
+      showErrorToast(isUnansweredWrite(err) ? t('common:unanswered') : parseApiError(err).message, err)
       return 'failed'
     }
   }
