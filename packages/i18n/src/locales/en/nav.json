@@ -431,7 +431,8 @@
       "inFinance": "Finance · {{amount}}",
       "and": "{{a}} and {{b}}",
       "andMore_one": "{{count}} more",
-      "andMore_other": "{{count}} more"
+      "andMore_other": "{{count}} more",
+      "thisMorning": "{{amount}}, this morning"
     },
     "action": {
       "leave": "Approve leave",
@@ -442,7 +443,8 @@
       "exam": "Create an exam",
       "payment": "Take a payment",
       "invoices": "Bill students",
-      "event": "Add to the calendar"
+      "event": "Add to the calendar",
+      "sendReceipts": "Send receipts"
     },
     "module": {
       "home": "Today",
@@ -456,7 +458,8 @@
     },
     "about": {
       "calendar": "Classes, exams and school events",
-      "finance": "Payments, invoices and accounts"
+      "finance": "Payments, invoices and accounts",
+      "payments": "Every payment and its receipt"
     },
     "words": {
       "twoStep": "2FA, MFA, code, authenticator, password",
