@@ -10,7 +10,7 @@ import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { ContentSection } from '@edforge/ui'
-import { Check, AlertTriangle } from 'lucide-react'
+import { Check, AlertTriangle, Minus } from 'lucide-react'
 import { billedChargeOf, isBilled, type Invoice } from '@edforge/types'
 
 export interface YearProgressTrackProps {
@@ -20,7 +20,7 @@ export interface YearProgressTrackProps {
   staggerIndex?: number
 }
 
-type NodeStatus = 'paid' | 'upcoming' | 'overdue'
+type NodeStatus = 'paid' | 'upcoming' | 'overdue' | 'closed'
 
 interface ProgressNode {
   id: string
@@ -36,6 +36,10 @@ const NODE_STYLES: Record<NodeStatus, { node: string; text: string }> = {
     text: 'text-[rgb(var(--state-success-fg))]',
   },
   upcoming: {
+    node: 'bg-[rgb(var(--background-secondary))] border-[rgb(var(--border-tertiary))]',
+    text: 'text-[rgb(var(--text-tertiary))]',
+  },
+  closed: {
     node: 'bg-[rgb(var(--background-secondary))] border-[rgb(var(--border-tertiary))]',
     text: 'text-[rgb(var(--text-tertiary))]',
   },
@@ -66,7 +70,9 @@ export function YearProgressTrack({
     const result: ProgressNode[] = sorted.map((inv, i) => {
       let status: NodeStatus = 'upcoming'
       const dueDay = schoolDayOf(inv.dueDate)
-      if (inv.status === 'paid' || inv.status === 'written_off') {
+      if (inv.status === 'written_off') {
+        status = 'closed'
+      } else if (inv.status === 'paid') {
         status = 'paid'
       } else if (inv.status === 'overdue' || (dueDay != null && dueDay < todayIso)) {
         status = 'overdue'
@@ -117,6 +123,8 @@ export function YearProgressTrack({
                 <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center ${styles.node}`}>
                   {node.status === 'paid' ? (
                     <Check className={`w-3.5 h-3.5 ${styles.text}`} />
+                  ) : node.status === 'closed' ? (
+                    <Minus className={`w-3.5 h-3.5 ${styles.text}`} />
                   ) : node.status === 'overdue' ? (
                     <AlertTriangle className={`w-3 h-3 ${styles.text}`} />
                   ) : (
