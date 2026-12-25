@@ -417,7 +417,7 @@ describe('GiveLoginDialog', () => {
   it('says the same in a toast when the page was left during the Undo window', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockRejectedValue(lostAnswer())
-    const { unmount } = wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={20} />)
+    const { unmount } = wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={300} />)
     await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
     unmount()
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(MAYBE))
