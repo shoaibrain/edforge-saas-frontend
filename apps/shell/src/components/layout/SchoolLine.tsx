@@ -16,8 +16,8 @@ import { SchoolChoiceList, SchoolMenuPanel } from './SchoolSwitcher'
 const LINE =
   'max-w-full items-center self-start border-0 bg-transparent p-0 text-phone-subhead text-[rgb(var(--text-secondary))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]'
 const SWITCH = 'min-h-8 gap-1 leading-5'
-// The plain line stands 4px under the page's own line; its target reaches past the words without taking room.
-const PLAIN = 'relative mt-1 leading-5.5 after:absolute after:inset-x-0 after:-inset-y-2.75'
+// The plain line's words stand 4px under the page's own line. Its box is 24px, taken out of that space, and the target reaches 44px.
+const PLAIN = 'relative -mb-px mt-0.75 min-h-6 leading-5.5 after:absolute after:inset-x-0 after:-inset-y-2.5'
 
 export function SchoolLine({ plain = false }: { plain?: boolean }) {
   const { t } = useTranslation('dashboard')
