@@ -4,7 +4,7 @@
  * sent, "Save for all N schools", lock refusals in words, read-only name.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n, initI18n } from '@edforge/i18n'
 import { PERSONAS, schoolRow } from '@/test/personas'
@@ -128,6 +128,7 @@ describe('Workspace', () => {
     expect(await screen.findByText('Check these before the first school year opens.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Currency/ }))
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toContain('Nepalese rupee (NPR)')
+    await act(async () => {})
   })
 
   it('keeps the organization name read-only, with no logo or colour editor, and never says schools can override', async () => {

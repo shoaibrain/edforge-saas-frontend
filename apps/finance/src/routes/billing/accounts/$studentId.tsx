@@ -22,7 +22,7 @@
  */
 
 import { useState } from 'react'
-import { useFinanceFlag, usePersonas } from '@edforge/abac'
+import { useFinanceFlag, useIsConcessionApprover } from '@edforge/abac'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, Receipt, UserX } from 'lucide-react'
 import { Avatar, Button, EmptyState, Skeleton, Tabs, buttonVariants, useIsPhone } from '@edforge/ui'
@@ -60,7 +60,7 @@ import { useYearLabel } from '../../../hooks/useYearLabel'
 import { calendarKind, dayLabel } from '../../../lib/finance'
 import { FollowUpHistory } from '../../../components/billing/follow-up/FollowUpHistory'
 import { collapseFees } from '../../../components/billing/generate-invoice/catalog'
-import { isFinancePersona, moneyRight } from '../../../lib/money/rights'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { carryName, useCarriedName } from '@edforge/config/carried-name'
 import { AccountRepeats } from '../../../components/billing/student-account/AccountRepeats'
 import { PreviousDuesDialog } from '../../../components/billing/student-account/PreviousDuesDialog'
@@ -128,7 +128,8 @@ function DesktopStudentAccount() {
   const studentFamily = useStudentFamily(schoolId, studentId).data
   const family = useFamilySummary(schoolId, studentFamily?.family?.id).data ?? null
   const [settingDues, setSettingDues] = useState(false)
-  const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
+  const can = useCanMoney(schoolId)
+  const approver = useIsConcessionApprover(schoolId)
 
   const accounts = useStudentAccounts(schoolId, { studentId })
   const history = useStudentInvoiceHistory(schoolId, studentId)
@@ -248,9 +249,7 @@ function DesktopStudentAccount() {
     )
   }
 
-  // A user the personas name no Finance role for keeps the buttons; the server decides.
-  const may = (action: 'take-payment' | 'take-payment-from-family-record' | 'bill-students' | 'credit-note') => personas.length === 0 || moneyRight(personas, action) !== 'none'
-  const takesHere = may('take-payment-from-family-record')
+  const takesHere = can('take-payment-from-family-record')
   const name = account.studentFullName ?? account.studentName
   const previous = previousBalanceOf(account)
   const open = openInvoicesOf(invoices, schoolId)
@@ -272,7 +271,7 @@ function DesktopStudentAccount() {
         openedAt={account.createdAt}
         canCollect={account.balance > 0 && takesHere}
         amount={money(Math.max(0, account.balance))}
-        payInMenu={account.balance > 0 && !takesHere && may('take-payment')}
+        payInMenu={account.balance > 0 && !takesHere && can('take-payment')}
         settings={settings}
         onSetDues={() => setSettingDues(true)}
       />
@@ -290,13 +289,13 @@ function DesktopStudentAccount() {
               </p>
             )}
             <div className="flex flex-wrap gap-2 pt-2 print:hidden">
-              {may('bill-students') && (
+              {can('bill-students') && (
                 <Link to="/invoices/generate" search={{ studentId }} state={carryName(name)} className={buttonVariants({ variant: 'secondary', size: 'md' })}>
                   <Receipt className="h-4 w-4" aria-hidden="true" />
                   {t('accountPage.bill')}
                 </Link>
               )}
-              {may('credit-note') && (
+              {approver && (
                 <Link to="/credit-notes/new" search={{ studentId }} state={carryName(name)} className={buttonVariants({ variant: 'secondary', size: 'md' })}>
                   {t('accountPage.creditNote')}
                 </Link>
