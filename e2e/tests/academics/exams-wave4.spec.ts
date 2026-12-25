@@ -8,22 +8,28 @@ import { mockAcademicsApi } from '../../fixtures/academics'
 import { EXAM_IDS, mockExamsApi } from '../../fixtures/exams'
 
 test.describe('Exams wave 4 — TenantAdmin', () => {
-  test('list: band, term strip, flags and the quick look @smoke', async ({ page }) => {
+  test('list: the year on five stages, with what each exam needs @smoke', async ({ page }) => {
     await mockAcademicsApi(page)
     await mockExamsApi(page)
     const errors = await collectConsoleErrors(page)
     await page.goto('/academics/exams')
-    const band = page.getByRole('region', { name: 'Exams this year' })
-    await expect(band).toBeVisible()
-    await expect(page.getByRole('radiogroup', { name: 'Terms' })).toBeVisible()
-    await expect(band.getByRole('button', { name: /ends today/ })).toBeVisible()
-    await band.getByRole('button', { name: /results failed/ }).click()
-    await expect(page.getByText('Showing exams whose results failed to build')).toBeVisible()
-    await expect(page.getByRole('row', { name: /Second Terminal Exam/ })).toBeVisible()
-    await page.getByRole('row', { name: /Second Terminal Exam/ }).click()
-    const ql = page.getByRole('complementary', { name: /quick look/i })
-    await expect(ql.getByRole('button', { name: 'Fix and try again' })).toBeVisible()
+    const list = page.getByRole('region', { name: 'Exams', exact: true })
+    const failed = list.getByRole('link', { name: /Second Terminal Exam/ })
+    await expect(failed).toContainText('Results did not build')
+    const stages = page.getByRole('group', { name: 'Exam stage' })
+    await stages.getByRole('button', { name: /^Results/ }).click()
+    await expect(failed).toBeVisible()
+    await failed.click()
+    await expect(page).toHaveURL(/\/academics\/exams\/[^/]+$/)
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
+  })
+
+  test('list: the earlier table still answers at its address, for export and bulk changes', async ({ page }) => {
+    await mockAcademicsApi(page)
+    await mockExamsApi(page)
+    await page.goto('/academics/exams?view=table')
+    await expect(page.getByRole('region', { name: 'Exams this year' })).toBeVisible()
+    await expect(page.getByRole('row', { name: /Second Terminal Exam/ })).toBeVisible()
   })
 
   test('create: a draft with one paper posts the exam, then its papers', async ({ page }) => {

@@ -14,8 +14,9 @@ vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
 }))
+const families = vi.hoisted(() => ({ read: { data: [] as unknown[] | undefined, isError: false, refetch: vi.fn() } }))
 vi.mock('@edforge/finance-services', () => ({
-  useSchoolFamilies: () => ({ data: [] }),
+  useSchoolFamilies: () => families.read,
   useLoadSchoolFamilies: () => () => {},
   useStudentAccountsInfinite: () => ({ items: accounts.items }),
   useSearchStudents: () => ({ data: [], isFetching: false }),
@@ -33,6 +34,16 @@ afterEach(() => {
 })
 
 describe('CounterOpen', () => {
+  it('says the families could not be read, and reads them again when asked', () => {
+    const ok = families.read
+    families.read = { data: undefined, isError: true, refetch: vi.fn() }
+    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} />)
+    expect(screen.getByRole('alert').textContent).toContain('bill.who.familiesFailed')
+    fireEvent.click(screen.getByRole('button', { name: 'bill.who.retry' }))
+    expect(families.read.refetch).toHaveBeenCalled()
+    families.read = ok
+  })
+
   it('says the counter is open, with the field to find who is paying, and no list when nobody promised today', () => {
     render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} />)
     expect(screen.getByRole('heading', { name: 'paymentsMonth.counterOpen.title' })).toBeInTheDocument()

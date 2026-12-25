@@ -159,6 +159,13 @@ const recordPaymentRoute = createRoute({
 // search param carries the originating invoice for the "Back to invoice"
 // link; `recorded` is set by Record Payment so the page opens with a
 // "Payment recorded" banner.
+// Collections: what is still out, how money came in, which classes are behind.
+const collectionsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/reports/collections',
+    component: lazyRouteComponent(() => import(/* webpackChunkName: "finance-reports" */ './routes/reports/collections')),
+})
+
 const receiptRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/payments/$paymentId/receipt',
@@ -314,6 +321,7 @@ const routeTree = rootRoute.addChildren([
     counterRoute,
     recordPaymentRoute,
     receiptRoute,
+    collectionsRoute,
     accountsRoute,
     accountDetailRoute,
     createAgreementRoute,  // Must be before agreementDetailRoute so /agreements/create matches before /$agreementId
