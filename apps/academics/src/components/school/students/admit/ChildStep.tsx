@@ -34,8 +34,8 @@ export function ChildStep({ form, today, grades, onReEnroll }: { form: AdmitForm
         <Field label={t('school.students.admit.preferred')} htmlFor="admit-preferred" hint={t('school.students.admit.preferredHint')}>
           <Input id="admit-preferred" value={preferredName} onChange={(e) => setPreferredName(e.target.value)} />
         </Field>
-        <Field label={t('school.students.admit.dob')} error={fieldErrors.dateOfBirth} hint={age !== null ? t('school.students.admit.age', { count: age }) : undefined}>
-          <DateInput value={draft.dateOfBirth} onChange={(v) => set({ dateOfBirth: v, duplicateReason: null })} calendarSystem={calendarSystem} max={today} today={today} defaultYear={bsYearsBefore(today, DOB_YEARS_BACK)} />
+        <Field label={t('school.students.admit.dob')} htmlFor="admit-dob" error={fieldErrors.dateOfBirth} hint={age !== null ? t('school.students.admit.age', { count: age }) : undefined}>
+          <DateInput id="admit-dob" value={draft.dateOfBirth} onChange={(v) => set({ dateOfBirth: v, duplicateReason: null })} calendarSystem={calendarSystem} max={today} today={today} defaultYear={bsYearsBefore(today, DOB_YEARS_BACK)} />
         </Field>
         <Field label={t('school.students.admit.gender')} error={fieldErrors.gender}>
           <Segmented aria-label={t('school.students.admit.gender')} className="self-start" value={draft.gender || null} onChange={(v) => set({ gender: v })} options={(['male', 'female', 'other'] as const).map((g) => ({ value: g, label: t(`school.students.admit.sex.${g}`) }))} />
