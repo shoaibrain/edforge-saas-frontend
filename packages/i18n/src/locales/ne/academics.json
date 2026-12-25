@@ -185,6 +185,7 @@
     "atEmployer": "{{employer}} मा",
     "contactHidden": "सम्पर्क लुकाइएको",
     "contactHiddenHint": "यो अभिभावकको सम्पर्क विवरण तपाईंलाई देखाइँदैन।",
+    "askOffice": "फोन गर्नु अघि कार्यालयमा सोध्नुहोस्",
     "contactRestricted": "प्रतिबन्धित",
     "contactRestrictedHint": "सम्पर्क प्रतिबन्धित: यी विवरण अन्य अभिभावकलाई नदिनुहोस्।",
     "link": {
@@ -7158,6 +7159,7 @@
     "familyAccount": "पारिवारिक खाता",
     "parents": "अभिभावक",
     "notShown": "तपाईंलाई देखाइएको छैन",
+    "askOffice": "फोन गर्नु अघि कार्यालयमा सोध्नुहोस्",
     "contactRestricted": "सम्पर्क नगर्नुहोस्",
     "alsoHere": "यसै विद्यालयमा",
     "home": "घर",
