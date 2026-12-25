@@ -2,7 +2,7 @@
 /**
  * Students (design v2 `students/list`): what each role sees. Leaders get the
  * status presets with To fix last, selection and the full parent phone; only
- * the admin and the principal admit; a teacher gets their classes as presets;
+ * whoever holds students:create admits; a teacher gets their classes as presets;
  * anyone else reads the list with no checkboxes and a masked phone. To fix
  * lists each possible duplicate as a pair and opens it side by side.
  */
@@ -14,11 +14,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { StudentPair, StudentRow, StudentsList as Data } from '../useStudentsList'
 
 const SCHOOL = 'school-1'
-const who = vi.hoisted(() => ({ role: 'Principal', admin: false }))
+const who = vi.hoisted(() => ({ role: 'Principal', admin: false, create: true }))
 const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const actions = vi.hoisted(() => ({ value: null as unknown }))
 const data = vi.hoisted(() => ({ value: null as unknown }))
 const touch = vi.hoisted(() => ({ value: false }))
+const absent = vi.hoisted(() => ({ byStudent: null as unknown, taken: null as unknown, asked: [] as boolean[] }))
+vi.mock('../useAbsentToday', () => ({
+  useAbsentToday: (_s: string, _y: string, { canRead }: { canRead: boolean }) => {
+    absent.asked.push(canRead)
+    return { byStudent: canRead ? absent.byStudent : null, taken: absent.taken, readAt: Date.UTC(2027, 1, 10, 17, 20), loading: false, failed: false, retry: () => {} }
+  },
+}))
 const navigate = vi.hoisted(() => vi.fn())
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.value }))
@@ -26,7 +33,7 @@ vi.mock('@edforge/abac', async () => {
   const { createContext } = await import('react')
   return {
     usePermission: () => true,
-    useResourcePermissions: () => ({ view: true, create: true, edit: true, delete: true }),
+    useResourcePermissions: () => ({ view: true, create: who.create, edit: true, delete: true }),
     useAcadFlag: () => true,
     ABACContext: createContext({
       get user() {
@@ -130,24 +137,31 @@ beforeAll(async () => {
 beforeEach(() => {
   who.role = 'Principal'
   who.admin = false
+  who.create = true
   search.value = {}
   actions.value = null
   touch.value = false
   data.value = list(ROWS)
+  absent.byStudent = new Map([
+    ['0412', { word: 'Fever', excused: false, guardian: { name: 'Ruth Carter', phone: '(970) 555-0110' } }],
+    ['0414', { word: null, excused: false, guardian: { name: 'Ruth Brooks', phone: '(970) 555-0122' } }],
+  ])
+  absent.taken = { due: 2, waiting: ['s-10A'] }
+  absent.asked = []
   release()
 })
 
 describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
   it('a principal gets the term line, the presets with To fix last, Admit and Import, and the full phone', async () => {
     await show()
-    expect(screen.getByText('5 students · Winter term')).toBeInTheDocument()
+    expect(screen.getByText('6 students · Winter term')).toBeInTheDocument()
     // The quiet header (DT-6) leaves out a preset with nothing in it; To fix is the last ordinary preset.
     const shown = screen.getAllByRole('button', { pressed: false }).concat(screen.getAllByRole('button', { pressed: true })).map((b) => b.textContent ?? '')
     for (const p of [/^All\d/, /^To fix\d/]) expect(shown.some((n) => p.test(n))).toBe(true)
     const order = screen.getAllByRole('button').filter((b) => b.hasAttribute('aria-pressed')).map((b) => b.textContent ?? '')
     expect(order.findIndex((n) => /^To fix\d/.test(n))).toBe(order.findIndex((n) => /^Absent 5\+ days\d/.test(n)) === -1 ? order.length - 1 : order.length - 2)
-    // A pair's other record is in no count: All counts each student once, To fix counts pairs.
-    expect(preset(/^All5$/)).toBeInTheDocument()
+    // All counts every record until the pair is merged or dismissed; To fix counts pairs.
+    expect(preset(/^All6$/)).toBeInTheDocument()
     expect(preset(/^To fix1$/)).toBeInTheDocument()
     expect((actions.value as { label: string }[]).map((a) => a.label)).toEqual(['Import students', 'Admit a student'])
     expect(screen.getByText(/Joined Aug 24/)).toBeInTheDocument()
@@ -157,7 +171,16 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
   it('says "enrolled" when All holds someone who left, so the two figures do not read as one', async () => {
     data.value = list([...ROWS, row('0511', 'Jack', 'Adams', '8', 'A', { leftThisYear: true }, { status: 'withdrawn' })])
     await show()
-    expect(screen.getByText('5 students enrolled · Winter term')).toBeInTheDocument()
+    expect(screen.getByText('6 students enrolled · Winter term')).toBeInTheDocument()
+    expect(preset(/^All7$/)).toBeInTheDocument()
+  })
+
+  it.each(['Principal', 'VicePrincipal', 'Counselor', 'Nurse', 'Accountant', 'Staff'])('the %s reads the same totals, whether or not pairs can be read', async (role) => {
+    who.role = role
+    // Only the roles that can edit students are told which records pair up.
+    data.value = role === 'Principal' || role === 'VicePrincipal' ? list(ROWS) : list(ROWS.map((r) => ({ ...r, pair: null })), [])
+    await show()
+    expect(screen.getByText('6 students · Winter term')).toBeInTheDocument()
     expect(preset(/^All6$/)).toBeInTheDocument()
   })
 
@@ -172,12 +195,67 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.getByText(/Mother · \(970\) •••-0110/)).toBeInTheDocument()
   })
 
-  it('the vice principal fixes and selects but does not admit', async () => {
+  it('the quick look says a student is out today, and what home said', async () => {
+    search.value = { sel: '0412' }
+    await show()
+    expect(screen.getByText(/^Absent today ·/)).toHaveTextContent('Absent today · Fever')
+    // Reading it for the quick look doesn't add the list's own view.
+    expect(preset(/^Absent today/)).toBeNull()
+  })
+
+  it('the quick look never calls a restricted parent: it names and calls another, or nobody', async () => {
+    const mother = { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', phone: '(970) 555-0110', contactRestricted: true }
+    const father = { isPrimary: false, relationship: 'father', firstName: 'Owen', lastName: 'Carter', phone: '(970) 555-0199' }
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians: [mother, father] })])
+    search.value = { sel: '0412' }
+    const { unmount } = await show()
+    expect(screen.getByRole('link', { name: /Call/ })).toHaveAttribute('href', 'tel:9705550199')
+    expect(screen.getByText('Owen Carter')).toBeInTheDocument()
+    unmount()
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians: [mother] })])
+    for (const role of ['Principal', 'Counselor']) {
+      who.role = role
+      const view = await show()
+      expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+      expect(screen.queryByText(/0110/)).toBeNull()
+      expect(screen.getByText('Restricted')).toBeInTheDocument()
+      view.unmount()
+    }
+  })
+
+  it('never shows or calls a number the row gives as a restricted parent’s', async () => {
+    const guardians = [
+      { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', contactRestricted: true },
+      { relationship: 'father', firstName: 'Owen', lastName: 'Carter' },
+    ]
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians, guardianName: 'Ruth Carter', guardianPhone: '(970) 555-0110' })])
+    search.value = { sel: '0412' }
+    await show()
+    expect(screen.queryByText(/0110/)).toBeNull()
+    expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+  })
+
+  it('a vice principal without students:create fixes and selects but is offered no admit or import', async () => {
     who.role = 'VicePrincipal'
+    who.create = false
     await show()
     expect(preset(/^To fix\d/)).toBeInTheDocument()
     expect(actions.value).toBeNull()
     expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(0)
+  })
+
+  it('a vice principal the school gave students:create admits and imports', async () => {
+    who.role = 'VicePrincipal'
+    await show()
+    expect((actions.value as { label: string }[]).map((a) => a.label)).toEqual(['Import students', 'Admit a student'])
+  })
+
+  it('an empty school offers no import or admit without students:create', async () => {
+    who.create = false
+    data.value = list([], [])
+    await show()
+    expect(screen.queryByRole('button', { name: /Import a spreadsheet/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Admit one student' })).toBeNull()
   })
 
   it('hides To fix at zero', async () => {
@@ -267,5 +345,55 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     // Marked as the page's own line, so the app frame doesn't add its banner above it.
     expect(screen.getByText(/No internet\. Showing what was here at/).closest('.offline-line')).not.toBeNull()
     expect(screen.getByText('Ethan Carter')).toBeInTheDocument()
+  })
+})
+
+describe('Students, Absent today', { timeout: 20_000 }, () => {
+  it('lists who is out for the principal, no word first, each with a number to call', async () => {
+    search.value = { show: 'today' }
+    await show()
+    expect(preset(/Absent today\s*2/)).toBeInTheDocument()
+    const rows = screen.getAllByRole('row').slice(1)
+    expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining('Leo Brooks'), expect.stringContaining('Ethan Carter')])
+    expect(rows[0]).toHaveTextContent('No word from home')
+    expect(rows[1]).toHaveTextContent('Fever')
+    expect(screen.getByRole('link', { name: 'Call Ruth Brooks' })).toHaveAttribute('href', 'tel:9705550122')
+    expect(screen.getByText(/1 has no word from home · 1 class hasn’t taken attendance · As of/)).toBeInTheDocument()
+  })
+
+  it('with no contact on the day, names the person whose number it dials, never a restricted parent', async () => {
+    search.value = { show: 'today' }
+    const guardians = [
+      { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', contactRestricted: true },
+      { relationship: 'father', firstName: 'Omar', lastName: 'Carter' },
+    ]
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians, guardianName: 'Omar Carter', guardianPhone: '(970) 555-0199' })])
+    absent.byStudent = new Map([['0412', { word: null, excused: false, guardian: null }]])
+    await show()
+    expect(screen.getByRole('link', { name: 'Call Omar Carter' })).toHaveAttribute('href', 'tel:9705550199')
+    expect(screen.queryByText(/Ruth/)).not.toBeInTheDocument()
+  })
+
+  it('says when no attendance has been taken yet, never that everyone is in', async () => {
+    search.value = { show: 'today' }
+    absent.byStudent = new Map()
+    absent.taken = { due: 2, waiting: ['s-8A', 's-8B'] }
+    await show()
+    expect(screen.getByText('No attendance yet today')).toBeInTheDocument()
+    expect(screen.queryByText('No one is absent today')).not.toBeInTheDocument()
+  })
+
+  it('is not a preset on the list as it opens, which reads nothing for it', async () => {
+    await show()
+    expect(preset(/Absent today/)).not.toBeInTheDocument()
+    expect(absent.asked.every((asked) => !asked)).toBe(true)
+  })
+
+  it('is not offered to the vice principal, who reads nothing for it', async () => {
+    who.role = 'VicePrincipal'
+    search.value = { show: 'today' }
+    await show()
+    expect(preset(/Absent today/)).not.toBeInTheDocument()
+    expect(absent.asked.every((asked) => !asked)).toBe(true)
   })
 })

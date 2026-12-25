@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import { CurriculumModule } from '../index'
@@ -10,7 +10,7 @@ const search: { tab?: string } = { tab: 'courses' }
 const apiGet = vi.fn()
 const navigate = vi.fn()
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: perms.create, edit: false }) }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, useResourcePermissions: () => ({ create: perms.create, edit: false }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a) }))
 vi.mock('../../../components/school/curriculum/CourseGrid', () => ({ CourseGrid: () => <div>course grid</div> }))
@@ -85,6 +85,7 @@ describe('Curriculum module', () => {
     perms.create = true
     renderModule()
     await vi.waitFor(() => expect(apiGet).toHaveBeenCalled())
+    await act(() => new Promise((r) => setTimeout(r, 0)))
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Add course' })).not.toBeInTheDocument())
     expect(screen.getByRole('tab', { name: /Courses/ })).not.toHaveTextContent(/\d/)
     expect(screen.queryByText(/0 courses/)).not.toBeInTheDocument()

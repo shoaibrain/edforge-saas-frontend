@@ -1,0 +1,170 @@
+/**
+ * One step of a task (StepperForm): its number, or a check once it is answered,
+ * the step's name and its current answer on the right, so a finished step
+ * reads as one line.
+ */
+import type { ReactNode } from "react";
+import { Check } from "lucide-react";
+import { cn, focusRing } from "../../../utils";
+import { Skeleton } from "../../Skeleton";
+
+export interface TaskStepProps {
+  /** Ties the heading to the section. */
+  id: string;
+  n: number;
+  title: ReactNode;
+  /** The step's answer, right-aligned beside its name. */
+  value?: ReactNode;
+  /** Answered: the number becomes a check in tint. */
+  done?: boolean;
+  /**
+   * Admit's way of counting (StepperForm as the admit screen draws it): the number stays a number,
+   * dark once current or answered and grey while still to do; an answered step reads its answer on a
+   * line under its name with Edit beside it.
+   */
+  numbered?: {
+    state: "current" | "done" | "todo";
+    answer?: ReactNode;
+    edit?: { label: string; onPress: () => void };
+    /** A step still to do opens from its head. */
+    open?: () => void;
+  };
+  children?: ReactNode;
+  className?: string;
+}
+
+export function TaskStep({
+  id,
+  n,
+  title,
+  value,
+  done,
+  numbered,
+  children,
+  className,
+}: TaskStepProps) {
+  if (numbered) {
+    const { state, answer, edit, open } = numbered;
+    const todo = state === "todo";
+    return (
+      <section
+        aria-labelledby={id}
+        aria-current={state === "current" ? "step" : undefined}
+        data-task-step={n}
+        data-task-step-state={state}
+        className={cn(
+          "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 md:p-5",
+          className,
+        )}
+      >
+        <div className="flex min-h-8 items-center gap-3">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "grid h-7 w-7 flex-none place-items-center rounded-full text-phone-footnote font-bold tabular-nums",
+              todo
+                ? "bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]"
+                : "bg-[rgb(var(--text-primary))] text-[rgb(var(--background-secondary))]",
+            )}
+          >
+            {n}
+          </span>
+          <h2
+            id={id}
+            className={cn(
+              "m-0 min-w-0 flex-1 text-phone-body leading-6 font-semibold",
+              todo
+                ? "text-[rgb(var(--text-secondary))]"
+                : "text-[rgb(var(--text-primary))]",
+            )}
+          >
+            {todo && open ? (
+              <button
+                type="button"
+                onClick={open}
+                className={cn("block w-full text-left", focusRing)}
+              >
+                {title}
+              </button>
+            ) : (
+              title
+            )}
+          </h2>
+          {state === "done" && edit ? (
+            <button
+              type="button"
+              onClick={edit.onPress}
+              className={cn(
+                "ef-press inline-flex min-h-8 items-center rounded-[var(--radius-md)] px-2 text-sm font-semibold text-[rgb(var(--tint))]",
+                focusRing,
+              )}
+            >
+              {edit.label}
+            </button>
+          ) : null}
+        </div>
+        {state === "done" && answer ? (
+          <p className="mt-2 mb-0 ml-10 text-phone-footnote text-[rgb(var(--text-secondary))]">
+            {answer}
+          </p>
+        ) : null}
+        {state === "current" && children ? (
+          <div className="mt-4 flex flex-col gap-4">{children}</div>
+        ) : null}
+      </section>
+    );
+  }
+  return (
+    <section
+      aria-labelledby={id}
+      data-task-step={n}
+      className={cn(
+        "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 md:px-5 md:py-4.5",
+        className,
+      )}
+    >
+      <div className="mb-3 flex items-center gap-2.5">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "grid h-6.5 w-6.5 flex-none place-items-center rounded-full text-phone-footnote font-bold",
+            done
+              ? "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
+              : "bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]",
+          )}
+        >
+          {done ? <Check className="h-3.75 w-3.75" strokeWidth={2.6} /> : n}
+        </span>
+        <h3
+          id={id}
+          className="m-0 text-lg leading-6.5 font-semibold text-[rgb(var(--text-primary))]"
+        >
+          {title}
+        </h3>
+        {value ? (
+          <span className="ml-auto text-right text-sm text-[rgb(var(--text-secondary))] tabular-nums">
+            {value}
+          </span>
+        ) : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** A step while the task loads: the step's card with a title bar and two lines, in its final place (M-14). */
+export function TaskStepSkeleton({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 md:px-5 md:py-4.5",
+        className,
+      )}
+    >
+      <Skeleton className="h-4 w-46" />
+      <Skeleton className="mt-3.5 h-3" style={{ width: "80%" }} />
+      <Skeleton className="mt-2 h-3" style={{ width: "60%" }} />
+    </div>
+  );
+}

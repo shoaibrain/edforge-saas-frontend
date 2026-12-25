@@ -130,11 +130,29 @@ export function rollEntryDay(days: readonly (string | undefined)[]): string | nu
   return null
 }
 
-export type StudentsPreset = 'review' | 'new' | 'left' | 'absent' | 'tofix'
+/** How this year's enrollment began (edforge #2587, behind `acadStudentEntrySource`); not in shared-types yet. */
+export type EntrySource = 'admission' | 'transfer' | 'import'
+
+/**
+ * The day a student joined this year, or null. An imported record was already at the school. Where the
+ * read doesn't say how the enrollment began, the day most records share stands for the roll being entered.
+ */
+export function joinedDay(entered: string | undefined, source: EntrySource | undefined, yearStart: string, rollDay: string | null): string | null {
+  if (!yearStart || !entered || entered < yearStart) return null
+  const atSchoolBefore = source ? source === 'import' : entered === rollDay
+  return atSchoolBefore ? null : entered
+}
+
+export type StudentsPreset = 'review' | 'new' | 'left' | 'today' | 'absent' | 'tofix'
 
 /** Leaders: the admin, the principal and the vice principal. They select, move, export and fix. */
 export function isLeader(persona: StudentsPersona): boolean {
   return persona === 'admin' || persona === 'principal' || persona === 'vice-principal'
+}
+
+/** Absent today, with a call on each row, is the admin's and the principal's. */
+export function callsAbsent(persona: StudentsPersona): boolean {
+  return persona === 'admin' || persona === 'principal'
 }
 
 /** A parent's phone in full for leaders and the office; anyone else sees "(970) •••-0123". */
@@ -153,13 +171,12 @@ export interface PresetRow {
   attendance: TermAttendance | null
   joined: string | null
   duplicate: boolean
-  /** The other record of a possible duplicate pair: it shows only under To fix, and no count includes it. */
-  second?: boolean
+  /** Out today; unset for a reader who doesn't get the Absent today preset. */
+  out?: boolean
 }
 
 /** Does a row belong to a preset. `leftThisYear` is null while the year's exits are unknown. */
 export function inPreset(row: PresetRow, preset: StudentsPreset): boolean {
-  if (row.second && preset !== 'tofix') return false
   switch (preset) {
     case 'review':
       return row.review.some((r) => r !== 'duplicate')
@@ -167,6 +184,8 @@ export function inPreset(row: PresetRow, preset: StudentsPreset): boolean {
       return row.joined !== null && statusGroup(row.status) !== 'left'
     case 'left':
       return statusGroup(row.status) === 'left' && row.leftThisYear === true
+    case 'today':
+      return !!row.out
     case 'absent':
       return statusGroup(row.status) === 'active' && (row.attendance?.missed ?? 0) >= ABSENT_DAYS_ALERT
     case 'tofix':

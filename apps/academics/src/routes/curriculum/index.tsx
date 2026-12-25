@@ -11,7 +11,7 @@
 
 import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useResourcePermissions } from '@edforge/abac'
+import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { BookOpen, Layers, Plus, ShieldCheck } from 'lucide-react'
 import { localDigits } from '@edforge/date-utils'
 import { PageHero, Tabs, useIsPhone } from '@edforge/ui'
@@ -23,6 +23,7 @@ import { GradeMapTab } from '../../components/school/curriculum/GradeMapTab'
 import { StandardsTab } from '../../components/school/curriculum/StandardsTab'
 import { PhoneCurriculum } from '../../components/school/curriculum/PhoneCurriculum'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
+import { ScreenNoAccess } from '../../components/common/ScreenNoAccess'
 import { useAcademicsI18n } from '../../lib/i18n'
 import type { CurriculumModuleSearch } from '../../lib/school/curriculum-search'
 
@@ -35,6 +36,12 @@ const TABS: { id: CurriculumTab; labelKey: string; icon: typeof BookOpen }[] = [
 ]
 
 export function CurriculumModule() {
+  const canView = usePermission('view', 'courses', useActiveSchoolId() || undefined)
+  if (!canView) return <ScreenNoAccess screen="curriculum" />
+  return <CurriculumScreen />
+}
+
+function CurriculumScreen() {
   const phone = useIsPhone()
   const search = useSearch({ strict: false }) as CurriculumModuleSearch
   if (!search.tab) return <CourseGrid />
