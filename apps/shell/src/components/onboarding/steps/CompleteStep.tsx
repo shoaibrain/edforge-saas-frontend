@@ -71,7 +71,7 @@ export function CompleteStep({ data, clearSession }: CompleteStepProps) {
       icon: '👥',
       title: 'Add Students',
       description: 'Import or add students to your school',
-      path: '/people',
+      path: '/academics/students',
     },
     {
       icon: '💰',
@@ -91,7 +91,7 @@ export function CompleteStep({ data, clearSession }: CompleteStepProps) {
     <div className="text-center">
 
       {/* Success icon */}
-      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[rgb(var(--state-success-fg))] to-[rgb(var(--tint-hover))] flex items-center justify-center mx-auto mb-6 shadow-lg shadow-emerald-500/20">
+      <div className="w-16 h-16 rounded-2xl bg-[rgb(var(--state-success-fg))] flex items-center justify-center mx-auto mb-6 shadow-lg">
         <svg className="w-8 h-8 text-[rgb(var(--on-tint))]" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
         </svg>
@@ -101,7 +101,7 @@ export function CompleteStep({ data, clearSession }: CompleteStepProps) {
         You're all set!
       </h2>
       <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">
-        Your workspace is ready. Here's what we set up:
+        Your workspace is ready. Here is what is set up:
       </p>
 
       {/* Summary */}
@@ -140,7 +140,7 @@ export function CompleteStep({ data, clearSession }: CompleteStepProps) {
       <button
         onClick={() => navigate({ to: '/home', replace: true })}
         disabled={!completed}
-        className="px-8 py-3 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-base transition-all hover:shadow-lg hover:shadow-teal-500/25 active:scale-[0.98] disabled:opacity-50"
+        className="px-8 py-3 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-base transition-all hover:shadow-lg active:scale-[0.98] disabled:opacity-50"
       >
         Go to Dashboard
       </button>
