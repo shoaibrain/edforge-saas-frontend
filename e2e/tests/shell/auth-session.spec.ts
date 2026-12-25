@@ -43,24 +43,30 @@ test.describe('Shared device (S1-10, H5)', () => {
       localStorage.setItem('edforge-theme', JSON.stringify({ state: { theme: 'dark', contrast: 'system', glass: 'clear' }, version: 2 }))
     })
 
+    // The fixture seeds a signed-in user on every load. Without this, the reload after sign-out
+    // signs straight back in and the app writes its school-session key again.
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('e2e-signed-out')) localStorage.removeItem('edforge-auth')
+    })
+    await page.evaluate(() => sessionStorage.setItem('e2e-signed-out', 'true'))
+
     // The e2e tenant may come up in Nepali: match the menu in either language.
     await page.getByRole('button', { name: /^(Your account|तपाईंको खाता)/ }).click()
+    // Sign-out ends in a full reload; the guard can show /login before it, so wait for the new document.
+    const reloaded = page.waitForEvent('load')
     await page.getByRole('button', { name: /^(Sign out|साइन आउट)$/ }).click()
-    await page.waitForURL((url) => url.pathname !== '/home')
+    await reloaded
+    await page.waitForURL('**/login')
 
-    // Sign-out can redirect more than once (/home → / → /login); a read that
-    // lands mid-navigation loses its context, so poll until the page settles.
     const read = () =>
       page.evaluate(() => ({
         local: Object.keys(localStorage).filter((k) => /^(attendance:|exam-marks:|edforge-active-school-)/.test(k)),
         session: Object.keys(sessionStorage).filter((k) => /^(payment_verified_|edforge-school-session)/.test(k)),
         theme: localStorage.getItem('edforge-theme'),
-      })).catch(() => null)
-    await expect.poll(async () => {
-      const left = await read()
-      return left && { local: left.local, session: left.session }
-    }).toEqual({ local: [], session: [] })
+      }))
+    const left = await read()
+    expect({ local: left.local, session: left.session }).toEqual({ local: [], session: [] })
     // The theme store's own key (a device setting) survives, with the choice in it (#1607).
-    await expect.poll(async () => (await read())?.theme ?? '').toContain('"theme":"dark"')
+    expect(left.theme ?? '').toContain('"theme":"dark"')
   })
 })

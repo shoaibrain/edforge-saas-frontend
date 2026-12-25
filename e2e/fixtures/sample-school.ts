@@ -59,6 +59,8 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
  * bus route) stays as written, so its page says the record is missing.
  */
 export function sampleRoute(screen: string, route: string): string {
+  // Search has no page of its own: the locked map gives its captures "/search", and each opens it over a page.
+  if (route === '/search') return screen.startsWith('shell-search-search--in-a-list') ? '/finance/invoices' : '/home'
   const ethan = studentNamed('Ethan Carter')
   const record: Record<string, string> = { sectionId: classByKey('8B').id, studentId: ethan.id, familyId: ethan.familyId, staffId: staffNamed('Claire Greene').id, ...DRAWN_ON.find(([start]) => screen.startsWith(start))?.[1]() }
   return route.replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
