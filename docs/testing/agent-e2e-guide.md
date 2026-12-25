@@ -129,6 +129,14 @@ them — the auth config returns null instead of throwing outside PROD.
 
 ## Design parity (W0-7)
 
+`pnpm design:parts --screens '^<screen id>$'` is the check to run before opening a
+screen PR. It lists, by name, the parts of the drawing the page lacks (headings,
+buttons, tabs, segments, fields, columns, lists, status words) and the ones it builds
+as another control, on computer and phone, in under a minute a page. Sample people
+and numbers don't count. It reports only; it holds nothing. It reads the one state
+the map entry reaches, so a part that needs certain data or a later step is listed
+too. It needs `DESIGN_SOURCE_DIR`, as parity does.
+
 `pnpm design:parity [outDir]` puts each approved design-review screen next to
 its React route — `scripts/design-parity/map.json` maps screen id → route,
 persona, devices, theme, language, state and size, and marks screens with no

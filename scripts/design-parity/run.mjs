@@ -38,8 +38,8 @@ const MAP = JSON.parse(readFileSync(new URL('./map.json', import.meta.url), 'utf
 // ── Arguments ────────────────────────────────────────────────────────────────
 const argv = process.argv.slice(2)
 const mode = argv.shift()
-if (!['parity', 'sweep', 'calibrate', 'off-units'].includes(mode)) {
-  console.error('usage: run.mjs parity|sweep|calibrate|off-units [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
+if (!['parity', 'parts', 'sweep', 'calibrate', 'off-units'].includes(mode)) {
+  console.error('usage: run.mjs parity|parts|sweep|calibrate|off-units [outDir] [--screens re] [--devices a,b] [--themes a,b] [--langs en,ne] [--target design]')
   process.exit(2)
 }
 const opts = {}
@@ -49,13 +49,14 @@ for (let i = 0; i < argv.length; i++) {
   if (a.startsWith('--')) opts[a.slice(2)] = argv[++i]
   else positional.push(a)
 }
-const OUT = resolve(positional[0] ?? { parity: '/tmp/design-parity-out', sweep: '/tmp/design-parity-sweep', calibrate: '/tmp/design-parity-calibrate' }[mode])
+const OUT = resolve(positional[0] ?? { parity: '/tmp/design-parity-out', parts: '/tmp/design-parity-parts', sweep: '/tmp/design-parity-sweep', calibrate: '/tmp/design-parity-calibrate' }[mode])
 if (OUT === REPO || OUT.startsWith(REPO + '/')) {
   console.error(`[design-parity] ${OUT} is inside the repo; pick a directory outside it (output images are never committed).`)
   process.exit(2)
 }
 mkdirSync(OUT, { recursive: true })
 const OWN = {
+  parts: /^parts\.(jsonl|md)$/,
   parity: /(--(design|react|diff|side)\.png|^results\.jsonl|^index\.html)$/,
   sweep: /^((sweep|wide|glass|voice)\.jsonl|index\.html|sweep\.md)$/,
   calibrate: /(--side\.png|^calibration\.(jsonl|md)|^sweep)$/,
@@ -153,6 +154,7 @@ const env = {
   ...process.env,
   PLAYWRIGHT_BASE_URL: BASE,
   DESIGN_PARITY_OUT: OUT,
+  ...(DESIGN_DIR ? { DESIGN_SOURCE_DIR: resolve(DESIGN_DIR) } : {}),
   DESIGN_PARITY_DESIGN: DESIGN,
   ...(opts.screens ? { DESIGN_PARITY_SCREENS: opts.screens } : {}),
   ...(opts.devices ? { DESIGN_PARITY_DEVICES: opts.devices } : {}),
@@ -161,8 +163,8 @@ const env = {
   ...(opts.langs ? { DESIGN_SWEEP_LANGS: opts.langs } : {}),
   ...(opts.target ? { DESIGN_SWEEP_TARGET: opts.target } : {}),
 }
-const playwright = (project, extra = {}) => new Promise((res) => {
-  const p = spawn('pnpm', ['exec', 'playwright', 'test', `--project=${project}`, '--reporter=list'], { cwd: REPO, stdio: 'inherit', env: { ...env, ...extra } })
+const playwright = (project, extra = {}, args = []) => new Promise((res) => {
+  const p = spawn('pnpm', ['exec', 'playwright', 'test', `--project=${project}`, '--reporter=list', ...args], { cwd: REPO, stdio: 'inherit', env: { ...env, ...extra } })
   p.on('exit', (c) => res(c ?? 1))
 })
 let code
@@ -175,6 +177,9 @@ if (mode === 'calibrate') {
     DESIGN_PARITY_THEMES: sw.themes.join(','), DESIGN_SWEEP_LANGS: sw.langs.join(','),
   })
   code = a || b
+} else if (mode === 'parts') {
+  // One try each: a page that fails to load is said so, not waited on.
+  code = await playwright('design-parity', { DESIGN_PARTS: '1', DESIGN_PARITY_THEMES: opts.themes ?? 'light', DESIGN_PARITY_DEVICES: opts.devices ?? 'desktop,phone' }, ['--retries=0'])
 } else code = await playwright({ parity: 'design-parity', sweep: 'design-sweep', 'off-units': 'design-off-units' }[mode])
 stop()
 
@@ -189,7 +194,12 @@ const notBuiltHtml = `<h2>Not built yet (${notBuilt.length})</h2><table><tr><th>
 
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
 const strip = (t) => String(t ?? '').replace(ANSI, '')
-if (mode === 'parity') {
+if (mode === 'parts') {
+  const { partsReport } = await import('./parts.mjs')
+  const text = partsReport(rows('parts.jsonl').sort((a, b) => a.id.localeCompare(b.id) || a.device.localeCompare(b.device)))
+  writeFileSync(join(OUT, 'parts.md'), text + '\n')
+  console.log(`\n${text || 'No capture matched --screens.'}\n\n[design-parity] → ${join(OUT, 'parts.md')}`)
+} else if (mode === 'parity') {
   // A retried capture appends again: keep the last attempt of each.
   const last = new Map(rows('results.jsonl').map((x) => [`${x.id}|${x.device}|${x.theme}`, x]))
   const r = [...last.values()].sort((a, b) => a.id.localeCompare(b.id) || a.device.localeCompare(b.device) || a.theme.localeCompare(b.theme))
