@@ -29,6 +29,6 @@ export function DayLegend({ words = MARK_WORDS }: { words?: MarkWords }) {
 }
 
 /** The straight line under a week's exam days; `first` and `last` are its ends. */
-export function ExamRule({ first, last, className }: { first: boolean; last: boolean; className?: string }) {
-  return <i data-exam="" className={cn('absolute -bottom-0.5 h-0.75 bg-area-academics-mark', first ? 'left-1 rounded-l-xs' : 'left-0', last ? 'right-1 rounded-r-xs' : 'right-0', className)} />
+export function ExamRule({ first, last }: { first: boolean; last: boolean }) {
+  return <i data-exam="" className={cn('absolute -bottom-0.5 h-0.75 bg-area-academics-mark', first ? 'left-1 rounded-l-xs' : 'left-0', last ? 'right-1 rounded-r-xs' : 'right-0')} />
 }

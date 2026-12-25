@@ -28,6 +28,7 @@ import {
   SAMPLE_PHOTO,
   staffDto,
   studentDto,
+  studentProfileDto,
   workspaceSettingsDto,
   studentNamed,
 } from '../fixtures/sample-school'
@@ -381,6 +382,11 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/students/:studentId`, ({ params, request }) => {
       const s = students.find((x) => x.id === params.studentId)
       return s ? HttpResponse.json(studentDto(s)) : notFound(new URL(request.url).pathname)
+    }),
+    // The record page's read: the student, with this year's place in a grade.
+    http.get(`${A}/students/:studentId/profile`, ({ params, request }) => {
+      const s = students.find((x) => x.id === params.studentId)
+      return s ? HttpResponse.json(studentProfileDto(s)) : notFound(new URL(request.url).pathname)
     }),
 
     http.get(`${A}/leave-requests`, ({ request }) => {

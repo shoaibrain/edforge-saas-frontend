@@ -93,7 +93,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
   const summary = rollSummary(counts, t, n)
 
   // Saved (P-5 board 4): every student is on file, nothing changed, and the last save did not fail.
-  const saved = !readOnly && !roll.loading && students.length > 0 && roll.server.size >= students.length && !dirty && !changing && offline.saveStatus !== 'error'
+  const saved = !readOnly && !roll.loading && students.length > 0 && roll.server.size >= students.length && !dirty && !changing && offline.saveStatus !== 'error' && offline.saveStatus !== 'unanswered'
   const lastStatus = useRef(offline.saveStatus)
   useEffect(() => {
     if (lastStatus.current === 'saving' && offline.saveStatus === 'saved') setChanging(false)
@@ -213,7 +213,9 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
       ) : (
         !readOnly && students.length > 0 && (
           <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
-            {offline.saveStatus === 'error' ? (
+            {offline.saveStatus === 'unanswered' ? (
+              <span role="alert" className="font-semibold text-[rgb(var(--state-warning-fg))]">{t('classrooms.progress.roll.state.unanswered')}</span>
+            ) : offline.saveStatus === 'error' ? (
               <span role="alert" className="font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.state.failed')}</span>
             ) : roll.server.size > 0 ? (
               t('attendance.phone.hint.saved')
@@ -346,6 +348,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
 function saveStateOf(status: string, online: boolean, dirty: boolean, t: Translate): { text: string; tone: 'neutral' | 'warning' | 'success' | 'danger' } | null {
   if (!online || status === 'offline') return { text: t('classrooms.progress.roll.offline'), tone: 'warning' }
   if (status === 'saving') return { text: t('classrooms.progress.roll.state.saving'), tone: 'neutral' }
+  if (status === 'unanswered') return { text: t('classrooms.progress.roll.state.unanswered'), tone: 'warning' }
   if (status === 'error') return { text: t('classrooms.progress.roll.state.failed'), tone: 'danger' }
   if (dirty) return { text: t('p5.roll.state.notSaved'), tone: 'neutral' }
   if (status === 'saved') return { text: t('classrooms.progress.roll.state.saved'), tone: 'success' }

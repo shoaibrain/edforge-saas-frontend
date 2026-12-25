@@ -25,6 +25,13 @@ describe('Settings IA (#711 HIG Settings)', () => {
     }
   })
 
+  it('offers a person their own pages whatever their rights', () => {
+    for (const item of group('you').items) {
+      expect(item.permission).toBeUndefined()
+      expect(item.tenantRoles).toBeUndefined()
+    }
+  })
+
   it('shows the Organization group to organization admins only', () => {
     for (const item of group('organization').items) expect(item.tenantRoles).toEqual(['TenantAdmin'])
   })
