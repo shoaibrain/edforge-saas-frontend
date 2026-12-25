@@ -15,11 +15,13 @@ import {
   useCounterMethods,
   usePayerPayments,
   useRecordManualPayment,
+  useContactReach,
   useFamiliesMembers,
   useStudent,
   useStudentFamily,
   useStudentsPayables,
 } from '@edforge/finance-services'
+import { familyContactId } from '@edforge/types'
 import type { Invoice, Payment, RecordManualPaymentDto } from '@edforge/types'
 import { useSchoolToday } from '../../hooks/useSchoolToday'
 import { useSchoolArchetype } from '../../hooks/useSchoolArchetype'
@@ -72,6 +74,11 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const family = useStudentFamily(schoolId, studentId)
   const siblings = family.data?.siblings.filter((s) => s.studentId !== studentId) ?? []
   const people = studentId ? [studentId, ...siblings.map((s) => s.studentId)] : []
+  // The family contact's number, unless any child's record marks that person not to be contacted.
+  const familyRecord = family.data?.family ?? null
+  const { mayReach } = useContactReach(schoolId, familyRecord ? people : [])
+  const contact = familyRecord?.primaryContact
+  const contactPhone = contact && mayReach({ ...contact, contactId: familyContactId(familyRecord!) }) ? contact.phone : undefined
   const payables = useStudentsPayables(schoolId, people)
 
   const stamp = payables.map((q) => q.dataUpdatedAt).join(',')
@@ -301,7 +308,8 @@ export function useCounter(schoolId: string, search: CounterSearch) {
       setStudentId(id)
     },
     student: student.data,
-    family: family.data?.family ?? null,
+    family: familyRecord,
+    contactPhone,
     siblings,
     lines,
     ticked,

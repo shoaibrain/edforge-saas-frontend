@@ -22,6 +22,7 @@ import { personPicture } from '@edforge/ui/avatar'
 import { DiscountEditor } from '../../components/billing/take-payment/DiscountEditor'
 import { discountTotal } from '../../components/billing/take-payment/counter-discount'
 import { referenceRequired } from '../../lib/finance'
+import { useTranslation } from '@edforge/i18n'
 import type { Counter } from './useCounter'
 import { useCounterWords } from './words'
 import { CounterReceipt } from './CounterReceipt'
@@ -32,6 +33,7 @@ import { PaidOn } from './PaidOn'
 
 export function PayStep({ c }: { c: Counter }) {
   const { k, money, day, method } = useCounterWords()
+  const { t } = useTranslation('payments')
   const phone = useIsPhone()
   const readTime = useReadTime()
   const name = c.student?.fullName ?? c.lines.find((l) => !l.sibling)?.studentName ?? ''
@@ -279,8 +281,8 @@ export function PayStep({ c }: { c: Counter }) {
       <Avatar name={name} src={personPicture('student', c.student?.studentId)} size="lg" decorative />
       <div className="min-w-0 flex-1" data-clarity-mask="true">
         <b className="block truncate text-lg leading-6.5 font-semibold">{name}</b>
-        <span className="block truncate text-sm text-[rgb(var(--text-secondary))]">
-          {[(c.student as { currentGradeLevel?: string } | undefined)?.currentGradeLevel, contact].filter(Boolean).join(' · ')}
+        <span className="block text-sm text-[rgb(var(--text-secondary))]">
+          {[(c.student as { currentGradeLevel?: string } | undefined)?.currentGradeLevel, contact ? t('takePayment.payer.contact', { name: contact }) : null, c.contactPhone].filter(Boolean).join(' · ')}
         </span>
       </div>
       <button type="button" onClick={() => c.pick(null)} disabled={held} className="ef-press min-h-10 text-sm font-semibold text-[rgb(var(--tint))] disabled:opacity-45">
