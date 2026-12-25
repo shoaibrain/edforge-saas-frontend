@@ -202,10 +202,11 @@ function AssignmentsSection({
 }) {
   const { data: sections, isError: sectionsError, refetch: refetchSections } = useStudentSections(studentId, schoolId)
   const sectionIds = sections?.map((s) => s.sectionId) ?? []
-  const { data: classwork, isLoading, isError, queries } = useStudentClasswork(sectionIds, schoolId)
+  const { data: classwork, isLoading, queries } = useStudentClasswork(sectionIds, schoolId)
 
   // Part of the list would read as all of it, so one failed class fails the block.
-  if ((sectionsError && !sections) || isError) {
+  // A class whose refetch failed still has its list; only one with nothing fails the block.
+  if ((sectionsError && !sections) || queries?.some((q) => q.isError && !q.data)) {
     return <PortalLoadFailed onRetry={() => { void refetchSections(); queries.forEach((q) => void q.refetch()) }} />
   }
 
