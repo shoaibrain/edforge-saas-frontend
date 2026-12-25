@@ -13,6 +13,7 @@ import { useYearExams } from '../../../hooks/useExams'
 import { getHealthAlert } from '../../../services/health-alert.service'
 import { isOmitted } from '../../../lib/school/optional-fields'
 import { money, recordPersona, recordSees, term } from '../../../lib/school/record'
+import { useGradePapers, useHomeworkDue } from './useComingUp'
 
 export function useStudentRecord(student: StudentProfileResponseDto, schoolId: string) {
   const personas = usePersonas(undefined, schoolId)
@@ -52,6 +53,14 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
     enabled: wantsAlert,
   })
 
+  // The next two exams this student's grade sits, soonest first.
+  const upcoming = (exams.data?.items ?? [])
+    .filter((e) => e.status !== 'draft' && e.startDate.slice(0, 10) >= today && (!e.gradeLevels || e.gradeLevels.includes(student.currentGradeLevel)))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate))
+    .slice(0, 2)
+  const papersOf = useGradePapers(upcoming.map((e) => e.examId), schoolId, student.currentGradeLevel, sees.grades && !sees.family)
+  const homework = useHomeworkDue(studentId, schoolId, year?.yearId ?? '', today, sees.grades)
+
   // What the server refuses this reader is closed to them, not a failed or an empty read.
   const open = { ...sees, attendance: sees.attendance && !isRefusal(marks.error), grades: sees.grades && !isRefusal(cards.error) }
 
@@ -70,11 +79,8 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
     periodStart: period?.startDate.slice(0, 10),
     /** The exam the latest results are for: a card carries no name of its own. */
     examName: (cardExamId: string) => exams.data?.items.find((e) => e.examId === cardExamId)?.examName,
-    // The next two exams this student's grade sits, soonest first.
-    upcoming: (exams.data?.items ?? [])
-      .filter((e) => e.status !== 'draft' && e.startDate.slice(0, 10) >= today && (!e.gradeLevels || e.gradeLevels.includes(student.currentGradeLevel)))
-      .sort((a, b) => a.startDate.localeCompare(b.startDate))
-      .slice(0, 2),
+    homework,
+    upcoming: upcoming.map((e) => ({ ...e, papers: papersOf(e.examId) })),
     moneyFailed: sees.fees && !!invoices.error,
     money: sees.fees && invoices.data ? money(invoices.data.items, today) : null,
     alert: wantsAlert ? alert.data ?? null : null,

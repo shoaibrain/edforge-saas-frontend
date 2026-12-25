@@ -4,6 +4,7 @@ import { renderHook } from '@testing-library/react'
 
 const answer = vi.hoisted(() => ({ marks: undefined as unknown, cards: undefined as unknown, alert: undefined as unknown }))
 const read = (error: unknown) => ({ data: undefined, error: error ?? null, isError: !!error })
+vi.mock('../useComingUp', () => ({ useHomeworkDue: () => [], useGradePapers: () => () => undefined }))
 vi.mock('@edforge/abac', () => ({ usePersonas: () => ['counselor'] }))
 vi.mock('../../../../lib/school/record', async (actual) => ({ ...(await actual<object>()), recordPersona: () => 'teacher' }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10' }))

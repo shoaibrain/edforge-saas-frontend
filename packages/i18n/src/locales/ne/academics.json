@@ -7148,6 +7148,8 @@
     "remindNotSent": "सम्झना पठाइएन।",
     "remindFailed": "सम्झना पठाउन सकिएन। फेरि प्रयास गर्नुहोस्।",
     "comingUp": "आउँदै",
+    "papersCount_one": "{{count}} पत्र",
+    "papersCount_other": "{{count}} पत्र",
     "absentIn": "{{month}} मा अनुपस्थित",
     "lateIn": "{{month}} मा ढिलो",
     "inAt": "{{time}} मा आएको",

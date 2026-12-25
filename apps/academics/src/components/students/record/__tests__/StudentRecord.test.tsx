@@ -55,6 +55,7 @@ const data = (persona: StudentRecordData['persona']): StudentRecordData => ({
   periodStart: undefined,
   examName: () => undefined,
   upcoming: [],
+  homework: [],
   money: null,
   moneyFailed: false,
   alert: null,
@@ -76,9 +77,16 @@ describe('student record', () => {
     show('teacher', null)
     expect(screen.queryByText('studentRecord.comingUp')).not.toBeInTheDocument()
     cleanup()
-    const upcoming = [{ examId: 'e1', examName: 'Winter term exams', startDate: '2027-02-12', papersTotal: 5 }] as never
+    const upcoming = [{ examId: 'e1', examName: 'Winter term exams', startDate: '2027-02-12', papers: 5 }] as never
     render(<StudentRecord student={student} data={{ ...data('teacher'), upcoming }} page={null} actions={[]} canEdit={false} />)
     expect(screen.getByText('Winter term exams')).toBeInTheDocument()
+  })
+
+  it('lists the homework due next, with its subject', () => {
+    const homework = [{ itemId: 'w1', sectionId: 'sec-1', title: 'Science worksheet', about: 'Light and shadows', dueDate: '2027-02-11' }]
+    render(<StudentRecord student={student} data={{ ...data('parent'), homework }} page={null} actions={[]} canEdit={false} />)
+    expect(screen.getByText('Science worksheet')).toBeInTheDocument()
+    expect(screen.getByText('Light and shadows')).toBeInTheDocument()
   })
 
   it('offers Remind to the accountant on a record that owes, and not to a teacher', () => {

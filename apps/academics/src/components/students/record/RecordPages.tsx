@@ -1,4 +1,5 @@
 /** A record's pages, one level down (design 2.0, academics/students/record). */
+import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import { ChevronLeft, Phone, Printer, Pencil } from 'lucide-react'
@@ -193,14 +194,27 @@ function Attendance({ data, onAddReason }: RecordSubPageProps) {
 /** What is ahead for this student. Nothing is drawn when nothing is. */
 export function ComingUp({ data, onOpen }: { data: RecordSubPageProps['data']; onOpen?: () => void }) {
   const { k, formatDate } = useRecordFormat()
-  if (!data.upcoming.length) return null
+  const navigate = useNavigate()
+  const day = (iso: string) => formatDate(iso, { weekday: 'short', month: 'short', day: 'numeric' })
+  if (!data.upcoming.length && !data.homework.length) return null
   return (
     <RecordGroup heading={k('comingUp')}>
+      {data.homework.map((h) => (
+        <RecordRow
+          key={h.itemId}
+          title={h.title}
+          sub={h.about}
+          value={day(h.dueDate)}
+          // A family's way into a classroom is their own Today, not the staff's classroom page.
+          onPress={data.sees.family ? undefined : () => navigate({ to: '/academics/classrooms/$sectionId', params: { sectionId: h.sectionId } } as never)}
+        />
+      ))}
       {data.upcoming.map((e) => (
         <RecordRow
           key={e.examId}
           title={e.examName}
-          value={formatDate(e.startDate.slice(0, 10), { weekday: 'short', month: 'short', day: 'numeric' })}
+          sub={e.papers ? k('papersCount', { count: e.papers }) : undefined}
+          value={day(e.startDate.slice(0, 10))}
           onPress={onOpen}
         />
       ))}

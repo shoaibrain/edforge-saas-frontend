@@ -7148,6 +7148,8 @@
     "remindNotSent": "The reminder wasn’t sent.",
     "remindFailed": "Couldn’t send the reminder. Try again.",
     "comingUp": "Coming up",
+    "papersCount_one": "{{count}} paper",
+    "papersCount_other": "{{count}} papers",
     "absentIn": "Absent in {{month}}",
     "lateIn": "Late in {{month}}",
     "inAt": "In at {{time}}",
