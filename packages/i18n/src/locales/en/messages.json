@@ -138,5 +138,40 @@
     "attendance": "See {{name}}’s attendance",
     "fees": "See the fees",
     "child": "your child"
+  },
+  "form": {
+    "title": "Forms",
+    "off": "Your school doesn’t send forms in EdForge yet. Forms from the school still come home on paper.",
+    "empty": {
+      "title": "Nothing to answer right now",
+      "body": "When the school sends a permission slip or a survey, it shows here."
+    },
+    "kidSent": "{{name}} · sent",
+    "kidNot": "{{name}} · not yet",
+    "childGrade": "{{name}}, Grade {{grade}}",
+    "for": "For {{name}}",
+    "by": "Answer by {{day}}",
+    "closed": "Closed",
+    "sent": "Sent for {{name}} on {{at}}",
+    "closedUnsent": "This form closed with nothing sent for {{name}}",
+    "changeUntil": "You can change it until {{day}}.",
+    "cannotChange": "This is what you sent. It can’t change now.",
+    "signed": "Signed for {{name}} · {{at}}",
+    "change": "Change answers",
+    "optional": "optional",
+    "writeHere": "Write here",
+    "yes": "Yes",
+    "no": "No",
+    "blank": "Left blank",
+    "needed": "This needs an answer.",
+    "sign": "Sign by typing your full name",
+    "yourName": "Your full name",
+    "signing": "Signing for {{name}}",
+    "signNeeded": "Type your full name to sign.",
+    "notSent": "Didn’t send. Your answers are still here; the school doesn’t have them yet.",
+    "save": "Save changes for {{name}}",
+    "signSend": "Sign and send for {{name}}",
+    "send": "Send for {{name}}",
+    "answer": "Answer the form"
   }
 }
