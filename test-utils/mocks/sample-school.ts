@@ -601,7 +601,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const url = new URL(request.url)
       return HttpResponse.json({ items: url.searchParams.get('kind') === 'receipt' ? csv(url, 'ids').flatMap(receiptDelivery) : [] })
     }),
-    http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: true, finDeliveryStatus: true } }) : refused('FORBIDDEN'))),
+    http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: false, finDeliveryStatus: true } }) : refused('FORBIDDEN'))),
     // Who took back a payment. Only February's void is drawn; no other record's history is held here.
     http.get('/api/finance/schools/:schoolId/audit', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
