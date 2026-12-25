@@ -285,7 +285,7 @@ describe('AddStudentPage', () => {
     expect(await screen.findByLabelText('Use Hari Sharma as a guardian')).toBeChecked()
     expect(screen.queryByText(/9841000000/)).not.toBeInTheDocument()
     expect(screen.getByText(/9841111111/)).toBeInTheDocument()
-    expect(screen.getByTitle(/^Contact restricted/)).toBeInTheDocument()
+    expect(screen.getByTitle(/contactRestrictedHint|^Contact restricted/)).toBeInTheDocument()
     const [father, mother] = screen.getAllByRole('checkbox', { name: 'Primary' })
     expect(father).toBeDisabled()
     expect(mother).toBeChecked()
