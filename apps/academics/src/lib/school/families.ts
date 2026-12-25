@@ -5,23 +5,27 @@
  * sibling suggestion shares, how linking a suggestion would go, and the
  * contacts CSV. Pure, so the tab and tests share one implementation.
  */
+import { familyContactId, mayReachContact } from '@edforge/types'
 import { csvCell } from '@edforge/ui/csv'
 import { sortGradeCodes } from '../../schemas/course.form'
+import type { GuardianDirectoryItemDto } from '@aibrains/shared-types'
 import type { FamilySearchItem, FamilySearchMatch } from '../../types/wave1'
 import { guardianToShow, normalizeName, noGuardianPhone, statusGroup, type FamilyRef, type GuardianContactFields, type GuardianLike, type StudentLike } from './students'
+
+/** `masked`: the reader's role may not see this guardian's phone. `restricted`: the school may not contact them. */
+export type FamilyContact = { name: string; phone?: string; masked?: boolean; restricted?: GuardianContactFields }
 
 export interface FamilyEntryLike {
   familyId: string
   name: string
-  contact: { name: string; phone?: string }
+  contact: FamilyContact
   studentIds: readonly string[]
 }
 
 export interface FamilyView<S extends StudentLike> {
   familyId: string
   name: string
-  /** `masked`: the reader's role may not see this guardian's phone. `restricted`: the school may not contact them. */
-  contact: { name: string; phone?: string; masked?: boolean; restricted?: GuardianContactFields }
+  contact: FamilyContact
   /** Children still at school, in grade order. */
   children: S[]
   /** A search hit: false for a matched child who is in no family yet. */
@@ -60,6 +64,24 @@ export function matchesSize(f: FamilyView<StudentLike>, size: FamilySize): boole
 }
 
 /**
+ * A family's primary contact, with a number only when the guardians of its
+ * children allow it. The family record says nothing about that itself, so
+ * with no children or guardians read, no number is offered.
+ */
+export function familyContact(
+  primary: { name: string; phone?: string },
+  payerContactId: string | undefined,
+  guardians: readonly GuardianDirectoryItemDto[] | undefined,
+  childCount: number,
+): FamilyContact {
+  const { name, phone } = primary
+  if (guardians?.some((g) => g.contactMasked)) return { name, masked: true }
+  const reach = guardians?.map((g) => ({ ...g, alternatePhone: undefined }))
+  if (childCount > 0 && mayReachContact({ name, phone, contactId: payerContactId }, reach)) return { name, phone }
+  return reach?.some((g) => g.contactRestricted) ? { name, restricted: { contactRestricted: true } } : { name }
+}
+
+/**
  * The server's family search as cards: a family with every child in it, or a
  * matched child in no family, named for the child. A household without a
  * family is reached through its first guardian, whose phone the reader may
@@ -74,7 +96,7 @@ export function familySearchViews(items: readonly FamilySearchItem[]): FamilyVie
       familyId: h.family?.id ?? `student:${lead?.studentId ?? ''}`,
       name: h.family?.name ?? (lead ? `${lead.firstName} ${lead.lastName}` : ''),
       contact: h.family
-        ? { name: h.family.primaryContact.name, phone: h.family.primaryContact.phone }
+        ? familyContact(h.family.primaryContact, familyContactId(h.family), h.guardians, children.length)
         : { name: g ? `${g.firstName} ${g.lastName}` : '', ...(g?.contactMasked ? { masked: true } : g?.contactRestricted ? { restricted: g } : { phone: g?.phone }) },
       children,
       inFamily: !!h.family,
@@ -218,7 +240,12 @@ export function householdGuardians(
       })
     }
   }
-  return [...out.values()].map((g) => (g.restricted ? { ...g, phone: null } : g)).sort((a, b) => Number(b.billed) - Number(a.billed))
+  // Each child's record has its own guardian entry: a no-contact mark on one holds for the same person on all.
+  const marked = [...out.values()].filter((g) => g.restricted)
+  const same = (a: HouseholdGuardian, b: HouseholdGuardian) =>
+    normalizeName(a.name) === normalizeName(b.name) || (digits(a.phone).length >= 7 && digits(a.phone).slice(-8) === digits(b.phone).slice(-8))
+  const all = [...out.values()].map((g) => (marked.some((m) => same(g, m)) ? { ...g, restricted: true } : g))
+  return all.map((g) => (g.restricted ? { ...g, phone: null } : g)).sort((a, b) => Number(b.billed) - Number(a.billed))
 }
 
 /** Open invoices past their due date: how many, and how late the oldest is in days; null when none is late. */

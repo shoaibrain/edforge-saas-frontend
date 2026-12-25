@@ -72,7 +72,7 @@ for (const role of ['TenantAdmin', 'Principal', 'Accountant'] as const) {
         await page.goto('/finance/agreements/create?from=agr-1')
         await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Ram Sharma')
         await sibling
-        await expect(page.getByRole('textbox', { name: 'Phone optional' })).toHaveValue(restricted ? '' : NUMBER)
+        await expect(page.getByRole('textbox', { name: /^Phone/ })).toHaveValue(restricted ? '' : NUMBER)
       })
     }
   })
@@ -99,6 +99,37 @@ for (const role of ['TenantAdmin', 'Principal', 'Teacher'] as const) {
         await expect(page.getByText('Primary contact: Ram Sharma')).toBeVisible()
         await sibling
         await expect(page.getByText(`(${NUMBER})`)).toHaveCount(restricted ? 0 : 1)
+      })
+    }
+  })
+}
+
+for (const role of ['TenantAdmin', 'Principal'] as const) {
+  test.describe(`${role}, families`, () => {
+    test.use({ role })
+    for (const restricted of [true, false]) {
+      const open = async (page: Page) => {
+        await mockAcademicsApi(page)
+        const family = {
+          id: 'fam-1', schoolId: 'school', name: 'Sharma family', primaryContact: { name: 'Ram Sharma', phone: NUMBER },
+          memberStudentIds: ['stu-aarav'], createdBy: 'e2e', createdAt: '2026-04-14', updatedAt: '2026-04-14',
+          children: [{ studentId: 'stu-aarav', firstName: 'Aarav', lastName: 'Sharma', status: 'active' }],
+          guardians: [{ key: 'k', firstName: 'Ram', lastName: 'Sharma', phone: NUMBER, contactMasked: false, linkStatus: 'missing', students: [], ...(restricted && { contactRestricted: true }) }],
+        }
+        await page.route('**/api/academics/schools/*/families?**', (r) => r.fulfill({ json: { items: [family], hasMore: false } }))
+        await page.goto('/academics/students?tab=families')
+        await expect(page.getByText('Sharma family').first()).toBeVisible()
+      }
+
+      test(`the families tab ${restricted ? 'withholds' : 'shows'} the primary contact’s number`, async ({ page }) => {
+        await open(page)
+        await expect(page.getByRole('link', { name: NUMBER })).toHaveCount(restricted ? 0 : 1)
+        if (restricted) await expect(page.getByText(NUMBER)).toHaveCount(0)
+      })
+
+      test(`families on a phone ${restricted ? 'withholds' : 'shows'} the primary contact’s number @phone`, async ({ page }) => {
+        await open(page)
+        await expect(page.getByText(NUMBER)).toHaveCount(restricted ? 0 : 1)
       })
     }
   })

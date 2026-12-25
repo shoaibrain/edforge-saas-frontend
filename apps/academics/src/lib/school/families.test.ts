@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { childGrades, familiesToCsv, familySearchViews, familyStats, familyViews, householdGuardians, lateInvoices, linkPlan, matchesSize, sharedGuardian } from './families'
+import { childGrades, familiesToCsv, familyContact, familySearchViews, familyStats, familyViews, householdGuardians, lateInvoices, linkPlan, matchesSize, sharedGuardian } from './families'
 import type { StudentLike } from './students'
 
 function s(id: string, first: string, last: string, grade: string, extra: Partial<StudentLike> = {}): StudentLike {
@@ -157,5 +157,25 @@ describe('a contact-restricted guardian in a household', () => {
     for (const order of [[child('s1', false), child('s2', true)], [child('s1', true), child('s2', false)]]) {
       expect(householdGuardians(order, null)).toMatchObject([{ restricted: true, phone: null }])
     }
+  })
+})
+
+describe('a family contact marked no contact', () => {
+  const ram = { name: 'Ram Sharma', phone: '9841000001' }
+  const guardian = (extra: object) => ({ key: 'k', firstName: 'Ram', lastName: 'Sharma', phone: '9841000001', contactMasked: false, linkStatus: 'missing' as const, students: [] as never, ...extra })
+
+  it('carries the number only when the children were read and none of their guardians forbids it', () => {
+    expect(familyContact(ram, undefined, [guardian({})], 1)).toEqual(ram)
+    expect(familyContact(ram, undefined, [guardian({ contactRestricted: true })], 2)).toEqual({ name: 'Ram Sharma', restricted: { contactRestricted: true } })
+    expect(familyContact(ram, undefined, undefined, 1)).toEqual({ name: 'Ram Sharma' })
+    expect(familyContact(ram, undefined, [], 0)).toEqual({ name: 'Ram Sharma' })
+    expect(familyContact(ram, undefined, [guardian({ contactMasked: true, phone: '*******001' })], 1)).toEqual({ name: 'Ram Sharma', masked: true })
+    expect(familiesToCsv([{ familyId: 'f', name: 'Sharma', contact: familyContact(ram, undefined, [guardian({ contactRestricted: true })], 1), children: [s('a', 'Aastha', 'Sharma', '7')] }], { headers: ['a', 'b', 'c', 'd', 'e'], grade: (g) => g })).not.toContain('9841000001')
+  })
+
+  it('holds for the same person on a brother’s or sister’s record', () => {
+    const child = (id: string, contactRestricted: boolean) => s(id, 'Kid', 'Sharma', '5', { guardians: [{ guardianId: `g-${id}`, firstName: 'Ram', lastName: 'Sharma', relationship: 'father', phone: '9841000001', ...(contactRestricted && { contactRestricted }) }] })
+    const out = householdGuardians([child('a', false), child('b', true)] as never, ram)
+    expect(out.every((g) => g.restricted && g.phone === null)).toBe(true)
   })
 })
