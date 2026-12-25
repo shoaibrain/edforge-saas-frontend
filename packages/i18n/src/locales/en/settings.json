@@ -1190,5 +1190,93 @@
       "initialsHelp": "when there is no photo",
       "foot": "Other families see a child’s initials, never a photo. ID cards and testing tickets use the school photo."
     }
+  },
+  "notificationSettings": {
+    "entry": "Choose what may reach your devices",
+    "open": "Open",
+    "title": "Notifications",
+    "loading": "Loading your notification settings",
+    "failed": "Couldn't load your notification settings",
+    "off": {
+      "title": "Notifications are set by the school",
+      "body": "Your school doesn't send notifications through EdForge. Notes from the school, if any, are in Messages."
+    },
+    "device": {
+      "phone": "this phone",
+      "ipad": "this iPad",
+      "desktop": "this computer"
+    },
+    "thisDevice": "On {{device}}",
+    "fiveFooter": "Each device is set on its own, up to 5.",
+    "showHere": "Show notifications here",
+    "showHereOn": "Show notifications on {{device}}",
+    "here": {
+      "blocked": "Blocked in this browser's settings",
+      "unavailable": "Can't be set up right now",
+      "notAdded": "Not added",
+      "notSetUp": "Not set up yet",
+      "offline": "Changing this needs a connection",
+      "on": "On",
+      "off": "Off"
+    },
+    "blocked": "Notifications for EdForge are turned off in this browser. Allow them in the browser's site settings, then come back and check again.",
+    "checkAgain": "Check again",
+    "tryAgain": "Try again",
+    "unavailable": "Notifications couldn't start on {{device}}. Messages still arrive in EdForge; nothing is missed.",
+    "unsupported": "This browser can't show notifications on {{device}}. On an iPhone or iPad, add EdForge to the Home Screen and open it from there. Messages still arrive in EdForge.",
+    "full": "Notifications are already on for 5 devices, the most for one person.",
+    "fullHow": "To make room, open EdForge on a phone or computer you no longer use, go to Notifications there and switch that device off. Then switch {{device}} on.",
+    "deviceFailed": "That didn't work. Check your connection and try again.",
+    "turnOnBody": "Turn this on and the school's notes show on {{device}} as they arrive, titles only.",
+    "turnOn": "Show notifications on {{device}}",
+    "allDevices": "On all your devices",
+    "notifications": "Notifications",
+    "notificationsAll": "Notifications on all your devices",
+    "pushOn": "Switch off to stop them on every device",
+    "pushOff": "Off on every device. Notes still arrive in Messages.",
+    "quiet": "Quiet hours",
+    "quietUntil": "Quiet until {{time}}",
+    "quietBody": "Nothing buzzes between these times",
+    "quietParent": "Nothing buzzes between these times, except bus and attendance alerts",
+    "quietFrom": "Quiet from",
+    "quietTo": "Quiet until",
+    "to": "to",
+    "schoolTime": "School time. Notes that come in these hours show when they end.",
+    "what": "What may buzz",
+    "whatFooter": "Anything switched off still arrives in Messages.",
+    "category": {
+      "attendance": "Attendance",
+      "transport": "Bus",
+      "reminder": "Reminders",
+      "notice": "Notices",
+      "billing": "Fees",
+      "general": "From the school"
+    },
+    "unsaved": "Couldn't save. {{name}} is as it was; check your connection and switch it again.",
+    "saved": {
+      "pushOn": "Saved. Notifications are on.",
+      "pushOff": "Saved. Notifications are off on every device.",
+      "quietOn": "Saved. Quiet hours are on.",
+      "quietOff": "Saved. Quiet hours are off.",
+      "quietTimes": "Saved. Quiet from {{start}} to {{end}}.",
+      "categoryOn": "Saved. {{name}} buzzes again.",
+      "categoryOff": "Saved. {{name}} won't buzz your devices; those notes stay in Messages."
+    },
+    "preview": {
+      "phone": "On this phone's lock screen",
+      "ipad": "On this iPad's lock screen",
+      "desktop": "At the corner of your screen",
+      "label": {
+        "phone": "Preview of this lock screen",
+        "ipad": "Preview of this lock screen",
+        "desktop": "Preview of notifications on this computer"
+      },
+      "silent": "Nothing from EdForge shows here. Notes still arrive in Messages.",
+      "later": "Notes that come now show here at {{time}}.",
+      "hidden_one": "{{names}} is off here: those notes stay in Messages.",
+      "hidden_other": "{{names}} are off here: those notes stay in Messages.",
+      "titlesOnly": "Titles only.",
+      "behindSignIn": "What a note says stays inside EdForge, behind your sign-in."
+    }
   }
 }
