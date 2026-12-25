@@ -414,6 +414,14 @@ const securityLandingRoute = createRoute({
   component: SecurityLandingPage,
 })
 
+// A school's public inquiry link: outside the app frame, no sign-in.
+const publicInquiryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/public-inquiries/$token',
+  component: lazyRouteComponent(() => import('./pages/inquiry/InquiryPage')),
+  errorComponent: PublicErrorBoundary,
+})
+
 // Keep the /auth/callback route as a fallback
 const authCallbackRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -922,6 +930,7 @@ const routeTree = rootRoute.addChildren([
   forgotPasswordRoute,
   authCallbackRoute,
   onboardingRoute,
+  publicInquiryRoute,
   publicRoute.addChildren([
     privacyRoute,
     termsRoute,
