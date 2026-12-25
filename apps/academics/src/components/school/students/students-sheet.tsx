@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 import type { StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
 import { ArrowRightLeft, Download, Phone } from 'lucide-react'
 import { Avatar, JobChip, Who, type SheetBulkAction, type SheetChoice, type SheetColumn, type SheetColumns, type SheetPresets, type TableSheet } from '@edforge/ui'
-import { noWord, telHref, type Absence } from '../../../lib/school/absent-today'
+import { listGuardian, noWord, telHref, type Absence } from '../../../lib/school/absent-today'
 import { statusGroup } from '../../../lib/school/students'
-import { callsAbsent, maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
+import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
 import type { StudentRow } from './useStudentsList'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -72,12 +72,12 @@ function attendanceText(r: StudentRow, t: Translate, formatNumber: (n: number) =
 }
 
 function parentText(r: StudentRow, t: Translate): ReactNode {
-  const g = r.student.guardians?.find((x) => x.isPrimary) ?? r.student.guardians?.[0]
+  const { guardian: g, mayCall } = listGuardian(r.student.guardians)
   if (!g) return <span className="text-text-tertiary">{t('studentsList.noGuardian')}</span>
   const name = [g.firstName, g.lastName].filter(Boolean).join(' ')
   // A list row carries the number beside the guardians, never on them, and already masked for some readers (flag acadStudentListPhone).
   const row = r.student as StudentResponseDto & Pick<StudentListItemDto, 'guardianPhone' | 'guardianPhoneMasked'>
-  const phone = r.pair ? undefined : row.guardianPhone
+  const phone = r.pair || !mayCall ? undefined : row.guardianPhone
   return (
     <>
       {name}
@@ -88,10 +88,10 @@ function parentText(r: StudentRow, t: Translate): ReactNode {
 
 /** The guardian to call: the day's own contact, else the list row's. */
 function toCall(r: StudentRow, a: Absence | undefined) {
-  const g = r.student.guardians?.find((x) => x.isPrimary) ?? r.student.guardians?.[0]
+  const { guardian: g, mayCall } = listGuardian(r.student.guardians)
   const row = r.student as StudentResponseDto & Pick<StudentListItemDto, 'guardianPhone' | 'guardianPhoneMasked'>
   const name = a?.guardian?.name ?? (g ? [g.firstName, g.lastName].filter(Boolean).join(' ') : null)
-  const phone = a?.guardian?.phone ?? (row.guardianPhoneMasked ? null : (row.guardianPhone ?? null))
+  const phone = mayCall ? (a?.guardian?.phone ?? (row.guardianPhoneMasked ? null : (row.guardianPhone ?? null))) : null
   return { name, phone, tel: telHref(phone) }
 }
 
@@ -136,11 +136,12 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       { value: 'review', label: t('studentsList.preset.review') },
       { value: 'new', label: t('studentsList.preset.new') },
       { value: 'left', label: t('studentsList.preset.left') },
-      ...(callsAbsent(persona) && ctx.attendanceOn ? [{ value: 'today', label: t('studentsList.preset.today') }] : []),
+      // Offered only while it is showing: the pinned design's list has no such preset. Today's attendance figure opens it.
+      ...(ctx.absent ? [{ value: 'today', label: t('studentsList.preset.today') }] : []),
       ...(sees.bulk && ctx.toFix > 0 ? [{ value: 'tofix', label: t('studentsList.preset.tofix') }] : []),
     ],
     ...(ctx.attendanceOn && { alert: { value: 'absent', label: t('studentsList.preset.absent') } }),
-    ...(callsAbsent(persona) && ctx.attendanceOn && { tight: true }),
+    ...(ctx.absent && { tight: true }),
   }
   const presets: SheetPresets | undefined = teacher ? (ctx.classes.length > 1 ? { key: 'class', all: t('studentsList.preset.myClasses'), choices: ctx.classes } : undefined) : schoolPresets
   const gradeFilter = { key: 'grade', label: t('studentsList.grade'), all: t('studentsList.preset.all'), choices: ctx.grades }
