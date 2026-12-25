@@ -2946,6 +2946,9 @@
     }
   },
   "accountsFamily": {
+    "footFollowUp": "Those to follow up first.",
+    "byFollowUp": "Follow-up order",
+    "footPromised": "Promises from families with a bill past due.",
     "lateWord": "late",
     "withLeavers": "Include students who left",
     "enrolledOnly": "Enrolled students only",

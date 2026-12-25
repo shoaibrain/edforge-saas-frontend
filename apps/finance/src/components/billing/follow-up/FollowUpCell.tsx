@@ -47,7 +47,7 @@ export function FollowUpActions({
 }: {
   name: string
   t: Translate
-  onRemind: () => void
+  onRemind?: () => void
   onPromise: () => void
   /** Phone: 44 px targets that do not open the row under them. */
   large?: boolean
@@ -63,9 +63,11 @@ export function FollowUpActions({
   )
   return (
     <span className="flex gap-1.5">
-      <button type="button" className={btn} aria-label={t('followUp.actions.remindFor', { name })} onClick={stop(onRemind)}>
-        {t('followUp.actions.remind')}
-      </button>
+      {onRemind && (
+        <button type="button" className={btn} aria-label={t('followUp.actions.remindFor', { name })} onClick={stop(onRemind)}>
+          {t('followUp.actions.remind')}
+        </button>
+      )}
       <button type="button" className={btn} aria-label={t('followUp.actions.promiseFor', { name })} onClick={stop(onPromise)}>
         {t('followUp.actions.promise')}
       </button>

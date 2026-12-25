@@ -79,7 +79,9 @@ describe('the follow-up ranking', () => {
   })
   it('asks the server for the follow-up ranking only under the contract', () => {
     expect(accountListParams({}, 'late', null, true)).toEqual({ sort: 'followUp', late: true, include: 'payerContact', enrollment: 'active' })
-    expect(accountListParams({ sort: 'late' }, 'late', null, true)).toMatchObject({ sort: 'daysLate' })
+    // The presets name an order; both keep the list that carries follow-up.
+    expect(accountListParams({ sort: 'late' }, 'late', null, true)).toMatchObject({ sort: 'followUp' })
+    expect(accountListParams({ sort: 'owed' }, 'late', null, true)).toMatchObject({ sort: 'owed', late: true })
     expect(accountListParams({}, 'late', null, false)).toMatchObject({ sort: 'daysLate' })
   })
   it('the action buttons name the child', () => {

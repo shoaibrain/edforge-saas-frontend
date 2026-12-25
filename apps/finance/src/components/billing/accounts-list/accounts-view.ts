@@ -31,7 +31,8 @@ export function accountListParams(
   const narrowed = server ? { ...(search.grade ? { gradeLevel: search.grade } : {}), ...(search.show && search.show !== 'owes' ? { [search.show]: true as const } : {}) } : {}
   // Late (R4B-5): the server ranks the accounts with something past due, with who to call; one page, no cursor.
   if (chip === 'late') {
-    if (server && !search.sort) return { sort: 'followUp', late: true, include: 'payerContact', ...enrollment, ...narrowed }
+    // With the contract, both orders are read from the list that carries follow-up, promises and last contact, page by page.
+    if (server) return { sort: search.sort === 'owed' ? 'owed' : 'followUp', late: true, include: 'payerContact', ...enrollment, ...narrowed }
     return { sort: search.sort === 'owed' ? 'overdueAmount' : 'daysLate', include: 'payerContact', ...enrollment, ...narrowed }
   }
   return { ...(chip === 'all' ? {} : { hasOutstandingBalance: true as const }), ...enrollment, ...narrowed }
