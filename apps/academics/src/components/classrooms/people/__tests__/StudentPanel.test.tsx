@@ -134,7 +134,7 @@ describe('StudentPanel', () => {
 
   it('loads the guardian and other classrooms for this student and year, with a Call link', () => {
     renderPanel()
-    expect(useStudent).toHaveBeenCalledWith({ studentId: 's2' })
+    expect(useStudent).toHaveBeenCalledWith({ studentId: 's2', schoolId: SCHOOL })
     expect(useStudentSections).toHaveBeenCalledWith({ studentId: 's2', schoolId: SCHOOL, academicYearId: 'y-2083' })
     expect(screen.getByText('Salma Khatun')).toBeInTheDocument()
     expect(screen.getByText(/Mother · primary contact/)).toBeInTheDocument()

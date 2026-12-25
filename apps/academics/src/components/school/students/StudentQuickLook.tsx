@@ -25,6 +25,7 @@ import { ICON_BUTTON } from '../classrooms/styles'
 import { gradeName } from '../curriculum/labels'
 import type { ClassroomRef } from './useStudentsData'
 import { StudentStatusBadge } from './StudentStatusBadge'
+import { useActiveSchoolId } from '../../../stores/app.store'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -104,7 +105,7 @@ export function StudentQuickLook({
   useEffect(() => {
     heading.current?.focus()
   }, [student.studentId])
-  const full = useStudent({ studentId: student.studentId })
+  const full = useStudent({ studentId: student.studentId, schoolId: useActiveSchoolId() ?? undefined })
   const person: StudentWave1 = full.data ?? student
   const giveLogin = onGiveLogin && person.hasLogin === false ? () => onGiveLogin(person) : undefined
   const testRecord = onTestRecord ? () => onTestRecord(person) : undefined

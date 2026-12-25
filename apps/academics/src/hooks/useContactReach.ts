@@ -1,6 +1,7 @@
 import { useQueries } from '@tanstack/react-query'
 import { mayReachContact, type ContactSnapshot } from '@edforge/types'
 import { getStudent } from '../services/academics.service'
+import { useActiveSchoolId } from '../stores/app.store'
 import { studentKeys } from './useStudents'
 
 /**
@@ -8,11 +9,13 @@ import { studentKeys } from './useStudents'
  * reads carry no restriction. Nothing may be reached until every record is in.
  */
 export function useContactReach(studentIds: readonly string[]) {
+  const schoolId = useActiveSchoolId() ?? ''
   const ids = [...new Set(studentIds)].sort()
   const reads = useQueries({
     queries: ids.map((studentId) => ({
-      queryKey: studentKeys.detail(studentId),
-      queryFn: () => getStudent(studentId),
+      queryKey: [...studentKeys.detail(studentId), 'in', schoolId],
+      queryFn: () => getStudent(studentId, schoolId),
+      enabled: !!schoolId,
       staleTime: 5 * 60 * 1000,
     })),
   })
