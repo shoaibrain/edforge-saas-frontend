@@ -308,10 +308,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${ROLL}:no-access`]: [roster(forbidden), marks(forbidden)],
   [`${ROLL}:loading`]: [roster(held)],
 
+  // The drawn list offers No classwork yet in every state that has presets.
   [`${CLASSES}:default`]: [],
-  [`${CLASSES}:not-marked`]: [],
+  [`${CLASSES}:not-marked`]: noClasswork,
   // The approved screen draws `big` with the same 26 classes.
-  [`${CLASSES}:big`]: [],
+  [`${CLASSES}:big`]: noClasswork,
   [`${CLASSES}:to-fix`]: [],
   [`${CLASSES}:fix-confirm`]: [],
   [`${CLASSES}:fix-move`]: [],
