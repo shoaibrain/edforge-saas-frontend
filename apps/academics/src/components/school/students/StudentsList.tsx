@@ -1,7 +1,7 @@
 import { formatSchoolTime } from '@edforge/date-utils'
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Upload, UserPlus, Users, WifiOff } from 'lucide-react'
+import { CircleCheck, Clock, Upload, UserPlus, Users, WifiOff } from 'lucide-react'
 import {
   Button,
   DataTable,
@@ -35,7 +35,7 @@ import { isRefusal, readApiError } from '@edforge/api-client/errors'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import { normalizeName, statusGroup } from '../../../lib/school/students'
-import { classCode, inPreset, isLeader, studentsPersona, type ClassSection, type PresetRow, type StudentsPreset } from '../../../lib/school/students-list'
+import { callsAbsent, classCode, inPreset, isLeader, studentsPersona, type ClassSection, type PresetRow, type StudentsPreset } from '../../../lib/school/students-list'
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { gradeName } from '../curriculum/labels'
@@ -43,6 +43,8 @@ import { MergePreviewDialog, type MergeStudent } from './MergePreviewDialog'
 import { MoveClassDialog } from './MoveClassDialog'
 import { DuplicateQuickLook, StudentQuickLook } from './StudentQuickLook'
 import { studentsSheet } from './students-sheet'
+import { noWord } from '../../../lib/school/absent-today'
+import { useAbsentToday } from './useAbsentToday'
 import { useStudentsList, type StudentPair, type StudentRow } from './useStudentsList'
 
 const presetRow = (r: StudentRow): PresetRow => ({ status: r.student.status, review: r.review, leftThisYear: r.leftThisYear, attendance: r.attendance, joined: r.joined, duplicate: !!r.pair })
@@ -55,7 +57,7 @@ function pairHeading(p: StudentPair, anotherClass: boolean, t: (key: string) => 
   if (has('name_dob_similar') && has('guardian_phone')) return t('studentsList.dup.group.spelled')
   return p.reasons.map((x) => t(`studentsList.dup.reason.${x}`)).join(' · ')
 }
-const PRESETS: readonly StudentsPreset[] = ['review', 'new', 'left', 'absent', 'tofix']
+const PRESETS: readonly StudentsPreset[] = ['review', 'new', 'left', 'today', 'absent', 'tofix']
 
 const numeric = (g: string) => /^\d+$/.test(g)
 
@@ -75,6 +77,10 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const perms = useResourcePermissions('students')
   const canMove = usePermission('edit', 'scheduling', schoolId)
   const data = useStudentsList(schoolId)
+  const calls = !!persona && callsAbsent(persona) && data.attendanceOn
+  const absentView = calls && raw.show === 'today'
+  // A phone shows the presets' counts only in its Show sheet, so it reads the absences when they are asked for.
+  const out = useAbsentToday(schoolId, data.yearId, { canRead: calls && (!phone || absentView), shown: absentView })
 
   const shortGrade = useCallback((g: string) => (numeric(g) ? formatNumber(Number(g)) : gradeName(g, t)), [formatNumber, t])
   const nameOfSection = useCallback(
@@ -131,10 +137,11 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
         canMove,
         // Read from the address: the sheet is built before the table's URL state reads it.
         toFixView: raw.show === 'tofix',
+        absent: absentView ? (out.byStudent ?? new Map()) : null,
         onMove: (rows) => setMoving(rows),
         onExport: exportRows,
       }),
-    [persona, t, formatNumber, formatDay, classOf, classNameOf, phone, wide, data.attendanceOn, toFix, grades, classes, canMove, raw.show, exportRows],
+    [persona, t, formatNumber, formatDay, classOf, classNameOf, phone, wide, data.attendanceOn, toFix, grades, classes, canMove, raw.show, absentView, out.byStudent, exportRows],
   )
 
   const go = useCallback((next: ListSearch) => void navigate({ to: '/students', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true }), [navigate])
@@ -160,11 +167,13 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const teacher = persona === 'teacher'
   const pairOrder = useMemo(() => new Map(data.pairs.map((p, i) => [p.key, i])), [data.pairs])
   const rows = useMemo(() => {
-    const out = searched.filter((r) => (!preset ? true : teacher ? r.section?.sectionId === preset : inPreset(presetRow(r), preset as StudentsPreset)))
+    const shown = searched.filter((r) => (!preset ? true : teacher ? r.section?.sectionId === preset : inPreset({ ...presetRow(r), out: !!out.byStudent?.has(r.id) }, preset as StudentsPreset)))
     // To fix lists each pair together, the kept record first (DR-072 section 3).
-    if (preset === 'tofix') out.sort((a, b) => (pairOrder.get(a.pair!.key) ?? 0) - (pairOrder.get(b.pair!.key) ?? 0) || Number(b.pair!.kept) - Number(a.pair!.kept))
-    return out
-  }, [searched, preset, teacher, pairOrder])
+    if (preset === 'tofix') shown.sort((a, b) => (pairOrder.get(a.pair!.key) ?? 0) - (pairOrder.get(b.pair!.key) ?? 0) || Number(b.pair!.kept) - Number(a.pair!.kept))
+    // Those with no word from home come first: they are the calls to make.
+    if (preset === 'today') shown.sort((a, b) => Number(noWord(out.byStudent!.get(b.id)!)) - Number(noWord(out.byStudent!.get(a.id)!)))
+    return shown
+  }, [searched, preset, teacher, pairOrder, out.byStudent])
   const pairByKey = useMemo(() => new Map<string, StudentPair>(data.pairs.map((p) => [p.key, p])), [data.pairs])
   const groups = useMemo<RowGroup[] | undefined>(() => {
     if (preset !== 'tofix') return undefined
@@ -180,15 +189,19 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const counts = useMemo(() => {
     // Every record counts until a pair is merged or dismissed: only some roles can read which records
     // pair up, and every role has to read the same totals.
-    const out: Record<string, number> = { '': searched.length }
-    if (teacher) for (const s of teacherSections) out[s.sectionId] = searched.filter((r) => r.section?.sectionId === s.sectionId).length
+    const out_: Record<string, number> = { '': searched.length }
+    if (teacher) for (const s of teacherSections) out_[s.sectionId] = searched.filter((r) => r.section?.sectionId === s.sectionId).length
     else
       for (const p of PRESETS) {
+        if (p === 'today') {
+          if (out.byStudent) out_.today = searched.filter((r) => out.byStudent!.has(r.id)).length
+          continue
+        }
         if (p === 'left' && searched.some((r) => r.leftThisYear === null && statusGroup(r.student.status) === 'left')) continue
-        out[p] = p === 'tofix' ? new Set(searched.flatMap((r) => (r.pair ? [r.pair.key] : []))).size : searched.filter((r) => inPreset(presetRow(r), p)).length
+        out_[p] = p === 'tofix' ? new Set(searched.flatMap((r) => (r.pair ? [r.pair.key] : []))).size : searched.filter((r) => inPreset(presetRow(r), p)).length
       }
-    return out
-  }, [searched, teacher, teacherSections])
+    return out_
+  }, [searched, teacher, teacherSections, out.byStudent])
 
   const selecting = phone && search.selecting === '1'
   const setSelecting = (on: boolean) => go({ selecting: on ? '1' : undefined } as ListSearch)
@@ -211,7 +224,9 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const offline = !online || (err != null && readApiError(err).status === undefined)
   const denied = !perms.view || !persona || (isRefusal(err) && data.rows.length === 0)
   const total = data.rows.length
-  const state: ListStateKind | null = data.loading && total === 0 ? 'loading' : rows.length === 0 && total > 0 ? 'filtered' : null
+  // Absent today with nobody to list says which kind of morning it is.
+  const nobody = absentView && preset === 'today' && !q && !grade && out.byStudent?.size === 0
+  const state: ListStateKind | null = (data.loading && total === 0) || (absentView && out.loading) ? 'loading' : absentView && out.failed ? 'error' : nobody ? 'empty' : rows.length === 0 && total > 0 ? 'filtered' : null
   const empty = !data.loading && err == null && total === 0
   const myClasses = teacherSections.length
   const count = Math.max(total, data.total ?? 0)
@@ -260,6 +275,33 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   useDockPlace(docked ? { shape: 'list', kind: 'Student', searchLabel: find && t('studentsList.search'), find, jobs: admit ? { [t('studentsList.admit')]: { onPress: toAdmit, icon: UserPlus } } : undefined } : null)
   // Figure parity (S3-21): the school's enrolled students, read the same on every width.
   const subLine = sub && !teacher && enrolled !== null && !empty ? <Figure name="students" value={enrolled}>{sub}</Figure> : sub
+  const waiting = out.taken?.waiting ?? []
+  const quiet = preset === 'today' ? rows.filter((r) => noWord(out.byStudent!.get(r.id)!)).length : 0
+  const waitingNames = waiting.flatMap((id) => { const s = data.sections.get(id); return s ? [nameOfSection(s)] : [] })
+  const absentLine =
+    absentView && preset === 'today' && out.byStudent && (rows.length > 0 || waiting.length > 0) && !nobody ? (
+      <p className="mb-3 text-sm text-text-secondary max-md:text-phone-footnote" aria-live="polite">
+        {[
+          quiet > 0 && t('studentsList.out.noWord', { count: quiet, n: formatNumber(quiet) }),
+          waiting.length > 0 &&
+            (waitingNames.length === waiting.length && waiting.length <= 3
+              ? t('studentsList.out.waiting', { count: waiting.length, classes: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(waitingNames) })
+              : t('studentsList.out.waitingMany', { count: waiting.length, n: formatNumber(waiting.length) })),
+          out.readAt && t('studentsList.out.asOf', { time: formatSchoolTime(new Date(out.readAt), { language: i18n.language }) }),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+    ) : null
+  const morning = !out.taken || out.taken.due === 0 ? 'unread' : waiting.length === out.taken.due ? 'early' : waiting.length === 0 ? 'allIn' : 'soFar'
+  const nobodyView = nobody ? (
+    <EmptyState
+      size="inline"
+      icon={morning === 'allIn' ? <CircleCheck /> : <Clock />}
+      title={t(`studentsList.out.empty.${morning}.title`)}
+      description={t(`studentsList.out.empty.${morning}.body`, { count: out.taken?.due ?? 0, n: formatNumber(out.taken?.due ?? 0) })}
+    />
+  ) : undefined
   const time = data.updatedAt ? formatSchoolTime(new Date(data.updatedAt), { language: i18n.language }) : ''
   let body
   if (denied) body = <NoAccess level={2} title={t('studentsList.deny.title')} who={t('studentsList.deny.body')} />
@@ -305,6 +347,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
             {t('studentsList.offlineLine', { time })}
           </InlineAlert>
         )}
+        {absentLine}
         <TableBeside
           kind="quick"
           side={
@@ -345,7 +388,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
               go({ view: undefined } as ListSearch)
             }}
             state={state}
-            onRetry={data.retry}
+            stateView={nobodyView}
+            onRetry={absentView && out.failed ? out.retry : data.retry}
           />
         </TableBeside>
       </>
