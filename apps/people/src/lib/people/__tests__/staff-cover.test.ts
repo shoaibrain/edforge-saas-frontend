@@ -44,4 +44,9 @@ describe('staffCoverOf', () => {
     expect(staffCoverOf(day([], { coverUnavailable: true }), 'x', opts())).toBeUndefined()
     expect(staffCoverOf(day([]), 'x', opts())).toEqual({ covered: [], uncovered: [], teaches: false })
   })
+
+  it('keeps whether the person has classrooms apart from whether they teach today', () => {
+    expect(staffCoverOf(day([]), 'x', { ...opts(), hasClassrooms: true })).toMatchObject({ teaches: false, hasClassrooms: true })
+    expect(staffCoverOf(day([]), 'x', { ...opts(), hasClassrooms: false })).toMatchObject({ teaches: false, hasClassrooms: false })
+  })
 })
