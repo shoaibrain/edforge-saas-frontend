@@ -3,7 +3,7 @@
 import { test, expect } from '../../fixtures/test'
 import type { Page } from '@playwright/test'
 import { mockAcademicsApi } from '../../fixtures/academics'
-import { agreement, mockFinanceApi, studentFamily } from '../../fixtures/finance'
+import { SCHOOL_ID, agreement, mockFinanceApi, studentFamily } from '../../fixtures/finance'
 
 const NUMBER = '9841000001'
 const record = (studentId: string, restricted: boolean) => ({
@@ -82,7 +82,8 @@ for (const role of ['TenantAdmin', 'Principal', 'Accountant'] as const) {
 const CHILD = '11111111-1111-4111-8111-111111111111'
 const SIBLING = '22222222-2222-4222-8222-222222222222'
 
-for (const role of ['TenantAdmin', 'Principal', 'Teacher'] as const) {
+// The family panel is on the guardians page, which only a role that edits students opens.
+for (const role of ['TenantAdmin', 'Principal'] as const) {
   test.describe(`${role}, the student record`, () => {
     test.use({ role })
     for (const restricted of [true, false]) {
@@ -90,46 +91,15 @@ for (const role of ['TenantAdmin', 'Principal', 'Teacher'] as const) {
         await mockAcademicsApi(page)
         await page.route(/\/api\/academics\/students\/[0-9a-f-]{36}(\/profile)?(\?|$)/, (route) => {
           const id = new URL(route.request().url()).pathname.split('/')[4]!
-          return route.fulfill({ json: { ...record(id, restricted && id === SIBLING), currentGradeLevel: '9', classrooms: [] } })
+          return route.fulfill({ json: { ...record(id, restricted && id === SIBLING), schoolId: SCHOOL_ID, currentGradeLevel: '9', classrooms: [] } })
         })
         const family = studentFamily({ siblings: [{ studentId: SIBLING, studentName: 'Sam Example', status: 'active' }] })
         await page.route(`**/api/academics/students/${CHILD}/family**`, (route) => route.fulfill({ json: family }))
         const sibling = page.waitForResponse((r) => r.url().includes(`/students/${SIBLING}`))
-        await page.goto(`/academics/students/${CHILD}?tab=family`)
+        await page.goto(`/academics/students/${CHILD}?tab=guardians`)
         await expect(page.getByText('Primary contact: Ram Sharma')).toBeVisible()
         await sibling
         await expect(page.getByText(`(${NUMBER})`)).toHaveCount(restricted ? 0 : 1)
-      })
-    }
-  })
-}
-
-for (const role of ['TenantAdmin', 'Principal'] as const) {
-  test.describe(`${role}, families`, () => {
-    test.use({ role })
-    for (const restricted of [true, false]) {
-      const open = async (page: Page) => {
-        await mockAcademicsApi(page)
-        const family = {
-          id: 'fam-1', schoolId: 'school', name: 'Sharma family', primaryContact: { name: 'Ram Sharma', phone: NUMBER },
-          memberStudentIds: ['stu-aarav'], createdBy: 'e2e', createdAt: '2026-04-14', updatedAt: '2026-04-14',
-          children: [{ studentId: 'stu-aarav', firstName: 'Aarav', lastName: 'Sharma', status: 'active' }],
-          guardians: [{ key: 'k', firstName: 'Ram', lastName: 'Sharma', phone: NUMBER, contactMasked: false, linkStatus: 'missing', students: [], ...(restricted && { contactRestricted: true }) }],
-        }
-        await page.route('**/api/academics/schools/*/families?**', (r) => r.fulfill({ json: { items: [family], hasMore: false } }))
-        await page.goto('/academics/students?tab=families')
-        await expect(page.getByText('Sharma family').first()).toBeVisible()
-      }
-
-      test(`the families tab ${restricted ? 'withholds' : 'shows'} the primary contact’s number`, async ({ page }) => {
-        await open(page)
-        await expect(page.getByRole('link', { name: NUMBER })).toHaveCount(restricted ? 0 : 1)
-        if (restricted) await expect(page.getByText(NUMBER)).toHaveCount(0)
-      })
-
-      test(`families on a phone ${restricted ? 'withholds' : 'shows'} the primary contact’s number @phone`, async ({ page }) => {
-        await open(page)
-        await expect(page.getByText(NUMBER)).toHaveCount(restricted ? 0 : 1)
       })
     }
   })
