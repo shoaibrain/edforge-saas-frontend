@@ -4600,6 +4600,10 @@
     "stampVoid": "Void"
   },
   "counterPage": {
+    "receiptDay": "The receipt shows this day.",
+    "receiptDayCash": "The receipt shows this day, and the cash counts for {{date}}.",
+    "moreExpected_one": "{{amount}} more expected today from {{count}} family",
+    "moreExpected_other": "{{amount}} more expected today from {{count}} families",
     "title": "Take a payment",
     "whoTitle": "Who is paying?",
     "whoSub": "Search, or pick someone expected today",

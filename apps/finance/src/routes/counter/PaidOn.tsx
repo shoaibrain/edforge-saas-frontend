@@ -34,6 +34,9 @@ export function PaidOn({ c }: { c: Counter }) {
       {open && !held ? (
         <div className="space-y-3">
           <DateInput label={k('paidOn')} value={c.paidDate} onChange={c.setPaidDate} max={c.today} today={c.today} calendarSystem={calendarKind(settings.calendarSystem)} />
+          <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">
+            {c.method === 'cash' && c.paidDate < c.today ? k('receiptDayCash', { date: day(c.paidDate) }) : k('receiptDay')}
+          </p>
           <label className="block">
             <span className="mb-1 block text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{k('note')}</span>
             <Textarea value={c.notes} maxLength={500} rows={2} onChange={(e) => c.setNotes(e.target.value)} />

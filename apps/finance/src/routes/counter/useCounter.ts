@@ -137,7 +137,9 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const date = paidDate ?? today
   const [notes, setNotes] = useState('')
 
-  const sums = counterSums({ ticked: tickedTotal, amountText, method: ruleMethod, givenText, placed })
+  const counted = counterSums({ ticked: tickedTotal, amountText, method: ruleMethod, givenText, placed })
+  // The server counts a drawer by the day paid, so cash taken for an earlier day leaves today's drawer as it was.
+  const sums = date < today ? { ...counted, drawerCash: 0 } : counted
   const extraChoices = tickedTotal > 0 && ruleMethod === 'cash' ? extraMoneyChoices(personas, true).filter((c) => c === 'change') : []
 
   const history = usePayerPayments(schoolId, family.data?.family ? { familyId: family.data.family.id } : studentId ? { studentId } : null, {

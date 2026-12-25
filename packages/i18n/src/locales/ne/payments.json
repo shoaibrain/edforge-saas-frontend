@@ -4600,6 +4600,10 @@
     "stampVoid": "रद्द"
   },
   "counterPage": {
+    "receiptDay": "रसिदमा यही दिन देखिन्छ।",
+    "receiptDayCash": "रसिदमा यही दिन देखिन्छ, र नगद {{date}} को हिसाबमा गनिन्छ।",
+    "moreExpected_one": "आज {{count}} परिवारबाट थप {{amount}} आउने अपेक्षा छ",
+    "moreExpected_other": "आज {{count}} परिवारबाट थप {{amount}} आउने अपेक्षा छ",
     "title": "Take a payment",
     "whoTitle": "Who is paying?",
     "whoSub": "Search, or pick someone expected today",

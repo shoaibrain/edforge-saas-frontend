@@ -126,7 +126,7 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
       {list}
       {own === '' ? (
         <ReadFailed message={k('drawerFailed')} onRetry={() => window.location.reload()} />
-      ) : own === undefined ? <Skeleton className="h-60 w-full" /> : <Drawer schoolId={schoolId} today={today} own={own} />}
+      ) : own === undefined ? <Skeleton className="h-60 w-full" /> : <Drawer schoolId={schoolId} today={today} own={own} expected={expected} />}
     </div>
   )
 }
@@ -142,7 +142,7 @@ function Late({ days }: { days: number }) {
   )
 }
 
-function Drawer({ schoolId, today, own }: { schoolId: string; today: string; own: string | null }) {
+function Drawer({ schoolId, today, own, expected }: { schoolId: string; today: string; own: string | null; expected: readonly StudentAccount[] }) {
   const { k, money, method, gateway } = useCounterWords()
   const { i18n } = useTranslation('payments')
   const settings = useFinanceSettings()
@@ -181,6 +181,12 @@ function Drawer({ schoolId, today, own }: { schoolId: string; today: string; own
           </div>
         ))}
       </dl>
+      {expected.length > 0 && (
+        <p className="mt-3 mb-0 flex items-center gap-2 text-phone-footnote text-[rgb(var(--text-secondary))]">
+          <Clock aria-hidden="true" className="h-4 w-4" />
+          {k('moreExpected', { amount: money(expected.reduce((n, a) => n + (a.promise?.amount ?? 0), 0)), count: expected.length })}
+        </p>
+      )}
       <p className="mt-3 mb-0 flex items-center gap-2 text-phone-footnote text-[rgb(var(--text-secondary))]">
         <Banknote aria-hidden="true" className="h-4 w-4" />
         {k('cashToCount', { amount: money(view.cash) })}

@@ -188,6 +188,14 @@ describe('the jobs the office could already do', () => {
     expect(h.record.mock.calls[0]![0]).toMatchObject({ paidDate: '2027-02-09', notes: 'Banked yesterday' })
   })
 
+  it('says cash taken for an earlier day leaves today’s drawer as it was', () => {
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Paid today' }))
+    fireEvent.change(screen.getByLabelText('Paid on'), { target: { value: '2027-02-09' } })
+    expect(screen.getByText(/the cash counts for/)).toBeTruthy()
+    expect(screen.getByText('No change')).toBeTruthy()
+  })
+
   it('will not take money dated after today', () => {
     show()
     fireEvent.click(screen.getByRole('button', { name: 'Paid today' }))
