@@ -1,0 +1,176 @@
+/**
+ * People › Residence › Night attendance (/people/residence/night-attendance).
+ *
+ * Tonight's safety roll by faces: each room's girls or boys, counted head by
+ * head. Those out on a pass sit in their room already set. Save waits until
+ * everyone still on the roll is In or Missing. With no connection the marks
+ * stay on this device and are sent when it is back.
+ */
+import { useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { toast } from 'sonner'
+import { ABACContext, useIsTenantAdmin } from '@edforge/abac'
+import { useNightAttendance, useOwnAccount, usePasses, useResidences, useSaveNightAttendance } from '@edforge/api-client/hooks'
+import { readApiError } from '@edforge/api-client/errors'
+import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
+import { useFramePage } from '@edforge/config/dock-place'
+import { useTranslation } from '@edforge/i18n'
+import { EmptyState, ErrorState, LoadingState, NoAccess, PageHero, RollCall, Segmented, type AttendanceRollEntry } from '@edforge/ui'
+import { useActiveSchoolId } from '../../stores/app.store'
+import { countNight, nightRooms, nightSaveBody, type NightMark, type NightRoom } from '../../lib/care-transport/night-attendance'
+import { clockLabel, dayLabel, isOverdue } from '../../lib/care-transport/pass-words'
+import { useNightDraft } from './useNightDraft'
+
+const online = {
+  subscribe: (cb: () => void) => {
+    window.addEventListener('online', cb)
+    window.addEventListener('offline', cb)
+    return () => {
+      window.removeEventListener('online', cb)
+      window.removeEventListener('offline', cb)
+    }
+  },
+  get: () => navigator.onLine,
+}
+
+export default function NightAttendanceRoute() {
+  const { t, i18n } = useTranslation('people')
+  useFramePage()
+  const schoolId = useActiveSchoolId()
+  const today = useSchoolToday()
+  const timeZone = useSchoolSettings()?.timezone
+  const account = useOwnAccount(useContext(ABACContext)?.user?.id)
+  const staffId = account.data?.staffId
+  const admin = useIsTenantAdmin()
+  const residences = useResidences(schoolId)
+
+  const mine = useMemo(
+    () => (residences.data ?? []).filter((r) => r.isActive && (admin || (!!staffId && r.wardenStaffIds?.includes(staffId)))),
+    [residences.data, admin, staffId],
+  )
+  const [picked, setPicked] = useState<string>()
+  const residence = mine.find((r) => r.residenceId === picked) ?? mine.find((r) => staffId && r.wardenStaffIds?.includes(staffId)) ?? mine[0]
+  const title = t('night.title')
+
+  if (residences.state === 'loading' || account.state === 'loading') return <Page title={title}><LoadingState label={t('night.loading')} size="page" /></Page>
+  if (residences.state === 'off') return <Page title={title}><EmptyState title={t('night.off')} /></Page>
+  if (residences.state === 'refused' || (residences.state === 'ready' && !residence)) {
+    return <Page title={title}><NoAccess page={title} title={t('night.noAccess')} who={t('night.who')} /></Page>
+  }
+  if (!residence || !schoolId) return <Page title={title}><ErrorState title={t('night.error')} onRetry={() => void residences.refetch()} /></Page>
+
+  const day = new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${today}T00:00:00Z`))
+  return (
+    <Page title={title} sub={`${residence.name} · ${day}`}>
+      {mine.length > 1 && (
+        <Segmented
+          aria-label={t('night.residence')}
+          value={residence.residenceId}
+          onChange={setPicked}
+          options={mine.map((r) => ({ value: r.residenceId, label: r.name }))}
+        />
+      )}
+      <Sheet key={`${residence.residenceId}:${today}`} schoolId={schoolId} residenceId={residence.residenceId} name={residence.name} date={today} timeZone={timeZone} />
+    </Page>
+  )
+}
+
+function Page({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <div className="mx-auto flex w-full max-w-240 flex-col gap-4 p-4 md:p-8">
+      <PageHero variant="page" title={title} description={sub} descriptionBelow />
+      {children}
+    </div>
+  )
+}
+
+function Sheet({ schoolId, residenceId, name, date, timeZone }: { schoolId: string; residenceId: string; name: string; date: string; timeZone?: string }) {
+  const { t, i18n } = useTranslation('people')
+  const key = { date, session: 'night' as const }
+  const sheet = useNightAttendance(schoolId, residenceId, key)
+  const passes = usePasses(schoolId)
+  const save = useSaveNightAttendance(schoolId, residenceId, key)
+  const connected = useSyncExternalStore(online.subscribe, online.get)
+  const draft = useNightDraft(`${schoolId}:${residenceId}:${date}`)
+  const [failed, setFailed] = useState<string>()
+
+  const rooms: NightRoom[] = useMemo(
+    () =>
+      sheet.data
+        ? nightRooms(sheet.data, passes.data).map((room) => ({
+            ...room,
+            seats: room.seats.map((s) => (s.awayUntil === undefined && draft.marks[s.studentId] ? { ...s, mark: draft.marks[s.studentId] } : s)),
+          }))
+        : [],
+    [sheet.data, passes.data, draft.marks],
+  )
+  const count = countNight(rooms)
+
+  const roll: AttendanceRollEntry[] = useMemo(() => {
+    const away = (until: string) => {
+      if (!until) return t('night.out')
+      if (isOverdue(until, Date.now())) return t('night.lateBack', { time: clockLabel(until, i18n.language, timeZone) })
+      return t('night.outTill', { when: `${dayLabel(until, date, i18n.language, timeZone, t('night.tomorrow'))} ${clockLabel(until, i18n.language, timeZone)}`.trim() })
+    }
+    return rooms.flatMap((room) =>
+      room.seats.map((s) => ({
+        personId: s.studentId,
+        name: s.name,
+        firstName: s.name.split(' ')[0],
+        attendanceEventCategoryDescriptor: s.mark === 'in' ? ('In Attendance' as const) : s.mark === 'missing' ? ('Unexcused Absence' as const) : null,
+        ...(s.awayUntil !== undefined && { away: away(s.awayUntil) }),
+      })),
+    )
+  }, [rooms, t, i18n.language, timeZone, date])
+
+  const roomOf = useMemo(() => new Map(rooms.flatMap((r) => r.seats.map((s) => [s.studentId, t('night.room', { name: r.roomName })] as const))), [rooms, t])
+
+  const send = async () => {
+    if (!sheet.data) return
+    setFailed(undefined)
+    if (!navigator.onLine) return draft.queue()
+    try {
+      await save.mutateAsync(nightSaveBody(sheet.data.version, rooms))
+      draft.clear()
+      toast.success(count.missing ? t('night.savedMissing', { n: count.missing }) : t('night.savedAll'))
+    } catch (error) {
+      setFailed(readApiError(error).code === 'ROLL_CALL_CHANGED' ? t('night.changed') : t('night.saveFailed'))
+    }
+  }
+
+  // A save asked for with no connection goes as soon as there is one.
+  const ready = connected && draft.queued && !!sheet.data && count.toCount === 0 && !save.isPending && !failed
+  useEffect(() => {
+    if (ready) void send()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per reconnect
+  }, [ready])
+
+  if (sheet.state === 'loading') return <LoadingState label={t('night.loading')} size="page" />
+  if (sheet.state === 'off') return <EmptyState title={t('night.off')} />
+  if (sheet.state === 'refused') return <NoAccess page={t('night.title')} title={t('night.noAccess')} who={t('night.who')} />
+  if (!sheet.data) return <ErrorState title={t('night.error')} onRetry={() => void sheet.refetch()} />
+  if (roll.length === 0) return <EmptyState title={t('night.empty')} />
+
+  const saved = sheet.data.version > 0 && Object.keys(draft.marks).length === 0 && count.toCount === 0
+  return (
+    <RollCall
+      kind="safety"
+      roll={roll}
+      label={name}
+      groupOf={(e) => roomOf.get(e.personId)}
+      compact
+      viewSwitch={false}
+      hint={[t('night.counted'), count.away ? t('night.onPass', { n: count.away }) : null].filter(Boolean).join(' · ')}
+      onMark={(change) => {
+        setFailed(undefined)
+        const mark: NightMark = change.attendanceEventCategoryDescriptor === null ? 'uncounted' : change.attendanceEventCategoryDescriptor === 'Unexcused Absence' ? 'missing' : 'in'
+        draft.set(change.personId, mark)
+      }}
+      saveLabel={t('night.save')}
+      onSave={() => void send()}
+      saving={save.isPending}
+      pending={!connected}
+      saved={saved}
+      saveFail={failed ? { title: failed } : undefined}
+    />
+  )
+}

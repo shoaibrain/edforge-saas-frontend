@@ -49,7 +49,8 @@ export const RT_ACCESS: Record<RtView, Rule> = {
   'rooms/rooms-beds': { act: ['warden', 'admin'], read: LEADERS },
   'rooms/room': { act: ['warden', 'admin'], read: ['principal'] },
   'rooms/allocate': { act: ['warden', 'admin'] },
-  'night-attendance/roll': { act: ['warden'] },
+  // The organization admin can do everything in their own school.
+  'night-attendance/roll': { act: ['warden', 'admin'] },
   'trips-today/overview': { act: ['admin'], read: LEADERS },
   'trips-today/gate': { act: ['admin'] },
   'route/fee': { act: ['admin'], read: LEADERS },
