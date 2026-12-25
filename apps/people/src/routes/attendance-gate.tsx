@@ -56,12 +56,14 @@ import {
 } from '../lib/people'
 
 const CARD = 'rounded-2xl bg-[rgb(var(--background-secondary))] dark:border-[0.5px] dark:border-[rgb(var(--separator))]'
-const GROUP = `${CARD} overflow-hidden [&>li+li]:border-t [&>li+li]:border-[rgb(var(--separator))]`
+// A list group's corners are a step tighter than a card's (kit `.ef-group`).
+const GROUP = 'overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))] dark:border-[0.5px] dark:border-[rgb(var(--separator))] [&>li+li]:border-t [&>li+li]:border-[rgb(var(--separator))]'
 const HEAD = 'flex items-baseline gap-3 px-4 pb-1.5 text-phone-footnote font-semibold leading-4.5 text-text-secondary'
 const TIMES = 'ml-auto grid grid-cols-[4.75rem] gap-x-3 text-right tabular-nums whitespace-nowrap md:grid-cols-[4.75rem_4.75rem]'
-/** The day stepper's round buttons and Today pill (kit `.pcirc`, `.ef-pill.on-page`). */
+/** The Today pill and the day stepper's round buttons (kit `.ef-pill.on-page`, `.pcirc`). */
 const PILL =
   'h-9 touch:h-11 rounded-full bg-background-secondary text-sm font-medium leading-5.5 text-text-primary shadow-[inset_0_0_0_0.5px_rgb(var(--separator))] hover:bg-background-tertiary'
+const ROUND = 'ef-glass-clear-control ef-press relative grid h-9 w-9 flex-none place-items-center rounded-full border-0 text-[rgb(var(--text-primary))] after:absolute after:-inset-1 after:content-[""] disabled:opacity-50'
 const STAFF_MORNING = { from: 390, to: 600 }
 const STUDENT_MORNING = { from: 510, to: 600 }
 
@@ -222,13 +224,13 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
       )}
       <span className="flex-1" />
       <span className="flex items-center gap-2">
-        <button type="button" className={cn(PILL, 'grid w-9 touch:w-11 place-items-center')} aria-label={`${weekdayName(weekdayOf(previous), i18n.language)}, ${format(previous, 'monthDay')}`} onClick={() => set({ date: previous })}>
+        <button type="button" className={ROUND} aria-label={`${weekdayName(weekdayOf(previous), i18n.language)}, ${format(previous, 'monthDay')}`} onClick={() => set({ date: previous })}>
           <ChevronLeft aria-hidden="true" className="h-5 w-5" />
         </button>
         <button type="button" className={cn(PILL, 'px-4')} onClick={() => set({ date: undefined })}>
           {date === today ? t('gateTimes.today') : shortDay(date)}
         </button>
-        <button type="button" className={cn(PILL, 'grid w-9 touch:w-11 place-items-center')} aria-label={t('gateTimes.nextDay')} disabled={date >= today} onClick={() => set({ date: next === today ? undefined : next })}>
+        <button type="button" className={ROUND} aria-label={t('gateTimes.nextDay')} disabled={date >= today} onClick={() => set({ date: next === today ? undefined : next })}>
           <ChevronRight aria-hidden="true" className="h-5 w-5" />
         </button>
       </span>
@@ -330,7 +332,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
           <b className="mb-1 block font-semibold text-text-primary">{t(students ? 'gateTimes.note.students' : 'gateTimes.note.staff')}</b>
           {whole ? t('gateTimes.note.wholeBody', { n: n(away.length) }) : t(students ? 'gateTimes.note.studentsBody' : 'gateTimes.note.staffBody')}
           {phone && !students && (
-            <Button variant="filled" size="lg" className="mt-3 w-full" onClick={markStaff}>
+            <Button variant="filled" size="lg" className="mt-3 w-full leading-5 [&_svg]:size-5" onClick={markStaff}>
               <UserCheck className="size-5" aria-hidden="true" />
               {t('gateTimes.markStaff')}
             </Button>
@@ -395,7 +397,8 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
 
   if (phone)
     return (
-      <MobilePageFrame title={title} chrome="root">
+      // The shell's page is already this colour.
+      <MobilePageFrame title={title} chrome="root" className="bg-transparent">
         <p className="-mt-3 -mb-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>
         <div data-page="people-attendance-gate" className="flex flex-col gap-4">
           {body()}
