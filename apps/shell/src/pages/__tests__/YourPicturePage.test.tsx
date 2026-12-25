@@ -90,7 +90,7 @@ describe('YourPicturePage', () => {
       .mockResolvedValueOnce({ documentId: 'd1', status: 'ready' })
     show()
     await pick()
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('account.page.photo.saved'))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('yourPicture.saved'))
     const asStudent = { meta: { roleContext: 'Student' } }
     expect(api.apiPost).toHaveBeenNthCalledWith(1, `/academics/students/s1/photo?schoolId=${SCHOOLS.scoggins.id}`, { documentType: 'photo', fileName: 'me.jpg', fileType: 'image/jpeg', fileSize: 1 }, asStudent)
     expect(fetch).toHaveBeenCalledWith('https://files.example/put', expect.objectContaining({ method: 'PUT', headers: { 'Content-Type': 'image/jpeg' } }))
