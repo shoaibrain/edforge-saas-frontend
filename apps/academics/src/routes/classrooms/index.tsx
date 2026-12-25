@@ -1,8 +1,8 @@
 /**
  * Classrooms module (/classrooms): the school-wide classroom tabs.
  *
- * - Classrooms: every classroom of a year as a table (or cards), under
- *   one hero band (components/school/classrooms).
+ * - Classes: the school's grades and sections (components/school/classes,
+ *   design v2 `classes/list`), the default; it has no tab strip.
  * - Gradebook: every classroom's marks for a term, and insights
  *   (components/school/gradebook).
  * - Grading policies: the default policy, others, Try a score and the
@@ -18,7 +18,7 @@ import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { usePermission, useResourcePermissions } from '@edforge/abac'
 import { School, BookCheck, Settings, Plus } from 'lucide-react'
-import { Button, ListState, PageHero, Tabs, useIsPhone } from '@edforge/ui'
+import { Button, ListState, PageHero, Tabs } from '@edforge/ui'
 import { schoolToday, useSchoolDate } from '@edforge/date-utils'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -26,7 +26,7 @@ import { useAllSchoolSections } from '../../hooks/useSections'
 import { useCurrentAcademicYear } from '../../hooks'
 import { PoliciesTab } from '../../components/school/policies/PoliciesTab'
 import { ClassroomsTab } from '../../components/school/classrooms/ClassroomsTab'
-import { PhoneClassrooms } from '../../components/school/classrooms/PhoneClassrooms'
+import { ClassesPage } from '../../components/school/classes/ClassesPage'
 import { GradebookTab } from '../../components/school/gradebook/GradebookTab'
 import { AttendanceTab } from '../../components/school/attendance/AttendanceTab'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
@@ -55,7 +55,6 @@ const TAB_SIGNATURE: Partial<Record<ClassroomTabId, IconName>> = {
 // ============================================================================
 
 export function ClassroomsModule() {
-  const isPhone = useIsPhone()
   const schoolId = useActiveSchoolId() || undefined
   const canViewClassrooms = usePermission('view', 'scheduling', schoolId)
   const search = useSearch({ strict: false }) as { tab?: string }
@@ -63,8 +62,8 @@ export function ClassroomsModule() {
   if (!canViewClassrooms) return <ScreenNoAccess screen="classes" />
   // The old Attendance tab: the overview, or its monthly report.
   if (tab === 'attendance') return <AttendanceTab />
-  // Phones get the list as its own screen, without the tab strip.
-  if (isPhone && tab === 'classrooms') return <PhoneClassrooms />
+  // Classes (design v2 `classes/list`) is the place itself; the gradebook and policies keep their tabbed page for now.
+  if (tab !== 'gradebook' && tab !== 'policies') return <ClassesPage />
   return <ClassroomsPage />
 }
 
