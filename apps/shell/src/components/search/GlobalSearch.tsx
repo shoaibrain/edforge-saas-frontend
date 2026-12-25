@@ -6,7 +6,7 @@
  * pull-down calls the same function. ⌘K / Ctrl+K, and "/" when nothing is
  * being typed, open it on every page.
  *
- * The panel itself (SearchPanel: the CommandBar and what feeds it) is its own
+ * The panel itself (SearchSurfaceV2 and what feeds it) is its own
  * chunk, fetched once the shell is idle and mounted the first time search
  * opens, then kept so it can close with its own motion.
  */
@@ -18,10 +18,7 @@ import { showSearch, trackPresses, useSearchStore } from './search-store'
 
 export { openSearch } from '@edforge/config/search-channel'
 
-import { v2FrameOn } from '../../config/nav-v2'
-
-// The v2 frame draws the approved search (SearchSurfaceV2); off, the v1 CommandBar.
-const loadPanel = () => (v2FrameOn() ? import('./SearchSurfaceV2').then((m) => ({ SearchPanel: m.SearchSurfaceV2 })) : import('./SearchPanel'))
+const loadPanel = () => import('./SearchSurfaceV2').then((m) => ({ SearchPanel: m.SearchSurfaceV2 }))
 const SearchPanel = lazy(() => loadPanel().then((m) => ({ default: m.SearchPanel })))
 
 /** Registers search with the channel, which shows the chrome's search controls; unregisters on unmount. */
