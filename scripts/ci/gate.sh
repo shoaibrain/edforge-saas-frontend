@@ -65,6 +65,7 @@ case "$step" in
     pnpm turbo lint --concurrency=4
     pnpm lint:scripts --quiet
     pnpm lint:test-collection
+    pnpm check:path-case
     pnpm check:tokens
     node scripts/ci/pins.mjs
     env_self_test

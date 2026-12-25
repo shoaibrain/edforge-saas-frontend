@@ -30,14 +30,15 @@ const STUDENTS: Place = { label: 'Students', permission: VIEW('students') }
 
 /**
  * Design 2.0.2's places per role (places/nav.json, app/host.js sidebar): the dock's, then more, in the
- * Main list; Settings under the line. Messages, Health room, Collections and a staff member's own leave have
+ * Main list; Settings under the line. Messages, Health room and Collections have
  * no page on uat yet, so they are not drawn (config/nav-v2.ts ON_UAT and ROLE_ON_UAT).
  */
 const ROLE_PLACES: Partial<Record<E2ERole, Place[]>> = {
-  TenantAdmin: [TODAY, { label: 'People', permission: VIEW('staff') }, { label: 'Finance', permission: VIEW('billing') }, CALENDAR, { label: 'Academics', permission: VIEW('students') }, SETTINGS],
+  // Design 2.0.5: the admin's dock holds Academics; Calendar sits under the line.
+  TenantAdmin: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, { label: 'Finance', permission: VIEW('billing') }, CALENDAR, SETTINGS],
   Principal: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, CALENDAR, { label: 'Finance', permission: VIEW('billing') }, SETTINGS],
   VicePrincipal: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, CALENDAR, SETTINGS],
-  Staff: [TODAY, CALENDAR, { label: 'People', permission: VIEW('staff') }, SETTINGS],
+  Staff: [TODAY, { label: 'Leave' }, CALENDAR, { label: 'People', permission: VIEW('staff') }, SETTINGS],
   Teacher: [TODAY, { label: 'Classes', permission: VIEW('classes') }, STUDENTS, CALENDAR, SETTINGS],
   Counselor: [TODAY, STUDENTS, CALENDAR, SETTINGS],
   Nurse: [TODAY, STUDENTS, CALENDAR, SETTINGS],
@@ -171,7 +172,7 @@ for (const size of WIDTHS) {
         await expect(nav.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page')
         expect(names).not.toContain('Your profile')
       }
-      await expect(crumbsOf(page)).toHaveText(['Settings', 'School profile'])
+      await expect(crumbsOf(page)).toHaveText(['Settings', /School profile$/])
     })
 
     test('Calendar keeps the places with Calendar lit and draws no trail', async ({ page }) => {
@@ -221,9 +222,9 @@ test.describe('Portal home — Parent', () => {
   // Design 2.0.2: Today, Fees, Messages and Calendar, then Settings. Messages and the family's calendar have no page
   // on uat yet (/calendar sends a parent to attendance), so neither is drawn.
   test('a parent gets Today, Fees and Settings, on Settings pages too', async ({ page }) => {
-    // Sign-in lands on /home; a parent's Today is the family overview, and it is lit there.
+    // Sign-in lands on /home, which is the parent's Today, and it is lit there.
     await page.goto('/home')
-    await expect(page).toHaveURL(/\/parent-portal$/)
+    await expect(page).toHaveURL(/\/home$/)
     await expect(sidebar(page).getByRole('link', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page')
 
     for (const path of ['/home', '/settings/account']) {

@@ -460,6 +460,9 @@
     "loading": "Loading",
     "tryAgain": "Try again",
     "back": "Back",
+    "route": {
+      "body": "Something went wrong on this page. Nothing you saved is lost. Try again, or go back."
+    },
     "error": {
       "title": "This page couldn't open",
       "body": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again."
@@ -469,7 +472,16 @@
       "who": "Your school admin can give you access.",
       "back": "Back to Today"
     },
-    "emptyRegion": "Nothing here yet"
+    "emptyRegion": "Nothing here yet",
+    "fresh": {
+      "asOf": "As of {{asOf}}",
+      "offline": "As of {{asOf}} · offline · changes save on this phone",
+      "noInternet": "No internet · as of {{asOf}} · {{note}}"
+    },
+    "load": {
+      "title": "Couldn't load this page",
+      "body": "Check your connection and try again. Nothing you saved is lost."
+    }
   },
   "conversation": {
     "conversations": "Conversations",

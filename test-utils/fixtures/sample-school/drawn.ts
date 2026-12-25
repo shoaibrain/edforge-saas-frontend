@@ -109,6 +109,17 @@ export const LESSONS: readonly DrawnLesson[] = [
   { classKey: '12B', subject: 'Science', area: 'science', teacher: 'Rebecca Sanders', meets: daily(4) },
   { classKey: '6A', subject: 'Art', area: 'arts', teacher: 'Paige Lawson', meets: [[3, 2]] },
 ]
+/** The signed-in student's own day, period by period, as their Today draws it (the class timetable above holds only the lessons staff screens name). */
+export const STUDENT_DAY = [
+  { subject: 'Math', teacher: 'Claire Greene', room: 'Room 203' },
+  { subject: 'History', teacher: 'Paul Rivera', room: 'Room 205' },
+  { subject: 'Spanish', teacher: 'Brenda Shepherd', room: 'Room 207' },
+  { subject: 'Science', teacher: 'Walter Lawson', room: 'Science lab' },
+  { subject: 'English', teacher: 'Angelina Turner', room: 'Room 203' },
+  { subject: 'Computing', teacher: 'Dominic Cooper', room: 'Room 203' },
+  { subject: 'Music', teacher: 'Kyle Lindgren', room: 'Room 203' },
+  { subject: 'Art', teacher: 'Paige Lawson', room: 'Room 203' },
+] as const
 /** Today's covers, as Today and Staff draw them. */
 export const COVERS = [
   { classKey: '5A', subject: 'Spanish', period: 1, away: 'Allison Porter', by: 'Kyle Lindgren' },
@@ -165,6 +176,13 @@ export const STAFF_LEAVE_AHEAD = [
   { name: 'Paige Young', type: 'Personal', from: '2027-02-16', to: '2027-02-17' },
   { name: 'Grace Holloway', type: 'Training', from: '2027-02-25', to: '2027-02-26' },
   { name: 'Priscilla Nguyen', type: 'Maternity', from: '2027-02-22', to: '2027-02-26' },
+] as const
+/** A person's own leave this year, as My leave draws it for every persona. The one asked today waits for the principal. */
+export const OWN_LEAVE = [
+  { type: 'Annual', from: '2026-12-14', to: '2026-12-17', asked: '2026-12-01', approved: '2026-12-02' },
+  { type: 'Personal', from: '2027-02-02', to: '2027-02-04', asked: '2027-01-27', approved: '2027-01-28' },
+  { type: 'Personal', from: '2027-02-18', to: '2027-02-18', asked: '2027-02-10' },
+  { type: 'Annual', from: '2027-03-23', to: '2027-03-25', asked: '2027-01-25', approved: '2027-01-26' },
 ] as const
 
 /** Today for the organization admin: money in this week, this morning's counter and the late invoices. The week's number of payments is not drawn. */

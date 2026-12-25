@@ -56,7 +56,7 @@ import { LIST as REVIEWED, readReviewed, reviewedPages } from './reviewed.mjs'
 import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
-import { offUnits, roleProblems } from './reach.mjs'
+import { offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
 import { FIGURE_GAPS } from '../design-parity/structure.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
@@ -291,14 +291,18 @@ if (RUN_DESIGN) {
   // A unit switched off for a role the v2 page is shown to: open it as its capture says and prove the page doesn't draw it.
   const opensLines = []
   const off = lines.length ? [] : offUnits(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
-  if (off.length) {
+  // The proof opens each capture in the built app beside the locked design. A run asked for --static (CI's fast
+  // gates) has neither, so it leaves it to the design-gate job, which never passes the flag.
+  const left = argv.includes('--static')
+  if (off.length && !left) {
     const dir = join(OUT, 'off-units')
-    spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), 'off-units', dir], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, DESIGN_OFF_UNITS: off.join(',') } })
+    const captures = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
+    const on = JSON.stringify(Object.fromEntries(off.map((id) => [id, onUnits(captures, id)])))
+    spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), 'off-units', dir], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, DESIGN_OFF_UNITS: off.join(','), DESIGN_ON_UNITS: on } })
     const file = join(dir, 'off-units.jsonl')
-    const map = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
     const rows = new Map((existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []).map((r) => [`${r.id}|${r.device}`, r]))
     for (const id of off) {
-      for (const d of map.screens[id]?.devices ?? []) {
+      for (const d of captures.screens[id]?.devices ?? []) {
         const r = rows.get(`${id}|${d}`)
         if (!r) lines.push(`${id} ${d}: switched off, and its proof didn't run (see the run above)`)
         else if (r.problem) lines.push(`${id} ${d}: switched off for ${r.persona}, but ${r.problem}`)
@@ -307,7 +311,8 @@ if (RUN_DESIGN) {
     }
   }
   if (lines.length) failures.push(`place roles: ${lines.length}`)
-  section(`2c. A v2 place page draws only units that are on and mapped${off.length ? ` (${off.length} switched-off captures proven not drawn)` : ''}`, lines)
+  const proof = left ? `${off.length} switched-off captures not opened by this static run: the design-gate job proves them` : `${off.length} switched-off captures proven not drawn`
+  section(`2c. A v2 place page draws only units that are on and mapped${off.length ? ` (${proof})` : ''}`, lines)
   if (opensLines.length) section('2d. Panels switched off: the page each button opens instead (the verifier checks it does the same job)', opensLines)
 }
 
@@ -361,7 +366,9 @@ if (!STATIC) {
       if (!entries.some((e) => e.persona === persona)) lines.push(`${id}: persona ${persona} is not mapped (add ${id}--as-${persona} to map.json)`)
     }
     for (const e of entries) {
-      if (e.status === 'not built yet' || !e.route || !e.persona) lines.push(`${e.key}: not captured (needs a route, a persona and a status other than "not built yet")`)
+      if (e.waitsForRole !== undefined && !waitProblem(e, map.personas)) {
+        // Listed in its own section of every report; its devices are still checked below.
+      } else if (e.status === 'not built yet' || !e.route || !e.persona) lines.push(`${e.key}: not captured (needs a route, a persona and a status other than "not built yet")`)
       else if (e.route.startsWith('/dev/')) lines.push(`${e.key}: route ${e.route} is a dev fixture, not the screen`)
       for (const [p, st] of Object.entries(e.as ?? {})) if (st === 'not built yet') lines.push(`${e.key}@${p}: not captured (its "as" status for ${p} is "not built yet")`)
       if (e.score === false && e.state !== 'loading') lines.push(`${e.key}: "score": false is only for a loading state; this capture draws ${e.state ?? 'default'} and must be scored`)
@@ -461,6 +468,11 @@ if (!STATIC) {
 }
 
 // What the judge excuses, named on every run so it is not forgotten.
+{
+  const waiting = waitingCaptures(JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8')))
+  for (const line of waiting) console.log(line)
+  section('Waiting for a role (unbuilt: not scored, not passed)', waiting.length ? waiting : ['none'])
+}
 section(`Known gap: ${FIGURE_GAPS}, excused only when the app draws none`, excused.length ? excused : ['not needed by any capture in this run'])
 
 // Drawn and scored, but on only in the mocked build: what a score of 90 includes that isn't live yet.
