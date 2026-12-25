@@ -144,7 +144,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   // Most staff reach Messages from Today, so on a phone it is a pushed page: Back and New in the dock.
   const pushed = staff && device !== 'desktop' && !IN_DOCK.includes(persona)
   // Where Messages is in the dock, the places stay and New sits beside them.
-  const jobs = staff && phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew } } : undefined
+  const jobs = staff && phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined
   useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs } : jobs ? { shape: 'list', kind: 'Conversation', places: true, jobs } : null)
   const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
