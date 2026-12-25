@@ -29,7 +29,7 @@ import { z } from 'zod'
 import { readApiError } from '@edforge/api-client/errors'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
-import { Button, InlineAlert, MobilePageFrame, PageHero, SegmentedControl, Skeleton, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState } from '@edforge/ui'
+import { Button, InlineAlert, cn, MobilePageFrame, PageHero, Skeleton, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
 import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/useStaff'
@@ -396,7 +396,8 @@ export function ClassroomDetailPage() {
 
       {/* With the stream on there are two views; the class list and classwork open from beside the stream. */}
       {streamOn && !showClose && (activeTab === 'overview' || activeTab === 'progress') && (
-        <SegmentedControl
+        <Tabs
+          variant="segmented"
           aria-label={t('portal:classroom.view')}
           className="self-start"
           value={activeTab}
@@ -484,5 +485,5 @@ export function ClassroomDetailPage() {
       </MobilePageFrame>
     )
   }
-  return <div className="flex min-h-full flex-col gap-4 p-4 lg:p-5">{page}</div>
+  return <div className={cn('flex min-h-full flex-col gap-4 p-4 lg:p-5', streamOn && 'lg:px-8')}>{page}</div>
 }
