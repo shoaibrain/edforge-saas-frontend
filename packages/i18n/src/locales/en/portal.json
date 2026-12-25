@@ -329,9 +329,11 @@
       "booked": "{{booked}} of {{count}} families booked",
       "hours": "{{from}} to {{to}}",
       "alsoNoSchool": "Also: no school on {{date}}, {{name}}.",
-      "alsoNoSchoolBare": "Also: no school on {{date}}."
+      "alsoNoSchoolBare": "Also: no school on {{date}}.",
+      "begin": "{{exam}} begin"
     },
-    "homeroomBy": "Homeroom teacher {{name}}"
+    "homeroomBy": "Homeroom teacher {{name}}",
+    "classes": "Classes"
   },
   "homework": {
     "title": "Homework",

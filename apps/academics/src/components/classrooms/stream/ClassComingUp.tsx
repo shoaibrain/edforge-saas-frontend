@@ -65,7 +65,8 @@ export function ClassComingUp({ section, schoolId }: { section: SectionResponseD
   }
   const title = (d: Dated) => {
     if (d.kind === 'homework') return t('classroom.coming.due', { title: d.title })
-    if (d.kind === 'exam') return t('classroom.coming.begins', { exam: d.title })
+    // "Winter term exams begin", "Midterm exam begins".
+    if (d.kind === 'exam') return t(/s$/i.test(d.title) ? 'classroom.coming.begin' : 'classroom.coming.begins', { exam: d.title })
     if (d.kind === 'noSchool') return d.title ? t('classroom.coming.noSchoolFor', { name: d.title }) : t('classroom.coming.noSchool')
     return d.title
   }
@@ -86,6 +87,7 @@ export function ClassComingUp({ section, schoolId }: { section: SectionResponseD
           id: d.id,
           day: Number(d.date.slice(8, 10)),
           weekday: weekdayName(dow(d.date), i18n.language, 'short'),
+          kind: d.kind,
           title: title(d),
           detail: detail(d),
           ...(open && { onSelect: () => open(d.open!) }),

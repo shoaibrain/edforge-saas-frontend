@@ -476,10 +476,10 @@ export function ClassroomDetailPage() {
       {deleteSheet}
     </>
   )
-  // The stream's own head is the page's title on a phone, with no bar above it.
+  // On a phone the shell's header names the class, with no bar above it.
   if (streamOn && isPhone) {
     return (
-      <MobilePageFrame chrome="pushed" titleDisplay="content" title={title}>
+      <MobilePageFrame chrome="root" title={title}>
         {page}
       </MobilePageFrame>
     )

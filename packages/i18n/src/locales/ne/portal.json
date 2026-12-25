@@ -329,9 +329,11 @@
       "booked": "{{count}} मध्ये {{booked}} परिवारले समय लिए",
       "hours": "{{from}} देखि {{to}}",
       "alsoNoSchool": "साथै: {{date}} मा विद्यालय बन्द, {{name}}।",
-      "alsoNoSchoolBare": "साथै: {{date}} मा विद्यालय बन्द।"
+      "alsoNoSchoolBare": "साथै: {{date}} मा विद्यालय बन्द।",
+      "begin": "{{exam}} सुरु"
     },
-    "homeroomBy": "गृह कक्षा शिक्षक {{name}}"
+    "homeroomBy": "गृह कक्षा शिक्षक {{name}}",
+    "classes": "कक्षाहरू"
   },
   "homework": {
     "title": "गृहकार्य",

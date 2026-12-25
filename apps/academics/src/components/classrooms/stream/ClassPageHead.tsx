@@ -5,9 +5,11 @@
  */
 
 import { PenLine, Sheet, UserCheck } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { useDockPlace, type DockMoreItem } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
-import { Button, PageHead, PageSchoolLine, useShellTaskBarShown } from '@edforge/ui'
+import { Button, PageHead, PageSchoolLine, useIsPhone, useShellTaskBarShown } from '@edforge/ui'
 import type { ReactNode } from 'react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useClassroomGlance } from '../classroom-page/useClassroomGlance'
@@ -33,6 +35,11 @@ export function ClassPageHead({ section, schoolId, closed, markable, state, menu
   const { t } = useTranslation('portal')
   const { name } = useClassGroup(section)
   const handheld = useShellTaskBarShown()
+  const isPhone = useIsPhone()
+  const navigate = useNavigate()
+  const lead = useIsSchoolLead(schoolId)
+  const admin = useIsTenantAdmin()
+  const leader = lead || admin
   const glance = useClassroomGlance(section, schoolId)
   const enterMarks = useEnterMarks(section.sectionId, glance)
   const canPost = usePostKinds(section).length > 0 && !closed
@@ -54,11 +61,15 @@ export function ClassPageHead({ section, schoolId, closed, markable, state, menu
       ? {
           shape: 'record',
           kind: 'Section (class)',
-          jobs: {
-            ...(attendance && { 'Take attendance': { ...attendance, style: 'quiet' as const } }),
-            ...(post && { 'New post': { ...post, style: 'filled' as const } }),
-          },
-          more: [...[post, attendance, scores].flatMap((a) => (a ? [a] : [])), ...more],
+          // A teacher's two jobs are in the dock (a tablet posts from the stream); a leader's are under More.
+          jobs: leader
+            ? {}
+            : {
+                ...(attendance && { 'Take attendance': { ...attendance, style: 'quiet' as const } }),
+                ...(isPhone && post && { 'New post': { ...post, style: 'filled' as const } }),
+              },
+          more: leader ? [...[post, attendance, scores].flatMap((a) => (a ? [a] : [])), ...more] : [],
+          back: { label: t('classroom.classes'), onPress: () => void navigate({ to: '/classrooms', search: { tab: undefined } as never }) },
         }
       : null,
   )
@@ -66,7 +77,8 @@ export function ClassPageHead({ section, schoolId, closed, markable, state, menu
   if (handheld) {
     return (
       <header>
-        <h1 className="ef-ltitle m-0">{name}</h1>
+        {/* On a phone the shell's header draws the name. */}
+        {!isPhone && <h1 className="ef-ltitle m-0">{name}</h1>}
         <PageSchoolLine className="[&>button]:mt-2.75" />
         <p className="m-0 mt-2 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))] md:text-sm">{about}</p>
       </header>
