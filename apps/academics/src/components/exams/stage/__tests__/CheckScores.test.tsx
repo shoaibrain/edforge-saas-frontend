@@ -68,6 +68,19 @@ describe('CheckScores', () => {
     await waitFor(() => expect(move).toHaveBeenCalledTimes(2))
     expect(move).toHaveBeenCalledWith({ action: 'check', examCourseId: 'Math', sectionId: '8A', part: 'Practical', expectedVersion: 2 })
   })
+
+  it('opens a paper in any state, and locks a checked one only after asking', async () => {
+    const view = render(<CheckScores read={read} examId="e1" />)
+    expect(screen.getByRole('button', { name: 'Open Math 9A, Not started' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open English 8A, Checked' })).toBeInTheDocument()
+    view.unmount()
+    const lockable = { ...read, papers: classPapers([{ ...sheet('8A', 'English', 'checked', 18), allowed: ['lock'] }] as never) }
+    render(<CheckScores read={lockable} examId="e1" paper="English" section="8A" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Lock' }))
+    expect(move).not.toHaveBeenCalled()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Lock' }).at(-1)!)
+    await waitFor(() => expect(move).toHaveBeenCalledWith({ action: 'lock', examCourseId: 'English', sectionId: '8A', part: 'whole', expectedVersion: 2 }))
+  })
 })
 
 describe('CloseScoring', () => {

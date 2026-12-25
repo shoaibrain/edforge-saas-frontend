@@ -7,7 +7,7 @@
 
 import type { ExamCourseResponseDto, ExamScoreResponseDto, GradingPolicyResponseDto } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, enrollmentDto, relatedId, staffNamed, studentsOf, userIdOf } from '.'
-import { at, courseDto, lessonsOf } from './day'
+import { at, courseDto, lessonSectionDto, lessonsOf } from './day'
 import { SAMPLE_EXAMS } from './exams'
 
 const TODAY = SAMPLE.now.date
@@ -57,4 +57,19 @@ export const GRADING_POLICY: GradingPolicyResponseDto = {
   policyId: relatedId(SAMPLE.school.id, 'e7000001'), schoolId: SAMPLE.school.id, tenantId: SAMPLE.tenant.id, policyName: 'Letter grades', gpaScale: '4.0', schemeType: 'letter_gpa',
   letterGrades: [letter('A', 90, 100, 4), letter('B', 80, 89.99, 3), letter('C', 70, 79.99, 2), letter('D', 60, 69.99, 1), letter('F', 0, 59.99, 0)],
   categoryWeights: [], roundingRule: 'nearest', minimumPassingGrade: 60, isDefault: true, isActive: true, createdAt: at(SAMPLE.year.startDate, '08:00'), updatedAt: at(SAMPLE.year.startDate, '08:00'),
+}
+
+/** Where Science 10 A's theory marks stand, as the teacher's Classes card draws it: 12 of 18. */
+export const SCIENCE_SHEET = {
+  examCourseId: SCIENCE_PAPER.examCourseId,
+  sectionId: lessonSectionDto(lessonsOf('10A').find((l) => l.subject === 'Science')!).sectionId,
+  part: 'theory',
+  state: 'entering' as const,
+  progress: { students: 18, entered: 12, notTaking: 0, missing: 6 },
+  allowed: ['edit', 'submit'],
+}
+
+/** The practical part, which another teacher scores: the school's admin may type it for them. */
+export function sciencePracticalSheet(persona: string | undefined) {
+  return { ...SCIENCE_SHEET, part: 'practical', allowed: persona === 'admin' ? ['edit', 'submit'] : [] }
 }

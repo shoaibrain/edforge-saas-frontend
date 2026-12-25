@@ -213,6 +213,31 @@ interface BreadcrumbItem {
 /** A remote names one URL segment (a person, a classroom) with `edforge:crumb` { segment, label }. */
 const CRUMB_EVENT = 'edforge:crumb'
 
+/**
+ * A page that lives under one place and belongs to another (Enter scores is
+ * under its class and reads "Exams › Unit test 2 › Science · 10 A") sends its
+ * whole trail: `edforge:trail` { path, items }, the last item being the page.
+ */
+const TRAIL_EVENT = 'edforge:trail'
+
+interface SentTrail {
+  path: string
+  items: { label: string; path?: string }[]
+}
+
+function useSentTrail(): SentTrail | null {
+  const [sent, setSent] = useState<SentTrail | null>(null)
+  useEffect(() => {
+    const onTrail = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<SentTrail>>).detail
+      setSent(detail?.path && detail.items?.length ? { path: detail.path, items: detail.items } : null)
+    }
+    window.addEventListener(TRAIL_EVENT, onTrail)
+    return () => window.removeEventListener(TRAIL_EVENT, onTrail)
+  }, [])
+  return sent
+}
+
 function useCrumbLabels(): Record<string, string> {
   const [labels, setLabels] = useState<Record<string, string>>({})
   useEffect(() => {
@@ -279,6 +304,7 @@ export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
   const named = useCrumbLabels()
+  const sent = useSentTrail()
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, activeSchoolId)
@@ -407,10 +433,19 @@ export function Breadcrumbs() {
 
   const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
   const pathname = matches[matches.length - 1]?.pathname ?? '/'
-  const breadcrumbs = useMemo(
-    () => (role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)),
-    [trail, pathname, role, persona, tNav],
-  )
+  const breadcrumbs = useMemo(() => {
+    if (sent && pathname.endsWith(sent.path)) {
+      return sent.items.map((item, index) => ({
+        id: `crumb-sent-${index}`,
+        label: item.label,
+        path: item.path ?? '',
+        isCurrentPage: index === sent.items.length - 1,
+        isDynamic: false,
+        isNonNavigable: !item.path,
+      }))
+    }
+    return role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
+  }, [trail, pathname, role, persona, tNav, sent])
 
   // A trail of the page alone says nothing the title does not.
   if (breadcrumbs.length < 2) {
