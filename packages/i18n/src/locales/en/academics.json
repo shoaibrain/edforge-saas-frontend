@@ -3793,7 +3793,8 @@
     },
     "grade": {
       "one": "Grade {{grade}}",
-      "many": "Grades {{grades}}"
+      "many": "Grades {{grades}}",
+      "unknown": "Grade not known"
     },
     "marks": {
       "none": "No marks yet",
