@@ -60,7 +60,9 @@ export function groupLabel(g: FactGroup<CourseFacts>, t: Translate): string | nu
   return t(`school.curriculum.group.${g.value}`)
 }
 
-export function gradeName(code: string, t: Translate): string {
+export function gradeName(code: string | null | undefined, t: Translate): string {
+  // A record without a grade says so; no grade is guessed for it.
+  if (!code?.trim()) return t('school.grade.unknown')
   const key = code.trim().toUpperCase()
   if (/^\d+$/.test(key)) return t('school.grade.one', { grade: String(Number(key)) })
   const name = t(`school.curriculum.gradeName.${key}`)
