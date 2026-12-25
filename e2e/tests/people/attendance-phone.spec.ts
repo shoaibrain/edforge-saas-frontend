@@ -6,32 +6,23 @@ import { mockPeopleApi } from '../../fixtures/people'
 import { expectNoHorizontalOverflow, expectNoTable, expectTapTargets } from '../../fixtures/hig'
 
 test.describe('Staff attendance on a phone (P7)', () => {
-  test('the day list, then P / L / ½ / A rows, leave locked, a save bar with the counts @phone', async ({ page }) => {
+  test('faces with everyone in, leave named off the roll, a save bar in place of the dock @phone', async ({ page }) => {
     const saves: unknown[] = []
     await page.route('**/api/schools/*/staff-attendance/*', (r) => {
       if (r.request().method() !== 'PUT') return r.fallback()
       saves.push(r.request().postDataJSON())
-      return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ schoolId: 's', date: 'd', entries: [], markedBy: 'u', markedAt: new Date().toISOString(), version: 1 }) })
     })
     await mockPeopleApi(page, { staffAttendance: true })
     await page.goto('/people/attendance')
-    // Upright or on its side the address is the day list, a People place with the dock (D6); marking is the task screen, where it hides.
-    const places = page.getByRole('group', { name: 'People', exact: true })
-    await expect(places).toBeVisible()
-    await expect(page.getByRole('region', { name: /^Today · not marked yet$/ })).toBeVisible()
-    await expect(page.getByRole('radiogroup')).toHaveCount(0)
-    await expectNoHorizontalOverflow(page)
-    await page.getByRole('button', { name: 'Take attendance' }).click()
-    await expect(page).toHaveURL(/\/people\/attendance\?mode=mark$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Take attendance' })).toBeVisible()
-    await expect(places).toHaveCount(0)
-    // The register is drawn (a working teacher's row) before the one on leave is checked for no choices.
-    await expect(page.getByRole('radiogroup', { name: /Bikash Rai/ })).toBeVisible()
-    await expect(page.getByRole('radiogroup', { name: /Anita Gurung/ })).toHaveCount(0)
+    const roll = page.getByRole('list', { name: 'Staff attendance' })
+    await expect(roll.getByRole('button', { name: /^Bikash/ })).toBeVisible()
+    await expect(roll.getByRole('button', { name: /^Anita/ })).toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'People', exact: true })).toHaveCount(0)
     await expectNoTable(page)
     await expectNoHorizontalOverflow(page)
-    await expectTapTargets(page.getByRole('radiogroup').first().getByRole('radio'))
-    await page.getByRole('button', { name: 'Save staff attendance' }).click()
+    await expectTapTargets(roll.getByRole('button'))
+    await page.getByRole('button', { name: 'Save attendance' }).click()
     await expect.poll(() => saves.length).toBe(1)
   })
 })
