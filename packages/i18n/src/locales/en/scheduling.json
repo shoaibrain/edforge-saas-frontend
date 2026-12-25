@@ -771,7 +771,8 @@
       "problem": {
         "order": "The day must end after it starts.",
         "empty": "Give both a start and an end time."
-      }
+      },
+      "unread": "The school's hours couldn't be read"
     },
     "fallbackNamed": "{{name}} (fallback)",
     "fallbackLabel": "School day (fallback)",

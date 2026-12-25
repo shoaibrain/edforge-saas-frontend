@@ -17,7 +17,7 @@ import { BELLS, EXAM_DAY, GRADED, HOLIDAY, WEEKEND } from './fixtures'
 
 const perms = vi.hoisted(() => ({ granted: new Set<string>() }))
 const route = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
-const svc = vi.hoisted(() => ({ profile: vi.fn(), bells: vi.fn(), year: vi.fn(), dates: vi.fn() }))
+const svc = vi.hoisted(() => ({ schoolUnread: false, hours: vi.fn(), profile: vi.fn(), bells: vi.fn(), year: vi.fn(), dates: vi.fn() }))
 
 vi.mock('@edforge/abac', () => ({
   useAcadFlag: () => false,
@@ -37,14 +37,14 @@ vi.mock('@/lib/shell-context', () => ({
   useActiveSchool: () => ({ activeSchoolId: 'school-hill', activeSchool: { name: 'Hill School' } }),
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' }),
 }))
-vi.mock('@/services/tenant.service', () => ({ tenantService: { getSchoolConfiguration: () => Promise.resolve({ startTime: '10:00', endTime: '16:00', periodDuration: 45, schoolDays: [1, 2, 3, 4, 5] }) } }))
+vi.mock('@/services/tenant.service', () => ({ tenantService: { getSchoolConfiguration: () => svc.hours() } }))
 vi.mock('@/services/shift-profile.service', () => ({ getShiftProfile: svc.profile }))
 vi.mock('@/services/bell-schedule.service', () => ({ getBellSchedules: svc.bells }))
 vi.mock('@/services/home.service', () => ({ getCurrentAcademicYear: svc.year }))
 vi.mock('@/services/calendar.service', () => ({ getCalendarDates: svc.dates }))
 vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({
   ...(await importOriginal<typeof SchoolReads>()),
-  useSchoolEnabledGradeOptions: () => ({ options: [], isLoading: false, source: 'enabledGradeLevels', labels: { PG: { en: 'Playgroup' }, NUR: { en: 'Nursery' } } }),
+  useSchoolEnabledGradeOptions: () => ({ options: [], isLoading: false, isError: svc.schoolUnread, retry: () => {}, source: 'enabledGradeLevels', labels: { PG: { en: 'Playgroup' }, NUR: { en: 'Nursery' } } }),
 }))
 
 import SchoolDayPage from '../index'
@@ -68,6 +68,8 @@ afterAll(() => vi.useRealTimers())
 
 beforeEach(() => {
   vi.clearAllMocks()
+  svc.schoolUnread = false
+  svc.hours.mockResolvedValue({ startTime: '10:00', endTime: '16:00', periodDuration: 45, schoolDays: [1, 2, 3, 4, 5] })
   perms.granted = new Set(['view:scheduling', 'edit:scheduling', 'create:scheduling'])
   route.search = { manage: true }
   svc.profile.mockResolvedValue(GRADED)
@@ -164,6 +166,22 @@ describe('desktop (DeskDay)', () => {
     svc.bells.mockRejectedValue(new Error('down'))
     renderPage()
     expect(await screen.findByText("Couldn't load the school day")).toBeInTheDocument()
+  })
+
+  it('shows no made-up school hours and no Edit while the saved ones could not be read', async () => {
+    useAuthStore.setState({ user: { globalRole: 'TenantAdmin' } as never })
+    svc.hours.mockRejectedValue(new Error('down'))
+    renderPage()
+    expect(await screen.findByText("The school's hours couldn't be read")).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
+
+  it('offers no shift form from a stand-in grade list when the school record could not be read', async () => {
+    svc.schoolUnread = true
+    route.search = { manage: true, shift: 'new' }
+    renderPage()
+    expect(await screen.findByText("Couldn't load the school day")).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument()
   })
 
   it('hides Add shift from someone who may not create a bell', async () => {
