@@ -74,7 +74,7 @@ export function NewPost({ section, schoolId }: { section: SectionResponseDto; sc
               tabs={kinds.map((k) => ({ id: k, label: t(`classroom.post.kinds.${k}`) }))}
             />
           )}
-          <Field label={t('classroom.post.message')} error={tried && !text.trim() ? t('classroom.post.empty') : undefined}>
+          <Field required label={t('classroom.post.message')} error={tried && !text.trim() ? t('classroom.post.empty') : undefined}>
             <Textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} />
           </Field>
           {kind === 'homework' && (
