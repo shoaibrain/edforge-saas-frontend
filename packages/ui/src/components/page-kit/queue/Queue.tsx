@@ -12,9 +12,9 @@
  * panel comes with a scrim. Phone: the list alone (the page passes its list
  * view), and the request opens in the shared Sheet.
  */
-import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { Children, useEffect, useId, useRef, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react'
-import { AlertCircle, ChevronLeft, ChevronRight, WifiOff, X } from 'lucide-react'
+import { AlertCircle, ChevronDown, ChevronLeft, ChevronRight, WifiOff, X } from 'lucide-react'
 import { getPhoneChrome, publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { cn, focusRing, focusRingInset } from '../../../utils'
 import { Avatar } from '../../Avatar'
@@ -92,25 +92,40 @@ export interface QueueSectionProps {
   count?: number
   /**
    * `lead` (default): the section heading in the display face ("Waiting for
-   * you 3"). `group`: the quiet group heading ("Away today").
+   * you 3"). `quiet`: the same size in the secondary colour, as the student
+   * queue draws all its headings. `group`: the small group heading ("Away today").
    */
-  heading?: 'lead' | 'group'
+  heading?: 'lead' | 'quiet' | 'group'
   /** The quiet line under the rows ("The principal decides leave. You can read each request."). */
   footnote?: ReactNode
-  /** The last row of a long group: "8 more". */
-  more?: { label: string; onPress: () => void }
+  /** The last row of a long group: "8 more". `opens` when the rest unfold in place, and the first of them takes the focus. */
+  more?: { label: string; onPress: () => void; opens?: boolean }
+  /** What follows the rows with no gap: how fresh they are. */
+  after?: ReactNode
   children: ReactNode
   className?: string
 }
 
-export function QueueSection({ title, count, heading = 'lead', footnote, more, children, className }: QueueSectionProps) {
+export function QueueSection({ title, count, heading = 'lead', footnote, more, after, children, className }: QueueSectionProps) {
   const id = useId()
+  const rows = useRef<HTMLUListElement>(null)
+  const openedAt = useRef<number | null>(null)
+  useEffect(() => {
+    if (openedAt.current === null || more) return
+    rows.current?.children[openedAt.current]?.querySelector<HTMLElement>('a, button')?.focus()
+    openedAt.current = null
+  }, [more])
+  const onMore = () => {
+    if (more?.opens) openedAt.current = Children.toArray(children).length
+    more?.onPress()
+  }
+  const MoreGlyph = more?.opens ? ChevronDown : ChevronRight
   return (
     <section aria-labelledby={id} className={cn('mb-6', className)}>
-      {heading === 'lead' ? (
-        <h2 id={id} className="ef-display m-0 mx-1 mb-2 flex items-baseline gap-1.5 text-lg leading-6.5 font-semibold">
+      {heading !== 'group' ? (
+        <h2 id={id} className={cn('ef-display m-0 mx-1 mb-2 text-lg leading-6.5 font-semibold', heading === 'quiet' && cn('flex items-baseline gap-1.5', secondary))}>
           {title}
-          {count !== undefined && <span className="font-normal">{count}</span>}
+          {count !== undefined && <span className="font-normal"> {count}</span>}
         </h2>
       ) : (
         <h2 id={id} className={cn('m-0 mx-4 mb-1.5 text-phone-footnote leading-4.5 font-semibold', secondary)}>
@@ -119,22 +134,25 @@ export function QueueSection({ title, count, heading = 'lead', footnote, more, c
         </h2>
       )}
       <div className={group}>
-        {children}
+        <ul ref={rows} role="list" className="m-0 list-none p-0">
+          {Children.map(children, (row) => row && <li>{row}</li>)}
+        </ul>
         {more && (
           <button
             type="button"
-            onClick={more.onPress}
+            onClick={onMore}
             className={cn(
-              'flex min-h-11 w-full items-center justify-between gap-3 border-0 bg-transparent px-4 py-2 text-left text-sm text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--background-tertiary)/0.5)]',
+              'flex min-h-11 w-full items-center justify-between gap-3 border-0 bg-transparent px-4 py-2 text-left text-sm leading-[1.55] text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--background-tertiary)/0.5)]',
               focusRingInset,
             )}
           >
             {more.label}
-            <ChevronRight aria-hidden="true" className="h-4.5 w-4.5" />
+            <MoreGlyph aria-hidden="true" className="h-5 w-5" />
           </button>
         )}
       </div>
       {footnote && <p className="m-0 mx-4 mt-1.5 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{footnote}</p>}
+      {after}
     </section>
   )
 }
@@ -194,17 +212,16 @@ export function QueueRow({
           )}
         >
           {title}
-          {tag && <span className={cn('ms-1.5 text-sm font-normal', secondary)}>{tag}</span>}
+          {tag && <> <span className={cn('text-sm leading-5.5 font-normal', secondary)}>{tag}</span></>}
         </span>
         {sub && <span className={cn('block text-phone-footnote leading-4.5', secondary)}>{sub}</span>}
-        {asked && <span className={cn('block text-phone-footnote leading-4.5', secondary)}>{asked}</span>}
+        {asked && <span className="block text-phone-footnote leading-5.5 text-[rgb(var(--text-primary))]">{asked}</span>}
       </span>
       {end}
     </>
   )
   const classes = cn(
-    'flex w-full items-center gap-3 px-4 py-2.5 text-left text-inherit no-underline',
-    small ? 'min-h-14' : 'min-h-12',
+    'flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left text-inherit no-underline',
     selected
       ? tint
         ? 'bg-[rgb(var(--tint-soft))]'
@@ -296,53 +313,56 @@ export function QueueMonth({ label, weekdays, days, footnote, compact = false, c
             </div>
           ))}
         </div>
-        {weeks.map((week) => (
-          <div key={week[0].key} role="row" className="grid grid-cols-7">
-            {week.map((d) => (
-              <div
-                key={d.key}
-                role="gridcell"
-                aria-label={d.outside ? undefined : d.label}
-                aria-hidden={d.outside ? true : undefined}
-                className={cn(
-                  'flex min-w-0 flex-col gap-0.75 border-t border-l border-[rgb(var(--separator))] px-1.25 pt-1.5 pb-2 [&:nth-child(7n+1)]:border-l-0',
-                  tall,
-                  d.closed && !d.outside && 'bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_45%,rgb(var(--background-secondary)))]',
-                  d.outside && 'opacity-45',
-                )}
-              >
-                <span className={cn('px-0.5 text-phone-footnote font-semibold', d.closed && secondary)}>
-                  <span
-                    className={cn(
-                      d.today && 'rounded-full bg-[rgb(var(--text-primary))] px-1.75 text-[rgb(var(--background-secondary))]',
-                    )}
-                  >
-                    {d.day}
-                  </span>
-                </span>
-                {!d.outside && d.closed && <span className={cn('px-0.5 text-xs', secondary)}>{d.closed}</span>}
-                {!d.outside &&
-                  !d.closed &&
-                  d.items?.map((item) => (
+        {/* One seven-column grid for the whole month, as the frame draws it; the rows are for assistive technology. */}
+        <div role="rowgroup" className="grid grid-cols-7">
+          {weeks.map((week) => (
+            <div key={week[0].key} role="row" className="contents">
+              {week.map((d) => (
+                <div
+                  key={d.key}
+                  role="gridcell"
+                  aria-label={d.outside ? undefined : d.label}
+                  aria-hidden={d.outside ? true : undefined}
+                  className={cn(
+                    'flex min-w-0 flex-col gap-0.75 border-t border-l border-[rgb(var(--separator))] px-1.25 pt-1.5 pb-2 [&:nth-child(7n+1)]:border-l-0',
+                    tall,
+                    d.closed && !d.outside && 'bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_45%,rgb(var(--background-secondary)))]',
+                    d.outside && 'opacity-45',
+                  )}
+                >
+                  <span className={cn('px-0.5 text-phone-footnote font-semibold', d.closed && secondary)}>
                     <span
-                      key={item.id}
-                      data-clarity-mask="true"
                       className={cn(
-                        'truncate rounded-[6px] px-1.5 py-0.75 text-xs leading-4',
-                        item.selected
-                          ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
-                          : item.asking
-                            ? 'bg-transparent text-[rgb(var(--text-secondary))] shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]'
-                            : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
+                        d.today && 'rounded-full bg-[rgb(var(--text-primary))] px-1.75 text-[rgb(var(--background-secondary))]',
                       )}
                     >
-                      {item.label}
+                      {d.day}
                     </span>
-                  ))}
-              </div>
-            ))}
-          </div>
-        ))}
+                  </span>
+                  {!d.outside && d.closed && <span className={cn('px-0.5 text-xs leading-5.5', secondary)}>{d.closed}</span>}
+                  {!d.outside &&
+                    !d.closed &&
+                    d.items?.map((item) => (
+                      <span
+                        key={item.id}
+                        data-clarity-mask="true"
+                        className={cn(
+                          'truncate rounded-[6px] px-1.5 py-0.75 text-xs leading-4',
+                          item.selected
+                            ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
+                            : item.asking
+                              ? 'bg-transparent text-[rgb(var(--text-secondary))] shadow-[inset_0_0_0_1px_rgb(var(--border-primary))]'
+                              : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
+                        )}
+                      >
+                        {item.label}
+                      </span>
+                    ))}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
       {footnote && <p className="m-0 mx-4 mt-1.5 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{footnote}</p>}
     </div>
@@ -355,8 +375,10 @@ export interface QueueMonthNavProps {
   previous: { label: string; onPress: () => void }
   next: { label: string; onPress: () => void }
   today?: { label: string; onPress: () => void }
-  /** Pills at the end of the bar (Everyone, Month · List). */
+  /** Pills at the end of the bar (Everyone, Month · List). On a phone they stand under the month, with Today at the other end. */
   end?: ReactNode
+  /** The student queue's bar: 44px high, its month a little lighter. */
+  compact?: boolean
   className?: string
 }
 
@@ -364,26 +386,45 @@ const circle = cn(
   'ef-glass-clear-control ef-press grid h-9 w-9 flex-none place-items-center rounded-full border-0 text-[rgb(var(--text-primary))]',
   focusRing,
 )
-const pill = cn(
-  'inline-flex min-h-9 items-center gap-1 rounded-full border-0 bg-[rgb(var(--background-secondary))] px-3.5 text-sm font-medium text-[rgb(var(--text-primary))]',
+/** A pill in the month bar (kit `.ef-pill.on-page`): Today, and the page's own filter. */
+export const queuePill = cn(
+  'inline-flex h-9 flex-none items-center gap-1.5 rounded-full border-0 bg-[rgb(var(--background-secondary))] ps-3.5 pe-3 text-sm leading-5.5 font-medium text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_.5px_rgb(var(--separator))] touch:h-11',
   focusRing,
 )
 
-export function QueueMonthNav({ title, previous, next, today, end, className }: QueueMonthNavProps) {
-  return (
-    <div className={cn('mb-3 flex items-center gap-2 py-2.5', className)}>
+export function QueueMonthNav({ title, previous, next, today, end, compact = false, className }: QueueMonthNavProps) {
+  const phone = useQueueDevice() === 'phone'
+  const todayPill = today && (
+    <button type="button" className={queuePill} onClick={today.onPress}>
+      {today.label}
+    </button>
+  )
+  const steps = (
+    <>
       <button type="button" className={circle} aria-label={previous.label} onClick={previous.onPress}>
         <ChevronLeft aria-hidden="true" className="h-5 w-5" />
       </button>
-      <b className="min-w-30 text-center text-phone-body font-semibold">{title}</b>
+      <b className={cn('text-center text-phone-body', phone ? 'flex-1' : 'min-w-30', compact ? 'font-semibold' : 'font-bold')}>{title}</b>
       <button type="button" className={circle} aria-label={next.label} onClick={next.onPress}>
         <ChevronRight aria-hidden="true" className="h-5 w-5" />
       </button>
-      {today && (
-        <button type="button" className={pill} onClick={today.onPress}>
-          {today.label}
-        </button>
-      )}
+    </>
+  )
+  if (phone) {
+    return (
+      <div className={className}>
+        <div className="mt-1 mb-2 flex items-center gap-2">{steps}</div>
+        <div className="mb-3 flex gap-2">
+          {end}
+          {todayPill && <span className="ms-auto flex">{todayPill}</span>}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className={cn('mb-3 flex items-center', compact ? 'min-h-11 gap-2.5' : 'gap-2 py-2.5', className)}>
+      {steps}
+      {todayPill}
       {end && <span className="ms-auto flex items-center gap-2">{end}</span>}
     </div>
   )

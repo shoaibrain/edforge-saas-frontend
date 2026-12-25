@@ -73,6 +73,9 @@ const weekday = (iso: string) => WEEKDAYS[new Date(dayNumber(iso) * 86_400_000).
 const hhmm = (s: string) => s.slice(0, 5)
 
 /** Today and the six days after it. */
+/** The one span Today's events are read over: today and the seven days after it. */
+export const eventSpan = (today: string) => [today, isoOf(dayNumber(today) + 7)] as const
+
 export function upDays(today: string): string[] {
   const start = dayNumber(today)
   return Array.from({ length: 7 }, (_, i) => isoOf(start + i))
