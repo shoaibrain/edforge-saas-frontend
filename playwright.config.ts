@@ -166,6 +166,8 @@ export default defineConfig({
         env: {
           ...(process.env as Record<string, string>),
           PUBLIC_FINANCE_CHARGE_ADJUSTMENTS: process.env.PUBLIC_FINANCE_CHARGE_ADJUSTMENTS ?? 'true',
+          // The bus pages ship switched off (acad-flags); their specs run them.
+          VITE_ACAD_UI_FLAG_OVERRIDES: process.env.VITE_ACAD_UI_FLAG_OVERRIDES ?? '{"acadBusPages":"all"}',
         },
       }
     : undefined,
