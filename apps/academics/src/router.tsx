@@ -59,7 +59,7 @@ const CourseEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "aca
 const ClassroomsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms'), 'ClassroomsModule')
 const ClassroomDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId'), 'ClassroomDetailPage')
 const SectionCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/create'), 'SectionCreatePage')
-const TakeAttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './components/attendance/take-attendance/TakeAttendancePage'), 'TakeAttendancePage')
+const TakeAttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-take-attendance" */ './components/attendance/take-attendance/TakeAttendancePage'), 'TakeAttendancePage')
 const SectionEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId.edit'), 'SectionEditPage')
 
 // ============================================================================
