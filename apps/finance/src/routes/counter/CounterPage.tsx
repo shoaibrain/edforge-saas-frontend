@@ -48,7 +48,8 @@ function Counter({ schoolId, search }: { schoolId: string; search: CounterSearch
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const desktop = !phone && !touch
   const cancel = () => navigateApp('/finance/payments')
-  useTaskFrame({ title: k('title'), onCancel: c.step === 'pay' ? () => c.pick(null) : cancel })
+  // On a phone and a tablet in the hand the shell's task bar holds Cancel: one Cancel per screen.
+  const shellBar = useTaskFrame({ title: k('title'), onCancel: c.step === 'pay' ? () => c.pick(null) : cancel })
   useDockPlace({ shape: 'task', kind: 'Payment' })
   const hold = useTakeHold(c)
   const label = useTakeLabel(c)
@@ -87,7 +88,7 @@ function Counter({ schoolId, search }: { schoolId: string; search: CounterSearch
           outcome={unsure ? k('connectionDropped') : k('summary', { count: c.ticked.size })}
           blocked={unsure ? undefined : (hold ?? undefined)}
           busy={c.state === 'busy' ? k('taking') : undefined}
-          wayOut={{ label: k('cancel'), onPress: () => c.pick(null) }}
+          wayOut={shellBar ? undefined : { label: k('cancel'), onPress: () => c.pick(null) }}
           commit={{ label, enabled: c.state !== 'checking' && c.lines.length > 0, onPress: () => void (unsure ? c.check() : c.take()) }}
         />
       )}

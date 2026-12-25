@@ -4,7 +4,7 @@
  * before the same money is taken again, and a failed read never reads as
  * "nobody owes".
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -49,7 +49,8 @@ vi.mock('@edforge/finance-services', async (importOriginal) => ({
   useDownloadReceiptPdf: () => ({ mutate: vi.fn() }),
 }))
 vi.mock('../../../hooks/useSchoolArchetype', () => ({ useSchoolArchetype: () => h.archetype }))
-vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<typeof Ui>()), useIsPhone: () => false }))
+const frame = vi.hoisted(() => ({ phone: false, shellBar: false }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<typeof Ui>()), useIsPhone: () => frame.phone, useTaskFrame: () => frame.shellBar }))
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: () => {}, useTaskFrame: () => {}, useFramePage: () => {} }))
 vi.mock('@edforge/auth', () => ({ getIdTokenPayload: async () => ({ sub: 'me', name: 'Kevin Doyle' }) }))
 vi.mock('@edforge/api-client', async (importOriginal) => ({ ...(await importOriginal<object>()), apiGet: async () => ({ name: 'Alder Ridge School' }) }))
@@ -189,6 +190,22 @@ describe('taking the money', () => {
     fireEvent.click(take())
     await waitFor(() => expect(h.record).toHaveBeenCalledTimes(2))
     expect(h.record.mock.calls[1]![0].idempotencyKey).toBe(h.record.mock.calls[0]![0].idempotencyKey)
+  })
+})
+
+describe('one Cancel on a phone', () => {
+  afterEach(() => Object.assign(frame, { phone: false, shellBar: false }))
+
+  it('leaves the page’s Cancel out while the task bar holds one', () => {
+    Object.assign(frame, { phone: true, shellBar: true })
+    show()
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+  })
+
+  it('keeps it where there is no task bar', () => {
+    Object.assign(frame, { phone: true, shellBar: false })
+    show()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
   })
 })
 
