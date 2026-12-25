@@ -1,3 +1,4 @@
+/* eslint-disable edforge-design-system/no-arbitrary-tailwind-values -- allow-arbitrary-spacing: fixed px so only the text grows at large text sizes */
 /**
  * OnboardingFlow — Main orchestrator for the 7-step onboarding experience.
  * Manages step state, data, session persistence, and step transitions.

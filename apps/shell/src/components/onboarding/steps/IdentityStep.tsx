@@ -1,3 +1,4 @@
+/* eslint-disable edforge-design-system/no-arbitrary-tailwind-values -- allow-arbitrary-spacing: fixed px so only the text grows at large text sizes */
 /**
  * Step 1: Identity — Name + avatar display
  */

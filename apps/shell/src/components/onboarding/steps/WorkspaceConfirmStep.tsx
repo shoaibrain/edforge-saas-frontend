@@ -1,3 +1,4 @@
+/* eslint-disable edforge-design-system/no-arbitrary-tailwind-values -- allow-arbitrary-spacing: fixed px so only the text grows at large text sizes */
 /**
  * Step 2: Workspace Confirm — Display auto-configured settings and require confirmation.
  * NOT skippable.

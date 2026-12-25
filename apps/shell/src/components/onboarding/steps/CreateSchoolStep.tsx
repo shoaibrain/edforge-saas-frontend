@@ -1,10 +1,11 @@
+/* eslint-disable edforge-design-system/no-arbitrary-tailwind-values -- allow-arbitrary-spacing: fixed px so only the text grows at large text sizes */
 /**
  * Step 3: Create School — Simplified single-card school creation.
  */
 
 import { useState } from 'react'
 import { extractApiErrorMessage } from '@edforge/api-client'
-import { Button, Field, InlineAlert, Input, RadioGroup, Select, Stack } from '@edforge/ui'
+import { Button, Field, InlineAlert, Input, NativeSelect, RadioGroup, Stack } from '@edforge/ui'
 import { useShell } from '../../../lib/shell-context'
 import { tenantService } from '../../../services/tenant.service'
 import type { OnboardingStepProps } from '../onboarding.types'
@@ -113,21 +114,19 @@ export function CreateSchoolStep({ setData, onNext, onBack }: OnboardingStepProp
         <div>
           <p className="mb-2 text-sm font-medium text-[rgb(var(--text-secondary))]">Grade Range</p>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] items-start gap-[12px]">
-            <Select
+            <NativeSelect
               label="Start grade"
               optionalText={null}
               value={gradeFrom}
               onChange={(value) => value && setGradeFrom(value)}
               options={GRADE_LEVEL_OPTIONS}
-              buttonClassName="min-w-0"
             />
-            <Select
+            <NativeSelect
               label="End grade"
               optionalText={null}
               value={gradeTo}
               onChange={(value) => value && setGradeTo(value)}
               options={GRADE_LEVEL_OPTIONS}
-              buttonClassName="min-w-0"
             />
           </div>
         </div>

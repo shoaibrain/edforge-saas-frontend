@@ -1,3 +1,4 @@
+/* eslint-disable edforge-design-system/no-arbitrary-tailwind-values -- allow-arbitrary-spacing: fixed px so only the text grows at large text sizes */
 /**
  * OnboardingTopbar — Fixed topbar with logo and step indicator.
  */
@@ -16,7 +17,7 @@ export function OnboardingTopbar({ currentStep, totalSteps }: OnboardingTopbarPr
     >
       {/* Logo */}
       <div className="flex items-center gap-[8px]">
-        <div className="w-[28px] h-[28px] rounded-lg bg-gradient-to-br from-[rgb(var(--tint))] to-[rgb(var(--tint-hover))] flex items-center justify-center">
+        <div className="w-[28px] h-[28px] rounded-lg bg-[rgb(var(--tint))] flex items-center justify-center">
           <span className="text-[rgb(var(--on-tint))] font-bold text-xs">E</span>
         </div>
         <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">EdForge</span>

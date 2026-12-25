@@ -88,7 +88,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
   }
 
   return (
-    <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-[36px] break-words border border-[rgb(var(--border-primary))]">
+    <div className="bg-[rgb(var(--background-secondary))] rounded-2xl p-9 border border-[rgb(var(--border-primary))]">
       <h2 className="text-xl font-bold text-[rgb(var(--text-primary))] mb-1">Invite Your Team</h2>
       <p className="text-sm text-[rgb(var(--text-secondary))] mb-6">
         Add team members who'll help manage your organization. They'll receive an email invitation.
@@ -96,34 +96,34 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
 
       {/* Add form */}
       <div className="space-y-3 mb-4">
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(6rem,100%),1fr))] gap-[12px]">
+        <div className="grid grid-cols-2 gap-3">
           <input
             type="text"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
-            className="w-full min-w-0 px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
+            className="px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
             placeholder="First name"
           />
           <input
             type="text"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
-            className="w-full min-w-0 px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
+            className="px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
             placeholder="Last name"
           />
         </div>
-        <div className="flex flex-wrap gap-[12px]">
+        <div className="flex gap-3">
           <input
             type="email"
             value={email}
             onChange={(e) => { setEmail(e.target.value); setAddError(null) }}
-            className="min-w-0 grow basis-[10rem] px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
+            className="flex-1 px-3 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.40)]"
             placeholder="Email address"
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd() } }}
           />
           <Select
             aria-label="Role"
-            className="min-w-[160px] max-w-full"
+            className="w-40"
             value={role}
             onChange={(v) => setRole(v ?? '')}
             options={ROLE_OPTIONS}
@@ -188,7 +188,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
         <p className="text-xs text-[rgb(var(--state-danger-fg))] mb-4">{error}</p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-[12px] [&>:last-child]:ms-auto">
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <button
             onClick={onBack}
@@ -206,7 +206,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
         <button
           onClick={handleSendAndContinue}
           disabled={sending}
-          className="px-[24px] py-2.5 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-sm transition-all disabled:opacity-50 active:scale-[0.98]"
+          className="px-6 py-2.5 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-sm transition-all disabled:opacity-50 active:scale-[0.98]"
         >
           {sending ? 'Sending...' : invitees.length > 0 ? `Send ${invitees.length} Invite${invitees.length > 1 ? 's' : ''} & Continue` : 'Continue'}
         </button>

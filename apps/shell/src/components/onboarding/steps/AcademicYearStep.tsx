@@ -1,3 +1,4 @@
+/* eslint-disable edforge-design-system/no-arbitrary-tailwind-values -- allow-arbitrary-spacing: fixed px so only the text grows at large text sizes */
 /**
  * Step 4: Academic Year — Create the first academic year for the school.
  * Auto-skipped if no school was created in step 3.
