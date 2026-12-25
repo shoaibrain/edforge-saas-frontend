@@ -577,6 +577,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         onClear={changing && canEdit ? setClearAsk : undefined}
         clearable={clearable}
         cameInAction={!past}
+        still={readOnly || (saved && past)}
         savedTitle={readOnly ? t('takeAttendance.notHere') : undefined}
         onSave={save}
         saving={saving}

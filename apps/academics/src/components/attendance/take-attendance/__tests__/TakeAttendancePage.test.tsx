@@ -211,8 +211,9 @@ describe('Take attendance', () => {
     expect(screen.getByRole('heading', { name: 'Not here' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Change attendance' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Add reason' })).toBeNull()
-    await userEvent.click(screen.getByRole('button', { name: /^Ethan Carter/ }))
-    expect(screen.getByRole('button', { name: 'Ethan Carter, here' })).toBeInTheDocument()
+    // The faces only show the marks: read out, with nothing to press.
+    expect(screen.getByText('Ethan Carter, here')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Ethan Carter/ })).toBeNull()
   })
 
   it("refuses a role that can't take attendance, in the locked screen's words", () => {

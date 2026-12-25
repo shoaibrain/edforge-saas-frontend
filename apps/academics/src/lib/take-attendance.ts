@@ -104,7 +104,7 @@ export function shiftMonth(month: string, by: number): string {
 export function weekdayNames(locale: string): string[] {
   const format = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
   // 2027-02-01 is a Monday.
-  return Array.from({ length: 7 }, (_, i) => format.format(new Date(Date.UTC(2027, 1, 1 + i))).slice(0, 2))
+  return Array.from({ length: 7 }, (_, i) => format.format(new Date(Date.UTC(2027, 1, 1 + i))))
 }
 
 export interface LostMark {
