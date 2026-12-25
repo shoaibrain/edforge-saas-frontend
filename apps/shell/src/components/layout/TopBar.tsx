@@ -23,7 +23,7 @@
  */
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { PanelLeft, Search } from 'lucide-react'
-import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useBarLine, useHeadControlsPlace, usePublishedPageActions, useShellScroll, useShellScrollPart } from '@edforge/ui'
+import { Avatar, BackPill, BarActionButtons, TopBar as PhoneBar, Tooltip, cn, useBarLine, useHeadControlsPlace, usePublishedPageActions, useSchoolLinePlaces, useShellScroll, useShellScrollPart } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { type PhoneChrome } from '@edforge/config/phone-chrome'
 import { openAccountSheet } from '@edforge/config/account-sheet'
@@ -124,11 +124,11 @@ function YouButton() {
 }
 
 /** A root screen's large title: it scrolls under the bar, which then carries it. */
-function LargeTitle({ title }: { title: string }) {
+function LargeTitle({ title, tight }: { title: string; tight?: boolean }) {
   const ref = useRef<HTMLHeadingElement>(null)
   useShellScrollPart('title', ref)
   return (
-    <h1 ref={ref} className="ef-ltitle">
+    <h1 ref={ref} className="ef-ltitle" data-tight={tight || undefined}>
       {title}
     </h1>
   )
@@ -155,6 +155,8 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   const line = useBarLine()
   // A student's record opens on the student: the approved frame names no section above it.
   const record = /^\/academics\/students\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pathname)
+  // A page that draws the school after its own line has the bar leave the name out (kit Finance `.f-school`).
+  const pageNamesSchool = useSchoolLinePlaces().some((place) => place.dataset.pageSchoolLine === 'plain')
   const actions = published && <BarActionButtons actions={published.actions} variant="phone" />
   const trailing =
     actions ? <span className="flex items-center gap-2">{actions}</span> : undefined
@@ -179,11 +181,11 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
         <header
           className={cn(
             'flex flex-col px-[max(1rem,var(--safe-left))]',
-            trailing ? 'pb-4' : 'pb-1 pt-[calc(var(--safe-top)+4px)] [&>button]:mt-3.75',
+            trailing ? 'pb-4' : cn('pt-[calc(var(--safe-top)+4px)] [&>button]:mt-3.75', pageNamesSchool ? 'pb-3' : 'pb-1'),
           )}
         >
-          <LargeTitle title={rootTitle} />
-          <SchoolLine />
+          <LargeTitle title={rootTitle} tight={moduleId === 'finance'} />
+          {!pageNamesSchool && <SchoolLine />}
         </header>
       </>
     )

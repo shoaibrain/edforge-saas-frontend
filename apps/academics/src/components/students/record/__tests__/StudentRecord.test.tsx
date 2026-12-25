@@ -100,6 +100,11 @@ describe('student record', () => {
     expect(sendReminder).toHaveBeenCalledWith(['s-1'], expect.anything())
   })
 
+  it('opens a record that has no grade, and says it is not known', () => {
+    show('teacher', null, { ...(student as object), currentGradeLevel: undefined } as never)
+    expect(screen.getByText(/school\.grade\.unknown/)).toBeInTheDocument()
+  })
+
   it('gives a teacher no fees row and says who reads health', () => {
     show('teacher', null)
     expect(screen.queryByText('studentRecord.fees')).not.toBeInTheDocument()
