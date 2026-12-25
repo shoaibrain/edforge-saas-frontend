@@ -7,5 +7,7 @@ import type { SectionsSummaryQueryDto } from '@aibrains/shared-types'
 
 export const sectionsSummaryKeys = {
   all: ['sections', 'summary'] as const,
+  /** The same day as `@edforge/api-client` reads it, for the teacher's Today and the frame's count. */
+  shared: ['sections', 'summary-read'] as const,
   query: (query: SectionsSummaryQueryDto) => [...sectionsSummaryKeys.all, query] as const,
 }

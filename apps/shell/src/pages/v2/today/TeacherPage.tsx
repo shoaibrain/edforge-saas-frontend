@@ -6,18 +6,19 @@
 import { useMemo, useRef } from 'react'
 import { BookOpen, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
-import { useOwnPapers } from '@edforge/api-client/hooks'
+import { useSchoolDocuments } from '@edforge/api-client/hooks'
 import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus, cn } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
-import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from './useSchoolClock'
 import { useTeacherToday } from './useTeacherToday'
 import { useTermName } from './useTermName'
 import type { PlaceHref } from './LeaderPage'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useAuthStore } from '../../../stores/auth.store'
+import { useCurrentUserProfile } from '../../../hooks/useCurrentUserAvatar'
 import { PAPERS_TITLE, yourPapers } from './model/your-papers'
 import { COMING_UP_TITLE } from './model/coming-up'
 import { useComingUp } from './useComingUp'
@@ -32,26 +33,28 @@ const PEOPLE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 
 export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
+  const { zone, unread } = useSchoolZone()
+  const today = schoolToday(zone)
   useFramePage()
-  const now = useSchoolClock(settings.timezone)
+  const now = useSchoolClock(zone)
   // Parts with no page behind them yet: drawn only where their flag is on (the capture build), leading nowhere there.
   const scores = useAcadFlag('acadTodayEnterScores') ? '#' : null
   const messageParents = useAcadFlag('acadTodayMessageParents') ? '#' : null
   const addPaper = useAcadFlag('acadTodayAddPaper') ? '#' : null
-  const read = useTeacherToday(schoolId, today, now, settings.timezone ?? undefined)
+  const read = useTeacherToday(schoolId, today, now, zone, unread)
   // The time the page's figures are from: the last moment the day was read while online.
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
   if (online && read.state === 'ready') readAt.current = now
   const term = useTermName(schoolId, today)
   const userId = useAuthStore((s) => s.user?.id)
-  const ownPapers = useOwnPapers(schoolId, userId ?? '')
+  // Their staff id is on the person's own record, which the app frame reads: Today asks for it once.
+  const staffId = useCurrentUserProfile().data?.staffId
+  const ownPapers = useSchoolDocuments(schoolId, { staffId })
   // The server lets only the school add a paper, so a teacher gets no "Add your new license" (TD-1).
   const papers = useMemo(() => yourPapers(ownPapers.data?.items, today), [ownPapers.data, today])
-  const up = useComingUp(schoolId, today, now, userId ?? '', read.state === 'ready' ? read.context : undefined)
-  const seeWeek = href('calendar/week')
+  const up = useComingUp(schoolId, today, now, userId ?? '', read.state === 'ready' || read.state === 'failed' ? read.context : undefined)
+  const seeWeek = href('calendar/week') ?? href('calendar/day')
 
   const body = useMemo(() => {
     if (read.state === 'loading') {
@@ -65,15 +68,29 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         </div>
       )
     }
-    if (read.state === 'failed') {
-      return (
-        <OverviewSection title={DAY_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load your timetable. The rest of Today is up to date." onRetry={read.retry} />} />
-      )
-    }
     if (read.state === 'no-school') return null
-    const { card, bell, day } = read.view
     const home = read.homeroom
     const openClass = home && href('classroom/stream', { sectionId: home.sectionId })
+    const yourClass = home && (
+      <OverviewSection
+        title={home.view.title}
+        summary={home.view.summary}
+        rows={home.view.rows.map((r) => ({
+          key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined,
+          href: href('student-record', { studentId: r.studentId }) ?? undefined,
+        }))}
+        foot={openClass ? { text: home.view.foot, label: `Open ${home.view.title.replace('Your class, ', '')}`, href: openClass } : undefined}
+      />
+    )
+    if (read.state === 'failed') {
+      return (
+        <OverviewPair>
+          <OverviewSection title={DAY_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load your timetable. The rest of Today is up to date." onRetry={read.retry} />} />
+          {yourClass}
+        </OverviewPair>
+      )
+    }
+    const { card, bell, day } = read.view
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
     const homework = card && href('classroom/stream', { sectionId: card.sectionId })
     const seeDay = href('calendar/day')
@@ -96,28 +113,20 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
             {messageParents && home && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${home.view.title.replace('Your class, ', '')} parents`}</JobChip>}
           </nav>
         )}
-        {day && (
+        {(day || yourClass) && (
           <OverviewPair>
-            <OverviewSection
-              title={DAY_TITLE}
-              summary={day.summary}
-              rows={day.rows.map((r) => ({
-                key: r.key, date: { day: r.time, date: r.per, now: r.now }, title: r.title, sub: r.sub,
-                href: href('classroom/stream', { sectionId: r.sectionId }) ?? undefined,
-              }))}
-              foot={day.more > 0 && seeDay ? { text: `${day.more} more today`, label: 'See the day', href: seeDay } : undefined}
-            />
-            {home && (
+            {day && (
               <OverviewSection
-                title={home.view.title}
-                summary={home.view.summary}
-                rows={home.view.rows.map((r) => ({
-                  key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined,
-                  href: href('student-record', { studentId: r.studentId }) ?? undefined,
+                title={DAY_TITLE}
+                summary={day.summary}
+                rows={day.rows.map((r) => ({
+                  key: r.key, date: r.time ? { day: r.time, date: r.per, now: r.now } : undefined, title: r.title, sub: r.sub,
+                  href: href('classroom/stream', { sectionId: r.sectionId }) ?? undefined,
                 }))}
-                foot={openClass ? { text: home.view.foot, label: `Open ${home.view.title.replace('Your class, ', '')}`, href: openClass } : undefined}
+                foot={day.more > 0 && seeDay ? { text: `${day.more} more today`, label: 'See the day', href: seeDay } : undefined}
               />
             )}
+            {yourClass}
           </OverviewPair>
         )}
       </>

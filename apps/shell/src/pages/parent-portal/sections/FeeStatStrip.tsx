@@ -1,19 +1,25 @@
 /**
- * FeeStatStrip — Stat tiles for the fees page
+ * FeeStatStrip — The fees page's figures, one labelled row each
  *
- * Tiles: Invoices paid, Next due, Year progress, Discounts (if available).
+ * Rows: Invoices paid, Next due, Year progress, Discounts (if available).
  */
 
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { schoolDayOf, schoolToday } from '@edforge/date-utils'
-import { StatStrip, type StatStripItem } from '@edforge/ui'
-import type { Invoice } from '@edforge/types'
+import { Skeleton } from '@edforge/ui'
+import { billedChargeOf, isBilled, type Invoice } from '@edforge/types'
 
 export interface FeeStatStripProps {
   invoices?: Invoice[]
   loading?: boolean
   formatCurrency: (amount: number) => string
+}
+
+interface FeeFigure {
+  label: string
+  value: string
+  loading: boolean
 }
 
 function daysBetweenIsoDays(fromIso: string, toIso: string): number {
@@ -25,7 +31,7 @@ function daysBetweenIsoDays(fromIso: string, toIso: string): number {
 export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStripProps) {
   const { t } = useTranslation('portal')
 
-  const items = useMemo((): StatStripItem[] => {
+  const items = useMemo((): FeeFigure[] => {
     if (!invoices) {
       return [
         { label: t('stats.invoicesPaid'), value: '—', loading: true },
@@ -34,8 +40,11 @@ export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStrip
       ]
     }
 
-    const total = invoices.length
-    const paid = invoices.filter((i) => i.status === 'paid').length
+    const charged = invoices.filter(isBilled)
+    // A written-off bill is neither paid nor waiting to be, so it is not counted: same as the Paid tab.
+    const counted = charged.filter((i) => i.status !== 'written_off')
+    const total = counted.length
+    const paid = counted.filter((i) => i.status === 'paid').length
     const outstanding = invoices.filter((i) =>
       i.status === 'issued' || i.status === 'partially_paid' || i.status === 'overdue'
     )
@@ -55,14 +64,14 @@ export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStrip
     }
 
     // Year progress: paid amount / total amount
-    const totalAmount = invoices.reduce((s, i) => s + (i.grandTotal ?? 0), 0)
-    const paidAmount = invoices.reduce((s, i) => s + (i.amountPaid ?? 0), 0)
+    const totalAmount = charged.reduce((s, i) => s + billedChargeOf(i), 0)
+    const paidAmount = charged.reduce((s, i) => s + (i.amountPaid ?? 0), 0)
     const progress = totalAmount > 0 ? Math.round((paidAmount / totalAmount) * 100) : 0
 
     // Discounts applied
-    const discounts = invoices.reduce((s, i) => s + (i.discountTotal ?? 0), 0)
+    const discounts = charged.reduce((s, i) => s + (i.discountTotal ?? 0), 0)
 
-    const result: StatStripItem[] = [
+    const result: FeeFigure[] = [
       {
         label: t('stats.invoicesPaid'),
         value: `${paid} / ${total}`,
@@ -80,7 +89,7 @@ export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStrip
       },
     ]
 
-    // Only show discounts tile if there are any
+    // Only show the discounts row if there are any
     if (discounts > 0) {
       result.push({
         label: 'Discounts',
@@ -93,8 +102,15 @@ export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStrip
   }, [invoices, t, formatCurrency])
 
   return (
-    <div className="animate-fade-in stagger-1">
-      <StatStrip items={loading ? items.map((i) => ({ ...i, loading: true })) : items} />
-    </div>
+    <dl className="animate-fade-in stagger-1 rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] divide-y divide-[rgb(var(--border-primary)/0.35)]">
+      {items.map((item) => (
+        <div key={item.label} className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-3 max-[19em]:px-2">
+          <dt className="text-sm text-[rgb(var(--text-secondary))]">{item.label}</dt>
+          <dd className="ml-auto text-right text-base font-semibold tabular-nums text-[rgb(var(--text-primary))]">
+            {loading || item.loading ? <Skeleton className="h-5 w-16" /> : item.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }

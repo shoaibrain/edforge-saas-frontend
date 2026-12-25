@@ -18,8 +18,8 @@ export interface NeedRow {
   sub?: ReactNode
   subTone?: 'warning'
   action?: ReactNode
-  /** Where the action goes, and its words: on a phone the row is this link. */
-  open?: { href: string; label: string }
+  /** Where the action goes, and its words: on a phone the row is this link. `onSelect` opens it in place instead. */
+  open?: { href: string; label: string; onSelect?: () => void }
 }
 
 export interface OverviewNeedsProps {
@@ -50,9 +50,10 @@ export function OverviewNeeds({ title, rows, error, beside = false, className }:
               <Row
                 key={r.key}
                 href={link?.href}
+                onClick={link?.onSelect && ((e) => { e.preventDefault(); link.onSelect?.() })}
                 aria-label={link?.label}
                 className={cn(
-                  'flex items-center gap-3.5 px-4 py-3',
+                  'flex items-center gap-3.5 px-4 py-3 max-[19em]:flex-wrap!',
                   beside && 'flex-wrap phone:flex-nowrap',
                   i > 0 && 'border-t-[0.5px] border-separator',
                   link && cn('text-inherit no-underline', focusRing),
@@ -61,7 +62,7 @@ export function OverviewNeeds({ title, rows, error, beside = false, className }:
                 <span aria-hidden="true" className="grid h-9 w-9 flex-none place-items-center rounded-[10px] [&_svg]:h-5 [&_svg]:w-5">
                   {r.tile}
                 </span>
-                <span className={cn('min-w-0 flex-1', beside && 'basis-[calc(100%-64px)] phone:basis-auto')}>
+                <span className={cn('min-w-0 flex-1 max-[19em]:basis-[calc(100%-3rem)]!', beside && 'basis-[calc(100%-64px)] phone:basis-auto')}>
                   <b className="block text-phone-subhead font-semibold leading-5">{r.title}</b>
                   {r.sub && (
                     <span className={cn('block text-phone-footnote leading-4.5', r.subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{r.sub}</span>

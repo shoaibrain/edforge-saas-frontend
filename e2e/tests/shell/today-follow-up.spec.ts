@@ -3,15 +3,22 @@
  * students with the guardian to call is read only when asked for, so Today's
  * own reads stay within budget; then each student is named once with a
  * call link.
+ *
+ * The vice principal reads it on the page production serves. Builds with the
+ * pages on trial (the mocked build, Vercel's uat) serve them the approved
+ * Today, which draws no such list and reads nothing for it.
  */
 import { test, expect } from '../../fixtures/test'
 import { mockSchoolAtScale } from '../../fixtures/scale'
 import { SCHOOL_DAY, freezeSchoolDay } from '../../fixtures/core-routes'
+import { NOTE } from '../../../scripts/capture-flags.mjs'
+
+test.use({ role: 'VicePrincipal' })
 
 for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]] as const) {
   test(`a leader opens the students to follow up on request (${label})`, async ({ page }) => {
     await freezeSchoolDay(page)
-    await mockSchoolAtScale(page, 'TenantAdmin', { today: SCHOOL_DAY })
+    await mockSchoolAtScale(page, 'VicePrincipal', { today: SCHOOL_DAY })
     await page.setViewportSize(viewport)
     const asked: string[] = []
     page.on('request', (r) => {
@@ -20,6 +27,15 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
     })
     await page.goto('/home')
     const region = page.getByRole('region', { name: 'Students to follow up' })
+    // The mocked build leaves this note in its output, and is the build with the pages on trial (bundler/uat-build.ts).
+    const note = await page.request.get(`/${NOTE}`)
+    if (note.headers()['content-type']?.includes('json')) {
+      await expect(page.locator('[data-unit="shell-today-today"]')).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      await expect(region).toHaveCount(0)
+      expect(asked).toEqual([])
+      return
+    }
     await expect(region).toBeVisible()
     expect(asked).toEqual([])
     await region.getByRole('button', { name: 'Show who' }).click()

@@ -6,24 +6,8 @@
  */
 import { useMemo, useState, type ReactNode } from 'react'
 import { CalendarCheck, CalendarX, ClipboardCheck, FileText, GraduationCap, Presentation, ReceiptText, UserPlus } from 'lucide-react'
-import {
-  Avatar,
-  JobChip,
-  SearchField,
-  SearchJobs,
-  SearchMore,
-  SearchNone,
-  SearchOption,
-  SearchRecent,
-  SearchRecentChip,
-  SearchResults,
-  SearchSection,
-  SearchSurface,
-  highlight,
-  useIsPhone,
-  selectedIndex,
-  useSearchList,
-} from '@edforge/ui'
+import { Avatar, JobChip, useIsPhone } from '@edforge/ui'
+import { SearchField, SearchJobs, SearchMore, SearchNone, SearchOption, SearchRecent, SearchRecentChip, SearchResults, SearchSection, SearchSurface, selectedIndex, useSearchList, highlight } from '@edforge/ui/components/page-kit/search/index'
 
 interface Row {
   id: string
