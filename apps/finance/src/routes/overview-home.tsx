@@ -9,7 +9,7 @@
 import { useLayoutEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { Banknote, ChartColumn, ChevronRight, Lock, Phone, Receipt, Send } from 'lucide-react'
+import { Banknote, ChartColumn, ChevronRight, Lock, Phone, Receipt, RefreshCw, Send } from 'lucide-react'
 import { useFinanceFlag, usePersonas } from '@edforge/abac'
 import { useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
@@ -21,6 +21,7 @@ import {
   ConfirmSheet,
   ErrorState,
   Figure,
+  InlineAlert,
   JobChip,
   OfflineBanner,
   OverviewTask,
@@ -92,7 +93,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
   const at = (time: string) => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit', timeZone: data.timeZone }).format(new Date(time))
   const day = new Date(`${data.today}T00:00:00Z`)
   const dayLine = accountant
-    ? new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(day)
+    ? new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(day)
     : [data.term?.name, new Intl.DateTimeFormat(i18n.language, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day)].filter(Boolean).join(' · ')
 
   const summary = data.yearSummary
@@ -134,7 +135,11 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
         <OfflineBanner
           offline={!online}
           className="mb-5"
-          message={kept ? k('offlineSince', { time: at(new Date(kept).toISOString()) }) : k('offlineNothing')}
+          message={
+            <>
+              <b className="font-semibold text-text-primary">{k('offline')}</b> {kept ? k('offlineSince', { time: at(new Date(kept).toISOString()) }) : k('offlineNothing')}
+            </>
+          }
         />
       </div>
       {body}
@@ -148,12 +153,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
     return frame(
       <div aria-busy="true">
         <p className="sr-only" role="status">{k('loading')}</p>
-        <Skeleton className="mb-4.5 h-40 rounded-2xl" />
-        <Skeleton className="mb-5.5 h-5 w-96 max-w-full rounded-full" />
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <Skeleton className="h-64 rounded-2xl" />
-          <Skeleton className="h-64 rounded-2xl" />
-        </div>
+        <LoadingCards />
       </div>,
     )
   }
@@ -172,7 +172,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
     const task = families && families.families.length > 0 && (
       <OverviewTask
         className="mb-4 px-5 phone:p-5 dark:border-0 dark:shadow-raised [&_h2]:tracking-[-0.01em] [&_p]:text-phone-subhead [&_p]:leading-5.25"
-        eyebrow={<span className="leading-5.5">{[k('needsYou'), data.late.dataUpdatedAt ? at(new Date(data.late.dataUpdatedAt).toISOString()) : undefined].filter(Boolean).join(' · ')}</span>}
+        eyebrow={<span className="leading-5.5">{[k(!mayRemind && personas.includes('vice-principal') ? 'lateFees' : 'needsYou'), data.late.dataUpdatedAt ? at(new Date(data.late.dataUpdatedAt).toISOString()) : undefined].filter(Boolean).join(' · ')}</span>}
         title={k('lateTitle', { count: families.families.length, days: CALL_AFTER_DAYS })}
         line={k(mayRemind ? 'lateLine' : 'lateLineOthers', { amount: money(families.total) })}
         extra={
@@ -267,9 +267,18 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
         <>
           {task}
           {jobs}
-          <div className="mb-5.5">
-            <ErrorState size="inline" title={k('figuresFailed')} description={k('figuresSafe')} onRetry={() => void summary.refetch()} />
-          </div>
+          <InlineAlert variant="danger" className="mb-3.5 border-0 text-text-primary">
+            <span className="flex items-start gap-3">
+              <span className="min-w-0 flex-1">
+                <b className="block font-semibold">{k('figuresFailed')}</b>
+                <span className="mt-0.5 block text-text-secondary">{k('figuresSafe')}</span>
+              </span>
+              <Button variant="plain" className="-my-1.5 -mr-2 flex-none" onClick={() => void summary.refetch()}>
+                <RefreshCw aria-hidden="true" />
+                {k('tryAgain')}
+              </Button>
+            </span>
+          </InlineAlert>
           {today}
         </>
       )
@@ -282,6 +291,48 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
       </div>
     )
   }
+}
+
+/** The page's shape while it loads: the late card, the collected line and two columns of cards. */
+function LoadingCards() {
+  return (
+    <>
+      <div className={cn(CARD, 'mb-4 p-5')}>
+        <Skeleton className="h-3.5 w-2/5 rounded-full" />
+        <Skeleton className="mt-4.5 h-5.5 w-4/5 rounded-full" />
+        <Skeleton className="mt-2 h-3.5 w-3/5 rounded-full" />
+        <Skeleton className="mt-4.5 h-11 w-full rounded-xl sm:w-52" />
+      </div>
+      <Skeleton className="mx-1 mb-5.5 h-3.5 w-3/5 rounded-full" />
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className={cn(CARD, 'p-5')}>
+          <Skeleton className="h-4 w-1/3 rounded-full" />
+          <div className="mt-4.5 flex h-30 items-end gap-2.5">
+            {['h-[60%]', 'h-[80%]', 'h-[70%]', 'h-[45%]', 'h-[90%]', 'h-[50%]'].map((h) => (
+              <Skeleton key={h} className={cn('flex-1 rounded-md', h)} />
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className={cn(CARD, 'mb-5 p-5')}>
+            <Skeleton className="h-4 w-2/5 rounded-full" />
+            <Skeleton className="mt-4 h-3 w-full rounded-full" />
+          </div>
+          <div className={cn(CARD, 'p-4')}>
+            {[0, 1, 2, 3].map((row) => (
+              <div key={row} className="flex min-h-14 items-center gap-3">
+                <span className="flex-1">
+                  <Skeleton className="h-3.5 w-1/2 rounded-full" />
+                  <Skeleton className="mt-2 h-3 w-1/3 rounded-full" />
+                </span>
+                <Skeleton className="h-3.5 w-18 rounded-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  )
 }
 
 /** A link that stays a link (open in a new tab works) and routes in place on a plain click. */

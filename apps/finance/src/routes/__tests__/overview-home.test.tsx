@@ -131,7 +131,7 @@ describe('Finance overview', () => {
   it('draws the counter, what is still to come and today’s payments', async () => {
     open()
     expect(await screen.findByText('Received today · 2 payments, $900')).toBeInTheDocument()
-    expect(page()).toContain('In 2 payments · $650 in cash')
+    expect(page()).toContain('In 2 payments · $650 cash to count')
     expect(page()).toContain('$1,000 still to come in')
     expect(page()).not.toContain('since ')
     expect(page()).toContain('Collected $3,000 of $4,000 this year')
@@ -246,7 +246,7 @@ describe('Finance overview', () => {
     await screen.findByText('Received today · 2 payments, $900')
     h.online = false
     view.again()
-    expect(screen.getByRole('status')).toHaveTextContent(/Showing what was here at .+\. Payments, billing and reminders need a connection\./)
+    expect(screen.getByRole('status')).toHaveTextContent(/^No internet\. Showing figures from .+\. Payments, billing and reminders need a connection\.$/)
     expect(page()).toContain('$1,000 still to come in')
     expect(screen.queryByRole('link', { name: /Take payment/ })).toBeNull()
     for (const name of [/Take payment/, /Bill students/]) {

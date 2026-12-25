@@ -196,7 +196,7 @@
     "cashDescription": "Pay at the school office",
     "bankTransfer": "Bank Transfer",
     "bankTransferDescription": "Transfer to school bank account",
-    "cheque": "Cheque",
+    "cheque": "Check",
     "chequeDescription": "Pay by cheque at the school office",
     "testMode": "Test Mode",
     "productionMode": "Production",
@@ -842,7 +842,7 @@
       "stripe": "Stripe",
       "cash": "Cash",
       "bank_transfer": "Bank Transfer",
-      "cheque": "Cheque"
+      "cheque": "Check"
     },
     "descriptions": {
       "esewa": "Nepal's leading digital wallet for online payments",
@@ -852,7 +852,7 @@
       "stripe": "Global payment processing for cards and wallets",
       "cash": "Manual cash payments",
       "bank_transfer": "Direct bank transfer payments",
-      "cheque": "Payment by cheque"
+      "cheque": "Payment by check"
     },
     "credentials": {
       "merchantCode": "Merchant Code",
@@ -1752,7 +1752,7 @@
       "allAria": "All year: {{kept}} collected on {{count}} payments",
       "cash": "Cash",
       "bank": "Bank transfer",
-      "cheque": "Cheque",
+      "cheque": "Check",
       "online": "Online",
       "count": "payments",
       "aria_one": "{{month}}: {{kept}} collected on {{count}} payment",
@@ -1792,7 +1792,7 @@
       "all": "All",
       "cash": "Cash",
       "bank_transfer": "Bank transfer",
-      "cheque": "Cheque",
+      "cheque": "Check",
       "online": "Online"
     },
     "showing": {
@@ -3578,7 +3578,7 @@
     "methods": {
       "cash": "Cash",
       "bank_transfer": "Bank",
-      "cheque": "Cheque",
+      "cheque": "Check",
       "online": "eSewa, Khalti and cards"
     },
     "audit": {
@@ -4339,7 +4339,7 @@
       "method": "Method",
       "cash": "Cash",
       "bank": "Bank",
-      "cheque": "Cheque",
+      "cheque": "Check",
       "online": "Online",
       "day": "Day",
       "today": "Today",
@@ -4476,7 +4476,7 @@
       "fonepay": "Fonepay QR",
       "connectips": "connectIPS",
       "bank": "Bank transfer",
-      "cheque": "Cheque",
+      "cheque": "Check",
       "card": "Card"
     },
     "notLate": "Not late",
@@ -4496,8 +4496,8 @@
       "partRefunded": "Part refunded",
       "failed": "Failed",
       "checking": "Being checked",
-      "chequeNotCleared": "Cheque not cleared",
-      "bounced": "Cheque bounced"
+      "chequeNotCleared": "Check not cleared",
+      "bounced": "Check bounced"
     },
     "refund": {
       "waiting": "Waiting"
@@ -4606,13 +4606,15 @@
     "asOf": "As of {{time}}",
     "loading": "Loading Finance",
     "needsYou": "Needs you",
+    "lateFees": "Late fees",
     "lateTitle_one": "{{count}} family is more than {{days}} days late",
     "lateTitle_other": "{{count}} families are more than {{days}} days late",
     "lateLine": "{{amount}} between them. A reminder lists what each student owes.",
     "lateLineOthers": "{{amount}} between them. The accountant or principal sends the reminders.",
     "seeLate": "See who is late",
-    "offlineSince": "No internet. Showing what was here at {{time}}. Payments, billing and reminders need a connection.",
-    "offlineNothing": "No internet. This page needs a connection.",
+    "offline": "No internet.",
+    "offlineSince": "Showing figures from {{time}}. Payments, billing and reminders need a connection.",
+    "offlineNothing": "This page needs a connection.",
     "sendNeedsConnection": "No internet. Sending reminders needs a connection.",
     "sendReminders_one": "Send {{count}} reminder",
     "sendReminders_other": "Send {{count}} reminders",
@@ -4634,7 +4636,7 @@
     "counter": "At the counter today",
     "inPayments_one": "In {{count}} payment",
     "inPayments_other": "In {{count}} payments",
-    "inCash": "{{amount}} in cash",
+    "inCash": "{{amount}} cash to count",
     "since": "since {{time}}",
     "closeDrawer": "Close my drawer",
     "seeToday": "See today’s payments",
@@ -4651,6 +4653,7 @@
     "lateFailed": "The late families didn’t load",
     "figuresFailed": "This term’s figures didn’t load",
     "figuresSafe": "Payments and invoices are safe. Only this summary is missing.",
+    "tryAgain": "Try again",
     "paymentsFailed": "Today’s payments didn’t load",
     "stillToCome": "{{amount}} still to come in",
     "age": {
@@ -4667,7 +4670,7 @@
     "setUp": {
       "eyebrow": "Getting started",
       "title": "Set up your fees",
-      "line": "Add what each grade pays: tuition, the residence, transport, activities. Then bill everyone at once and take payments at the counter.",
+      "line": "Add what each grade pays: tuition, the residence, transport, activities. Then bill everyone at once and take payments at the counter. About 10 minutes.",
       "lineOthers": "Your accountant or principal adds the fees. Once they do, this page shows what has come in and who is late.",
       "action": "Set up fees",
       "charge": {
@@ -4719,7 +4722,7 @@
     "methods": {
       "cash": "Cash",
       "bank_transfer": "Bank transfer",
-      "cheque": "Cheque",
+      "cheque": "Check",
       "online": "Online and cards"
     },
     "classes": "Classes with the most still out",
