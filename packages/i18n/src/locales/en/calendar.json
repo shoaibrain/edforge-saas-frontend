@@ -163,7 +163,8 @@
       "stale": "Someone else changed this holiday. Reload the page to see the latest, then make your change again.",
       "refused": "Your role can't make this change.",
       "conflict": "The server refused this change.",
-      "failed": "This change wasn't saved. Try again."
+      "failed": "This change wasn't saved. Try again.",
+      "unanswered": "No answer came back, so this may have been saved. Check before trying again."
     },
     "holidays": {
       "title": "Holidays and breaks",

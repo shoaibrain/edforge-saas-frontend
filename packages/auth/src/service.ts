@@ -155,6 +155,34 @@ export async function getAccessToken(): Promise<string | null> {
   }
 }
 
+// Amplify's own list of failures that end a session: it clears the tokens for these and no others.
+const SESSION_OVER = [
+  'NotAuthorizedException',
+  'TokenRevokedException',
+  'UserNotFoundException',
+  'PasswordResetRequiredException',
+  'UserNotConfirmedException',
+  'RefreshTokenReuseException',
+]
+
+function isSessionOver(error: unknown): boolean {
+  const name = (error as { name?: string } | undefined)?.name ?? ''
+  return SESSION_OVER.some((over) => name.startsWith(over))
+}
+
+/**
+ * True when the session could not be renewed only because Cognito was out of
+ * reach (no signal, or busy). The tokens are still on the device.
+ */
+export async function isSessionUnreachable(): Promise<boolean> {
+  try {
+    await fetchAuthSession()
+    return false
+  } catch (error) {
+    return !isSessionOver(error)
+  }
+}
+
 /**
  * Checks if the current session is valid and not expired
  */
@@ -245,7 +273,8 @@ export function subscribeToAuthChanges(
         callback('tokenRefresh')
         break
       case 'tokenRefresh_failure':
-        callback('tokenRefresh_failure')
+        // Amplify reports every failed renewal; a lost connection is not the end of the session.
+        if (isSessionOver(payload.data?.error)) callback('tokenRefresh_failure')
         break
     }
   })
