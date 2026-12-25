@@ -15,6 +15,7 @@ const m = vi.hoisted(() => ({
 
 vi.mock('@tanstack/react-router', async () => (await import('../../../../school/students/phone/__tests__/router')).routerMock())
 vi.mock('@edforge/abac', () => ({
+  usePersonas: () => ['accountant'],
   useResourcePermissions: () => ({ view: m.billing }),
   usePermission: (_a: string, resource: string) => (resource === 'attendance' ? m.attendance : m.billing),
 }))
