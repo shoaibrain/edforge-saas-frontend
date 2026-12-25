@@ -1,4 +1,5 @@
-import { readApiError } from '@edforge/api-client/errors'
+import { isUnansweredWrite, readApiError } from '@edforge/api-client/errors'
+import { i18n } from '@edforge/i18n'
 import { isVersionConflict } from '@edforge/ui'
 import { mergeKinds } from './school/merge'
 
@@ -97,6 +98,6 @@ export function studentRefusal(err: unknown, t: T): StudentRefusal {
     case 'FAMILY_CONTACT_REQUIRED':
       return say('familyContact')
     default:
-      return { code, text: message, reload: false }
+      return { code, text: isUnansweredWrite(err) ? i18n.t('common:unanswered') : message, reload: false }
   }
 }

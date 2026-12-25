@@ -21,6 +21,7 @@ const ACTIVE = {
 }
 
 vi.mock('@edforge/finance-services', () => ({
+  useSchoolFamilies: () => ({ data: undefined }),
   useAgreement: () => ({ data: h.agreement, isLoading: false }),
   useFeeStructures: () => ({ data: [] }),
   useUpdateAgreement: () => ({ mutateAsync: h.update, isPending: false }),

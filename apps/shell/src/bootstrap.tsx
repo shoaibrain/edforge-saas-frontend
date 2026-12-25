@@ -2,7 +2,7 @@
  * EdForge Shell - Bootstrap
  *
  * The main host application that orchestrates all federated modules.
- * Loaded from main.tsx through a dynamic import (the MF async boundary).
+ * main.tsx imports it statically, so index.html names what a start needs.
  */
 
 import { StrictMode } from 'react'
