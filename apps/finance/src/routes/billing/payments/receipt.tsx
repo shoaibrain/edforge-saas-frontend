@@ -18,6 +18,7 @@ import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, ErrorState, NoAccess, Skeleton, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { formatSchoolTime, isoDateInTimeZone, weekdayName } from '@edforge/date-utils'
 import {
   useApproveRefund,
   useAskForMoneyChange,
@@ -215,8 +216,9 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const statusWord = k(`status.${status}`, { defaultValue: status })
   const number = receipt.receiptNumber
   const paidAt = payment.paidAt?.includes('T') ? new Date(payment.paidAt) : null
-  const inZone = (options: Intl.DateTimeFormatOptions) => (paidAt ? new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: settings.timezone, ...options }).format(paidAt) : null)
-  const time = inZone({ hour: 'numeric', minute: '2-digit' })
+  // Browsers carry no Nepali date data, so the clock and weekday come from the school-date helpers.
+  const time = paidAt ? formatSchoolTime(paidAt, { timeZone: settings.timezone, language: lang }) : null
+  const weekday = paidAt ? weekdayName(new Date(`${isoDateInTimeZone(settings.timezone, paidAt)}T00:00:00Z`).getUTCDay(), lang) : null
   const shortDay = shortDate(receipt.paidDate.slice(0, 10))
   const longDay = calendar === 'bs' ? shortDay : `${shortDay}, ${receipt.paidDate.slice(0, 4)}`
   const word = formatPaymentGateway(receipt.gateway, t)
@@ -253,7 +255,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       number={number}
       dateLabel={k('date')}
       date={longDay}
-      time={paidAt ? `${inZone({ weekday: 'long' })} · ${time}` : undefined}
+      time={paidAt ? `${weekday} · ${time}` : undefined}
       fromLabel={k('receivedFrom')}
       from={
         <>
