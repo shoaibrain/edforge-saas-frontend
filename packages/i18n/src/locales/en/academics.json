@@ -212,6 +212,13 @@
     }
   },
   "studentProfile": {
+    "staffMustKnow": {
+      "title": "Staff must know",
+      "fromRecord": "From the allergy list, until the nurse writes one",
+      "loadFailed": "Couldn't load this.",
+      "retry": "Try again"
+    },
+    "notShown": "Not shown to you",
     "tabsAria": "Student profile sections",
     "overview": {
       "attendanceTrendAria": "Student attendance trend",
@@ -6701,5 +6708,155 @@
       "ahead": "not yet",
       "closed": "class closed"
     }
+  },
+  "classes": {
+    "title": "Classes",
+    "teacherTitle": "Your classes",
+    "noun": "classes",
+    "addSection": "Add a section",
+    "addSectionShort": "Add section",
+    "facts": {
+      "grades_one": "grade",
+      "grades_other": "grades",
+      "classes_one": "class",
+      "classes_other": "classes",
+      "students_one": "student",
+      "students_other": "students",
+      "notMarked": "not marked today",
+      "asOf": "As of {{time}}"
+    },
+    "search": "Class or teacher",
+    "searchLabel": "Search classes",
+    "col": {
+      "class": "Class",
+      "teacher": "Homeroom teacher",
+      "students": "Students",
+      "today": "Attendance today"
+    },
+    "grade": {
+      "label": "Grade",
+      "all": "All",
+      "NUR": "Nursery",
+      "PG": "Playgroup",
+      "LKG": "LKG",
+      "UKG": "UKG",
+      "ECD": "ECD",
+      "PPC": "PPC",
+      "PK": "Pre-K",
+      "K": "Kindergarten",
+      "number": "Grade {{grade}}",
+      "other": "Other classes"
+    },
+    "section": "{{grade}} {{letter}}",
+    "presets": {
+      "all": "All",
+      "marked": "Attendance in",
+      "notMarked": "Not marked",
+      "toFix": "To fix"
+    },
+    "group": {
+      "range": "{{from}} to {{to}}",
+      "classes_one": "{{value}} class",
+      "classes_other": "{{value}} classes",
+      "sections_one": "one section",
+      "sections_other": "{{value}} sections",
+      "students_one": "{{value}} student",
+      "students_other": "{{value}} students",
+      "notMarked_one": "{{value}} not marked",
+      "notMarked_other": "{{value}} not marked"
+    },
+    "present": "{{present}} of {{total}}",
+    "presentWord": "present",
+    "marked": "Marked",
+    "notMarked": "Not marked yet",
+    "ofCapacity": "of {{capacity}}",
+    "cardSize": "{{students}} of {{capacity}} students",
+    "cardCount_one": "{{value}} student",
+    "cardCount_other": "{{value}} students",
+    "nearlyFull": "nearly full",
+    "noTeacher": "No homeroom teacher",
+    "mismatchLine": "{{name}} is enrolled in {{grade}}",
+    "remind": "Remind",
+    "remindLabel": "Remind {{name}} about {{class}}",
+    "bulk": {
+      "remind": "Remind homeroom teachers",
+      "remindNone": "None of these classes is waiting on its homeroom teacher",
+      "print": "Print class lists",
+      "export": "Export"
+    },
+    "csv": {
+      "class": "Class",
+      "grade": "Grade",
+      "teacher": "Homeroom teacher",
+      "room": "Room",
+      "students": "Students",
+      "capacity": "Capacity",
+      "today": "Attendance today",
+      "file": "classes"
+    },
+    "filtered": {
+      "match": "No class or teacher matches “{{q}}”.",
+      "clear": "Clear search",
+      "grade": "No classes in this grade here.",
+      "allGrades": "Show all grades",
+      "none": "No classes here.",
+      "showAll": "Show all classes"
+    },
+    "ql": {
+      "homeroom": "Homeroom teacher {{name}}",
+      "noTeacherYet": "No homeroom teacher yet",
+      "presentToday": "present today",
+      "notIn": "Today's attendance isn't in.",
+      "notInAfter": "Today's attendance isn't in. First period ended at {{time}}.",
+      "week": "Present this week",
+      "size": "Size",
+      "sizeLine": "{{students}} students in a room for {{capacity}}.",
+      "sizeNoCapacity_one": "{{value}} student.",
+      "sizeNoCapacity_other": "{{value}} students.",
+      "nearlyFull": "Nearly full: new admissions go to another section.",
+      "choose": "Choose a homeroom teacher",
+      "remindTeacher": "Remind {{name}}",
+      "open": "Open class",
+      "mismatch": "Grade mismatch",
+      "studentId": "ID {{number}}",
+      "mismatchBody": "The enrollment says {{enrolled}}, but the student sits in {{class}} and takes {{grade}} courses. Report cards and the state report read the enrollment, so one of the two is wrong.",
+      "remindedAt": "Reminded at {{time}}"
+    },
+    "teacher": {
+      "yourClass": "Your class",
+      "students_one": "{{value}} student",
+      "students_other": "{{value}} students",
+      "alsoTeach": "you teach {{subject}} here too",
+      "scores": "{{exam}} scores:",
+      "scoresCount": "{{entered}} of {{total}}",
+      "enterScores": "Enter scores",
+      "homeroomOf": "Homeroom teacher of {{name}}",
+      "classes_one": "{{value}} class",
+      "classes_other": "{{value}} classes",
+      "next": "Next:",
+      "now": "{{subject}}, now",
+      "soon_one": "{{subject}}, in {{value}} minute",
+      "soon_other": "{{subject}}, in {{value}} minutes",
+      "at": "{{subject}}, {{time}}",
+      "tomorrow": "{{subject}}, tomorrow",
+      "onDay": "{{subject}}, {{day}}",
+      "take": "Take attendance",
+      "presentToday": "{{present}} of {{total}} present today",
+      "none": "No classes are yours this year",
+      "noneBody": "Classes you teach show here once the school puts you on one."
+    },
+    "empty": {
+      "title": "No classes yet",
+      "body": "Add your grades, Kindergarten to Grade 12 or the ones you teach, then the sections in each and a homeroom teacher for each section. Students and attendance follow from here.",
+      "action": "Add grades and sections"
+    },
+    "error": "Classes couldn't load",
+    "deny": {
+      "what": "Classes are for teaching staff",
+      "who": "You can find any student in Students. Your school admin can give you more access."
+    },
+    "offline": "You're offline. Showing what was saved at {{time}}.",
+    "offlineNoTime": "You're offline. Showing what was saved last.",
+    "reminded": "Reminded {{time}}"
   }
 }
