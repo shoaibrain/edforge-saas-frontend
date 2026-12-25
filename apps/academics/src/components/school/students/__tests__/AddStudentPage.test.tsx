@@ -240,7 +240,7 @@ describe('Admit a student', () => {
     expect(admitStudent).not.toHaveBeenCalled()
   })
 
-  it('never fills the mobile box with a no-contact guardian listed first', () => {
+  it('never fills the mobile box with a no-contact guardian listed first', async () => {
     search = { finish: 'pend-1' }
     const saved = pendingStudent.guardians
     pendingStudent.guardians = [
@@ -248,8 +248,11 @@ describe('Admit a student', () => {
       { ...saved[0], isPrimary: false },
     ] as typeof saved
     try {
+      const user = userEvent.setup()
       show()
-      expect(screen.getByLabelText("Parent's mobile")).toHaveValue('9841111111')
+      await open(user, 'Family')
+      await waitFor(() => expect(screen.getByLabelText("Parent's mobile")).toHaveValue('9841111111'))
+      expect(screen.queryByText(/9842222222/)).not.toBeInTheDocument()
     } finally {
       pendingStudent.guardians = saved
     }
