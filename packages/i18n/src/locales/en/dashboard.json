@@ -386,6 +386,6 @@
     "notMarked_one": "{{n}} class not marked",
     "notMarked_other": "{{n}} classes not marked",
     "settingUp": "Setting up",
-    "nothing": "Nothing waiting"
+    "allMarked": "All classes marked"
   }
 }

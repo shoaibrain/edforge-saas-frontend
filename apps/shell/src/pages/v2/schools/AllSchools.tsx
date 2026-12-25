@@ -62,7 +62,7 @@ export function AllSchools() {
   }
 
   const page = (
-    <div data-page="all-schools" className={phone ? undefined : 'mx-auto w-full max-w-6xl px-4'}>
+    <div data-page="all-schools" className={phone ? undefined : 'mx-auto w-full max-w-6xl px-2'}>
       <PageTitle title={k('title')} line={[longDay(today), term].filter(Boolean).join(' · ')} />
       <OfflineBanner className="mb-3 rounded-xl" />
 
@@ -113,14 +113,14 @@ export function AllSchools() {
               )
               return {
                 key: r.id,
-                lead: <Monogram name={r.name} logoUrl={logoOf(r.school)} />,
+                lead: <Monogram name={r.name} logoUrl={logoOf(r.school)} className="border-0 bg-[rgb(var(--background-tertiary))]" />,
                 title: r.name,
                 sub: [r.school.address?.city, r.pulse?.studentsInYear != null ? k('students', { count: r.pulse.studentsInYear, n: num(r.pulse.studentsInYear) }) : ''].filter(Boolean).join(' · '),
                 value: phone ? (settingUp(r) ? k('settingUp') : undefined) : (
                   <span className="flex items-center gap-4">
                     {figure(rate, k('inToday'))}
                     {canSeeMoney && figure(paid, k('paid'))}
-                    <span className="w-40 flex-none text-right text-sm text-text-secondary">{settingUp(r) ? k('settingUp') : waiting > 0 ? k('notMarked', { count: waiting, n: num(waiting) }) : r.pulse?.today.status === 'ready' ? k('nothing') : ''}</span>
+                    <span className="w-40 flex-none text-right text-sm text-text-secondary">{settingUp(r) ? k('settingUp') : waiting > 0 ? k('notMarked', { count: waiting, n: num(waiting) }) : r.pulse?.today.status === 'ready' && r.pulse.today.total > 0 ? k('allMarked') : ''}</span>
                   </span>
                 ),
                 onSelect: () => open(r.id, '/home'),
