@@ -65,6 +65,7 @@ case "$step" in
     pnpm turbo lint --concurrency=4
     pnpm lint:scripts --quiet
     pnpm lint:test-collection
+    pnpm check:path-case
     pnpm check:tokens
     node scripts/ci/pins.mjs
     env_self_test
@@ -75,6 +76,11 @@ case "$step" in
       else echo "gate: no git history; the ratchet above covers the design rules repo-wide"; fi
     else
       pnpm check:guardrails
+      # A release into main: nothing is switched on without an approved place.
+      if [[ "$tier" == "release" ]]; then
+        if base=$(base_ref); then pnpm gate:design --part release --base "$base" --out /tmp/design-gate
+        else echo "gate: a release needs git history to check the approved places" >&2; exit 1; fi
+      fi
     fi
     ;;
   must-never-break)

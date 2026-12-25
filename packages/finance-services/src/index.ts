@@ -487,13 +487,9 @@ export {
   usePayBills,
   useSaveCounterMethods,
   type BilledPair,
-  type BilledTwiceDecision,
   type BillShare,
   type CounterMethod,
   type CounterMethods,
-  type DecideBilledTwice,
-  type DraftDuplicate,
-  type DraftDuplicates,
   type DraftRun,
   type OwedBySection,
   type PayBillsRequest,
@@ -521,3 +517,5 @@ export {
   type MoneyRequestStatus,
   type PaymentPlan,
 } from './hooks/useMoneyRequests'
+
+export { useContactReach } from './hooks/useContactReach'

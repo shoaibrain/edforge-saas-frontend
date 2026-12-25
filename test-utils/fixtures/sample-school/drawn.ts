@@ -109,6 +109,17 @@ export const LESSONS: readonly DrawnLesson[] = [
   { classKey: '12B', subject: 'Science', area: 'science', teacher: 'Rebecca Sanders', meets: daily(4) },
   { classKey: '6A', subject: 'Art', area: 'arts', teacher: 'Paige Lawson', meets: [[3, 2]] },
 ]
+/** The signed-in student's own day, period by period, as their Today draws it (the class timetable above holds only the lessons staff screens name). */
+export const STUDENT_DAY = [
+  { subject: 'Math', teacher: 'Claire Greene', room: 'Room 203' },
+  { subject: 'History', teacher: 'Paul Rivera', room: 'Room 205' },
+  { subject: 'Spanish', teacher: 'Brenda Shepherd', room: 'Room 207' },
+  { subject: 'Science', teacher: 'Walter Lawson', room: 'Science lab' },
+  { subject: 'English', teacher: 'Angelina Turner', room: 'Room 203' },
+  { subject: 'Computing', teacher: 'Dominic Cooper', room: 'Room 203' },
+  { subject: 'Music', teacher: 'Kyle Lindgren', room: 'Room 203' },
+  { subject: 'Art', teacher: 'Paige Lawson', room: 'Room 203' },
+] as const
 /** Today's covers, as Today and Staff draw them. */
 export const COVERS = [
   { classKey: '5A', subject: 'Spanish', period: 1, away: 'Allison Porter', by: 'Kyle Lindgren' },
@@ -165,6 +176,13 @@ export const STAFF_LEAVE_AHEAD = [
   { name: 'Paige Young', type: 'Personal', from: '2027-02-16', to: '2027-02-17' },
   { name: 'Grace Holloway', type: 'Training', from: '2027-02-25', to: '2027-02-26' },
   { name: 'Priscilla Nguyen', type: 'Maternity', from: '2027-02-22', to: '2027-02-26' },
+] as const
+/** A person's own leave this year, as My leave draws it for every persona. The one asked today waits for the principal. */
+export const OWN_LEAVE = [
+  { type: 'Annual', from: '2026-12-14', to: '2026-12-17', asked: '2026-12-01', approved: '2026-12-02' },
+  { type: 'Personal', from: '2027-02-02', to: '2027-02-04', asked: '2027-01-27', approved: '2027-01-28' },
+  { type: 'Personal', from: '2027-02-18', to: '2027-02-18', asked: '2027-02-10' },
+  { type: 'Annual', from: '2027-03-23', to: '2027-03-25', asked: '2027-01-25', approved: '2027-01-26' },
 ] as const
 
 /** Today for the organization admin: money in this week, this morning's counter and the late invoices. The week's number of payments is not drawn. */
@@ -226,12 +244,12 @@ export const COUNTER_TODAY: ReadonlyArray<{ student: string; amount: number; by:
   { student: 'Isaac Lewis', amount: 900, by: 'card', at: '08:52', drawn: true },
   { student: 'Ashley Greene', amount: 780, by: 'card', at: '08:31', drawn: true },
   { student: 'Philip Anderson', amount: 5100, by: 'bank', at: '08:12', drawn: true },
-  { student: 'June Jordan', amount: 3600, by: 'card', at: '08:09', drawn: false },
-  { student: 'Elijah Gordon', amount: 1870, by: 'check', at: '08:07', drawn: false },
-  { student: 'Sophia Edwards', amount: 1795, by: 'cash', at: '08:05', drawn: false },
-  { student: 'Maya Thomas', amount: 400, by: 'card', at: '08:03', drawn: false },
-  { student: 'Caleb Young', amount: 380, by: 'cash', at: '08:02', drawn: false },
-  { student: 'Harper Morgan', amount: 350, by: 'card', at: '08:01', drawn: false },
+  { student: 'June Jordan', amount: 3600, by: 'card', at: '08:49', drawn: false },
+  { student: 'Elijah Gordon', amount: 1870, by: 'check', at: '08:44', drawn: false },
+  { student: 'Sophia Edwards', amount: 1795, by: 'cash', at: '08:40', drawn: false },
+  { student: 'Maya Thomas', amount: 400, by: 'card', at: '08:27', drawn: false },
+  { student: 'Caleb Young', amount: 380, by: 'cash', at: '08:20', drawn: false },
+  { student: 'Harper Morgan', amount: 350, by: 'card', at: '08:15', drawn: false },
 ]
 /** The latest receipt's number; the ones before it count down. */
 export const LATEST_RECEIPT = 1214

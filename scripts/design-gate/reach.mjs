@@ -383,7 +383,7 @@ function pageOf(pages, route) {
  * is either on and every capture of it mapped (scored at the pass mark), or off with every capture still
  * "not built yet" (offUnits lists those a live role could reach, for the gate to prove they still don't show).
  */
-export function roleProblems(map, contractOf = placeContract, shown = runtimeRole) {
+export function roleProblems(map, contractOf = placeContract, shown = runtimeRole, waived = new Set(), noted = []) {
   const pages = pageFiles()
   const out = []
   const places = new Map()
@@ -404,8 +404,10 @@ export function roleProblems(map, contractOf = placeContract, shown = runtimeRol
     const where = `pages/v2/${page.place}/roles.ts`
     const who = role && role !== e.persona ? `${e.persona} (the app shows ${role})` : e.persona
     if (!places.has(page.place)) places.set(page.place, { c, where, mapped: new Set() })
-    if (built && on) places.get(page.place).mapped.add(role)
-    if (on && !built) out.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
+    const screen = id.split('--')[0].split('@')[0]
+    const open = waived.has(screen) ? noted : out
+    if (on && (built || waived.has(screen))) places.get(page.place).mapped.add(role)
+    if (on && !built) open.push(`${id}: ${id.split('--')[0]} is on for ${who} in ${where}, but this capture is "not built yet". Map every state and device of the unit, or switch it off`)
     if (built && !on) out.push(`${id}: mapped, but ${id.split('--')[0]} is not on for ${who} in ${where}, so ${e.route} doesn't draw it from the v2 page`)
     const unit = `${id.split('--')[0].split('@')[0]}|${page.place}`
     if (!judged.has(unit)) judged.set(unit, { states: new Set(), roles: new Map(), where })
@@ -422,7 +424,7 @@ export function roleProblems(map, contractOf = placeContract, shown = runtimeRol
   for (const [unit, { states, roles, where }] of judged) {
     for (const [, r] of roles) {
       const missing = [...states].filter((st) => PAGE_STATES.includes(st) && !r.states.has(st))
-      if (missing.length) out.push(`${unit.split('|')[0]}: on for ${r.who} in ${where}, but not judged as them in ${missing.join(', ')}. Add "${r.who.split(' ')[0]}" to "as" on ${missing.map((st) => `${unit.split('|')[0]}--${st}`).join(', ')}`)
+      if (missing.length) (waived.has(unit.split('|')[0]) ? noted : out).push(`${unit.split('|')[0]}: on for ${r.who} in ${where}, but not judged as them in ${missing.join(', ')}. Add "${r.who.split(' ')[0]}" to "as" on ${missing.map((st) => `${unit.split('|')[0]}--${st}`).join(', ')}`)
     }
   }
   const v2 = join(ROOT, 'apps/shell/src/pages/v2')
@@ -448,6 +450,16 @@ export function offUnits(map, contractOf = placeContract) {
       return !!role && c.roles.includes(role) && !unitOn(c, id, role)
     })
     .map(([id]) => id)
+}
+
+/** The units on for the role an off capture is opened as, at its route: what the v2 page may draw there instead. */
+export function onUnits(map, id, contractOf = placeContract) {
+  const e = Object.fromEntries(capturesWithAs(map))[id]
+  const page = e && pageOf(pageFiles(), shape(e.route.split('?')[0]))
+  if (!page?.place) return []
+  const c = contractOf(page.place)
+  const role = runtimeRole(e.persona, map.personas)
+  return Object.keys(c.units ?? {}).filter((unit) => unitOn(c, unit, role))
 }
 
 /** map.json capture ids reached by `changed` (repo-relative paths), each with its chain. */

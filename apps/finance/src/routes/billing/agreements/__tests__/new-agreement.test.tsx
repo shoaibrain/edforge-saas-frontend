@@ -16,6 +16,7 @@ const CreateAgreementPage = () => (
 )
 
 const h = vi.hoisted(() => ({
+  personas: undefined as string[] | undefined,
   create: vi.fn(),
   activate: vi.fn(),
   navigate: vi.fn(),
@@ -39,6 +40,7 @@ const STRUCTURES = [
 ]
 
 vi.mock('@edforge/finance-services', () => ({
+  useContactReach: () => ({ known: true, mayReach: () => true }),
   agreementKeys: { studentSummary: (s: string, id: string) => ['sum', s, id] },
   getStudentAgreementSummary: async () => ({ items: [] }),
   useCreateAgreement: () => ({ mutateAsync: h.create, isPending: false }),
@@ -55,7 +57,7 @@ vi.mock('@edforge/finance-services', () => ({
   useEnrolledStudents: () => ({ data: [], isLoading: false }),
   useSearchStudents: () => ({ data: [], isFetching: false }),
 }))
-vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => h.admin, usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ useIsTenantAdmin: () => h.admin, usePermission: () => true, usePersonas: () => h.personas ?? ['admin'] }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-21' }))
@@ -73,6 +75,7 @@ vi.mock('@edforge/i18n', () => ({
 }))
 
 beforeEach(() => {
+  h.personas = undefined
   h.create.mockReset().mockResolvedValue({ id: 'agr-new', version: 1 })
   h.activate.mockReset().mockResolvedValue({})
   h.navigate.mockReset()
@@ -88,6 +91,12 @@ async function fillAndPick() {
 }
 
 describe('New agreement', () => {
+  it('is closed to the vice principal, who has no money job', () => {
+    h.personas = ['vice-principal']
+    render(<Page />)
+    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
   it('saves a draft with today\'s request: children, payer, fees, term and a total split like standard', async () => {
     await fillAndPick()
     fireEvent.click(screen.getByRole('button', { name: 'agreementNew.side.draft' }))

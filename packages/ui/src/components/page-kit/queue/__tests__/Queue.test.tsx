@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { initI18n } from '@edforge/i18n'
 import { getPhoneChrome } from '@edforge/config/phone-chrome'
@@ -30,7 +30,7 @@ describe('Queue layout', () => {
     const more = vi.fn()
     render(<Waiting onSelect={onSelect} more={more} />)
     const section = screen.getByRole('region', { name: /Waiting for you/ })
-    expect(within(section).getByRole('heading', { level: 2 }).textContent).toBe('Waiting for you2')
+    expect(within(section).getByRole('heading', { level: 2 }).textContent).toBe('Waiting for you 2')
     const open = within(section).getByRole('link', { name: /Angelina Turner/ })
     expect(open.getAttribute('aria-current')).toBe('true')
     fireEvent.click(within(section).getByRole('link', { name: /Richard Brennan/ }))
@@ -121,15 +121,16 @@ describe('Queue layout', () => {
     expect(document.activeElement?.textContent).toContain('Angelina Turner')
   })
 
-  it('on a tablet the dock hides while the panel and its scrim are up', () => {
+  it('on a tablet the dock hides while the panel and its scrim are up', async () => {
     setTablet()
     const { rerender } = render(<DecidePanel open onClose={() => undefined} title="Leave request" label="Leave request" closeLabel="Close"><p>x</p></DecidePanel>)
     expect(getPhoneChrome()?.hideTabBar).toBe(true)
     rerender(<DecidePanel open={false} onClose={() => undefined} title="Leave request" label="Leave request" closeLabel="Close"><p>x</p></DecidePanel>)
     expect(getPhoneChrome()).toBeNull()
+    await act(async () => {})
   })
 
-  it('shows who decides, and no buttons, to a role that only reads', () => {
+  it('shows who decides, and no buttons, to a role that only reads', async () => {
     setTablet()
     render(
       <DecidePanel open onClose={() => undefined} title="Leave request" label="Leave request from Angelina Turner" closeLabel="Close" foot={<DecideFoot summary={<>Waiting for <b>Margaret Whitfield</b>, the principal, to decide.</>} />}>
@@ -139,6 +140,7 @@ describe('Queue layout', () => {
     const panel = screen.getByRole('dialog')
     expect(within(panel).getByText(/Margaret Whitfield/)).toBeTruthy()
     expect(within(panel).queryByRole('button', { name: /Approve|Turn down/ })).toBeNull()
+    await act(async () => {})
   })
 
   it('refuses a second tap while the decision saves, and says offline where it waits', () => {

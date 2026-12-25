@@ -27,14 +27,14 @@ const PRESET =
  * A preset. On iPad and desktop the header is quiet (DT-6): presets not chosen read as plain words with their count in the
  * same weight and colour, and one with nothing in it steps out. A phone keeps the counts in `text-primary`.
  */
-function Preset({ choice, count, on, quiet, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; quiet: boolean; onPress: () => void; fmt: (n: number) => string }) {
+function Preset({ choice, count, on, quiet, tight, onPress, fmt }: { choice: SheetChoice | { value: undefined; label: string }; count?: number; on: boolean; quiet: boolean; tight?: boolean; onPress: () => void; fmt: (n: number) => string }) {
   if (quiet && !on && count === 0) return null
   return (
     <button
       type="button"
       aria-pressed={on}
       onClick={onPress}
-      className={cn(PRESET, focusRing, on ? 'bg-tint-soft text-tint-ink' : 'text-text-secondary hover:bg-background-tertiary')}
+      className={cn(PRESET, tight && 'px-1.75', focusRing, on ? 'bg-tint-soft text-tint-ink' : 'text-text-secondary hover:bg-background-tertiary')}
     >
       {'dot' in choice && choice.dot && <i aria-hidden="true" data-preset-dot="" className="h-1.75 w-1.75 flex-none rounded-full bg-state-warning-mark" />}
       {choice.label}
@@ -133,8 +133,9 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
     !field || dockSearch ? null : (
       <label
         className={cn(
-          'flex h-10 touch:h-11 w-60 min-w-0 flex-none items-center gap-2 rounded-xl bg-background-tertiary px-3 text-text-secondary',
+          'flex h-10 touch:h-11 min-w-0 flex-none items-center gap-2 rounded-xl bg-background-tertiary px-3 text-text-secondary',
           'focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
+          sheet.presets?.tight && !phone ? 'w-52' : 'w-60',
         )}
       >
         <Search className="h-4.5 w-4.5 flex-none" aria-hidden="true" />
@@ -144,18 +145,19 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
 
   const pills = (sheet.filters ?? []).map((f) => <FilterPill key={f.key} filter={f} value={url.filter(f.key)} onChange={(v) => url.setFilter(f.key, v)} />)
   const p = sheet.presets
-  const all = p && <Preset choice={{ value: undefined, label: p.all }} count={counts?.['']} on={!url.preset} onPress={() => url.setPreset(undefined)} quiet={!phone} fmt={labels.formatNumber} />
+  const all = p && <Preset choice={{ value: undefined, label: p.all }} count={counts?.['']} on={!url.preset} onPress={() => url.setPreset(undefined)} quiet={!phone} tight={p.tight && !phone} fmt={labels.formatNumber} />
   const presets = p ? (
     <>
       {p.allAt !== 'last' && all}
       {p.choices.map((c) => (
-        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} fmt={labels.formatNumber} />
+        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} tight={p.tight && !phone} fmt={labels.formatNumber} />
       ))}
       {p.allAt === 'last' && all}
-      {(p.alert || (p.after?.length ?? 0) > 0) && <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />}
-      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} quiet={!phone} fmt={labels.formatNumber} />}
+      {/* The divider goes with what follows it: a preset with nothing in it steps out on a wide screen. */}
+      {[...(p.alert ? [p.alert] : []), ...(p.after ?? [])].some((c) => phone || url.preset === c.value || counts?.[c.value] !== 0) && <span aria-hidden="true" className="mx-1 h-5 w-px flex-none bg-separator" />}
+      {p.alert && <Preset choice={p.alert} count={counts?.[p.alert.value]} on={url.preset === p.alert.value} onPress={() => url.setPreset(p.alert!.value)} quiet={!phone} tight={p.tight && !phone} fmt={labels.formatNumber} />}
       {p.after?.map((c) => (
-        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} fmt={labels.formatNumber} />
+        <Preset key={c.value} choice={c} count={counts?.[c.value]} on={url.preset === c.value} onPress={() => url.setPreset(c.value)} quiet={!phone} tight={p.tight && !phone} fmt={labels.formatNumber} />
       ))}
     </>
   ) : null
@@ -173,7 +175,7 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
               aria-checked={view === v}
               aria-label={v === 'list' ? labels.list : labels.cards}
               onClick={() => onView(v)}
-              className={cn('grid h-9 w-11 place-items-center rounded-lg text-text-secondary', view === v && 'bg-background-elevated text-text-primary shadow-chosen', focusRing)}
+              className={cn("grid h-9 w-11 place-items-center rounded-lg text-text-secondary touch:relative touch:after:absolute touch:after:inset-x-0 touch:after:-inset-y-1 touch:after:content-['']", view === v && 'bg-background-elevated text-text-primary shadow-chosen', focusRing)}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
             </button>

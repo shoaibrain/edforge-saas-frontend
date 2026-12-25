@@ -13,7 +13,10 @@ const row: StudentRow = {
     lastName: 'Carter',
     studentNumber: 'ID 2024-0412',
     status: 'active',
-    guardians: [{ isPrimary: true, relationship: 'mother', firstName: 'Sarah', lastName: 'Carter', phone: '(970) 555-0110' }],
+    guardians: [{ isPrimary: true, relationship: 'mother', firstName: 'Sarah', lastName: 'Carter', hasPhone: true }],
+    guardianName: 'Sarah Carter',
+    guardianRelationship: 'mother',
+    guardianPhone: '(970) 555-0110',
   } as never,
   name: 'Ethan Carter',
   grade: '8',
@@ -52,5 +55,42 @@ describe('Students sheet, Parent column (design v2 students/list)', () => {
     render(<div>{parent!.cell(row)}</div>)
     expect(screen.getByText(/Sarah Carter/)).toHaveTextContent('Sarah Carter · (970) •••-0110')
     expect(screen.queryByText(/555-0110/)).not.toBeInTheDocument()
+  })
+
+  it('shows a number the server masked with only the digits it sent', () => {
+    const columns = studentsSheet('teacher', ctx).columns as unknown as { id: string; cell: (r: StudentRow) => React.ReactNode }[]
+    render(<div>{columns.find((c) => c.id === 'parent')!.cell({ ...row, student: { ...row.student, guardianPhone: '*******110', guardianPhoneMasked: true } as never })}</div>)
+    expect(screen.getByText(/Sarah Carter/)).toHaveTextContent('Sarah Carter · •••-110')
+  })
+
+  it('names whoever the number belongs to, and no one when the row does not say', () => {
+    const columns = studentsSheet('admin', ctx).columns as unknown as { id: string; cell: (r: StudentRow) => React.ReactNode }[]
+    const cell = (extra: Record<string, unknown>) => render(<div data-testid="cell">{columns.find((c) => c.id === 'parent')!.cell({ ...row, student: { ...row.student, ...extra } as never })}</div>)
+    const other = cell({ guardianName: 'Owen Carter' })
+    expect(screen.getByTestId('cell')).toHaveTextContent('Owen Carter · (970) •••-0110')
+    expect(screen.queryByText(/Sarah Carter/)).not.toBeInTheDocument()
+    other.unmount()
+    cell({ guardianName: undefined })
+    expect(screen.getByTestId('cell').textContent).toBe('(970) •••-0110')
+  })
+})
+
+describe('Students sheet, what a row says beside the name and on a phone', () => {
+  const lead = (r: StudentRow) => (studentsSheet('admin', ctx).lead as unknown as { cell: (r: StudentRow) => React.ReactNode }).cell(r)
+
+  it('says Left or Needs review ahead of the day joined', () => {
+    render(<div>{lead({ ...row, joined: '2026-09-08', review: ['noGuardian' as never] })}</div>)
+    expect(screen.getByText('studentsList.needsReview')).toBeInTheDocument()
+    expect(screen.queryByText('studentsList.joined')).not.toBeInTheDocument()
+    render(<div>{lead({ ...row, joined: '2026-11-22', student: { ...row.student, status: 'withdrawn' } })}</div>)
+    expect(screen.getByText('studentsList.left')).toBeInTheDocument()
+  })
+
+  it("keeps the attendance of a pair's kept record on a phone, except beside its second record in To fix", () => {
+    const kept = { ...row, pair: { key: 'p', kept: true } }
+    const value = (toFixView: boolean) => (studentsSheet('admin', { ...ctx, toFixView }).phone as unknown as { value: (r: StudentRow) => React.ReactNode }).value(kept)
+    render(<div>{value(false)}</div>)
+    expect(screen.getByText('96%')).toBeInTheDocument()
+    expect(value(true)).toBeNull()
   })
 })

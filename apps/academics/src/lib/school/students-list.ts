@@ -118,11 +118,41 @@ export function reviewReasons(s: StudentLike, ctx: { hasClass: boolean | null; d
   return out
 }
 
-export type StudentsPreset = 'review' | 'new' | 'left' | 'absent' | 'tofix'
+/**
+ * The one entry date most of a school's records share, or null. It is the day the roll was entered (an import
+ * or a year's rollover), not anyone's joining day: the list read can't tell those from an admission.
+ */
+export function rollEntryDay(days: readonly (string | undefined)[]): string | null {
+  if (days.length < 20) return null
+  const counts = new Map<string, number>()
+  for (const day of days) if (day) counts.set(day, (counts.get(day) ?? 0) + 1)
+  for (const [day, n] of counts) if (n * 2 > days.length) return day
+  return null
+}
+
+/** How this year's enrollment began (edforge #2587, behind `acadStudentEntrySource`); not in shared-types yet. */
+export type EntrySource = 'admission' | 'transfer' | 'import'
+
+/**
+ * The day a student joined this year, or null. An imported record was already at the school. Where the
+ * read doesn't say how the enrollment began, the day most records share stands for the roll being entered.
+ */
+export function joinedDay(entered: string | undefined, source: EntrySource | undefined, yearStart: string, rollDay: string | null): string | null {
+  if (!yearStart || !entered || entered < yearStart) return null
+  const atSchoolBefore = source ? source === 'import' : entered === rollDay
+  return atSchoolBefore ? null : entered
+}
+
+export type StudentsPreset = 'review' | 'new' | 'left' | 'today' | 'absent' | 'tofix'
 
 /** Leaders: the admin, the principal and the vice principal. They select, move, export and fix. */
 export function isLeader(persona: StudentsPersona): boolean {
   return persona === 'admin' || persona === 'principal' || persona === 'vice-principal'
+}
+
+/** Absent today, with a call on each row, is the admin's and the principal's. */
+export function callsAbsent(persona: StudentsPersona): boolean {
+  return persona === 'admin' || persona === 'principal'
 }
 
 /** A parent's phone in full for leaders and the office; anyone else sees "(970) •••-0123". */
@@ -141,13 +171,12 @@ export interface PresetRow {
   attendance: TermAttendance | null
   joined: string | null
   duplicate: boolean
-  /** The other record of a possible duplicate pair: it shows only under To fix, and no count includes it. */
-  second?: boolean
+  /** Out today; unset for a reader who doesn't get the Absent today preset. */
+  out?: boolean
 }
 
 /** Does a row belong to a preset. `leftThisYear` is null while the year's exits are unknown. */
 export function inPreset(row: PresetRow, preset: StudentsPreset): boolean {
-  if (row.second && preset !== 'tofix') return false
   switch (preset) {
     case 'review':
       return row.review.some((r) => r !== 'duplicate')
@@ -155,6 +184,8 @@ export function inPreset(row: PresetRow, preset: StudentsPreset): boolean {
       return row.joined !== null && statusGroup(row.status) !== 'left'
     case 'left':
       return statusGroup(row.status) === 'left' && row.leftThisYear === true
+    case 'today':
+      return !!row.out
     case 'absent':
       return statusGroup(row.status) === 'active' && (row.attendance?.missed ?? 0) >= ABSENT_DAYS_ALERT
     case 'tofix':

@@ -5,7 +5,7 @@
  * Test only: never import this from application code.
  */
 
-import type { DuplicateCandidatesResponseDto, MovementDto, StudentListItemDto } from '@aibrains/shared-types'
+import type { DuplicateCandidatesResponseDto, MovementDto, StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, joinedOn, name, relatedId, sampleClass, sectionDto, studentDto, studentNamed, studentsOf, type SampleStudent } from '.'
 import { DAYS_FOR_RATE, LEFT_ON, LIST_CLASS_ORDER, LIST_FIRST, LIST_NEXT, LIST_RATES, LOW_RATE, NAMED_RATES, NO_PARENT_PHONE, SECOND_RECORDS, TEACHER_LEAVE_CLASSES, TEACHER_LIST_CLASSES, TEACHER_REVIEW_PLACE } from './drawn'
 import { lessonsOf, lessonSectionDto } from './day'
@@ -48,13 +48,24 @@ type Include = ReadonlySet<string>
 const sectionsOf = (classId: string): StudentListItemDto['sections'] =>
   [sectionDto(sampleClass(classId)), ...lessonsOf(sampleClass(classId).key).map(lessonSectionDto)].map((x) => ({ sectionId: x.sectionId, sectionName: x.sectionName ?? '', sectionNumber: x.sectionNumber, ...(x.courseId && { courseId: x.courseId }) }))
 
+function listPhone(s: StudentResponseDto, view: StudentsView) {
+  const guardian = s.guardians?.find((g) => g.isPrimary) ?? s.guardians?.[0]
+  if (!guardian?.phone) return {}
+  const who = { guardianName: `${guardian.firstName} ${guardian.lastName}`, guardianRelationship: guardian.relationship }
+  if (view !== 'teacher') return { ...who, guardianPhone: guardian.phone }
+  const digits = guardian.phone.replace(/\D/g, '')
+  return { ...who, guardianPhone: `${'*'.repeat(digits.length - 3)}${digits.slice(-3)}`, guardianPhoneMasked: true as const }
+}
+
 export function studentListItem(s: SampleStudent, view: StudentsView = 'office', include: Include = new Set()): StudentListItemDto {
   const base = studentDto(s)
   const rate = termRate(s, view)
   return {
     ...base,
     ...(view === 'teacher' && { status: 'active' as const }),
-    guardians: base.guardians?.map(({ phone, phoneType, ...g }) => (toReview(s, view) ? { ...g, hasPhone: false } : { ...g, phone, phoneType, hasPhone: true })),
+    // As the server sends a list row: no number on a guardian; the primary one beside them with whose it is, masked for a teacher (`acadStudentListPhone`).
+    guardians: base.guardians?.map(({ phone: _phone, phoneType: _phoneType, email: _email, ...g }) => ({ ...g, hasPhone: !toReview(s, view) })),
+    ...(!toReview(s, view) && listPhone(base, view)),
     ...(include.has('sections') && { sections: sectionsOf(s.classId) }),
     ...(include.has('classSection') && sampleClass(s.classId).section && { classSection: sampleClass(s.classId).section }),
     ...(include.has('attendanceRate') && { attendanceRate: { studentId: s.id, rate, ...DAYS_FOR_RATE[rate] } }),

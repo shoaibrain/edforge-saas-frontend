@@ -6,7 +6,7 @@
  * forms lane, passed in as `parts.Filled` so this page never draws its own.
  */
 import type { ComponentType, ReactNode } from 'react'
-import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
+import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
 import type { ItemAction, LeaderRowView } from './model/leader-view'
 
 export interface TodayParts {
@@ -18,11 +18,13 @@ interface LeaderBlock {
   key: string
   title: string
   link?: { label: string; to: string }
-  summary?: string
+  summary?: ReactNode
   rows: OverviewRow[]
   foot?: { text?: string; label: string; to: string; aria?: string }
   /** The block couldn't be read: its line in its own place, the rest of Today stays. */
   failed?: { what: string; retry: () => void }
+  /** Still being read: its rows' places are held. */
+  loading?: boolean
 }
 
 export interface LeaderTodayView {
@@ -30,6 +32,8 @@ export interface LeaderTodayView {
   loading?: boolean
   eyebrow: string
   sentence: string
+  /** Where the attendance sentence opens: today's absent students; unset leaves it plain. */
+  sentenceHref?: string
   figures: LeadFigure[]
   rows: LeaderRowView[]
   jobs: Array<{ key: string; label: string; icon: ReactNode; to: string }>
@@ -65,7 +69,9 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
           error={b.failed && (
             <ErrorState size="inline" title={`Couldn't load ${b.failed.what}. The rest of Today is up to date.`} onRetry={b.failed.retry} />
           )}
-        />
+        >
+          {b.loading && <SkeletonStatus><SkeletonRows rows={2} /></SkeletonStatus>}
+        </OverviewSection>
       ))}
     </>
   )
@@ -81,7 +87,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
         </div>
       ) : (
         <>
-          <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} figures={view.figures} />
+          <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} sentenceHref={view.sentence ? view.sentenceHref : undefined} figures={view.figures} />
           {phone && jobs}
           <DaySpine
             label="The school day, period by period"

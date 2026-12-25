@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { CalendarGrid, ChartFigure, ColumnChart, gregorianMonthCells, useIsPhone, type ChartBar, type HeatState } from '@edforge/ui'
-import { bsMonthMatrix, bsOf, formatSchoolDate } from '@edforge/date-utils'
+import { CalendarGrid, ChartFigure, HorizontalBars, gregorianMonthCells, useBreakpoint, type ChartBar, type HeatState } from '@edforge/ui'
+import { bsMonthMatrix, bsOf, formatSchoolDate, weekdayName } from '@edforge/date-utils'
 import { calendarKind } from '../../lib/finance/calendar'
 import { useLocalNumbers } from '../../hooks/useLocalNumbers'
 import type { FinanceOverview } from './useFinanceOverview'
@@ -13,7 +13,8 @@ const PHONE_DAYS = 14
 export function DailyCollectionsChart({ data }: { data: FinanceOverview }) {
   const { t, i18n } = useTranslation('payments')
   const { num, vals } = useLocalNumbers()
-  const isPhone = useIsPhone()
+  // The calendar's cells carry a day number and a shade only, so a narrower screen gets a row per day with its amount.
+  const narrow = useBreakpoint() !== 'desktop'
   const c = (key: string, o?: Record<string, unknown>) => t(`overviewPage.charts.${key}`, vals(o))
   const days = data.server?.dailyCollections
   const short = data.currency.formatShort
@@ -27,7 +28,6 @@ export function DailyCollectionsChart({ data }: { data: FinanceOverview }) {
   const kind = calendarKind(data.settings.calendarSystem)
   const dateOptions = { calendar: kind === 'bs' ? 'bikram_sambat' : 'gregorian', language: i18n.language } as const
   const dayLabel = (iso: string) => formatSchoolDate(iso, 'monthDay', dateOptions)
-  const dayNumber = (iso: string) => (kind === 'bs' ? (bsOf(iso)?.day ?? Number(iso.slice(8))) : Number(iso.slice(8)))
   const table = {
     caption: c('daily.title'),
     head: [c('daily.date'), c('daily.collected'), c('daily.payments')],
@@ -35,17 +35,18 @@ export function DailyCollectionsChart({ data }: { data: FinanceOverview }) {
   }
   const takeaway = best.collected > 0 ? c('daily.best', { day: dayLabel(best.date), amount: short(best.collected) }) : c('daily.none')
 
-  if (isPhone) {
-    const columns: ChartBar[] = sorted.slice(-PHONE_DAYS).map((d) => ({
+  if (narrow) {
+    // A row per day: columns this narrow print one day's amount over the next.
+    const bars: ChartBar[] = sorted.slice(-PHONE_DAYS).map((d) => ({
       id: d.date,
-      label: num(dayNumber(d.date)),
+      label: dayLabel(d.date),
       value: d.collected,
       display: short(d.collected),
       tone: 'teal',
     }))
     return (
-      <ChartFigure className={PHONE_SURFACE} title={c('daily.titlePhone', { count: columns.length })} takeaway={takeaway} table={table}>
-        <ColumnChart columns={columns} />
+      <ChartFigure className={PHONE_SURFACE} title={c('daily.titlePhone', { count: bars.length })} takeaway={takeaway} table={table}>
+        <HorizontalBars bars={bars} />
       </ChartFigure>
     )
   }
@@ -61,6 +62,11 @@ export function DailyCollectionsChart({ data }: { data: FinanceOverview }) {
   return (
     <ChartFigure title={c('daily.title')} takeaway={c('daily.total', { amount: short(total) })} table={table}>
       <div className="p-3">
+        <div aria-hidden="true" className="mb-1 grid grid-cols-7 gap-1 text-center text-phone-footnote text-[rgb(var(--text-secondary))]">
+          {cells.slice(0, 7).map((cell) => (
+            <span key={cell.weekday}>{weekdayName(cell.weekday, i18n.language, 'short')}</span>
+          ))}
+        </div>
         <CalendarGrid
           days={cells}
           density="heat"
