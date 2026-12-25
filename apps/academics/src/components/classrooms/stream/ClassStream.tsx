@@ -5,6 +5,7 @@
  */
 
 import { useRef, useState, type ReactNode } from 'react'
+import { CalendarDays } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAddComment, useClassPosts, usePostComments } from '@edforge/api-client/hooks'
 import { formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday } from '@edforge/date-utils'
@@ -108,7 +109,12 @@ function Post({ post, schoolId, sectionId, teacher, role }: { post: StreamPostDt
       >
         {post.text && <StreamBody className="whitespace-pre-line">{post.text}</StreamBody>}
         {post.diary?.homework && <StreamBody>{post.diary.homework}</StreamBody>}
-        {due && <StreamBody className="font-semibold">{t('classroom.due', { date: dayWords(due, i18n.language) })}</StreamBody>}
+        {due && (
+          <StreamBody className="flex items-center gap-1.5 font-semibold">
+            <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+            {t('classroom.due', { date: dayWords(due, i18n.language) })}
+          </StreamBody>
+        )}
         {post.classwork?.attachments?.filter((a) => a.fileUrl).map((a) => (
           <StreamAttachment key={a.attachmentId} title={a.fileName} detail={a.fileType.split('/').pop()!.toUpperCase()} href={a.fileUrl} />
         ))}

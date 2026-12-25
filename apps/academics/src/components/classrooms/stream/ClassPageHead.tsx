@@ -84,7 +84,7 @@ export function ClassPageHead({ section, schoolId, closed, markable, state, menu
             <PageSchoolLine className="[&>button]:mt-2.75" />
           </>
         )}
-        <p className="m-0 md:mt-2 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))] md:text-sm">{about}</p>
+        <p className="m-0 max-md:-mt-2 md:mt-2 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))] md:text-sm">{about}</p>
       </header>
     )
   }
