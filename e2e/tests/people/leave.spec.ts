@@ -54,3 +54,13 @@ test.describe('People › Leave', () => {
     await expect.poll(() => approvals).toEqual(['/api/staff/staff-prakash/leave/lv-new/approve'])
   })
 })
+
+test.describe('People › Leave, iPad upright', () => {
+  test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true })
+
+  test('the Month and List switch stays on the screen', async ({ page }) => {
+    await mockPeopleApi(page)
+    await page.goto('/people/leave')
+    await expect(page.getByRole('radio', { name: 'List' })).toBeInViewport({ ratio: 1 })
+  })
+})
