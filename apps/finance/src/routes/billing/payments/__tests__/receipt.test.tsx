@@ -177,6 +177,7 @@ describe('receipt money facts', () => {
     render(<FinanceReceiptPage />)
     const approve = screen.getByRole('button', { name: /receiptPage\.approveAmount/ })
     expect(approve).toBeDisabled()
+    for (const b of screen.getAllByRole('button', { name: /receiptPage\.(share|print)/ })) expect(b).toBeDisabled()
     fireEvent.click(approve)
     expect(idle.mutateAsync).not.toHaveBeenCalled()
     expect(screen.getByText(/receiptPage\.offlineAsOf/)).toBeTruthy()

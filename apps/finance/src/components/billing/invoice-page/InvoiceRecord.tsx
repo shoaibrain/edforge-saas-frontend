@@ -118,7 +118,8 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const gradeLevel = (invoice as { gradeLevel?: string }).gradeLevel
   /* The account's own balance, over every bill: this invoice alone can't say a family is paid up. Unread says nothing. */
   const standing = account ? (account.balance > 0 ? k('owes', { amount: money(account.balance) }) : k('paidUp')) : ''
-  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet' }
+  // The paper is a PDF the server makes, so printing and sharing need a connection too.
+  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: online }
   /* Where reminding is the only money job, the drawing names who gets it. */
   const remindName = !onTake && guardianName ? k('remindName', { name: guardianName.split(' ')[0] }) : null
   const remindJob = onRemind ? { [remindName ?? k('remind')]: { onPress: onRemind, icon: SendGlyph, style: 'quiet' as const, enabled: online } } : null
@@ -131,9 +132,9 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
         ? { ...remindJob, [takeLabel]: { onPress: onTake, style: 'filled', enabled: online } }
         : left > 0
           ? (remindJob ?? { [k('print')]: printJob })
-          : { [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'quiet' }, [k('print')]: printJob },
+          : { [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'quiet', enabled: online }, [k('print')]: printJob },
     more: [
-      { label: k('print'), icon: Printer, onPress: print },
+      ...(online ? [{ label: k('print'), icon: Printer, onPress: print }] : []),
       // The dock's menu has no greyed row: a job that needs a connection is left out until there is one.
       ...jobs.filter((job) => !job.disabled).map((job) => ({ label: job.label, onPress: job.onClick })),
     ],
@@ -277,7 +278,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
                 {remindName ?? k('remindHead')}
               </button>
             )}
-            <button type="button" className="rcp-headbtn" onClick={print}>
+            <button type="button" className="rcp-headbtn" disabled={!online} onClick={print}>
               <Printer aria-hidden="true" size={18} strokeWidth={1.75} />
               {k('print')}
             </button>

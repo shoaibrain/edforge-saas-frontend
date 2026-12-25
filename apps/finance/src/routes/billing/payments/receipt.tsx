@@ -218,7 +218,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
       })
     : ''
 
-  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet' }
+  // The paper is a PDF the server makes, so printing and sharing need a connection too.
+  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: online }
   useDockPlace({
     shape: 'record',
     kind: 'Payment',
@@ -226,8 +227,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
     values: deciding ? { amount: money(waiting!.amount) } : undefined,
     jobs: deciding
       ? { [k('decline')]: { onPress: declineWaiting, style: 'quiet', enabled: online }, [k('approveAmount', { amount: money(waiting!.amount) })]: { onPress: approveWaiting, style: 'filled', enabled: online } }
-      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'filled' } },
-    more: deciding ? [{ label: k('printReceipt'), icon: Printer, onPress: print }, { label: k('shareReceipt'), icon: Share, onPress: sharePdf }] : undefined,
+      : { [k('print')]: printJob, [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'filled', enabled: online } },
+    more: deciding && online ? [{ label: k('printReceipt'), icon: Printer, onPress: print }, { label: k('shareReceipt'), icon: Share, onPress: sharePdf }] : undefined,
   })
 
   const status = payment.status
@@ -446,11 +447,11 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
             <h1 className="rcp-title" data-head-at-rest="">{k('title', { number })}</h1>
             <p>{k('payments')}</p>
           </div>
-          <button type="button" className="rcp-headbtn" onClick={sharePdf}>
+          <button type="button" className="rcp-headbtn" disabled={!online} onClick={sharePdf}>
             <Share aria-hidden="true" size={18} strokeWidth={1.75} />
             {k('share')}
           </button>
-          <button type="button" className="rcp-headbtn" onClick={print}>
+          <button type="button" className="rcp-headbtn" disabled={!online} onClick={print}>
             <Printer aria-hidden="true" size={18} strokeWidth={1.75} />
             {k('print')}
           </button>
