@@ -101,6 +101,12 @@ describe('Drive mode', () => {
     expect(screen.getAllByText('Maple Avenue').length).toBeGreaterThan(0)
   })
 
+  it('a refused start for a missing bus helper says why and not to leave', () => {
+    drive.value = state({ notice: 'aide-needed' })
+    renderPage()
+    expect(screen.getByText(/needs a bus helper on this bus, and none is assigned\. Don’t leave\./)).toBeInTheDocument()
+  })
+
   it('Start trip asks for the location agreement the first time, then starts', async () => {
     const s = state({ granted: false })
     drive.value = s

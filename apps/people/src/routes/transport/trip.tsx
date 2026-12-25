@@ -28,7 +28,7 @@ import {
   ridersAt,
   schoolDay,
   settled,
-  STOP_WAIT_SECONDS,
+  stopWaitSeconds,
   tripStops,
   withTaps,
   type Collector,
@@ -123,7 +123,9 @@ function HelperPage() {
   const waiting = here.filter((r) => !settled(rides.get(r.studentId), direction, excused(r)))
 
   const wait = useStopWait(trip && stop && direction === 'to_school' && handovers ? `edforge.helper.wait.${trip.tripId}.${stop.stopId}` : undefined)
-  const waitOver = wait.waited !== null && wait.waited >= STOP_WAIT_SECONDS
+  const waitSeconds = stopWaitSeconds(route?.rules?.stopWaitMinutes)
+  const waitOver = wait.waited !== null && wait.waited >= waitSeconds
+  const place = route?.rules?.noCollectPlace
 
   const head = (where: string, big: string, line?: string) => (
     <header className="mb-4">
@@ -155,7 +157,7 @@ function HelperPage() {
   const notices = (
     <>
       {queue.offline && <LiveNotice>{t('helper.offline', { count: queue.unsent })}</LiveNotice>}
-      {queue.refused && <LiveNotice tone="error">{t('helper.refused')}</LiveNotice>}
+      {queue.refused && <LiveNotice tone="error">{t(queue.walkHomeRefused ? 'helper.walkHomeRefused' : 'helper.refused')}</LiveNotice>}
     </>
   )
   if (!route) {
@@ -385,7 +387,7 @@ function HelperPage() {
               ) : (
                 <>
                   <b className="block text-base tabular-nums">
-                    {t('helper.waiting', { time: `${Math.floor(Math.max(0, STOP_WAIT_SECONDS - wait.waited) / 60)}:${String(Math.max(0, STOP_WAIT_SECONDS - wait.waited) % 60).padStart(2, '0')}` })}
+                    {t('helper.waiting', { time: `${Math.floor(Math.max(0, waitSeconds - wait.waited) / 60)}:${String(Math.max(0, waitSeconds - wait.waited) % 60).padStart(2, '0')}` })}
                   </b>
                   <span className={`block text-sm ${quiet}`}>{waitOver ? t('helper.sayWho') : t('helper.thenSay', { names: waiting.map((r) => r.name).join(', ') })}</span>
                   {waitOver &&
@@ -424,7 +426,7 @@ function HelperPage() {
         open={!!staying}
         presentation="auto"
         title={t('helper.noOneCame', { name: staying?.name })}
-        body={t('helper.noOneCameBody')}
+        body={place ? t('helper.noOneCameBodyPlace', { place }) : t('helper.noOneCameBody')}
         confirmLabel={t('helper.keep', { name: staying?.name })}
         cancelLabel={t('helper.waitMore')}
         onCancel={() => setStaying(null)}

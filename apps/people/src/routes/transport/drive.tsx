@@ -161,9 +161,11 @@ function DrivePage() {
       ? t('drive.notDriver')
       : drive.notice === 'running'
         ? t('drive.alreadyRunning')
-        : drive.notice === 'start-failed'
-          ? t('drive.startFailed')
-          : null
+        : drive.notice === 'aide-needed'
+          ? t('drive.aideNeeded')
+          : drive.notice === 'start-failed'
+            ? t('drive.startFailed')
+            : null
 
   if (!running) {
     const first = ordered[0]

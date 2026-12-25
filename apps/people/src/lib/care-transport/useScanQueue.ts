@@ -50,14 +50,17 @@ async function sendTrip(tripId: string, client: QueryClient) {
     const batch = saved.scans.slice(0, PER_REQUEST)
     try {
       const { results } = await sendScans(saved.schoolId, saved.routeId, tripId, batch)
-      if (results.some((r) => r.result === 'refused')) window.dispatchEvent(new CustomEvent(REFUSED, { detail: tripId }))
+      const refused = results.filter((r) => r.result === 'refused')
+      // The school's walk-home rule is the one refusal with words of its own.
+      const walkHome = refused.some((r) => 'code' in r && r.code === 'TRANSPORT_WALK_HOME_GRADE')
+      if (refused.length) window.dispatchEvent(new CustomEvent(REFUSED, { detail: { tripId, walkHome } }))
     } catch (error) {
       if (keepFor(error)) {
         stalled = true
         window.dispatchEvent(new Event(CHANGED))
         return
       }
-      window.dispatchEvent(new CustomEvent(REFUSED, { detail: tripId }))
+      window.dispatchEvent(new CustomEvent(REFUSED, { detail: { tripId } }))
     }
     stalled = false
     // The server's answer is read before the sent taps leave the screen.
@@ -71,7 +74,7 @@ async function sendTrip(tripId: string, client: QueryClient) {
 export function useScanQueue(schoolId: string | null, routeId: string | undefined, tripId: string | undefined) {
   const client = useQueryClient()
   const [, setVersion] = useState(0)
-  const [refusedTrip, setRefusedTrip] = useState<string | null>(null)
+  const [refusal, setRefusal] = useState<{ tripId: string; walkHome?: boolean } | null>(null)
   const taps = (tripId && read(tripId)?.scans) || []
 
   /** Sends everything waiting. True when nothing of this trip is left unsent. */
@@ -89,7 +92,7 @@ export function useScanQueue(schoolId: string | null, routeId: string | undefine
 
   useEffect(() => {
     const changed = () => setVersion((v) => v + 1)
-    const refused = (e: Event) => setRefusedTrip((e as CustomEvent<string>).detail)
+    const refused = (e: Event) => setRefusal((e as CustomEvent<{ tripId: string; walkHome?: boolean }>).detail)
     const send = () => void flush()
     window.addEventListener(CHANGED, changed)
     window.addEventListener(REFUSED, refused)
@@ -111,12 +114,12 @@ export function useScanQueue(schoolId: string | null, routeId: string | undefine
       const at = new Date().toISOString()
       const added = scans.map((s) => ({ ...s, at, mutationId: crypto.randomUUID() }))
       write(tripId, { schoolId, routeId, scans: [...(read(tripId)?.scans ?? []), ...added] })
-      setRefusedTrip(null)
+      setRefusal(null)
       return flush()
     },
     [schoolId, routeId, tripId, flush],
   )
 
   const unsent = unsentCount()
-  return { taps, unsent, offline: stalled && unsent > 0, refused: refusedTrip !== null, tap, flush }
+  return { taps, unsent, offline: stalled && unsent > 0, refused: refusal !== null, walkHomeRefused: !!refusal?.walkHome, tap, flush }
 }
