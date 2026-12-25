@@ -4,16 +4,17 @@
  */
 import { useMemo } from 'react'
 import { useRouter } from '@tanstack/react-router'
-import { Clock } from 'lucide-react'
+import { Clock, Pencil } from 'lucide-react'
 import type { NoticeReceiptsDto, NoticeResponseDto } from '@aibrains/shared-types'
 import { useNoticeReceipts, useUpdateNotice } from '@edforge/api-client/hooks'
 import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { Button, NoticeCircular, Skeleton, useConfirm, useHigToast, useOnlineStatus, cn } from '@edforge/ui'
-import { audienceLabel, byRole, forLine, groupOf, ribbon, when } from './model'
+import { audienceLabel, byRole, forLine, getsLine, groupOf, halfWithin, ribbon, when } from './model'
 import { useBrand } from './useBrand'
 
 const card = 'rounded-2xl border-[0.5px] border-separator bg-background-secondary'
-const heading = 'm-0 mb-2 text-phone-footnote font-semibold text-text-secondary'
+const heading = 'ef-display m-0 mb-0.5 text-lg leading-6.5 font-semibold'
+const quiet = 'm-0 mb-1 text-phone-footnote leading-4.5 font-semibold text-text-secondary'
 
 export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed }: {
   schoolId: string
@@ -67,15 +68,16 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed }
           : `Published ${when(published, now, zone)}`
 
   return (
-    <section aria-label={n.title} data-clarity-mask="true" className={cn('min-w-0', !pushed && cn(card, 'p-5'))}>
+    <section aria-label={n.title} data-clarity-mask="true" className={cn('min-w-0', !pushed && cn(card, 'px-5.5 pt-4.5 pb-5.5'))}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <Title className={cn('ef-display m-0 font-[650]', pushed ? 'text-2xl leading-7.5' : 'text-xl leading-7')}>{n.title}</Title>
-          <p className="m-0 text-sm leading-5 text-text-secondary">{`${line} · ${audienceLabel(n)}`}</p>
+          <Title className={cn('ef-display m-0 font-[650]', pushed ? 'text-2xl leading-7.5' : 'text-lg leading-6.5 font-semibold')}>{n.title}</Title>
+          <p className="m-0 mt-0.5 text-phone-footnote leading-4.5 text-text-secondary">{`${line} · ${audienceLabel(n)}`}</p>
         </div>
-        <div className="flex flex-none items-center gap-2">
+        <div className="flex flex-none items-center gap-1">
           {editable && (
             <Button variant="plain" onClick={() => history.push(`${compose}${compose.includes('?') ? '&' : '?'}notice=${encodeURIComponent(n.noticeId)}`)}>
+              <Pencil aria-hidden="true" className="h-4 w-4" />
               Edit
             </Button>
           )}
@@ -87,8 +89,8 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed }
         </div>
       </div>
       {sheet}
-      {sent && <Receipts notice={n} receipts={receipts} now={now} />}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
+      {sent && <Receipts notice={n} receipts={receipts} now={now} zone={zone} />}
+      <div className="mt-5.5 grid items-start gap-7 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
         {brand ? (
           <NoticeCircular
             brand={brand.brand}
@@ -104,24 +106,28 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed }
           <p className="m-0 text-sm leading-6 whitespace-pre-line">{n.body}</p>
         )}
         {group === 'scheduled' && (
-          <div className="flex items-start gap-2.5 text-sm leading-5">
-            <Clock aria-hidden="true" className="h-5 w-5 flex-none text-text-secondary" />
-            <span>
-              Goes live <b className="font-semibold">{when(published, now, zone)}</b>. No one can read it before.
-            </span>
+          <div>
+            <h3 className={quiet}>Receipts</h3>
+            <div className="flex items-start gap-2.5 rounded-lg bg-background-tertiary px-3.5 py-3 text-sm leading-5">
+              <Clock aria-hidden="true" className="h-5 w-5 flex-none text-text-secondary" />
+              <span>
+                Goes live <b className="font-semibold">{when(published, now, zone)}</b>. {getsLine(n)} No one can read it before.
+              </span>
+            </div>
           </div>
         )}
         {sent && receipts.state === 'ready' && receipts.data && (
           <div>
-            <h3 className={heading}>Who read it</h3>
-            <ul className="m-0 list-none p-0">
+            <h3 className={quiet}>Who read it</h3>
+            <ul className="m-0 list-none border-t-[0.5px] border-separator p-0">
               {byRole(n.audience, receipts.data.items).map((r) => (
-                <li key={r.label} className="flex items-baseline justify-between gap-3 border-t-[0.5px] border-separator py-2.5 text-sm first:border-t-0">
-                  <span className="font-semibold">{r.label}</span>
-                  <span className="text-right text-text-secondary">{n.requiresAck ? `${r.read} read · ${r.acknowledged} acknowledged` : `${r.read} read`}</span>
+                <li key={r.label} className="flex items-baseline gap-3 border-t-[0.5px] border-separator py-2.5 text-sm first:border-t-0">
+                  <span className="flex-1">{r.label}</span>
+                  <span className="text-text-secondary tabular-nums">{n.requiresAck ? `${r.read} read · ${r.acknowledged} acknowledged` : `${r.read} read`}</span>
                 </li>
               ))}
             </ul>
+            {online && <p className="m-0 mt-2 text-xs leading-4 text-text-secondary">{`As of ${formatSchoolTime(new Date(now), { timeZone: zone })}`}</p>}
           </div>
         )}
       </div>
@@ -129,9 +135,9 @@ export function NoticeDetail({ schoolId, notice: n, now, zone, compose, pushed }
   )
 }
 
-function Receipts({ notice: n, receipts, now }: { notice: NoticeResponseDto; receipts: ReturnType<typeof useNoticeReceipts>; now: number }) {
+function Receipts({ notice: n, receipts, now, zone }: { notice: NoticeResponseDto; receipts: ReturnType<typeof useNoticeReceipts>; now: number; zone: string }) {
   const data: NoticeReceiptsDto | undefined = receipts.data
-  const asOf = useMemo(() => (data ? formatSchoolTime(new Date()) : null), [data])
+  const asOf = useMemo(() => (data ? formatSchoolTime(new Date(), { timeZone: zone }) : null), [data, zone])
   let body
   if (receipts.state === 'loading') {
     body = <Skeleton className="h-12 rounded-xl" />
@@ -147,39 +153,53 @@ function Receipts({ notice: n, receipts, now }: { notice: NoticeResponseDto; rec
     )
   } else {
     const ticks = n.publishAt ? ribbon(n.publishAt, data.items, now) : []
+    const pushed = n.audience !== 'staff'
+    const within = n.publishAt ? halfWithin(n.publishAt, data.items) : null
     body = (
       <>
-        <p className="m-0 text-base leading-6">
+        <p className="m-0 mb-3.5 text-phone-body leading-5.5">
           <b className="font-semibold">
             {n.requiresAck ? `${data.readCount} read it, ${data.acknowledgedCount} acknowledged.` : `${data.readCount} ${data.readCount === 1 ? 'has' : 'have'} read it.`}
           </b>{' '}
           {!n.requiresAck && 'It doesn’t ask for acknowledgement.'}
+          {n.requiresAck && !pushed && 'Staff notices go to Messages without a push.'}
+          {pushed && within !== null ? `Most read it within ${within} minutes of the push.` : ''}
           {n.audience === 'families' && n.audienceStudentCount ? ` Sent to the families of ${n.audienceStudentCount} ${n.audienceStudentCount === 1 ? 'student' : 'students'}.` : ''}
         </p>
-        {ticks.length > 0 && (
+        {ticks.length > 0 && n.publishAt && (
           <>
-            <div role="img" aria-label={`${data.readCount} reads since it was published`} className="relative mt-3 h-7 border-b-[0.5px] border-separator">
+            <div role="img" aria-label={`${data.readCount} reads since it was published, ${data.acknowledgedCount} acknowledged`} className="relative mx-1.5 h-16">
+              <span className="absolute right-0 bottom-4.5 left-0 h-px bg-separator" />
+              <span className="absolute bottom-3 left-0 h-11 w-0.5 bg-text-secondary" />
               {ticks.map((t, i) => (
-                <span key={i} className={cn('absolute bottom-0 w-0.5 rounded-full', t.acknowledged ? 'h-6 bg-state-success-fg' : 'h-4 bg-text-tertiary')} style={{ left: `${t.at}%` }} />
+                <span key={i} className={cn('absolute bottom-4.75 -ms-px w-0.75 rounded-sm', t.acknowledged ? 'h-6.5 bg-text-primary' : 'h-3.5 bg-text-tertiary')} style={{ left: `${t.at}%` }} />
               ))}
+              <span className="absolute bottom-12.5 left-1.5 text-xs leading-4 whitespace-nowrap text-text-secondary">{`${pushed ? 'Push sent' : 'Published'} ${formatSchoolTime(n.publishAt, { timeZone: zone })}`}</span>
+              <span className="absolute bottom-0 left-0 text-xs leading-4 text-text-secondary">{formatSchoolTime(n.publishAt, { timeZone: zone })}</span>
+              <span className="absolute right-0 bottom-0 text-xs leading-4 text-text-secondary">{`Now, ${formatSchoolTime(new Date(now), { timeZone: zone })}`}</span>
             </div>
-            <div aria-hidden="true" className="mt-1 flex justify-between text-xs text-text-secondary">
-              <span>Published</span>
-              <span>Now</span>
-            </div>
-            {n.requiresAck && <p className="m-0 mt-1 text-xs text-text-secondary">Tall marks are read and acknowledged; short marks are read.</p>}
+            {n.requiresAck && (
+              <p className="m-0 mt-2.5 flex flex-wrap gap-4 text-phone-footnote leading-4.5 text-text-secondary">
+                <span className="inline-flex items-center gap-1.5">
+                  <i aria-hidden="true" className="inline-block h-3 w-0.75 rounded-sm bg-text-tertiary" />
+                  Read
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <i aria-hidden="true" className="inline-block h-4 w-0.75 rounded-sm bg-text-primary" />
+                  Read and acknowledged
+                </span>
+              </p>
+            )}
           </>
         )}
-        {(receipts.stale || asOf) && (
-          <p role="status" className={cn('m-0 mt-2 text-xs', receipts.stale ? 'text-state-warning-fg' : 'text-text-secondary')}>
-            {receipts.stale ? `Couldn’t refresh. As of ${asOf}.` : `As of ${asOf}`}
-          </p>
+        {receipts.stale && (
+          <p role="status" className="m-0 mt-2 text-xs text-state-warning-fg">{`Couldn’t refresh. As of ${asOf}.`}</p>
         )}
       </>
     )
   }
   return (
-    <section aria-label="Receipts" className="mb-5">
+    <section aria-label="Receipts" className="pb-1">
       <h3 className={heading}>Receipts</h3>
       {body}
     </section>

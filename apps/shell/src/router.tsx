@@ -759,6 +759,27 @@ const messagesSentOneRoute = createRoute({
   component: placePage('who-answered', WhoAnsweredBefore),
 })
 
+// Messages (design v2): every role writes and reads here.
+const messagesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages',
+  component: placePage('messages', NotFound),
+  validateSearch: (search: Record<string, unknown>): { view?: string; c?: string; about?: string } => ({
+    ...(typeof search.view === 'string' ? { view: search.view } : {}),
+    ...(typeof search.c === 'string' ? { c: search.c } : {}),
+    ...(typeof search.about === 'string' ? { about: search.about } : {}),
+  }),
+})
+
+// Write a notice (design place send-to-families, view notice): a v2 page only. roles.ts lists who
+// writes one; anyone else reaches the same page, which tells them only they do.
+const SendToFamiliesBefore = lazy(() => import('./pages/v2/send-to-families'))
+const sendToFamiliesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages/send',
+  component: placePage('send-to-families', SendToFamiliesBefore),
+})
+
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
 // roles, and this stops a typed /finance URL from loading the module for them.
 // On a phone an accountant's Finance overview is their Today (#765).
@@ -981,6 +1002,8 @@ const routeTree = rootRoute.addChildren([
     academicsRoute,
     calendarRoute,
     messagesSentOneRoute,
+    messagesRoute,
+    sendToFamiliesRoute,
     financeRoute,
     ...shellLegacyRoutes,
     peopleRoute,

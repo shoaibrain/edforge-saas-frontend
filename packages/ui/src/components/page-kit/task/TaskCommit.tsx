@@ -15,7 +15,7 @@
  *   no foot, the outcome's own buttons carry on.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { X, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn, focusRingInset } from "../../../utils";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
@@ -29,6 +29,8 @@ export interface TaskCommitAction {
   onPress: () => void;
   /** @default true */
   enabled?: boolean;
+  /** The glyph before the words: the commit's ("Publish" sends, "Schedule" is a clock), or the way out's (a back chevron when the way out is the place it came from; X when absent). */
+  icon?: LucideIcon;
 }
 
 export interface TaskCommitProps {
@@ -98,6 +100,7 @@ export function TaskCommit({
   const keyboard = useKeyboardOpen();
   const kbInset = useKeyboardInset(keyboard && (phone || tablet));
   const line = finished ? null : (failed ?? blocked ?? outcome);
+  const WayOutIcon = wayOut?.icon ?? X;
   const enabled = commit?.enabled !== false && !blocked && !busy;
   const lineId = failed
     ? "task-commit-failed"
@@ -126,6 +129,9 @@ export function TaskCommit({
         tablet && "min-w-70 flex-initial basis-auto",
       )}
     >
+      {commit.icon && !busy && !failed ? (
+        <commit.icon aria-hidden="true" className="h-5 w-5 flex-none" strokeWidth={2} />
+      ) : null}
       {busy ??
         (failed
           ? t("tryAgain", { defaultValue: "Try again" })
@@ -150,7 +156,7 @@ export function TaskCommit({
           focusRingInset,
         )}
       >
-        <X
+        <WayOutIcon
           aria-hidden="true"
           className={cn(
             "text-[rgb(var(--tint))]",

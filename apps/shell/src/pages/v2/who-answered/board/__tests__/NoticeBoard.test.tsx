@@ -50,7 +50,7 @@ describe('the notice board', () => {
   it('does not say there are no notices when the read failed or is stale', () => {
     state.list = 'failed'
     render(<NoticeBoard sendId={null} />)
-    expect(screen.getByText('Couldn’t load notices')).toBeTruthy()
+    expect(screen.getByText("Couldn't load notices")).toBeTruthy()
     cleanup()
     Object.assign(state, { list: 'ready', stale: true, items: [] })
     render(<NoticeBoard sendId={null} />)
