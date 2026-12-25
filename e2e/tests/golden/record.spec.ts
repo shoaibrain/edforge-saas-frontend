@@ -107,7 +107,7 @@ test.describe('record golden captures', () => {
           test(state || 'record', async ({ page }) => {
             await page.goto(`/dev/golden/record${state ? `?state=${state}` : ''}`)
             await expect(page).not.toHaveURL(/\/login/)
-            await expect(page.getByText(/Ethan Carter|record couldn't open|isn't here any more/).first()).toBeVisible()
+            await expect(page.getByText(/Ethan Carter|record couldn't open|isn't here any more/).filter({ visible: true }).first()).toBeVisible()
             await page.waitForTimeout(500)
             await page.screenshot({ path: `${dir}/record-${state || 'record'}-${device}-${theme}.png`, animations: 'disabled' })
           })

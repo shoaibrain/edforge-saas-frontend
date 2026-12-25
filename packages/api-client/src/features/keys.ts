@@ -15,6 +15,7 @@ export const FEATURE_KEYS = [
   'acadEnrollGradeCheck',
   'acadEnrollRosterChecks',
   'acadExamScoreEnrollment',
+  'acadScoreSheets',
   'acadStandardIds',
   'acadExitReasonCatalog',
   'acadImportRepeatedRows',

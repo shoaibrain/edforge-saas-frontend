@@ -8,10 +8,12 @@ import { personPicture } from '@edforge/ui/avatar'
 import { Avatar, Button, QuickLookPanel, cn } from '@edforge/ui'
 import { sharesOf, dayLabel, type CalendarKind } from '../../../lib/finance'
 import { feeTypeLabel } from '../../shared/fee-types'
+import { usePayerReach } from '../../../hooks/usePayerReach'
 import type { AgreementRow } from './agreement-view'
 import { PILL, standingLabel } from './standing-label'
 
 export interface AgreementQuickLookProps {
+  schoolId: string
   row: AgreementRow
   calendar: CalendarKind
   lang: 'en' | 'ne'
@@ -20,14 +22,15 @@ export interface AgreementQuickLookProps {
   onClose: () => void
   returnFocus?: () => void
   onOpen: () => void
-  onPay: () => void
-  onBill: () => void
+  onPay?: () => void
+  onBill?: () => void
 }
 
-export function AgreementQuickLook({ row, calendar, lang, money, approverName, onClose, returnFocus, onOpen, onPay, onBill }: AgreementQuickLookProps) {
+export function AgreementQuickLook({ schoolId, row, calendar, lang, money, approverName, onClose, returnFocus, onOpen, onPay, onBill }: AgreementQuickLookProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`agreementsList.${key}`, o)
   const a = row.agreement
+  const payerReach = usePayerReach(schoolId, a.studentIds, a.familyId)
   const st = standingLabel(row, k)
   const shares = sharesOf(a.terms)
   const s = row.standing
@@ -59,7 +62,7 @@ export function AgreementQuickLook({ row, calendar, lang, money, approverName, o
             </span>
             <span className="min-w-0">
               <b className="block truncate text-[rgb(var(--text-primary))]">{a.payer?.name}</b>
-              <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{[k('quick.payer', { count: row.kids.length }), a.payer?.phone].filter(Boolean).join(' · ')}</span>
+              <span className="block truncate text-xs text-[rgb(var(--text-secondary))]">{[k('quick.payer', { count: row.kids.length }), a.payer && payerReach(a.payer) ? a.payer.phone : undefined].filter(Boolean).join(' · ')}</span>
             </span>
           </span>
           <span className="flex items-baseline gap-2">
@@ -71,8 +74,8 @@ export function AgreementQuickLook({ row, calendar, lang, money, approverName, o
       actions={
         <div className="flex flex-wrap gap-2">
           <Button onClick={onOpen} className="flex-1">{k('quick.open')}</Button>
-          {live && row.outstanding > 0 && <Button variant="secondary" onClick={onPay}>{k('quick.pay')}</Button>}
-          {s.notBilledYet && <Button variant="secondary" onClick={onBill}>{k('quick.bill')}</Button>}
+          {onPay && live && row.outstanding > 0 && <Button variant="secondary" onClick={onPay}>{k('quick.pay')}</Button>}
+          {onBill && s.notBilledYet && <Button variant="secondary" onClick={onBill}>{k('quick.bill')}</Button>}
         </div>
       }
     >
@@ -82,7 +85,7 @@ export function AgreementQuickLook({ row, calendar, lang, money, approverName, o
         </div>
       )}
       <div>
-        <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{k('quick.eachChild')}</p>
+        <p className="mb-1.5 text-xs font-semibold text-[rgb(var(--text-secondary))]">{k('quick.eachChild')}</p>
         <ul className="flex flex-col gap-1.5 text-sm">
           {row.kids.map((kid) => (
             <li key={kid.studentId} className="flex justify-between gap-3">

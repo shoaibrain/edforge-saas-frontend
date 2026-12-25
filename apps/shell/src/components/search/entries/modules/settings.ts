@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, Coins, Globe, History, Languages, Network, Palette, School, ShieldCheck, UserCheck, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Clock, Coins, Globe, History, Languages, Network, School, ShieldCheck, UserCheck, type LucideIcon } from 'lucide-react'
 import type { EntryDef, SearchModule } from '../types'
 
 /** Only the organization admin finds settings; everyone's own sign-in is under their account. */
@@ -34,7 +34,6 @@ export const settings: SearchModule = {
     setting('time-zone', 'settings:workspace.page.fields.defaultTimezone', Clock, '/settings/workspace', WORKSPACE),
     setting('main-calendar', 'settings:workspace.page.fields.defaultCalendarSystem', CalendarDays, '/settings/workspace', WORKSPACE),
     setting('school-week', 'settings:workspace.page.fields.defaultWeekStartsOn', CalendarDays, '/settings/workspace', WORKSPACE),
-    setting('appearance', 'settings:preferences.appearance', Palette, '/settings/preferences', { ...PREFERENCES, words: 'search.words.appearance' }),
     setting('language', 'settings:preferences.language', Languages, '/settings/preferences', PREFERENCES),
   ],
 }
