@@ -329,7 +329,9 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
                   const on = roomOn(s.sectionId, s.gradeLevel ?? '')
                   return (
                     <label key={s.sectionId} className={cn('ef-press inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm focus-within:outline-2 focus-within:outline-action-primary-bg phone:min-h-11 md:touch:min-h-11', chipTone(on))}>
-                      <input type="checkbox" className="sr-only" checked={on} onChange={() => toggleRoom(s.sectionId)} />
+                      <input
+                        // allow-native-form-control: the drawing's section chip is its own checkbox
+                        type="checkbox" className="sr-only" checked={on} onChange={() => toggleRoom(s.sectionId)} />
                       {on && <Tick aria-hidden="true" className="h-4 w-4" />}
                       {`${roomName(s).replace(/^Grade /, '')} · ${s.studentCount.toLocaleString('en-US')} students`}
                     </label>
@@ -578,6 +580,7 @@ function Lock({ on, children }: { on: boolean; children: ReactNode }) {
 function Toggle({ on, onToggle, label }: { on: boolean; onToggle: () => void; label: string }) {
   return (
     <input
+      // allow-native-form-control: the drawing's 44 by 26 switch; the shared one is another size
       type="checkbox"
       role="switch"
       checked={on}
