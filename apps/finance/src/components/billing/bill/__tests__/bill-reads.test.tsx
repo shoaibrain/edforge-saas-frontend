@@ -8,7 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
-import { render, waitFor, cleanup } from '@testing-library/react'
+import { render, waitFor, cleanup, screen, fireEvent } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../../../../../test-utils/mocks/server'
@@ -92,5 +92,17 @@ describe('Bill students reads (S4-07)', () => {
     expect(gets(/\/billable-fees/).at(-1)).toContain('billingPeriod=Second+Term+2026')
     expect(gets(/academicYear=2083&/).filter((c) => c.includes('/invoices?'))).toEqual([])
     expect(gets(/\/payments(\?|$)/)).toEqual([])
+  })
+})
+
+describe('BillStudentsPage when the school year is not read', () => {
+  it('says the read failed and offers it again, with no month count', async () => {
+    server.use(http.get('*/schools/:schoolId/academic-years', () => new HttpResponse(null, { status: 500 })))
+    renderPage()
+    expect(await screen.findByText('bill.period.readFailed')).toBeInTheDocument()
+    expect(screen.queryByText(/bill\.period\.yearNote/)).not.toBeInTheDocument()
+    const before = gets(/academic-years$|academic-years\?/).length
+    fireEvent.click(screen.getByRole('button', { name: 'bill.period.retry' }))
+    await waitFor(() => expect(gets(/academic-years$|academic-years\?/).length).toBeGreaterThan(before))
   })
 })

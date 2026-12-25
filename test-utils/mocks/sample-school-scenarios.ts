@@ -9,7 +9,7 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf, workspaceSettingsDto } from '../fixtures/sample-school'
+import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto } from '../fixtures/sample-school'
 import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
@@ -142,6 +142,49 @@ const yesterday = marks(({ request }) => {
   }))
   return HttpResponse.json({ items, hasMore: false })
 })
+
+type Mark = Partial<Pick<SectionAttendanceResponseDto, 'status' | 'excuseReason' | 'checkInTime'>>
+/** A class's saved marks for one day: everyone in but the students named. */
+const savedDay = (day: string, others: Readonly<Record<string, Mark>>, savedAt: string, by?: string) =>
+  marks(({ request }) => {
+    const q = new URL(request.url).searchParams
+    const s = sectionById(q.get('sectionId'))
+    if (!s || q.get('date') !== day) return undefined
+    const saved = at(day, savedAt)
+    const items = studentsOf(s.class).map((x): SectionAttendanceResponseDto => ({
+      sectionAttendanceId: relatedId(x.id, 'a9000000'), studentId: x.id, studentName: name(x), schoolId: SAMPLE.school.id, sectionId: s.dto.sectionId, academicYearId: SAMPLE.year.id, date: day,
+      status: 'present', parentNotified: false, createdAt: saved, updatedAt: saved, updatedBy: by, version: 1, ...others[name(x)],
+    }))
+    return HttpResponse.json({ items, hasMore: false })
+  })
+/** February 9 as the design draws it: Damian Russell late, Naomi Thompson out sick, saved by the class's teacher. */
+const dayBefore = () => savedDay(YESTERDAY, { 'Damian Russell': { status: 'late', checkInTime: '09:41' }, 'Naomi Thompson': { status: 'excused', excuseReason: 'sick' } }, '09:44', staffDto(staffNamed('Claire Greene')).userId)
+/** A classroom closed on November 24: its days are read, never changed. */
+const closedClass = http.get('/api/academics/sections/:sectionId', ({ params }) => {
+  const s = sectionById(params.sectionId)
+  return s && HttpResponse.json({ ...s.dto, sectionName: 'Grade 8 study skills', status: 'closed', endDate: '2026-11-24' })
+})
+const closedDay = savedDay('2026-11-10', { 'Rafael Barnes': { status: 'excused', excuseReason: 'appointment' } }, '09:40')
+
+/** February 8, nothing saved until the roll is: then it reads back what was sent. */
+const savesBlankDay = (): HttpHandler[] => {
+  let sent: SectionAttendanceResponseDto[] | null = null
+  const day = addDays(TODAY, -2)
+  return [
+    marks(({ request }) => (sent && new URL(request.url).searchParams.get('date') === day ? HttpResponse.json({ items: sent, hasMore: false }) : undefined)),
+    saveMarks(async ({ request }) => {
+      const body = (await request.json()) as { sectionId: string; records: { studentId: string; status: SectionAttendanceResponseDto['status'] }[] }
+      const s = sectionById(body.sectionId)
+      if (!s) return undefined
+      const saved = at(TODAY, '10:48')
+      sent = body.records.map((r): SectionAttendanceResponseDto => ({
+        sectionAttendanceId: relatedId(r.studentId, 'a9000000'), studentId: r.studentId, studentName: '', schoolId: SAMPLE.school.id, sectionId: body.sectionId, academicYearId: SAMPLE.year.id, date: day,
+        status: r.status, parentNotified: false, createdAt: saved, updatedAt: saved, version: 1,
+      }))
+      return HttpResponse.json({ recorded: sent.length, failed: 0, errors: [] })
+    }),
+  ]
+}
 
 const classes = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/sections', answer)
 /** Every read the Classes page opens with, refused. */
@@ -415,6 +458,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${PARENT}:loading`]: [onlyEthan, bus(held)],
 
   [`${EXAMS}:default`]: [],
+  // Offline reads the school as it is; the harness cuts the signal once the page has read it.
+  [`${EXAMS}:offline`]: [],
   [`${EXAMS}:big`]: [exams(({ request }) => HttpResponse.json({ items: examsFor('admin', new URL(request.url), MANY_EXAMS), hasMore: false }))],
   [`${EXAMS}:empty`]: [exams(() => HttpResponse.json({ items: [], hasMore: false }))],
   [`${EXAMS}:error`]: [exams(() => HttpResponse.json({ message: 'Exams could not be read' }, { status: 500 }))],
@@ -439,9 +484,21 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
 
   // Grade 8 B at 9:41 AM or later: the school's own marks are the saved roll (Owen Wright late at 9:36 AM, Simon Myers absent).
   [`${ROLL}:default`]: [],
+  // The design's alert slot: the school as it is.
+  [`${ROLL}:alert`]: [],
   [`${ROLL}:saved`]: [],
-  [`${ROLL}:reason`]: [],
+  [`${ROLL}:reason`]: [savedDay(TODAY, { 'Owen Wright': { status: 'late', checkInTime: '09:36' }, 'Simon Myers': { status: 'excused', excuseReason: 'sick' } }, '09:41')],
   [`${ROLL}:changing`]: [],
+  // The day before, reached from the saved page's date button.
+  ...Object.fromEntries(['past', 'past-changing', 'past-menu', 'past-clear-ask', 'past-cleared'].map((state) => [`${ROLL}:${state}`, [dayBefore()]])),
+  [`${ROLL}:pick`]: [],
+  [`${ROLL}:clear-ask`]: [],
+  // February 8: nothing was saved.
+  [`${ROLL}:past-blank`]: [],
+  [`${ROLL}:past-blank-marked`]: [],
+  [`${ROLL}:past-blank-saved`]: savesBlankDay(),
+  [`${ROLL}:closed`]: [closedClass, closedDay],
+  [`${ROLL}:closed-blank`]: [closedClass],
   // Math in 9 B, which nobody has marked yet.
   [`${ROLL}:period`]: [],
   // The capture cuts the network once the roll is read.

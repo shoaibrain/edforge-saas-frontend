@@ -68,7 +68,7 @@ export function leaveSummary(rows: readonly LeaveRow[], month: Pick<SchoolMonth,
 }
 
 /** `weekOf`: a week of a month that isn't the current one. */
-export type LeaveGroupName = 'week' | 'next' | 'later' | 'earlier' | 'weekOf'
+type LeaveGroupName = 'week' | 'next' | 'later' | 'earlier' | 'weekOf'
 
 export interface LeaveGroup {
   group: LeaveGroupName

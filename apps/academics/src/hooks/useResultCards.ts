@@ -75,6 +75,7 @@ export function useResultCards(params: ResultCardListParams, enabled = true) {
 interface ConductVars {
   cardId: string
   enrollmentId: string
+  schoolId: string
   conduct: string
 }
 
@@ -82,7 +83,7 @@ export function useUpdateResultCardConduct(opts: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
   const { t } = useAcademicsI18n()
   return useMutation<ResultCardResponseDto, Error, ConductVars>({
-    mutationFn: ({ cardId, enrollmentId, conduct }) => updateResultCardConduct(cardId, enrollmentId, conduct),
+    mutationFn: ({ cardId, enrollmentId, schoolId, conduct }) => updateResultCardConduct(cardId, enrollmentId, schoolId, conduct),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: resultCardKeys.lists() })
       if (!opts.quiet) toast.success(t('examModule.toasts.conduct'))
@@ -94,6 +95,7 @@ export function useUpdateResultCardConduct(opts: { quiet?: boolean } = {}) {
 interface RemarkVars {
   cardId: string
   enrollmentId: string
+  schoolId: string
   classTeacherRemark: string
 }
 
@@ -101,8 +103,8 @@ export function useUpdateResultCardRemark(opts: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
   const { t } = useAcademicsI18n()
   return useMutation<ResultCardResponseDto, Error, RemarkVars>({
-    mutationFn: ({ cardId, enrollmentId, classTeacherRemark }) =>
-      updateResultCardRemark(cardId, enrollmentId, classTeacherRemark),
+    mutationFn: ({ cardId, enrollmentId, schoolId, classTeacherRemark }) =>
+      updateResultCardRemark(cardId, enrollmentId, schoolId, classTeacherRemark),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: resultCardKeys.lists() })
       if (!opts.quiet) toast.success(t('examModule.toasts.remark'))
