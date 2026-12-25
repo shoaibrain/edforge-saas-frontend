@@ -591,6 +591,18 @@ describe('Hidden', () => {
 })
 
 describe('Students and parents', () => {
+  for (const [who, user] of [['parent', PARENT], ['student', STUDENT]] as const) {
+    for (const v2 of [true, false]) {
+      it(`a ${who} on a class opened by its address goes back to Today, never the staff list (v2 frame ${v2 ? 'on' : 'off'})`, () => {
+        at('/academics/classrooms/sec-1', user, { v2 })
+        renderDock()
+        fireEvent.click(screen.getByRole('button', { name: v2 ? 'Back to Today' : 'Back' }))
+        expect(router.navigate).toHaveBeenCalledWith({ to: '/home' })
+        expect(screen.queryByRole('button', { name: /Classes/ })).toBeNull()
+      })
+    }
+  }
+
   const glyphOf = (link: HTMLElement) => link.querySelector('svg.ef-dg')
   it('a parent: Today, Fees, Calendar with their glyphs, then search and you; no More, no Messages', () => {
     at('/parent-portal/fees', PARENT)
