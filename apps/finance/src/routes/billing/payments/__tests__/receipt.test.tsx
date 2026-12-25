@@ -152,9 +152,31 @@ describe('receipt money rules', () => {
 })
 
 describe('receipt money facts', () => {
-  it('names no receiver when the payment names none, never the reader', () => {
+  it('names the recorder of a counter payment as its receiver, never as the payer', () => {
+    render(<FinanceReceiptPage />)
+    expect(screen.getAllByText('receiptPage.receivedBy').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Jennifer Adams')).toBeNull()
+  })
+
+  it('names the payer the payment carries', () => {
+    h.payment = { ...paid, payerName: 'Sam Adams' }
+    render(<FinanceReceiptPage />)
+    expect(screen.getAllByText('Sam Adams').length).toBeGreaterThan(0)
+  })
+
+  it('names no receiver when the server could not name the recorder, never the reader', () => {
+    receipt.paidBy = receipt.studentName
     render(<FinanceReceiptPage />)
     expect(screen.queryByText('receiptPage.receivedBy')).toBeNull()
+    receipt.paidBy = 'Jennifer Adams'
+  })
+
+  it('takes whoever recorded an online payment as its payer, not its receiver', () => {
+    receipt.gateway = 'esewa'
+    render(<FinanceReceiptPage />)
+    expect(screen.getAllByText('Jennifer Adams').length).toBeGreaterThan(0)
+    expect(screen.queryByText('receiptPage.receivedBy')).toBeNull()
+    receipt.gateway = 'bank_transfer'
   })
 
   it('keeps the minus on a line that takes money off', () => {

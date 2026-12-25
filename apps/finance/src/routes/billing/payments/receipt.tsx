@@ -242,10 +242,15 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const word = formatPaymentGateway(receipt.gateway, t)
   const method = ['bank_transfer', 'card', 'cash', 'cheque', 'stripe'].includes(receipt.gateway) ? word.toLocaleLowerCase(lang) : word
   const reference = receipt.transactionId && receipt.transactionId !== receipt.paymentId ? receipt.transactionId : undefined
-  const payer = payment.payerName || receipt.paidBy
+  // The receipt's paidBy is whoever recorded the payment, or the student's name when the server can't name them. Staff
+  // record a counter payment, so that name received it; online, the person who records it is the one who paid.
+  const counter = ['bank_transfer', 'card', 'cash', 'cheque'].includes(receipt.gateway)
+  const recorder = receipt.paidBy === receipt.studentName ? undefined : receipt.paidBy
+  const payer = payment.payerName || (counter ? undefined : recorder)
+  const payerOrStudent = payer ?? receipt.studentName
   const grade = payment.gradeLevel ? k('grade', { grade: payment.gradeLevel }) : undefined
   const words = settings.currency === 'NPR' || settings.currency === 'INR' ? amountInWords(receipt.amount, lang) : dollarsInWords(receipt.amount)
-  const receivedBy = payment.createdByName
+  const receivedBy = payment.createdByName || (counter ? recorder : undefined)
   // A figure in a column drops the currency sign, never the minus.
   const plain = (n: number) => `${n < 0 ? '−' : ''}${money(Math.abs(n)).replace(/^\D+/, '')}`
   const refunds = (payment.refunds ?? []).filter((r) => r.status !== 'failed')
@@ -277,7 +282,12 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       fromLabel={k('receivedFrom')}
       from={
         <>
-          <b>{payer}</b> {k('for')} <b>{receipt.studentName}</b>
+          {payer && (
+            <>
+              <b>{payer}</b> {k('for')}{' '}
+            </>
+          )}
+          <b>{receipt.studentName}</b>
           {grade && `, ${grade}`}
         </>
       }
@@ -340,7 +350,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
           <AlertCircle aria-hidden="true" size={20} strokeWidth={1.75} />
           <div>
             <b>{k('undelivered')}</b>
-            <p>{k(bounceKnown ? 'emailBounced' : 'undeliveredDetail', { name: payer })}</p>
+            <p>{k(bounceKnown ? 'emailBounced' : 'undeliveredDetail', { name: payerOrStudent })}</p>
           </div>
         </div>
       )}
@@ -349,10 +359,10 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
           title={deciding ? k('waitsForYou') : k('waitsFor', { name: approver })}
           what={
             <>
-              <b>{k('amountBack', { amount: money(waiting.amount).replace(/^\$\s/, '$') })}</b> {k('waitingWhat', { name: payer, method, why: waiting.reason })}
+              <b>{k('amountBack', { amount: money(waiting.amount).replace(/^\$\s/, '$') })}</b> {k('waitingWhat', { name: payerOrStudent, method, why: waiting.reason })}
             </>
           }
-          note={deciding ? k('approveNote', { asker, name: payer, when: askedWhen }) : k('waitingNote', { asker: mine ? k('you') : asker, name: approver, when: askedWhen })}
+          note={deciding ? k('approveNote', { asker, name: payerOrStudent, when: askedWhen }) : k('waitingNote', { asker: mine ? k('you') : asker, name: approver, when: askedWhen })}
           approveLabel={k('approveAmount', { amount: money(waiting.amount) })}
           onApprove={deciding ? approveWaiting : undefined}
           onDecline={deciding ? declineWaiting : undefined}
@@ -471,7 +481,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
         <div className="rcp-cols">
           {main}
           <div className="sticky top-18">
-            <div className="rcp-label">{k('asReceived', { name: payer })}</div>
+            <div className="rcp-label">{k('asReceived', { name: payerOrStudent })}</div>
             {paper}
           </div>
         </div>
