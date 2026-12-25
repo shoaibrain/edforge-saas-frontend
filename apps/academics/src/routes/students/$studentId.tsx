@@ -42,7 +42,7 @@ export function StudentProfilePage() {
   // A school the student left reads only who they were and their years there.
   const atSchool = useStudentAtSchool(studentId, schoolId, isValidId)
   const historical = atSchool.data && 'historical' in atSchool.data ? atSchool.data : null
-  const { data: student, isLoading, isError, error, refetch } = useStudentProfile({ studentId, schoolId: schoolId || undefined, enabled: isValidId })
+  const { data: student, isLoading, isError, error, refetch, fetchStatus } = useStudentProfile({ studentId, schoolId: schoolId || undefined, enabled: isValidId })
 
   if (!isValidId) return <NotFound type="student" />
   if (isLoading) return <RecordLoading name="" label={t('studentRecord.opening')} />
@@ -54,7 +54,8 @@ export function StudentProfilePage() {
       </div>
     )
   }
-  if (isError) {
+  // Offline with nothing kept, the read waits: that is not a record that doesn't exist.
+  if (isError || (!student && fetchStatus === 'paused')) {
     const status = (error as { response?: { status?: number } } | null)?.response?.status
     if (status === 404) return <NotFound type="student" />
     if (status === 403) return <NoAccess title={t('noAccess.studentProfile')} who={t('noAccess.studentProfileWho')} />

@@ -26,7 +26,7 @@ vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ edit: true })
 vi.mock('../../../hooks/useSchool', () => ({ useAcademicYears: () => ({ data: [{ yearId: 'ay-83', name: '2083' }] }) }))
 vi.mock('@edforge/date-utils', async (orig) => ({ ...(await orig<object>()), useSchoolDate: () => ({ format: (day: string) => day }) }))
 
-let profile: { data?: unknown; isLoading: boolean; isError: boolean; error?: unknown } = { isLoading: false, isError: false }
+let profile: { data?: unknown; isLoading: boolean; isError: boolean; error?: unknown; fetchStatus?: string } = { isLoading: false, isError: false }
 let atSchool: { data?: unknown } = {}
 let currentYear: { yearId: string } | undefined = { yearId: 'ay-83' }
 vi.mock('../../../hooks', async () => ({
@@ -135,6 +135,14 @@ describe('student profile', () => {
     expect(within(alert).getByRole('heading', { name: 'error.recordFailed' })).toBeInTheDocument()
     expect(within(alert).getByRole('button', { name: /Try again|tryAgain/ })).toBeInTheDocument()
     expect(screen.queryByText(/Failed to Load Profile/)).not.toBeInTheDocument()
+  })
+
+  it('does not call a record missing while the read waits for a connection', () => {
+    profile = { isLoading: false, isError: false, fetchStatus: 'paused' }
+    atSchool = {}
+    render(<StudentProfilePage />)
+    expect(within(screen.getByRole('alert')).getByRole('heading', { name: 'error.recordFailed' })).toBeInTheDocument()
+    expect(screen.queryByText('not found')).not.toBeInTheDocument()
   })
 
   it('offers Give login in the actions for a student with no login', async () => {
