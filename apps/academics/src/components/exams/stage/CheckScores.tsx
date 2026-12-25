@@ -15,7 +15,7 @@ import { useDecideScoreChange, useScoreChanges } from '@edforge/api-client/hooks
 import { useFramePage } from '@edforge/config/dock-place'
 import { ABACContext } from '@edforge/abac'
 import { formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday, useSchoolSettings } from '@edforge/date-utils'
-import { Avatar, Button, EmptyState, ErrorState, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
+import { Avatar, Button, EmptyState, ErrorState, Modal, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import { Textarea } from '@edforge/ui/forms'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import type { ClassPaper } from '../../../lib/exams/stage'
@@ -42,6 +42,8 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
   const user = useContext(ABACContext)?.user
   const changes = useScoreChanges(ctx.schoolId, examId, { status: 'pending', canRead: ctx.perms.view })
   const [asked, setAsked] = useState<ScoreChangeRequestResponseDto | null>(null)
+  /** The class whose papers are listed, on a phone. */
+  const [classOpen, setClassOpen] = useState<string | null>(null)
 
   const open = (p: ClassPaper) => void navigate({ to: '/exams/$examId', params: { examId }, search: { paper: p.examCourseId, section: p.sectionId } })
   const one = paper && section ? papers.find((p) => p.examCourseId === paper && p.sectionId === section) : undefined
@@ -133,27 +135,30 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         const waiting = mine.filter((p) => p.stage === 'entering' && entered(p) === 0).length
         return (
           <li key={name} className="flex min-h-16 items-center gap-3 border-b border-border-secondary py-2 last:border-0">
-            <span className="w-13 flex-none text-phone-headline font-bold">{name}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-phone-subhead font-semibold">{k('checkedOf', { n: formatNumber(mine.filter((p) => p.stage === 'checked' || p.stage === 'locked').length), all: formatNumber(mine.length) })}</span>
-              <span className={waiting && !ready.length ? 'block text-phone-footnote text-state-warning-fg' : 'block text-phone-footnote text-text-secondary'}>
-                {ready.length ? k('ready', { subjects: ready.map((p) => p.courseName).join(', ') }) : waiting ? k('waitingStart', { count: waiting }) : k('nothing')}
+            <button type="button" aria-haspopup="dialog" onClick={() => setClassOpen(name)} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left">
+              <span className="w-13 flex-none text-phone-headline font-bold">{name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-phone-subhead font-semibold">{k('checkedOf', { n: formatNumber(mine.filter((p) => p.stage === 'checked' || p.stage === 'locked').length), all: formatNumber(mine.length) })}</span>
+                <span className={waiting && !ready.length ? 'block text-phone-footnote text-state-warning-fg' : 'block text-phone-footnote text-text-secondary'}>
+                  {ready.length ? k('ready', { subjects: ready.map((p) => p.courseName).join(', ') }) : waiting ? k('waitingStart', { count: waiting }) : k('nothing')}
+                </span>
               </span>
-            </span>
-            <span className="flex flex-none flex-col items-end">
-              {(ready.length ? ready.slice(0, 1) : []).map((p) => <span key={p.key}>{cell(p)}</span>)}
-              <MoreMenu label={k('papersOf', { name })} items={mine.map((p) => ({ label: p.courseName, onSelect: () => open(p) }))} />
-            </span>
+            </button>
+            {ready[0] ? (
+              <Button variant="gray" className="flex-none" onClick={() => open(ready[0]!)} aria-label={k('checkPaper', { paper: `${ready[0].courseName} ${name}` })}>
+                {k('check')}
+              </Button>
+            ) : null}
           </li>
         )
       })}
     </ul>
   ) : (
     <div className="overflow-x-auto rounded-xl bg-background-secondary">
-      <table className="w-full border-collapse text-left text-phone-footnote">
+      <table className="w-full min-w-[40rem] table-fixed border-collapse text-left text-phone-footnote">
         <thead>
           <tr>
-            <th scope="col" className="px-3 py-2.5 font-semibold text-text-secondary">{k('class')}</th>
+            <th scope="col" className="w-16 px-3 py-2.5 font-semibold text-text-secondary">{k('class')}</th>
             {subjects.map((s) => (
               <th key={s} scope="col" className="px-3 py-2.5 font-semibold text-text-secondary">{s}</th>
             ))}
@@ -215,6 +220,22 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
           {exam ? <div className="mt-5"><CloseScoring exam={exam} ctx={ctx} /></div> : null}
         </>
       )}
+      {classOpen && phone ? (
+        <Modal open onClose={() => setClassOpen(null)} title={k('papersOf', { name: classOpen })} presentation="auto">
+          <ul className="m-0 list-none p-0">
+            {subjects.map((s) => at(classOpen, s)).map((p) => (p ? (
+              <li key={p.key} className="border-b border-border-secondary last:border-0">
+                <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left text-phone-body" onClick={() => { setClassOpen(null); open(p) }}>
+                  <span>{p.courseName}</span>
+                  <span className="text-phone-footnote text-text-secondary">
+                    {p.stage === 'checked' || p.stage === 'locked' ? k(p.stage) : p.stage === 'submitted' ? k('check') : entered(p) === 0 ? k('notStarted') : k('of', { n: formatNumber(entered(p)), all: formatNumber(size(p)) })}
+                  </span>
+                </button>
+              </li>
+            ) : null))}
+          </ul>
+        </Modal>
+      ) : null}
       {asked ? <ChangeSheet request={asked} schoolId={ctx.schoolId} examId={examId} papers={papers} words={k} onClose={() => setAsked(null)} /> : null}
     </>
   )
@@ -249,6 +270,7 @@ function useChange({ request, schoolId, papers, words }: ChangeProps) {
 function ChangeRow({ onOpen, ...props }: ChangeProps & { onOpen: () => void }) {
   const c = useChange(props)
   const { words, request } = props
+  const phone = useIsPhone()
   const timeZone = useSchoolSettings()?.timezone
   const day = (at: string) => formatSchoolDate(at, 'monthDay', { timeZone })
   const when = schoolDayOf(request.requestedAt, timeZone) === schoolToday(timeZone) ? formatSchoolTime(request.requestedAt, { timeZone }) : day(request.requestedAt)
@@ -263,7 +285,10 @@ function ChangeRow({ onOpen, ...props }: ChangeProps & { onOpen: () => void }) {
           {[when, c.checkedAt ? words('approvedOn', { course: c.course, section: c.section, date: day(c.checkedAt) }) : ''].filter(Boolean).join(' · ')}
         </span>
       </span>
-      <Button variant="gray" onClick={onOpen}>{words('look')}</Button>
+      {/* A phone gives the words the full width and puts the button under them. */}
+      <span className={phone ? 'basis-full pl-12' : undefined}>
+        <Button variant="gray" onClick={onOpen}>{words('look')}</Button>
+      </span>
     </li>
   )
 }
