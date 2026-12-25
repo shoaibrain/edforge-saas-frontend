@@ -2,6 +2,7 @@
 // seed: e2e/tests/seed.spec.ts
 
 import { test, expect } from '../../fixtures/test'
+import { mockFamilyDay } from '../../fixtures/family'
 import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/roles'
 
 test.describe('Today on a desktop', () => {
@@ -32,6 +33,21 @@ test.describe('Role-flavored home — Student', () => {
     const links = page.getByRole('complementary', { name: 'Navigation', exact: true }).getByRole('link')
     await expect(links).toHaveText(['Today', 'Calendar', 'Settings'])
   })
+
+  test('a student’s day: Today, then their attendance and grades', async ({ page }) => {
+    await mockFamilyDay(page)
+    await page.goto('/home')
+    const main = page.getByRole('main')
+    await expect(main.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+    await expect(main.getByRole('region', { name: 'Your day' }).getByRole('link', { name: /Period 2 Mathematics Room 8/ })).toBeVisible()
+    await expect(main.getByRole('region', { name: 'Coming up' }).getByRole('link', { name: /Algebra worksheet/ })).toBeVisible()
+
+    await main.getByRole('link', { name: /Your attendance and grades/ }).click()
+    await expect(page).toHaveURL(/\/student-portal$/)
+    await expect(main.getByRole('heading', { level: 1, name: 'Hi, Aarav.' })).toBeVisible()
+    await expect(main.getByRole('status', { name: 'GPA: 3.60' })).toBeVisible()
+    await expect(main.getByRole('status', { name: 'Attendance: 94%' })).toBeVisible()
+  })
 })
 
 test.describe('Role-flavored home — Parent', () => {
@@ -43,5 +59,24 @@ test.describe('Role-flavored home — Parent', () => {
     await expect(page).toHaveURL(/\/home$/)
     const links = page.getByRole('complementary', { name: 'Navigation', exact: true }).getByRole('link')
     await expect(links).toHaveText(['Today', 'Fees', 'Settings'])
+  })
+
+  test('a parent’s day: Today, then Fees, then the bill that is due', async ({ page }) => {
+    await mockFamilyDay(page)
+    await page.goto('/home')
+    const main = page.getByRole('main')
+    await expect(main.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+    const child = main.getByRole('region', { name: 'Aarav' })
+    await expect(child.getByRole('listitem').filter({ hasText: '1 assignment due Thursday' })).toBeVisible()
+    await expect(child.getByText('NPR 5,000 due')).toBeVisible()
+
+    await child.getByRole('link', { name: 'See fees' }).click()
+    await expect(page).toHaveURL(/\/parent-portal\/fees$/)
+    await expect(main.getByRole('heading', { name: 'Fee Payments' })).toBeVisible()
+
+    await main.getByRole('button', { name: /INV-2083-0007/ }).click()
+    await expect(main.getByRole('heading', { name: /INV-2083-0007/ })).toBeVisible()
+    await expect(main.getByRole('cell', { name: 'Tuition Fee' })).toBeVisible()
+    await expect(main.getByText(/at the school office/)).toBeVisible()
   })
 })
