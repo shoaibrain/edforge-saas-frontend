@@ -22,6 +22,8 @@ const m = vi.hoisted(() => ({
 }))
 vi.mock('../../../lib/shell-context', async (orig) => ({ ...(await orig<object>()), useSettings: () => ({ timezone: 'UTC' }) }))
 vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()), Navigate: ({ to }: { to: string }) => <p>went to {to}</p>, useParams: () => m.params, useNavigate: () => m.navigate }))
+const dock = vi.hoisted(() => vi.fn())
+vi.mock('@edforge/config/dock-place', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useDockPlace: dock }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (select: (s: unknown) => unknown) => select({ activeSchoolId: SCHOOL }) }))
 vi.mock('../../../hooks/useParentChildren', () => ({ useParentChildren: () => m.family }))
 vi.mock('../../../lib/api', () => ({ apiGet: m.apiGet }))
@@ -78,6 +80,11 @@ afterEach(() => {
 })
 
 describe('My child’s bus', () => {
+  it('gives the phone dock Back to Today and no places', () => {
+    renderPage()
+    expect(dock).toHaveBeenCalledWith({ shape: 'record', kind: 'Student', back: { label: 'Today', href: '/home' } })
+  })
+
   it('says the bus is on the way as of its last fix, with timetable times and no minutes', () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1, name: 'Ethan’s bus' })).toBeInTheDocument()

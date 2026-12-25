@@ -214,6 +214,7 @@
     "child": "Child",
     "error": "The bus didn’t load",
     "noAccess": "This bus is for the child’s own family",
-    "noAccessWho": "A parent sees only their own child’s bus."
+    "noAccessWho": "A parent sees only their own child’s bus.",
+    "back": "Today"
   }
 }

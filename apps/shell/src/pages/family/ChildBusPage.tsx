@@ -18,7 +18,7 @@ import { useAcadFlag } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useStudentBus } from '@edforge/api-client/hooks'
 import { schoolProfileKey } from '@edforge/api-client/school-reads'
-import { useFramePage } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import {
   EmptyState,
   ErrorState,
@@ -71,6 +71,8 @@ function ChildBus() {
   const phone = useIsPhone()
   const pad = 'pt-2'
   useFramePage()
+  // A page reached from Today: the phone dock is Back and Search, no places.
+  useDockPlace({ shape: 'record', kind: 'Student', back: { label: t('childBus.back'), href: '/home' } })
 
   const profile = useQuery({
     queryKey: schoolProfileKey(schoolId),

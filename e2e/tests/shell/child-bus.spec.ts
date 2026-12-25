@@ -64,3 +64,12 @@ test('a child without a bus, and another family’s child', async ({ page }) => 
   await expect(page.getByText('This bus is for the child’s own family')).toBeVisible({ timeout: 90_000 })
   expect(asked).not.toContain('k-someone-else')
 })
+
+test('on a phone the dock is Back to Today and Search, with no places @phone', async ({ page }) => {
+  await mockChildBusApi(page)
+  await page.goto('/home/bus/k-ethan')
+  await expect(page.getByText('On the way')).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByRole('link', { name: 'Back to Today' }).or(page.getByRole('button', { name: 'Back to Today' }))).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Fees' })).toHaveCount(0)
+  await shot(page, `dock-${page.viewportSize()?.width}`)
+})
