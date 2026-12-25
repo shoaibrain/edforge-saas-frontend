@@ -72,7 +72,26 @@ describe('New credit note', () => {
       type: 'scholarship',
       description: 'Merit scholarship',
       effectiveDate: '2026-11-24',
+      idempotencyKey: expect.any(String),
     })
+  })
+
+  it('sends the same key again after a lost reply, and a new one once the form changes', async () => {
+    h.apiPost.mockRejectedValue(new Error('Network Error'))
+    renderPage()
+    fill()
+    const send = async (times: number) => {
+      await waitFor(() => expect(create().disabled).toBe(false))
+      fireEvent.click(create())
+      await waitFor(() => expect(h.apiPost).toHaveBeenCalledTimes(times))
+    }
+    await send(1)
+    await send(2)
+    fireEvent.change(document.getElementById('credit-note-amount')!, { target: { value: '6000' } })
+    await send(3)
+    const keys = h.apiPost.mock.calls.map((c) => (c[1] as { idempotencyKey: string }).idempotencyKey)
+    expect(keys[1]).toBe(keys[0])
+    expect(keys[2]).not.toBe(keys[0])
   })
 
   it('sends the kind, who funds it and the end date when given', async () => {
@@ -96,11 +115,12 @@ describe('New credit note', () => {
     expect(h.apiPost).not.toHaveBeenCalled()
   })
 
-  it('tells anyone but an approver who can create one, and does not let them try', () => {
+  it('gives anyone but an approver no form, only who can create one', () => {
     h.approver = false
     renderPage()
     expect(screen.getByText('creditNotes.approverOnly')).toBeTruthy()
-    expect(create().disabled).toBe(true)
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it.each([

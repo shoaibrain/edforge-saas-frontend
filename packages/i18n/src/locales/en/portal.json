@@ -319,5 +319,40 @@
     "done": "Done",
     "due_one": "{{n}} assignment is due",
     "due_other": "{{n}} assignments are due"
+  },
+  "staffToday": {
+    "leave": "Your leave",
+    "leaveTitle": "{{day}}, {{date}} · {{type}}, {{days}}",
+    "days_one": "{{n}} day",
+    "days_other": "{{n}} days",
+    "waiting": "Waiting for approval",
+    "approved": "Approved",
+    "approvedBy": "Approved by {{name}}",
+    "taken": "Taken",
+    "noLeave": "No leave asked or taken this year.",
+    "leaveFailed": "Couldn't load your leave. The rest of Today is up to date.",
+    "openLeave": "Open My leave",
+    "week": "Your week",
+    "nothingChanges": "Nothing changes your days in the next two weeks.",
+    "weekFailed": "Couldn't load your week. The rest of Today is up to date.",
+    "noSchool": "No school",
+    "hours": "{{from}} to {{until}}",
+    "seeCalendar": "See the calendar",
+    "loading": "Loading today…",
+    "type": {
+      "annual": "annual leave",
+      "sick": "sick",
+      "personal": "personal",
+      "bereavement": "bereavement",
+      "maternity": "maternity",
+      "paternity": "paternity",
+      "family_medical": "family medical",
+      "jury_duty": "jury duty",
+      "military": "military",
+      "professional_development": "training",
+      "sabbatical": "sabbatical",
+      "unpaid": "unpaid",
+      "other": "other leave"
+    }
   }
 }

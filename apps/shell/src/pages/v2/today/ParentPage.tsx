@@ -12,9 +12,9 @@ import { useFramePage } from '@edforge/config/dock-place'
 import { useStudentBus } from '@edforge/api-client/hooks'
 import { formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { useCurrency } from '@edforge/types/use-currency'
 import { formatGradeLabel } from '@edforge/types'
 import { PortalRoleProvider } from '../../../lib/portal-role'
+import { familyMoney } from '../../../hooks/familyMoney'
 import { useSettings, useShell } from '../../../lib/shell-context'
 import { useAuthStore } from '../../../stores/auth.store'
 import { useAllStudentInvoices } from '../../../hooks/useAllStudentInvoices'
@@ -120,7 +120,6 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const { t } = w
   const id = useId()
   const settings = useSettings()
-  const { formatWhole: money } = useCurrency(settings)
   const { activeSchoolYear } = useShell()
   const attendance = usePortalStudentAttendance(child.studentId, schoolId, w.today, w.today)
   const bus = useStudentBus(schoolId, child.studentId, { role: 'Parent' })
@@ -128,6 +127,7 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const classwork = useStudentClasswork(sections.data?.map((s) => s.sectionId) ?? [], schoolId)
   const invoices = useAllStudentInvoices(schoolId, child.studentId)
   const payHere = useFinanceFlag('finFamilyPay')
+  const money = familyMoney(settings, invoices.data?.items?.[0]?.currency)
 
   if (attendance.isError || invoices.error || invoices.isPartialError) {
     return (
