@@ -104,7 +104,7 @@ export function CancelInvoiceDialog({
         {holdsPayments ? (
           <div
             role="alert"
-            className="mb-4 rounded-lg border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg)/0.18)] px-3 py-2.5 text-sm text-[rgb(var(--text-primary))]"
+            className="mb-4 rounded-lg bg-[rgb(var(--state-danger-bg)/0.18)] px-3 py-2.5 text-sm text-[rgb(var(--text-primary))]"
           >
             <p>{t('invoices.cancelHeldPayments', { amount: format(amountPaid) })}</p>
             {heldPaymentsLoading ? (

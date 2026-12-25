@@ -98,6 +98,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className="relative">
         <textarea
+          // allow-native-form-control: this is the forms package's own Textarea
           ref={ref}
           id={resolvedId}
           value={value}
