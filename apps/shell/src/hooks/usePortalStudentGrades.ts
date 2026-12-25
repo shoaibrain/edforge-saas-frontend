@@ -40,6 +40,8 @@ export interface UsePortalStudentGradesOptions {
   academicYearId?: string
   /** Filter to a specific term/grading period */
   termId?: string
+  /** Hold the read until what it needs is known */
+  enabled?: boolean
 }
 
 // ============================================================================
@@ -53,7 +55,7 @@ export function usePortalStudentGrades(
 ) {
   const request = usePortalRequest()
   return useQuery({
-    queryKey: portalGradeKeys.detail(studentId),
+    queryKey: [...portalGradeKeys.detail(studentId), options?.academicYearId ?? null, options?.termId ?? null],
     queryFn: () =>
       apiGet<StudentGradesResponseDto>(
         `/academics/students/${studentId}/grades`,
@@ -64,7 +66,7 @@ export function usePortalStudentGrades(
         },
         request
       ),
-    enabled: !!studentId && !!schoolId,
+    enabled: !!studentId && !!schoolId && (options?.enabled ?? true),
     staleTime: 5 * 60 * 1000, // 5 minutes — grades don't change frequently
   })
 }
