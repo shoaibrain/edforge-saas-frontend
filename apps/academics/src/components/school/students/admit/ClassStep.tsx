@@ -3,7 +3,7 @@
  * chosen by the office with its homeroom teacher, seats and room in view. Only
  * sections that keep the daily register are offered.
  */
-import { Button, Select, Avatar, cn, focusRing } from '@edforge/ui'
+import { Button, NativeSelect, Avatar, cn, focusRing } from '@edforge/ui'
 import { AlertTriangle } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../lib/i18n'
@@ -20,7 +20,7 @@ export function ClassStep({ form, grades, sections, seatsFailed, onRetrySeats }:
     <>
       <Grid>
         <Field label={t('school.students.admit.grade')} error={form.fieldErrors.gradeLevel} hint={next && draft.gradeLevel === next ? t('school.students.admit.nextAfter', { grade: gradeName(draft.lastGradePassed, t) }) : undefined}>
-          <Select value={draft.gradeLevel} onChange={(v) => { set({ gradeLevel: v ?? '' }); setSectionId(null) }} placeholder={t('school.students.admit.choose')} aria-label={t('school.students.admit.grade')} options={grades.map((g) => ({ value: g, label: gradeName(g, t) }))} />
+          <NativeSelect value={draft.gradeLevel} onChange={(v) => { set({ gradeLevel: v ?? '' }); setSectionId(null) }} placeholder={t('school.students.admit.choose')} aria-label={t('school.students.admit.grade')} options={grades.map((g) => ({ value: g, label: gradeName(g, t) }))} />
         </Field>
       </Grid>
       {draft.gradeLevel && seatsFailed && (

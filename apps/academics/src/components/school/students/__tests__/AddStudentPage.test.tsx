@@ -145,8 +145,7 @@ async function child(user: User) {
 
 async function section(user: User) {
   await open(user, 'Class and section')
-  await user.click(screen.getByRole('button', { name: 'Grade' }))
-  await user.click(await screen.findByRole('option', { name: 'Grade 4' }))
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), '4')
   await user.click(screen.getByRole('button', { name: /Angelina Turner/ }))
 }
 

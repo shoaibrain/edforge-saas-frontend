@@ -4,7 +4,7 @@
  * possible earlier record is answered here before Admit.
  */
 import { Link } from '@tanstack/react-router'
-import { Button, DateInput, Input, Segmented, Select, bsYearsBefore } from '@edforge/ui'
+import { Button, DateInput, Input, Segmented, NativeSelect, bsYearsBefore } from '@edforge/ui'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { openDuplicates, type AdmissionDraft } from '../../../../lib/school/admission'
@@ -52,7 +52,7 @@ export function ChildStep({ form, today, grades, onReEnroll }: { form: AdmitForm
               <Input id="admit-previous" value={draft.previousSchool} onChange={(e) => set({ previousSchool: e.target.value })} />
             </Field>
             <Field label={t('school.students.admit.lastGrade')}>
-              <Select value={draft.lastGradePassed} onChange={(v) => set({ lastGradePassed: v ?? '' })} clearable placeholder={t('school.students.admit.choose')} aria-label={t('school.students.admit.lastGrade')} options={grades.map((g) => ({ value: g, label: gradeName(g, t) }))} />
+              <NativeSelect value={draft.lastGradePassed} onChange={(v) => set({ lastGradePassed: v ?? '' })} clearable placeholder={t('school.students.admit.choose')} aria-label={t('school.students.admit.lastGrade')} options={grades.map((g) => ({ value: g, label: gradeName(g, t) }))} />
             </Field>
           </>
         )}
