@@ -283,8 +283,9 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
         outcome={outcomeLine}
         blocked={p.blocked ?? undefined}
         busy={p.running ? k('dock.working') : undefined}
-        wayOut={{ label: k('cancel'), onPress: leave }}
-        quiet={{ label: draftLabel, onPress: () => go(false), enabled: !p.running && !p.blocked }}
+        // The shell's task bar already holds Cancel on a phone and a tablet in the hand: one Cancel per screen.
+        wayOut={shellBar ? undefined : { label: k('cancel'), onPress: leave }}
+        quiet={{ label: draftLabel, shortLabel: k('dock.draftShort'), onPress: () => go(false), enabled: !p.running && !p.blocked }}
         commit={{ label: issueLabel, onPress: () => go(true), enabled: !p.running }}
       />
 

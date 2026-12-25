@@ -2149,7 +2149,8 @@
       "issue": "Issue invoice",
       "issueN": "Issue {{count}} invoices",
       "issueMany": "Issue {{count}}",
-      "working": "Working…"
+      "working": "Working…",
+      "draftShort": "Draft"
     },
     "blocked": {
       "who": "Pick who to bill",
