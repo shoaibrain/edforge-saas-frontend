@@ -14,7 +14,7 @@ import { useParams, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
-import { academicYearLabel, formatSchoolTime, localDigits, useSchoolDate } from '@edforge/date-utils'
+import { academicYearLabel, formatSchoolTime, localDigits, useSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { Tabs, Button, ConfirmSheet, LoadingState, Skeleton, SkeletonAvatar, SkeletonLine, SkeletonTitle } from '@edforge/ui'
@@ -569,7 +569,7 @@ function ProfileTab({ staff, security, schoolMap, onGiveLogin, canReveal = false
 }
 
 
-function AssignmentsTab({
+export function AssignmentsTab({
     assignments,
     isLoading,
     staffId,
@@ -636,8 +636,12 @@ function AssignmentsTab({
         }
     }
 
+    // The end date is the last day in force, on the school's calendar. Ending one marks it 'ended' at once.
+    const today = useSchoolToday()
+    const isEnded = (a: StaffAssignmentResponseDto) => a.assignmentStatus === 'ended' || (!!a.endDate && a.endDate.slice(0, 10) < today)
+
     // Calculate total FTE across active assignments
-    const activeAssignments = assignments?.filter(a => !a.endDate || new Date(a.endDate) >= new Date()) ?? []
+    const activeAssignments = assignments?.filter(a => !isEnded(a)) ?? []
     const totalFTE = activeAssignments.reduce((sum, a) => sum + (a.fullTimeEquivalency ?? 0), 0)
     const hasAssignments = assignments && assignments.length > 0
     const roleLabel = (role: string) => t(jobKey(role), { defaultValue: role })
@@ -698,7 +702,7 @@ function AssignmentsTab({
                     <div className="grid gap-2">
                         {assignments.map((assignment) => {
                             const schoolName = schoolMap.get(assignment.schoolId) || assignment.schoolName || t('assignments.unknownSchool')
-                            const hasEnded = assignment.endDate && new Date(assignment.endDate) < new Date()
+                            const hasEnded = isEnded(assignment)
                             const isRemoving = removingId === assignment.assignmentId
 
                             return (
