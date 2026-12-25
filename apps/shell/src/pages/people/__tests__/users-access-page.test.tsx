@@ -99,7 +99,7 @@ beforeAll(async () => {
 beforeEach(() => {
   vi.clearAllMocks()
   viewer.user = admin
-  broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat', dateFormat: 'DD/MM/YYYY' })
+  broadcastSchoolChange('school-hill', 'active', { ...SYSTEM_DEFAULTS, timezone: 'Asia/Kathmandu', calendarSystem: 'bikram_sambat', enableDualDateDisplay: true, dateFormat: 'DD/MM/YYYY' })
   mock(apiGet).mockResolvedValue({ items: ROWS, hasMore: false })
 })
 
