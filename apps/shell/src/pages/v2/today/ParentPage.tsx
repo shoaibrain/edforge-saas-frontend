@@ -96,7 +96,7 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const { t } = w
   const id = useId()
   const settings = useSettings()
-  const { formatWhole: money } = useCurrency(settings)
+  const { formatWhole: money } = useCurrency(settings, { bareWhenUnknown: true })
   const { activeSchoolYear } = useShell()
   const attendance = usePortalStudentAttendance(child.studentId, schoolId, w.today, w.today)
   const bus = useStudentBus(schoolId, child.studentId, { role: 'Parent' })

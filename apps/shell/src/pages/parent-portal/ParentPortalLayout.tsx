@@ -15,6 +15,7 @@ import { AlertTriangle, ChevronDown } from 'lucide-react'
 import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
 import { PortalRoleProvider } from '../../lib/portal-role'
 import { PortalAccessError } from '../portal-shared/PortalAccessError'
+import { useOptionalShell } from '../../lib/shell-context'
 import '../../styles/family-portal.css'
 import { useFontStylesheets } from '../../lib/font-stylesheets'
 
@@ -43,7 +44,8 @@ export function useParentPortal() {
 export default function ParentPortalLayout() {
   useFontStylesheets('geist', 'fraunces')
   const { t } = useTranslation('portal')
-  const { children, isLoading, error, refetch } = useParentChildren()
+  const { children, isParent, isLoading, error, refetch } = useParentChildren()
+  const shell = useOptionalShell()
   // Family Today shows every child at once; the picker is for the one-child pages.
   const onToday = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') === '/parent-portal' })
   const [activeChildId, setActiveChildId] = useState<string | null>(null)
@@ -73,6 +75,20 @@ export default function ParentPortalLayout() {
 
   if (error) {
     return <PortalAccessError error={error} portal="parent" onRetry={() => void refetch()} />
+  }
+
+  // The children are only asked for once the account and school are known. A read of either
+  // that failed means we can't tell, which is not the same as having none.
+  const accountFailed = !isParent && shell?.profileLoadFailed
+  const schoolsFailed = !shell?.activeSchool && shell?.schoolsLoadFailed
+  if (children.length === 0 && (accountFailed || schoolsFailed)) {
+    return (
+      <PortalAccessError
+        error={null}
+        portal="parent"
+        onRetry={accountFailed ? shell.retryProfileLoad : () => window.location.reload()}
+      />
+    )
   }
 
   if (children.length === 0) {
