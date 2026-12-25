@@ -179,7 +179,7 @@ export function TodayTimeline({
                       <p
                         className={
                           isClass
-                            ? 'm-0 truncate font-display text-xl font-medium tracking-[-0.01em] text-[rgb(var(--text-primary))]'
+                            ? 'm-0 truncate text-lg font-semibold text-[rgb(var(--text-primary))]'
                             : 'm-0 truncate text-sm font-medium text-[rgb(var(--text-secondary))]'
                         }
                       >
@@ -192,13 +192,13 @@ export function TodayTimeline({
                   </div>
                   <div>
                     {row.status === 'now' && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgb(var(--background-tertiary))] px-2.5 py-1 font-mono text-xs font-medium uppercase tracking-[0.1em] text-[rgb(var(--state-success-fg))]">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[rgb(var(--state-success-fg))]" />
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgb(var(--background-tertiary))] px-2.5 py-1 text-xs font-semibold text-[rgb(var(--state-success-fg))]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--state-success-fg))]" />
                         {t('schedule.now')}
                       </span>
                     )}
                     {row.status === 'done' && (
-                      <span className="font-mono text-xs uppercase tracking-[0.1em] text-[rgb(var(--text-tertiary))]">
+                      <span className="text-xs font-medium text-[rgb(var(--text-tertiary))]">
                         {t('schedule.done')}
                       </span>
                     )}
