@@ -32,14 +32,14 @@ export interface MonthInput {
 export const OFTEN_LATE = 3
 
 /** A day counts as a school day when it is open, or somebody was marked on it anyway. */
-export function schoolDaysIn({ days, dates, today, openWeekdays, closed }: Omit<MonthInput, 'rows' | 'leaves'>): string[] {
+export function monthSchoolDays({ days, dates, today, openWeekdays, closed }: Omit<MonthInput, 'rows' | 'leaves'>): string[] {
   const marked = new Set(days.map((d) => d.date))
   return dates.filter((d) => d <= today && (marked.has(d) || (openWeekdays.includes(weekdayOf(d)) && !closed.has(d))))
 }
 
 export function monthLines(input: MonthInput): MonthLine[] {
   const { rows, days, leaves, dates, today } = input
-  const school = new Set(schoolDaysIn(input))
+  const school = new Set(monthSchoolDays(input))
   const byDate = new Map(days.map((d) => [d.date, new Map(d.entries.map((e) => [e.staffId, e]))]))
   // The list goes to pay: today's status never removes someone who was marked this month, or who left during it.
   const marked = new Set(days.flatMap((d) => d.entries.map((e) => e.staffId)))
