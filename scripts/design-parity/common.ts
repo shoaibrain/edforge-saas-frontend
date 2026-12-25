@@ -387,6 +387,10 @@ const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
  * school's countdown, reading, questions, first morning and first week). Keyed `<screen>:<state>`.
  */
 export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
+  // The notice board is drawn as of 10:20 AM.
+  'final-notices-board:default': '2027-02-10T17:20:00.000Z',
+  'final-notices-board:empty': '2027-02-10T17:20:00.000Z',
+  'final-notices-board:error': '2027-02-10T17:20:00.000Z',
   // The absence notes are drawn from attendance read at 9:10 AM.
   'final-whatsapp-absence-notes:default': '2027-02-10T16:10:00.000Z',
   'final-whatsapp-absence-notes:empty': '2027-02-10T16:10:00.000Z',
