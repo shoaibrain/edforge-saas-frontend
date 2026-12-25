@@ -23,6 +23,7 @@ import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Copy, ReceiptText } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { Button, InlineAlert, ListToolbar, PageHero, PillSelect, SelectionContextBar, Tabs, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import {
   owedSummary,
@@ -79,6 +80,7 @@ function DesktopInvoices() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as InvoicesSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const can = useCanMoney(schoolId)
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const schoolToday = useSchoolToday()
@@ -298,8 +300,8 @@ function DesktopInvoices() {
               })
             }
             exporting={exportCsv.isPending}
-            onTakePayment={() => void navigate({ to: '/payments/record' })}
-            onBill={() => void navigate({ to: '/invoices/generate' })}
+            onTakePayment={can('take-payment') ? () => void navigate({ to: '/payments/record' }) : undefined}
+            onBill={can('bill-students') ? () => void navigate({ to: '/invoices/generate' }) : undefined}
             more={[
               { label: k('actions.creditNotes'), icon: <ReceiptText className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/credit-notes' }) },
               { label: k('actions.billedTwice'), icon: <Copy className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/invoices/repeats', search: { year: year?.yearId } }) },
@@ -440,14 +442,14 @@ function DesktopInvoices() {
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
                   <span className="inline-flex items-center gap-2">
-                    <b className="font-bold uppercase tracking-wide">{k('key.paid')}</b>
+                    <b className="font-semibold">{k('key.paid')}</b>
                     <span aria-hidden="true" className="flex h-1.5 w-24 overflow-hidden rounded-full bg-[rgb(var(--state-warning-bg))]">
                       <span className="block h-full w-3/5 bg-[rgb(var(--tint))]" />
                     </span>
                     {k('key.paidText')}
                   </span>
                   <span className="inline-flex items-center gap-2">
-                    <b className="font-bold uppercase tracking-wide">{k('key.late')}</b>
+                    <b className="font-semibold">{k('key.late')}</b>
                     <b className={cn('font-semibold', lateText(12))}>{k('table.daysLate', { count: 12 })}</b>
                     {k('key.lateText')}
                   </span>
@@ -499,7 +501,7 @@ function DesktopInvoices() {
                     sameFeeCount={signals.repeats.get(quick.id)?.length ?? 0}
                     onClose={() => set({ sel: undefined })}
                     returnFocus={() => focusRow(quick.id)}
-                    onTakePayment={() =>
+                    onTakePayment={!can('take-payment') ? undefined : () =>
                       void navigate({ to: '/payments/record', search: { studentId: quick.studentId, invoiceId: quick.id }, state: carryName(quick.studentName) })
                     }
                     onViewAccount={() => accountLink(quick)}
