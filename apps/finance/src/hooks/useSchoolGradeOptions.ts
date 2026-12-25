@@ -17,14 +17,12 @@
 import { useMemo } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { apiGet } from '@edforge/api-client'
-import { getGradeLevelsInRange, type GradeLevel } from '@aibrains/shared-types'
+import { getGradeLevelsInRange, type GradeLevel, type SchoolResponseDto } from '@aibrains/shared-types'
 
-interface SchoolApiResponse {
-  schoolId?: string
+/** What this hook reads of a school; the boot list carries only some of it. */
+type SchoolRead = Partial<Pick<SchoolResponseDto, 'schoolId' | 'name' | 'gradeRange'>> & {
   id?: string
-  name?: string
   enabledGradeLevels?: string[]
-  gradeRange?: { start: string; end: string }
 }
 
 interface GradeOption {
@@ -94,7 +92,7 @@ export interface UseSchoolGradeOptionsArgs {
  * no `gradeRange`, so a school without `enabledGradeLevels` still reads its
  * own record.
  */
-export function listedSchool(queryClient: QueryClient, schoolId: string | null): { school: SchoolApiResponse } | undefined {
+export function listedSchool(queryClient: QueryClient, schoolId: string | null): { school: SchoolRead } | undefined {
   if (!schoolId) return undefined
   for (const [, data] of queryClient.getQueriesData<unknown>({ queryKey: ['schools'] })) {
     if (!Array.isArray(data)) continue
@@ -125,13 +123,13 @@ export function useSchoolGradeOptions(
   // read of the school. The shared `['school', id]` entry is never seeded
   // with this partial row (Settings reads the full record from it).
   const listedGrades = listedSchool(queryClient, schoolId)?.school.enabledGradeLevels?.join(',')
-  const listed = useMemo<SchoolApiResponse | undefined>(
+  const listed = useMemo<SchoolRead | undefined>(
     () => (listedGrades ? { schoolId: schoolId ?? undefined, enabledGradeLevels: listedGrades.split(',') } : undefined),
     [listedGrades, schoolId],
   )
   const { data: record, isLoading } = useQuery({
     queryKey: ['school', schoolId],
-    queryFn: () => apiGet<SchoolApiResponse>(`/schools/${schoolId}`),
+    queryFn: () => apiGet<SchoolRead>(`/schools/${schoolId}`),
     enabled: !!schoolId && !listed,
     staleTime: 10 * 60 * 1000,
   })
