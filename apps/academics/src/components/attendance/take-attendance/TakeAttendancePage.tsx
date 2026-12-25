@@ -140,7 +140,7 @@ function Frame({ title, sub, code, sectionId, retry, children }: { title: string
               </button>
               {retry && (
                 <button type="button" className="ef-btn filled" onClick={retry}>
-                  <RefreshCw aria-hidden="true" className="h-4.5 w-4.5" />
+                  <RefreshCw aria-hidden="true" className="h-5 w-5" />
                   {t('common:states.tryAgain')}
                 </button>
               )}
@@ -533,7 +533,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
       icon={<UserCheck />}
       title={t('takeAttendance.empty.title', { name })}
       description={t(canMoveIn ? 'takeAttendance.empty.lead' : 'takeAttendance.empty.teacher', { code })}
-      action={canMoveIn && desktop ? <Button variant="filled" onClick={moveIn}><Users aria-hidden="true" />{t('takeAttendance.empty.move')}</Button> : undefined}
+      action={canMoveIn && desktop ? <Button variant="filled" onClick={moveIn}><Users aria-hidden="true" className="!h-5 !w-5" />{t('takeAttendance.empty.move')}</Button> : undefined}
     />
   ) : (
     <>
@@ -710,7 +710,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
               </button>
               {canMoveIn && (
                 <button type="button" className="ef-btn filled" onClick={moveIn}>
-                  <Users aria-hidden="true" className="h-4.5 w-4.5" />
+                  <Users aria-hidden="true" className="h-5 w-5" />
                   {t('takeAttendance.empty.move')}
                 </button>
               )}
