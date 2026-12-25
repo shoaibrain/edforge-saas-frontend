@@ -48,7 +48,7 @@ vi.mock('../useThisWeek', () => ({
     state: 'ready',
     view: {
       summary: 'Exams begin Friday. Teachers hand them in Thursday by 4 PM.',
-      rows: [{ key: 'x', day: 'Friday', date: 'Feb 12', title: 'Winter term exams begin', sub: 'Grades 6 to 12 · until Feb 22' }],
+      rows: [{ key: 'x', on: '2027-02-12', day: 'Friday', date: 'Feb 12', title: 'Winter term exams begin', sub: 'Grades 6 to 12 · until Feb 22' }],
       foot: { text: '21 events in the next 7 days', label: 'See the calendar', to: 'calendar/week', aria: 'See the calendar at this week' },
     },
   },
@@ -164,7 +164,8 @@ describe('LeaderPage (principal)', () => {
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument()
     expect(screen.getByText('Exams begin Friday. Teachers hand them in Thursday by 4 PM.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Winter term exams begin/ })).toHaveAttribute('href', '/calendar/day')
+    expect(screen.getByRole('link', { name: /Winter term exams begin/ })).toHaveAttribute('href', '/calendar/day?view=day&date=2083-10-29')
+    expect(screen.getByRole('link', { name: /Add an event/ })).toHaveAttribute('href', '/academics/setup/year?select=event:new')
     expect(screen.getByRole('link', { name: /21 events in the next 7 days/ })).toHaveAttribute('href', '/calendar/week')
   })
 

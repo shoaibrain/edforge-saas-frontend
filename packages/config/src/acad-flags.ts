@@ -50,11 +50,17 @@ export const ACAD_UI_FLAGS = {
   acadPhoneReads: 'internal',
   acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
-  /** Students on the Leave page: a request has no page to be answered on yet. */
+  /** Students on the Leave page. A request opens in the staff sheet, which no design draws for a student yet. */
   acadStudentLeaveQueue: 'sample',
-  /** Asking for your own leave, and taking a request back: neither has a page yet. */
+  /**
+   * Asking for your own leave. The page sends for real, but the school's `acadStaffSelfLeave` must be on, the answer
+   * reaches no notification yet, and a request can be taken back only from the toast.
+   */
   acadLeaveAsk: 'sample',
   // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
+  // Classes, To fix: moving a student to another grade's class and correcting the enrolled grade.
+  // Each needs one all-or-nothing server write that isn't deployed yet.
+  acadClassFix: 'sample',
   peopleCover: 'sample',
   peopleStaffImport: 'sample',
   // Today buttons the design draws with no page behind them yet.
@@ -110,7 +116,7 @@ export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
 ]
 
 /** Flags whose part sends through another switch's feature. Every other flag's switch has the flag's own name. */
-const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages' }
+const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages', acadLeaveAsk: 'acadStaffSelfLeave' }
 
 /** The server switch an 'internal' flag waits for, or null where the backend has none. A new flag waits for one. */
 export function serverSwitchFor(flag: AcadFlag): string | null {

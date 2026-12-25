@@ -13,7 +13,7 @@ import {
 } from '../services/academics.service'
 import type { CheckSectionRequest, SectionAvailabilityQuery, SectionIdentifierAvailabilityQuery } from '../types/wave1'
 
-const sectionRuleKeys = {
+export const sectionRuleKeys = {
   all: ['sectionRules'] as const,
   check: (body: CheckSectionRequest | null) => [...sectionRuleKeys.all, 'check', body] as const,
   identifier: (query: SectionIdentifierAvailabilityQuery | null) => [...sectionRuleKeys.all, 'identifier', query] as const,
