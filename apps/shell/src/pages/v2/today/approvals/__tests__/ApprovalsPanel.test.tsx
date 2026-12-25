@@ -5,9 +5,13 @@ import { approvalsInbox } from '../../../../../../../../test-utils/fixtures/samp
 
 const sent = vi.hoisted(() => [] as { path: string; body: unknown }[])
 const inbox = vi.hoisted(() => ({ read: {} as Record<string, unknown>, student: {} as Record<string, unknown> }))
+const server = vi.hoisted(() => ({ down: false }))
 vi.mock('@edforge/api-client', async (orig) => ({
   ...(await orig<object>()),
-  apiPatch: async (path: string, body: unknown) => void sent.push({ path, body }),
+  apiPatch: async (path: string, body: unknown) => {
+    if (server.down) throw new TypeError('Failed to fetch')
+    sent.push({ path, body })
+  },
   apiPost: async (path: string, body: unknown) => void sent.push({ path, body }),
 }))
 vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useApprovalsInbox: () => inbox.read, useStudentRecord: () => inbox.student }))
@@ -31,6 +35,7 @@ afterEach(() => {
   vi.useRealTimers()
   resetDecisionsForTests()
   sent.length = 0
+  server.down = false
   localStorage.clear()
 })
 
@@ -86,5 +91,30 @@ describe('ApprovalsPanel', () => {
     inbox.read = { state: 'ready', data: { ...approvalsInbox('principal', 'leader'), items: [], total: 0 }, refetch: () => {} }
     draw()
     expect(screen.getByText('Nothing waits for you. Leave, money and results show up here when someone asks.')).toBeInTheDocument()
+  })
+
+  it('never says approved, or counts it off, while the send is failing', async () => {
+    server.down = true
+    draw()
+    fireEvent.click(screen.getAllByRole('button', { name: /^Approve \d+ day/ })[0])
+    await act(() => vi.advanceTimersByTimeAsync(UNDO_MS + 100))
+    expect(screen.getByText(/Approved on this device · not sent yet/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '12 decisions wait for you' })).toBeInTheDocument()
+  })
+
+  it('claims no zero while a group is unread', () => {
+    inbox.read = { state: 'ready', data: { items: [], unavailable: ['staff_leave', 'finance'] }, refetch: () => {} }
+    draw()
+    expect(screen.getByRole('heading', { name: 'Decisions' })).toBeInTheDocument()
+    expect(screen.queryByText(/Nothing waits/)).not.toBeInTheDocument()
+  })
+
+  it('says it is offline, not loading, when nothing was ever read', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    inbox.read = { state: 'loading', data: undefined, refetch: () => {} }
+    draw()
+    expect(screen.getByText(/No internet. What waits for you/)).toBeInTheDocument()
+    expect(screen.queryByText('Loading what waits for you…')).not.toBeInTheDocument()
+    vi.restoreAllMocks()
   })
 })

@@ -39,7 +39,8 @@ export function ApprovalsPanel({ open, onClose, schoolId, asOf, today, money, hr
   // A decided item leaves the read once the server has it; its folded line stays while the panel is open.
   const listed = new Set(rows.map((r) => r.id))
   const all: Row[] = [...rows, ...[...made.values()].filter((d) => !listed.has(d.row.id)).map((d) => d.row)]
-  const waiting = rows.filter((r) => !made.has(r.id) && !saveOf(r.id)).length
+  // A decision still waits until the server has it. Only the few seconds of Undo take it off the count early.
+  const waiting = rows.filter((r) => !made.get(r.id)?.holding && (!!saveOf(r.id) || !made.has(r.id))).length
 
   const sent = [...made.values()].filter((d) => d.saveId && !saveOf(d.row.id)).length
   useEffect(() => {
@@ -48,11 +49,13 @@ export function ApprovalsPanel({ open, onClose, schoolId, asOf, today, money, hr
 
   const unread = GROUPS.filter((g) => (money || g.key !== 'money') && inbox.data?.unavailable?.includes(g.kind))
   const failedRead = !inbox.data && inbox.state !== 'loading'
-  const loading = !inbox.data && !failedRead
+  const unreachable = !inbox.data && !online
+  const loading = !inbox.data && !failedRead && online
   const nothing = !!inbox.data && all.length === 0 && unread.length === 0
 
-  const title = loading || failedRead ? 'Decisions' : waiting > 0 ? `${waiting} ${waiting === 1 ? 'decision waits' : 'decisions wait'} for you` : 'Nothing waits for you'
-  const description = loading || failedRead ? undefined
+  // Never a zero while a group is unread.
+  const title = !inbox.data ? 'Decisions' : waiting > 0 ? `${waiting} ${waiting === 1 ? 'decision waits' : 'decisions wait'} for you` : unread.length ? 'Decisions' : 'Nothing waits for you'
+  const description = unreachable ? 'No internet' : !inbox.data ? undefined
     : nothing ? `Checked at ${asOf}`
     : unread.length ? uncounted(unread.map((g) => g.unread))
     : !online ? 'No internet · your decisions send when you’re back online'
@@ -72,9 +75,11 @@ export function ApprovalsPanel({ open, onClose, schoolId, asOf, today, money, hr
       closeLabel="Close"
       title={title}
       description={description}
-      footer={leave && !loading && !nothing ? <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[rgb(var(--tint-ink))]" href={leave}>Open Leave for the month <ChevronRight className="h-4 w-4" aria-hidden="true" /></a> : undefined}
+      footer={leave && !loading && !unreachable && !nothing ? <a className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[rgb(var(--tint-ink))]" href={leave}>Open Leave for the month <ChevronRight className="h-4 w-4" aria-hidden="true" /></a> : undefined}
     >
-      {loading ? (
+      {unreachable ? (
+        <p role="status" className={`${line} text-text-secondary`}><CircleAlert className="h-4 w-4 flex-none" aria-hidden="true" />No internet. What waits for you shows when you’re back online.</p>
+      ) : loading ? (
         <div className="space-y-6">
           <p role="status" className="sr-only">Loading what waits for you…</p>
           {[0, 1, 2, 3].map((i) => <div key={i} className="flex gap-3"><Skeleton className="h-10 w-10 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-3.5 w-3/5" /><Skeleton className="h-3 w-4/5" /></div></div>)}
@@ -153,14 +158,16 @@ function Item({ row, schoolId, decision, save, online, href, formatMoney }: Item
     )
   }
   if (decision || save) {
-    const kept = !online && !decision?.holding
-    const said = !decision ? `${title}: decided on this device · sends when online`
-      : kept && save ? `${decision.verb === 'approve' ? 'Approved' : 'Declined'} on this device · sends when online`
+    // Queued and not yet confirmed: offline, or the send is failing and will be tried again.
+    const kept = !!save && !decision?.holding
+    const later = online ? 'Not sent yet' : 'Sends when online'
+    const said = !decision ? `${title}: decided on this device · ${later.toLowerCase()}`
+      : kept ? `${decision.verb === 'approve' ? 'Approved' : 'Declined'} on this device · ${later.toLowerCase()}`
       : decision.done
     return (
       <div className={line}>
-        {kept && save ? null : <CircleCheck className="h-4 w-4 flex-none" aria-hidden="true" />}
-        <span className="flex-1" role="status">{kept && save ? <><span className="font-semibold">{title}. </span>{said}</> : said}</span>
+        {kept ? null : <CircleCheck className="h-4 w-4 flex-none" aria-hidden="true" />}
+        <span className="flex-1" role="status">{kept ? <><span className="font-semibold">{title}. </span>{said}</> : said}</span>
         {decision?.holding && <Button variant="plain" onClick={() => undo(row.id)}><Undo2 aria-hidden="true" />Undo</Button>}
       </div>
     )
