@@ -10,7 +10,7 @@ import { useId, type ElementType, type MouseEvent, type ReactNode } from 'react'
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { Avatar } from '../Avatar'
-import { StatusBadge, type StatusTone } from '../StatusBadge'
+import { StatusWord, type StatusWordTone } from '../StatusWord'
 import { IconChip } from './IconChip'
 import type { CrayonHue } from './tones'
 
@@ -90,8 +90,7 @@ export function GroupedListSkeleton({ header, label, rows = 2, className }: Grou
           {header}
         </p>
       )}
-      {/* guardrail-allow style/looping-skeleton: this loading shape pulsed before the large-text fix, which does not redraw it */}
-      <div aria-hidden="true" className="flex animate-pulse flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
+      <div aria-hidden="true" className="flex flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex min-h-11 items-center gap-3 px-4 py-3">
             <span className="h-4 flex-1 rounded-md bg-[rgb(var(--track))]" />
@@ -182,7 +181,7 @@ export interface ListRowProps {
   /** Live value preview at the trailing edge, e.g. "NPR · BS" or "3 pending". */
   value?: ReactNode
   /** Semantic status chip. Never colour without a word. */
-  status?: { tone: StatusTone; label: string }
+  status?: { tone: StatusWordTone; label: string }
   /** A module's own status chip, in place of `status`, when its tones are the module's (exam stages). */
   badge?: ReactNode
   /** Defaults to `chevron` when href/onPress is set, otherwise `none`. */
@@ -289,10 +288,8 @@ export function ListRow({
         )}
         {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
         {status && (
-          // guardrail-allow ui/legacy-status-chip: the chip was here before the large-text fix; swapping it would change every row at normal size
-          <StatusBadge tone={status.tone} size="sm" className="flex-none phone:rounded-full phone:px-2.25 phone:py-1 phone:font-semibold">
-            {status.label}
-          </StatusBadge>
+          // text-xs is the chip's 12px in rem, so the word still grows with large text.
+          <StatusWord tone={status.tone} label={status.label} className="text-xs" />
         )}
         {shown === 'chevron' && (
           <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />
