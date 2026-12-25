@@ -430,7 +430,8 @@ const showIcon = (i) => `icon ${i.w}x${i.h} ${i.paint.map(showColour).join(' ') 
 /** Checks the two landmark sets; score = share passed. `opt` is calibration.json `structure`. */
 export function compareStructure(d, r, opt) {
   const checks = []
-  const check = (name, ok, design, react) => checks.push({ name, ok: !!ok, design, react, critical: CRITICAL.has(name) })
+  // `full`: the whole lists behind a shortened message, for telling one failure from a worse one.
+  const check = (name, ok, design, react, full) => checks.push({ name, ok: !!ok, design, react, critical: CRITICAL.has(name), ...(full && !ok ? { full } : {}) })
   const sameFont = (name, a, b) => check(name, a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight), `${a.family} ${a.size}/${a.weight}`, `${b.family} ${b.size}/${b.weight}`)
   const both = (name, a, b, fn) => {
     if (a == null && b == null) return
@@ -446,7 +447,7 @@ export function compareStructure(d, r, opt) {
   })
   const counted = (name, a, b) => {
     const { missing, extra } = delta(a, b)
-    check(name, !missing.length && !extra.length, missing.length || extra.length ? `has ${say(missing)}` : a.length, missing.length || extra.length ? `has ${say(extra)}` : b.length)
+    check(name, !missing.length && !extra.length, missing.length || extra.length ? `has ${say(missing)}` : a.length, missing.length || extra.length ? `has ${say(extra)}` : b.length, [missing, extra])
   }
   check('breadcrumb', d.crumbs === r.crumbs, d.crumbs ? `${d.crumbs} levels` : 'none', r.crumbs ? `${r.crumbs} levels` : 'none')
   if (r.crumbIds.length) check('breadcrumb shows an id', false, 'names', say(r.crumbIds))
@@ -507,8 +508,8 @@ export function compareStructure(d, r, opt) {
     const extra = B.filter((b) => !A.some((a) => same(a, b)))
     const missing = A.filter((a) => !B.some((b) => same(a, b)))
     const list = (xs) => xs.slice(0, 6).map(show).join('; ') + (xs.length > 6 ? ` and ${xs.length - 6} more` : '')
-    check(name, !extra.length, `${A.length} looks`, extra.length ? `adds ${list(extra)}` : `${B.length} looks`)
-    check(`${name} the design uses`, !missing.length, missing.length ? list(missing) : `${A.length} looks`, missing.length ? 'not drawn' : `${B.length} looks`)
+    check(name, !extra.length, `${A.length} looks`, extra.length ? `adds ${list(extra)}` : `${B.length} looks`, extra.map(show))
+    check(`${name} the design uses`, !missing.length, missing.length ? list(missing) : `${A.length} looks`, missing.length ? 'not drawn' : `${B.length} looks`, missing.map(show))
   }
   vocabulary('text styles', d.typeLooks ?? [], r.typeLooks ?? [], sameType, showType)
   vocabulary('surface styles', d.surfaceLooks ?? [], r.surfaceLooks ?? [], sameSurface, showSurface)
@@ -525,7 +526,7 @@ export function compareStructure(d, r, opt) {
     else over.push(`${SHOW[rl.kind](rl.look)} ${rl.n} times, not outside rows in the design`)
   }
   over.push(...DL.filter((dl) => seen.get(dl) > dl.n).map((dl) => `${SHOW[dl.kind](dl.look)} ${seen.get(dl)} times, not ${dl.n}`))
-  check('looks outside rows', !over.length, `${(d.lookCounts ?? []).length} looks`, over.length ? over.slice(0, 6).join('; ') + (over.length > 6 ? ` and ${over.length - 6} more` : '') : 'as counted')
+  check('looks outside rows', !over.length, `${(d.lookCounts ?? []).length} looks`, over.length ? over.slice(0, 6).join('; ') + (over.length > 6 ? ` and ${over.length - 6} more` : '') : 'as counted', over)
 
   const passed = checks.filter((c) => c.ok).length
   const failed = checks.filter((c) => !c.ok)
