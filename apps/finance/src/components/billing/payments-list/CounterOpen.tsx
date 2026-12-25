@@ -39,7 +39,7 @@ export function CounterOpen({ schoolId, today, money, canTake }: CounterOpenProp
 
   const pay = (search: { studentId?: string; familyId?: string }) => void navigate({ to: '/payments/record', search: search as never })
   return (
-    <section className="mb-6 grid items-start md:gap-7 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <section className="mb-6 grid grid-cols-[minmax(0,1fr)] items-start md:gap-7 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div>
         <h2 className="m-0 mb-1.5 text-2xl font-semibold leading-7.5 tracking-normal text-[rgb(var(--text-primary))]">{k('title')}</h2>
         <p className="m-0 mb-4 mt-3 text-sm leading-5.5 text-[rgb(var(--text-secondary))]">
@@ -100,17 +100,18 @@ function Expected({ schoolId, account: a, money, canTake }: { schoolId: string; 
       <a
         href={canTake ? `/finance/payments/record?studentId=${encodeURIComponent(a.studentId)}` : `/finance/accounts/${encodeURIComponent(a.studentId)}`}
         onClick={open}
-        className="flex min-h-14 w-full min-w-0 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))] no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]"
+        className="flex min-h-14 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-[rgb(var(--text-primary))] no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]"
       >
         <Avatar decorative name={name || '?'} size="md" personKind="student" />
-        <span className="min-w-0 flex-1">
+        {/* With large text the amount drops under the name, and the name under the face. */}
+        <span className="min-w-0 flex-[1_1_5em] text-base">
           <span className="block text-base font-medium leading-5.5" data-clarity-mask="true">{name}</span>
           <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]" data-clarity-mask="true">{said || k(a.balance > 0 && amount >= a.balance ? 'promisedFull' : 'promised', { amount: money(amount) })}</span>
         </span>
         {canTake ? (
-          <span className="flex-none text-sm font-semibold leading-5.5 tabular-nums text-[rgb(var(--tint))]">{k('take', { amount: money(amount) })}</span>
+          <span className="ms-auto max-w-full flex-none text-sm font-semibold leading-5.5 tabular-nums text-[rgb(var(--tint))]">{k('take', { amount: money(amount) })}</span>
         ) : (
-          <span className="flex-none text-sm tabular-nums">{money(amount)}</span>
+          <span className="ms-auto max-w-full flex-none text-sm tabular-nums">{money(amount)}</span>
         )}
       </a>
     </li>

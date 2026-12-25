@@ -129,7 +129,7 @@ export function paymentsSheet(o: PaymentsSheetOptions): TableSheet<PaymentRow> {
       face: (r) => face(r, 'md'),
       title: (r) => <span data-clarity-mask="true">{o.nameOf(r)}</span>,
       sub: phoneSub[o.rows],
-      value: (r) => <b className="font-bold tabular-nums text-text-secondary whitespace-normal!" data-clarity-mask="true">{o.money(amountOf(r))}</b>,
+      value: (r) => <b className="font-bold tabular-nums text-text-secondary" data-clarity-mask="true">{o.money(amountOf(r))}</b>,
       href: (r) => `/finance/payments/${encodeURIComponent(r.waiting?.paymentId ?? r.id)}/receipt`,
     },
     search: { placeholder: k('search') },
