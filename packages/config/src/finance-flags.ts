@@ -20,6 +20,8 @@
  *   server records the card gateway only.
  * - `finCounterOffline`: a payment taken with no connection is kept on the
  *   device and sent later. The counter does not keep one yet.
+ * - `finFamilyPay`: a parent pays from Today (edforge#2366, gateways #1937).
+ *   Families pay at the school office until online payment is switched on.
  *
  * Each flag is 'off', 'internal' (tenants in VITE_INTERNAL_TENANT_IDS, shipped as hashes), 'sample' (mocked capture build
  * only) or 'all'. An 'internal' flag with a server switch also waits for the server to say it is on.
@@ -39,6 +41,7 @@ export const FINANCE_UI_FLAGS = {
   finDeliveryReason: 'sample',
   finCounterOffline: 'sample',
   finWalletNames: 'sample',
+  finFamilyPay: 'sample',
 } as const satisfies Record<string, FinanceFlagState>
 
 export type FinanceFlag = keyof typeof FINANCE_UI_FLAGS

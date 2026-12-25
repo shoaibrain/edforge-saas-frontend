@@ -1,9 +1,9 @@
-// spec: People › Leave board
+// spec: People › Leave
 // seed: e2e/tests/seed.spec.ts
 // Remote route — requires served remotes (see overview.spec.ts header).
 //
-// The month strip, the waiting requests with inline answers, and Record leave
-// (a create and an approval).
+// What waits for an answer beside the month, the way to a request, and
+// Record leave (a create and an approval).
 
 import { test, expect } from '../../fixtures/test'
 import { mockPeopleApi } from '../../fixtures/people'
@@ -13,28 +13,22 @@ test.describe('People › Leave', () => {
     await mockPeopleApi(page)
   })
 
-  test('shows the month and the requests waiting for an answer @smoke', async ({ page }) => {
+  test('shows what waits, who is away today and the month @smoke', async ({ page }) => {
     await page.goto('/people/leave')
-    await expect(page.getByRole('group', { name: 'Days of the month' })).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Waiting 2$/ })).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByRole('row', { name: /Gita Dahal/ })).toContainText('Training')
-    await expect(page.getByRole('row', { name: /Dipak Basnet/ })).toContainText('Casual')
+    const waiting = page.getByRole('region', { name: /^Waiting for you/ })
+    await expect(waiting.getByRole('link', { name: /Gita Dahal/ })).toContainText('Training')
+    await expect(waiting.getByRole('link', { name: /Dipak Basnet/ })).toContainText('Casual')
+    await expect(page.getByRole('region', { name: 'Away today' }).getByRole('link', { name: /Anita Gurung/ })).toContainText('Sick')
+    await expect(page.getByRole('grid')).toBeVisible()
+    await page.getByRole('radio', { name: 'List' }).click()
+    await expect(page.getByRole('region', { name: 'This week' })).toBeVisible()
+    await expect(page.getByRole('grid')).toHaveCount(0)
   })
 
-  test('turns a request down with a reason from the quick look', async ({ page }) => {
-    const rejects: unknown[] = []
-    await page.route('**/api/staff/*/leave/*/reject', (r) => {
-      rejects.push(r.request().postDataJSON())
-      return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
-    })
+  test('a request opens the person\'s own leave, where it is answered', async ({ page }) => {
     await page.goto('/people/leave')
-    // Someone is already away on those days, so the row asks for a review first.
-    await page.getByRole('row', { name: /Dipak Basnet/ }).getByRole('button', { name: 'Review' }).click()
-    const look = page.getByRole('complementary', { name: 'Leave request' })
-    await look.getByRole('button', { name: 'Turn down' }).click()
-    await look.getByLabel(/Why it's turned down/).fill('Exam week')
-    await look.getByRole('button', { name: 'Turn down' }).click()
-    await expect.poll(() => rejects).toEqual([{ rejectionReason: 'Exam week' }])
+    await page.getByRole('region', { name: /^Waiting for you/ }).getByRole('link', { name: /Dipak Basnet/ }).click()
+    await expect(page).toHaveURL(/\/people\/staff\/staff-dipak\?tab=leave/)
   })
 
   test('records leave someone phoned in: a create, then an approval', async ({ page }) => {
