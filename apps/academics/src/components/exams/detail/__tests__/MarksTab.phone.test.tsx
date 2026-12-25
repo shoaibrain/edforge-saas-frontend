@@ -110,7 +110,7 @@ describe('Exam mark entry on a phone', () => {
     const user = userEvent.setup()
     const { unmount } = render(<Harness />)
     await user.type(field('Aarav Sharma'), '78')
-    expect(JSON.parse(localStorage.getItem('exam-marks:x1:p1:5') ?? '{}').edits).toEqual({ e1: { text: '78' } })
+    expect(JSON.parse(localStorage.getItem('exam-marks:x1:p1:5') ?? '{}').edits).toEqual({ e1: { text: '78', over: 0 } })
     unmount()
     render(<Harness />)
     expect(screen.getByRole('button', { name: 'Done 1' })).toBeInTheDocument()
@@ -249,6 +249,66 @@ describe('Exam marks on a desktop', () => {
     expect(await screen.findByText(note)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Discard/ }))
     expect(screen.queryByText(note)).not.toBeInTheDocument()
+  })
+})
+
+describe('A mark someone else saved while this page was open', () => {
+  const mark = (rawScore: number, version: number) => new Map([['e1', { examScoreId: 's1', examCourseId: 'p1', enrollmentId: 'e1', rawScore, version }]])
+  const aarav = 'Mark for Aarav Sharma, out of 100'
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    window.matchMedia = vi.fn((query: string) => ({
+      matches: query.includes('min-width: 1024px'),
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia
+  })
+
+  it('takes their mark on a row nobody typed in, and never saves the old one back', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<Harness saved={mark(50, 1)} />)
+    await user.type(screen.getByRole('textbox', { name: 'Mark for Bina Rai, out of 100' }), '55')
+    rerender(<Harness saved={mark(70, 2)} />)
+    expect(screen.getByRole('textbox', { name: aarav })).toHaveValue('70')
+    await user.click(screen.getByRole('button', { name: 'Save marks' }))
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [expect.objectContaining({ enrollmentId: 'e2' })], patches: [], deletes: [] })
+  })
+
+  it('leaves a typed row out and keeps it; saving again replaces theirs', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<Harness saved={mark(50, 1)} />)
+    const input = screen.getByRole('textbox', { name: aarav })
+    await user.clear(input)
+    await user.type(input, '65')
+    rerender(<Harness saved={mark(70, 2)} />)
+    expect(input).toHaveValue('65')
+    await user.click(screen.getByRole('button', { name: 'Save marks' }))
+    expect(save).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('saved by someone else')
+    expect(input).toHaveValue('65')
+    await user.click(screen.getByRole('button', { name: 'Save marks' }))
+    expect(save).toHaveBeenCalledWith({ examCourseId: 'p1', creates: [], patches: [{ scoreId: 's1', enrollmentId: 'e1', rawScore: 65 }], deletes: [] })
+  })
+
+  it('holds back a mark kept on the phone when a newer one was saved since', async () => {
+    setPhone()
+    const user = userEvent.setup()
+    const first = render(<Harness saved={mark(50, 1)} />)
+    await user.click(screen.getByRole('button', { name: 'Done 1' }))
+    await user.clear(field('Aarav Sharma'))
+    await user.type(field('Aarav Sharma'), '65')
+    first.unmount()
+    render(<Harness saved={mark(70, 2)} />)
+    await user.click(screen.getByRole('button', { name: 'Save 1 mark' }))
+    expect(save).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent('saved by someone else')
   })
 })
 
