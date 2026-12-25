@@ -1,5 +1,5 @@
 import { useQueries } from '@tanstack/react-query'
-import { mayReachContact, type ContactSnapshot } from '@edforge/types'
+import { isRestrictedContact, mayReachContact, type ContactSnapshot } from '@edforge/types'
 import { getStudent } from '../services/academics.service'
 import { studentKeys } from './useStudents'
 
@@ -18,5 +18,11 @@ export function useContactReach(studentIds: readonly string[]) {
   })
   const known = ids.length > 0 && reads.every((r) => !!r.data)
   const guardians = known ? reads.flatMap((r) => r.data!.guardians ?? []) : undefined
-  return { known, mayReach: (contact: ContactSnapshot) => mayReachContact(contact, guardians) }
+  const failed = !known && reads.some((r) => r.isError)
+  return {
+    known,
+    failed,
+    mayReach: (contact: ContactSnapshot) => mayReachContact(contact, guardians),
+    isRestricted: (contact: ContactSnapshot) => isRestrictedContact(contact, guardians ?? []),
+  }
 }
