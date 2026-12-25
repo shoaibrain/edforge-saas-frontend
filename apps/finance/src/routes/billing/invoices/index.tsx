@@ -205,7 +205,7 @@ function DesktopInvoices() {
     </Button>
   )
   const footer =
-    settling || (allInvoices.length === 0 && !more) ? null : more ? (
+    allInvoices.length === 0 || settling ? null : more ? (
       <span className="flex flex-wrap items-center justify-between gap-3">
         <span>{narrowedHere ? k('phone.filteredLoaded', { loaded: allInvoices.length }) : k('footer.loaded', { count: allInvoices.length })}</span>
         {loadMore}
@@ -488,6 +488,7 @@ function DesktopInvoices() {
                 emptyText={emptyText}
                 onClear={filtered ? () => set({ q: undefined, grade: undefined, term: undefined, chip: undefined, late: undefined, flag: undefined, status: undefined }) : undefined}
               />
+              {rows.length === 0 && more && <div className="flex justify-center">{loadMore}</div>}
               {quick && (
                 <div className="xl:sticky xl:top-4">
                   <InvoiceQuickLook

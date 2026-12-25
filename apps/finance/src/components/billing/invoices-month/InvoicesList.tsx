@@ -88,7 +88,6 @@ export function InvoicesList({ rows, fields, sorted, grouped, gradeLabel, money,
             {k('empty.clear')}
           </button>
         )}
-        {footer && <div className="mt-4 flex justify-center">{footer}</div>}
       </div>
     )
   }
