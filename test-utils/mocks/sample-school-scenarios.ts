@@ -15,7 +15,7 @@ import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
-import { DRAWN_INVOICE, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, drawnAccount, expectedNotes, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
+import { DRAWN_INVOICE, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, drawnAccount, expectedNotes, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked } from './sample-school'
@@ -146,6 +146,29 @@ const yesterday = marks(({ request }) => {
 const classes = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/sections', answer)
 /** Every read the Classes page opens with, refused. */
 const noClasses = ['/api/academics/sections', '/api/academics/sections/summary', '/api/academics/sections/grade-mismatches', '/api/academics/courses', '/api/academics/attendance/overview'].map((path) => http.get(path, forbidden))
+/** The subject classrooms the frame draws with no classwork yet this term; every other classroom has some. */
+const NO_CLASSWORK = [['Kindergarten', 'Art'], ['Grade 1', 'Music'], ['Grade 11 B', 'Spanish'], ['Grade 11 B', 'History']] as const
+function quietRooms() {
+  const rooms = sectionsSummary().items
+  return NO_CLASSWORK.map(([className, subject], i) => {
+    const home = sectionById(rooms.find((r) => r.sectionName === className)!.sectionId)!.dto
+    return { ...home, sectionId: relatedId(home.sectionId, `ab00000${i}`), courseName: subject, keepsDailyRegister: false }
+  })
+}
+const noClasswork = [
+  http.get('/api/academics/sections', ({ request }) => {
+    if (new URL(request.url).searchParams.has('view')) return undefined
+    const items = [...sectionsSummary().items.map((c) => sectionById(c.sectionId)!.dto), ...quietRooms()]
+    return HttpResponse.json({ items, hasMore: false, total: items.length })
+  }),
+  http.get('/api/academics/sections/summary', () => {
+    const day = sectionsSummary()
+    const work = (hasAnyThisTerm: boolean) => ({ byStatus: null, byType: null, topicsCount: null, lastPublishedAt: null, hasAnyThisTerm })
+    const quiet = quietRooms().map((r) => ({ ...day.items.find((c) => c.sectionName === r.sectionName)!, sectionId: r.sectionId, courseName: r.courseName, classwork: work(false) }))
+    return HttpResponse.json({ ...day, items: [...day.items.map((c) => ({ ...c, classwork: work(true) })), ...quiet] })
+  }),
+]
+
 /** Remind, both ways the server takes it: a staff message to a class's teachers, and the attendance reminder of its next release (edforge PR 2460). */
 const reminders = [
   http.post('/api/messages/staff', async ({ request }) => {
@@ -365,6 +388,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STUDENTS}:loading`]: [students(held)],
   [`${STUDENTS}:offline`]: [savedThenOffline],
 
+  'academics-classes-marks:check': [],
   [`${SCORES}:default`]: [],
   [`${SCORES}:empty`]: [scores(() => HttpResponse.json({ items: [], hasMore: false }))],
   [`${SCORES}:done`]: [scores(({ request }) => HttpResponse.json(scoresAsked(SCIENCE_SCORES_ALL, new URL(request.url))))],
@@ -395,10 +419,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${ROLL}:no-access`]: [roster(forbidden), marks(forbidden)],
   [`${ROLL}:loading`]: [roster(held)],
 
+  // The drawn list offers No classwork yet in every state that has presets.
   [`${CLASSES}:default`]: [],
-  [`${CLASSES}:not-marked`]: [],
+  [`${CLASSES}:not-marked`]: noClasswork,
   // The approved screen draws `big` with the same 26 classes.
-  [`${CLASSES}:big`]: [],
+  [`${CLASSES}:big`]: noClasswork,
   [`${CLASSES}:to-fix`]: [],
   [`${CLASSES}:fix-confirm`]: [],
   [`${CLASSES}:fix-move`]: [],
@@ -407,6 +432,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:grade-menu`]: [],
   [`${CLASSES}:grade-picked`]: [],
   [`${CLASSES}:offline`]: [],
+  [`${CLASSES}:no-classwork`]: noClasswork,
   [`${CLASSES}:reminded`]: reminders,
   [`${CLASSES}:empty`]: [classes(() => HttpResponse.json({ items: [], hasMore: false, total: 0 })), http.get('/api/academics/courses', () => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
   [`${CLASSES}:error`]: [classes(failed('Classes'))],
@@ -437,6 +463,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${INVOICE}:default`]: [],
   [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), settledSends, settledAccount, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
   [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), settledSends, settledAccount],
+  // The office asked; the principal has not decided.
+  [`${INVOICE}:void-asked`]: [
+    http.get('/api/finance/schools/:schoolId/money-requests', () => HttpResponse.json({ items: [askedVoid()], hasMore: false })),
+    http.get('/api/finance/schools/:schoolId/approvals', () => HttpResponse.json({ items: [{ id: askedVoid().id, kind: 'invoice_void', canDecide: false, canWithdraw: false }], truncated: false })),
+  ],
   // The capture cuts the network once the bill is read.
   [`${INVOICE}:offline`]: [],
   [`${INVOICE}:error`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', failed('Payments'))],
