@@ -6665,6 +6665,8 @@
     "sub_other": "{{n}} विद्यार्थी · {{term}}",
     "subNoTerm_one": "{{n}} विद्यार्थी",
     "subNoTerm_other": "{{n}} विद्यार्थी",
+    "subLoading_one": "{{total}} मध्ये {{n}} विद्यार्थी लोड भयो",
+    "subLoading_other": "{{total}} मध्ये {{n}} विद्यार्थी लोड भए",
     "subEnrolled_one": "{{n}} विद्यार्थी भर्ना · {{term}}",
     "subEnrolled_other": "{{n}} विद्यार्थी भर्ना · {{term}}",
     "subEnrolledNoTerm_one": "{{n}} विद्यार्थी भर्ना",

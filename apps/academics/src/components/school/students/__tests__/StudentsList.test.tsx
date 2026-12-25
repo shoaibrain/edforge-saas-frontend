@@ -311,6 +311,13 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(navigate).toHaveBeenCalled()
   })
 
+  it('while pages are still coming, says how many are loaded and puts no totals on the presets', async () => {
+    data.value = { ...list(ROWS), total: 2000, loading: true }
+    await show()
+    expect(screen.getByText('6 of 2,000 students loaded')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^All\s*\d/ })).toBeNull()
+  })
+
   it('with no list to search, the dock keeps its own Search name', async () => {
     touch.value = true
     data.value = { ...list([], []), total: 0 }

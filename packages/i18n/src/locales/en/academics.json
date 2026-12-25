@@ -6665,6 +6665,8 @@
     "sub_other": "{{n}} students · {{term}}",
     "subNoTerm_one": "{{n}} student",
     "subNoTerm_other": "{{n}} students",
+    "subLoading_one": "{{n}} of {{total}} student loaded",
+    "subLoading_other": "{{n}} of {{total}} students loaded",
     "subEnrolled_one": "{{n}} student enrolled · {{term}}",
     "subEnrolled_other": "{{n}} students enrolled · {{term}}",
     "subEnrolledNoTerm_one": "{{n}} student enrolled",
