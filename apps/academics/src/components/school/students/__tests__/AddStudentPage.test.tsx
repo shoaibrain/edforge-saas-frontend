@@ -83,7 +83,7 @@ vi.mock('../../../../hooks/useFamily', () => ({
   useAddFamilyMember: () => ({ mutateAsync: addMember }),
 }))
 vi.mock('../useStudentsData', () => ({
-  useStudentsData: () => ({ students: [sibling], familyOf: new Map(), familiesOn: true, today: '2026-11-18', loading: false }),
+  useStudentsData: () => ({ students: [sibling], familyOf: new Map(), familiesOn: true, today: '2026-11-18', loading: { roster: false, families: false } }),
 }))
 
 const envelope = (status: number, data: Record<string, unknown>) =>

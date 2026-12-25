@@ -191,7 +191,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const sideChecks: TaskCheck[] = []
   if (lookup.match) sideChecks.push({ id: 'family', lead: checkLead(false), title: t('school.students.admit.check.familyFound'), detail: lookup.match.parent })
   else sideChecks.push({ id: 'lookup', lead: checkLead(false), title: t('school.students.admit.check.lookup'), detail: t('school.students.admit.check.lookupDetail') })
-  if (current !== 1 && form.duplicatesAsked && !duplicateOpen)
+  if (current !== 1 && form.duplicatesAsked && !duplicateOpen && !data.loading.roster)
     sideChecks.push({ id: 'duplicate', lead: checkLead(false), title: t('school.students.admit.check.noOther', { name, born }), detail: t('school.students.admit.check.against', { count: data.students.length }) })
   if (current !== 1 && age !== null && draft.gradeLevel)
   {
@@ -207,7 +207,8 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const back = { label: t('school.students.title'), onPress: () => navigate({ to: '/students', search: {} as never }) }
   const head = !phoneLayout && !touch ? <PageHead back={back} title={title} sub={admitted ? undefined : sub || undefined} /> : null
 
-  if (yearLoading || data.loading) {
+  // The families too: a sibling joins the family already on file, so admit can't start before they're read.
+  if (yearLoading || data.loading.families) {
     return (
       <TaskPage>
         {head}
@@ -338,8 +339,8 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
         failed={form.refusal ? t('school.students.admit.failed', { name: first, reason: form.refusal }) : undefined}
         busy={form.busy ? t('school.students.admit.admitting') : undefined}
         wayOut={{ label: t('school.students.admit.cancel'), onPress: back.onPress }}
-        quiet={search.finish ? undefined : { label: t('school.students.admit.later'), shortLabel: t('school.students.admit.laterShort'), enabled: canSavePending(draft) && !form.busy, onPress: () => void form.saveForLater() }}
-        commit={{ label: t('school.students.admit.commit', { name: first }), onPress: () => void form.admit(form.finishStudent) }}
+        quiet={search.finish || phoneLayout ? undefined : { label: t('school.students.admit.later'), shortLabel: t('school.students.admit.laterShort'), enabled: canSavePending(draft) && !form.busy, onPress: () => void form.saveForLater() }}
+        commit={{ label: t('school.students.admit.commit', { name: first }), icon: UserPlus, onPress: () => void form.admit(form.finishStudent) }}
       />
 
       {reEnrolling && year && (
