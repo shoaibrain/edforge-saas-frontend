@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import type { SectionResponseDto } from '@aibrains/shared-types'
@@ -78,6 +78,7 @@ describe('Take attendance on a phone', () => {
     recordsFailed = false
   })
   afterEach(async () => {
+    cleanup()
     const i18n = initI18n()
     if (i18n.language !== 'en') await i18n.changeLanguage('en')
   })
