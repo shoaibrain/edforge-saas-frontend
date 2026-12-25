@@ -69,7 +69,7 @@ export default function FeeStructuresPage() {
   const usageQuery = useFeeStructureUsage(schoolId, year?.name)
   // A partial or failed summary says nothing: no billed figure, no "never billed", no Delete.
   const usage = usageQuery.data && !usageQuery.data.truncated ? usageById(usageQuery.data.items) : null
-  const { gradeCodes } = useSchoolGradeOptions(schoolId)
+  const { gradeCodes, schoolName } = useSchoolGradeOptions(schoolId)
 
   const [action, setAction] = useState<{ row: CatalogEntry; action: Exclude<FeeAction, 'edit' | 'price' | 'assign'> } | null>(null)
 
@@ -95,6 +95,7 @@ export default function FeeStructuresPage() {
   const printSheet = () => {
     const opened = printFeeSchedule({
       title: k('sheet.printTitle', { year: yearLabel }),
+      schoolName,
       subtitle: k('sheet.printSub', { date: dayLabel(today, calendar, lang), per: k(`sheet.${per}`).toLowerCase() }),
       model: sheetModel(view, gradeCodes, per, (e) => `${money(perBill(e.fee))} ${k(`per.${e.fee.frequency}`)}`),
       grades: gradeCodes,

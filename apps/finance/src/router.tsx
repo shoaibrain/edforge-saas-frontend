@@ -16,7 +16,7 @@ import { createRemoteRouter } from '@edforge/config/remote-router'
 import { LOADING_DELAY_MS, LoadingState, MfeNotFoundBoundary, RouteError } from '@edforge/ui'
 import { FinanceLayout } from './layouts/FinanceLayout'
 import { Overview } from './routes/overview'
-import { validateInvoicesSearch, validatePaymentsSearch } from './lib/finance/search'
+import { validateBillsSearch, validateInvoicesSearch, validatePaymentsSearch, type AccountsSearch, type BillsSearch } from './lib/finance/search'
 import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateDiscountRulesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch, validateRepeatsSearch } from './lib/finance'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
 
@@ -147,6 +147,13 @@ const recordPaymentRoute = createRoute({
 // search param carries the originating invoice for the "Back to invoice"
 // link; `recorded` is set by Record Payment so the page opens with a
 // "Payment recorded" banner.
+// Collections: what is still out, how money came in, which classes are behind.
+const collectionsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/reports/collections',
+    component: lazyRouteComponent(() => import(/* webpackChunkName: "finance-reports" */ './routes/reports/collections')),
+})
+
 const receiptRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/payments/$paymentId/receipt',
@@ -164,7 +171,7 @@ const accountsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/accounts',
     component: StudentAccountsPage,
-    validateSearch: validateAccountsSearch,
+    validateSearch: (raw: Record<string, unknown>): AccountsSearch | BillsSearch => (raw.view === 'bills' ? validateBillsSearch(raw) : validateAccountsSearch(raw)),
 })
 
 // One student's account, keyed by the student: every page that links here
@@ -301,6 +308,7 @@ const routeTree = rootRoute.addChildren([
     paymentsRoute,
     recordPaymentRoute,
     receiptRoute,
+    collectionsRoute,
     accountsRoute,
     accountDetailRoute,
     createAgreementRoute,  // Must be before agreementDetailRoute so /agreements/create matches before /$agreementId

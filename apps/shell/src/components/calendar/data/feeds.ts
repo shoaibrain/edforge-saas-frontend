@@ -3,21 +3,23 @@
  * answers for the person looking; one read of the school's year serves all of
  * them but leave.
  *
- * Not here, because the server has no read for it: health visits, clubs, bus
- * changes, meetings with a time and a room, drills, who an event is for,
- * whether the viewer is in it, and the day a family's next bill goes out.
+ * Clubs, drills, health checks and fee dates are known once the server says what
+ * kind each event was added as; until then an event is a school event.
  */
-import type { LeaveType, SchoolLeaveListResponse } from '@aibrains/shared-types'
+import type { CalendarDateListResponseDto, CalendarDateResponseDto, LeaveType, SchoolLeaveListResponse } from '@aibrains/shared-types'
 import { readApiError } from '@edforge/api-client'
+import { isFeatureOn } from '@edforge/api-client/features'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
-import type { CalendarFeed, CalendarItem, CalendarRange, FeedResult } from '@edforge/ui'
+import type { CalendarFeed, CalendarItem, CalendarRange, CalendarViewer, FeedResult } from '@edforge/ui'
 import type { QueryClient } from '@tanstack/react-query'
 import { apiGet } from '../../../lib/api'
 import { closuresOf, isClosure, spanOf, type YearBlock } from './closures'
+import { datedEvents, dayEventItems, withPlaces, type DatedEvent } from './day-events'
 import { examsOf, examTermsOf, examWindowsOf, isExamBlock } from './exams'
 import { billItems, openBills } from './family-fees'
+import { ownChildren, ownGrades } from './own-grades'
 import { schoolYearOf, type SchoolYear } from './school-year'
-import { EXAMS, EXAMS_LAYER, FEES, GRADES_DUE, isFamily, isFor, isPaying, LEADERS, MEETINGS, REPORT_CARDS, SCHOOL_EVENTS } from './who-sees'
+import { EXAMS, EXAMS_LAYER, FEES, GRADES_DUE, HEALTH_LAYER, isFamily, isFor, isPaying, LEADERS, MEETINGS, REPORT_CARDS, SCHOOL_EVENTS } from './who-sees'
 
 const HIDDEN: FeedResult = { state: 'hidden' }
 const UNREAD: FeedResult = { state: 'unavailable' }
@@ -78,6 +80,11 @@ interface GradingPeriod {
   isActive?: boolean
 }
 
+/** A date that comes with the terms, so a calendar holding only these is still empty. */
+export function isTermDate(item: Pick<CalendarItem, 'id'>): boolean {
+  return /^(grades-due|report-cards):/.test(item.id)
+}
+
 function gradeItems(periods: readonly GradingPeriod[], personas: readonly string[]): CalendarItem[] {
   return periods.flatMap(({ termId, name, gradesDueDate, reportCardDate, isActive }): CalendarItem[] => {
     if (isActive === false) return []
@@ -91,15 +98,30 @@ function gradeItems(periods: readonly GradingPeriod[], personas: readonly string
 /** The rest say only "on leave": the reason is for the leave's own page. */
 const LEAVE_WORDS: Partial<Record<LeaveType, string>> = { sick: 'sick leave', annual: 'vacation', professional_development: 'training', jury_duty: 'jury duty' }
 
+/** Whole days only: the approved Calendar draws no mark for a morning or an afternoon away; the lessons it leaves say who covers. */
 function leaveItems(leave: readonly SchoolLeaveListResponse['items'][number][]): CalendarItem[] {
-  return leave.map(({ leaveId, staffName, leaveType, startDate, endDate, substituteStaffName, substituteStaffId }) => ({
+  return leave.filter(({ durationType }) => !durationType?.startsWith('half_day')).map(({ leaveId, staffName, leaveType, startDate, endDate, substituteStaffName, substituteStaffId }) => ({
     id: `leave:${leaveId}`,
     kind: 'leave',
     title: `${staffName}, ${LEAVE_WORDS[leaveType] ?? 'on leave'}`,
+    ...(leaveType === 'sick' && { short: `${staffName}, sick` }),
     ...spanOf(startDate, endDate),
     ...(substituteStaffName && { say: `${substituteStaffName} is covering.` }),
     ...(substituteStaffId && { status: { word: 'Covered' } }),
   }))
+}
+
+const DATES_PAGE = 400
+
+async function everyDate(schoolId: string, months: CalendarRange, signal?: AbortSignal): Promise<CalendarDateResponseDto[]> {
+  const dates: CalendarDateResponseDto[] = []
+  let cursor: string | undefined
+  do {
+    const page: CalendarDateListResponseDto & { cursor?: string } = await apiGet(`/schools/${schoolId}/calendar-dates`, { ...months, limit: DATES_PAGE, ...(cursor && { cursor }) }, { signal })
+    dates.push(...page.items)
+    cursor = page.hasMore ? page.cursor : undefined
+  } while (cursor)
+  return dates
 }
 
 /** Whole months, so moving a week at a time stays in what was already read. */
@@ -107,6 +129,33 @@ export function monthsAround({ from, to }: CalendarRange): CalendarRange {
   const first = `${from.slice(0, 7)}-01`
   const next = addIsoDays(`${to.slice(0, 7)}-01`, 31).slice(0, 7)
   return { from: first, to: addIsoDays(`${next}-01`, -1) }
+}
+
+/** The events read holds this many days at a time. */
+const DETAIL_DAYS = 42
+
+/** Events with their details (edforge#2527); null where the server has no such read yet. */
+async function everyEvent(schoolId: string, { from, to }: CalendarRange, signal?: AbortSignal): Promise<DatedEvent[] | null> {
+  const parts: CalendarRange[] = []
+  for (let start = from; start <= to; start = addIsoDays(start, DETAIL_DAYS)) {
+    const end = addIsoDays(start, DETAIL_DAYS - 1)
+    parts.push({ from: start, to: end < to ? end : to })
+  }
+  try {
+    const answers = await Promise.all(parts.map((part) => apiGet<{ items: DatedEvent[] }>(`/schools/${schoolId}/calendar-events`, { ...part }, { signal })))
+    return answers.flatMap((answer) => answer.items)
+  } catch (error) {
+    if (readApiError(error).status === 404) return null
+    throw error
+  }
+}
+
+/** Staff read each event whole; a family's read says only where the events it already sees are. */
+async function eventsOf(schoolId: string, months: CalendarRange, { family, detailed }: { family: boolean; detailed: boolean }, signal?: AbortSignal): Promise<DatedEvent[]> {
+  const details = detailed ? everyEvent(schoolId, months, signal) : null
+  if (!family) return (await details) ?? datedEvents(await everyDate(schoolId, months, signal))
+  const [events, places] = await Promise.all([everyDate(schoolId, months, signal).then(datedEvents), details])
+  return places ? withPlaces(events, places) : events
 }
 
 /** Every feed the calendar opens with. A module with dated things of its own adds one here. */
@@ -119,16 +168,62 @@ export function calendarFeeds(client: QueryClient): CalendarFeed[] {
     if (found === null) return UNREAD
     return found === undefined ? HIDDEN : ready(items(found, year))
   }
+  /** What the school put on the days of a range that this person sees. */
+  const onDates = async (range: CalendarRange, { schoolId, personas, staffId }: CalendarViewer): Promise<CalendarItem[]> => {
+    if (!(await schoolYearOf(client, schoolId))) return []
+    const months = monthsAround(range)
+    const read = { family: isFamily(personas), detailed: await isFeatureOn(client, 'acadCalendarEventDetail') }
+    const [events, grades, children] = await Promise.all([
+      client.fetchQuery({
+        queryKey: ['calendar', 'day-events', schoolId, months.from, months.to, read],
+        queryFn: ({ signal }) => eventsOf(schoolId, months, read, signal),
+        staleTime: FIVE_MINUTES,
+      }),
+      ownGrades(client, schoolId, personas),
+      ownChildren(client, schoolId, personas),
+    ])
+    return dayEventItems(events, { personas, staffId, grades, children })
+  }
   return [
     { id: 'school.closures', kinds: ['holiday'], read: (_range, { schoolId }) => fromYear(schoolId, (year) => year, closureItems) },
-    { id: 'school.events', kinds: ['school', 'meeting'], read: (_range, { schoolId, personas }) => fromYear(schoolId, (year) => year.blocks ?? [], (blocks) => eventItems(blocks, personas)) },
+    { id: 'school.events', kinds: ['school'], read: (_range, { schoolId, personas }) => fromYear(schoolId, (year) => year.blocks ?? [], (blocks) => eventItems(blocks, personas)) },
+    {
+      id: 'school.meeting-days',
+      kinds: ['meeting'],
+      read: async (_range, { schoolId, personas }) => (isFamily(personas) ? HIDDEN : fromYear(schoolId, (year) => year.blocks ?? [], (blocks) => eventItems(blocks, personas))),
+    },
+    { id: 'school.day-events', kinds: ['school', 'academic', 'club', 'drill', 'transport'], read: async (range, viewer) => ready(await onDates(range, viewer)) },
+    // A family has no Staff layer: what it sees of these is under Events.
+    { id: 'school.meetings', kinds: ['meeting'], read: async (range, viewer) => (isFamily(viewer.personas) ? HIDDEN : ready(await onDates(range, viewer))) },
+    { id: 'school.exam-work', kinds: ['deadline'], read: async (range, viewer) => (isFor(viewer.personas, GRADES_DUE) ? ready(await onDates(range, viewer)) : HIDDEN) },
+    {
+      id: 'school.health',
+      kinds: ['health'],
+      read: async (range, viewer) => (isFor(viewer.personas, HEALTH_LAYER) && (await isFeatureOn(client, 'acadCalendarEventDetail')) ? ready(await onDates(range, viewer)) : HIDDEN),
+    },
     {
       id: 'school.exam-dates',
       kinds: ['exam'],
-      read: async (_range, { schoolId, personas }) => {
+      read: async (range, viewer) => {
+        const { schoolId, personas } = viewer
         const dates = isFor(personas, EXAMS) ? examWindowsOf : examTermsOf
         const result = await fromYear(schoolId, (year) => (year.terms === null ? null : year), (year) => dates(year).map((each) => ({ ...each, kind: 'exam' })))
-        return result.state === 'ready' && !isFor(personas, EXAMS_LAYER) ? { ...result, unlisted: true } : result
+        if (result.state !== 'ready') return result
+        const timed = isFor(personas, EXAMS) ? (await onDates(range, viewer)).filter((item) => item.kind === 'exam') : []
+        // The run is the line over its first exam, not one more exam; a list reads the day they begin as one row.
+        const runs: CalendarItem[] = []
+        const folded = new Map<string, CalendarItem>()
+        for (const run of result.items) {
+          const firsts = timed.filter((exam) => exam.start === run.start && exam.end === undefined)
+          const [first] = firsts
+          // Someone who only reads when exams run has none of their own, so a week draws no chip for it.
+          runs.push(first ? { ...run, opens: first.id } : { ...run, ...(!isFor(personas, EXAMS) && { uncounted: true }) })
+          if (!first) continue
+          const same = (part: 'where' | 'who') => (firsts.every((exam) => exam[part] === first[part]) ? first[part] : undefined)
+          const fold = { key: run.id, title: `${run.title} begin`, where: same('where'), who: same('who'), opens: first.id }
+          for (const exam of firsts) folded.set(exam.id, { ...exam, fold })
+        }
+        return { state: 'ready', items: [...runs, ...timed.map((exam) => folded.get(exam.id) ?? exam)], ...(!isFor(personas, EXAMS_LAYER) && { unlisted: true }) }
       },
     },
     {
@@ -153,6 +248,7 @@ export function calendarFeeds(client: QueryClient): CalendarFeed[] {
       },
     },
     { id: 'finance.fees', kinds: ['fees'], read: async (_range, { schoolId, personas }) => (isFor(personas, FEES) ? fromYear(schoolId, (year) => year.fees, feeItems) : HIDDEN) },
+    { id: 'finance.fee-work', kinds: ['fees'], read: async (range, viewer) => (isFor(viewer.personas, FEES) ? ready(await onDates(range, viewer)) : HIDDEN) },
     {
       id: 'finance.family-bills',
       kinds: ['fees'],
