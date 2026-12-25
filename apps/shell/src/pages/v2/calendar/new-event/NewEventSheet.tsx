@@ -220,7 +220,7 @@ export function NewEventSheet({ draft, open, onDraft, onClose, kindsToAdd, kinds
           )}
           {!closes && canHide && (
             <Row name={ADD_WORDS.families}>
-              <Switch size="lg" aria-label={ADD_WORDS.families} checked={familiesSee} disabled={draft.staff || fee} onChange={(families) => change({ families })} />
+              <Switch size="lg" aria-label={ADD_WORDS.families} checked={familiesSee} disabled={draft.staff} onChange={(families) => change({ families })} />
             </Row>
           )}
         </Group>

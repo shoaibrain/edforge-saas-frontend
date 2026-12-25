@@ -51,7 +51,7 @@ export function firstDraft(kinds: readonly AddKind[], day: string, clock: School
 
 export function withKind(draft: Draft, kind: AddKind): Draft {
   const staff = staffOnly(kind) ?? (staffOnly(draft.kind) === undefined ? draft.staff : false)
-  const families = staffOnly(kind) === false ? true : draft.families
+  const families = kind === 'holiday' || draft.families
   return { ...draft, kind, allDay: kind === 'holiday' || (draft.kind === 'holiday' ? false : draft.allDay), staff, families }
 }
 
@@ -128,7 +128,7 @@ export function newEventOf({ kind, title, date, allDay, start, end, where, notes
     ...(where.trim() && kind !== 'fees' && kind !== 'holiday' && { location: where.trim() }),
     ...(notes.trim() && { notes: notes.trim() }),
     audience: staff ? 'staff' : 'whole_school',
-    ...(canHide && !staff && !families && kind !== 'holiday' && kind !== 'fees' && { familiesSee: false }),
+    ...(canHide && !staff && !families && kind !== 'holiday' && { familiesSee: false }),
   }
 }
 

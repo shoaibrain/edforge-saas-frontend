@@ -67,11 +67,13 @@ export function CalendarPage({ role }: { role: V2Role }) {
 
   const only = onlyView(role)
   const address = usePlaceInTime(opensOn(role, phone), today, phone ? 'schedule' : 'week')
-  const place = only ? { ...address, view: only } : address
+  // On a phone a new event is written over the Schedule, whichever view it was opened from.
+  const shown = only ?? (phone && address.add ? 'schedule' : undefined)
+  const place = shown ? { ...address, view: shown } : address
   const { view } = place
   const event = useNewEvent(role, place, clock, online)
-  // The calendar follows the event being written to the day it lands on.
-  const day = event.open ? event.draft.date : place.day
+  // The calendar beside the form follows the event to the day it lands on; a phone's Schedule behind it stays put.
+  const day = event.open && !phone ? event.draft.date : place.day
   const [period, setPeriod] = useState<TimePeriod>(view === 'schedule' ? 'week' : view)
   const filters = useCalendarFilters()
   const [picked, setPicked] = useState<{ at: string; id?: string }>()
