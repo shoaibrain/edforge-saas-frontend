@@ -21,6 +21,7 @@ import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { Avatar, ConfirmSheet, EmptyState, ErrorState, LiveNotice, LiveSkeleton, NoAccess, Seats, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { sendEmptyCheck } from '../../lib/care-transport/drive-api'
+import { defaultDirection } from '../../lib/care-transport/drive-model'
 import {
   aboard,
   notRiding,
@@ -84,7 +85,7 @@ function HelperPage() {
   const clock = useMemo(() => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit', timeZone }), [i18n.language, timeZone])
   const at = (iso: string) => clock.format(new Date(iso))
 
-  const direction: BusTripDirection = trip?.direction ?? (new Date().getHours() < 12 ? 'to_school' : 'from_school')
+  const direction: BusTripDirection = trip?.direction ?? defaultDirection(new Date(), timeZone)
   const today = schoolDay(new Date(), timeZone)
   const title = direction === 'to_school' ? t('drive.morning') : t('drive.afternoon')
 
