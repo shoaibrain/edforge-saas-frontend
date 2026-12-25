@@ -110,7 +110,7 @@ export function useBillMany(args: {
         // The run was accepted and goes on on the server; only its progress could not be read.
         throw new Error(t('bill.done.backgroundUnknown', { label }))
       }
-      if (job.status !== 'succeeded') throw new Error(job.error ?? t('bill.done.backgroundUnknown', { label }))
+      if (job.status !== 'succeeded') throw new Error(t('bill.done.failed'))
       return { created: job.succeeded, skipped: job.skipped, failed: job.failed, invoiceIds: job.invoiceIds ?? [] }
     } catch (err) {
       if (!keepsIdempotencyKey(err)) keys.current.delete(signature)
