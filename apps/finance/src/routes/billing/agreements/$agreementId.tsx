@@ -381,7 +381,7 @@ export default function AgreementDetailPage() {
               lang={lang}
             />
           )}
-          <AgreementPayerCard detail={detail} />
+          <AgreementPayerCard schoolId={schoolId ?? ''} detail={detail} />
           <AgreementTermsCard detail={detail} versions={versions} settings={settings} />
           {detail.notes && <AgreementNotesCard notes={detail.notes} />}
         </div>

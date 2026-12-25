@@ -20,6 +20,8 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ formatWhole: (n: number) => `Rs ${n}` }) }))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => false }))
 vi.mock('@edforge/finance-services', () => ({
+  useContactReach: () => ({ known: true, mayReach: () => true }),
+  useStudentFamily: () => ({ data: undefined }),
   useDownloadReceiptPdf: () => ({ mutate: vi.fn() }),
   useSchoolFamilies: () => ({ data: [] }),
   useSearchStudents: () => ({ data: undefined, isLoading: false }),

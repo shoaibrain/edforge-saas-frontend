@@ -435,3 +435,5 @@ export {
 
 export { getCollectionNotes, createCollectionNote } from './services/collection-notes.service'
 export { useCollectionNotes, useCreateCollectionNote, collectionNoteKeys } from './hooks/useCollectionNotes'
+
+export { useContactReach } from './hooks/useContactReach'
