@@ -7,6 +7,7 @@
  */
 
 import type {
+  AttendanceListItemDto,
   AttendanceOverviewResponseDto,
   CalendarDateResponseDto,
   ClassPeriodResponseDto,
@@ -24,7 +25,7 @@ import type {
   StudentLeaveResponseDto,
   TimetablePeriodDto,
 } from '@aibrains/shared-types'
-import { SAMPLE, classByKey, name, relatedId, sampleStaff, sampleStudent, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
+import { SAMPLE, classByKey, name, relatedId, sampleFamily, sampleStaff, sampleStudent, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
 import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, STAFF_LEAVE_AHEAD, STUDENT_LEAVE_APPROVED, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, STUDENT_LEAVE_REASON, TEACHER_LEAVE_CLASSES, LESSONS, OWN_LEAVE, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
 
 const SCHOOL = SAMPLE.school.id
@@ -285,6 +286,22 @@ export function sectionsSummary(teacherId?: string): SectionsSummaryResponseDto 
       }
     }),
   }
+}
+
+/** Today's absent students the school names one by one: those of the classes drawn student by student. One is explained. */
+export function absences(): AttendanceListItemDto[] {
+  const names = [...new Set([...HOMEROOM_ROLL.absent, ...PERIOD_MARKS.flatMap((m) => m.absent)])]
+  const saved = at(TODAY, HOMEROOM_ROLL.savedAt)
+  return names.map((n, i) => {
+    const s = studentNamed(n)
+    const [g] = sampleFamily(s.familyId).guardians
+    return {
+      attendanceId: relatedId(s.id, 'ad000000'), studentId: s.id, studentName: n, schoolId: SCHOOL, academicYearId: SAMPLE.year.id, date: TODAY, status: 'absent', attendanceType: 'daily',
+      ...(i === 1 && { excuseReason: 'Fever, called in by a parent' }),
+      guardianContact: { name: name(g), relationship: g.relation, phone: g.phone, source: 'guardian' },
+      parentNotified: false, locationVerified: false, createdAt: saved, updatedAt: saved,
+    }
+  })
 }
 
 /** A class's saved marks today: Grade 8 B's homeroom and the two subject classes marked so far. No other class's are drawn student by student. */
