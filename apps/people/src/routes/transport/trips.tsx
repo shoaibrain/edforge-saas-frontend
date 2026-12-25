@@ -106,7 +106,7 @@ function TripsPage() {
   const jobs = [
     ['/transport/buses', 'buses.title'],
     ...(office ? [['/transport/routes/new', 'addRoute.title']] : []),
-    ...(office && isOn('acadTransportGateBoarding') ? [['/transport/gate', 'gate.title']] : []),
+    ...(office && isOn('acadTransportGateBoarding') ? [['/transport', 'gate.title', { view: 'gate' }]] : []),
   ] as const
 
   const head = (sub?: string) => (
@@ -115,8 +115,8 @@ function TripsPage() {
       {sub && <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{sub}</p>}
       {allowed && (
         <nav aria-label={t('trips.title')} className="mt-2 flex flex-wrap gap-2">
-          {jobs.map(([to, label]) => (
-            <Link key={to} to={to as never} className="ef-btn plain touch">
+          {jobs.map(([to, label, search]) => (
+            <Link key={label} to={to as never} search={search as never} className="ef-btn plain touch">
               {t(label)}
             </Link>
           ))}

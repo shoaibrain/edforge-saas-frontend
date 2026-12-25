@@ -26,11 +26,10 @@ const StaffEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "peop
 const AttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/attendance'))
 const LeavePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/leave'))
 const DrivePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/drive'))
-const TripsPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/trips'))
+const TripsPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/office'))
 const AddRoutePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/add-route'))
 const RoutePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/route'))
 const BusesPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/buses'))
-const GatePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/gate'))
 const HelperTripPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/trip'))
 
 // ============================================================================
@@ -120,13 +119,6 @@ const tripsRoute = createRoute({
     component: TripsPage,
 })
 
-// Boarding at the gate: the transport office taps children onto the afternoon buses
-const gateRoute = createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/transport/gate',
-    component: GatePage,
-})
-
 // Add a route
 const addRouteRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -160,7 +152,6 @@ const routeTree = rootRoute.addChildren([
     driveRoute,
     helperRoute,
     tripsRoute,
-    gateRoute,
     busesRoute,
     routeDetailRoute,
     addRouteRoute,
