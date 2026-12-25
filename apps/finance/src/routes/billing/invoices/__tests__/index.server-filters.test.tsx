@@ -17,7 +17,7 @@ import { state, reset, invoice, loadMore, serverList, serverTotals } from './inv
 import { paritySummary } from '../../../../../../../test-utils/fixtures/parity-school'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true, usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], useIsConcessionApprover: () => true, usePermission: () => true }))
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()

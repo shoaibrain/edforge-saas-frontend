@@ -48,6 +48,7 @@ import { gradeLabelOf } from '../../../components/billing/generate-invoice/label
 import { PILL, standingLabel } from '../../../components/billing/agreements-list/standing-label'
 import { AgreementBand } from '../../../components/billing/agreement-page/AgreementBand'
 import { AgreementChildren } from '../../../components/billing/agreement-page/AgreementChildren'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { AgreementReplaces } from '../../../components/billing/agreement-page/AgreementReplaces'
 import { AgreementNext, AgreementPayments } from '../../../components/billing/agreement-page/AgreementSideCards'
 import { nextSteps, pageStandard, paymentSearchesOf, paymentsOn } from '../../../components/billing/agreement-page/page-model'
@@ -99,6 +100,7 @@ export default function AgreementDetailPage() {
   const navigate = useNavigate()
   const { agreementId } = useParams({ strict: false }) as { agreementId: string }
   const schoolId = useAppStore((s) => s.activeSchoolId)
+  const can = useCanMoney(schoolId)
   const settings = useFinanceSettings()
   const { t, i18n } = useTranslation('payments')
   const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
@@ -256,7 +258,7 @@ export default function AgreementDetailPage() {
 
   const detail = agreement as AgreementDetail
   const isDraft = detail.status === 'draft'
-  const canActivate = isDraft
+  const canActivate = isDraft && can('bill-students')
   const totals = agreementTotals(detail)
   const everInForce =
     detail.status === 'active' || detail.status === 'expired' || detail.status === 'superseded'
@@ -281,7 +283,7 @@ export default function AgreementDetailPage() {
 
   const menu: ActionsMenuItem[] = [
     { label: t('agreement.page.menu.copyId'), icon: <Copy className="h-4 w-4" />, onClick: copyId },
-    ...(detail.status === 'active'
+    ...(detail.status === 'active' && can('bill-students')
       ? [{ label: pg('actions.end'), icon: <Ban className="h-4 w-4" />, danger: true, onClick: () => setShowEnd(true) }]
       : []),
   ]
@@ -321,8 +323,16 @@ export default function AgreementDetailPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          {!ended && owedTotal > 0 && (
-            <Button onClick={() => takePayment(owing?.studentId, owing?.name)}>{t('agreementPage.actions.pay')}</Button>
+          {/* One filled action: a draft is activated, an agreement in force is paid. */}
+          {(canActivate || (!ended && owedTotal > 0 && can('take-payment'))) && (
+            <Button
+              onClick={() => (canActivate ? setShowActivate(true) : takePayment(owing?.studentId, owing?.name))}
+              disabled={canActivate && !isTenantAdmin}
+              title={canActivate && !isTenantAdmin ? t('agreement.tenantAdminOnly') : undefined}
+              aria-describedby={canActivate && !isTenantAdmin ? 'activate-tenant-admin-only' : undefined}
+            >
+              {canActivate ? t('agreementPage.actions.activate') : t('agreementPage.actions.pay')}
+            </Button>
           )}
           {detail.agreementChainId && billedInvoices(detail.relatedInvoices ?? []).length > 0 && (
             <Link to="/invoices" search={{ agreementChainId: detail.agreementChainId, agreementTitle: detail.title }} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
@@ -330,7 +340,7 @@ export default function AgreementDetailPage() {
               {t('agreementPage.actions.invoices')}
             </Link>
           )}
-          {(detail.status === 'active' || isDraft) && (
+          {(detail.status === 'active' || isDraft) && can('bill-students') && (
             <Link to="/agreements/$agreementId/change" params={{ agreementId: detail.id }} className={cn(buttonVariants({ variant: 'outline', size: 'md' }))}>
               {pg('actions.change')}
             </Link>
@@ -338,14 +348,9 @@ export default function AgreementDetailPage() {
           <Button variant="outline" onClick={() => backendPending(t('agreementPage.actions.letterPending'), ['GET /finance/schools/:s/agreements/:id/letter/pdf · agreement letter (edforge#1491)'])}>
             {t('agreementPage.actions.letter')}
           </Button>
-          {isDraft && (
+          {isDraft && can('bill-students') && (
             <Button variant="outline" onClick={() => setShowCancel(true)}>
               {t('agreement.page.menu.cancelDraft')}
-            </Button>
-          )}
-          {canActivate && (
-            <Button onClick={() => setShowActivate(true)} disabled={!isTenantAdmin} title={isTenantAdmin ? undefined : t('agreement.tenantAdminOnly')} aria-describedby={isTenantAdmin ? undefined : 'activate-tenant-admin-only'}>
-              {t('agreementPage.actions.activate')}
             </Button>
           )}
           {canActivate && !isTenantAdmin && (
@@ -363,7 +368,7 @@ export default function AgreementDetailPage() {
 
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
-          <AgreementChildren standard={standard} students={detail.students} money={money} showProgress={showMoney} onTake={takePayment} />
+          <AgreementChildren standard={standard} students={detail.students} money={money} showProgress={showMoney} onTake={can('take-payment') ? takePayment : undefined} />
           {detail.coveredFeeTypes.length > 0 && <AgreementReplaces standard={standard} money={money} gradeLabel={gradeLabel} />}
           {detail.relatedInvoices && (everInForce || detail.relatedInvoices.length > 0) && (
             <AgreementInvoicesCard detail={detail} settings={settings} format={format} />
@@ -500,7 +505,7 @@ function ActivateAgreementDialog({
                       {c.invoiceNumber}
                     </span>
                     {c.isDraft && (
-                      <span className="ml-2 rounded bg-[rgb(var(--background-tertiary))] px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-[rgb(var(--text-secondary))]">
+                      <span className="ml-2 rounded bg-[rgb(var(--background-tertiary))] px-1.5 py-0.5 text-xs font-medium text-[rgb(var(--text-secondary))]">
                         {t('agreement.conflict.draft')}
                       </span>
                     )}

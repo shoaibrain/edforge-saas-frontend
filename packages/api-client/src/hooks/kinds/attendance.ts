@@ -5,6 +5,8 @@
  */
 import type {
   AttendanceFollowUpsResponse,
+  AttendanceListItemDto,
+  AttendanceListResponseDto,
   AttendanceBacklogResponseDto,
   AttendanceOverviewResponseDto,
   SectionAttendanceListResponseDto,
@@ -28,6 +30,7 @@ export const attendanceKindKeys = {
   school: countKeys.attendanceOverview,
   due: (schoolId: Id, mine: boolean) => ['attendance', 'backlog', schoolId, mine] as const,
   followUps: (schoolId: Id, days?: number) => ['attendance', 'follow-ups', schoolId, days ?? null] as const,
+  out: (schoolId: Id, date: string) => ['attendance', 'out', schoolId, date] as const,
 }
 
 const touched = [['section-attendance'], ['attendance'], ['students'], ['sections', 'summary-read'], timetableKeys.all, ['home', 'attendance-overview']]
@@ -58,6 +61,27 @@ export function useStudentDays(schoolId: Id, sectionId: Id, studentId: Id, { fro
       return days.filter((day) => day.studentId === studentId && day.sectionId === sectionId)
     },
     ready: !!schoolId && !!sectionId && !!studentId, canRead,
+  })
+}
+
+/**
+ * Who is out on one day across the school, with the guardian to call: every page
+ * of its absent and excused records, and when they were read.
+ */
+export function useSchoolAbsences(schoolId: Id, date: string, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: attendanceKindKeys.out(schoolId, date),
+    fetch: async () => {
+      const items: AttendanceListItemDto[] = []
+      let cursor: string | undefined
+      do {
+        const page = await apiGet<AttendanceListResponseDto>(DAY, { schoolId, date, status: 'absent,excused', include: 'guardianContact', limit: 200, ...(cursor && { cursor }) }, asStaff)
+        items.push(...page.items)
+        cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+      } while (cursor)
+      return { items, readAt: Date.now() }
+    },
+    ready: !!schoolId && !!date, canRead, staleTime: 0,
   })
 }
 
