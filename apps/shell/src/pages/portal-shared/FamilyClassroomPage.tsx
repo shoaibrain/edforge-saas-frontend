@@ -11,7 +11,7 @@ import { ClassStream } from '@edforge/academics/class-stream'
 import type { RoleContext } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useTranslation } from '@edforge/i18n'
-import { PageHero, StreamError, StreamLoading, StreamNoAccess } from '@edforge/ui'
+import { PageHero, StreamError, StreamLoading, StreamNoAccess, useOnlineStatus } from '@edforge/ui'
 import { useParentChildren } from '../../hooks/useParentChildren'
 import { useStudentIdentity } from '../../hooks/useStudentIdentity'
 import type { StudentSection } from '../../hooks/useStudentSections'
@@ -26,6 +26,7 @@ export default function FamilyClassroomPage() {
   const { sectionId = '' } = useParams({ strict: false }) as { sectionId?: string }
   const { view } = useSearch({ strict: false }) as { view?: string }
   const switches = useFeatureSwitches()
+  const online = useOnlineStatus()
   const on = switches.isOn('acadClassroomStream')
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const { activeSchoolYear } = useShell()
@@ -60,7 +61,8 @@ export default function FamilyClassroomPage() {
   const at = read.sections.findIndex((list) => list.some((s) => s.sectionId === sectionId))
   const section = on ? read.sections[at]?.find((s) => s.sectionId === sectionId) : undefined
   if (!section) {
-    const failed = on && (read.failed || !!parent.error || !!student.error)
+    // Offline, a class that was never read is unknown, not someone else's.
+    const failed = !online || (on && (read.failed || !!parent.error || !!student.error))
     if (failed) {
       const retry = () => {
         read.refetch()

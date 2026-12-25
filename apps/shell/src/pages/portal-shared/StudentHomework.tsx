@@ -31,7 +31,8 @@ function usePosts(schoolId: string, sectionIds: string[]) {
     })),
     combine: (results) => ({
       loading: results.some((r) => r.isLoading),
-      failed: results.some((r) => r.isError && !r.data),
+      // Offline with nothing kept a read only waits: that is not a class with no homework.
+      failed: results.some((r) => !r.data && (r.isError || r.fetchStatus === 'paused')),
       posts: results.flatMap((r, i): SectionPost[] => (r.data?.items ?? []).map((post) => ({ ...post, sectionId: sectionIds[i] }))),
       refetch: () => results.forEach((r) => void r.refetch()),
     }),
