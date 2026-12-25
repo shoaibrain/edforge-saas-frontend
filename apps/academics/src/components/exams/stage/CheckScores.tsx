@@ -58,7 +58,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
     <PageHead title={title} sub={sub} back={{ label: backWord, onPress: back }} />
   )
 
-  if (read.denied) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/today' }} />
+  if (read.denied) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />
   if (read.error || changes.state === 'failed')
     return (
       <>
