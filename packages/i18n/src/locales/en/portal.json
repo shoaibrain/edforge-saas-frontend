@@ -113,6 +113,7 @@
     "categoryBreakdown": "By Category",
     "noPayments": "No payments recorded yet.",
     "allFeesCurrent": "All fees are current",
+    "daysUntilDue_one": "{{count}} day",
     "daysUntilDue": "{{count}} days",
     "receipt": "Receipt"
   },

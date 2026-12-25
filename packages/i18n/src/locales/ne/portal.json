@@ -113,6 +113,7 @@
     "categoryBreakdown": "श्रेणी अनुसार",
     "noPayments": "अझै भुक्तानी रेकर्ड छैन।",
     "allFeesCurrent": "सबै शुल्क चुक्ता छ",
+    "daysUntilDue_one": "{{count}} दिन",
     "daysUntilDue": "{{count}} दिन",
     "receipt": "रसिद"
   },
