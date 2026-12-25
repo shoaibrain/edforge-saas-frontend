@@ -10,6 +10,7 @@ import { assertComponentSum } from '../lib/exams/score-errors'
 import axios from 'axios'
 import { api, apiGet, apiPost, apiPut, apiPatch, apiDelete } from '../lib/api'
 import type {
+  DashboardOverviewDto,
   AttendanceBacklogResponseDto,
   AttendanceResponseDto,
   AttendanceMetricsTotalsDto,
@@ -429,37 +430,6 @@ export interface PaginationQuery {
 // DASHBOARD OVERVIEW (Unified endpoint)
 // ============================================================================
 
-export interface DashboardEnrollmentSummary {
-  totalEnrolled: number
-  byGradeLevel: Record<string, number>
-  byStatus: Record<string, number>
-  recentEnrollments: number
-  recentWithdrawals: number
-}
-
-export interface DashboardAttendanceSummary {
-  date: string
-  totalStudents: number
-  totalRecorded: number
-  present: number
-  absent: number
-  late: number
-  excused: number
-  halfDay: number
-  remote: number
-  attendanceRate: number | null
-}
-
-export interface DashboardOverview {
-  schoolId: string
-  academicYearId: string
-  date: string
-  enrollment: DashboardEnrollmentSummary
-  activeSectionsCount: number
-  attendance: DashboardAttendanceSummary | null
-  _cached: boolean
-}
-
 /**
  * Get unified dashboard overview (enrollment + sections + attendance)
  * GET /academics/dashboard/overview
@@ -468,9 +438,9 @@ export async function getDashboardOverview(
   schoolId: string,
   academicYearId: string,
   date: string,
-): Promise<DashboardOverview> {
+): Promise<DashboardOverviewDto> {
   if (DEBUG) console.debug('[Academics Service] getDashboardOverview', { schoolId, academicYearId, date })
-  return apiGet<DashboardOverview>('/academics/dashboard/overview', {
+  return apiGet<DashboardOverviewDto>('/academics/dashboard/overview', {
     schoolId, academicYearId, date,
   })
 }
