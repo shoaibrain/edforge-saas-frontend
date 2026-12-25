@@ -6759,6 +6759,7 @@
       "duplicate": "May be the same child as another record"
     },
     "emptyTitle": "No students yet",
+    "emptyBodyNoClasses": "Bring in last year's list from a spreadsheet, or admit students one at a time.",
     "emptyBody": "Bring in last year's list from a spreadsheet, or admit students one at a time. Classes are ready for them.",
     "importSheet": "Import a spreadsheet",
     "admitOne": "Admit one student",
