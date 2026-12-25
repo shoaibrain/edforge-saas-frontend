@@ -6,14 +6,14 @@ import { useCounterWords } from './words'
 
 export function Card({ className, children, ...props }: HTMLAttributes<HTMLElement> & { children: ReactNode }) {
   return (
-    <section className={cn('overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]', className)} {...props}>
+    <section className={cn('overflow-hidden rounded-[12px] bg-[rgb(var(--background-secondary))]', className)} {...props}>
       {children}
     </section>
   )
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="mx-1 mt-5.5 mb-2 font-display text-lg leading-6.5 font-semibold text-[rgb(var(--text-primary))]">{children}</h2>
+  return <h2 className="mx-1 mt-5.5 mb-2 font-display text-lg leading-[1.45] font-semibold tracking-normal text-[rgb(var(--text-primary))]">{children}</h2>
 }
 
 interface RowProps {
@@ -34,11 +34,11 @@ export function Row({ lead, title, sub, trailing, onPress }: RowProps) {
     >
       {lead}
       <span className="min-w-0 flex-1" data-clarity-mask="true">
-        <span className="block break-words text-phone-subhead font-medium text-[rgb(var(--text-primary))]">{title}</span>
-        {sub ? <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{sub}</span> : null}
+        <span className="block break-words text-base leading-[1.4] font-medium text-[rgb(var(--text-primary))]">{title}</span>
+        {sub ? <span className="block text-[13px] leading-[1.4] text-[rgb(var(--text-secondary))]">{sub}</span> : null}
       </span>
       {trailing ? (
-        <span className="text-phone-subhead tabular-nums text-[rgb(var(--text-primary))]" data-clarity-mask="true">
+        <span className="text-[13px] leading-[1.4] tabular-nums text-[rgb(var(--text-primary))]" data-clarity-mask="true">
           {trailing}
         </span>
       ) : null}

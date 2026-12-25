@@ -158,7 +158,7 @@ function Late({ days }: { days: number }) {
   const { k } = useCounterWords()
   const tone = days > 30 ? 'bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]' : 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]'
   return (
-    <span className={`inline-flex items-center gap-1 rounded-md px-1.5 text-xs font-semibold ${tone}`}>
+    <span className={`inline-flex items-center gap-1 rounded-md px-1.5 text-xs leading-[1.85] font-semibold ${tone}`}>
       <Clock aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.25} />
       {k('daysLate', { count: days })}
     </span>
