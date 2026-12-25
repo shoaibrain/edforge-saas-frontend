@@ -186,12 +186,8 @@ export default function PaymentCallbackPage() {
       tone={cancelled ? 'bg-[rgb(var(--state-warning-bg)/0.18)]' : 'bg-[rgb(var(--state-danger-bg)/0.18)]'}
       heading={t(cancelled ? 'flow.paymentCancelled' : 'flow.paymentFailed')}
       note={t(cancelled ? 'flow.cancelledDescription' : 'flow.failedDescription')}
-      actions={
-        <>
-          <button type="button" onClick={toFees} className={secondary}>{t('flow.returnToInvoices')}</button>
-          <button type="button" onClick={toFees} className={primary}>{t('flow.tryAgain')}</button>
-        </>
-      }
+      // No "try again": a check that errored is stored as failed, so the money may have left.
+      actions={<button type="button" onClick={toFees} className={primary}>{t('flow.returnToInvoices')}</button>}
     />
   )
 }

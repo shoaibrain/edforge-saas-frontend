@@ -54,6 +54,8 @@ test('a payment that failed does not promise that nothing was taken', async ({ p
   await expect(page.getByText('Payment Failed')).toBeVisible()
   await expect(page.getByText(/If money left your account, don’t pay again/)).toBeVisible()
   await expect(page.getByText(/No amount was charged/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Return to Invoices' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /try again|pay/i })).toHaveCount(0)
 })
 
 test('at twice the text size every amount of a confirmed payment stays on screen', async ({ page }) => {

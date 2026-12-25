@@ -211,7 +211,6 @@
     "paymentCancelled": "Payment Cancelled",
     "failedDescription": "The payment didn’t finish. If money left your account, don’t pay again. Ask the school office.",
     "cancelledDescription": "You cancelled the payment. No amount was charged.",
-    "tryAgain": "Try again",
     "returnToInvoices": "Return to Invoices",
     "returnToPayments": "Return to Payments",
     "title": "Pay fees",
