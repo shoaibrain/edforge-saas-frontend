@@ -54,7 +54,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
   const title = one ? `${one.courseName} · ${one.sectionName}` : k('title')
   const sub = [exam?.examName, one ? '' : grades].filter(Boolean).join(' · ')
   const backWord = one ? k('title') : k('back')
-  useExamTrail(examId, exam?.examName, one ? title : undefined)
+  useExamTrail(examId, exam?.examName, title)
   const head = docked ? (
     <>
       <ExamDock back={{ label: backWord, href: '/academics/exams', onPress: back }} />
@@ -119,7 +119,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
       <Button variant="plain" onClick={() => open(p)} aria-label={k('openPaper', { paper: `${p.courseName} ${p.sectionName}`, state })}>
         <span className="flex flex-col items-start">
           <span className={entered(p) === 0 ? 'font-semibold text-state-warning-fg' : 'tabular-nums text-text-secondary'}>{state}</span>
-          {who ? <span className="text-xs font-normal text-text-secondary">{who}</span> : null}
+          {who ? <span className={entered(p) === 0 ? 'text-xs font-normal text-state-warning-fg' : 'text-xs font-normal text-text-secondary'}>{who}</span> : null}
         </span>
       </Button>
     )
