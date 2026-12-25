@@ -3,6 +3,7 @@
  * marks only; the design's test scores and a boarder's evening have no read
  * yet.
  */
+import { useAcadFlag } from '@edforge/abac'
 import { useState } from 'react'
 import { BookOpen, FileText, Presentation } from 'lucide-react'
 import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
@@ -24,6 +25,8 @@ const COMING_UP_TITLE = 'Coming up'
 const SCORES_TITLE = 'Latest scores'
 /** The old portal page, still the way to every mark and to attendance until the student's own pages replace it. */
 const SEE_ALL = { label: 'See all', href: '/student-portal' }
+/** Once teachers can share quiz and test scores, "See all" opens the student's Your scores. */
+const SEE_SCORES = { label: 'See all', href: '/academics/exams/mine' }
 
 const weekday = (date: string) => new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
 const shortDate = (date: string) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
@@ -54,6 +57,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   const [wholeDay, setWholeDay] = useState(false)
   const seeDay = href('calendar/day')
   const terms = useTerms(schoolId).data
+  const seeAll = useAcadFlag('acadScoreSharing') ? SEE_SCORES : SEE_ALL
   const view = day.state === 'ready' ? day.view : null
 
   return (
@@ -81,10 +85,10 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
           />
         )}
         {scores.state === 'failed' && (
-          <OverviewSection title={SCORES_TITLE} link={SEE_ALL} error={<ErrorState size="inline" title="Couldn't load your marks. The rest of Today is up to date." />} />
+          <OverviewSection title={SCORES_TITLE} link={seeAll} error={<ErrorState size="inline" title="Couldn't load your marks. The rest of Today is up to date." />} />
         )}
         {scores.state === 'ready' && scores.rows.length === 0 && (
-          <OverviewSection title={SCORES_TITLE} link={SEE_ALL}>
+          <OverviewSection title={SCORES_TITLE} link={seeAll}>
             <p className="m-0 text-sm leading-5.5 text-text-secondary">No final marks yet. One shows here once your teacher publishes it.</p>
           </OverviewSection>
         )}
@@ -98,9 +102,9 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
               sub: [terms?.find((t) => t.id === r.termId)?.name, r.day && shortDate(r.day)].filter(Boolean).join(' · ') || undefined,
               value: r.value,
               strong: true,
-              href: SEE_ALL.href,
+              href: seeAll.href,
             }))}
-            foot={{ text: 'This school year', ...SEE_ALL }}
+            foot={{ text: 'This school year', ...seeAll }}
           />
         )}
       </OverviewPair>

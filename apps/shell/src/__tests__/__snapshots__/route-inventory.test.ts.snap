@@ -22,6 +22,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/curriculum/create
 /academics/exams
 /academics/exams/$examId
+/academics/exams/$examId
 /academics/exams/$examId/edit
 /academics/exams/new
 /academics/exams/plan
@@ -139,7 +140,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /settings/workspace
 /student-portal
 /student-portal/attendance  → /student-portal
-/student-portal/grades
+/student-portal/grades  → /academics/exams/mine
 /student-portal/schedule  → /student-portal
 /terms"
 `;

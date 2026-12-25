@@ -94,7 +94,7 @@ const AuditTrailPage = lazyRouteComponent(() => import('./pages/settings/audit')
 const StudentPortalLayout = lazyRouteComponent(() => import('./pages/student-portal/StudentPortalLayout'))
 const FamilyClassroomPage = lazyRouteComponent(() => import('./pages/portal-shared/FamilyClassroomPage'))
 const StudentHomePage = lazyRouteComponent(() => import('./pages/student-portal/StudentHomePage'))
-const StudentScoresPage = lazyRouteComponent(() => import('./pages/student-portal/StudentScoresPage'))
+const FamilyExamPage = lazyRouteComponent(() => import('./pages/portal-shared/FamilyExamPage'))
 const ParentScoresPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentScoresPage'))
 function ParentGradesOrScores() {
   const view = useRouterState({ select: (state) => (state.location.search as { view?: string }).view })
@@ -749,6 +749,20 @@ const academicsClassroomRoute = createRoute({
   ),
 })
 
+// One exam address: staff get the exam; a student gets their own scores (design academics-exams-my-scores).
+const academicsExamRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/exams/$examId',
+  errorComponent: RouteErrorBoundary,
+  component: () => (
+    <RequirePermission action="view" resource="staff" fallback={<FamilyExamPage />}>
+      <Suspense fallback={<LoadingScreen />}>
+        <AcademicsModule />
+      </Suspense>
+    </RequirePermission>
+  ),
+})
+
 // The school calendar (#717 CA-01): a shell page every module links to.
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -820,12 +834,13 @@ const studentPortalIndexRoute = createRoute({
   errorComponent: RouteErrorBoundary,
 })
 
-// "Your scores" (design academics-exams-my-scores) answers at the old grades address: the design holds no new one.
+// "Your scores" moved to its place in the design, /academics/exams/$examId.
 const studentPortalGradesRoute = createRoute({
   getParentRoute: () => studentPortalRoute,
   path: '/grades',
-  component: StudentScoresPage,
-  errorComponent: RouteErrorBoundary,
+  beforeLoad: () => {
+    throw redirect({ to: '/academics/exams/$examId', params: { examId: 'mine' }, replace: true })
+  },
 })
 
 const studentPortalAttendanceRoute = createRoute({
@@ -977,6 +992,7 @@ const routeTree = rootRoute.addChildren([
     academicsSetupRoute,
     academicsYearRoute,
     academicsClassroomRoute,
+    academicsExamRoute,
     academicsRoute,
     calendarRoute,
     financeRoute,

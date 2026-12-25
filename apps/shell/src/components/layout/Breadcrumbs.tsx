@@ -278,6 +278,7 @@ function v2Trail(trail: BreadcrumbItem[], pathname: string, role: V2Role, t: (ke
 export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
+  const { t: tPortal } = useTranslation('portal')
   const named = useCrumbLabels()
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
@@ -414,6 +415,23 @@ export function Breadcrumbs() {
 
   // A family's class page hangs off no list they can open ("Classrooms" is for teaching staff).
   const familyClass = !!portalPersona(user, activeSchoolId) && /^\/academics\/classrooms\/[^/]+$/.test(pathname)
+
+  // A student's scores hang off Today, as drawn: the exams list above the address is for staff.
+  if (portalPersona(user, activeSchoolId) === 'student' && /^\/academics\/exams\/[^/]+$/.test(pathname)) {
+    return (
+      <nav aria-label="Breadcrumb navigation" className="min-w-0 text-[0.8125rem] leading-5.5 text-[rgb(var(--text-secondary))]">
+        <ol className="m-0 flex min-w-0 list-none items-center gap-1 p-0">
+          <li className="flex items-center gap-1">
+            <Link to="/home" className="rounded-sm font-medium text-tint-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tint">{String(tPortal('myScores.back'))}</Link>
+          </li>
+          <li className="flex items-center gap-1">
+            <span aria-hidden="true">›</span>
+            <span aria-current="page" className="font-semibold text-[rgb(var(--text-primary))]">{String(tPortal('myScores.title'))}</span>
+          </li>
+        </ol>
+      </nav>
+    )
+  }
 
   // A trail of the page alone says nothing the title does not.
   if (familyClass || breadcrumbs.length < 2) {
