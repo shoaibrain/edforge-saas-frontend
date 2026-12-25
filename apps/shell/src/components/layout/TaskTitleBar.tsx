@@ -29,7 +29,7 @@ export function TaskTitleBar({ variant, title }: { variant: 'phone' | 'tablet'; 
             aria-hidden="true"
             className={cn(
               'pointer-events-none absolute inset-x-0 truncate text-center font-semibold text-[rgb(var(--text-primary))]',
-              phone ? 'px-21 text-phone-body leading-5.5' : 'px-40 text-base leading-5',
+              phone ? 'px-4 text-phone-body leading-5.5' : 'px-40 text-base leading-5',
             )}
           >
             {title}
