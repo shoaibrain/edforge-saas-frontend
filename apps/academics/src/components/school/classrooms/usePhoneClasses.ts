@@ -87,7 +87,10 @@ export interface PhoneClasses {
   hasYear: boolean
 }
 
-/** `ownClasses`: false skips the person's own staff record, which only the teacher's view reads. */
+/**
+ * `ownClasses`: false skips what only the teacher's view reads: the person's own
+ * staff record, and the courses (for the subject) when every classroom names its grade.
+ */
 export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } = {}): PhoneClasses {
   const { t, i18n } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
@@ -100,7 +103,8 @@ export function usePhoneClasses({ ownClasses = true }: { ownClasses?: boolean } 
   const yearId = currentYear?.yearId ?? ''
   const yearLabel = useYearLabel()(currentYear)
   const classrooms = useAllSchoolSections(schoolId, yearId || undefined)
-  const courses = useAllSchoolCourses(schoolId)
+  const needsCourses = ownClasses || (classrooms.sections as SectionWave1[]).some((s) => s.isActive && !s.gradeLevel)
+  const courses = useAllSchoolCourses(schoolId, {}, needsCourses)
   const overview = useAttendanceOverview({ schoolId, academicYearId: yearId, date: today, enabled: !!yearId })
   const own = useQuery({ queryKey: staffKeys.own(userId ?? ''), queryFn: () => getOwnStaffId(userId!), enabled: ownClasses && !!userId, staleTime: Infinity, retry: false })
   const staffId = own.data ?? null
