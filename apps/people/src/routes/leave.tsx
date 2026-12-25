@@ -64,7 +64,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const waiting = waitingRows(rows)
   const away = awayRows(rows)
   const request = recording ? undefined : waiting.find((r) => r.leave.leaveId === search.req)
-  // Just answered: marked until the list comes back without it.
+  // Just answered: marked, and Record leave quiet, until the list comes back without it.
   const settling = !recording && !request ? waiting.find((r) => r.leave.leaveId === answered)?.leave.leaveId : undefined
   const daysKnown = (r: LeaveRow) => read.closuresKnown(leaveStart(r.leave), leaveEnd(r.leave))
   const sums = leaveSummary(rows, month)
@@ -84,8 +84,8 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const nothing = !failed && !loading && month.from === now.from && !rows.some((r) => r.state === 'wait' || leaveEnd(r.leave) >= now.from)
   // An error asks to try again first, so recording steps down (P-2). Offline the panel still opens; its button is off.
   const asks = failed
-  // On an iPad the dock carries Record leave, except under an error, where the header does.
-  const offDock = device === 'ipad' && failed
+  // On an iPad the dock carries Record leave, except under an error or just after an answer, where the header does.
+  const offDock = device === 'ipad' && (failed || !!settling)
   useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave && !offDock ? { 'Record leave': { onPress: record, icon: Plus } } : {} })
 
   const sub =
