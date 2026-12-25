@@ -184,8 +184,13 @@ export function PhoneInvoices({ schoolId, search }: { schoolId: string; search: 
     onOpen: () => {},
     phoneLine: (inv) => {
       const grade = gradeOf(inv)
-      // The line is cut to fit: the due date comes first, the number (also on the invoice) last.
-      return [inv.dueDate ? k('due', { date: dayLabel(inv.dueDate, calendar, lang) }) : '', grade ? gradeLabelOf(grade, t) : '', inv.invoiceNumber].filter(Boolean).join(' · ')
+      // The due date takes its own line: after the number and grade a phone cuts it off, above all in Nepali.
+      return (
+        <>
+          <span className="block truncate">{[inv.invoiceNumber, grade ? gradeLabelOf(grade, t) : ''].filter(Boolean).join(' · ')}</span>
+          {inv.dueDate && <span className="block truncate">{k('due', { date: dayLabel(inv.dueDate, calendar, lang) })}</span>}
+        </>
+      )
     },
     phoneBalance: balance,
     empty: t('invoicesMonth.empty.month', { month: yearName }),

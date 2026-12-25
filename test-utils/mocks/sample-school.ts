@@ -63,13 +63,14 @@ import {
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
-import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
+import { FAMILY_BILLS_PAID, LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
 import { EXAM_ONLY_COURSES, UNIT_CHANGE_REQUESTS, UNIT_PAPERS, UNIT_SCORES, UNIT_TEST, WINTER_EXAM, WINTER_PAPERS, unitSheets } from '../fixtures/sample-school/exam-sheets'
+import { FALL_CARDS } from '../fixtures/sample-school/result-cards'
 import { GRADING_POLICY } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
@@ -375,6 +376,16 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     http.get(`${A}/grading-policies`, () => (readsExams(persona) || family ? HttpResponse.json([GRADING_POLICY]) : refused('FORBIDDEN'))),
     // The exam itself. Its timetable and progress (`view`) belong to the exam's own screens and are not answered here.
+    // The fall term's report cards are held; no other exam's are. Teachers read them as leaders do.
+    http.get(`${A}/result-cards`, ({ request }) => {
+      const url = new URL(request.url)
+      // A student and a parent read published cards of their own only, one child at a time.
+      const studentId = url.searchParams.get('studentId')
+      if (family) return studentId && ownChildren?.has(studentId) ? HttpResponse.json(page(FALL_CARDS.filter((c) => c.studentId === studentId && c.status === 'published'), url)) : refused('FORBIDDEN')
+      if (!readsExams(persona)) return refused('FORBIDDEN')
+      const examId = url.searchParams.get('examId')
+      return examId ? HttpResponse.json(page(FALL_CARDS.filter((c) => c.examId === examId), url)) : undefined
+    }),
     http.get(`${A}/exams/:examId`, ({ params, request }) => {
       if (!readsExams(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
@@ -653,7 +664,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const url = new URL(request.url)
       const student = url.searchParams.get('studentId')
       // A parent reads one child's bills: what is open is what is late.
-      if (persona === 'parent' && student && ownChildren?.has(student)) return HttpResponse.json(page(LATE_INVOICES.filter((i) => i.studentId === student), url))
+      // What is paid stands beside it, for the receipts.
+      if (persona === 'parent' && student && ownChildren?.has(student)) {
+        return HttpResponse.json(page([...LATE_INVOICES, ...FAMILY_BILLS_PAID.map((b) => b.invoice)].filter((i) => i.studentId === student), url))
+      }
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       if (url.searchParams.get('status') !== 'overdue') return undefined
       return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
@@ -661,6 +675,11 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => {
       const invoice = LATE_INVOICES.find((i) => i.id === params.invoiceId) ?? DRAWN_RECEIPTS.find((r) => r.invoice.id === params.invoiceId)?.invoice
       return !readsMoney(persona) ? refused('FORBIDDEN') : invoice && HttpResponse.json(invoice)
+    }),
+    http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', ({ params }) => {
+      const paid = FAMILY_BILLS_PAID.find((b) => b.invoice.id === params.invoiceId)
+      if (persona !== 'parent' || !paid || !ownChildren?.has(paid.invoice.studentId)) return undefined
+      return HttpResponse.json([paid.payment])
     }),
     // Ranked by lateness only: the accounts with nothing late are left out, as on the server.
     http.get('/api/finance/schools/:schoolId/student-accounts', ({ request }) => {
