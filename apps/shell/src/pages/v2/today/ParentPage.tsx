@@ -302,7 +302,7 @@ function Parent({ schoolId, href }: Props) {
 
   return (
     <>
-      <PageTitle title={t('familyToday.title')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
+      <PageTitle today title={t('familyToday.title')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>
