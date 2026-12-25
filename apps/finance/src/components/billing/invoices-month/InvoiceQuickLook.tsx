@@ -23,13 +23,14 @@ export interface InvoiceQuickLookProps {
   sameFeeCount: number
   onClose: () => void
   returnFocus: () => void
-  /** Absent when the person takes no payments. */
+  /** Absent for someone who takes no payments. */
   onTakePayment?: () => void
   onViewAccount: () => void
   onOpen: () => void
-  onIssue: () => void
+  /** Absent, with onCancel, for someone who does no billing. */
+  onIssue?: () => void
   issuing: boolean
-  onCancel: () => void
+  onCancel?: () => void
 }
 
 const BTN = 'inline-flex h-10 items-center justify-center rounded-xl px-3.5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]'
@@ -85,11 +86,11 @@ export function InvoiceQuickLook(p: InvoiceQuickLookProps) {
       }
       actions={
         <>
-          {draft ? (
+          {draft && p.onIssue ? (
             <button type="button" className={cn(BTN, 'flex-1 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} onClick={p.onIssue} disabled={p.issuing} aria-busy={p.issuing || undefined}>
               {k('quick.issue')}
             </button>
-          ) : inv.amountDue > 0 && p.onTakePayment ? (
+          ) : !draft && inv.amountDue > 0 && p.onTakePayment ? (
             <button type="button" className={cn(BTN, 'flex-1 bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]')} onClick={p.onTakePayment}>
               {k('actions.takePayment')}
             </button>
@@ -113,7 +114,7 @@ export function InvoiceQuickLook(p: InvoiceQuickLookProps) {
           <button type="button" className="font-semibold text-[rgb(var(--text-primary))] underline-offset-2 hover:underline" onClick={p.onOpen}>
             {k('quick.open')} →
           </button>
-          {canCancelFromList(inv) && (
+          {p.onCancel && canCancelFromList(inv) && (
             <button type="button" className="ml-auto font-semibold text-[rgb(var(--state-danger-fg))] hover:underline" onClick={p.onCancel}>
               {k('quick.cancel')}
             </button>

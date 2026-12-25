@@ -100,7 +100,9 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   // Save and the bulk actions need both whole answers (edforge#1665): a roll call on a missing or failed
   // read would write marks over ones it never saw.
   const readLoading = roster.isLoading || records.isLoading
-  const complete = !readLoading && !!roster.data && !!records.data && !roster.isError && !records.isError
+  // The server takes a mark for a student another classroom holds, so a failed policy or locks read blocks too.
+  const locksFailed = policy.isError || (daily && locksQuery.isError)
+  const complete = !readLoading && !!roster.data && !!records.data && !roster.isError && !records.isError && !locksFailed
   const rulesReady = !calendarDay.isLoading && !policy.isLoading && (!daily || !locksQuery.isLoading)
   const holiday = calendarDay.data != null && !calendarDay.data.isInstructionalDay
   const holidayReason = calendarDay.data?.calendarEvents?.[0]?.description ?? ''
@@ -196,6 +198,11 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
 
   const changedIds = useMemo(() => ids.filter((id) => entryChanged(entries[id], server.get(id))), [ids, entries, server])
   const dirty = changedIds.length > 0
+  // What leaving would lose: the teacher's own taps. The everyone-present default isn't theirs to lose.
+  const lostIds = useMemo(
+    () => changedIds.filter((id) => id in draft && !(defaulting && draft[id].status === 'present' && !draft[id].reason && !draft[id].note)),
+    [changedIds, draft, defaulting],
+  )
 
   // Keep what the teacher tapped (not the present default) on this device until it matches the server.
   const tapped = useMemo(
@@ -220,13 +227,13 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
   const needReasonIds = useMemo(() => ids.filter((id) => needsReason(entries[id])), [ids, entries])
 
   useEffect(() => {
-    if (!dirty) return
+    if (lostIds.length === 0) return
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault()
     }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  }, [lostIds.length])
 
   const nameOf = useCallback((id: string) => students.find((s) => s.studentId === id)?.name ?? '', [students])
   const nameOfRef = useRef(nameOf)
@@ -359,6 +366,8 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     retry: () => {
       void roster.refetch?.()
       void records.refetch?.()
+      if (policy.isError) void policy.refetch()
+      if (daily && locksQuery.isError) void locksQuery.refetch()
     },
     students,
     ids,
@@ -373,6 +382,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     readOnly,
     defaulting,
     changedIds,
+    lostIds,
     dirty,
     conflicts,
     counts,

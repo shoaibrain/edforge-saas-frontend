@@ -11,19 +11,29 @@ vi.mock('../../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserProfile
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
 vi.mock('../useTermName', () => ({ useTermName: () => undefined }))
 vi.mock('../useComingUp', () => ({ useComingUp: () => ({ state: 'loading' }) }))
-vi.mock('../useTeacherToday', () => ({
-  useTeacherToday: () => ({
-    state: 'ready',
-    view: { card: null, bell: null, day: null },
-    homeroom: { sectionId: 'home', view: { title: 'Your class, 8 B', summary: 'Everyone is in.', rows: [], foot: '17 students' } },
-    context: { grades: new Set(), periodAt: () => undefined },
-  }),
-}))
+const HOMEROOM = {
+  state: 'ready' as const,
+  noClasses: false,
+  view: { card: null, bell: null, day: null },
+  homeroom: { sectionId: 'home', view: { title: 'Your class, 8 B', summary: 'Everyone is in.', rows: [], foot: '17 students' } },
+  context: { grades: new Set(), periodAt: () => undefined },
+}
+const today = vi.hoisted(() => ({ value: null as unknown }))
+vi.mock('../useTeacherToday', () => ({ useTeacherToday: () => today.value ?? HOMEROOM }))
 
 describe('a homeroom teacher with no lessons today', () => {
   it('keeps their class and draws no day list', () => {
     render(<TeacherPage schoolId="school" href={() => null} />)
     expect(screen.getByText('Your class, 8 B')).toBeInTheDocument()
     expect(screen.queryByText('Your day')).not.toBeInTheDocument()
+  })
+})
+
+describe('a teacher nobody has given a class yet', () => {
+  it.each(['ready', 'no-school'])('is told so, not shown a blank page (%s)', (state) => {
+    today.value = { state, noClasses: true, view: { card: null, bell: null, day: null }, homeroom: null, context: { grades: new Set(), periodAt: () => undefined } }
+    render(<TeacherPage schoolId="school" href={() => null} />)
+    expect(screen.getByText('You have no classes yet')).toBeInTheDocument()
+    today.value = null
   })
 })

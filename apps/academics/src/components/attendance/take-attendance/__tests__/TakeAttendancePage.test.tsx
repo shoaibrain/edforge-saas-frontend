@@ -23,6 +23,7 @@ const calendarSystem = vi.hoisted(() => ({ value: 'gregorian' }))
 const clearMark = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const records = vi.hoisted(() => ({ value: [] as Array<Record<string, unknown>> }))
 const leave = vi.hoisted(() => ({ on: false, items: [] as Array<Record<string, unknown>> }))
+const paused = vi.hoisted(() => ({ value: false }))
 const section: Record<string, unknown> = { sectionId: 'sec-8b', schoolId: 'school-1', sectionName: 'Grade 8 B' }
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() }) }))
@@ -42,7 +43,7 @@ vi.mock('@edforge/api-client/school-life', async (orig) => ({
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({ usePermission: () => allowed.value, useAcadFlag: (flag: string) => flag === 'acadTakeAttendancePage' && switchedOn.value }))
 vi.mock('../../../../hooks/useSections', () => ({
-  useSection: () => ({ data: section, isError: false, refetch: vi.fn() }),
+  useSection: () => (paused.value ? { data: undefined, isError: false, fetchStatus: 'paused', error: null, refetch: vi.fn() } : { data: section, isError: false, refetch: vi.fn() }),
   useSectionRoster: () => ({
     isLoading: false,
     data: {
@@ -89,6 +90,7 @@ describe('Take attendance', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     search.value = {}
+    paused.value = false
     allowed.value = true
     records.value = []
     saveStatus.value = 'idle'
@@ -213,6 +215,12 @@ describe('Take attendance', () => {
     expect(screen.queryByRole('button', { name: 'Add reason' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: /^Ethan Carter/ }))
     expect(screen.getByRole('button', { name: 'Ethan Carter, here' })).toBeInTheDocument()
+  })
+
+  it('says it could not load, not loading for ever, when the connection is gone before anything was read', () => {
+    paused.value = true
+    show()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
   })
 
   it("refuses a role that can't take attendance, in the locked screen's words", () => {
