@@ -33,6 +33,7 @@ for (const role of ['TenantAdmin', 'Principal', 'Accountant'] as const) {
       await expect(page.getByRole('region', { name: 'Payer' }).getByText('Not shown')).toHaveCount(2)
       await expect(page.getByRole('region', { name: 'Payer' }).getByText('Ram Sharma')).toBeVisible()
       await expect(page.locator(`a[href^="tel:"], a[href^="mailto:ram"]`)).toHaveCount(0)
+      await expect(page.getByText(NUMBER)).toHaveCount(0)
     })
 
     test('the agreement page offers an unrestricted payer', async ({ page }) => {
@@ -40,6 +41,20 @@ for (const role of ['TenantAdmin', 'Principal', 'Accountant'] as const) {
       await page.goto('/finance/agreements/agr-1')
       await expect(page.getByRole('link', { name: NUMBER })).toBeVisible()
     })
+
+    for (const restricted of [true, false]) {
+      test(`the agreements list quick look ${restricted ? 'withholds' : 'shows'} the payer’s number`, async ({ page }) => {
+        await mock(page, restricted)
+        await page.goto('/finance/agreements')
+        const sibling = page.waitForResponse(/\/students\/stu-bhavna(\?|$)/)
+        await page.getByRole('button', { name: 'All 1' }).click()
+        const row = page.locator('tr[data-row-id="agr-1"]')
+        await expect(row).not.toContainText(NUMBER)
+        await row.click()
+        await sibling
+        await expect(page.getByText(NUMBER)).toHaveCount(restricted ? 0 : 1)
+      })
+    }
 
     for (const restricted of [true, false]) {
       test(`take a payment ${restricted ? 'withholds' : 'shows'} the family contact’s number`, async ({ page }) => {
