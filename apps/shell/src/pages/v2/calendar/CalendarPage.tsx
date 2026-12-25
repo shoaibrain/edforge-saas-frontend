@@ -106,7 +106,8 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const items = useMemo(() => (view === 'month' ? (read?.items ?? []) : examsBegin(read?.items ?? [], range)), [view, read, range])
   const bell = useSchoolBell(day)
   const own = useOwnPeriods({ from: week[0]!.date, to: week[6]!.date })
-  const next = role === 'student' && view === 'schedule' && !filters.find && !filters.hidden.has('events') ? nextClass(own.periods, today, clock.minute) : undefined
+  // A student's own classes are on their Day. Schedule and a phone's Week name only the next one.
+  const next = role === 'student' && (view === 'schedule' || (view === 'week' && phone)) && !filters.find && !filters.hidden.has('events') ? nextClass(own.periods, today, clock.minute) : undefined
   const behind = event.item && view === 'week' && !phone ? [...items, event.item] : next ? [next, ...items] : items
 
   const at = `${view} ${day} ${place.all}`
@@ -192,7 +193,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
       case 'day':
         return leads(role) ? <LeaderDay scene={scene} /> : <OwnDayPane scene={scene} />
       case 'week':
-        return <WeekPane scene={scene} days={week} own={own.periods} />
+        return <WeekPane scene={scene} days={week} own={role === 'student' ? [] : own.periods} />
       case 'schedule': {
         const known = school.dates
         return (
