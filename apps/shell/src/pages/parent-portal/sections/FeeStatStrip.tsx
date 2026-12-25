@@ -41,8 +41,10 @@ export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStrip
     }
 
     const charged = invoices.filter(isBilled)
-    const total = charged.length
-    const paid = charged.filter((i) => i.status === 'paid' || i.status === 'written_off').length
+    // A written-off bill is neither paid nor waiting to be, so it is not counted: same as the Paid tab.
+    const counted = charged.filter((i) => i.status !== 'written_off')
+    const total = counted.length
+    const paid = counted.filter((i) => i.status === 'paid').length
     const outstanding = invoices.filter((i) =>
       i.status === 'issued' || i.status === 'partially_paid' || i.status === 'overdue'
     )
