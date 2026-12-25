@@ -108,6 +108,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /people/staff/$staffId/edit
 /people/staff/new
 /people/transport
+/people/transport/buses
 /people/transport/drive
 /people/transport/gate
 /people/transport/trip
