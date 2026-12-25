@@ -1,7 +1,7 @@
 /** A record's pages, one level down (design 2.0, academics/students/record). */
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
-import { ChevronLeft, FileText, Phone } from 'lucide-react'
+import { ChevronLeft, Phone, Printer } from 'lucide-react'
 import { formatSchoolTime } from '@edforge/date-utils'
 import { RecordColumns, RecordGroup, RecordRow, recordButton } from '@edforge/ui'
 import { useDockOwnsBack } from '@edforge/config/dock-place'
@@ -190,14 +190,22 @@ function Grades({ student, data }: RecordSubPageProps) {
         <Fact
           key={c.courseId}
           label={c.courseName ?? c.courseId}
-          sub={c.classAverage == null ? undefined : k('classAverage', { value: formatNumber(Math.round(c.classAverage)) })}
+          sub={
+            [
+              // Where a subject is scored in parts (theory, practical), each part's marks are on the card.
+              ...(c.components ?? []).map((p) => (p.obtained == null ? '' : k('part', { part: p.label ?? p.code, obtained: formatNumber(p.obtained), full: formatNumber(p.fullMarks) }))),
+              c.classAverage == null ? '' : k('classAverage', { value: formatNumber(Math.round(c.classAverage)) }),
+            ]
+              .filter(Boolean)
+              .join(' · ') || undefined
+          }
           value={isNgScore(c) ? <span className="text-state-danger-ink">NG</span> : c.notGraded ? k('notGraded') : [c.rawScore == null ? '' : formatNumber(c.rawScore), c.grade].filter(Boolean).join(' · ')}
         />
       ))}
     </RecordGroup>
       {prints && print && (
         <button type="button" className={recordButton.plain} onClick={print}>
-          <FileText aria-hidden="true" />
+          <Printer aria-hidden="true" />
           {k('reportCard')}
         </button>
       )}
