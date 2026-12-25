@@ -235,7 +235,7 @@ describe('ClassroomsTab cards', () => {
   it('names each card action with its classroom and links into the classroom', () => {
     render(<ClassroomsTab />)
     expect(screen.getByRole('link', { name: 'Take attendance for Social Studies 5B' })).toHaveAttribute('href', `/classrooms/${ID.ss5}?tab=progress&mode=attendance`)
-    expect(screen.getByRole('link', { name: 'Enter marks for Social Studies 5B' })).toHaveAttribute('href', `/classrooms/${ID.ss5}?tab=progress&lens=marks&term=t1`)
+    expect(screen.getByRole('link', { name: 'Enter marks for Social Studies 5B' })).toHaveAttribute('href', `/classrooms/${ID.ss5}?tab=progress&term=t1`)
     expect(within(screen.getByRole('article', { name: 'Social Studies 5B' })).getByText('88% · 10 blank')).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'World Around Us' })).getByText('42% · not pass/fail')).toBeInTheDocument()
   })
@@ -252,7 +252,7 @@ describe('ClassroomsTab cards', () => {
     perms.record = false
     staffOf = 'st'
     render(<ClassroomsTab />)
-    expect(screen.getByRole('link', { name: 'Enter marks for Grade 5 Section B' })).toHaveAttribute('href', `/classrooms/${ID.g5b}?tab=progress&lens=marks&term=t1`)
+    expect(screen.getByRole('link', { name: 'Enter marks for Grade 5 Section B' })).toHaveAttribute('href', `/classrooms/${ID.g5b}?tab=progress&term=t1`)
     expect(screen.queryByRole('link', { name: 'Enter marks for Social Studies 5B' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Enter marks for World Around Us' })).not.toBeInTheDocument()
   })

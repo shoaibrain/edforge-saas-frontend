@@ -93,7 +93,7 @@ export function ClassroomTile({
           </Link>
         )}
         {row.isActive && canRecord && (
-          <Link to="/classrooms/$sectionId" params={params} search={{ tab: 'progress', lens: 'marks', term: termId ?? undefined } as never} aria-label={t('school.classrooms.recordFor', { name: row.title })} className={ACTION}>
+          <Link to="/classrooms/$sectionId" params={params} search={{ tab: 'progress', term: termId ?? undefined } as never} aria-label={t('school.classrooms.recordFor', { name: row.title })} className={ACTION}>
             {t('school.classrooms.record')}
           </Link>
         )}

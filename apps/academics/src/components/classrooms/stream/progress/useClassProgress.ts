@@ -7,7 +7,8 @@ import { useAttendancePolicy } from '../../../../hooks/useAttendance'
 import { useBulkSectionGrades } from '../../../../hooks/useGrades'
 import { useSectionRoster } from '../../../../hooks/useSections'
 import { sectionAttendanceKeys } from '../../../../hooks/useSectionAttendance'
-import { getCalendarDays, getSectionAttendanceRange } from '../../../../services/academics.service'
+import { apiGet } from '../../../../lib/api'
+import { getCalendarDays } from '../../../../services/academics.service'
 import { periodId, pickTerm, sortPeriods, type ProgressPeriod } from '../../../../lib/progress'
 import { DEFAULT_THRESHOLDS } from '../../../../lib/people-insights'
 import type { CountingPolicy } from '../../../../lib/school/attendance'
@@ -17,6 +18,10 @@ import { subjectTests, windows, type DayMarks } from './classProgress'
 /** The most days one register read covers. */
 const RANGE_DAYS = 62
 const LATE_DAYS = 30
+
+/** The classroom's register over at most 62 days, one entry per date that has any mark. */
+const readRegister = (sectionId: string, schoolId: string, from: string, to: string, signal: AbortSignal) =>
+  apiGet<{ dates: DayMarks[] }>('/academics/section-attendance', { sectionId, schoolId, from, to }, { signal })
 
 export function useClassProgress(section: SectionResponseDto, schoolId: string) {
   const today = useSchoolToday()
@@ -34,7 +39,7 @@ export function useClassProgress(section: SectionResponseDto, schoolId: string) 
   const register = useQueries({
     queries: (from && from <= to ? windows(from, to, RANGE_DAYS) : []).map((w) => ({
       queryKey: [...sectionAttendanceKeys.all, 'range', section.sectionId, schoolId, w.from, w.to],
-      queryFn: ({ signal }: { signal: AbortSignal }) => getSectionAttendanceRange(section.sectionId, schoolId, w.from, w.to, signal),
+      queryFn: ({ signal }: { signal: AbortSignal }) => readRegister(section.sectionId, schoolId, w.from, w.to, signal),
       enabled: !!schoolId,
       staleTime: 60 * 1000,
     })),
@@ -42,7 +47,7 @@ export function useClassProgress(section: SectionResponseDto, schoolId: string) 
       loading: results.some((r) => r.isLoading),
       failed: results.some((r) => r.isError),
       readAt: Math.max(0, ...results.map((r) => r.dataUpdatedAt)),
-      days: results.flatMap((r) => r.data?.dates ?? []) as DayMarks[],
+      days: results.flatMap((r) => r.data?.dates ?? []),
       refetch: () => results.forEach((r) => void r.refetch()),
     }),
   })
