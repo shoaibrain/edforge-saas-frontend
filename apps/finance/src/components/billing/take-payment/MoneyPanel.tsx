@@ -7,7 +7,7 @@
  * Cash over what is owed is change to give back; other methods can't over-pay.
  */
 import { useId, useState } from 'react'
-import { Banknote, Building2, Info, Landmark, QrCode, ReceiptText, Smartphone, Wallet } from 'lucide-react'
+import { Banknote, CreditCard, Building2, Info, Landmark, QrCode, ReceiptText, Smartphone, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { DateInput, Input, StickySaveBar, Textarea, cn } from '@edforge/ui'
 import { OFFLINE_METHODS, dayLabel, isWalletMethod, manualMethodLabel, manualMethodWord, type CalendarKind, type ManualMethod } from '../../../lib/finance'
@@ -57,6 +57,7 @@ const METHOD_ICON: Record<ManualMethod, typeof Banknote> = {
   khalti: Wallet,
   fonepay: QrCode,
   connectips: Smartphone,
+  card: CreditCard,
 }
 
 export function MoneyPanel(p: MoneyPanelProps) {

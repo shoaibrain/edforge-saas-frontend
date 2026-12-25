@@ -82,7 +82,7 @@ test.describe('Avatars: finance (Accountant)', () => {
   })
 
   test('Student Accounts rows and the account page show the student initials @smoke', async ({ page }) => {
-    await page.goto('/finance/accounts')
+    await page.goto('/finance/accounts?chip=all')
     await expectInitialsOf(page, 'Aarav Sharma')
     await expectNoDrawnFace(page)
 

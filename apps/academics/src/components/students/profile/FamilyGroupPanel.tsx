@@ -406,7 +406,7 @@ export function FamilyGroupPanel({ studentId, schoolId, canEdit = true }: Family
   const siblings = data?.siblings ?? []
 
   const removeMember = useRemoveFamilyMember(schoolId ?? '')
-  const contact = useContactReach(data?.family ? [studentId, ...data.siblings.map((s) => s.studentId)] : [])
+  const contact = useContactReach(data?.family ? [studentId, ...data.siblings.map((s) => s.studentId)] : [], schoolId)
 
   const handleUnlink = () => {
     if (!family || !schoolId) return
