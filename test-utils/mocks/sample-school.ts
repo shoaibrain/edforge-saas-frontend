@@ -378,8 +378,11 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     // The exam itself. Its timetable and progress (`view`) belong to the exam's own screens and are not answered here.
     // The fall term's report cards are held; no other exam's are. Teachers read them as leaders do.
     http.get(`${A}/result-cards`, ({ request }) => {
-      if (!readsExams(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
+      // A student and a parent read published cards of their own only, one child at a time.
+      const studentId = url.searchParams.get('studentId')
+      if (family) return studentId && ownChildren?.has(studentId) ? HttpResponse.json(page(FALL_CARDS.filter((c) => c.studentId === studentId && c.status === 'published'), url)) : refused('FORBIDDEN')
+      if (!readsExams(persona)) return refused('FORBIDDEN')
       const examId = url.searchParams.get('examId')
       return examId ? HttpResponse.json(page(FALL_CARDS.filter((c) => c.examId === examId), url)) : undefined
     }),

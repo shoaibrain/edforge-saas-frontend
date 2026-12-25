@@ -38,9 +38,9 @@ export function InvoiceDetail({ invoice, onBack, onPay }: InvoiceDetailProps) {
         >
           <ArrowLeft className="w-5 h-5 text-[rgb(var(--text-secondary))]" />
         </button>
-        <div className="flex-1">
-          <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-[rgb(var(--text-tertiary))]" />
+        <div className="min-w-0 flex-1 break-words">
+          <div className="flex flex-wrap items-center gap-2">
+            <FileText className="hidden w-5 h-5 text-[rgb(var(--text-tertiary))] sm:block" />
             <h2 className="text-lg font-semibold text-[rgb(var(--text-primary))]">
               {t('invoices.invoiceNumber')}{invoice.invoiceNumber}
             </h2>
@@ -53,14 +53,14 @@ export function InvoiceDetail({ invoice, onBack, onPay }: InvoiceDetailProps) {
       </div>
 
       {/* Dates */}
-      <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-[rgb(var(--bg-secondary))]">
-        <div>
+      <div className="flex flex-wrap gap-4 p-4 rounded-xl bg-[rgb(var(--bg-secondary))]">
+        <div className="min-w-36 flex-1">
           <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('invoices.issuedDate')}</p>
           <p className="text-sm font-medium text-[rgb(var(--text-primary))] mt-0.5">
             <DateDisplay date={invoice.issuedDate} format="long" showDual />
           </p>
         </div>
-        <div>
+        <div className="min-w-36 flex-1">
           <p className="text-xs text-[rgb(var(--text-tertiary))]">{t('invoices.dueDate')}</p>
           <p className="text-sm font-medium text-[rgb(var(--text-primary))] mt-0.5">
             <DateDisplay date={invoice.dueDate} format="long" showDual />

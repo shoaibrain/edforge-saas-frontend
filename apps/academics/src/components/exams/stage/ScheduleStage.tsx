@@ -12,7 +12,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { FileText, Printer } from 'lucide-react'
 import { useFramePage } from '@edforge/config/dock-place'
 import type { DockPlace } from '@edforge/config/dock-place'
-import { formatSchoolDate, formatSchoolTime, schoolDateRangeParts } from '@edforge/date-utils'
+import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDateRangeParts } from '@edforge/date-utils'
 import { Button, ConfirmSheet, EmptyState, ErrorState, FactsLine, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import { useExamSchedule } from '../../../hooks/useExamSchedule'
@@ -75,12 +75,22 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
   const staff = ctx.perms.enterMarks || ctx.perms.transition
   const term = termOf(exam, ctx.terms)
   const grades = exam.gradeLevels ?? []
-  const day = (date: string, style: 'monthDay' | 'weekday') => formatSchoolDate(date, style, { calendar: ctx.calendar, language: ctx.lang })
+  const day = (date: string, style: 'monthDay' | 'monthDayLong' | 'weekday') => formatSchoolDate(date, style, { calendar: ctx.calendar, language: ctx.lang })
   const weekday = (date: string) => day(date, 'weekday').split(',')[0] ?? ''
+  // The two halves of "February 12", in whichever calendar and language the school reads.
+  const dayNumber = (date: string) => day(date, 'monthDayLong').match(/\p{Nd}+/u)?.[0] ?? ''
+  const monthName = (date: string) => day(date, 'monthDayLong').replace(dayNumber(date), '').trim()
   const clock = (time: string) => formatSchoolTime(`2000-01-01T${time}:00Z`, { timeZone: 'UTC', language: ctx.lang })
   const times = (p: ScheduledPaper) => (p.startTime && p.endTime ? k('times', { start: clock(p.startTime), end: clock(p.endTime) }) : p.startTime ? clock(p.startTime) : '')
-  const range = schoolDateRangeParts(exam.startDate, exam.endDate, 'monthDay', { calendar: ctx.calendar, language: ctx.lang })
-  const sub = [term?.name, grades.length ? k('grades', { grades: gradeListLabel(grades, ctx.gradeOrder, ctx.gradeLabel) }) : ''].filter(Boolean).join(' · ')
+  const parts = schoolDateRangeParts(exam.startDate, exam.endDate, 'monthDay', { calendar: ctx.calendar, language: ctx.lang })
+  // "Feb 12 to 22": the month once where both ends share it.
+  const sameMonth = ctx.calendar === 'gregorian' && ctx.lang.startsWith('en') && exam.startDate.slice(0, 7) === exam.endDate?.slice(0, 7) && exam.startDate !== exam.endDate
+  const range = sameMonth ? k('span', { from: day(exam.startDate, 'monthDay'), to: Number(exam.endDate.slice(8, 10)) }) : parts?.primary
+  const opens = exam.endDate ? addIsoDays(exam.endDate, 1) : ''
+  // The day after the last paper, unless that falls on a weekend: then no day is promised.
+  const weekend = opens ? [0, 6].includes(new Date(`${opens}T00:00:00Z`).getUTCDay()) : true
+  const note = !opens ? '' : weekend ? k('note', { date: day(exam.endDate, 'monthDay') }) : k('noteOpens', { date: `${weekday(opens)}, ${day(opens, 'monthDay')}` })
+  const sub = [term?.name, grades.length ? k('grades', { grades: gradeListLabel(grades, ctx.gradeOrder, ctx.gradeLabel, (from, to) => k('span', { from, to })) }) : ''].filter(Boolean).join(' · ')
 
   const next = nextStatus(exam.status)
   const prev = backStatus(exam.status)
@@ -136,7 +146,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
   const dayHead = (d: ExamDay) => (
     <h3 className="m-0">
       <span className="block text-phone-subhead font-bold text-text-primary">{d.date ? weekday(d.date) : k('noDay')}</span>
-      <span className="block text-xs font-normal text-text-secondary">{[d.date ? day(d.date, 'monthDay') : '', k('papersOnDay', { count: d.papers.length })].filter(Boolean).join(' · ')}</span>
+      <span className="block text-xs font-normal text-text-secondary">{[d.date ? day(d.date, 'monthDayLong') : '', k('papersOnDay', { count: d.papers.length })].filter(Boolean).join(' · ')}</span>
     </h3>
   )
 
@@ -158,12 +168,13 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
     ) : (
       <>
         <FactsLine
+          variant="sentence"
           className="mb-5"
           label={k('summary')}
           items={[
             { value: formatNumber(count), label: k('facts.papers', { count }) },
             ...(schedule.classes ? [{ value: formatNumber(schedule.classes), label: k('facts.classes', { count: schedule.classes }) }] : []),
-            ...(range ? [{ value: range.primary, label: '' }] : []),
+            ...(range ? [{ value: range, label: '' }] : []),
           ]}
         />
         <h2 className="mx-1 mb-3 text-phone-subhead font-bold">{k('heading')}</h2>
@@ -181,7 +192,8 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
                   {d.date ? (
                     <>
                       <span className="text-xs">{weekday(d.date).slice(0, 3)}</span>
-                      <span className="text-phone-footnote font-bold">{day(d.date, 'monthDay')}</span>
+                      <span className="text-phone-title3 font-bold tabular-nums">{dayNumber(d.date)}</span>
+                      <span className="text-xs">{monthName(d.date)}</span>
                     </>
                   ) : (
                     <span className="text-xs">{k('noDay')}</span>
@@ -216,7 +228,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
       )}
       {online ? null : <OfflineBanner offline message={k('offline')} className="mb-3.5" />}
       {printFailed ? <p role="alert" className="mb-3 text-phone-footnote text-state-danger-fg">{k('printFailed')}</p> : null}
-      {staff ? <Stages at="schedule" words={k} note={exam.endDate ? k('note', { date: day(exam.endDate, 'monthDay') }) : undefined} onScoring={exam.status === 'in_progress' ? () => void navigate({ to: '/exams/$examId', params: { examId } }) : undefined} /> : null}
+      {staff ? <Stages at="schedule" words={k} note={note || undefined} onScoring={exam.status === 'in_progress' ? () => void navigate({ to: '/exams/$examId', params: { examId } }) : undefined} /> : null}
       {body}
       <ConfirmSheet
         open={ask === 'next' || ask === 'back'}
