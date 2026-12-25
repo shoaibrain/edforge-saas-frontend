@@ -263,7 +263,7 @@ describe('DateInput popup on a short screen', () => {
   ])('places it %s', (_, triggerTop, screenHeight, top) => {
     const style = open(triggerTop, screenHeight)
     expect(style.top).toBe(top)
-    expect(style.maxHeight).toBe(`${screenHeight - 16}px`)
+    expect(style.maxHeight).toBe(`${screenHeight - parseInt(top, 10) - 8}px`)
     expect(style.overflowY).toBe('auto')
   })
 })

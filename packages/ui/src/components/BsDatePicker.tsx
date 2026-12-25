@@ -47,7 +47,8 @@ interface BsDatePickerProps {
 /** The calendar header's year and month menus: compact, inside the picker, where a labelled Select does not fit. */
 function HeaderSelect({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <HeaderSelect
+    <select
+      // allow-native-form-control: the date picker's own control, built into the shared calendar
       className={`min-w-0 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-1.5 py-1 text-xs font-medium text-[rgb(var(--text-primary))] disabled:opacity-50 phone:min-h-11 phone:text-sm ${className ?? ''}`}
       {...props}
     />
@@ -259,13 +260,12 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
         >
           &laquo;
         </button>
-        <select
-          // allow-native-form-control: the date picker's own control, built into the shared calendar
+        <HeaderSelect
           aria-label={tr('year', 'Year')}
           value={viewYear}
           disabled={disabled}
           onChange={(e) => setViewYear(Number(e.target.value))}
-                  >
+        >
           {years.map((y) => (
             <option key={y} value={y}>{num(y)} BS</option>
           ))}
@@ -439,7 +439,7 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
   useLayoutEffect(() => {
     const height = showPicker ? (popupRef.current?.scrollHeight ?? 0) : 0
     if (height !== popupHeight) setPopupHeight(height)
-  })
+  }, [showPicker, popupHeight])
 
   // Calculate popup position
   const getPopupStyle = (): React.CSSProperties => {
@@ -458,7 +458,8 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
       position: 'fixed',
       left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
       top,
-      maxHeight: window.innerHeight - 16,
+      // Scrolls if it grows afterwards (an error under the typed date) or the screen is shorter than it.
+      maxHeight: window.innerHeight - top - 8,
       overflowY: 'auto',
       zIndex: 9999,
     }
