@@ -29,9 +29,12 @@ export function useSchoolChoices() {
   const schools = isTenantAdmin ? schoolsArray : schoolsArray.filter((s) => workIds.includes(s.id) || s.id === activeSchoolId)
   const activeSchool = schoolsArray.find((s) => s.id === activeSchoolId)
 
+  // The work roles there; a family's role only where they hold no other.
   const roleLabel = (schoolId: string): string | undefined => {
     if (!user) return undefined
-    const roles = rolesAt(user, schoolId).filter((role) => !isPortalRole(role))
+    const all = rolesAt(user, schoolId)
+    const work = all.filter((role) => !isPortalRole(role))
+    const roles = work.length > 0 ? work : all
     return roles.length > 0 ? roles.map((role) => tSettings(`usersAccess.schoolRole.${role}`)).join(', ') : undefined
   }
 
