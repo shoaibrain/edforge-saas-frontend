@@ -11,6 +11,7 @@
  * Test only: never import this from application code.
  */
 
+import { sampleNotes, sampleTalks } from '../fixtures/sample-school/messages'
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
 import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
@@ -158,6 +159,8 @@ export const SWITCHES_ON = {
   acadTransferCertificate: true,
   acadStudentDocuments: true,
   acadStaffMessages: true,
+  acadConversations: true,
+  acadSystemMessages: true,
   // Proposed for backend release 2 (edforge #2426, #2546, #2547, #2479, #2534, #2403): the approved screens draw them.
   acadExamWriters: true,
   acadLeaveReturnTime: true,
@@ -230,7 +233,18 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const tripEnded = () => HttpResponse.json({ code: 'TRANSPORT_TRIP_ENDED', message: 'This trip has ended; stop sending its location' }, { status: 409 })
   const running = (tripId: unknown) => trip?.tripId === tripId
 
+  const reader = persona === 'parent' || persona === 'student' ? persona : null
+  const talks = reader ? sampleTalks(reader) : []
+
   return [
+    http.get('/api/messages/conversations', () => (reader ? HttpResponse.json({ items: talks.map((t) => t.conversation) }) : refused('FORBIDDEN'))),
+    http.get('/api/messages/conversations/:id/messages', ({ params, request }) => {
+      const talk = talks.find((t) => t.conversation.conversationId === params.id)
+      return talk ? HttpResponse.json(talk.messages) : notFound(new URL(request.url).pathname)
+    }),
+    http.post('/api/messages/conversations/:id/read', () => HttpResponse.json({ lastReadSeq: 0 })),
+    http.get('/api/messages/system/inbox', () => (reader ? HttpResponse.json({ items: sampleNotes(reader) }) : refused('FORBIDDEN'))),
+    http.post('/api/messages/system/read', () => HttpResponse.json({ read: true })),
     http.get('/api/schools/:schoolId', ({ params, request }) => (params.schoolId === SAMPLE.school.id ? HttpResponse.json(schoolDto()) : notFound(new URL(request.url).pathname))),
     http.get('/api/schools/:schoolId/academic-years', () => HttpResponse.json({ items: [academicYearDto()], hasMore: false })),
     http.get('/api/schools/:schoolId/academic-years/current', () => HttpResponse.json(academicYearDto())),

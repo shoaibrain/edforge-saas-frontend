@@ -61,5 +61,6 @@
   "readOnly": "This conversation is read only.",
   "fromSchool": "From the school · {{at}}",
   "oneWay": "Messages from the school are one-way. To ask about one, write to the office.",
-  "openConversation": "Open the conversation"
+  "openConversation": "Open the conversation",
+  "new": "New"
 }

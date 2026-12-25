@@ -206,6 +206,8 @@ export interface ConversationRowProps {
   preview: ReactNode
   /** One face for a direct conversation; the first two others' faces for a group. */
   faces: readonly ConversationFace[]
+  /** The frame's word for unread where it draws one ("New") in place of the count. */
+  unreadWord?: string
   unread?: number
   open?: boolean
   href?: string
@@ -214,7 +216,7 @@ export interface ConversationRowProps {
   label: string
 }
 
-export function ConversationRow({ title, at, preview, faces, unread = 0, open = false, href = '#', onOpen, label }: ConversationRowProps) {
+export function ConversationRow({ title, at, preview, faces, unreadWord, unread = 0, open = false, href = '#', onOpen, label }: ConversationRowProps) {
   const { t } = useTranslation('common')
   const un = unread > 0
   const pair = faces.length > 1
@@ -255,7 +257,7 @@ export function ConversationRow({ title, at, preview, faces, unread = 0, open = 
           <span className={cn('line-clamp-2 min-w-0 flex-1 text-sm leading-5', un ? 'text-[rgb(var(--text-primary))]' : secondary)}>{preview}</span>
           {un && (
             <span className="text-xs leading-5 font-semibold whitespace-nowrap text-[rgb(var(--text-primary))]">
-              {t('conversation.unread', { count: unread, defaultValue: '{{count}} unread' })}
+              {unreadWord ?? t('conversation.unread', { count: unread, defaultValue: '{{count}} unread' })}
             </span>
           )}
         </span>

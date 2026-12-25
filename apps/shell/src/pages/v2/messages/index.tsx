@@ -17,8 +17,8 @@ import {
   ConversationThreadSkeleton,
   EmptyState,
   ErrorState,
-  FilterTabs,
   NoAccess,
+  Tabs,
   cn,
   useConversationDevice,
 } from '@edforge/ui'
@@ -100,10 +100,11 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   const bar = showsSegmentControl(persona) ? (
     <div className="mb-4">
-      <FilterTabs
-        tabs={segments.map((s) => ({ key: s, label: t(`segment.${s}`), count: unreadOf(s) || undefined }))}
-        activeTab={shown}
-        onTabChange={(s) => {
+      <Tabs
+        variant="segmented"
+        tabs={segments.map((s) => ({ id: s, label: t(`segment.${s}`), count: unreadOf(s) || undefined }))}
+        value={shown}
+        onChange={(s) => {
           setFind('')
           go({ view: s })
         }}
@@ -112,10 +113,9 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     </div>
   ) : undefined
 
-  const pad = phone ? 'px-4 pt-2' : 'px-8 pt-2 touch:px-6'
   const head = <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('title')}</h1>
   const whole = (body: React.ReactNode) => (
-    <div className={pad}>
+    <div>
       {head}
       {bar}
       {body}
@@ -142,6 +142,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
             preview={n.body}
             faces={[{ id: 'school', name: t('theSchool') }]}
             unread={n.readAt ? 0 : 1}
+            unreadWord={t('new')}
             open={noteId(n) === selected}
             label={n.readAt ? n.title : t('unreadRow', { title: n.title })}
             onOpen={() => open(noteId(n))}
@@ -157,6 +158,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
               preview={c.lastMessagePreview}
               faces={others(c, me, someone).slice(0, 2).map((p) => ({ id: `${p.party.kind}:${p.party.id}`, name: p.name }))}
               unread={c.unread}
+              unreadWord={t('new')}
               open={c.conversationId === selected}
               label={c.unread ? t('unreadRow', { title }) : title}
               onOpen={() => open(c.conversationId)}
@@ -206,7 +208,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   const threadOpen = !!openId && !empty
   return (
-    <div className={pad}>
+    <div>
       {!(phone && threadOpen) && head}
       <ConversationSplit
         segments={bar}
