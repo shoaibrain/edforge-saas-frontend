@@ -1,6 +1,7 @@
 /**
  * Line-items card: 5-column table (description / amount / tax / discount /
- * total, zeros dimmed to an em dash) + right-aligned totals stack with the
+ * total, zeros dimmed to an em dash; a phone shows description and total, with
+ * any discount or tax under the description) + right-aligned totals stack with the
  * highlighted amount-due row (warning when owing, danger when late,
  * neutral when settled; hidden for cancelled invoices).
  */
@@ -34,7 +35,7 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
     )
 
   const headerCell =
-    'px-4 py-2.5 text-left text-2xs font-medium uppercase tracking-wider text-[rgb(var(--text-tertiary))] bg-[rgb(var(--background-secondary))] border-b border-[rgb(var(--border-primary))] whitespace-nowrap'
+    'px-4 py-2.5 text-left text-xs font-semibold text-[rgb(var(--text-tertiary))] bg-[rgb(var(--background-secondary))] border-b border-[rgb(var(--border-primary))] whitespace-nowrap'
 
   return (
     <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
@@ -53,9 +54,9 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
           <thead>
             <tr>
               <th className={headerCell}>{t('lineItems.description')}</th>
-              <th className={cn(headerCell, 'text-right')}>{t('lineItems.amount')}</th>
-              <th className={cn(headerCell, 'text-right')}>{t('lineItems.tax')}</th>
-              <th className={cn(headerCell, 'text-right')}>{t('lineItems.discount')}</th>
+              <th className={cn(headerCell, 'text-right phone:hidden')}>{t('lineItems.amount')}</th>
+              <th className={cn(headerCell, 'text-right phone:hidden')}>{t('lineItems.tax')}</th>
+              <th className={cn(headerCell, 'text-right phone:hidden')}>{t('lineItems.discount')}</th>
               <th className={cn(headerCell, 'text-right')}>{t('lineItems.total')}</th>
             </tr>
           </thead>
@@ -84,16 +85,26 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
                         })}
                       </span>
                     )}
+                    {!!item.discount && (
+                      <span className="mt-0.5 hidden text-xs text-[rgb(var(--text-secondary))] phone:block">
+                        {t('lineItems.discount')} − {format(item.discount)}
+                      </span>
+                    )}
+                    {!!item.taxAmount && (
+                      <span className="mt-0.5 hidden text-xs text-[rgb(var(--text-secondary))] phone:block">
+                        {t('lineItems.tax')} {format(item.taxAmount)}
+                      </span>
+                    )}
                   </td>
-                  <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))]">
+                  <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))] phone:hidden">
                     <span className="text-xs tabular-nums">
                       {format(item.amount * item.quantity)}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))]">
+                  <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))] phone:hidden">
                     {dim(item.taxAmount || 0)}
                   </td>
-                  <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))]">
+                  <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))] phone:hidden">
                     {dim(item.discount || 0)}
                   </td>
                   <td className="px-4 py-3 text-right text-sm font-semibold text-[rgb(var(--text-primary))]">
@@ -140,16 +151,7 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
             </div>
           )}
           {invoice.status !== 'cancelled' && (
-            <div
-              className={cn(
-                'mt-1.5 flex items-baseline justify-between rounded-lg border px-3 py-2 text-sm font-semibold',
-                amountDue > 0
-                  ? late
-                    ? 'border-[rgb(var(--state-danger-border)/0.3)] bg-[rgb(var(--state-danger-bg)/0.45)] text-[rgb(var(--text-primary))]'
-                    : 'border-[rgb(var(--state-warning-border)/0.3)] bg-[rgb(var(--state-warning-bg)/0.45)] text-[rgb(var(--text-primary))]'
-                  : 'border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]'
-              )}
-            >
+            <div className="flex items-baseline justify-between border-t border-[rgb(var(--border-secondary))] pt-2 text-sm font-semibold text-[rgb(var(--text-primary))]">
               <span>{t('summary.amountDue')}</span>
               <span
                 className={cn(
