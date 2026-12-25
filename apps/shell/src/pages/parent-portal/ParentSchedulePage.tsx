@@ -17,6 +17,7 @@ import { useParentPortal } from './ParentPortalLayout'
 import { useStudentSections } from '../../hooks/useStudentSections'
 import { usePortalBellSchedule, type BellSchedulePeriod } from '../../hooks/usePortalBellSchedule'
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
+import { PortalLoadFailed } from '../portal-shared/PortalLoadFailed'
 import { PortalPickupInfo } from '../portal-shared/PortalPickupInfo'
 import { PortalWeekTimetable } from '../portal-shared/PortalWeekTimetable'
 import { PortalDatedWeek } from '../portal-shared/PortalDatedWeek'
@@ -70,9 +71,9 @@ function ParentScheduleContent({
   schoolName?: string
   academicYearId?: string
 }) {
-  const { data: sections, isLoading: sectionsLoading } =
+  const { data: sections, isLoading: sectionsLoading, isError: sectionsError, refetch: refetchSections } =
     useStudentSections(studentId, schoolId, { academicYearId })
-  const { data: bellSchedules, isLoading: bellLoading } =
+  const { data: bellSchedules, isLoading: bellLoading, isError: bellError, refetch: refetchBells } =
     usePortalBellSchedule(schoolId)
 
   const loading = sectionsLoading || bellLoading
@@ -166,6 +167,17 @@ function ParentScheduleContent({
   }, [loading, sections, defaultSchedule, childName])
 
   const hasTimetableContent = timetableSlots.length > 0 && timetableBlocks.length > 0
+
+  if ((sectionsError && !sections) || (bellError && !bellSchedules)) {
+    return (
+      <div className="fp-content">
+        <h1 className="fp-page-title mb-10">
+          {childName}&apos;s <em>week.</em>
+        </h1>
+        <PortalLoadFailed onRetry={() => { void refetchSections(); void refetchBells() }} />
+      </div>
+    )
+  }
 
   return (
     <div className="fp-content">
