@@ -19,6 +19,13 @@ const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const actions = vi.hoisted(() => ({ value: null as unknown }))
 const data = vi.hoisted(() => ({ value: null as unknown }))
 const touch = vi.hoisted(() => ({ value: false }))
+const absent = vi.hoisted(() => ({ byStudent: null as unknown, taken: null as unknown, asked: [] as boolean[] }))
+vi.mock('../useAbsentToday', () => ({
+  useAbsentToday: (_s: string, _y: string, { canRead }: { canRead: boolean }) => {
+    absent.asked.push(canRead)
+    return { byStudent: canRead ? absent.byStudent : null, taken: absent.taken, readAt: Date.UTC(2027, 1, 10, 17, 20), loading: false, failed: false, retry: () => {} }
+  },
+}))
 const navigate = vi.hoisted(() => vi.fn())
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.value }))
@@ -135,6 +142,12 @@ beforeEach(() => {
   actions.value = null
   touch.value = false
   data.value = list(ROWS)
+  absent.byStudent = new Map([
+    ['0412', { word: 'Fever', excused: false, guardian: { name: 'Ruth Carter', phone: '(970) 555-0110' } }],
+    ['0414', { word: null, excused: false, guardian: { name: 'Ruth Brooks', phone: '(970) 555-0122' } }],
+  ])
+  absent.taken = { due: 2, waiting: ['s-10A'] }
+  absent.asked = []
   release()
 })
 
@@ -180,6 +193,26 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     await show()
     expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
     expect(screen.getByText(/Mother · \(970\) •••-0110/)).toBeInTheDocument()
+  })
+
+  it('the quick look never calls a restricted parent: it names and calls another, or nobody', async () => {
+    const mother = { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', phone: '(970) 555-0110', contactRestricted: true }
+    const father = { isPrimary: false, relationship: 'father', firstName: 'Owen', lastName: 'Carter', phone: '(970) 555-0199' }
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians: [mother, father] })])
+    search.value = { sel: '0412' }
+    const { unmount } = await show()
+    expect(screen.getByRole('link', { name: /Call/ })).toHaveAttribute('href', 'tel:9705550199')
+    expect(screen.getByText('Owen Carter')).toBeInTheDocument()
+    unmount()
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians: [mother] })])
+    for (const role of ['Principal', 'Counselor']) {
+      who.role = role
+      const view = await show()
+      expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+      expect(screen.queryByText(/0110/)).toBeNull()
+      expect(screen.getByText('Restricted')).toBeInTheDocument()
+      view.unmount()
+    }
   })
 
   it('a vice principal without students:create fixes and selects but is offered no admit or import', async () => {
@@ -292,5 +325,42 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     // Marked as the page's own line, so the app frame doesn't add its banner above it.
     expect(screen.getByText(/No internet\. Showing what was here at/).closest('.offline-line')).not.toBeNull()
     expect(screen.getByText('Ethan Carter')).toBeInTheDocument()
+  })
+})
+
+describe('Students, Absent today', { timeout: 20_000 }, () => {
+  it('lists who is out for the principal, no word first, each with a number to call', async () => {
+    search.value = { show: 'today' }
+    await show()
+    expect(preset(/Absent today\s*2/)).toBeInTheDocument()
+    const rows = screen.getAllByRole('row').slice(1)
+    expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining('Leo Brooks'), expect.stringContaining('Ethan Carter')])
+    expect(rows[0]).toHaveTextContent('No word from home')
+    expect(rows[1]).toHaveTextContent('Fever')
+    expect(screen.getByRole('link', { name: 'Call Ruth Brooks' })).toHaveAttribute('href', 'tel:9705550122')
+    expect(screen.getByText(/1 has no word from home · 1 class hasn’t taken attendance · As of/)).toBeInTheDocument()
+  })
+
+  it('says when no attendance has been taken yet, never that everyone is in', async () => {
+    search.value = { show: 'today' }
+    absent.byStudent = new Map()
+    absent.taken = { due: 2, waiting: ['s-8A', 's-8B'] }
+    await show()
+    expect(screen.getByText('No attendance yet today')).toBeInTheDocument()
+    expect(screen.queryByText('No one is absent today')).not.toBeInTheDocument()
+  })
+
+  it('is not a preset on the list as it opens, which reads nothing for it', async () => {
+    await show()
+    expect(preset(/Absent today/)).not.toBeInTheDocument()
+    expect(absent.asked.every((asked) => !asked)).toBe(true)
+  })
+
+  it('is not offered to the vice principal, who reads nothing for it', async () => {
+    who.role = 'VicePrincipal'
+    search.value = { show: 'today' }
+    await show()
+    expect(preset(/Absent today/)).not.toBeInTheDocument()
+    expect(absent.asked.every((asked) => !asked)).toBe(true)
   })
 })

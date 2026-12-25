@@ -21,10 +21,8 @@ import {
   createCourse,
   updateCourse,
   parseApiError,
-  type CourseResponseDto,
-  type CourseListResponseDto,
-  type CreateCourseDto,
 } from '../services/academics.service'
+import type { CourseListResponseDto, CourseResponseDto, CreateCourseDto } from '@aibrains/shared-types'
 import type { CourseListFilter, CourseWave1, UpdateCourseBody } from '../types/wave1'
 import { courseRefusalText } from '../lib/course-rule-messages'
 import { standardsRefusalText } from '../lib/standards-refusals'
@@ -93,7 +91,7 @@ export function useAllSchoolCourses(
   schoolId: string,
   filters: Omit<CourseListFilter, 'schoolId'> = {},
   enabled = true,
-): { courses: CourseWave1[]; total: number | undefined; isLoading: boolean; isError: boolean; retry: () => void } {
+): { courses: CourseWave1[]; total: number | undefined; isLoading: boolean; isError: boolean; paused?: boolean; retry: () => void } {
   const query = useCourses({ schoolId, filters, limit: 200, enabled })
   const { hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = query
   useEffect(() => {
@@ -104,6 +102,7 @@ export function useAllSchoolCourses(
     total: getCourseTotalFromPages(query.data),
     isLoading: query.isLoading || !!hasNextPage,
     isError: query.isError,
+    paused: query.isPending && query.fetchStatus === 'paused',
     retry: () => void refetch(),
   }
 }
