@@ -266,7 +266,7 @@ export function looksLikeTest(s: StudentLike): boolean {
 // ---------------------------------------------------------------------------
 
 // The app's one definition of low attendance, passed on to the Students tabs.
-export { ATTENDANCE_TREND_DAYS, LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
+export { LOW_ATTENDANCE_THRESHOLD } from '@edforge/config/attendance'
 
 export type StudentCheck = 'low_attendance' | 'no_classroom' | 'duplicate' | 'no_phone' | 'test'
 
