@@ -1,0 +1,208 @@
+/**
+ * Today's absence notes (design absence-notes/notes): the morning's absent
+ * children, the school's note, and one button that puts their families on the
+ * text queue. A dry run first leaves out whoever has since been marked present.
+ */
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { CircleCheck, Clock, Info } from 'lucide-react'
+import type { AbsenceTextSendDto } from '@aibrains/shared-types'
+import { useAbsenceNoteTemplate, useCheckAbsenceNotes, useQueueAbsenceNotes } from '@edforge/api-client/hooks'
+import { readApiError } from '@edforge/api-client/errors'
+import { Avatar, Button, EmptyState, ErrorState, NoAccess, SaveBar, SaveBarRoom, Skeleton, useOnlineStatus, cn } from '@edforge/ui'
+import { formatSchoolTime } from '@edforge/date-utils'
+import { AbsentRegister } from './AbsentRegister'
+import { NotePanel } from './NotePanel'
+import { Calm, card, quiet } from './parts'
+import { useAbsenceDay } from './useAbsenceDay'
+import { children, classGroups, noteDay, families, firstName, holdsOf, sendPlan } from './model'
+
+export function NotesView({ schoolId, date, sends, mine, onOpenQueue }: {
+  schoolId: string
+  date: string
+  /** The office puts families on the queue; leaders and teachers read. */
+  sends: boolean
+  mine: boolean
+  onOpenQueue: () => void
+}) {
+  const online = useOnlineStatus()
+  const day = useAbsenceDay(schoolId, date, { mine })
+  // A teacher isn't given the school's note to read.
+  const template = useAbsenceNoteTemplate(schoolId, { canRead: !mine })
+  const [leftOut, setLeftOut] = useState<ReadonlySet<string>>(new Set())
+  const [queued, setQueued] = useState<{ n: number; names: string[]; at: number; waiting: string[] } | null>(null)
+  const check = useCheckAbsenceNotes(schoolId)
+  const [dry, setDry] = useState<AbsenceTextSendDto>()
+  const request = useRef<{ key: string; id: string } | null>(null)
+  const queue = useQueueAbsenceNotes(schoolId)
+
+  const waiting = useMemo(() => new Set(day.waiting ?? []), [day.waiting])
+  const absentIds = useMemo(() => classGroups(day.records ?? [], day.classes ?? [], waiting, new Map()).flatMap((g) => g.children.map((c) => c.studentId)), [day.records, day.classes, waiting])
+  const idsKey = absentIds.join(',')
+  const ready = !day.loading && !day.failed && template.state === 'ready'
+  const runCheck = check.mutate
+  useEffect(() => {
+    if (!sends || !ready || !online || !idsKey) return
+    runCheck({ date, studentIds: idsKey.split(',') }, { onSuccess: setDry })
+  }, [sends, ready, online, idsKey, date, runCheck])
+
+  const holds = useMemo(() => holdsOf(dry), [dry])
+  const groups = useMemo(() => classGroups(day.records ?? [], day.classes ?? [], waiting, holds), [day.records, day.classes, waiting, holds])
+  const plan = useMemo(() => sendPlan(groups, leftOut), [groups, leftOut])
+  const all = groups.flatMap((g) => g.children)
+  const waitingNames = (day.classes ?? []).filter((c) => waiting.has(c.sectionId)).map((c) => c.sectionName ?? 'A class')
+  const asOf = day.readAt ? formatSchoolTime(new Date(day.readAt)) : undefined
+
+  if (template.state === 'off') {
+    return <Calm title="This school doesn’t send absence notes from EdForge." detail="Homeroom teachers still take attendance, and families see it in the app. An organization admin can turn absence notes on in Settings." />
+  }
+  const refusedCode = readApiError(check.error).code
+  if (day.refused || template.state === 'refused' || refusedCode === 'ABSENCE_NOTE_NOT_ALLOWED') {
+    return <NoAccess title="You can’t open absence notes" who="The school office sends them each morning, and leaders and teachers can read them." />
+  }
+  if (day.failed || template.state === 'failed') {
+    return <ErrorState title="Couldn’t load today’s absences" onRetry={() => { day.retry(); template.refetch() }} />
+  }
+  if (day.loading || template.state === 'loading') {
+    return (
+      <div aria-busy="true">
+        <p role="status" className="sr-only">Loading today’s absences…</p>
+        <Skeleton className="mb-4.5 h-6 w-3/5" />
+        <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_400px]">
+          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-72 rounded-2xl phone:hidden" />
+        </div>
+      </div>
+    )
+  }
+
+  if (queued) {
+    return (
+      <div role="status" className={cn(card, 'flex max-w-190 items-start gap-3.5 p-5')}>
+        <CircleCheck aria-hidden="true" className="h-6.5 w-6.5 flex-none text-state-success-fg" />
+        <div className="min-w-0 flex-1">
+          <p className="m-0 mb-2.5 text-base leading-6">
+            <b className="font-semibold">{`${families(queued.n)} ${queued.n === 1 ? 'is' : 'are'} going on your text queue.`}</b>{' '}
+            {`Put there at ${formatSchoolTime(new Date(queued.at))}; they show up in about two minutes. Nothing has been sent yet: you send each note from your phone.`}
+          </p>
+          {queued.names.length > 0 && (
+            <p data-clarity-mask="true" className={cn('mb-2.5', quiet)}>{`Can’t be reached by text: ${queued.names.join(', ')}.`}</p>
+          )}
+          <ul aria-label="On the way to the queue" className="my-1 flex list-none flex-wrap gap-1.5 p-0">
+            {queued.waiting.map((n, i) => (
+              <li key={`${n}-${i}`} title={n} data-clarity-mask="true">
+                <Avatar decorative name={n} personKind="student" className="h-9 w-9 text-sm" />
+              </li>
+            ))}
+          </ul>
+          <Button variant="filled" className="mt-3" onClick={onOpenQueue}>Open the text queue</Button>
+        </div>
+      </div>
+    )
+  }
+
+  // Everyone is in school only when the absences and the classes' attendance were both read, now.
+  if (all.length === 0) {
+    if (day.stale || (!mine && day.waiting === null)) {
+      return <ErrorState title="Couldn’t check today’s attendance, so this page can’t say who is absent" onRetry={day.retry} />
+    }
+    if (waiting.size > 0) {
+      return <EmptyState icon={<Clock />} title="No absent children so far" description={`${waitingNames.join(', ') || 'Some classes'} ${waitingNames.length === 1 ? 'hasn’t' : 'haven’t'} finished attendance yet.`} />
+    }
+    return (
+      <EmptyState
+        icon={<CircleCheck />}
+        title={mine ? 'No children in your classes are marked absent' : 'Everyone is in school today'}
+        description={`Attendance${asOf ? ` at ${asOf}` : ''} shows no absent children, so there are no notes to send. If a class marks someone absent later, they show up here.`}
+      />
+    )
+  }
+
+  const here = all.filter((c) => c.hold === 'here')
+  const absentNow = all.length - here.length
+  const sample = firstName(all.find((c) => c.hold !== 'here')?.name)
+  const noTemplate = template.state === 'missing'
+  const mayQueue = sends && !noTemplate
+  const send = () => {
+    const key = `${date} ${plan.studentIds.join(',')}`
+    // The same families sent again keep their id, so a retry queues nobody twice.
+    if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() }
+    queue.mutate(
+      { date, studentIds: plan.studentIds, requestId: request.current.id },
+      {
+        onSuccess: () =>
+          setQueued({
+            n: plan.reachable,
+            at: Date.now(),
+            names: plan.unreachable.map((c) => c.name),
+            waiting: all.filter((c) => !c.hold && !leftOut.has(c.studentId)).map((c) => c.name),
+          }),
+      },
+    )
+  }
+  const action = `Put ${families(plan.reachable)} on the text queue`
+  const templateMissing = readApiError(queue.error).code === 'ABSENCE_TEMPLATE_REQUIRED'
+
+  return (
+    <>
+      <p className="m-0 mb-4 text-phone-body">
+        <b className="font-semibold">{`${children(absentNow)}${mine ? ' in your classes' : ''} ${absentNow === 1 ? 'is' : 'are'} absent ${waiting.size ? 'so far' : 'today'},`}</b> {noteDay(date)}.
+      </p>
+      {day.stale && <p role="status" className="mb-4 text-sm leading-5 text-state-warning-fg">{`Couldn’t refresh. This is attendance as of ${asOf}.`}</p>}
+      {!sends && <p className={cn('-mt-2 mb-5', quiet)}>The school office sends these notes each morning from its text queue.</p>}
+      {here.length > 0 && (
+        <Note>
+          <b className="font-semibold">{`${here.map((c) => c.name).join(', ')} ${here.length === 1 ? 'is' : 'are'} no longer marked absent,`}</b>{' '}
+          {`so ${here.length === 1 ? 'that family is' : 'those families are'} left out.`}
+        </Note>
+      )}
+      {waiting.size > 0 && (
+        <Note>
+          <b className="font-semibold">{`${waitingNames.join(', ') || 'Some classes'} ${waitingNames.length === 1 ? 'hasn’t' : 'haven’t'} finished attendance yet,`}</b>{' '}
+          so their children aren’t here. They join when attendance is saved. A child marked late never gets a note.
+        </Note>
+      )}
+      {sends && check.isError && (
+        <Note>
+          Couldn’t check who is still absent.{' '}
+          <button type="button" className="border-0 bg-transparent p-0 font-semibold text-[inherit] underline" onClick={() => runCheck({ date, studentIds: absentIds }, { onSuccess: setDry })}>
+            Try again
+          </button>
+        </Note>
+      )}
+      <div className={cn('grid items-start gap-7', !mine && 'lg:grid-cols-[minmax(0,1fr)_400px]')}>
+        {noTemplate && <div className="lg:order-first"><NotePanel schoolId={schoolId} template={null} sends={sends} sample={sample} date={noteDay(date)} /></div>}
+        <AbsentRegister
+          groups={groups}
+          leftOut={leftOut}
+          asOf={asOf}
+          onToggle={mayQueue ? (id) => setLeftOut((s) => { const next = new Set(s); if (!next.delete(id)) next.add(id); return next }) : undefined}
+        />
+        {!mine && !noTemplate && <NotePanel schoolId={schoolId} template={template.data ?? null} sends={sends} sample={sample} date={noteDay(date)} />}
+      </div>
+      {mayQueue && (
+        <>
+          <SaveBarRoom />
+          <SaveBar
+            state={queue.isPending ? 'saving' : queue.isError ? 'error' : 'changed'}
+            summary={!online ? 'Needs the internet to put families on the queue' : `${families(plan.reachable)} by text`}
+            detail={plan.unreachable.length ? `${plan.unreachable.length} can’t be reached by text` : undefined}
+            action={action}
+            busyLabel="Putting them on the queue"
+            error={{ what: 'Couldn’t put the families on the queue.', rest: templateMissing ? 'The school has no approved note yet.' : 'Nothing was added.' }}
+            blocked={!online ? 'Needs the internet' : !dry ? 'Checking who is still absent' : plan.studentIds.length === 0 ? 'No family is chosen' : undefined}
+            onAction={send}
+          />
+        </>
+      )}
+    </>
+  )
+}
+
+function Note({ children: content }: { children: ReactNode }) {
+  return (
+    <p role="status" data-clarity-mask="true" className="mb-4 flex items-start gap-2.5 rounded-xl bg-state-warning-bg px-3.5 py-3 text-sm leading-5 text-state-warning-fg">
+      <Info aria-hidden="true" className="h-5 w-5 flex-none" />
+      <span>{content}</span>
+    </p>
+  )
+}
