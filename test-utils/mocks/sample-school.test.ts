@@ -455,8 +455,9 @@ describe('money', () => {
     expect(await office(`${F}/invoices/${mine.id}`)).toMatchObject({ invoiceNumber: 'INV-2026-0412', amountDue: 4500, dueDate: '2027-01-30' })
   })
   it('this morning\u2019s 14 payments come to $38,400, $6,250 of it cash, Blake Bennett\u2019s the latest', async () => {
-    const { items } = await office(`${F}/payments?limit=50`)
-    for (const p of items) paymentResponseSchema.parse(p)
+    const all = (await office(`${F}/payments?limit=50`)).items
+    for (const p of all) paymentResponseSchema.parse(p)
+    const items = all.filter((p: Payment) => p.paidAt!.startsWith(TODAY))
     const sum = (rows: Payment[]) => rows.reduce((n, p) => n + p.amount, 0)
     expect([items.length, sum(items), sum(items.filter((p: Payment) => p.gateway === 'cash'))]).toEqual([14, 38400, 6250])
     expect(items.slice(0, 2)).toMatchObject([{ studentName: 'Blake Bennett', amount: 5100, receiptNumber: 'R-1214' }, { studentName: 'Amelia Adams', amount: 7950 }])

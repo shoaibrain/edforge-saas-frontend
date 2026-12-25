@@ -13,7 +13,7 @@
 
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
-import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
+import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, Payment, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
 import {
   SAMPLE,
   academicYearDto,
@@ -60,8 +60,8 @@ import {
 } from '../fixtures/sample-school/day'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
-import { LESSONS, LEFT_ON, MONEY_TODAY } from '../fixtures/sample-school/drawn'
-import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
+import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT } from '../fixtures/sample-school/drawn'
+import { LATE_ACCOUNTS, LATE_INVOICES, LATEST_PAPER, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
@@ -173,15 +173,43 @@ const leads = (persona?: string) => !persona || ['admin', 'principal', 'vice-pri
 const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
 
 /** The money on Today, the late invoices and this morning's payments. Every other money read belongs to the Finance screens and is not answered here. */
-function paymentsSummary(from: string, to: string) {
-  const { total, payments } = from === to ? MONEY_TODAY.morning : MONEY_TODAY.week
-  const none = { count: 0, amount: 0 }
+interface MoneyIn { total: number; payments: number }
+interface Reversed { count: number; amount: number }
+const NONE: Reversed = { count: 0, amount: 0 }
+/** The published summary: a refunded payment is still one that came in, so `money.payments` counts it. */
+export function paymentsSummaryOf(from: string, to: string, money: MoneyIn, voided = NONE, refunded = NONE) {
   return {
-    schoolId: SAMPLE.school.id, from, to, completed: { count: payments, amount: total }, partiallyRefunded: { ...none, refundedAmount: 0, netAmount: 0 }, refunded: none, voided: none, pending: none, failed: none,
-    netCollected: total, totalRefunded: 0, totalCount: payments, truncated: false, generatedAt: SAMPLE.now.iso,
+    schoolId: SAMPLE.school.id, from, to, completed: { count: money.payments - refunded.count, amount: money.total }, partiallyRefunded: { ...NONE, refundedAmount: 0, netAmount: 0 }, refunded, voided, pending: NONE, failed: NONE,
+    netCollected: money.total, totalRefunded: refunded.amount, totalCount: money.payments + voided.count, truncated: false, generatedAt: SAMPLE.now.iso,
   }
 }
-const lateBills = (): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false })
+const reversed = (status: Payment['status']): Reversed => {
+  const rows = PAYMENTS_REVERSED.filter((p) => p.status === status)
+  return { count: rows.length, amount: rows.reduce((n, p) => n + p.amount, 0) }
+}
+/** A day, the month from its first, or the week. */
+function paymentsSummary(from: string, to: string) {
+  if (from === to) return paymentsSummaryOf(from, to, from === TODAY ? MONEY_TODAY.morning : { total: 0, payments: 0 })
+  if (from === `${TODAY.slice(0, 8)}01`) return paymentsSummaryOf(from, to, MONEY_IN_FEBRUARY, reversed('cancelled'), reversed('refunded'))
+  return paymentsSummaryOf(from, to, MONEY_TODAY.week)
+}
+export const cashTodayOf = (total: number, paymentCount: number, byMethod: Record<string, number>) => ({ date: TODAY, total, paymentCount, byMethod, lastPaymentAt: paymentCount ? PAYMENTS_TODAY[0].paidAt : null })
+const thisMorning = () => {
+  const byMethod: Record<string, number> = {}
+  for (const p of PAYMENTS_TODAY) byMethod[p.gateway] = (byMethod[p.gateway] ?? 0) + p.amount
+  return cashTodayOf(MONEY_TODAY.morning.total, MONEY_TODAY.morning.payments, byMethod)
+}
+export const moneyDashboard = (cashToday: ReturnType<typeof cashTodayOf> = thisMorning()): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated' | 'cashToday'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false, cashToday })
+/** Every payment held here, the latest first: this morning's 14, February's three taken back, and the two receipts drawn. */
+export const paymentsHeld = (): Payment[] => [...PAYMENTS_TODAY, ...PAYMENTS_REVERSED, ...DRAWN_RECEIPTS.map((r) => r.payment)].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+/** Every receipt here has reached its parent, but the two Payments draws as not sent. */
+function receiptDelivery(paymentId: string) {
+  const p = paymentsHeld().find((x) => x.id === paymentId)
+  if (!p?.paidAt || DRAWN_RECEIPTS.some((r) => r.payment.id === paymentId)) return []
+  const item = { kind: 'receipt', id: paymentId, deliveryKnown: true }
+  if ((RECEIPT_NOT_SENT as readonly string[]).includes(p.studentName ?? '')) return [{ ...item, state: 'not_sent', messages: [] }]
+  return [{ ...item, state: 'read', at: p.paidAt, messages: [{ messageId: relatedId(p.id, 'c8000000'), sentAt: p.paidAt, sentBy: p.paidBy, state: 'read', at: p.paidAt, people: [{ name: p.payerName, state: 'read', at: p.paidAt, channels: { inApp: { state: 'read', at: p.paidAt } } }] }] }]
+}
 
 export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.iso }: SampleSchoolOptions = {}): HttpHandler[] {
   const students = SAMPLE.students
@@ -490,26 +518,36 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const q = new URL(request.url).searchParams
       return HttpResponse.json(paymentsSummary(q.get('from') ?? TODAY, q.get('to') ?? TODAY))
     }),
-    http.get('/api/finance/schools/:schoolId/dashboard/summary', () => HttpResponse.json(lateBills())),
-    // The latest payments: this morning's 14. The earlier ones are not held, so a question about one student, family or word is not answered.
+    http.get('/api/finance/schools/:schoolId/dashboard/summary', () => HttpResponse.json(moneyDashboard())),
+    // The payments the screens draw; the year's others are not held, so a question about one student, family or word is not answered.
     http.get('/api/finance/schools/:schoolId/payments', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
-      return ['studentId', 'familyId', 'search'].some((k) => url.searchParams.has(k)) ? undefined : HttpResponse.json(page(PAYMENTS_TODAY, url))
+      const status = url.searchParams.get('status')
+      return ['studentId', 'familyId', 'search'].some((k) => url.searchParams.has(k)) ? undefined : HttpResponse.json(page(paymentsHeld().filter((p) => !status || p.status === status), url))
     }),
-    // The two receipts the receipt screen draws, and the money decisions about them.
+    // The two receipts the receipt screen draws, this morning's latest, and the money decisions about them.
     http.get('/api/finance/payments/:paymentId', ({ params }) => {
-      const drawn = DRAWN_RECEIPTS.find((r) => r.payment.id === params.paymentId)
-      return !readsMoney(persona) ? refused('FORBIDDEN') : drawn && HttpResponse.json(drawn.payment)
+      const held = paymentsHeld().find((p) => p.id === params.paymentId)
+      return !readsMoney(persona) ? refused('FORBIDDEN') : held && HttpResponse.json(held)
     }),
     http.get('/api/finance/payments/:paymentId/receipt', ({ params }) => {
-      const drawn = DRAWN_RECEIPTS.find((r) => r.payment.id === params.paymentId)
-      return !readsMoney(persona) ? refused('FORBIDDEN') : drawn && HttpResponse.json(drawn.receipt)
+      const receipt = [...DRAWN_RECEIPTS.map((r) => r.receipt), LATEST_PAPER].find((r) => r.paymentId === params.paymentId)
+      return !readsMoney(persona) ? refused('FORBIDDEN') : receipt && HttpResponse.json(receipt)
     }),
-    // No invoice or receipt has a message held here, and none bounced.
-    http.get('/api/finance/schools/:schoolId/billing-messages', () => (readsMoney(persona) ? HttpResponse.json({ items: [] }) : refused('FORBIDDEN'))),
+    // An invoice, and the two drawn receipts, have no message held here; none bounced.
+    http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const url = new URL(request.url)
+      return HttpResponse.json({ items: url.searchParams.get('kind') === 'receipt' ? csv(url, 'ids').flatMap(receiptDelivery) : [] })
+    }),
+    http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: true, finDeliveryStatus: true } }) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/money-requests', () => (readsMoney(persona) ? HttpResponse.json({ items: [], hasMore: false }) : refused('FORBIDDEN'))),
-    http.get('/api/finance/schools/:schoolId/refunds', () => (readsMoney(persona) ? HttpResponse.json({ items: [waitingRefund()], hasMore: false }) : refused('FORBIDDEN'))),
+    http.get('/api/finance/schools/:schoolId/refunds', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const status = new URL(request.url).searchParams.get('status')
+      return HttpResponse.json({ items: [waitingRefund(), ...REFUNDS_DONE].filter((r) => !status || r.status === status), hasMore: false })
+    }),
     http.get('/api/finance/schools/:schoolId/approvals', () =>
       readsMoney(persona) ? HttpResponse.json({ items: [{ id: waitingRefund().id, kind: 'refund', paymentId: WAITING_RECEIPT.payment.id, canDecide: persona === 'principal', canWithdraw: persona === 'accountant' }], truncated: false }) : refused('FORBIDDEN'),
     ),
