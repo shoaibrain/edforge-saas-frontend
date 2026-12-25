@@ -47,7 +47,7 @@ import type { Scene } from './scene'
 import { usePlaceInTime } from './usePlaceInTime'
 import { usePhoneTitle } from './usePhoneTitle'
 import { useSchoolClock } from './useSchoolClock'
-import { comingUpTo, examsBegin, leads, nextClass, opensOn, PERIODS, step, termFor } from './views'
+import { comingUpTo, examsBegin, leads, nextClass, onlyView, opensOn, PERIODS, step, termFor } from './views'
 import { showing, WORDS } from './words'
 
 const SEGMENTS = PERIODS.map((value) => ({ value, label: WORDS.views[value], ...(VIEW_KEYS[value] && { key: VIEW_KEYS[value] }) }))
@@ -65,7 +65,9 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const dates = useMemo(() => createDates(settings?.calendarSystem), [settings?.calendarSystem])
   const weekStart = settings?.weekStartsOn === 'monday' ? 1 : 0
 
-  const place = usePlaceInTime(opensOn(role, phone), today, phone ? 'schedule' : 'week')
+  const only = onlyView(role)
+  const address = usePlaceInTime(opensOn(role, phone), today, phone ? 'schedule' : 'week')
+  const place = only ? { ...address, view: only } : address
   const { view } = place
   const event = useNewEvent(role, place, clock, online)
   // The calendar follows the event being written to the day it lands on.
@@ -141,7 +143,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
   }
   const move = (by: 1 | -1) => place.move({ day: step(view, day, by, { dates, today, weekend, terms: school.terms }) })
   const keys = { onPrevious: () => move(-1), onNext: () => move(1), onToday: () => place.move({ day: today }) }
-  useTimeKeys({ ...keys, onView: show, views: PERIODS }, !phone && !event.open)
+  useTimeKeys({ ...keys, onView: show, views: only ? [] : PERIODS }, !phone && !event.open)
 
   const [when, where] = dateLine()
   function dateLine(): [string, string | undefined] {
@@ -214,12 +216,12 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const time = {
     view,
     ...keys,
-    views: <Segmented fit aria-label={WORDS.view} options={SEGMENTS} value={view === 'schedule' ? null : view} onChange={show} />,
-    onSchedule: () => place.move({ view: view === 'schedule' ? period : 'schedule' }),
+    views: only ? null : <Segmented fit aria-label={WORDS.view} options={SEGMENTS} value={view === 'schedule' ? null : view} onChange={show} />,
+    ...(!only && { onSchedule: () => place.move({ view: view === 'schedule' ? period : 'schedule' }) }),
   }
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col" data-unit={`shell-calendar-${view}`}>
       <div className="flex flex-wrap items-end gap-3 pb-5 pt-2 phone:pb-3.5 phone:pt-0">
         <div className="min-w-60 flex-1">
           {!phone && (

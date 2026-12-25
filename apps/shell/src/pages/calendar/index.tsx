@@ -132,7 +132,7 @@ export default function CalendarPage() {
   // The defaults are chosen once, so a resize keeps the view on screen (§10.4).
   const defaultView = useRef<CalendarPageView>(defaultViewFor({ phone: isPhone, roles, portalOnly }))
   const defaultLens = useRef<CalendarLens>(defaultLensFor({ roles, portalOnly }))
-  const view: CalendarPageView = search.view === 'term' ? 'month' : (search.view ?? defaultView.current)
+  const view: CalendarPageView = search.view ?? defaultView.current
   const lens: CalendarLens = search.lens ?? defaultLens.current
   const todayBs = bsOf(today) ?? { year: 2083, month: 1, day: 1 }
   const date = parseBsDay(search.date) ?? todayBs

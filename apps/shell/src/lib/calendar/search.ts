@@ -13,13 +13,11 @@ export type CalendarPageView = (typeof CALENDAR_VIEWS)[number]
 export const LAYER_IDS = ['events', 'closures', 'terms', 'staff', 'fees', 'leave'] as const
 export type LayerId = (typeof LAYER_IDS)[number]
 
-/** The views and the day of the approved Calendar (pages/v2/calendar), beside the ones this page has. */
-const V2_VIEWS = [...CALENDAR_VIEWS, 'term'] as const
-
 export interface CalendarSearch {
   school?: string
-  view?: (typeof V2_VIEWS)[number]
+  view?: CalendarPageView
   date?: string
+  /** The day and the opened day of the approved Calendar (pages/v2/calendar). */
   day?: string
   all?: string
   layers?: string
@@ -57,7 +55,7 @@ export function formatLayers(ids: readonly LayerId[]): string {
 const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined)
 
 export function validateCalendarSearch(raw: Record<string, unknown>): CalendarSearch {
-  const view = V2_VIEWS.find((v) => v === raw.view)
+  const view = CALENDAR_VIEWS.find((v) => v === raw.view)
   const day = text(raw.day)
   const date = text(raw.date)
   const layers = text(raw.layers)

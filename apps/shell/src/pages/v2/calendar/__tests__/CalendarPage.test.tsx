@@ -65,7 +65,6 @@ describe('what opens', () => {
   it.each<[V2Role, string, string]>([
     ['admin', 'Day', 'Wednesday, February 10, 2027'],
     ['teacher', 'Day', 'Wednesday, February 10, 2027'],
-    ['student', 'Day', 'Wednesday, February 10, 2027'],
     ['accountant', 'Month', 'February 2027'],
   ])('%s opens on %s', async (role, view, line) => {
     open(role)
@@ -79,6 +78,14 @@ describe('what opens', () => {
     await ready()
     expect(screen.getByRole('button', { name: /From today, February 10/ })).toBeInTheDocument()
     expect(screen.queryByRole('radio', { checked: true })).toBeNull()
+  })
+
+  it.each<V2Role>(['parent', 'student'])('gives a %s the Schedule alone, whatever view a link names', async (role) => {
+    open(role, '?view=week')
+    await ready()
+    expect(screen.getByRole('button', { name: /From today, February 10/ })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Week' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Schedule' })).toBeNull()
   })
 
   it('opens a phone on what is coming, with no steps or views', async () => {
