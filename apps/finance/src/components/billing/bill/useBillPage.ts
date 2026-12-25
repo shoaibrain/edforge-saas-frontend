@@ -149,6 +149,22 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
     setConflict(null)
     setOutcome({ result, issue: asIssue })
   }
+  // Only the drafts that did not issue are asked for again, so nobody is billed twice.
+  const [issuingRest, setIssuingRest] = useState(false)
+  const issueRest = async () => {
+    if (!outcome || issuingRest || outcome.result.issueFailed.length === 0) return
+    setIssuingRest(true)
+    const ids = outcome.result.issueFailed
+    try {
+      const r = await issue.mutateAsync({ invoiceIds: ids })
+      const left = r.failedIds
+      setOutcome({ issue: true, result: { ...outcome.result, issued: outcome.result.issued + r.issued, issueFailed: left } })
+    } catch {
+      // Still not issued: the count and the button stay as they were.
+    } finally {
+      setIssuingRest(false)
+    }
+  }
   const overrideAgreement = (reason: string) => {
     if (conflict) void run(conflict.issue, { reason }, conflict.labels, conflict.made)
   }
@@ -236,6 +252,8 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
     closeConflict: () => setConflict(null),
     overrideAgreement,
     outcome,
+    issueRest,
+    issuingRest,
     reset,
     feesLoading: feesQuery.isLoading,
   }

@@ -2129,7 +2129,10 @@
       "perMonth": "{{count}} months picked: each student gets one invoice per month.",
       "eachSome": "{{count}} at {{amount}}",
       "byAgreement": "{{count}} by agreement",
-      "optInMatched": "optional fees matched per student"
+      "optInMatched": "optional fees matched per student",
+      "position": "{{n}} of {{total}}",
+      "previous": "Previous student",
+      "next": "Next student"
     },
     "dock": {
       "due": "Due",
@@ -2145,7 +2148,8 @@
       "drafts": "Save as drafts",
       "issue": "Issue invoice",
       "issueN": "Issue {{count}} invoices",
-      "issueMany": "Issue {{count}}"
+      "issueMany": "Issue {{count}}",
+      "working": "Working…"
     },
     "blocked": {
       "who": "Pick who to bill",
@@ -2184,7 +2188,23 @@
       "refused": "The server refused this request. Nothing was made for this label.",
       "network": "The connection dropped before the server answered. Check Invoices before trying again.",
       "backgroundUnknown": "{{label}} is being made in the background, but its progress could not be read. Check Invoices for the drafts before billing again.",
-      "noStudents": "The students of these grades could not be loaded. Try again in a moment."
+      "noStudents": "The students of these grades could not be loaded. Try again in a moment.",
+      "issueRest_one": "Issue the other {{count}}",
+      "issueRest_other": "Issue the other {{count}}"
+    },
+    "back": "Accounts",
+    "sub": "Bill a class or the whole school at once. Nothing is sent until you issue.",
+    "how": {
+      "title": "How it goes out"
+    },
+    "checks": {
+      "title": "Before it goes out",
+      "gets_one": "{{count}} student gets an invoice",
+      "gets_other": "{{count}} students get an invoice",
+      "owing_one": "{{count}} student still owes from before",
+      "owing_other": "{{count}} students still owe from before",
+      "owingShown_one": "{{count}} student still owes from before. Their invoice shows it.",
+      "owingShown_other": "{{count}} students still owe from before. Their invoices show it."
     }
   },
   "takePayment": {
