@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 import { state, reset, invoice, navigate, serverList } from './invoices-page-harness'
 
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePersonas: () => ['accountant'] }))
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {
@@ -49,12 +50,12 @@ beforeEach(() => reset())
 
 describe('Invoices page agreement filter', () => {
   it('lists the invoices the agreement priced, from the server filter, and names it', () => {
-    state.search = { agreementChainId: 'chain-1', agreementTitle: 'Ansari 2083' }
-    state.agreementItems = [invoice({ id: 'a1', invoiceNumber: 'INV-AG-1', studentName: 'Aatif Ansari' })]
+    state.search = { agreementChainId: 'chain-1', agreementTitle: 'Ansel 2083' }
+    state.agreementItems = [invoice({ id: 'a1', invoiceNumber: 'INV-AG-1', studentName: 'Andy Ansel' })]
     state.invoices = [invoice({ id: 'other', invoiceNumber: 'INV-OTHER', dueDate: '2026-11-18' })]
     renderPage()
     expect(state.agreementFilters).toEqual({ agreementChainId: 'chain-1' })
-    expect(screen.getByText(/invoicesMonth.agreement.only/).textContent).toContain('Ansari 2083')
+    expect(screen.getByText(/invoicesMonth.agreement.only/).textContent).toContain('Ansel 2083')
     expect(screen.queryByText('INV-OTHER')).toBeNull()
   })
 
@@ -65,7 +66,7 @@ describe('Invoices page agreement filter', () => {
   })
 
   it('clearing drops the filter from the URL', () => {
-    state.search = { agreementChainId: 'chain-1', agreementTitle: 'Ansari 2083' }
+    state.search = { agreementChainId: 'chain-1', agreementTitle: 'Ansel 2083' }
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'invoicesMonth.agreement.clear' }))
     const call = navigate.mock.calls.at(-1)?.[0] as { search: (prev: Record<string, unknown>) => Record<string, unknown> }

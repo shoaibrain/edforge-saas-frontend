@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { LocationResponseDto } from '@aibrains/shared-types'
 import { initI18n } from '@edforge/i18n'
@@ -157,7 +157,7 @@ describe('desktop (DeskRooms)', () => {
   it('filters rooms free in the morning', async () => {
     renderPage()
     await screen.findByRole('button', { name: 'Room 101, Classroom' })
-    fireEvent.click(screen.getByRole('button', { name: 'Free in the morning' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Free in the morning' }))
     expect(screen.queryByRole('button', { name: 'Room 101, Classroom' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Room 102, Classroom' })).toBeInTheDocument()
   })
@@ -226,7 +226,7 @@ describe('phone (PhoneRooms)', () => {
     expect(screen.queryByRole('navigation', { name: 'Setup steps' })).not.toBeInTheDocument()
     const chrome = getPhoneChrome()
     expect(chrome).toMatchObject({ chrome: 'pushed', title: 'Rooms', primaryAction: { label: 'Add room' } })
-    chrome!.primaryAction!.onPress()
+    act(() => chrome!.primaryAction!.onPress())
     expect(await screen.findByRole('dialog')).toHaveTextContent('Add a room')
   })
 })

@@ -43,15 +43,9 @@ export default defineConfig({
       ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } }
       : {}),
   },
-  expect: {
-    toHaveScreenshot: {
-      maxDiffPixelRatio: 0.01,
-      threshold: 0.2,
-    },
-  },
   projects: [
-    // Default project — existing invocations (test:e2e, test:e2e:visual,
-    // env-gated suites) keep working unchanged. Includes the @seed harness
+    // Default project — existing invocations (test:e2e, env-gated suites)
+    // keep working unchanged. Includes the @seed harness
     // because the test agents' planner/generator setup runs it here.
     {
       name: 'chromium',
@@ -118,6 +112,14 @@ export default defineConfig({
       testMatch: /calibrate\.spec\.ts$/,
       timeout: 120_000,
       retries: 0,
+      use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
+    },
+    {
+      name: 'design-off-units',
+      testDir: './scripts/design-parity',
+      testMatch: /off-units\.spec\.ts$/,
+      timeout: 120_000,
+      retries: 1,
       use: { ...devices['Desktop Chrome'], deviceScaleFactor: 1, serviceWorkers: 'block' },
     },
     {

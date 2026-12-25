@@ -1,0 +1,107 @@
+[
+  {
+    "pr": 1672,
+    "head": "8ecb175104ba3017b0e845ce0c3928ef217f5a9f",
+    "verdict": "PR-1672-8ecb175.md",
+    "pages": [
+      "pending-devices-punches",
+      "pending-student-leave-queue",
+      "people-attendance-attendance-month",
+      "people-attendance-staff-attendance-day",
+      "people-leave-ask-for-leave",
+      "people-leave-decide-leave",
+      "people-leave-leave",
+      "people-leave-record-leave"
+    ]
+  },
+  {
+    "pr": 1667,
+    "head": "bab926d065565e166398bb044e818399b3c51475",
+    "verdict": "PR-1667-bab926d.md",
+    "pages": [
+      "finance-payments-payments",
+      "finance-payments-refund",
+      "pending-cheques-cheques"
+    ]
+  },
+  {
+    "pr": 1462,
+    "head": "ac0f11e0e10ca6c87ed2ab2bf70bd3df69ff40f4",
+    "verdict": "PR-1462-ac0f11e.md",
+    "pages": [
+      "academics-classes-rollcall"
+    ]
+  },
+  {
+    "pr": 1729,
+    "head": "22114fa49f1459ed1aed6d5d003783338d49acbb",
+    "verdict": "PR-1729-22114fa.md",
+    "pages": [
+      "academics-classes-rollcall"
+    ]
+  },
+  {
+    "pr": 1732,
+    "head": "04432288dce2fdb8df7ff9a5730c0b00dcf63088",
+    "verdict": "PR-1732-0443228.md",
+    "pages": [
+      "academics-classes-rollcall"
+    ]
+  },
+  {
+    "pr": 1468,
+    "head": "c0af95f588e431703681c336482cc67b52827b07",
+    "verdict": "PR-1468-c0af95f.md",
+    "pages": [
+      "academics-classes-list",
+      "academics-classes-add-section"
+    ]
+  },
+  {
+    "pr": 1902,
+    "head": "129336a4987edd9f715167016b7aef69e8b0fd7a",
+    "verdict": "PR-1902-129336a.md",
+    "pages": [
+      "people-residence-warden-roll-call"
+    ]
+  },
+  {
+    "pr": 1961,
+    "head": "7383c3db280447f55ba22a0a6668cc5cbc8d5c77",
+    "verdict": "PR-1961-7383c3d.md",
+    "pages": [
+      "academics-classes-rollcall"
+    ]
+  },
+  {
+    "pr": 1970,
+    "head": "576789be9131a355add52665297ec7d36f8edfab",
+    "verdict": "PR-1970-576789b.md",
+    "pages": [
+      "academics-classes-add-section",
+      "academics-classes-list",
+      "academics-classes-rollcall"
+    ]
+  },
+  {
+    "pr": 1994,
+    "head": "12941c1ff7eef8b1fa3ca95e09ba91b4e47c37d7",
+    "verdict": "PR-1994-12941c1.md",
+    "pages": [
+      "academics-curriculum-add-course"
+    ]
+  },
+  {
+    "pr": 2066,
+    "head": "b5b058ef97f620205eb92fba17f15f8a7836f474",
+    "verdict": "PR-2066-b5b058e.md",
+    "pages": [
+      "academics-classes-add-section",
+      "academics-classes-classroom-stream",
+      "academics-classes-homework",
+      "academics-classes-list",
+      "academics-classes-new-post",
+      "final-lessons-lessons"
+    ]
+  }
+]

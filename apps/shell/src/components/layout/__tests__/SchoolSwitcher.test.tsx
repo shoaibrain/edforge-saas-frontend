@@ -40,7 +40,7 @@ vi.mock('../../../stores/app.store', () => ({
 vi.mock('../../../lib/shell-context', () => ({ useShell: () => ({ setActiveSchool }) }))
 vi.mock('../../../services/tenant.service', () => ({ tenantService: { getSchools } }))
 
-import { SchoolSwitcher } from '../SchoolSwitcher'
+import { SchoolSwitcher, SidebarSchoolHead } from '../SchoolSwitcher'
 import { workSchoolIds } from '../../../lib/shell-people'
 
 const ALL: School[] = [
@@ -85,7 +85,7 @@ describe('SchoolSwitcher', () => {
     const menu = await open(PERSONAS.orgAdmin, SCHOOLS.scoggins.id)
     expect(rowNames(menu)).toEqual(['All schools', 'Golden Gate School', 'Himalayan Model School', 'Scoggins Middle School', 'Westfield High School'])
     expect(within(menu).getByPlaceholderText('Find a school')).toBeInTheDocument()
-    expect(within(menu).getByText('Setting up')).toBeInTheDocument()
+    expect(within(menu).getByText(/· Setting up$/)).toBeInTheDocument()
     expect(within(menu).getByRole('menuitem', { name: 'New school' })).toHaveAttribute('href', '/settings/organization/schools/new')
     expect(within(menu).getByRole('menuitem', { name: 'Manage schools' })).toHaveAttribute('href', '/settings/organization')
   })
@@ -165,6 +165,19 @@ describe('SchoolSwitcher', () => {
       expect(within(menu).queryByRole('menuitem', { name: /All schools/ })).not.toBeInTheDocument()
       expect(rowNames(menu)).toEqual(['Golden Gate School'])
     })
+  })
+
+  it('the sidebar head names a parent’s one school with their role, and opens nothing', async () => {
+    state.user = PERSONAS.parent
+    state.activeSchoolId = SCHOOLS.goldenGate.id
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SidebarSchoolHead />
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText(SCHOOLS.goldenGate.name)).toBeInTheDocument()
+    expect(screen.getByText('Parent')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('speaks Nepali', async () => {

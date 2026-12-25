@@ -23,6 +23,54 @@ describe('state primitives', () => {
     expect(screen.getByText('Calendar defaults may need review.')).toBeTruthy()
   })
 
+  it('draws the kit neutral banner: no line, tertiary ground, primary text, the caller\'s icon only', () => {
+    render(
+      <InlineAlert variant="neutral" icon={<svg data-testid="wifi" />}>
+        You're offline. Showing what was saved at 10:12 AM.
+      </InlineAlert>
+    )
+    const box = screen.getByRole('status')
+    for (const c of ['border-0', 'bg-[rgb(var(--background-tertiary))]', 'text-[rgb(var(--text-primary))]', 'rounded-[var(--radius-md)]', 'px-3.5', 'py-3', 'leading-5']) expect(box.classList).toContain(c)
+    expect(box.className).not.toMatch(/state-info/)
+    expect(screen.getByTestId('wifi').parentElement?.className).toContain('[&_svg]:size-[18px]')
+  })
+
+  it('a neutral banner with no icon has no empty icon slot', () => {
+    render(<InlineAlert variant="neutral">Saved on this device.</InlineAlert>)
+    expect(screen.getByRole('status').children).toHaveLength(1)
+  })
+
+  it('draws the kit gray, plain ink, danger text and danger fill buttons', () => {
+    const want: Record<string, string[]> = {
+      gray: ['bg-[rgb(var(--background-tertiary))]', 'text-[rgb(var(--text-primary))]', 'hover:brightness-[.97]'],
+      'plain-ink': ['bg-transparent', 'text-[rgb(var(--tint-ink))]', 'hover:bg-[rgb(var(--tint-soft))]'],
+      'danger-text': ['bg-transparent', 'text-[rgb(var(--state-danger-fg))]', 'hover:bg-[rgb(var(--state-danger-bg))]'],
+      'danger-fill': ['bg-[rgb(var(--action-danger-bg))]', 'text-[rgb(var(--action-danger-fg))]'],
+    }
+    for (const [variant, classes] of Object.entries(want)) {
+      const { unmount } = render(<Button variant={variant as 'gray'}>Go</Button>)
+      const b = screen.getByRole('button', { name: 'Go' })
+      for (const c of [...classes, 'font-semibold', 'rounded-xl', 'leading-5.5', 'touch:h-11', 'active:[transform:scale(.96)]', 'disabled:opacity-45']) expect(b.classList).toContain(c)
+      unmount()
+    }
+  })
+
+  it('draws the kit filled button', () => {
+    render(<Button variant="filled">Admit a student</Button>)
+    const b = screen.getByRole('button', { name: 'Admit a student' })
+    for (const c of ['bg-[rgb(var(--tint))]', 'text-[rgb(var(--on-tint))]', 'hover:bg-[rgb(var(--tint-pressed))]', 'font-semibold', 'rounded-xl', 'leading-5.5', 'touch:h-11']) expect(b.classList).toContain(c)
+  })
+
+  it('draws the kit tinted plain button', () => {
+    render(<Button variant="plain">Import students</Button>)
+    const b = screen.getByRole('button', { name: 'Import students' })
+    for (const c of ['bg-transparent', 'font-semibold', 'text-[rgb(var(--tint))]', 'hover:bg-[rgb(var(--tint-soft))]', 'hover:text-[rgb(var(--tint-ink))]', 'rounded-xl', 'touch:h-11']) expect(b.classList).toContain(c)
+    expect(b.className).not.toMatch(/touch:text-base/)
+    expect(b.className).not.toMatch(/(^|\s)(font-medium|rounded-lg|transition-all)(\s|$)/)
+    for (const c of ['active:[transform:scale(.96)]', 'motion-reduce:active:[transform:none]', 'disabled:opacity-45', 'disabled:cursor-not-allowed', 'disabled:pointer-events-auto']) expect(b.classList).toContain(c)
+    expect(b.className).not.toMatch(/(^|\s)(disabled:opacity-50|disabled:pointer-events-none)(\s|$)/)
+  })
+
   it('renders empty, loading, and error states with actions', () => {
     render(
       <>
@@ -110,27 +158,33 @@ describe('SegmentedControl', () => {
       />
     )
 
-    expect(screen.getByRole('group', { name: 'Density' })).toBeTruthy()
-    const selected = screen.getByRole('button', { name: 'Comfortable' })
-    expect(selected.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('radiogroup', { name: 'Density' })).toBeTruthy()
+    const selected = screen.getByRole('radio', { name: 'Comfortable' })
+    expect(selected.getAttribute('aria-checked')).toBe('true')
+    expect(selected.tabIndex).toBe(0)
+    expect(screen.getByRole('radio', { name: 'Compact' }).tabIndex).toBe(-1)
     expect(selected.getAttribute('role')).not.toBe('tab')
   })
 
-  it('draws the selected segment and the track from the segment tokens, lighter selected in both themes (L-13)', () => {
+  it('is the kit segmented control (.ef-seg): a radiogroup whose arrows move the choice', () => {
+    const onChange = vi.fn()
     render(
       <SegmentedControl
         aria-label="Appearance"
         value="dark"
-        onChange={() => {}}
+        onChange={onChange}
         tabs={[
           { id: 'light', label: 'Light' },
           { id: 'dark', label: 'Dark' },
         ]}
       />
     )
-    expect(screen.getByRole('group', { name: 'Appearance' }).className).toContain('bg-[rgb(var(--segment-track))]')
-    expect(screen.getByRole('button', { name: 'Dark' }).className).toContain('bg-[rgb(var(--segment-selected))]')
-    expect(screen.getByRole('button', { name: 'Light' }).className).not.toContain('--segment-selected')
+    const group = screen.getByRole('radiogroup', { name: 'Appearance' })
+    expect(group).toHaveClass('ef-seg')
+    expect(screen.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Light' })).toHaveAttribute('aria-checked', 'false')
+    fireEvent.keyDown(group, { key: 'ArrowLeft' })
+    expect(onChange).toHaveBeenCalledWith('light')
   })
 })
 

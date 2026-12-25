@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { childGrades, familiesToCsv, familySearchViews, familyStats, familyViews, householdGuardians, lateInvoices, linkPlan, matchesSize, sharedGuardian } from './families'
+import { childGrades, familiesToCsv, familyContact, familySearchViews, familyStats, familyViews, householdGuardians, lateInvoices, linkPlan, matchesSize, sharedGuardian } from './families'
 import type { StudentLike } from './students'
 
 function s(id: string, first: string, last: string, grade: string, extra: Partial<StudentLike> = {}): StudentLike {
@@ -10,19 +10,19 @@ const students = [
   s('a', 'Aastha', 'Gupta', '7'),
   s('b', 'Aman', 'Gupta', '5'),
   s('c', 'Aayush', 'Gupta', '10', { status: 'withdrawn' }),
-  s('d', 'Abdul', 'Ansari', 'UKG'),
+  s('d', 'Abdul', 'Ansel', 'UKG'),
   s('e', 'Ram', 'Thapa', '2', { guardians: [] }),
 ]
 const entries = [
   { familyId: 'f1', name: 'Gupta family', contact: { name: 'Anil Gupta', phone: '9841000001' }, studentIds: ['a', 'b', 'c'] },
-  { familyId: 'f2', name: 'Ansari family', contact: { name: 'Ojir Ansari' }, studentIds: ['d'] },
+  { familyId: 'f2', name: 'Ansel family', contact: { name: 'Ojir Ansel' }, studentIds: ['d'] },
   { familyId: 'f3', name: 'Gone family', contact: { name: 'X' }, studentIds: ['c'] },
 ]
 
 describe('family views', () => {
   it('keeps children still at school in grade order, drops families with none left', () => {
     const v = familyViews(entries, students)
-    expect(v.map((f) => f.name)).toEqual(['Ansari family', 'Gupta family'])
+    expect(v.map((f) => f.name)).toEqual(['Ansel family', 'Gupta family'])
     expect(v[1].children.map((c) => c.firstName)).toEqual(['Aman', 'Aastha'])
   })
   it('filters by size', () => {
@@ -75,17 +75,17 @@ describe('suggestions', () => {
     expect(sharedGuardian([students[0], students[3]])).toBeNull()
   })
   it('plans the link: create, join the existing family, or refuse two families', () => {
-    const familyOf = new Map([['a', { familyId: 'f1', name: 'Gupta family' }], ['d', { familyId: 'f2', name: 'Ansari family' }]])
+    const familyOf = new Map([['a', { familyId: 'f1', name: 'Gupta family' }], ['d', { familyId: 'f2', name: 'Ansel family' }]])
     expect(linkPlan(['x', 'y'], familyOf)).toEqual({ kind: 'create', studentIds: ['x', 'y'] })
     expect(linkPlan(['a', 'y'], familyOf)).toEqual({ kind: 'add', familyId: 'f1', familyName: 'Gupta family', studentIds: ['y'] })
-    expect(linkPlan(['a', 'd'], familyOf)).toEqual({ kind: 'conflict', families: ['Gupta family', 'Ansari family'] })
+    expect(linkPlan(['a', 'd'], familyOf)).toEqual({ kind: 'conflict', families: ['Gupta family', 'Ansel family'] })
   })
 })
 
 describe('csv', () => {
   it('writes one row per child with the contact', () => {
     const csv = familiesToCsv(familyViews(entries, students), { headers: ['Family', 'Contact', 'Phone', 'Student', 'Grade'], grade: (g) => `Grade ${g}` })
-    expect(csv.split('\n')).toEqual(['Family,Contact,Phone,Student,Grade', 'Ansari family,Ojir Ansari,,Abdul Ansari,Grade UKG', 'Gupta family,Anil Gupta,9841000001,Aman Gupta,Grade 5', 'Gupta family,Anil Gupta,9841000001,Aastha Gupta,Grade 7'])
+    expect(csv.split('\n')).toEqual(['Family,Contact,Phone,Student,Grade', 'Ansel family,Ojir Ansel,,Abdul Ansel,Grade UKG', 'Gupta family,Anil Gupta,9841000001,Aman Gupta,Grade 5', 'Gupta family,Anil Gupta,9841000001,Aastha Gupta,Grade 7'])
   })
 })
 
@@ -136,5 +136,46 @@ describe('lateInvoices', () => {
 describe('childGrades', () => {
   it('gives each grade once in school order', () => {
     expect(childGrades([{ currentGradeLevel: '8' }, { currentGradeLevel: '1' }, { currentGradeLevel: '8' }, { currentGradeLevel: '' }])).toEqual(['1', '8'])
+  })
+})
+
+describe('a contact-restricted guardian in a household', () => {
+  const restricted = { key: 'r', firstName: 'Hari', lastName: 'Thapa', phone: '9841000009', contactMasked: false, contactRestricted: true, linkStatus: 'missing' as const, students: [] as never }
+  const other = { key: 'o', firstName: 'Mina', lastName: 'Thapa', phone: '9841000008', contactMasked: false, linkStatus: 'missing' as const, students: [] as never }
+  const hit = (guardians: (typeof restricted | typeof other)[]) => ({ family: null, children: [{ studentId: 'e', firstName: 'Ram', lastName: 'Thapa', status: 'active' }], guardians, matchedOn: ['child_name' as const] })
+
+  it('is never the number a search result shows', () => {
+    const [swapped, alone] = familySearchViews([hit([restricted, other]), hit([restricted])])
+    expect(swapped!.contact).toEqual({ name: 'Mina Thapa', phone: '9841000008' })
+    expect(alone!.contact).toEqual({ name: 'Hari Thapa', restricted })
+    expect(familiesToCsv([alone!], { headers: ['F', 'C', 'P', 'S', 'G'], grade: (g) => g })).not.toContain('9841000009')
+  })
+
+  it('has no number in the household, whichever child carries the restriction', () => {
+    const father = { guardianId: 'g1', firstName: 'Hari', lastName: 'Thapa', relationship: 'father', phone: '9841000009' }
+    const child = (studentId: string, contactRestricted: boolean) => ({ studentId, firstName: 'A', lastName: 'Thapa', currentGradeLevel: '1', status: 'active', guardians: [{ ...father, contactRestricted }] })
+    for (const order of [[child('s1', false), child('s2', true)], [child('s1', true), child('s2', false)]]) {
+      expect(householdGuardians(order, null)).toMatchObject([{ restricted: true, phone: null }])
+    }
+  })
+})
+
+describe('a family contact marked no contact', () => {
+  const ram = { name: 'Ram Sharma', phone: '9841000001' }
+  const guardian = (extra: object) => ({ key: 'k', firstName: 'Ram', lastName: 'Sharma', phone: '9841000001', contactMasked: false, linkStatus: 'missing' as const, students: [] as never, ...extra })
+
+  it('carries the number only when the children were read and none of their guardians forbids it', () => {
+    expect(familyContact(ram, undefined, [guardian({})], 1)).toEqual(ram)
+    expect(familyContact(ram, undefined, [guardian({ contactRestricted: true })], 2)).toEqual({ name: 'Ram Sharma', restricted: { contactRestricted: true } })
+    expect(familyContact(ram, undefined, undefined, 1)).toEqual({ name: 'Ram Sharma' })
+    expect(familyContact(ram, undefined, [], 0)).toEqual({ name: 'Ram Sharma' })
+    expect(familyContact(ram, undefined, [guardian({ contactMasked: true, phone: '*******001' })], 1)).toEqual({ name: 'Ram Sharma', masked: true })
+    expect(familiesToCsv([{ familyId: 'f', name: 'Sharma', contact: familyContact(ram, undefined, [guardian({ contactRestricted: true })], 1), children: [s('a', 'Aastha', 'Sharma', '7')] }], { headers: ['a', 'b', 'c', 'd', 'e'], grade: (g) => g })).not.toContain('9841000001')
+  })
+
+  it('holds for the same person on a brother’s or sister’s record', () => {
+    const child = (id: string, contactRestricted: boolean) => s(id, 'Kid', 'Sharma', '5', { guardians: [{ guardianId: `g-${id}`, firstName: 'Ram', lastName: 'Sharma', relationship: 'father', phone: '9841000001', ...(contactRestricted && { contactRestricted }) }] })
+    const out = householdGuardians([child('a', false), child('b', true)] as never, ram)
+    expect(out.every((g) => g.restricted && g.phone === null)).toBe(true)
   })
 })

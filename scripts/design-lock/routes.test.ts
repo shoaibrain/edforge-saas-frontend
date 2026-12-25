@@ -1,6 +1,10 @@
 // @vitest-environment node
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { approvedRoutes, routesOf, strayRoutes, unapproved, unreadable } from './routes.mjs'
+import { approvedRoutes, lockedRoutes, routeEntries, routesOf, strayRoutes, unapproved, unreadable } from './routes.mjs'
 
 const people = `
 const rootRoute = createRootRoute({ component: Layout })
@@ -13,6 +17,26 @@ export const router = createRemoteRouter({ routeTree: rootRoute.addChildren([sta
 describe('no frame, no code, for routes (G-3)', () => {
   it('reads full paths through parents and the basepath', () => {
     expect(routesOf('people', people)).toEqual(['/people/staff', '/people/staff/$staffId', '/people/staff/$staffId/edit'])
+  })
+
+  it('reads the page a placePage route draws and its place', () => {
+    const src = `const rootRoute = createRootRoute({ component: Layout })
+const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/home', component: placePage('today', HomePage) })`
+    expect(routeEntries('shell', src)).toMatchObject([{ route: '/home', component: 'HomePage', place: 'today', wrapper: 'placePage' }])
+    expect(unreadable('shell', src.replace("placePage('today', HomePage)", 'placePage(PLACE, HomePage)'))).toEqual([expect.stringMatching(/placePage takes a place name/)])
+  })
+
+  it('still sees the place behind a route that redirects some roles before drawing it', () => {
+    const src = `const rootRoute = createRootRoute({ component: Layout })
+const TodayPlace = placePage('today', HomePage)
+function HomeRoute() {
+  return to ? <Navigate to={to} /> : <TodayPlace />
+}
+const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/home', component: Object.assign(HomeRoute, { preload: TodayPlace.preload }) })
+const plainRoute = createRoute({ getParentRoute: () => rootRoute, path: '/today', component: TodayPlace })
+const otherRoute = createRoute({ getParentRoute: () => rootRoute, path: '/other', component: Object.assign(Other, {}) })`
+    const today = { component: 'HomePage', place: 'today', wrapper: 'placePage' }
+    expect(routeEntries('shell', src)).toMatchObject([{ route: '/home', ...today }, { route: '/today', ...today }, { route: '/other', component: 'Other', place: null, wrapper: null }])
   })
 
   it('fails a new route with no approved place, the way #1385 added /drive', () => {
@@ -29,6 +53,36 @@ describe('no frame, no code, for routes (G-3)', () => {
 
   it('fails every new route while nothing is locked', () => {
     expect(unapproved(['/people/staff/new'], [], new Set())).toEqual(['/people/staff/new'])
+  })
+
+  it('holds a new route to the locked hashes where the design is not checked out', () => {
+    const app = mkdtempSync(join(tmpdir(), 'routes-'))
+    const put = (file: string, text: string) => {
+      mkdirSync(dirname(join(app, file)), { recursive: true })
+      writeFileSync(join(app, file), text)
+    }
+    const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd: app, stdio: 'pipe' })
+    const router = (path: string) => `const rootRoute = createRootRoute({})\nconst r = createRoute({ getParentRoute: () => rootRoute, path: '${path}', component: Page })\n`
+    const run = () => spawnSync('node', ['scripts/design-lock/routes.mjs', '--base', 'base'], { env: { ...process.env, DESIGN_GATE_APP: app, DESIGN_LOCKED_DIR: join(app, 'none') }, encoding: 'utf8' })
+    try {
+      put('apps/people/src/router.tsx', router('/staff'))
+      put('design.lock.json', JSON.stringify({ routes: lockedRoutes({ places: [{ route: '/staff/$staffId', status: 'approved' }, { route: '/drive', status: 'proposal' }] }) }))
+      git('init', '-q')
+      git('add', '.')
+      git('commit', '-qm', 'base')
+      git('branch', 'base')
+      put('apps/people/src/router.tsx', router('/staff/$id'))
+      expect(run().status).toBe(0)
+      for (const path of ['/drive', '/invented']) {
+        put('apps/people/src/router.tsx', router(path))
+        const res = run()
+        expect(res.status).toBe(1)
+        expect(res.stderr).toContain(`${path}  no approved screen`)
+        expect(res.stderr).not.toContain('no places are locked yet')
+      }
+    } finally {
+      rmSync(app, { recursive: true, force: true })
+    }
   })
 
   it('reads a path a const names, so /drive through a const still fails', () => {

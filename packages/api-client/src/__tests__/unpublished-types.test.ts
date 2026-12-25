@@ -1,0 +1,19 @@
+/**
+ * The local copies of contracts @aibrains/shared-types doesn't have yet. When a
+ * line fails the package has caught up: import its type and delete our copy.
+ */
+import { expect, it } from 'vitest'
+import * as published from '@aibrains/shared-types'
+
+const names = Object.keys(published)
+
+it('StaffActivity is not published, so we keep ours in kinds/unpublished.ts (edforge PR 2430)', () => {
+  expect(names.filter((known) => /activityBand|presenceSummary|presenceItem/i.test(known)), 'Published now: replace StaffActivity').toEqual([])
+})
+
+it.each([
+  ['putCalendarEventDetailSchema', 'DayEvents and DayEventDetail'],
+  ['absenceAutoNoticeSchema', 'AbsenceAutoNotice'],
+])('%s is not published, so we keep %s in kinds/unpublished.ts', (name, copy) => {
+  expect(names, `Published now: replace ${copy}`).not.toContain(name)
+})

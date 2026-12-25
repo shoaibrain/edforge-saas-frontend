@@ -20,14 +20,10 @@
   "appearance": "रूप",
   "contrast": "कन्ट्रास्ट",
   "language": "भाषा",
-  "themeLight": "उज्यालो",
-  "themeDark": "अँध्यारो",
   "globalHeader": "विश्वव्यापी शीर्षक पट्टी",
   "security": "सुरक्षा",
   "organization": "संगठन",
   "workspace": "कार्यक्षेत्र",
-  "studentPortal": "विद्यार्थी पोर्टल",
-  "parentPortal": "अभिभावक पोर्टल",
   "grades": "ग्रेडहरू",
   "schedule": "तालिका",
   "assignments": "कार्यभारहरू",
@@ -49,8 +45,7 @@
     "cancel": "साइन इनमै रहनुहोस्"
   },
   "tabBar": {
-    "label": "मुख्य",
-    "more": "थप"
+    "label": "मुख्य"
   },
   "sections": {
     "open": "{{module}} का खण्डहरू, अहिले {{section}}"
@@ -62,7 +57,7 @@
     "analytics": "विश्लेषण",
     "settings": "प्रणाली प्रशासन",
     "finance-home": "सिंहावलोकन",
-    "invoices": "इनभ्वाइसहरू",
+    "invoices": "बीजकहरू",
     "student-accounts": "विद्यार्थी खाताहरू",
     "payments": "भुक्तानीहरू",
     "settings-home": "सिंहावलोकन",
@@ -156,7 +151,7 @@
     "schoolDetails": "विद्यालय विवरण",
     "new": "नयाँ",
     "finance": "वित्त",
-    "invoices": "इनभ्वाइसहरू",
+    "invoices": "बीजकहरू",
     "generate": "विद्यार्थीलाई बिल",
     "repeats": "दोहोरो बिल जाँच",
     "configuration": "कन्फिगरेसन",
@@ -212,11 +207,18 @@
   },
   "userMenu": {
     "label": "तपाईंको खाता, {{name}}",
+    "labelWithRole": "तपाईंको खाता, {{name}}, {{role}}",
     "roleAt": "{{role}} · {{school}}",
-    "languageSaveFailed": "तपाईंको भाषा यो उपकरणमा राखियो, तर खातामा सुरक्षित गर्न सकिएन।"
+    "schoolNurse": "विद्यालय नर्स",
+    "languageSaveFailed": "तपाईंको भाषा यो उपकरणमा राखियो, तर खातामा सुरक्षित गर्न सकिएन।",
+    "assigned": {
+      "warden": "आवास प्रमुख",
+      "driver": "बस चालक",
+      "helper": "बस सहयोगी"
+    }
   },
   "schoolSwitcher": {
-    "label": "विद्यालय: {{school}}। विद्यालय बदल्नुहोस्",
+    "label": "{{school}}, विद्यालय बदल्नुहोस्",
     "switch": "विद्यालय बदल्नुहोस्",
     "find": "विद्यालय खोज्नुहोस्",
     "allSchools": "सबै विद्यालय",
@@ -237,6 +239,7 @@
     "allSchoolsCount": "सबै विद्यालय · {{n}}"
   },
   "phoneTabs": {
+    "curriculum": "पाठ्यक्रम",
     "calendar": "पात्रो",
     "today": "आज",
     "classes": "कक्षाहरू",
@@ -250,7 +253,7 @@
     "accounts": "खाताहरू",
     "overview": "सिंहावलोकन",
     "exams": "परीक्षाहरू",
-    "invoices": "इनभ्वाइसहरू",
+    "invoices": "बीजकहरू",
     "staff": "कर्मचारी",
     "leave": "बिदा",
     "attendance": "हाजिरी",
@@ -259,24 +262,69 @@
     "grades": "नतिजा",
     "schedule": "तालिका",
     "paymentPlans": "भुक्तानी योजना",
-    "feeSetup": "शुल्क सेटअप"
+    "feeSetup": "शुल्क सेटअप",
+    "counter": "काउन्टर",
+    "billStudents": "विद्यार्थी बिलिङ",
+    "settings": "प्रणाली प्रशासन",
+    "messages": "सन्देशहरू",
+    "collections": "संकलन",
+    "healthRoom": "स्वास्थ्य कक्ष",
+    "care": "हेरचाह",
+    "rooms": "कोठाहरू",
+    "timetable": "समय तालिका",
+    "inquiries": "सोधपुछ",
+    "meetingDay": "भेटघाट दिन",
+    "print": "प्रिन्ट",
+    "trips": "यात्राहरू",
+    "buses": "बसहरू",
+    "documents": "कागजातहरू",
+    "night": "राति",
+    "drive": "चलाउनुहोस्",
+    "trip": "यात्रा"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, तपाईंले हेर्नुपर्ने",
     "needYou_other": "{{label}} {{n}}, तपाईंले हेर्नुपर्ने",
     "back": "पछाडि",
+    "main": "मुख्य",
+    "goToday": "आजमा जानुहोस्",
+    "goBackTo": "फर्केर जानुहोस्",
+    "everywhere": "जताततै",
+    "backHint": "आएका पानाहरू हेर्न थिचिराख्नुहोस्, वा माथिको तीर थिच्नुहोस्",
+    "todayHint": "कुनै पनि क्षेत्रमा जान थिचिराख्नुहोस्",
+    "backTo": "{{place}} मा फर्कनुहोस्",
+    "more": "थप",
     "switcher": "यहाँ जानुहोस्",
-    "sections": "{{module}} का खण्डहरू",
     "search": "खोज्नुहोस्",
     "you": "तपाईंको खाता, {{name}}",
-    "leadHint": "अर्को क्षेत्रमा जान थिचिराख्नुहोस्, वा माथिको तीर थिच्नुहोस्"
+    "leadHint": "अर्को क्षेत्रमा जान थिचिराख्नुहोस्, वा माथिको तीर थिच्नुहोस्",
+    "find": {
+      "count_one": "यो सूचीमा {{n}} मिल्यो",
+      "count_other": "यो सूचीमा {{n}} मिले",
+      "none": "यो सूचीमा “{{query}}” सँग केही मिलेन",
+      "wider": "“{{label}}” मात्र होइन, पूरै सूचीमा हेर्नुहोस्",
+      "everywhere": "पूरै विद्यालयमा “{{query}}” खोज्नुहोस्",
+      "cancel": "खोज रद्द गर्नुहोस्"
+    }
   },
   "accountSheet": {
     "install": {
-      "row": "EdForge इन्स्टल गर्नुहोस्",
-      "iosTitle": "EdForge लाई होम स्क्रिनमा राख्नुहोस्",
-      "iosShare": "Safari को टुलबारमा Share थिच्नुहोस्",
-      "iosAdd": "Add to Home Screen छान्नुहोस्"
+      "row": "होम स्क्रिनमा थप्नुहोस्",
+      "title": "EdForge लाई होम स्क्रिनमा राख्नुहोस्",
+      "body": "अन्य एप जस्तै, पूरा स्क्रिनमा सिधै आज पृष्ठ खुल्छ।",
+      "bodyAndroid": "अन्य एप जस्तै, सिधै आज पृष्ठ खुल्छ।",
+      "showMe": "तरिका हेर्नुहोस्",
+      "install": "इन्स्टल गर्नुहोस्",
+      "notNow": "अहिले होइन",
+      "later": "पछि खाता मेनुबाट थप्न सकिन्छ।",
+      "inSafari": "Safari मा, ३ चरण",
+      "share": "Share थिच्नुहोस्",
+      "shareWhere": "Safari को तल",
+      "add": "Add to Home Screen छान्नुहोस्",
+      "addWhere": "नदेखिए सूचीमा तल सर्नुहोस्",
+      "tapAdd": "Add थिच्नुहोस्",
+      "tapAddWhere": "EdForge अन्य एपसँगै देखिन्छ",
+      "done": "भयो"
     }
   },
   "routeError": {
@@ -295,6 +343,7 @@
   },
   "search": {
     "label": "नाम खोज्नुहोस्",
+    "trigger": "नाम खोज्नुहोस्: विद्यार्थी, अभिभावक, शिक्षक, कक्षा वा बिल",
     "hint": "नाम खोज्नुहोस्",
     "title": "खोज",
     "examples": {
@@ -375,10 +424,12 @@
       "invoice": "बिल"
     },
     "next": {
-      "takePayment": "भुक्तानी लिनुहोस्"
+      "takePayment": "भुक्तानी लिनुहोस्",
+      "openSetting": "सेटिङ खोल्नुहोस्"
     },
     "say": {
-      "payForm": "{{name}} भरिएको भुक्तानी फारम खुल्छ।"
+      "payForm": "{{name}} भरिएको भुक्तानी फारम खुल्छ।",
+      "twoStep": "पासवर्डसँगै फोनको कोड पनि माग्छ। एडमिनका लागि सधैं खुला।"
     },
     "needs": {
       "classesNotMarked_one": "{{n}} कक्षाको हाजिरी बाँकी",
@@ -390,23 +441,56 @@
       "accountsOverdue30_one": "{{n}} खाता ३० दिनभन्दा ढिला",
       "accountsOverdue30_other": "{{n}} खाता ३० दिनभन्दा ढिला",
       "invoicesToIssue_one": "{{n}} बिल पठाउन बाँकी",
-      "invoicesToIssue_other": "{{n}} बिल पठाउन बाँकी"
-    }
+      "invoicesToIssue_other": "{{n}} बिल पठाउन बाँकी",
+      "leave_one": "{{count}} बिदा अनुरोध पर्खिरहेको छ",
+      "leave_other": "{{count}} बिदा अनुरोध पर्खिरहेका छन्",
+      "leaveWho": "{{staff}} कर्मचारी र {{students}} विद्यार्थी",
+      "classes_one": "{{n}} कक्षाले हाजिरी लिएको छैन",
+      "classes_other": "{{n}} कक्षाले हाजिरी लिएका छैनन्",
+      "lateInvoices_one": "{{count}} बिल ढिला भयो",
+      "lateInvoices_other": "{{count}} बिल ढिला भए",
+      "inFinance": "वित्त · {{amount}}",
+      "and": "{{a}} र {{b}}",
+      "andMore_one": "थप {{count}}",
+      "andMore_other": "थप {{count}}"
+    },
+    "about": {
+      "calendar": "कक्षा, परीक्षा र विद्यालयका कार्यक्रम",
+      "finance": "भुक्तानी, बिल र खाता"
+    },
+    "words": {
+      "twoStep": "MFA, कोड, पासवर्ड, प्रमाणीकरण",
+      "access": "प्रयोगकर्ता, भूमिका, अनुमति"
+    },
+    "settingUnder": "सेटिङ › {{page}}",
+    "noneHelpV2": "हिज्जे जाँच्नुहोस्, वा फोन नम्बर वा ८B जस्तो कक्षा खोज्नुहोस्।",
+    "everywhere": "“{{query}}” सबैतिर खोज्नुहोस्",
+    "didYouMean": "के तपाईंले “{{name}}” भन्न खोज्नुभएको हो?",
+    "studentsIn": "{{name}} का विद्यार्थी",
+    "forRecord": "{{name}} का लागि",
+    "countIn_one": "{{what}} मा {{n}} नतिजा",
+    "countIn_other": "{{what}} मा {{n}} नतिजा",
+    "payTeacher": "भुक्तानी लेखा शाखामा लिइन्छ।",
+    "settingsNone": "तपाईंले खोल्न सक्ने “{{query}}” नामको केही छैन।",
+    "settingsNoneHelp": "विद्यालयका सेटिङ संस्थाका प्रशासकका लागि हुन्। तपाईंको आफ्नै साइन-इन तपाईंको खातामा छ।",
+    "daysLate_one": "{{count}} दिन ढिलो",
+    "daysLate_other": "{{count}} दिन ढिलो",
+    "viaParent": "अभिभावक: {{name}}",
+    "fieldLabel": "विद्यार्थी, अभिभावक, शिक्षक, कक्षा वा बिल खोज्नुहोस्"
   },
   "account": {
     "title": "तपाईंको खाता",
     "school": "विद्यालय",
     "contrast": "कन्ट्रास्ट",
     "automatic": "स्वतः",
-    "followsDevice": "यो उपकरण अनुसार",
     "light": "उज्यालो",
     "dark": "अँध्यारो",
     "standard": "सामान्य",
     "more": "बढी",
-    "moreSub": "गाढा रेखा र ठोस पट्टी",
     "saved": "यही उपकरणमा सुरक्षित हुन्छ।",
     "back": "खाता",
     "backAria": "तपाईंको खातामा फर्कनुहोस्",
+    "backToDisplay": "प्रदर्शनमा फर्कनुहोस्",
     "close": "बन्द गर्नुहोस्",
     "searchLanguages": "भाषा खोज्नुहोस्",
     "results": "नतिजा",
@@ -414,6 +498,22 @@
     "hereLanguages": "यो उपकरण र विद्यालयका भाषा",
     "allLanguages": "सबै भाषा",
     "partial": "केही पृष्ठ अझै अंग्रेजीमा",
-    "languageFoot": "मिति, अङ्क र रकम तपाईंले छान्नुभएको भाषामा देखिन्छन्।"
+    "languageFoot": "मिति, अङ्क र रकम तपाईंले छान्नुभएको भाषामा देखिन्छन्।",
+    "display": {
+      "withLanguage": "प्रदर्शन र भाषा",
+      "title": "प्रदर्शन",
+      "followsLight": "यो उपकरण अनुसार। अहिले उज्यालो।",
+      "followsDark": "यो उपकरण अनुसार। अहिले अँध्यारो।",
+      "glass": "सिसा",
+      "clear": "पारदर्शी",
+      "tinted": "हल्का रङ",
+      "solid": "ठोस",
+      "glassNote": "डक र बारहरूबाट पृष्ठ कति देखिन्छ।",
+      "glassReduced": "यो उपकरणले कम पारदर्शिता माग्छ, त्यसैले बार र डक ठोस रहन्छन्।",
+      "glassMoreContrast": "बढी कन्ट्रास्टले बार र डक ठोस राख्छ।",
+      "moreContrast": "बढी कन्ट्रास्ट",
+      "tintedGlass": "हल्का रङको सिसा",
+      "solidGlass": "ठोस सिसा"
+    }
   }
 }

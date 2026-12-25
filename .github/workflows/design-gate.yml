@@ -45,6 +45,7 @@ jobs:
       - name: Checkout the gate tooling (uat)
         uses: actions/checkout@v4
         with:
+          ref: uat
           path: tools
           fetch-depth: 0
           persist-credentials: false
@@ -145,10 +146,9 @@ jobs:
         id: pin
         working-directory: tools
         run: |
-          if pin=$(node scripts/design-lock/lock.mjs pin); then
-            echo "repo=${pin% *}" >> "$GITHUB_OUTPUT"
-            echo "commit=${pin#* }" >> "$GITHUB_OUTPUT"
-          fi
+          pin=$(node scripts/design-lock/lock.mjs pin) || exit 1
+          echo "repo=${pin% *}" >> "$GITHUB_OUTPUT"
+          echo "commit=${pin#* }" >> "$GITHUB_OUTPUT"
 
       - name: Checkout the approved design at its pinned commit
         if: steps.pin.outputs.commit != '' && env.HAS_DESIGN_KEY == 'yes'
@@ -158,12 +158,14 @@ jobs:
           ref: ${{ steps.pin.outputs.commit }}
           ssh-key: ${{ secrets.DESIGN_REPO_DEPLOY_KEY }}
           path: design
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Build the approved design and fetch the locked files
         if: steps.pin.outputs.commit != '' && env.HAS_DESIGN_KEY == 'yes'
         working-directory: tools
         run: |
+          DESIGN_SOURCE_DIR="$GITHUB_WORKSPACE/design" node scripts/design-lock/lock.mjs on-main
           (cd ../design && node tokens/build.mjs > /dev/null && node scripts/build-site.mjs > /dev/null)
           echo "DESIGN_SOURCE_DIR=$GITHUB_WORKSPACE/design" >> "$GITHUB_ENV"
           DESIGN_SOURCE_DIR="$GITHUB_WORKSPACE/design" node scripts/design-lock/lock.mjs fetch --out "$RUNNER_TEMP/design-locked"
@@ -173,6 +175,7 @@ jobs:
         run: |
           echo "design-gate: no design commit is pinned yet or DESIGN_REPO_DEPLOY_KEY is not set;"
           echo "parity runs against the v1 approved screens in design/approved, and a locked module fails"
+          exit 1
 
       - name: Design gate on the screens the pull request reaches
         working-directory: tools

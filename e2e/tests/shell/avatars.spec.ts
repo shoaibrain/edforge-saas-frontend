@@ -1,13 +1,11 @@
-// Avatar pictures come from the same-origin /avatar/v1/<style>/<seed>.svg route,
-// seeded by a hash of the person's id (shoaibrain/edforge#877). Each test checks
-// the URL a surface asks for and that the picture actually loaded. The shared
-// fixture also fails any test that loads an avatar from anywhere else.
+// With no photo, a person is shown by their initials, never a drawn face
+// (design I-7, #1470). Each test checks the initials on a surface that names the
+// person, and that no generated /avatar/ picture is drawn there.
 import type { Locator, Page, Route } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi, payment, SCHOOL_ID } from '../../fixtures/finance'
 import { mockPeopleApi, PEOPLE_LEAVE, staff } from '../../fixtures/people'
 import { mockAcademicsApi, ACADEMICS_ROSTER, ACADEMICS_SECTION_ID } from '../../fixtures/academics'
-import { avatarUrl } from '../../../packages/ui/src/avatar'
 
 const STU_A = 'a1a1a1a1-0000-4000-8000-000000000001'
 const STU_B = 'b2b2b2b2-0000-4000-8000-000000000002'
@@ -18,24 +16,20 @@ function json(body: unknown) {
   return { status: 200, contentType: 'application/json', body: JSON.stringify(body) }
 }
 
-async function expectPicture(img: Locator, src: string | undefined) {
-  await expect(img).toHaveAttribute('src', src!)
-  await img.scrollIntoViewIfNeeded()
-  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true)
+/**
+ * The person's circle: named for them, or a silent one when their name is
+ * written beside it (Avatar `decorative`), a few levels up.
+ */
+const circleOf = (scope: Page | Locator, name: string) => {
+  const initials = name.split(' ').map((word) => word[0]).join('')
+  return scope
+    .locator(`xpath=//*[@data-avatar="initials"][*[@data-initials="${initials}"]][@aria-label="${name}" or (@aria-hidden="true" and ancestor::*[position() <= 4][contains(normalize-space(.), "${name}") or contains(@aria-label, "${name}") or @title="${name}"])]`)
+    .first()
 }
 
-/**
- * The person's picture: an image named for them, or a silent one (alt="") when
- * their name is written beside it (Avatar `decorative`, so it is not read
- * twice) — then the name must be on the picture's own row or link (its text,
- * aria-label or title), a few levels up.
- */
-const pictureOf = (scope: Page | Locator, name: string, src: string | undefined) =>
-  scope
-    .locator(`xpath=//img[@src="${src}"][@alt="${name}" or (@alt="" and ancestor::*[position() <= 4][contains(normalize-space(.), "${name}") or contains(@aria-label, "${name}") or @title="${name}"])]`)
-    .first()
+const expectInitialsOf = (scope: Page | Locator, name: string) => expect(circleOf(scope, name)).toBeVisible()
 
-const expectPictureOf = (scope: Page | Locator, name: string, src: string | undefined) => expectPicture(pictureOf(scope, name, src), src)
+const expectNoDrawnFace = (page: Page) => expect(page.locator('img[src^="/avatar/"]')).toHaveCount(0)
 
 test.describe('Avatars: finance (Accountant)', () => {
   test.use({ role: 'Accountant' })
@@ -87,28 +81,31 @@ test.describe('Avatars: finance (Accountant)', () => {
     })
   })
 
-  test('Student Accounts rows and the account page show the student picture @smoke', async ({ page }) => {
-    await page.goto('/finance/accounts')
-    await expectPictureOf(page, 'Aarav Sharma', avatarUrl('student', STU_A))
+  test('Student Accounts rows and the account page show the student initials @smoke', async ({ page }) => {
+    await page.goto('/finance/accounts?chip=all')
+    await expectInitialsOf(page, 'Aarav Sharma')
+    await expectNoDrawnFace(page)
 
     await page.goto(`/finance/accounts/${STU_A}`)
     await expect(page.getByRole('heading', { level: 1, name: 'Aarav Sharma' })).toBeVisible()
-    await expectPictureOf(page, 'Aarav Sharma', avatarUrl('student', STU_A))
+    await expectInitialsOf(page, 'Aarav Sharma')
+    await expectNoDrawnFace(page)
   })
 
-  test('Payments shows the picture when the payment targets name its student, initials otherwise @smoke', async ({ page }) => {
+  test('Payments names each payer beside their initials, never a drawn face @smoke', async ({ page }) => {
     // The tablet and desktop table names who paid in words (S8-01: no picture column);
-    // the phone list leads each row with the student's picture.
+    // the phone list leads each row with the student's initials.
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/finance/payments')
     await expect(page.getByText('Chandra Thapa').first()).toBeVisible()
-    await expectPictureOf(page, 'Aarav Sharma', avatarUrl('student', STU_A))
-    await expectPictureOf(page, 'Bhavna Poudel', avatarUrl('student', STU_B))
-    await expect(page.locator('xpath=//img[starts-with(@src, "/avatar/")][ancestor::*[position() <= 3][contains(normalize-space(.), "Chandra Thapa")]]')).toHaveCount(0)
+    await expectInitialsOf(page, 'Aarav Sharma')
+    await expectInitialsOf(page, 'Bhavna Poudel')
+    await expectNoDrawnFace(page)
 
     await page.setViewportSize({ width: 1280, height: 720 })
     await page.goto('/finance/payments/pay-ob/receipt')
-    await expectPictureOf(page, 'Aarav Sharma', avatarUrl('student', STU_A))
+    await expectInitialsOf(page, 'Aarav Sharma')
+    await expectNoDrawnFace(page)
   })
 })
 
@@ -130,42 +127,48 @@ test.describe('Avatars: people, shell and academics (TenantAdmin)', () => {
     )
   })
 
-  test('People overview, staff directory and staff detail show staff pictures @smoke', async ({ page }) => {
+  test('People overview, staff directory and staff detail show staff initials @smoke', async ({ page }) => {
     await page.goto('/people')
-    await expectPictureOf(page, 'Anita Gurung', avatarUrl('staff', STAFF_A))
-    await expectPicture(page.locator(`img[src="${avatarUrl('staff', STAFF_A)}"]`).first(), avatarUrl('staff', STAFF_A))
+    await expectInitialsOf(page, 'Anita Gurung')
+    await expectNoDrawnFace(page)
 
     await page.goto('/people/leave')
-    await expectPictureOf(page, 'Anita Gurung', avatarUrl('staff', STAFF_A))
+    await expectInitialsOf(page, 'Anita Gurung')
+    await expectNoDrawnFace(page)
 
     await page.goto('/people/staff')
-    await expectPictureOf(page, 'Anita Gurung', avatarUrl('staff', STAFF_A))
-    await expectPictureOf(page, 'Bikash Rai', avatarUrl('staff', STAFF_B))
+    await expectInitialsOf(page, 'Anita Gurung')
+    await expectInitialsOf(page, 'Bikash Rai')
+    await expectNoDrawnFace(page)
 
     await page.getByText('Bikash Rai').first().click()
     // On a desktop the row opens Quick look beside the list (an aside), not a dialog.
-    await expectPictureOf(page.getByRole('complementary').filter({ hasText: 'Bikash Rai' }), 'Bikash Rai', avatarUrl('staff', STAFF_B))
+    await expectInitialsOf(page.getByRole('complementary').filter({ hasText: 'Bikash Rai' }), 'Bikash Rai')
 
     await page.goto(`/people/staff/${STAFF_B}`)
-    await expectPictureOf(page, 'Bikash Rai', avatarUrl('staff', STAFF_B))
+    await expectInitialsOf(page, 'Bikash Rai')
+    await expectNoDrawnFace(page)
   })
 
-  test('the sidebar, Settings and account settings show the user picture, matching their staff record @smoke', async ({ page }) => {
-    const mine = avatarUrl('staff', STAFF_A)
+  test('the sidebar, Settings and account settings show the same initials for the user @smoke', async ({ page }) => {
+    // The initials come from the account's own name, E2E TenantAdmin.
     await page.goto('/settings')
     // On a desktop you are at the foot of the sidebar (FS-9).
-    const accountPicture = page.getByRole('complementary', { name: 'Navigation', exact: true }).locator('[data-account-trigger] img[src^="/avatar/"]').first()
-    await expectPicture(accountPicture, mine)
-    await accountPicture.click()
+    const trigger = page.getByRole('complementary', { name: 'Navigation', exact: true }).locator('[data-account-trigger]').first()
+    const account = trigger.locator('[data-avatar="initials"] [data-initials]')
+    await expect(account).toHaveAttribute('data-initials', 'ET')
+    await trigger.click()
     // The account menu opens beside the sidebar in a portal.
-    await expect(page.getByRole('dialog').locator(`img[src="${mine}"]`).first()).toBeVisible()
-    await expect(page.locator(`main img[src="${mine}"]`).first()).toBeVisible()
+    await expect(page.getByRole('dialog').locator('[data-avatar="initials"] [data-initials]').first()).toHaveAttribute('data-initials', 'ET')
+    await expect(page.locator('main [data-avatar="initials"] [data-initials]').first()).toHaveAttribute('data-initials', 'ET')
+    await expectNoDrawnFace(page)
 
     await page.goto('/settings/account')
-    await expect(page.locator(`main img[src="${mine}"]`).first()).toBeVisible()
+    await expect(page.locator('main [data-avatar="initials"] [data-initials]').first()).toHaveAttribute('data-initials', 'ET')
+    await expectNoDrawnFace(page)
   })
 
-  test('Academics students list and classroom People tab show student pictures @smoke', async ({ page }) => {
+  test('Academics students list and classroom People tab show student initials @smoke', async ({ page }) => {
     await mockAcademicsApi(page, {
       students: [
         { ...ACADEMICS_ROSTER[0], id: STU_A, studentId: STU_A },
@@ -173,10 +176,12 @@ test.describe('Avatars: people, shell and academics (TenantAdmin)', () => {
       ],
     })
     await page.goto('/academics/students')
-    await expectPictureOf(page, 'Aarav Sharma', avatarUrl('student', STU_A))
-    await expectPictureOf(page, 'Bhavna Poudel', avatarUrl('student', STU_B))
+    await expectInitialsOf(page, 'Aarav Sharma')
+    await expectInitialsOf(page, 'Bhavna Poudel')
+    await expectNoDrawnFace(page)
 
     await page.goto(`/academics/classrooms/${ACADEMICS_SECTION_ID}?tab=people`)
-    await expectPictureOf(page, 'Aarav Sharma', avatarUrl('student', STU_A))
+    await expectInitialsOf(page, 'Aarav Sharma')
+    await expectNoDrawnFace(page)
   })
 })

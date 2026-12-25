@@ -1,0 +1,64 @@
+/* The receipt page's own measures (design 2.0.2, finance/payments/receipt). */
+.rcp { font-size: 14px; line-height: 22px; }
+.rcp-display, .rcp h2.rcp-gh, .rcp h1.rcp-title { font-family: var(--font-display); font-variation-settings: "wdth" 88; font-feature-settings: normal; }
+.rcp h1.rcp-title { margin: 0; font-size: 30px; line-height: 36px; font-weight: 650; letter-spacing: -0.01em; }
+.rcp-head { display: flex; align-items: flex-start; gap: 12px; margin: 8px 0 20px; }
+.rcp-head p { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: rgb(var(--text-secondary)); }
+.rcp-headbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-md); background: transparent; color: rgb(var(--tint)); font-family: var(--font-sans); font-size: 14px; line-height: 22px; font-weight: 600; cursor: pointer; }
+.rcp-headbtn:hover { background: rgb(var(--tint) / 0.1); }
+.rcp-headbtn[data-filled] { border-radius: var(--radius-md); background: rgb(var(--tint)); color: rgb(var(--on-tint)); }
+.rcp-more svg { width: 20px; height: 20px; color: rgb(var(--text-primary)); }
+.rcp-headbtn[data-filled]:hover { background: rgb(var(--tint-hover)); }
+.rcp-more { display: grid; place-items: center; width: 48px; height: 40px; border: 0; border-radius: var(--radius-md); background: rgb(var(--background-tertiary)); color: rgb(var(--text-primary)); cursor: pointer; }
+.rcp-more:focus-visible { outline: 2px solid rgb(var(--tint)); outline-offset: 2px; }
+.rcp h2.rcp-gh { margin: 22px 0 8px; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: normal; color: rgb(var(--text-primary)); }
+.rcp-ghrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 8px; }
+.rcp .rcp-ghrow h2.rcp-gh { margin: 0; }
+.rcp-ghrow .rcp-headbtn { min-height: 44px; }
+.rcp-badge { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 6px; border-radius: var(--radius-xs, 6px); font-size: 12px; font-weight: 600; white-space: nowrap; background: rgb(var(--background-tertiary)); color: rgb(var(--text-secondary)); }
+.rcp-badge[data-tone="paid"] { background: rgb(var(--state-success-bg)); color: rgb(var(--state-success-fg)); }
+.rcp-badge[data-tone="warn"] { background: rgb(var(--state-warning-bg)); color: rgb(var(--state-warning-fg)); }
+.rcp-badge[data-tone="late"] { background: rgb(var(--state-danger-bg)); color: rgb(var(--state-danger-fg)); }
+.rcp-sub { font-size: 13px; line-height: 18px; color: rgb(var(--text-secondary)); }
+.rcp-hero { display: block; font-size: 40px; line-height: 44px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.rcp-hero small { margin-right: 4px; font-size: 18px; font-weight: 600; letter-spacing: 0; color: rgb(var(--text-secondary)); }
+
+.rcp .ef-group { overflow: hidden; border-radius: var(--radius-md); background: rgb(var(--background-secondary)); }
+.rcp-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 16px; border: 0; background: rgb(var(--background-secondary)); color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: background-color 150ms ease-out; }
+.rcp-row:hover { background: rgb(var(--background-tertiary) / 0.5); }
+.rcp-row:active { background: rgb(var(--background-tertiary)); }
+.rcp-row:focus-visible { outline: 2px solid rgb(var(--tint)); outline-offset: -2px; }
+.rcp-row-main { flex: 1; min-width: 0; }
+.rcp-row-title { font-size: 16px; line-height: 22px; font-weight: 500; color: rgb(var(--text-primary)); }
+.rcp-row-val { font-size: 13px; line-height: 18px; color: rgb(var(--text-secondary)); font-variant-numeric: tabular-nums; }
+.rcp-row[data-danger] { color: rgb(var(--state-danger-fg)); }
+.rcp-row[data-danger] .rcp-row-title { font-size: 14px; color: inherit; }
+.rcp-row[data-danger] .rcp-row-main > div { display: block; }
+
+.rcp-card { margin-top: 16px; padding: 20px; border-radius: var(--radius-lg); background: rgb(var(--background-secondary)); }
+.rcp .rcp-card h3 { margin: 0 0 12px; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: normal; }
+.rcp-card p { margin: 0 0 4px; font-size: 15px; line-height: 22px; color: rgb(var(--text-primary)); }
+
+.rcp-note { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; padding: 10px 12px 10px 14px; border-radius: var(--radius-md); background: rgb(var(--background-secondary)); box-shadow: inset 0 0 0 0.5px rgb(var(--separator)); font-size: 14px; line-height: 22px; color: rgb(var(--text-secondary)); }
+.rcp-note b { font-weight: 600; color: rgb(var(--text-primary)); }
+.rcp-note > svg { flex: none; }
+.rcp-note[data-tone="error"] { gap: 12px; align-items: flex-start; padding-block: 12px; background: rgb(var(--state-danger-bg)); box-shadow: none; color: rgb(var(--text-primary)); }
+.rcp-note[data-tone="error"] > svg { margin-top: 1px; color: rgb(var(--state-danger-fg)); }
+.rcp-note[data-tone="error"] b { display: block; }
+.rcp-note[data-tone="error"] p { margin: 2px 0 0; font-size: 14px; line-height: 1.55; color: rgb(var(--text-secondary)); }
+
+.rcp-cols { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 28px; align-items: start; }
+.rcp-label { margin: 0 0 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: rgb(var(--text-secondary)); }
+
+.rcp-tl { list-style: none; margin: 0 0 0 6px; padding: 0; }
+.rcp-tl li { position: relative; display: flex; gap: 14px; padding-bottom: 18px; }
+.rcp-tl li::before { content: ""; position: absolute; left: 5px; top: 16px; bottom: 0; width: 1.5px; background: rgb(var(--separator)); }
+.rcp-tl li:last-child::before { display: none; }
+.rcp-dot { position: relative; flex: none; width: 12px; height: 12px; margin-top: 5px; border-radius: 9999px; background: rgb(var(--background-secondary)); box-shadow: inset 0 0 0 2px rgb(var(--text-tertiary)); }
+.rcp-dot[data-on] { box-shadow: inset 0 0 0 6px rgb(var(--text-primary)); }
+.rcp-tl li > span:last-child { line-height: 1.45; }
+.rcp-ev { position: relative; display: flex; gap: 14px; padding-bottom: 18px; line-height: 22px; }
+.rcp-ev::before { content: ""; position: absolute; left: 5px; top: 16px; bottom: 0; width: 1.5px; background: rgb(var(--separator)); }
+.rcp-ev:last-child::before { display: none; }
+.rcp-tl b { display: block; font-size: 15px; font-weight: 500; color: rgb(var(--text-primary)); }
+.rcp-tl small { font-size: 13px; color: rgb(var(--text-secondary)); }

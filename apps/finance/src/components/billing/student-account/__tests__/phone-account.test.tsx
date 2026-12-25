@@ -17,6 +17,7 @@ const h = vi.hoisted(() => ({
   account: null as null | Record<string, unknown>,
   invoices: [] as unknown[],
   feesLoadedFor: [] as string[],
+  statement: { data: undefined } as Record<string, unknown>,
 }))
 
 const fee = (id: string, name: string, amount: number) => ({ id, name, amount, taxRate: 0, taxType: 'none', frequency: 'monthly', feeType: 'transport', isActive: true, assignmentMode: 'opt_in' })
@@ -33,8 +34,12 @@ vi.mock('@edforge/finance-services', async (importOriginal) => ({
   useFeeStructures: (schoolId: string) => (h.feesLoadedFor.push(schoolId), { data: schoolId ? [fee('bus-1', 'Bus · Zone 1', 1500), fee('bus-2', 'Bus · Zone 2', 1800)] : [] }),
   useBulkFeeAssignments: () => ({ mutateAsync: h.bulk, isPending: false }),
   useEndFeeAssignment: () => ({ mutateAsync: h.end, isPending: false }),
+  useStudentFamily: () => ({ data: { family: null, siblings: [] } }),
+  useFamilySummary: () => ({ data: undefined }),
+  useCurrentAcademicYear: () => ({ data: null }),
+  useAccountStatement: () => h.statement,
 }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => h.canEdit, useFinanceFlag: () => false }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], usePermission: () => h.canEdit, useFinanceFlag: () => false }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-29' }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
@@ -68,6 +73,7 @@ beforeEach(() => {
   h.account = { id: 'acc-1', studentId: 'stu-1', studentName: 'Asha Thakur', gradeLevel: '5', balance: 12500, lastPaymentDate: null }
   h.invoices = [invoice('inv-a', '2026-09-01', 4000, 'Kartik'), invoice('inv-b', '2099-12-30', 8500, 'Mangsir')]
   h.feesLoadedFor = []
+  h.statement = { data: undefined }
 })
 
 const show = () => render(<PhoneAccount schoolId="s-1" studentId="stu-1" />)
@@ -98,6 +104,27 @@ describe('PhoneAccount', () => {
     show()
     expect(screen.getAllByText('Paid up').length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: 'Take a payment' })).toBeNull()
+  })
+})
+
+describe('the statement on a phone', () => {
+  const lines = [{ type: 'invoice', date: '2026-10-10', debit: 4000, credit: 0, balance: 4000, referenceId: 'inv-a', referenceNumber: 'INV-A', description: 'Tuition' }]
+
+  it('a statement cut short warns and shows no balances', () => {
+    h.statement = { data: { lines, truncated: true } }
+    show()
+    expect(screen.getByText(en.studentAccount.ledger.truncated)).toBeTruthy()
+    expect(screen.getByRole('region', { name: en.studentAccount.ledger.tab })).toBeTruthy()
+    expect(screen.queryByText(/Balance after/)).toBeNull()
+  })
+
+  it('a failed read says so and offers retry', () => {
+    const refetch = vi.fn()
+    h.statement = { data: undefined, isError: true, refetch }
+    show()
+    expect(screen.getByRole('alert').textContent).toContain(en.studentAccount.ledger.loadFailed)
+    fireEvent.click(within(screen.getByRole('alert')).getByRole('button'))
+    expect(refetch).toHaveBeenCalled()
   })
 })
 

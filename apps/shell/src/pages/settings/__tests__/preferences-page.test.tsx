@@ -79,10 +79,11 @@ describe('Preferences', () => {
     expect(updatePreferences).not.toHaveBeenCalled()
   })
 
-  it('saves the appearance on the device and the account', async () => {
+  it('has no appearance or contrast controls: those are the account menu’s Display view (A-15)', async () => {
     renderPage()
-    fireEvent.click(within(await row('Appearance')).getByRole('button', { name: 'Dark' }))
-    await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.principalOfTwo.id, { theme: 'dark' }))
+    await row('Language')
+    expect(screen.queryByRole('group', { name: 'Appearance' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Contrast' })).not.toBeInTheDocument()
   })
 
   it('switches the language live and saves it', async () => {
@@ -95,10 +96,10 @@ describe('Preferences', () => {
 
   it('offers the schools the person works at to start in, and no "none" it can’t save', async () => {
     renderPage()
-    fireEvent.click(within(await row('Start in')).getByRole('button'))
-    const names = screen.getAllByRole('option').map((o) => o.textContent)
-    expect(names).toEqual(['Himalayan Model School', 'Scoggins Middle School'])
-    fireEvent.click(screen.getByRole('option', { name: 'Scoggins Middle School' }))
+    const startIn = within(await row('Start in')).getByRole('combobox', { name: 'Start in' })
+    const names = within(startIn).getAllByRole('option').filter((o) => !(o as HTMLOptionElement).disabled)
+    expect(names.map((o) => o.textContent)).toEqual(['Himalayan Model School', 'Scoggins Middle School'])
+    fireEvent.change(startIn, { target: { value: 'school-sm' } })
     await waitFor(() => expect(updatePreferences).toHaveBeenCalledWith(PERSONAS.principalOfTwo.id, { defaultSchoolId: 'school-sm' }))
   })
 

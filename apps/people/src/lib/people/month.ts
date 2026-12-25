@@ -2,7 +2,7 @@
  * The month the Leave board shows, in the school's calendar: a Bikram Sambat
  * month on a BS school, a Gregorian month otherwise. Days are ISO dates.
  */
-import { bsMonthName, bsOf, getBsMonthDays, schoolDayOf } from '@edforge/date-utils'
+import { adMonthName, bsMonthName, bsOf, getBsMonthDays, localDigits, schoolDayOf } from '@edforge/date-utils'
 import { addDays, daysBetween } from './leave'
 
 export type CalendarKind = 'bs' | 'ad'
@@ -53,10 +53,17 @@ export function shiftMonth(m: SchoolMonth, delta: number): string {
 
 export function monthLabel(m: SchoolMonth, locale: 'en' | 'ne' = 'en'): string {
   if (m.kind === 'bs') return `${bsMonthName(m.month, locale)} ${m.year}`
-  return new Intl.DateTimeFormat(locale === 'ne' ? 'ne-NP' : 'en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(m.year, m.month - 1, 1)))
+  if (locale === 'ne') return localDigits(`${m.year} ${adMonthName(m.month, locale)}`, locale)
+  return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(m.year, m.month - 1, 1)))
 }
 
-/** The day of the month in the school's calendar (1-based), for the strip's column heads. */
+/** The month's name alone: "February", "Falgun". */
+export function monthName(m: SchoolMonth, locale: 'en' | 'ne' = 'en'): string {
+  if (m.kind === 'bs') return bsMonthName(m.month, locale)
+  return adMonthName(m.month, locale)
+}
+
+/** The day of the month in the school's calendar (1-based). */
 export function dayNumber(value: string, kind: CalendarKind): number {
   const day = dayKey(value)
   const bs = kind === 'bs' ? bsOf(day) : null

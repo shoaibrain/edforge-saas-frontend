@@ -7,7 +7,7 @@
  * dashboard: no counts, no year strip, and none of the reads they needed.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import type { UserIdentity } from '@edforge/types'
@@ -90,7 +90,7 @@ import { currentAcademicYearKey } from '@/services/home.service'
 const SCHOOL = (status: string) => ({
   id: 'school-sm',
   name: 'Scoggins Middle School',
-  code: 'DPPSW',
+  code: 'ARS',
   status,
   calendarSystem: 'bikram_sambat',
   type: 'private',
@@ -143,7 +143,7 @@ describe('School overview', () => {
     renderPage(PERSONAS.orgAdmin)
     expect(await screen.findByRole('heading', { name: 'Scoggins Middle School' })).toBeInTheDocument()
     expect(screen.getByText('Open')).toBeInTheDocument()
-    expect(screen.getAllByText(/DPPSW/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/ARS/).length).toBeGreaterThan(0)
     expect(screen.queryByLabelText('Not available yet')).not.toBeInTheDocument()
     expect(screen.queryByText('Students')).not.toBeInTheDocument()
     expect(screen.queryByText(/school days to go/)).not.toBeInTheDocument()
@@ -182,9 +182,9 @@ describe('School overview', () => {
     renderPage(PERSONAS.orgAdmin)
     fireEvent.click(await screen.findByRole('button', { name: 'Edit address and contact' }))
     const panel = await screen.findByRole('dialog')
-    fireEvent.change(within(panel).getByLabelText('Email'), { target: { value: 'office@scoggins.edu.np' } })
+    fireEvent.change(within(panel).getByLabelText('Email'), { target: { value: 'office@alderridge.example' } })
     fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
-    await vi.waitFor(() => expect(svc.updateSchool).toHaveBeenCalledWith('school-sm', { email: 'office@scoggins.edu.np' }))
+    await waitFor(() => expect(svc.updateSchool).toHaveBeenCalledWith('school-sm', { email: 'office@alderridge.example' }))
     expect(svc.updateSchoolConfiguration).not.toHaveBeenCalled()
   })
 
@@ -196,7 +196,7 @@ describe('School overview', () => {
     expect(within(panel).queryByText('Accent')).not.toBeInTheDocument()
     fireEvent.change(within(panel).getByLabelText('Tagline'), { target: { value: 'Learning together' } })
     fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
-    await vi.waitFor(() => expect(brand.mutate).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(brand.mutate).toHaveBeenCalledTimes(1))
     expect(brand.mutate.mock.calls[0]![0]).toEqual({ tagline: 'Learning together' })
   })
 
@@ -230,7 +230,7 @@ describe('School overview', () => {
     expect(within(panel).getByRole('button', { name: 'Save' })).toBeDisabled()
     fireEvent.change(days, { target: { value: '10' } })
     fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
-    await vi.waitFor(() => expect(svc.updateSchoolConfiguration).toHaveBeenCalledWith('school-sm', { attendanceBacklogDays: 10 }))
+    await waitFor(() => expect(svc.updateSchoolConfiguration).toHaveBeenCalledWith('school-sm', { attendanceBacklogDays: 10 }))
   })
 
   it("shows the server's default window when the school set none", async () => {
@@ -310,7 +310,7 @@ describe('School overview', () => {
     expect(svc.purgeSchool).not.toHaveBeenCalled()
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Scoggins Middle School' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove for good' }))
-    await vi.waitFor(() => expect(svc.purgeSchool).toHaveBeenCalledWith('school-sm'))
+    await waitFor(() => expect(svc.purgeSchool).toHaveBeenCalledWith('school-sm'))
     expect(svc.deleteSchool).not.toHaveBeenCalled()
   })
 
@@ -377,7 +377,7 @@ describe('School overview', () => {
     const dialog = await screen.findByRole('dialog')
     expect(svc.transitionSchoolStatus).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Activate' }))
-    await vi.waitFor(() => expect(svc.transitionSchoolStatus).toHaveBeenCalledWith('school-sm', 'active'))
+    await waitFor(() => expect(svc.transitionSchoolStatus).toHaveBeenCalledWith('school-sm', 'active'))
   })
 
   it('says so when the person may not view the school’s settings, and reads nothing', async () => {

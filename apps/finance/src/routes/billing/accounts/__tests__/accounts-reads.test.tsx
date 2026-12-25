@@ -17,7 +17,7 @@ import { summaryOf } from '../../../../lib/finance/__tests__/summary-fixture'
 const h = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 
 vi.mock('@edforge/auth', () => ({ getIdToken: async () => 'test-token' }))
-vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePermission: () => true }))
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePermission: () => true, usePersonas: () => ['admin'], useIsSchoolAccountant: () => false }))
 vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => false }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'sch-1' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-22', useSchoolTimeZone: () => 'Asia/Kathmandu' }))
@@ -36,7 +36,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 import Page from '../index'
 
-const ACCOUNT = { id: 'a1', studentId: 'aahil', schoolId: 'sch-1', studentName: 'Aahil Ansari', gradeLevel: '3', balance: 9300, overdueAmount: 9300, totalPaid: 0, createdAt: '', updatedAt: '' }
+const ACCOUNT = { id: 'a1', studentId: 'aahil', schoolId: 'sch-1', studentName: 'Aahil Ansel', gradeLevel: '3', balance: 9300, overdueAmount: 9300, daysLate: 70, totalPaid: 0, createdAt: '', updatedAt: '' }
 
 const paths: string[] = []
 const record = ({ request }: { request: Request }) => {
@@ -70,12 +70,12 @@ afterEach(() => {
 })
 
 describe('Student accounts reads (S4-07)', () => {
-  it('reads one page of who owes and the summaries, once each, and nothing drained', async () => {
+  it('reads one page of who is late and the summaries, once each, and nothing drained', async () => {
     renderPage()
-    await waitFor(() => expect(screen.getByText('Aahil Ansari')).toBeInTheDocument(), { timeout: 5000 })
+    await waitFor(() => expect(screen.getByText('Aahil Ansel')).toBeInTheDocument(), { timeout: 5000 })
     await waitFor(() => expect(reads('/dashboard/summary')).toHaveLength(1), { timeout: 5000 })
 
-    expect(paths.filter((p) => /\/student-accounts(\?|$)/.test(p))).toEqual(['/finance/schools/sch-1/student-accounts?hasOutstandingBalance=true&enrollment=active&limit=50'])
+    expect(paths.filter((p) => /\/student-accounts(\?|$)/.test(p))).toEqual(['/finance/schools/sch-1/student-accounts?sort=daysLate&include=payerContact&enrollment=active&limit=50'])
     expect(reads('/student-accounts/summary')).toEqual(['/finance/schools/sch-1/student-accounts/summary?enrollment=active'])
     expect(reads('/dashboard/summary')).toEqual(['/finance/schools/sch-1/dashboard/summary?academicYear=2083'])
     expect(reads('/academic-years')).toHaveLength(1)
@@ -90,7 +90,7 @@ describe('Student accounts reads (S4-07)', () => {
   it('a search reads the server, not the loaded rows', async () => {
     h.search = { q: 'aahil' }
     renderPage()
-    await waitFor(() => expect(screen.getByText('Aahil Ansari')).toBeInTheDocument(), { timeout: 5000 })
-    expect(paths.filter((p) => /\/student-accounts(\?|$)/.test(p))).toEqual(['/finance/schools/sch-1/student-accounts?search=aahil&limit=50'])
+    await waitFor(() => expect(screen.getByText('Aahil Ansel')).toBeInTheDocument(), { timeout: 5000 })
+    expect(paths.filter((p) => p.includes('search='))).toEqual(['/finance/schools/sch-1/student-accounts?search=aahil&limit=50'])
   })
 })

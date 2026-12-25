@@ -4,6 +4,10 @@
  * the cards. The address round trip is in url-state.test.tsx.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useListSelection } from '../../data-table/list-selection'
+import { DataTable } from '../DataTable'
+import { useTableUrlState } from '../url-state'
+import { useState } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import { resetViewport, setDesktop, setPhone, setTablet } from '../../../../../../test-utils/phone'
@@ -221,7 +225,7 @@ describe('DataTable: the bulk bar', () => {
 })
 
 describe('DataTable: toolbar, count line, states', () => {
-  it('presets are pressed buttons with counts in a Show group; the count line appears once narrowed', () => {
+  it('presets are pressed buttons with counts in a Show group; once narrowed the count is spoken, and All is the way back', () => {
     render(<Pupils counts={{ '': 5, in: 3, absent: 2 }} />)
     const show = screen.getByRole('group', { name: 'Show' })
     expect(within(show).getByRole('button', { name: /All\s*5/ })).toHaveAttribute('aria-pressed', 'true')
@@ -229,8 +233,12 @@ describe('DataTable: toolbar, count line, states', () => {
     fireEvent.click(within(show).getByRole('button', { name: /Absent\s*2/ }))
     expect(within(show).getByRole('button', { name: /Absent\s*2/ })).toHaveAttribute('aria-pressed', 'true')
     expect(within(grid()).getAllByRole('row')).toHaveLength(3)
-    expect(screen.getByText('2 of 5 students', { exact: false })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
+    const spoken = document.querySelector('[data-table-count]')
+    expect(spoken).toHaveTextContent('2 of 5 students')
+    expect(spoken).toHaveClass('sr-only')
+    expect(spoken).toHaveAttribute('aria-live', 'polite')
+    expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull()
+    fireEvent.click(within(show).getByRole('button', { name: /All\s*5/ }))
     expect(within(grid()).getAllByRole('row')).toHaveLength(6)
     expect(address.search).toEqual({})
   })
@@ -240,11 +248,43 @@ describe('DataTable: toolbar, count line, states', () => {
     render(<Pupils sheet={sheet} counts={{ '': 5, in: 3, absent: 2, draft: 1, void: 0 }} />)
     const show = screen.getByRole('group', { name: 'Show' })
     const names = within(show).getAllByRole('button').map((b) => b.textContent?.replace(/\s+/g, ' ').trim())
-    expect(names).toEqual(['In3', 'Absent2', 'All5', 'Drafts1', 'Voided0'])
+    expect(names).toEqual(['In3', 'Absent2', 'All5', 'Drafts1'])
     const divider = show.querySelector('[aria-hidden="true"].bg-separator')
     expect(divider?.nextElementSibling).toHaveTextContent('Drafts')
     fireEvent.click(within(show).getByRole('button', { name: /Drafts/ }))
     expect(address.search).toEqual({ status: 'draft' })
+  })
+
+  it('draws no divider when the preset after it has stepped out', () => {
+    render(<Pupils counts={{ '': 5, in: 5, absent: 0 }} />)
+    expect(screen.getByRole('group', { name: 'Show' }).querySelector('[aria-hidden="true"].bg-separator')).toBeNull()
+  })
+
+  it('the header is quiet on iPad and desktop (DT-6): an empty preset steps out, counts read in the word\'s weight', () => {
+    render(<Pupils counts={{ '': 5, in: 5, absent: 0 }} />)
+    const show = screen.getByRole('group', { name: 'Show' })
+    expect(within(show).queryByRole('button', { name: /Absent/ })).toBeNull()
+    const count = within(show).getByRole('button', { name: /In\s*5/ }).querySelector('b')!
+    expect(count).toHaveClass('font-medium', 'text-current')
+    expect(within(show).getByRole('button', { name: /All\s*5/ }).querySelector('b')).toHaveClass('font-semibold', 'text-tint-ink')
+  })
+
+  it('a chosen preset stays even when it has nothing in it', () => {
+    render(<Pupils initial={{ status: 'absent' }} counts={{ '': 5, in: 5, absent: 0 }} />)
+    expect(within(screen.getByRole('group', { name: 'Show' })).getByRole('button', { name: /Absent\s*0/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it.each([
+    [6, ['Student', 'Class', 'Today', 'Call']],
+    [20, ['Student', 'Call']],
+  ])('beside a pane, a grid %ipx too wide keeps or folds its columns', (over, heads) => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(600 + over)
+    const client = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(600)
+    render(<Pupils beside />)
+    const shown = within(within(grid()).getAllByRole('row')[0]!).getAllByRole('columnheader')
+    expect(shown.map((h) => h.textContent).filter(Boolean)).toEqual(heads)
+    scroll.mockRestore()
+    client.mockRestore()
   })
 
   it('the besideHidden column steps out while a pane sits beside the grid', () => {
@@ -274,6 +314,21 @@ describe('DataTable: toolbar, count line, states', () => {
     expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument()
   })
 
+  it('a wideOnly column waits for a grid wide enough, not only a wide window', () => {
+    const [grade, ...rest] = pupilSheet.columns
+    const sheet = { ...pupilSheet, columns: [grade, { id: 'notes', label: 'Notes', cell: () => '', wideOnly: true as const }, ...rest] }
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+    setDesktop({ width: 1366 })
+    width.mockReturnValue(940)
+    const laptop = render(<Pupils sheet={sheet as typeof pupilSheet} />)
+    expect(screen.queryByRole('columnheader', { name: 'Notes' })).not.toBeInTheDocument()
+    laptop.unmount()
+    width.mockReturnValue(1132)
+    render(<Pupils sheet={sheet as typeof pupilSheet} />)
+    expect(screen.getByRole('columnheader', { name: 'Notes' })).toBeInTheDocument()
+    width.mockRestore()
+  })
+
   it('an iPad drops the besideHidden column too', () => {
     setTablet()
     render(<Pupils />)
@@ -292,6 +347,9 @@ describe('DataTable: toolbar, count line, states', () => {
     render(<Pupils groups={[{ at: 0, label: 'Grade 6', sub: '3 students' }, { at: 3, label: 'Grade 7' }]} />)
     const head = screen.getByText('Grade 6', { selector: 'th' })
     expect(head).toHaveAttribute('scope', 'rowgroup')
+    // The design gives every group after the first more room above its name.
+    expect(head).toHaveClass('pt-2.5')
+    expect(screen.getByText('Grade 7', { selector: 'th' })).toHaveClass('pt-4')
   })
 })
 
@@ -324,11 +382,120 @@ describe('DataTable: cards and phone', () => {
     expect(onOpen).toHaveBeenCalledWith(PUPILS[0])
   })
 
-  it('a phone runs the filter pill straight into the presets, with no divider between them', () => {
+  it('a phone row with an address is a link: a tap opens it in the app, a new-tab click is left to the browser', () => {
     setPhone()
+    const onOpen = vi.fn()
+    render(<Pupils sheet={{ ...pupilSheet, phone: { ...pupilSheet.phone, href: (p) => `/pupils/${p.id}` } }} onOpen={onOpen} />)
+    const row = screen.getByRole('link', { name: /Bina Gurung/ })
+    expect(row.getAttribute('href')).toMatch(/^\/pupils\//)
+    expect(fireEvent.click(row)).toBe(false)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+    expect(fireEvent.click(row, { metaKey: true })).toBe(true)
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+
+  it('the tap after a press and hold is not swallowed', () => {
+    setPhone()
+    vi.useFakeTimers()
+    function Held() {
+      const [selecting, setSelecting] = useState(false)
+      const url = useTableUrlState({}, () => {}, pupilSheet)
+      const selection = useListSelection({ pageIds: PUPILS.map((p) => p.id), resetKey: '', phone: true })
+      return <DataTable sheet={pupilSheet} rows={PUPILS} url={url} total={PUPILS.length} selection={selection} selecting={selecting} onSelecting={setSelecting} searchDebounceMs={0} />
+    }
+    render(<Held />)
+    // The hold ticks its row; no click follows, as when the row has redrawn under the finger.
+    fireEvent.pointerDown(screen.getByRole('button', { name: /Bina Gurung/ }))
+    act(() => vi.advanceTimersByTime(500))
+    expect(screen.getByRole('checkbox', { name: /Bina Gurung/ })).toHaveAttribute('aria-checked', 'true')
+    const other = screen.getByRole('checkbox', { name: /Chiran Thapa/ })
+    fireEvent.pointerDown(other)
+    fireEvent.click(other)
+    expect(other).toHaveAttribute('aria-checked', 'true')
+    vi.useRealTimers()
+  })
+
+  it('a phone shows one Show button that says what the list shows, and its search', () => {
+    setPhone()
+    render(<Pupils counts={{ '': 5, in: 3, absent: 2 }} />)
+    const line = screen.getByRole('toolbar', { name: 'Students' })
+    const show = within(line).getByRole('button', { name: 'Show: All, 5. Change' })
+    expect(show.textContent).toBe('All 5')
+    expect(within(line).getByRole('searchbox')).toBeInTheDocument()
+    expect(within(line).queryByRole('button', { name: /Class/ })).toBeNull()
+  })
+
+  it('the Show sheet applies a choice at once and its foot says what will show', async () => {
+    setPhone()
+    render(<Pupils counts={{ '': 5, in: 3, absent: 2 }} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Show: / }))
+    const dialog = await screen.findByRole('dialog', { name: 'Show' })
+    const all = within(within(dialog).getByRole('radiogroup', { name: 'Show which students' })).getByRole('radio', { name: /All/, checked: true })
+    await waitFor(() => expect(document.activeElement).toBe(all))
+    expect(within(dialog).getByRole('button', { name: 'Done' })).toBeInTheDocument()
+    fireEvent.click(within(dialog).getByRole('radio', { name: /Absent/ }))
+    expect(address.search).toEqual({ status: 'absent' })
+    expect(within(dialog).getByRole('button', { name: 'Show 2 students' })).toBeInTheDocument()
+    expect(dialog.querySelector('p[aria-live]')?.textContent).toBe('Absent, 2 of 5')
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'Grade 7' }))
+    expect(address.search).toEqual({ status: 'absent', grade: '7' })
+    expect(within(dialog).getByRole('button', { name: /^Show these students$|^Nothing matches$/ })).toBeInTheDocument()
+  })
+
+  it('Escape closes the sheet and focus returns to Show; the clear button shows everything again', async () => {
+    setPhone()
+    render(<Pupils counts={{ '': 5, in: 3, absent: 2 }} initial={{ status: 'in' }} />)
+    const show = screen.getByRole('button', { name: 'Show: In, 3 of 5. Change' })
+    fireEvent.click(show)
+    const dialog = await screen.findByRole('dialog', { name: 'Show' })
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Show: / })))
+    fireEvent.click(screen.getByRole('button', { name: 'Show all 5 students' }))
+    expect(address.search).toEqual({})
+    expect(screen.getByRole('button', { name: 'Show: All, 5. Change' })).toBeInTheDocument()
+  })
+
+  it('a waiting preset puts a dot on Show and says so', () => {
+    setPhone()
+    const sheet = { ...pupilSheet, presets: { ...pupilSheet.presets!, waiting: ['absent'] } }
+    render(<Pupils sheet={sheet} counts={{ '': 5, in: 3, absent: 2 }} />)
+    expect(screen.getByRole('button', { name: 'Show: All, 5. Absent 2. Change' })).toBeInTheDocument()
+  })
+})
+
+describe('DataTable: faint text on a selected or open row', () => {
+  const SECONDARY = '[--text-tertiary:var(--text-secondary)]'
+  const cardOf = (name: string) => screen.getByRole('button', { name }).closest('[role="listitem"]') as HTMLElement
+
+  it('takes the secondary colour on a selected or open table row, and nowhere else', () => {
     render(<Pupils />)
-    const show = screen.getByRole('group', { name: 'Show' })
-    expect(within(show).getByRole('button', { name: /Class/ })).toBeInTheDocument()
-    expect(show.querySelector('[aria-hidden="true"].bg-separator')).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bina Gurung' }))
+    fireEvent.click(screen.getByText('Diya Rai'))
+    expect(rowOf('Bina Gurung')).toHaveClass(SECONDARY)
+    expect(rowOf('Diya Rai')).toHaveClass(SECONDARY)
+    expect(rowOf('Aarav Sharma')).not.toHaveClass(SECONDARY)
+  })
+
+  it('does the same on a card', () => {
+    render(<Pupils view="cards" />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Bina Gurung' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Diya Rai' }))
+    expect(cardOf('Bina Gurung')).toHaveClass(SECONDARY)
+    expect(cardOf('Diya Rai')).toHaveClass(SECONDARY)
+    expect(cardOf('Aarav Sharma')).not.toHaveClass(SECONDARY)
+  })
+
+  it('does the same on a selected phone row', () => {
+    setPhone()
+    function Picked() {
+      const url = useTableUrlState({}, () => {}, pupilSheet)
+      const selection = useListSelection({ pageIds: PUPILS.map((p) => p.id), resetKey: '', phone: true })
+      return <DataTable sheet={pupilSheet} rows={PUPILS} url={url} total={PUPILS.length} selection={selection} selecting onSelecting={() => {}} searchDebounceMs={0} />
+    }
+    render(<Picked />)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Bina Gurung/ }))
+    expect(screen.getByRole('checkbox', { name: /Bina Gurung/ })).toHaveClass(SECONDARY)
+    expect(screen.getByRole('checkbox', { name: /Aarav Sharma/ })).not.toHaveClass(SECONDARY)
   })
 })

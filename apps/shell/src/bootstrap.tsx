@@ -14,6 +14,7 @@ import { i18nReady, initI18n } from '@edforge/i18n'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { installChunkErrorHandlers } from './lib/chunk-error-handler'
+import { installCutTextTitles } from './lib/cut-text-titles'
 import { registerServiceWorker } from './sw/register'
 import { listenForInstallPrompt } from './hooks/useInstallPrompt'
 import { captureDeviceLanguage } from './lib/settings/language'
@@ -22,7 +23,7 @@ import { queryClient } from './lib/query-client'
 // index.css imports @edforge/theme itself. Importing the theme again here emitted it
 // as a second stylesheet that could load after index.css and override its
 // responsive utilities (e.g. list + quick-look grids collapsed to one column).
-import '@fontsource-variable/inter/wght.css'
+import '@fontsource-variable/inter/opsz.css'
 import './index.css'
 
 // Read the device's language choice before i18n caches the browser's over it.
@@ -32,8 +33,9 @@ initI18n()
 
 // Install global chunk load error handlers (stale deployment recovery)
 installChunkErrorHandlers()
+installCutTextTitles()
 // Production builds only: the app shell offline, and "New version available" (S1-17, S1-18).
-void registerServiceWorker()
+void registerServiceWorker({ onOpenNotice: (path) => router.history.push(path) })
 listenForInstallPrompt()
 
 // Initialize AWS Amplify for Cognito authentication

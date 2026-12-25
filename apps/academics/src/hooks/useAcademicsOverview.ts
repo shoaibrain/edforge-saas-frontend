@@ -19,12 +19,12 @@ import {
   getAttendanceSummary,
   getAttendanceAlerts,
   type AttendanceAlertsResult,
-  type DashboardOverviewResponse,
-  type EnrollmentSummaryResponse,
   type DailyAttendanceSummary,
   type AttendanceAlert,
-  type SectionListResponseDto,
 } from '../services/academics.service'
+import type { DashboardOverviewDto } from '@aibrains/shared-types'
+import type { EnrollmentSummaryResponse } from '../services/academics.service'
+import type { SectionListResponseDto } from '@aibrains/shared-types'
 export type { AttendanceAlert } from '../services/academics.service'
 import { useCurrentAcademicYear, useGradingPeriods } from './useSchool'
 
@@ -38,7 +38,7 @@ const DEBUG = typeof localStorage !== 'undefined' && localStorage.getItem('edfor
 // QUERY KEYS
 // ============================================================================
 
-export const overviewKeys = {
+const overviewKeys = {
   all: ['academics-overview'] as const,
   dashboardOverview: (schoolId: string, yearId: string, date: string) =>
     [...overviewKeys.all, 'dashboard', schoolId, yearId, date] as const,
@@ -80,10 +80,10 @@ export function useAcademicsOverview(
 
   // Primary: unified dashboard overview endpoint (1 call instead of 3)
   const client = useQueryClient()
-  const dashboard = useQuery<DashboardOverviewResponse, Error>({
+  const dashboard = useQuery<DashboardOverviewDto, Error>({
     queryKey: overviewKeys.dashboardOverview(schoolId!, academicYearId!, today),
     // Today's read of the same overview, when the shell made it.
-    ...seedFrom<DashboardOverviewResponse>(client, shellKeys.dashboardOverview(schoolId ?? '', academicYearId ?? '', today)),
+    ...seedFrom<DashboardOverviewDto>(client, shellKeys.dashboardOverview(schoolId ?? '', academicYearId ?? '', today)),
     queryFn: () => getDashboardOverview(schoolId!, academicYearId!, today),
     enabled,
     staleTime: 60 * 1000,
@@ -233,40 +233,6 @@ export function useAcademicsOverview(
     isLoading,
     isPartiallyLoaded,
     errors,
-  }
-}
-
-// ============================================================================
-// HOOK: useEnrolledThisYear — the one student count
-// ============================================================================
-
-/**
- * Students enrolled this year: the current year's enrollment records that are
- * enrolled or active, test records left out, counted by the server. Every
- * student headline reads this, so they all show the same number.
- */
-export interface EnrolledThisYear {
-  total: number | null
-  byGrade: Readonly<Record<string, number>>
-  yearId: string | null
-  loading: boolean
-  /** False when the reader's role may not see enrollment. */
-  allowed: boolean
-}
-
-const NO_GRADES: Readonly<Record<string, number>> = {}
-
-export function useEnrolledThisYear(schoolId: string | null): EnrolledThisYear {
-  const year = useCurrentAcademicYear(schoolId ?? '', !!schoolId)
-  const yearId = year.data?.yearId
-  const overview = useAcademicsOverview(schoolId, yearId)
-  const allowed = usePermission('view', 'enrollment', schoolId ?? undefined)
-  return {
-    total: overview.totalEnrolled,
-    byGrade: overview.enrollmentByGradeLevel ?? NO_GRADES,
-    yearId: yearId ?? null,
-    loading: year.isLoading || overview.isLoading,
-    allowed,
   }
 }
 

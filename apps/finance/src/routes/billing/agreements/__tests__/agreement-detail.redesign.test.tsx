@@ -8,9 +8,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 
 const STUDENTS = [
-  { studentId: 'stu-a', name: 'Aadesh Chaudhary', studentNumber: 'DPPSW-2026-00008', gradeLevel: '3', resolved: true, atSchool: true,
+  { studentId: 'stu-a', name: 'Aadesh Chaudhary', studentNumber: 'ARS-2026-00008', gradeLevel: '3', resolved: true, atSchool: true,
     progress: { allocation: 12000, billed: 12000, paid: 12000, outstanding: 0, notYetBilled: 0, invoiceCount: 1 } },
-  { studentId: 'stu-b', name: 'Aashik Chaudhary', studentNumber: 'DPPSW-2026-00065', gradeLevel: '2', resolved: true, atSchool: true,
+  { studentId: 'stu-b', name: 'Aashik Chaudhary', studentNumber: 'ARS-2026-00065', gradeLevel: '2', resolved: true, atSchool: true,
     progress: { allocation: 8000, billed: 8000, paid: 5000, outstanding: 3000, notYetBilled: 0, invoiceCount: 1 } },
 ]
 
@@ -48,9 +48,11 @@ const ACTIVE = {
   actorNames: { 'u-admin': 'Asha Admin' },
 }
 
-const h = vi.hoisted(() => ({ agreement: {} as Record<string, unknown> }))
+const h = vi.hoisted(() => ({ agreement: {} as Record<string, unknown>, personas: undefined as string[] | undefined }))
 
 vi.mock('@edforge/finance-services', () => ({
+  useContactReach: () => ({ known: true, mayReach: () => true }),
+  useStudentFamily: () => ({ data: undefined }),
   useAgreement: () => ({ data: h.agreement, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
   useAgreementVersions: () => ({ data: [] }),
   useActivateAgreement: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -60,7 +62,7 @@ vi.mock('@edforge/finance-services', () => ({
   usePaymentsOfStudents: () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn() }),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
 }))
-vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsTenantAdmin: () => true, usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => (h.personas ?? ['admin']), useFinanceFlag: () => false, useIsTenantAdmin: () => true, usePermission: () => true }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('../../../../stores/app.store', () => ({
   useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }),
@@ -97,6 +99,7 @@ import AgreementDetailPage from '../$agreementId'
 afterEach(() => {
   cleanup()
   h.agreement = {}
+  h.personas = undefined
   vi.useRealTimers()
 })
 
@@ -117,6 +120,21 @@ describe('Agreement page — redesign', () => {
     expect(screen.getAllByRole('button', { name: /agreementPage\.kids\.take/ })).toHaveLength(1)
     expect(screen.getByText('agreement.page.students.paidInFull')).toBeInTheDocument()
     for (const link of screen.getAllByRole('link', { name: 'Aadesh Chaudhary' })) expect(link).toHaveAttribute('href', '/accounts/stu-a')
+  })
+
+  it('offers the vice principal no money action', () => {
+    h.agreement = { ...ACTIVE }
+    h.personas = ['vice-principal']
+    render(<AgreementDetailPage />)
+    expect(screen.queryByRole('button', { name: /agreementPage\.kids\.take|agreementPage\.actions\.pay|agreementPage\.actions\.end/ })).toBeNull()
+  })
+
+  it.each([ACTIVE, { ...ACTIVE, status: 'draft' }])('offers the vice principal no change, cancel or activate ($status)', (agreement) => {
+    h.agreement = agreement
+    h.personas = ['vice-principal']
+    render(<AgreementDetailPage />)
+    expect(screen.queryByRole('link', { name: 'agreementPage.actions.change' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /menu\.cancelDraft|actions\.activate/ })).toBeNull()
   })
 
   it('separates an invoice\'s other fees from the agreement share', () => {

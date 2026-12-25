@@ -17,7 +17,8 @@ const BADGE: Record<AccountStatus, { pill: string; dot: string }> = {
   disabled: { pill: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]', dot: 'bg-[rgb(var(--text-tertiary))]' },
 }
 
-const CHIP = 'inline-flex min-h-6 items-center rounded-full px-2.5 py-1 text-xs font-medium'
+// A school's name can take two lines; a fully round chip that wraps turns into a tall pill.
+const CHIP = 'inline-flex min-h-6 items-center rounded-lg px-2.5 py-1 text-xs font-medium'
 
 const CHIP_TONE: Record<RoleChip['kind'], string> = {
   role: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
@@ -27,7 +28,7 @@ const CHIP_TONE: Record<RoleChip['kind'], string> = {
 
 export function SchoolRoleChips({ user, t, schoolName }: { user: UserListItem; t: Translate; schoolName: SchoolNameOf }) {
   return (
-    <span className="flex flex-wrap gap-1.5">
+    <span className="flex min-w-32 flex-wrap xl:min-w-44 gap-1.5">
       {roleChips(user).map((chip) => (
         <span key={chip.kind === 'role' ? `${chip.schoolId}:${chip.role}` : chip.kind} className={cn(CHIP, CHIP_TONE[chip.kind])}>
           {roleChipText(chip, t, schoolName)}
@@ -82,11 +83,14 @@ export function PresenceLabelCell({
   presence,
   t,
   language,
+  wrap,
 }: {
   user: Pick<UserListItem, 'accountStatus' | 'lastLoginAt' | 'lastSeenAt' | 'lastInvitedAt' | 'createdAt'>
   presence?: { lastSeenAt?: string; band?: PresenceBand; coarse?: boolean }
   t: Translate
   language: string
+  /** A table column wraps the words to fit; a phone row cuts them with an ellipsis. */
+  wrap?: boolean
 }) {
   const now = usePresenceTick()
   const settings = useSchoolSettings()
@@ -120,7 +124,7 @@ export function PresenceLabelCell({
   return (
     <span title={tooltip} className={cn('inline-flex min-w-0 max-w-full items-center gap-1.5 text-sm', res.isOnline ? 'font-medium text-[rgb(var(--text-primary))]' : 'text-[rgb(var(--text-secondary))]')}>
       {res.isOnline && <i className="block h-2 w-2 shrink-0 rounded-full bg-[rgb(var(--state-success-border))]" aria-hidden="true" />}
-      <span className="min-w-0 truncate">{text}</span>
+      <span className={cn('min-w-0', !wrap && 'truncate')}>{text}</span>
     </span>
   )
 }

@@ -15,6 +15,7 @@ export const FEATURE_KEYS = [
   'acadEnrollGradeCheck',
   'acadEnrollRosterChecks',
   'acadExamScoreEnrollment',
+  'acadScoreSheets',
   'acadStandardIds',
   'acadExitReasonCatalog',
   'acadImportRepeatedRows',
@@ -47,6 +48,7 @@ export const FEATURE_KEYS = [
   'acadRollCall',
   'acadDining',
   'acadWardens',
+  'acadWardenDecides',
   'acadRollCallAlerts',
   'acadInquiries',
   'acadGuardianLinkGrant',
@@ -87,6 +89,38 @@ export const FEATURE_KEYS = [
   // From open shoaibrain/edforge PRs 2407 and 2412; dark until the server answers them.
   'acadFamilyCount',
   'acadCounselorFollowUps',
+  // From open shoaibrain/edforge draft PRs for backend release 1 (2409 to 2475); dark until the server answers them.
+  'acadStaffSelfLeave',
+  'acadClassTeacherRead',
+  'acadRolloverOfferings',
+  'acadBusAides',
+  'acadLessonPlan',
+  'acadClassroomStream',
+  'acadDuplicateDismiss',
+  'acadVehicleDocuments',
+  'acadExamRoutinePdf',
+  'acadPaperExpiryWarnings',
+  'acadAttendanceNudge',
+  'acadCalendarEventDetail',
+  'acadCoarseActivity',
+  'acadResidenceRoomRules',
+  'acadTransportRiderDays',
+  'acadNoticeReaders',
+  'acadOfficeAssign',
+  'acadFirstMessageFiles',
+  'acadImageThumbnails',
+  'acadAbsenceQueueRoles',
+  'acadFeeReminders',
+  // Backend release 2 (edforge 4491d229).
+  'acadCalendarAddEvent',
+  'acadCoverOffers',
+  // Proposed for backend release 2, not built yet: the UI follows the proposed schema in
+  // hooks/kinds/proposed.ts and stays dark until the server answers them.
+  'acadBusAideGaps',
+  'acadExamWriters',
+  'acadLeaveReturnTime',
+  'acadEventAgenda',
+  'acadProctorDuties',
   // The v2 frame (dock, top bar, task bar) while old and new pages coexist on uat. Not a server
   // switch: on by default, off only in a local build (PUBLIC_FEATURE_SWITCHES=-v2Frame). It comes
   // out before the final uat to main pull request.

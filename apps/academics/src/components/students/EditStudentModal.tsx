@@ -20,9 +20,10 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2, Save, Wallet } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, Select, DateInput, bsYearsBefore } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, DateInput, bsYearsBefore } from '@edforge/ui'
 import {
   useStudentAccounts,
+  getStudentAccounts,
   useSetOpeningBalance,
 } from '@edforge/finance-services'
 import type { StudentAccount } from '@edforge/types'
@@ -33,7 +34,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
 import { useUpdateStudent } from '../../hooks'
-import { parseApiError } from '../../services/academics.service'
+import { getStudent, parseApiError } from '../../services/academics.service'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { GRADE_LEVEL_OPTIONS } from '../../schemas/course.form'
@@ -215,7 +216,8 @@ export function EditStudentModal({
     control,
     reset,
     setError,
-    formState: { errors, isSubmitting, isDirty, dirtyFields },
+    resetField,
+    formState: { errors, isSubmitting, isDirty, dirtyFields, defaultValues },
   } = useForm<EditStudentFormData>({
     resolver: zodResolver(editStudentFormSchema),
   })
@@ -278,32 +280,33 @@ export function EditStudentModal({
   // which fires on any field touch including non-financial).
   const [partialSaveNotice, setPartialSaveNotice] = useState<string | null>(null)
 
-  const isFinancialChanged = (data: EditStudentFormData): boolean => {
-    if (!hasAccount) return false
-    const amtCurrent = typeof data.openingBalance === 'number' && !Number.isNaN(data.openingBalance) ? data.openingBalance : undefined
-    const amtOriginal = billingAccount?.openingBalance
-    const asOfCurrent = data.openingBalanceAsOf || undefined
-    const asOfOriginal = billingAccount?.openingBalanceAsOf || undefined
-    const noteCurrent = data.openingBalanceNote || undefined
-    const noteOriginal = billingAccount?.openingBalanceNote || undefined
-    return (
-      (amtCurrent !== undefined && amtCurrent !== amtOriginal) ||
-      asOfCurrent !== asOfOriginal ||
-      noteCurrent !== noteOriginal
-    )
-  }
-
+  // Only what was changed here is saved: the record may have moved since the form opened.
   const onSubmit = handleSubmit(async (data) => {
-    const financialChanged = isFinancialChanged(data)
+    const typed = typeof data.openingBalance === 'number' && !Number.isNaN(data.openingBalance) ? data.openingBalance : undefined
+    const financialChanged = hasAccount && !!((dirtyFields.openingBalance && typed !== undefined) || dirtyFields.openingBalanceAsOf || dirtyFields.openingBalanceNote)
     setOpeningError(null)
     setPartialSaveNotice(null)
-    const newAmount = typeof data.openingBalance === 'number' && !Number.isNaN(data.openingBalance) ? data.openingBalance : (billingAccount?.openingBalance ?? 0)
+    let account = billingAccount
+    if (financialChanged) {
+      const read = await getStudentAccounts(schoolId ?? '', { studentId: student.studentId }).catch(() => null)
+      account = read ? pickAccountForStudent(read.items, student.studentId) : null
+      if (!account) {
+        setOpeningError(t('studentsModule.previousDues.refused.failed'))
+        return
+      }
+      if (dirtyFields.openingBalance && account.openingBalance !== defaultValues?.openingBalance) {
+        resetField('openingBalance', { defaultValue: account.openingBalance })
+        setError('openingBalance', { message: t('studentsModule.previousDues.refused.changed') })
+        return
+      }
+    }
+    const newAmount = (dirtyFields.openingBalance ? typed : undefined) ?? account?.openingBalance ?? 0
     // FIN-6.2: lowering a previous balance is a concession.
     if (
       financialChanged &&
       !approver &&
-      billingAccount?.openingBalance !== undefined &&
-      newAmount < billingAccount.openingBalance
+      account?.openingBalance !== undefined &&
+      newAmount < account.openingBalance
     ) {
       setError('openingBalance', { message: t('studentsModule.previousDues.refused.approverRequired') })
       return
@@ -314,9 +317,8 @@ export function EditStudentModal({
     }
     const isRevision =
       financialChanged &&
-      billingAccount?.openingBalance !== undefined &&
-      typeof data.openingBalance === 'number' &&
-      data.openingBalance !== billingAccount.openingBalance
+      account?.openingBalance !== undefined &&
+      newAmount !== account.openingBalance
 
     // PD.3.4 revision confirmation — gated on the AMOUNT changing
     // (not just the note or asOf). Operators expect a hard checkpoint
@@ -327,8 +329,8 @@ export function EditStudentModal({
       const ok = await askConfirm(
         t('studentsModule.previousDues.reviseTitle'),
         t('studentsModule.previousDues.reviseMessage', {
-          from: formatNpr(billingAccount.openingBalance),
-          to: formatNpr(typeof data.openingBalance === 'number' ? data.openingBalance : 0),
+          from: formatNpr(account?.openingBalance ?? 0),
+          to: formatNpr(newAmount),
         }),
         t('studentsModule.previousDues.revise'),
       )
@@ -339,24 +341,23 @@ export function EditStudentModal({
     let profileSaved = false
     try {
       if (profileChanged) {
-        await updateMutation.mutateAsync({
-          studentId: student.studentId,
-          silent: true,
-          data: {
-          firstName: data.firstName,
-          lastName: data.lastName,
-          // Only a name that was there and is now cleared goes as '' (the server removes it);
-          // a student who never had one sends nothing, as before.
-          middleName: data.middleName?.trim() || (student.middleName ? '' : undefined),
-          dateOfBirth: data.dateOfBirth,
-          gender: data.gender,
-          currentGradeLevel: data.currentGradeLevel,
-          contactInfo: {
-            email: data.email || undefined,
-            phone: data.phone || undefined,
-          },
-        },
-        })
+        const changed: Record<string, unknown> = {}
+        if (dirtyFields.firstName) changed.firstName = data.firstName
+        if (dirtyFields.lastName) changed.lastName = data.lastName
+        // A cleared name goes as '' (the server removes it).
+        if (dirtyFields.middleName) changed.middleName = data.middleName?.trim() || (student.middleName ? '' : undefined)
+        if (dirtyFields.dateOfBirth) changed.dateOfBirth = data.dateOfBirth
+        if (dirtyFields.gender) changed.gender = data.gender
+        if (dirtyFields.currentGradeLevel) changed.currentGradeLevel = data.currentGradeLevel
+        // Contact details are stored as one block, so the other half is read again first.
+        if (dirtyFields.email || dirtyFields.phone) {
+          const now = (await getStudent(student.studentId, schoolId ?? undefined)).contactInfo
+          changed.contactInfo = {
+            email: (dirtyFields.email ? data.email : now?.email) || undefined,
+            phone: (dirtyFields.phone ? data.phone : now?.phone) || undefined,
+          }
+        }
+        await updateMutation.mutateAsync({ studentId: student.studentId, silent: true, data: changed })
         profileSaved = true
       }
 
@@ -367,8 +368,8 @@ export function EditStudentModal({
       if (financialChanged && accountId) {
         const payload = {
           amount: newAmount,
-          asOf: data.openingBalanceAsOf || today,
-          note: data.openingBalanceNote?.trim() || undefined,
+          asOf: (dirtyFields.openingBalanceAsOf ? data.openingBalanceAsOf : account?.openingBalanceAsOf) || today,
+          note: (dirtyFields.openingBalanceNote ? data.openingBalanceNote : account?.openingBalanceNote)?.trim() || undefined,
           ...(historyConfirm && { confirmExistingHistory: true }),
         }
         const signature = JSON.stringify([accountId, payload])
@@ -518,7 +519,7 @@ export function EditStudentModal({
             name="gender"
             control={control}
             render={({ field, fieldState }) => (
-              <Select
+              <NativeSelect
                 label="Gender"
                 required
                 value={field.value}
@@ -536,7 +537,7 @@ export function EditStudentModal({
           name="currentGradeLevel"
           control={control}
           render={({ field, fieldState }) => (
-            <Select
+            <NativeSelect
               label="Grade Level"
               required
               value={field.value ?? ''}

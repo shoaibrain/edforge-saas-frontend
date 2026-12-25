@@ -36,6 +36,7 @@ const h = vi.hoisted(() => ({
   familiesArgs: [] as unknown[][],
 }))
 
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePersonas: () => ['accountant'] }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
@@ -48,6 +49,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useStudentFamily: (_s: string, id: string | null) => ({ data: id ? { family: null, siblings: [] } : undefined, isLoading: false }),
     useFamiliesMembers: () => [],
     useSchoolFamilies: (...args: unknown[]) => (h.familiesArgs.push(args), { data: [] }),
+    useLoadSchoolFamilies: () => () => {},
     useFeeStructures: () => ({ data: [{ id: 'tui', frequency: 'monthly' }] }),
     useInvoice: () => ({ data: undefined }),
     useSchoolPaymentHistory: (...args: unknown[]) => (h.historyArgs.push(args), { data: [] }),
@@ -144,7 +146,7 @@ describe('the phone counter', () => {
   it('a bank transfer waits for its reference', async () => {
     render(<RecordPaymentPage />)
     type('4000')
-    fireEvent.click(screen.getByRole('button', { name: 'Bank transfer' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Bank transfer' }))
     const record = screen.getByRole('button', { name: 'Take a payment' }) as HTMLButtonElement
     expect(record.disabled).toBe(true)
     expect(screen.getByText('Type the bank reference')).toBeTruthy()

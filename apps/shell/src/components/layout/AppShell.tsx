@@ -1,19 +1,22 @@
+import { PlaceAssignmentsSync } from './PlaceAssignmentsSync'
 import type { CSSProperties, ReactNode } from 'react'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { setShellTaskBar } from '@edforge/config/phone-chrome'
-import { useDockPlaceValue } from '@edforge/config/dock-place'
+import { useDockPlaceValue, useFramePageValue } from '@edforge/config/dock-place'
 import { useRouter, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { OfflineBanner, TaskBar, useBreakpoint, useKeyboardOpen, useMediaQuery, useShellScrollOwner } from '@edforge/ui'
+import { OfflineBanner, TaskBar, useBreakpoint, useKeyboardOpen, useMediaQuery, useOnlineStatus, useShellScrollOwner } from '@edforge/ui'
+import { usePagePart } from '../../hooks/usePagePart'
 import { Sidebar } from './Sidebar'
 import { IconRail } from './IconRail'
 import { TopBar } from './TopBar'
 import { TaskTitleBar } from './TaskTitleBar'
 import { Dock } from './Dock'
+import { PageSchoolLines } from './PageSchoolLines'
+import { ParentBillsRead } from './ParentBillsRead'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { SignOutGuard } from './SignOutGuard'
-import { PhoneInstallBanner } from './PhoneInstallBanner'
 import { GlobalSearch } from '../search/GlobalSearch'
 import { endAppStart } from './AppStartLoader'
 import { useAppStore } from '../../stores/app.store'
@@ -83,8 +86,10 @@ function ShellTaskBar({ variant, chrome, v2 }: { variant: 'phone' | 'tablet'; ch
   }, [])
   const pageTitle = usePageHeading(!chrome?.task?.title && !chrome?.title)
   const title = chrome?.task?.title || chrome?.title || pageTitle
-  // A v2 task (the page said so through the dock place): the title alone; its foot carries Cancel.
-  if (v2) return <TaskTitleBar variant={variant} title={title} />
+  const ownHead = usePagePart('[data-page-head]', v2)
+  // A v2 task (the page said so through the dock place): the title alone; its foot carries Cancel. A page that draws
+  // its own head (the task kit's PageHead on a phone or a tablet) is not named twice.
+  if (v2) return <TaskTitleBar variant={variant} title={ownHead ? null : title} />
   const done = chrome?.task?.done
   return (
     <TaskBar
@@ -109,13 +114,21 @@ export function AppShell({ children }: AppShellProps) {
   })
   // A v2 page says it is a task (DK-16), whatever its route.
   const v2Task = useDockPlaceValue()?.shape === 'task'
-  const onTaskScreen = (taskRoute || v2Task) && !chrome?.taskDone
+  const framePage = useFramePageValue()
+  // A v2 page that says it is pushed, with its way back, is a pushed screen even on a task route: no task bar.
+  const pushedPage = !!framePage && chrome?.chrome === 'pushed' && !!chrome.pageBack
+  const onTaskScreen = (taskRoute || v2Task) && !chrome?.taskDone && !pushedPage
   const typing = useTextEntryFocused()
   const keyboardOpen = useKeyboardOpen()
+  // A list's search field lives in the dock, so the dock stays up over its keyboard (DK-13).
+  const [finding, setFinding] = useState(false)
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const wideScreen = useMediaQuery(`(min-width: ${WIDE_DESKTOP_PX}px)`)
   const choice = useSidebarCollapseStore((s) => s.collapsed)
   const setCollapsed = useSidebarCollapseStore((s) => s.setCollapsed)
+  const online = useOnlineStatus()
+  // The kit's offline line, or a page's own banner marked as its offline notice.
+  const ownOfflineLine = usePagePart('.offline-line, [data-page-offline]', !isPhone && !online)
   const desktop = layout === 'desktop' && !touchWide
   const collapsed = desktop && sidebarCollapsed(choice, pathname, wideScreen)
   const toggleSidebar = () => setCollapsed(!collapsed)
@@ -155,7 +168,7 @@ export function AppShell({ children }: AppShellProps) {
   useEffect(endAppStart, [])
 
   // Task screens, a page that asks, and the soft keyboard hide the tabs (#717 §10.3, §10.5, plan §1.3).
-  const showTabs = !onTaskScreen && !chrome?.hideTabBar && !typing && !keyboardOpen
+  const showTabs = !onTaskScreen && !chrome?.hideTabBar && (finding || (!typing && !keyboardOpen))
   // A phone held either way has the dock and the phone's bar: one phone experience.
   const dockDevice = isPhone ? 'phone' : touchWide ? 'ipad' : null
   const showDock = dockDevice !== null && showTabs
@@ -178,10 +191,11 @@ export function AppShell({ children }: AppShellProps) {
       tabIndex={-1}
       aria-busy={isSchoolTransitioning || undefined}
       className={cn(
-        'h-full overflow-y-auto overflow-x-hidden overscroll-contain outline-none bg-[rgb(var(--background-primary))]',
+        // No fill of its own: the root draws the page ground once, as the design does.
+        'h-full overflow-y-auto overflow-x-hidden overscroll-contain outline-none',
         isPhone && 'pl-[var(--safe-left)] pr-[var(--safe-right)]',
-        // Room under the last row for the floating dock (#756 §4.1).
-        showDock && (dockDevice === 'phone' ? 'pb-32' : 'pb-30'),
+        // Room under the last row for the floating dock (#756 §4.1); a v2 page's margins carry it (kit .page).
+        showDock && !framePage && (dockDevice === 'phone' ? 'pb-32' : 'pb-30'),
       )}
       style={MAIN_STYLE}
       aria-label="Main content"
@@ -195,7 +209,20 @@ export function AppShell({ children }: AppShellProps) {
         </>
       )}
       {wide && <TopBar kind="wide" chrome={chrome} sidebar={desktop ? { collapsed, onToggle: toggleSidebar } : undefined} />}
-      {children}
+      {framePage ? (
+        <div
+          data-frame-page={framePage.wide ? 'wide' : ''}
+          className={cn(
+            'mx-auto',
+            !framePage.wide && 'max-w-[var(--content-max)]',
+            isPhone ? cn('px-4', showDock ? 'pb-30' : 'pb-27.5') : touchWide ? 'px-6 pb-30' : 'px-8 pb-12',
+          )}
+        >
+          {children}
+        </div>
+      ) : (
+        children
+      )}
       <SchoolTransitionOverlay />
       <SignOutGuard />
     </main>
@@ -217,12 +244,14 @@ export function AppShell({ children }: AppShellProps) {
             : `flex flex-col h-dvh ${rail ? 'ml-[var(--shell-sidebar-w-collapsed)]' : 'ml-[var(--shell-sidebar-w)]'}`
         }
       >
-        {/* One offline notice for every tablet and desktop page, in the shell (S13-09, audit X9); phone screens keep theirs. */}
-        {!isPhone && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] my-2 rounded-xl" />}
+        {/* One offline notice for every tablet and desktop page (S13-09, audit X9): the page's own line when it draws one, else this one. Phone screens keep theirs. */}
+        {!isPhone && !ownOfflineLine && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] my-2 rounded-xl" />}
         <div className={!wide ? 'h-full' : 'flex-1 min-h-0'}>{main}</div>
       </div>
-      {isPhone && !onTaskScreen && <PhoneInstallBanner dockVisible={showDock} />}
-      {showDock && <Dock device={dockDevice} />}
+      {showDock && <Dock device={dockDevice} onFinding={setFinding} />}
+      <PageSchoolLines />
+      <PlaceAssignmentsSync />
+      <ParentBillsRead />
       <GlobalSearch />
     </div>
   )

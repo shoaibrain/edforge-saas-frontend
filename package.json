@@ -12,6 +12,7 @@
     "lint:scripts": "eslint scripts/",
     "lint:shared-types-pin": "node scripts/check-shared-types-published.mjs",
     "lint:test-collection": "node scripts/check-uncollected-tests.mjs",
+    "check:path-case": "node scripts/check-path-case.mjs",
     "clean": "rm -rf node_modules **/*/node_modules **/*/.turbo **/*/dist **/*/.cache .turbo dist .cache pnpm-lock.yaml **/*/tsconfig.tsbuildinfo",
     "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
     "dev:shell": "turbo dev --filter=@edforge/shell",
@@ -38,7 +39,6 @@
     "test:e2e:ui": "playwright test --project=full --ui",
     "test:e2e:headed": "playwright test --project=full --headed",
     "test:e2e:report": "playwright show-report",
-    "test:e2e:visual": "VISUAL_REGRESSION=1 playwright test --project=chromium e2e/tests/design-system-visual-regression.spec.ts",
     "e2e:auth-states": "node scripts/e2e/write-auth-states.mjs",
     "e2e:mock-api": "node scripts/e2e/mock-api-server.mjs",
     "i18n:audit": "node scripts/i18n/audit-hardcoded-strings.mjs",
@@ -58,7 +58,7 @@
     "gate:landing-parity": "node scripts/ci/landing-parity.mjs"
   },
   "devDependencies": {
-    "@aibrains/shared-types": "~0.127.0",
+    "@aibrains/shared-types": "~0.131.0",
     "@mswjs/http-middleware": "0.10.3",
     "@playwright/mcp": "0.0.74",
     "@playwright/test": "^1.60.0",

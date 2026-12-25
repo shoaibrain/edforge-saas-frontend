@@ -19,29 +19,31 @@ import {
   type AnyRoute,
 } from '@tanstack/react-router'
 import { legacyPaths, legacyTarget } from './router/legacy-redirects'
-import { Toaster } from 'sonner'
+import { ShellToaster } from './components/layout/ShellToaster'
+import { MotionConfig } from 'framer-motion'
+import { defaultTransition } from '@edforge/ui/motion'
 import { ShellProvider, useShell } from './lib/shell-context'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
+import { placePage } from './components/layout/PlacePage'
+import { todayRedirect, v2FrameOn, v2Role } from './config/nav-v2'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { RoutePending } from './components/RoutePending'
 import { AccessFallback } from './components/layout/AccessFallback'
 import { RequirePermission } from './components/secure/RequirePermission'
 // Pages
 import { LoginPage } from './components/layout/LoginPage'
-import { ForgotPasswordPage } from './components/layout/ForgotPasswordPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
 import { useAppStore } from './stores/app.store'
 import { phonePersona, phoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
-import { loadNamespaces, useLocaleEffect } from '@edforge/i18n'
+import { loadNamespaces, loadSettingsWords, useLocaleEffect } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
 import { usePresenceHeartbeat } from './hooks/usePresence'
-import { toasterPlacement } from './lib/toaster'
 import { LOADING_DELAY_MS, useBreakpoint } from '@edforge/ui'
 import { useSignInLanguage } from './hooks/useLanguagePreference'
 
@@ -62,32 +64,37 @@ import { keepAccountTripOn } from '@edforge/config/account-sheet'
 // Only /login and /forgot-password are in the entry chunk; every other page
 // loads on demand so the sign-in page's critical path stays small.
 const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => ({ default: m.AppShell })))
+const ForgotPasswordPage = lazyRouteComponent(() => import('./components/layout/ForgotPasswordPage'), 'ForgotPasswordPage')
 const PublicLayout = lazyRouteComponent(() => import('./components/public/PublicLayout'), 'PublicLayout')
 const PrivacyPage = lazyRouteComponent(() => import('./components/public/pages/PrivacyPage'))
 const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
-const SettingsPage = lazyRouteComponent(() => import('./pages/SettingsPage'))
+/** A page that shows the words Settings keeps out of the first load. */
+const withSettingsWords = <T,>(load: () => Promise<T>) => () => loadSettingsWords().then(load)
+
+const SettingsPage = lazyRouteComponent(withSettingsWords(() => import('./pages/SettingsPage')))
 const AccountPage = lazyRouteComponent(() => import('./pages/settings/account'))
 const SecurityPage = lazyRouteComponent(() => import('./pages/settings/security'))
-const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/preferences'))
+const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/preferences-route'))
 const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
 const SchoolLegacyLink = lazyRouteComponent(() => import('./pages/settings/school/legacy-link'))
 const SchoolOverviewPage = lazyRouteComponent(() => import('./pages/settings/school/overview'))
-const SetupHubPage = lazyRouteComponent(() => loadNamespaces('scheduling', 'calendar').then(() => import('./pages/academics-setup/hub')))
-const SchoolYearPlannerPage = lazyRouteComponent(() => loadNamespaces('calendar', 'scheduling').then(() => import('./pages/academics-setup/year')))
-const GradesAndClassesPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/classes')))
-const SchoolDayPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/day')))
-const SchoolRoomsPage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/rooms')))
-const SchoolTimetablePage = lazyRouteComponent(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/timetable')))
-const SchoolCreatePage = lazyRouteComponent(() => import('./pages/settings/school-create'))
-const RolesPage = lazyRouteComponent(() => import('./pages/people/roles'))
+const SetupHubPage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling', 'calendar').then(() => import('./pages/academics-setup/hub'))))
+const SchoolYearPlannerPage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('calendar', 'scheduling').then(() => import('./pages/academics-setup/year'))))
+const GradesAndClassesPage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/classes'))))
+const SchoolDayPage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/day'))))
+const SchoolRoomsPage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/rooms'))))
+const SchoolTimetablePage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/timetable'))))
+const SchoolCreatePage = lazyRouteComponent(withSettingsWords(() => import('./pages/settings/school-create')))
+const RolesPage = lazyRouteComponent(withSettingsWords(() => import('./pages/people/roles')))
 const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))
 const EducationOrgDetailPage = lazyRouteComponent(() => import('./pages/settings/education-org-detail'))
-const UsersAccessPage = lazyRouteComponent(() => import('./pages/people/access'))
+const UsersAccessPage = lazyRouteComponent(withSettingsWords(() => import('./pages/people/access')))
 const AuditTrailPage = lazyRouteComponent(() => import('./pages/settings/audit'))
 const StudentPortalLayout = lazyRouteComponent(() => import('./pages/student-portal/StudentPortalLayout'))
+const FamilyClassroomPage = lazyRouteComponent(() => import('./pages/portal-shared/FamilyClassroomPage'))
 const StudentHomePage = lazyRouteComponent(() => import('./pages/student-portal/StudentHomePage'))
 const ParentPortalLayout = lazyRouteComponent(() => import('./pages/parent-portal/ParentPortalLayout'))
 const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentOverviewPage'))
@@ -101,7 +108,9 @@ const PaymentCallbackPage = lazyRouteComponent(() => loadNamespaces('payments').
 // so the page and its chunk never reach the bundle and no route is registered.
 const DesignSystemDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/design-system')) : null
 const StatesDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/states')) : null
-const TableDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/table')) : null
+// In the e2e build too, like the golden pages: table-sticky.spec drives its long list in the full suite.
+const TableDevPage =
+  import.meta.env.DEV || import.meta.env.VITE_COGNITO_DOMAIN === 'e2e.auth.local' ? lazyRouteComponent(() => import('./pages/dev/table')) : null
 const StreamKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/stream')) : null
 const FreshDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/fresh')) : null
 const AttendanceDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/attendance')) : null
@@ -109,8 +118,11 @@ const TwoPersonRequestDevPage = import.meta.env.DEV ? lazyRouteComponent(() => i
 const ImportKitDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/import')) : null
 const SchoolPaperDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/paper')) : null
 const StatusWordDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/dev/status-word')) : null
-// S1 golden pages: pages/_golden/<name>/index.tsx, found by GoldenPage itself.
-const GoldenDevPage = import.meta.env.DEV ? lazyRouteComponent(() => import('./pages/_golden/GoldenPage')) : null
+// S1 golden pages: pages/_golden/<name>/index.tsx, found by GoldenPage itself. Also in the e2e build
+// (its sign-in is the fake e2e pool, so no real user ever reaches them), where the design gate scores
+// a kit's golden capture against its frame.
+const GoldenDevPage =
+  import.meta.env.DEV || import.meta.env.VITE_COGNITO_DOMAIN === 'e2e.auth.local' ? lazyRouteComponent(() => import('./pages/_golden/GoldenPage')) : null
 
 async function loadModuleWithRetry(name: AppModuleName, maxRetries = 1): Promise<{ default: React.ComponentType }> {
   let lastError: unknown
@@ -149,28 +161,13 @@ const PeopleModule = React.lazy(() =>
 // ============================================================================
 
 function ThemeSync() {
-  const { theme, setTheme } = useThemeStore()
-
   useEffect(() => {
-    // Re-apply theme on mount to ensure it's synced
+    // Re-apply the stored theme once on mount so the document matches it.
+    const { theme, setTheme } = useThemeStore.getState()
     setTheme(theme)
   }, [])
 
   return null
-}
-
-// ============================================================================
-// TOASTER
-// ============================================================================
-
-/**
- * The app's one toaster, at the top so a toast never covers a Save button or
- * a drawer's footer: top right on a tablet or desktop, top centre on a phone
- * (`toasterPlacement`, #976 QA P2).
- */
-function ShellToaster() {
-  const placement = toasterPlacement(useBreakpoint())
-  return <Toaster {...placement} richColors closeButton toastOptions={{ duration: 4000, className: 'font-sans' }} />
 }
 
 // ============================================================================
@@ -181,14 +178,17 @@ function RootLayout() {
   // Sync <html lang> attribute and Devanagari font loading with i18n locale
   useLocaleEffect()
 
+  // M-4: one Reduce Motion switch for every Framer Motion animation in every module.
   return (
-    <ShellProvider>
-      <ThemeSync />
-      <ShellToaster />
-      <Suspense fallback={isAppStarting() ? <AppStartLoader /> : <LoadingScreen />}>
-        <Outlet />
-      </Suspense>
-    </ShellProvider>
+    <MotionConfig reducedMotion="user" transition={defaultTransition}>
+      <ShellProvider>
+        <ThemeSync />
+        <ShellToaster />
+        <Suspense fallback={isAppStarting() ? <AppStartLoader /> : <LoadingScreen />}>
+          <Outlet />
+        </Suspense>
+      </ShellProvider>
+    </MotionConfig>
   )
 }
 
@@ -492,10 +492,20 @@ const protectedRoute = createRoute({
 // HOME ROUTE
 // ============================================================================
 
+const TodayPlace = placePage('today', HomePage)
+
+// A parent's Today is another page on uat (config/nav-v2), so /home sends them there.
+function HomeRoute() {
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const to = todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+  return to ? <Navigate to={to} replace /> : <TodayPlace />
+}
+
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  component: HomePage,
+  component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
 })
 
 const schoolsRoute = createRoute({
@@ -551,7 +561,7 @@ const settingsPreferencesRoute = createRoute({
   path: '/preferences',
   component: PreferencesPage,
   // Phones push the notification topics as their own screen (G2).
-  validateSearch: (search: Record<string, unknown>): { view?: 'topics' } => (search.view === 'topics' ? { view: 'topics' } : {}),
+  validateSearch: (search: Record<string, unknown>): { view?: 'topics' | 'notifications' } => (search.view === 'topics' || search.view === 'notifications' ? { view: search.view } : {}),
 })
 
 const settingsSecurityRoute = createRoute({
@@ -707,11 +717,25 @@ const academicsRoute = createRoute({
   component: AcademicsRemote,
 })
 
+// One classroom, one address: staff get the academics app, a family gets its own view of the class.
+const academicsClassroomRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/classrooms/$sectionId',
+  errorComponent: RouteErrorBoundary,
+  component: () => (
+    <RequirePermission action="view" resource="staff" fallback={<FamilyClassroomPage />}>
+      <Suspense fallback={<LoadingScreen />}>
+        <AcademicsModule />
+      </Suspense>
+    </RequirePermission>
+  ),
+})
+
 // The school calendar (#717 CA-01): a shell page every module links to.
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/calendar',
-  component: CalendarRoute,
+  component: placePage('calendar', CalendarRoute),
   validateSearch: validateCalendarSearch,
 })
 
@@ -933,6 +957,7 @@ const routeTree = rootRoute.addChildren([
     academicsRoomsRoute,
     academicsSetupRoute,
     academicsYearRoute,
+    academicsClassroomRoute,
     academicsRoute,
     calendarRoute,
     financeRoute,

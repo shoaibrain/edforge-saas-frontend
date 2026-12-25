@@ -44,6 +44,7 @@ import {
 } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
 import type { Action, Resource } from '@edforge/abac'
+import { opensLeave } from '@/lib/opens-leave'
 import type { GlobalRole, SchoolRole, UserIdentity } from '@edforge/types'
 import { schoolsWithRole } from '../lib/school-roles'
 
@@ -534,12 +535,13 @@ const peopleModule: ModuleConfig = {
           requiresActiveSchool: true,
         },
         {
-          // Leave: the school's month of leave and the requests to answer (People redesign P4)
+          // Leave: the school's leave for its leaders, their own for office staff
           id: 'people-leave',
           label: 'Leave',
           icon: Calendar,
           href: '/people/leave',
           permission: { action: 'view', resource: 'staff' },
+          visibleTo: opensLeave,
           requiresActiveSchool: true,
         },
         // HR Admin nav intentionally omitted — HR administration (payroll,

@@ -263,6 +263,9 @@ class ShellScrollStore {
       ;({ band, flat, top, dock: dockLook, bar: barLook } = p)
       if (band && !band.isConnected) band = null
     }
+    // The band's edge spans the pane exactly, measured here so no write comes before the read.
+    const bandLeft = band ? Math.round(band.getBoundingClientRect().left - paneRect.left) : 0
+    const paneW = pane.clientWidth
     const condensed = nextDockCondensed(this.state.condensed, y, y - this.last)
     this.last = y
 
@@ -279,6 +282,8 @@ class ShellScrollStore {
       band.setAttribute('data-ef-band', '')
       band.toggleAttribute('data-ef-band-flat', flat)
       band.style.setProperty('--band-top', `${top}px`)
+      band.style.setProperty('--band-left', `${bandLeft}px`)
+      band.style.setProperty('--band-w', `${paneW}px`)
       band.style.setProperty('--edge', edge)
     }
     pane.toggleAttribute('data-banded', !!band)
@@ -292,6 +297,8 @@ class ShellScrollStore {
     this.band.removeAttribute('data-ef-band-flat')
     this.band.style.removeProperty('--edge')
     this.band.style.removeProperty('--band-top')
+    this.band.style.removeProperty('--band-left')
+    this.band.style.removeProperty('--band-w')
     this.band = null
   }
 
@@ -328,13 +335,18 @@ class ShellScrollStore {
   private bands(y: number, pane: HTMLElement, paneRect: DOMRect, bar: HTMLElement | null, barRect: DOMRect | undefined): { band: HTMLElement | null; flat: boolean; top: number } {
     const none = { band: null, flat: false, top: 0 }
     if (!bar || !barRect || y <= 0 || typeof document.elementFromPoint !== 'function') return none
-    const x = paneRect.left + Math.min(160, paneRect.width / 4)
-    const s = this.stuckAt(pane, paneRect.top, barRect.bottom + 6, x)
+    // Near the leading edge first; on a wide pane the column is centred and that point is its margin.
+    let x = paneRect.left + Math.min(160, paneRect.width / 4)
+    let s = this.stuckAt(pane, paneRect.top, barRect.bottom + 6, x)
+    if (!s) {
+      x = paneRect.left + paneRect.width / 2
+      s = this.stuckAt(pane, paneRect.top, barRect.bottom + 6, x)
+    }
     if (!s || s.r.top > barRect.bottom + 8) return none
     const bg = s.cs.backgroundColor
     const barZ = Number(getComputedStyle(bar).zIndex) || 5
     const onGround = bg === 'transparent' || /^rgba\(.*,\s*0\)$/.test(bg) || bg === this.groundColour(pane)
-    if (s.r.width >= paneRect.width * 0.5 && (Number(s.cs.zIndex) || 0) < barZ && onGround) {
+    if (s.r.width >= Math.min(paneRect.width * 0.5, 640) && (Number(s.cs.zIndex) || 0) < barZ && onGround) {
       const f = this.stuckAt(pane, paneRect.top, s.r.bottom + 4, x)
       return { band: s.el, flat: !!(f && f.r.top <= s.r.bottom + 2), top: s.t }
     }

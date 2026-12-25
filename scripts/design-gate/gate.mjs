@@ -12,6 +12,8 @@
  *   --public-log   name the failing checks without the approved design's words or values, in the
  *                  log and in <out>/gate.md (CI logs on a public repository are public)
  *   --part source  checks 1 and 2 only (no design needed); --part design checks 0, 3 and 4 only
+ *   --part release for a release into main: checks 0 and 2c only (no design or build needed). Every
+ *                  page switched on is mapped and every new route has a settled place; no uat exception counts
  *   --app <dir>    this tooling judges the tree in <dir> read as data (its diff, routers, imports,
  *                  sources and design.lock.json, linted with this tooling's ESLint config), against
  *                  the app served at PLAYWRIGHT_BASE_URL, with this tooling's map.json, manifests and
@@ -47,33 +49,45 @@
  * Writes <out>/gate.md (the verdict) and leaves the parity images in <out>/parity for the
  * capture pairs a PR must carry (frontend-build/captures/<PR>/).
  */
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
+import { LIST as REVIEWED, SWITCHED_ON, intoUat, readReviewed, readSwitchedOn, reviewedPages, switchedOn } from './reviewed.mjs'
+import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
+import { goldenKey } from '../design-lock/map-check.mjs'
+import { offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
+import { FIGURE_GAPS } from '../design-parity/structure.mjs'
+import { BUILD_ENV, mappedBefore, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
 const opt = (name, fallback) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : fallback)
 const PART = opt('--part', 'all')
 const APP = resolve(opt('--app', ROOT))
-if (!['all', 'source', 'design'].includes(PART)) {
-  console.error('gate: --part is all, source or design')
+if (!['all', 'source', 'design', 'release'].includes(PART)) {
+  console.error('gate: --part is all, source, design or release')
   process.exit(2)
 }
-const RUN_SOURCE = PART !== 'design'
+const RUN_SOURCE = PART === 'all' || PART === 'source'
 const RUN_DESIGN = PART !== 'source'
 process.env.DESIGN_GATE_APP = APP
 const BASE = opt('--base', 'origin/uat')
 const OUT = resolve(opt('--out', '/tmp/design-gate'))
 const CHANGED = argv.includes('--changed')
+const excused = []
 /** CI on a public repository: name checks, never the approved design's words or values. */
 const PUBLIC = argv.includes('--public-log')
-const ids = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out', '--allow', '--sample-over', '--part', '--app'].includes(argv[i - 1]))
+const named = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--base-app', '--out', '--allow', '--sample-over', '--part', '--app'].includes(argv[i - 1]))
+const ids = named.filter((a) => !goldenKey(a))
+/** Golden captures (`<locked id>@golden-<name>`): a kit's golden page scored against its frame, one capture each. */
+const GOLDEN = named.filter((a) => goldenKey(a))
 /** Screens not built to their design 2 frame yet whose own page files this branch changes. */
 const UNBUILT = []
+/** Those of them the branch adds a component to: screen id -> that file. A page built and left unmapped. */
+const BUILT = new Map()
 if (CHANGED && RUN_DESIGN) {
   const res = spawnSync('node', [join(ROOT, 'scripts/design-gate/reach.mjs'), '--base', BASE], { cwd: ROOT, encoding: 'utf8' })
   if (res.status !== 0) {
@@ -81,16 +95,21 @@ if (CHANGED && RUN_DESIGN) {
     process.exit(2)
   }
   const out = res.stdout.split('\n').filter(Boolean)
-  for (const id of new Set(out.filter((c) => !c.startsWith('!')).map((c) => c.split('--')[0]))) if (!ids.includes(id)) ids.push(id)
-  for (const id of new Set(out.filter((c) => c.startsWith('!')).map((c) => c.slice(1).split('--')[0]))) if (!UNBUILT.includes(id)) UNBUILT.push(id)
-  console.log(`gate: ${res.stderr.trim()}; ${ids.length} screen(s) to check`)
+  for (const c of out.filter((c) => !c.startsWith('!') && goldenKey(c))) if (!GOLDEN.includes(c)) GOLDEN.push(c)
+  for (const id of new Set(out.filter((c) => !c.startsWith('!') && !goldenKey(c)).map((c) => c.split('--')[0]))) if (!ids.includes(id)) ids.push(id)
+  for (const [capture, file] of out.filter((c) => c.startsWith('!')).map((c) => c.slice(1).split('\t'))) {
+    const id = capture.replace('+', '').split('--')[0]
+    if (!UNBUILT.includes(id)) UNBUILT.push(id)
+    if (capture.startsWith('+')) BUILT.set(id, file)
+  }
+  console.log(`gate: ${res.stderr.trim()}; ${ids.length} screen(s) to check${GOLDEN.length ? `, ${GOLDEN.length} golden capture(s)` : ''}`)
 }
-const STATIC = argv.includes('--static') || !RUN_DESIGN || (CHANGED && !ids.length)
+const STATIC = argv.includes('--static') || PART === 'release' || !RUN_DESIGN || (CHANGED && !ids.length && !GOLDEN.length)
 /** Each screen's default capture on phone and desktop in light only: a kit change that reaches many screens. */
 const SAMPLE = argv.includes('--sample') || ids.length > Number(opt('--sample-over', Infinity))
 if (SAMPLE && !STATIC) console.log(`gate: sampling one capture per screen (phone and desktop, light)`)
 
-if (!STATIC && !ids.length) {
+if (!STATIC && !ids.length && !GOLDEN.length) {
   console.error('usage: pnpm gate:design <screen id> [...] | --changed [--base origin/uat]   (or --static when no screen changed)')
   process.exit(2)
 }
@@ -132,6 +151,33 @@ const sources = touched.filter((f) => inSrc(f) && /\.tsx?$/.test(f) && !f.endsWi
 const styles = touched.filter((f) => inSrc(f) && f.endsWith('.css'))
 const locales = touched.filter((f) => /^packages\/i18n\/src\/locales\/[^/]+\/[^/]+\.json$/.test(f))
 
+// ── The app without the change, to tell what was already failing ────────────
+/** Never for a run whose HEAD the base already holds (uat into main): there is no change to set apart. */
+const COMPARE = RUN_DESIGN && (argv.includes('--base-app') || (PUBLIC && APP !== ROOT)) && spawnSync('git', ['merge-base', '--is-ancestor', 'HEAD', BASE], { cwd: APP }).status !== 0
+/** Already failing the same way without the change; listed in the report, not counted. */
+const inherited = []
+let baseUrl
+/** `--base-app <url>` locally; in CI this tooling (checked out at uat) is built and served beside the change. */
+async function baseApp() {
+  if (baseUrl !== undefined) return baseUrl
+  baseUrl = opt('--base-app', null)
+  if (baseUrl) return baseUrl
+  console.log('gate: building the app without the change, to see what already fails there')
+  const env = { ...process.env, ...BUILD_ENV }
+  const built = spawnSync('bash', ['-c', 'pnpm build:packages && bash scripts/build-deploy.sh'], { cwd: ROOT, env, stdio: 'ignore' }).status === 0
+  if (built) {
+    const server = spawn('node', [join(ROOT, 'scripts/e2e/serve-output.mjs'), join(ROOT, 'output'), '3001'], { cwd: ROOT, stdio: 'ignore' })
+    process.on('exit', () => server.kill())
+    server.unref()
+    for (let i = 0; i < 60 && !baseUrl; i++) {
+      if (await fetch('http://localhost:3001/').then((r) => r.ok, () => false)) baseUrl = 'http://localhost:3001'
+      else await new Promise((done) => setTimeout(done, 1000))
+    }
+  }
+  if (!baseUrl) console.log('gate: the app without the change did not build or start, so every failure counts')
+  return baseUrl
+}
+
 /** Line numbers this branch added or changed in a file (all of them when the file is new). */
 function changedLines(file) {
   if (untracked.includes(file)) return null
@@ -150,7 +196,7 @@ console.log(`gate: ${touched.length} touched files since ${BASE} (${mergeBase.sl
 // ── 0. The approved design: the lock holds, and no route is built without a place ──
 if (RUN_DESIGN) {
   const lines = []
-  for (const [script, args] of [['scripts/design-lock/lock.mjs', ['check']], ['scripts/design-lock/map-check.mjs', []], ['scripts/design-gate/contracts.mjs', ['--app', APP]], ['scripts/design-lock/routes.mjs', ['--base', BASE]]]) {
+  for (const [script, args] of [['scripts/design-lock/lock.mjs', ['check']], ['scripts/design-lock/map-check.mjs', []], ['scripts/design-gate/contracts.mjs', ['--app', APP]], ['scripts/design-gate/design-draws.mjs', ['--app', APP]], ['scripts/design-lock/routes.mjs', ['--base', BASE]]]) {
     const res = spawnSync('node', [join(ROOT, script), ...args], { cwd: ROOT, encoding: 'utf8' })
     const said = `${res.stdout}${res.stderr}`.trim()
     if (res.status !== 0) lines.push(...said.split('\n'))
@@ -199,6 +245,16 @@ if (RUN_SOURCE) {
 if (RUN_SOURCE) {
   const lines = []
   const approved = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
+  const draws = readDrawsList(APP)
+  for (const key of drawsAllowed(draws)) approved.add(key)
+  lines.push(
+    ...drawsTrips(Array.isArray(draws) ? draws : [], (rule, file) => {
+      const path = join(APP, file ?? '')
+      const src = file && existsSync(path) ? readFileSync(path, 'utf8') : null
+      const bare = src?.replace(/guardrail-allow(?=\s+[\w/,-]*)/g, (m, at) => (src.slice(at, src.indexOf('\n', at) >>> 0).includes(rule) ? 'guardrail-note' : m))
+      return src ? scanSource(file, bare).filter((f) => f.id === rule).length : 0
+    }),
+  )
   for (const file of sources) {
     const src = readFileSync(join(APP, file), 'utf8')
     for (const f of scanSource(file, src)) lines.push(`${file}:${f.line}  ${f.id}  ${f.detail}`)
@@ -238,11 +294,74 @@ if (RUN_SOURCE) {
 // ── 2b. A page edited before it is built to its frame ───────────────────────
 {
   const allowed = new Set((opt('--allow', process.env.DESIGN_GATE_ALLOWS ?? '') || '').split(',').map((a) => a.trim()).filter(Boolean))
-  const lines = UNBUILT.filter((id) => !allowed.has(`unbuilt@${id}`)).map(
+  // The exact blob at a revision; a revision the clone does not hold reads as nothing.
+  const blobAt = (rev, file) => spawnSync('git', ['rev-parse', '--verify', '-q', file ? `${rev}:${file}` : `${rev}^{commit}`], { cwd: APP, encoding: 'utf8' }).stdout.trim()
+  const event = process.env.GITHUB_EVENT_PATH
+  const appFiles = (...range) => git('diff', '--name-only', '--no-renames', ...range, '--', 'apps', 'packages').split('\n').filter((f) => f && !isTest(f))
+  const reviewed = reviewedPages(readReviewed(join(ROOT, REVIEWED)), {
+    files: appFiles(mergeBase),
+    filesAt: (rev) => appFiles(`${BASE}...${rev}`),
+    blobAt,
+    pr: event && existsSync(event) ? JSON.parse(readFileSync(event, 'utf8')).pull_request?.number : undefined,
+  })
+  const held = UNBUILT.filter((id) => !allowed.has(`unbuilt@${id}`) && !reviewed.has(id))
+  const unmapped = held.filter((id) => BUILT.has(id)).map(
+    (id) => `${id}: built but not mapped. This branch adds ${BUILT.get(id)} to the page, and map.json still says "not built yet", so nothing scores it. Mark its states and personas "mapped" in this pull request (a reviewed exception: --allow unbuilt@${id})`,
+  )
+  if (unmapped.length) failures.push(`built pages not mapped: ${unmapped.length}`)
+  const lines = held.filter((id) => !BUILT.has(id)).map(
     (id) => `${id}: this branch changes the page that draws it, and map.json still says "not built yet". Build it to its locked frame and map every state and persona here, or leave the page alone (a reviewed exception: --allow unbuilt@${id})`,
   )
   if (lines.length) failures.push(`unbuilt pages: ${lines.length}`)
+  // An exception never arrives with the code it might excuse.
+  if (PART !== 'release' && touched.includes(REVIEWED) && touched.some((f) => /^(apps|packages)\//.test(f))) {
+    lines.push(`${REVIEWED}: change it in a pull request that touches no app or package file`)
+    failures.push('reviewed exceptions changed beside app code')
+  }
+  for (const id of UNBUILT.filter((id) => reviewed.has(id))) {
+    const e = reviewed.get(id)
+    report.push(`reviewed exception: ${id} (PR ${e.pr} at ${e.head.slice(0, 9)}, ${e.verdict})`)
+    console.log(`reviewed exception: ${id} (PR ${e.pr} at ${e.head.slice(0, 9)}, ${e.verdict})`)
+  }
   section('2b. No page edited until it is built to its design 2 frame', lines)
+  section('2f. Every built page is mapped', unmapped)
+}
+
+// ── 2c. A place page is shown to exactly the roles it is built for ──────────
+if (RUN_DESIGN) {
+  const entries = readSwitchedOn(join(ROOT, SWITCHED_ON))
+  const waived = intoUat(process.env, BASE) ? switchedOn(entries, new Date().toISOString().slice(0, 10)) : new Map()
+  const noted = []
+  const lines = roleProblems(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')), undefined, undefined, new Set(waived.keys()), noted)
+  // An exception never arrives with the code it might excuse.
+  if (PART !== 'release' && touched.includes(SWITCHED_ON) && touched.some((f) => /^(apps|packages)\//.test(f))) lines.push(`${SWITCHED_ON}: change it in a pull request that touches no app or package file`)
+  // A unit switched off for a role the v2 page is shown to: open it as its capture says and prove the page doesn't draw it.
+  const opensLines = []
+  const off = lines.length ? [] : offUnits(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
+  // The proof opens each capture in the built app beside the locked design. A run asked for --static (CI's fast
+  // gates) has neither, so it leaves it to the design-gate job, which never passes the flag.
+  const left = argv.includes('--static') || PART === 'release'
+  if (off.length && !left) {
+    const dir = join(OUT, 'off-units')
+    const captures = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
+    const on = JSON.stringify(Object.fromEntries(off.map((id) => [id, onUnits(captures, id)])))
+    spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), 'off-units', dir], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, DESIGN_OFF_UNITS: off.join(','), DESIGN_ON_UNITS: on } })
+    const file = join(dir, 'off-units.jsonl')
+    const rows = new Map((existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []).map((r) => [`${r.id}|${r.device}`, r]))
+    for (const id of off) {
+      for (const d of captures.screens[id]?.devices ?? []) {
+        const r = rows.get(`${id}|${d}`)
+        if (!r) lines.push(`${id} ${d}: switched off, and its proof didn't run (see the run above)`)
+        else if (r.problem) lines.push(`${id} ${d}: switched off for ${r.persona}, but ${r.problem}`)
+        else if (r.opens) opensLines.push(`${id} ${d}: switched off for ${r.persona}; its button opens ${r.opens}`)
+      }
+    }
+  }
+  if (lines.length) failures.push(`place roles: ${lines.length}`)
+  if (noted.length) section('2e. Switched on for uat by a reviewed exception (still differs from its frame; a release into main fails on these)', [...[...waived.values()].map((e) => `- ${e.page}: ${e.checker}, ${e.verdict}, until ${e.until}`), ...noted])
+  const proof = left ? `${off.length} switched-off captures not opened by this static run: the design-gate job proves them` : `${off.length} switched-off captures proven not drawn`
+  section(`2c. A v2 place page draws only units that are on and mapped${off.length ? ` (${proof})` : ''}`, lines)
+  if (opensLines.length) section('2d. Panels switched off: the page each button opens instead (the verifier checks it does the same job)', opensLines)
 }
 
 /** Each approved screen of the locked places.json: its states, personas (as the screen names them) and devices. */
@@ -280,7 +399,7 @@ if (!STATIC) {
       lines.push(`${id}: no approved view of the locked places.json draws this screen`)
       continue
     }
-    const keys = Object.keys(map.screens).filter((k) => k === id || k.startsWith(`${id}--`))
+    const keys = Object.keys(map.screens).filter((k) => (k === id || k.startsWith(`${id}--`)) && !goldenKey(k))
     const built = keys.filter((k) => map.screens[k].status !== 'not built yet')
     const first = [`${id}--default`, id].find((k) => built.includes(k)) ?? built.find((k) => (map.screens[k].state ?? 'default') === 'default') ?? built[0]
     const own = SAMPLE ? [first].filter(Boolean) : built
@@ -295,9 +414,13 @@ if (!STATIC) {
       if (!entries.some((e) => e.persona === persona)) lines.push(`${id}: persona ${persona} is not mapped (add ${id}--as-${persona} to map.json)`)
     }
     for (const e of entries) {
-      if (e.status === 'not built yet' || !e.route || !e.persona) lines.push(`${e.key}: not captured (needs a route, a persona and a status other than "not built yet")`)
+      if (e.waitsForRole !== undefined && !waitProblem(e, map.personas)) {
+        // Listed in its own section of every report; its devices are still checked below.
+      } else if (e.status === 'not built yet' || !e.route || !e.persona) lines.push(`${e.key}: not captured (needs a route, a persona and a status other than "not built yet")`)
       else if (e.route.startsWith('/dev/')) lines.push(`${e.key}: route ${e.route} is a dev fixture, not the screen`)
+      for (const [p, st] of Object.entries(e.as ?? {})) if (st === 'not built yet') lines.push(`${e.key}@${p}: not captured (its "as" status for ${p} is "not built yet")`)
       if (e.score === false && e.state !== 'loading') lines.push(`${e.key}: "score": false is only for a loading state; this capture draws ${e.state ?? 'default'} and must be scored`)
+      if (e.held && (!['saving', 'sending'].includes(e.state) || !e.steps?.length)) lines.push(`${e.key}: "held": true is only for a saving or sending state reached by steps`)
       if (e.school !== 'review') lines.push(`${e.key}: set "school": "review" so the capture runs on the review school`)
       if ((e.gaps ?? []).length > GAP_MAX_COUNT) lines.push(`${e.key}: ${e.gaps.length} gap masks; at most ${GAP_MAX_COUNT} per state`)
       for (const g of e.gaps ?? []) {
@@ -311,23 +434,37 @@ if (!STATIC) {
     }
   }
 
-  const THEMES = SAMPLE ? ['light'] : ['light', 'dark']
-  const rx = `^(?:${captures.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`
-  const run = (mode, out) =>
-    captures.length
-      ? spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), mode, out, '--screens', rx, '--themes', THEMES.join(','), ...(SAMPLE ? ['--devices', 'phone,desktop'] : []), ...(mode === 'sweep' ? ['--langs', 'en'] : [])], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: process.env }).status
-      : 0
+  for (const k of GOLDEN) {
+    const e = map.screens[k]
+    // map-check holds its locked fields to its frame's; here it only has to be there to score.
+    if (!e || e.status !== 'mapped') lines.push(`${k}: not a mapped golden capture in map.json`)
+    else captures.push(k)
+  }
 
+  const THEMES = SAMPLE ? ['light'] : ['light', 'dark']
+  const exactly = (keys) => `^(?:${keys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})$`
+  const rx = exactly(captures)
+  const run = (mode, out, only = captures, url) =>
+    only.length
+      ? spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), mode, out, '--screens', only === captures ? rx : exactly(only), '--themes', THEMES.join(','), ...(SAMPLE ? ['--devices', 'phone,desktop'] : []), ...(mode === 'sweep' ? ['--langs', 'en'] : [])], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, ...(url ? { PLAYWRIGHT_BASE_URL: url } : {}) } }).status
+      : 0
+  const parityRows = (dir) => {
+    const results = join(dir, 'results.jsonl')
+    const rows = existsSync(results) ? readFileSync(results, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+    return new Map(rows.map((r) => [`${r.id}|${r.device}|${r.theme}`, r]))
+  }
+  /** Score and structure failures, which the app without the change may share. */
+  const scored = []
   if (captures.length) {
     run('parity', join(OUT, 'parity'))
-    const results = join(OUT, 'parity', 'results.jsonl')
-    const rows = existsSync(results) ? readFileSync(results, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
-    const last = new Map(rows.map((r) => [`${r.id}|${r.device}|${r.theme}`, r]))
-    for (const k of captures) {
-      const e = map.screens[k]
+    const last = parityRows(join(OUT, 'parity'))
+    // A capture is judged as its own persona and as each persona its `as` names (run as `<id>@<persona>`).
+    for (const k of captures.flatMap((c) => [...(map.screens[c]?.status !== 'not built yet' ? [c] : []), ...Object.entries(map.screens[c]?.as ?? {}).filter(([, st]) => st !== 'not built yet').map(([p]) => `${c}@${p}`)])) {
+      const e = map.screens[k.replace(/@(?!golden-).*$/, '')]
       for (const d of (e.devices ?? []).filter((x) => !SAMPLE || x === 'phone' || x === 'desktop')) {
         for (const t of THEMES) {
           const r = last.get(`${k}|${d}|${t}`)
+          if (r?.known) excused.push(`- ${k} ${d} ${t}: ${r.known.join(', ')}`)
           const hidden = r?.masks ?? []
           for (const side of ['design', 'react']) {
             const total = hidden.filter((m) => m.side === side).reduce((a, m) => a + (m.share ?? 0), 0)
@@ -344,16 +481,36 @@ if (!STATIC) {
             if (e.state !== 'loading') lines.push(`${k} ${d} ${t}: not scored, and only a loading state may skip the score`)
           } else {
             const st = r.structure
+            const from = lines.length
             const why = (st?.failed ?? []).map((c) => `${c.critical ? 'hard: ' : ''}${c.name}${PUBLIC ? '' : ` (design ${c.design}, React ${c.react})`}`).join('; ')
             if (!st) lines.push(`${k} ${d} ${t}: no structure recorded`)
-            else if (st.score < calibration.structure.pass || st.critical > 0) lines.push(`${k} ${d} ${t}: structure ${st.score} (${st.total - st.failed.length} of ${st.total} checks): ${why}`)
+            else if (st.score < calibration.structure.pass || st.critical > 0) lines.push(`${k} ${d} ${t}: structure ${st.score} (${st.total - st.failed.length} of ${st.total} checks): ${why}${r.dock ? `; our dock: ${r.dock}` : ''}${r.designDock ? `; design dock: ${r.designDock}` : ''}`)
             else if (st.failed.length) noteLines.push(`${k} ${d} ${t}: structure ${st.score}, passes; still differs: ${why}`)
             if (r.score < calibration.floor) lines.push(`${k} ${d} ${t}: pixel score ${r.score.toFixed(2)} < ${calibration.floor}: a broken capture (blank, a skeleton or the wrong page)`)
+            if (lines.length > from) scored.push({ capture: k.replace(/@(?!golden-).*$/, ''), row: `${k}|${d}|${t}`, head: r, lines: lines.slice(from) })
             pixelLines.push(`${k} ${d} ${t}: ${r.score.toFixed(2)} (pixels ${r.pixels}, regions ${r.regions}, worst ${r.worst})`)
           }
         }
       }
     }
+  }
+  // The map as the change found it; unreadable, nothing is excused.
+  let baseMap
+  try {
+    baseMap = JSON.parse(git('show', `${mergeBase}:scripts/design-parity/map.json`))
+  } catch {
+    baseMap = { screens: {} }
+  }
+  const old = scored.filter((s) => mappedBefore(map, baseMap, s.row.split('|')[0]))
+  const url = COMPARE && old.length ? await baseApp() : null
+  if (url) {
+    run('parity', join(OUT, 'base-parity'), [...new Set(old.map((s) => s.capture))], url)
+    const before = parityRows(join(OUT, 'base-parity'))
+    const same = old
+      .filter((s) => sameResult(s.head, before.get(s.row)) && sameCapture(join(OUT, 'parity'), s.head, join(OUT, 'base-parity'), before.get(s.row)))
+      .flatMap((s) => s.lines)
+    inherited.push(...same)
+    lines.splice(0, lines.length, ...splitLines(lines, same).own)
   }
   if (lines.length) failures.push(`parity: ${lines.length}`)
   section(`3. Parity against the approved HTML (structure pass mark ${calibration.structure.pass}, no hard check failing; pixel floor ${calibration.floor})`, lines)
@@ -361,18 +518,38 @@ if (!STATIC) {
   if (pixelLines.length) section('3c. Pixel scores (registration, for the eye pass; gates only through the floor)', pixelLines)
   if (maskLines.length) section('3b. Gap masks (painted out on both sides; the verifier checks each reason)', maskLines)
 
+  // Each finding twice: as printed (no detail in a public log) and in full, which is what "the same" compares.
+  const sweep = (dir, only, url) => {
+    run('sweep', dir, only, url)
+    const rows = (f) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [])
+    const swept = rows('sweep.jsonl')
+    const found = [
+      ...swept.flatMap((x) => x.f.map(([k, d]) => ({ id: x.id, line: `${x.id} ${x.d}/${x.th}/${x.lg}: ${k}`, detail: ` ${d}` }))),
+      ...rows('wide.jsonl').filter((x) => x.runs && x.runs.length).map((x) => ({ id: x.id, line: `${x.id} ${x.d}: wide`, detail: ` ${JSON.stringify(x.runs)}`, count: ` (${x.runs.length})` })),
+      ...rows('glass.jsonl').flatMap((x) => x.shots.flatMap((s) => s.below.map((b) => ({ id: x.id, line: `${x.id} ${x.d}/${x.th}: glass ${b.p10} < ${b.need}`, detail: ` "${b.t}"` })))),
+      ...rows('voice.jsonl').filter((x) => x.hits.length).map((x) => ({ id: x.id, line: `${x.id} ${x.d}/${x.th}/${x.lg}: voice`, detail: ` ${x.hits.join(', ')}` })),
+    ]
+    return { ran: swept.length > 0, found: found.map((f) => ({ id: f.id, full: f.line + f.detail, shown: f.line + (PUBLIC ? (f.count ?? '') : f.detail) })) }
+  }
   const sweepLines = []
   if (captures.length) {
-    run('sweep', join(OUT, 'sweep'))
-    const rows = (f) => (existsSync(join(OUT, 'sweep', f)) ? readFileSync(join(OUT, 'sweep', f), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [])
-    const swept = rows('sweep.jsonl')
-    if (!swept.length) sweepLines.push('the sweep recorded nothing (see the run above)')
-    sweepLines.push(
-      ...swept.flatMap((x) => x.f.map(([k, d]) => `${x.id} ${x.d}/${x.th}/${x.lg}: ${k}${PUBLIC ? '' : ` ${d}`}`)),
-      ...rows('wide.jsonl').filter((x) => x.runs && x.runs.length).map((x) => `${x.id} ${x.d}: wide${PUBLIC ? ` (${x.runs.length})` : ` ${JSON.stringify(x.runs)}`}`),
-      ...rows('glass.jsonl').flatMap((x) => x.shots.flatMap((s) => s.below.map((b) => `${x.id} ${x.d}/${x.th}: glass ${b.p10} < ${b.need}${PUBLIC ? '' : ` "${b.t}"`}`))),
-      ...rows('voice.jsonl').filter((x) => x.hits.length).map((x) => `${x.id} ${x.d}/${x.th}/${x.lg}: voice${PUBLIC ? '' : ` ${x.hits.join(', ')}`}`),
-    )
+    const head = sweep(join(OUT, 'sweep'), captures)
+    if (!head.ran) sweepLines.push('the sweep recorded nothing (see the run above)')
+    let found = head.found
+    const older = found.filter((f) => mappedBefore(map, baseMap, f.id))
+    const url = COMPARE && older.length ? await baseApp() : null
+    if (url) {
+      const before = sweep(join(OUT, 'base-sweep'), [...new Set(older.map((f) => f.id.replace(/@(?!golden-).*$/, '')))], url)
+      const left = before.found.map((f) => stripIds(f.full))
+      found = found.filter((f) => {
+        const i = older.includes(f) ? left.indexOf(stripIds(f.full)) : -1
+        if (i < 0) return true
+        left.splice(i, 1)
+        inherited.push(f.shown)
+        return false
+      })
+    }
+    sweepLines.push(...found.map((f) => f.shown))
   }
   // A finding the approved frame itself has (calibration.json sweep.inTheFrame) is shown, not failed:
   // a page built exactly to its frame must not fail for the frame's own gap.
@@ -383,8 +560,22 @@ if (!STATIC) {
   section('4. Sweep (machine checks on the built screens)', [...sweepFails, ...inFrame.map((l) => `${l} (in the approved frame too, not failed)`)])
 }
 
+if (COMPARE) section('5. Already failing the same way without this change (not counted)', inherited.length ? inherited : ['none'])
+
+// What the judge excuses, named on every run so it is not forgotten.
+{
+  const waiting = waitingCaptures(JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8')))
+  for (const line of waiting) console.log(line)
+  section('Waiting for a role (unbuilt: not scored, not passed)', waiting.length ? waiting : ['none'])
+}
+section(`Known gap: ${FIGURE_GAPS}, excused only when the app draws none`, excused.length ? excused : ['not needed by any capture in this run'])
+
+// Drawn and scored, but on only in the mocked build: what a score of 90 includes that isn't live yet.
+const sample = ['acad-flags', 'finance-flags'].flatMap((f) => [...readFileSync(join(APP, `packages/config/src/${f}.ts`), 'utf8').matchAll(/^\s+(\w+): 'sample',/gm)].map((m) => m[1]))
+section('Not live yet (\'sample\' parts, on only in the capture build)', sample.length ? sample.map((f) => `- ${f}`) : ['none'])
+
 const verdict = failures.length ? `FAIL (${failures.join('; ')})` : PART !== 'all' ? `PASS (${PART} checks)` : STATIC ? 'PASS (static checks only)' : 'PASS'
-report.unshift(`# Design gate: ${verdict}`, '', `Screens: ${ids.join(', ') || 'none (--static)'}. Base: ${BASE} at ${mergeBase.slice(0, 9)}. HEAD: ${git('rev-parse', '--short=9', 'HEAD').trim()}.`, '')
+report.unshift(`# Design gate: ${verdict}`, '', `Screens: ${[...ids, ...GOLDEN].join(', ') || 'none (--static)'}. Base: ${BASE} at ${mergeBase.slice(0, 9)}. HEAD: ${git('rev-parse', '--short=9', 'HEAD').trim()}.`, '')
 writeFileSync(join(OUT, 'gate.md'), report.join('\n') + '\n')
 console.log(`\nDesign gate: ${verdict}\nReport: ${join(OUT, 'gate.md')}${STATIC ? '' : `\nCapture pairs: ${join(OUT, 'parity')}`}`)
 process.exit(failures.length ? 1 : 0)

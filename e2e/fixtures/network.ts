@@ -171,7 +171,7 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
             schoolCode: 'E2E-01',
             schoolType: 'secondary',
             status: 'active',
-            calendarSystem: 'BS',
+            calendarSystem: 'bikram_sambat',
             currentAcademicYearId: E2E_TENANT.academicYearId,
             enabledGradeLevels: ['PG', 'NUR', 'LKG', 'UKG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
           },
@@ -297,6 +297,21 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
 
   await page.route('**/api/academics/attendance/trend**', (route) => route.fulfill(json([])))
 
+  // Today's reads for an ordinary day with nothing on it, in the server's shapes.
+  const empty = { items: [], hasMore: false }
+  const get = (url: string, body: unknown) => page.route(url, (route) => (route.request().method() === 'GET' ? route.fulfill(json(body)) : route.fallback()))
+  await get('**/api/schools/*/class-periods**', empty)
+  await get('**/api/schools/*/calendar-dates/*/events**', empty)
+  await get('**/api/schools/*/calendar-events?**', empty)
+  await get('**/api/schools/*/staff-attendance**', { enabled: false, days: [] })
+  await get('**/api/schools/*/leave**', empty)
+  await get('**/api/schools/*/academic-years/*/grading-periods**', empty)
+  await get('**/api/staff?**', empty)
+  await get('**/api/academics/exams?**', empty)
+  await get('**/api/schools/*/calendar-dates?**', empty)
+  await get('**/api/finance/schools/*/payments?**', empty)
+  await get('**/api/finance/schools/*/student-accounts?**', empty)
+
   await page.route('**/api/academics/attendance/overview**', (route) =>
     route.fulfill(
       json({
@@ -305,12 +320,15 @@ export async function mockShellApi(page: Page, role: E2ERole): Promise<CapturedT
         totalStudents: 42,
         totalRecorded: 40,
         attendanceRate: 95,
+        todaySummary: { date: today(), totalStudents: 42, totalRecorded: 40, present: 38, absent: 2, late: 0, excused: 0, attendanceRate: 95 },
         sectionCompletion: { totalSections: 4, sectionsWithAttendance: 4, sections: [] },
       }),
     ),
   )
 
-  await page.route('**/api/academics/sections**', (route) => route.fulfill(json({ items: [] })))
+  await page.route('**/api/academics/sections**', (route) =>
+    route.fulfill(json(new URL(route.request().url()).searchParams.get('view') === 'timetable' ? { isSchoolDay: true, periods: [] } : { items: [] })),
+  )
 
   return captured
 }

@@ -19,10 +19,13 @@
 import type { Page } from '@playwright/test'
 import type { RequestHandler } from 'msw'
 import { academicsScenario, scenarioNames as academicsNames } from '../../test-utils/mocks/academics-scenarios'
+import { sampleScenarios } from '../../test-utils/mocks/sample-school-scenarios'
 import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
 import { familyTodayScenarios } from '../../test-utils/scenarios/family-today'
+import { askLeaveScenario } from '../../test-utils/scenarios/ask-leave'
+import { decideLeaveScenario, leaveScenarios, recordLeaveScenario } from '../../test-utils/scenarios/leave'
 import { reviewWorld } from '../../test-utils/fixtures/finance-review'
 import { REVIEW_NOW } from '../../test-utils/fixtures/review-school'
 import { PEOPLE_IDS, PEOPLE_NOW, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test-utils/fixtures/people-school'
@@ -54,12 +57,21 @@ export function reviewSchoolName(scenario?: string): string {
 
 /** The handlers for a `<screen id>:<state>` scenario; undefined when no module defines it. */
 export function reviewScenario(name: string): RequestHandler[] | undefined {
+  // A screen drawn on the US sample school has its states there; the lists below are the first design's schools.
+  if (sampleScenarios[name]) return [...sampleScenarios[name]]
   if (name.startsWith('academics-')) return academicsNames.includes(name) ? academicsScenario(name) : undefined
   if (name.startsWith('finance-')) return financeScenarios[name]
+  // Leave (2.0.2) is drawn on the US sample school: its states change a few reads in front of it.
+  if (name.startsWith('people-leave-leave:')) return leaveScenarios[name]
+  if (name.startsWith('people-leave-decide-leave:')) return decideLeaveScenario(name)
+  if (name.startsWith('people-leave-record-leave:')) return recordLeaveScenario(name)
+  if (name.startsWith('people-leave-ask-for-leave:')) return askLeaveScenario(name)
   if (name.startsWith('people-')) return peopleScenarios[name]
   if (name.startsWith('shell-today-parent')) return familyTodayScenarios[name]
   // The office Today reads the review school's defaults below; it has no handlers of its own yet.
   if (name === 'shell-today-today:default') return []
+  // Search's built states differ only in what the capture types, so the defaults below serve them all.
+  if (/^shell-search-search:(default|before-typing|class|in-a-list|near-miss|no-results|setting|typed|understood)$/.test(name)) return []
   return undefined
 }
 

@@ -4,6 +4,9 @@ import { defineConfig, loadEnv } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
 import { createRequire } from 'module'
 import { writeSharedTypesEsm } from './bundler/shared-types-esm'
+import { internalTenantDefines } from './bundler/internal-tenants'
+import { sampleBuildDefines } from './bundler/sample-build'
+import { uatPagesDefines } from './bundler/uat-build'
 
 // Load environment variables from .env files
 const { publicVars } = loadEnv({ prefixes: ['VITE_'] })
@@ -43,6 +46,10 @@ export default defineConfig({
         maxAsyncRequests: 60,
         cacheGroups: {
           icons: { name: 'lib-icons', test: /[\\/]node_modules[\\/].*lucide-react[\\/]/, chunks: 'all', priority: 5, enforce: true },
+          // The English core strings are their own file, so the shared chunk stays inside the largest-chunk budget.
+          langEn: { name: 'lang-en', test: /[\\/]i18n[\\/]src[\\/]locales[\\/]en[\\/](common|auth|nav|settings|dashboard|errors|portal|branding|identifiers)\.json$/, chunks: 'all', priority: 10, enforce: true },
+          // SheetJS is fetched only when a file is picked; its name is its own entry in scripts/bundle-budget.json.
+          sheetjs: { name: 'sheetjs', test: /[\\/]node_modules[\\/]xlsx[\\/]/, chunks: 'async', priority: 10, enforce: true },
         },
       },
     },
@@ -57,7 +64,7 @@ export default defineConfig({
     },
   },
   source: {
-    define: { ...publicVars, 'import.meta.env.PUBLIC_BUILD_ID': JSON.stringify(BUILD_ID) },
+    define: { ...internalTenantDefines(publicVars), ...sampleBuildDefines(API_URL), ...uatPagesDefines(process.env, API_URL), 'import.meta.env.PUBLIC_BUILD_ID': JSON.stringify(BUILD_ID) },
   },
   // Two builds into one dist: the app, and /sw.js (S1-17) with the build id baked in.
   environments: {

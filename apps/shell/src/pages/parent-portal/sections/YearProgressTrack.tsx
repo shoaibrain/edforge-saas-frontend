@@ -10,8 +10,8 @@ import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { ContentSection } from '@edforge/ui'
-import { Check, AlertTriangle } from 'lucide-react'
-import type { Invoice } from '@edforge/types'
+import { Check, AlertTriangle, Minus } from 'lucide-react'
+import { billedChargeOf, isBilled, type Invoice } from '@edforge/types'
 
 export interface YearProgressTrackProps {
   invoices?: Invoice[]
@@ -20,7 +20,7 @@ export interface YearProgressTrackProps {
   staggerIndex?: number
 }
 
-type NodeStatus = 'paid' | 'upcoming' | 'overdue'
+type NodeStatus = 'paid' | 'upcoming' | 'overdue' | 'closed'
 
 interface ProgressNode {
   id: string
@@ -30,24 +30,22 @@ interface ProgressNode {
   dueDate?: string
 }
 
-const NODE_STYLES: Record<NodeStatus, { bg: string; border: string; text: string; icon: string }> = {
+const NODE_STYLES: Record<NodeStatus, { node: string; text: string }> = {
   paid: {
-    bg: 'rgb(var(--state-success-bg))',
-    border: '#1D9E75',
-    text: '#1D9E75',
-    icon: '#1D9E75',
+    node: 'bg-[rgb(var(--state-success-bg))] border-[rgb(var(--state-success-fg))]',
+    text: 'text-[rgb(var(--state-success-fg))]',
   },
   upcoming: {
-    bg: 'rgb(var(--background-secondary))',
-    border: 'rgb(var(--border-tertiary))',
-    text: 'rgb(var(--text-tertiary))',
-    icon: 'rgb(var(--text-tertiary))',
+    node: 'bg-[rgb(var(--background-secondary))] border-[rgb(var(--border-tertiary))]',
+    text: 'text-[rgb(var(--text-tertiary))]',
+  },
+  closed: {
+    node: 'bg-[rgb(var(--background-secondary))] border-[rgb(var(--border-tertiary))]',
+    text: 'text-[rgb(var(--text-tertiary))]',
   },
   overdue: {
-    bg: 'rgb(var(--state-danger-bg))',
-    border: 'rgb(var(--state-danger-fg))',
-    text: 'rgb(var(--state-danger-fg))',
-    icon: 'rgb(var(--state-danger-fg))',
+    node: 'bg-[rgb(var(--state-danger-bg))] border-[rgb(var(--state-danger-fg))]',
+    text: 'text-[rgb(var(--state-danger-fg))]',
   },
 }
 
@@ -63,16 +61,18 @@ export function YearProgressTrack({
     if (!invoices || invoices.length === 0) return { nodes: [], totalAmount: 0 }
 
     const todayIso = schoolToday()
-    const sorted = [...invoices].sort((a, b) =>
+    const sorted = invoices.filter(isBilled).sort((a, b) =>
       (a.dueDate ?? '').localeCompare(b.dueDate ?? '')
     )
 
-    const total = sorted.reduce((s, i) => s + (i.grandTotal ?? 0), 0)
+    const total = sorted.reduce((s, i) => s + billedChargeOf(i), 0)
 
     const result: ProgressNode[] = sorted.map((inv, i) => {
       let status: NodeStatus = 'upcoming'
       const dueDay = schoolDayOf(inv.dueDate)
-      if (inv.status === 'paid') {
+      if (inv.status === 'written_off') {
+        status = 'closed'
+      } else if (inv.status === 'paid') {
         status = 'paid'
       } else if (inv.status === 'overdue' || (dueDay != null && dueDay < todayIso)) {
         status = 'overdue'
@@ -81,7 +81,7 @@ export function YearProgressTrack({
       return {
         id: inv.id,
         label: inv.billingPeriod ?? `#${i + 1}`,
-        amount: inv.grandTotal ?? 0,
+        amount: billedChargeOf(inv),
         status,
         dueDate: inv.dueDate,
       }
@@ -97,10 +97,7 @@ export function YearProgressTrack({
       eyebrow={t('fees.yearOnOneLine')}
       staggerIndex={staggerIndex}
     >
-      <p
-        className="text-sm font-medium mb-4"
-        style={{ color: 'rgb(var(--text-secondary))' }}
-      >
+      <p className="text-sm font-medium mb-4 text-[rgb(var(--text-secondary))]">
         {formatCurrency(totalAmount)} total
       </p>
 
@@ -113,47 +110,33 @@ export function YearProgressTrack({
               {/* Connecting line (before node, except first) */}
               {i > 0 && (
                 <div
-                  className="w-8 sm:w-12 h-0.5"
-                  style={{
-                    background: node.status === 'paid' || nodes[i - 1].status === 'paid'
-                      ? '#1D9E75'
-                      : 'rgb(var(--border-primary) / 0.35)',
-                  }}
+                  className={`w-8 sm:w-12 h-0.5 ${
+                    node.status === 'paid' || nodes[i - 1].status === 'paid'
+                      ? 'bg-[rgb(var(--state-success-fg))]'
+                      : 'bg-[rgb(var(--border-primary)/0.35)]'
+                  }`}
                 />
               )}
 
               {/* Node */}
               <div className="flex flex-col items-center gap-1">
-                <div
-                  className="w-8 h-8 rounded-full border-2 flex items-center justify-center"
-                  style={{
-                    background: styles.bg,
-                    borderColor: styles.border,
-                  }}
-                >
+                <div className={`w-8 h-8 rounded-full border-2 flex items-center justify-center ${styles.node}`}>
                   {node.status === 'paid' ? (
-                    <Check className="w-3.5 h-3.5" style={{ color: styles.icon }} />
+                    <Check className={`w-3.5 h-3.5 ${styles.text}`} />
+                  ) : node.status === 'closed' ? (
+                    <Minus className={`w-3.5 h-3.5 ${styles.text}`} />
                   ) : node.status === 'overdue' ? (
-                    <AlertTriangle className="w-3 h-3" style={{ color: styles.icon }} />
+                    <AlertTriangle className={`w-3 h-3 ${styles.text}`} />
                   ) : (
-                    <span
-                      className="text-xs font-bold tabular-nums"
-                      style={{ color: styles.text }}
-                    >
+                    <span className={`text-xs font-bold tabular-nums ${styles.text}`}>
                       {i + 1}
                     </span>
                   )}
                 </div>
-                <span
-                  className="text-xs font-mono tabular-nums text-center max-w-16 truncate"
-                  style={{ color: styles.text }}
-                >
+                <span className={`text-xs font-mono tabular-nums text-center max-w-20 line-clamp-2 break-words ${styles.text}`}>
                   {node.label}
                 </span>
-                <span
-                  className="text-xs font-mono tabular-nums"
-                  style={{ color: 'rgb(var(--text-tertiary))' }}
-                >
+                <span className="text-xs font-mono tabular-nums text-center text-[rgb(var(--text-tertiary))] max-[19em]:w-min">
                   {formatCurrency(node.amount)}
                 </span>
               </div>

@@ -20,14 +20,10 @@
   "appearance": "Appearance",
   "contrast": "Contrast",
   "language": "Language",
-  "themeLight": "Light",
-  "themeDark": "Dark",
   "globalHeader": "Global header",
   "security": "Security",
   "organization": "Organization",
   "workspace": "Workspace",
-  "studentPortal": "Student Portal",
-  "parentPortal": "Parent Portal",
   "grades": "Grades",
   "schedule": "Schedule",
   "assignments": "Assignments",
@@ -49,8 +45,7 @@
     "cancel": "Stay signed in"
   },
   "tabBar": {
-    "label": "Main",
-    "more": "More"
+    "label": "Main"
   },
   "sections": {
     "open": "{{module}} sections, now {{section}}"
@@ -212,11 +207,18 @@
   },
   "userMenu": {
     "label": "Your account, {{name}}",
+    "labelWithRole": "Your account, {{name}}, {{role}}",
     "roleAt": "{{role}} · {{school}}",
-    "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
+    "schoolNurse": "School nurse",
+    "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account.",
+    "assigned": {
+      "warden": "Residence head",
+      "driver": "Bus driver",
+      "helper": "Bus helper"
+    }
   },
   "schoolSwitcher": {
-    "label": "School: {{school}}. Switch school",
+    "label": "{{school}}, switch school",
     "switch": "Switch school",
     "find": "Find a school",
     "allSchools": "All schools",
@@ -237,6 +239,7 @@
     "allSchoolsCount": "All schools · {{n}}"
   },
   "phoneTabs": {
+    "curriculum": "Curriculum",
     "calendar": "Calendar",
     "today": "Today",
     "classes": "Classes",
@@ -259,24 +262,69 @@
     "grades": "Grades",
     "schedule": "Schedule",
     "paymentPlans": "Payment plans",
-    "feeSetup": "Fee setup"
+    "feeSetup": "Fee setup",
+    "counter": "Counter",
+    "billStudents": "Bill students",
+    "settings": "Settings",
+    "messages": "Messages",
+    "collections": "Collections",
+    "healthRoom": "Health room",
+    "care": "Care",
+    "rooms": "Rooms",
+    "timetable": "Timetable",
+    "inquiries": "Inquiries",
+    "meetingDay": "Meeting day",
+    "print": "Print",
+    "trips": "Trips",
+    "buses": "Buses",
+    "documents": "Documents",
+    "night": "Night",
+    "drive": "Drive",
+    "trip": "Trip"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, needs you",
     "needYou_other": "{{label}} {{n}}, need you",
     "back": "Back",
+    "main": "Main",
+    "goToday": "Go to Today",
+    "goBackTo": "Go back to",
+    "everywhere": "Everywhere",
+    "backHint": "Press and hold, or press the up arrow, for the pages you came through",
+    "todayHint": "Press and hold to go to any area",
+    "backTo": "Back to {{place}}",
+    "more": "More",
     "switcher": "Go to",
-    "sections": "{{module}} sections",
     "search": "Search",
     "you": "Your account, {{name}}",
-    "leadHint": "Press and hold, or press the up arrow, to go to another area"
+    "leadHint": "Press and hold, or press the up arrow, to go to another area",
+    "find": {
+      "count_one": "{{n}} match in this list",
+      "count_other": "{{n}} matches in this list",
+      "none": "Nothing in this list matches “{{query}}”",
+      "wider": "Look in the whole list, not only “{{label}}”",
+      "everywhere": "Search the whole school for “{{query}}”",
+      "cancel": "Cancel search"
+    }
   },
   "accountSheet": {
     "install": {
-      "row": "Install EdForge",
-      "iosTitle": "Add EdForge to your Home Screen",
-      "iosShare": "Tap Share in Safari's toolbar",
-      "iosAdd": "Choose Add to Home Screen"
+      "row": "Add to Home Screen",
+      "title": "Add EdForge to your Home Screen",
+      "body": "It opens straight to Today, full screen, like your other apps.",
+      "bodyAndroid": "It opens straight to Today, like your other apps.",
+      "showMe": "Show me how",
+      "install": "Install",
+      "notNow": "Not now",
+      "later": "You can add it later from your account menu.",
+      "inSafari": "In Safari, 3 steps",
+      "share": "Tap Share",
+      "shareWhere": "at the bottom of Safari",
+      "add": "Choose Add to Home Screen",
+      "addWhere": "scroll down the list if you don’t see it",
+      "tapAdd": "Tap Add",
+      "tapAddWhere": "EdForge appears next to your other apps",
+      "done": "Done"
     }
   },
   "routeError": {
@@ -295,6 +343,7 @@
   },
   "search": {
     "label": "Search for a name",
+    "trigger": "Search for a name: student, parent, teacher, class or invoice",
     "hint": "Search for a name",
     "title": "Search",
     "try": "Try {{example}}",
@@ -340,10 +389,12 @@
       "invoice": "invoices"
     },
     "next": {
-      "takePayment": "Take payment"
+      "takePayment": "Take payment",
+      "openSetting": "Open the setting"
     },
     "say": {
-      "payForm": "Opens the payment form with {{name}} filled in."
+      "payForm": "Opens the payment form with {{name}} filled in.",
+      "twoStep": "Ask for a code from the phone as well as the password. On for admins."
     },
     "group": {
       "recent": "Recently opened",
@@ -369,7 +420,18 @@
       "accountsOverdue30_one": "{{n}} account is more than 30 days late",
       "accountsOverdue30_other": "{{n}} accounts are more than 30 days late",
       "invoicesToIssue_one": "{{n}} invoice is waiting to be sent",
-      "invoicesToIssue_other": "{{n}} invoices are waiting to be sent"
+      "invoicesToIssue_other": "{{n}} invoices are waiting to be sent",
+      "leave_one": "{{count}} leave request is waiting",
+      "leave_other": "{{count}} leave requests are waiting",
+      "leaveWho": "{{staff}} staff and {{students}} students",
+      "classes_one": "{{n}} class hasn’t taken attendance",
+      "classes_other": "{{n}} classes haven’t taken attendance",
+      "lateInvoices_one": "{{count}} invoice is late",
+      "lateInvoices_other": "{{count}} invoices are late",
+      "inFinance": "Finance · {{amount}}",
+      "and": "{{a}} and {{b}}",
+      "andMore_one": "{{count}} more",
+      "andMore_other": "{{count}} more"
     },
     "action": {
       "leave": "Approve leave",
@@ -391,22 +453,44 @@
       "settings": "Settings",
       "home-student": "Portal",
       "home-parent": "Portal"
-    }
+    },
+    "about": {
+      "calendar": "Classes, exams and school events",
+      "finance": "Payments, invoices and accounts"
+    },
+    "words": {
+      "twoStep": "2FA, MFA, code, authenticator, password",
+      "access": "users, roles, permissions, invite"
+    },
+    "settingUnder": "Settings › {{page}}",
+    "noneHelpV2": "Check the spelling, or try a phone number or a class like 8B.",
+    "everywhere": "Search everywhere for “{{query}}”",
+    "didYouMean": "Did you mean “{{name}}”?",
+    "studentsIn": "Students in {{name}}",
+    "forRecord": "For {{name}}",
+    "countIn_one": "{{n}} result in {{what}}",
+    "countIn_other": "{{n}} results in {{what}}",
+    "payTeacher": "Payments are taken at the accounts office.",
+    "settingsNone": "Nothing called “{{query}}” that you can open.",
+    "settingsNoneHelp": "School settings are for the organization admin. Your own sign-in is under Your account.",
+    "daysLate_one": "{{count}} day late",
+    "daysLate_other": "{{count}} days late",
+    "viaParent": "Parent: {{name}}",
+    "fieldLabel": "Search for a student, parent, teacher, class or invoice"
   },
   "account": {
     "title": "Your account",
     "school": "School",
     "contrast": "Contrast",
     "automatic": "Automatic",
-    "followsDevice": "Follows this device",
     "light": "Light",
     "dark": "Dark",
     "standard": "Standard",
     "more": "More",
-    "moreSub": "Stronger lines and solid bars",
     "saved": "Saved on this device.",
     "back": "Account",
     "backAria": "Back to your account",
+    "backToDisplay": "Back to Display",
     "close": "Close",
     "searchLanguages": "Search languages",
     "results": "Results",
@@ -414,6 +498,22 @@
     "hereLanguages": "On this device and at your school",
     "allLanguages": "All languages",
     "partial": "Some screens in English",
-    "languageFoot": "Dates, numbers and money follow the language you choose."
+    "languageFoot": "Dates, numbers and money follow the language you choose.",
+    "display": {
+      "withLanguage": "Display and language",
+      "title": "Display",
+      "followsLight": "Follows this device. Light now.",
+      "followsDark": "Follows this device. Dark now.",
+      "glass": "Glass",
+      "clear": "Clear",
+      "tinted": "Tinted",
+      "solid": "Solid",
+      "glassNote": "How much of the page shows through the dock and the bars.",
+      "glassReduced": "This device asks for less transparency, so bars and the dock stay solid.",
+      "glassMoreContrast": "More contrast keeps bars and the dock solid.",
+      "moreContrast": "more contrast",
+      "tintedGlass": "tinted glass",
+      "solidGlass": "solid glass"
+    }
   }
 }

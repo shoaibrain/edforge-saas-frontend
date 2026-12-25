@@ -36,6 +36,7 @@ const h = vi.hoisted(() => ({
   historyArgs: [] as unknown[][],
 }))
 
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePersonas: () => ['accountant'] }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
@@ -46,6 +47,7 @@ vi.mock('@edforge/finance-services', async (importOriginal) => {
     useStudentFamily: (_s: string, id: string | null) => ({ data: id ? (h.family ?? { family: null, siblings: [] }) : undefined, isLoading: false }),
     useFamiliesMembers: () => [],
     useSchoolFamilies: () => ({ data: [] }),
+    useLoadSchoolFamilies: () => () => {},
     useFeeStructures: () => ({ data: [{ id: 'adm', frequency: 'one_time' }, { id: 'tui', frequency: 'monthly' }] }),
     useInvoice: (_s: string, id: string) => ({ data: id ? h.invoice : undefined }),
     useSchoolPaymentHistory: (...args: unknown[]) => (h.historyArgs.push(args), { data: h.history }),

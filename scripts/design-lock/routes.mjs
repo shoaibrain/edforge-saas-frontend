@@ -22,9 +22,13 @@
  *
  * places.json is part of the private approved design: it comes from the folder that
  * scripts/design-lock/lock.mjs fetch writes (DESIGN_LOCKED_DIR, default /tmp/design-locked), or
- * --places. With no locked places every new route fails: nothing is approved yet.
+ * --places. The fast PR gate has no design checkout: it matches routes against `routes` in
+ * design.lock.json, the sha256 of each approved route, which v2.mjs builds from the pinned
+ * places.json and lock.mjs check holds to it wherever the design is there. With neither, every
+ * new route fails: nothing is approved yet.
  */
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -77,7 +81,18 @@ export function routesOf(file, src) {
   return [...new Set(routeEntries(file, src).map((r) => r.route))].sort()
 }
 
-/** Each route one router file declares: its full path, the identifier its `component` names, and `bind`, the text of what it draws and loads. */
+/**
+ * `placePage('<place>', Before)` (components/layout/PlacePage): the route draws Before, or the place's
+ * v2 page (pages/v2/<place>/index.tsx) once it is built for the signed-in role.
+ */
+const isPlacePage = (expr) => !!expr && ts.isCallExpression(expr) && ts.isIdentifier(expr.expression) && expr.expression.text === 'placePage'
+function placed(expr) {
+  if (!isPlacePage(expr)) return null
+  const [place, before] = expr.arguments
+  return { place: place && ts.isStringLiteralLike(place) ? place.text : null, before: before && ts.isIdentifier(before) ? before.text : null }
+}
+
+/** Each route one router file declares: its full path, the identifier its `component` names, its place when placePage draws it, and `bind`, the text of what it draws and loads. */
 export function routeEntries(file, src) {
   return readRouter(file, src).entries
 }
@@ -96,9 +111,38 @@ export function strayRoutes(files) {
     .map(([f]) => f)
 }
 
+/**
+ * A route can reach placePage through its router's own names: `const Page = placePage(...)`, or a function there that
+ * draws `<Page />` (for a redirect first), maybe inside `Object.assign(Function, { preload })`. Returns what a
+ * `component` expression draws, so such a route still counts as the place's page.
+ */
+function drawnBy(sf) {
+  const consts = new Map()
+  const functions = new Map()
+  for (const st of sf.statements) {
+    if (ts.isFunctionDeclaration(st) && st.name) functions.set(st.name.text, st)
+    if (ts.isVariableStatement(st)) for (const d of st.declarationList.declarations) if (ts.isIdentifier(d.name) && isPlacePage(d.initializer)) consts.set(d.name.text, d.initializer)
+  }
+  const tagged = (node) => {
+    let found
+    const visit = (n) => {
+      if ((ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) && consts.has(n.tagName.getText())) found ??= consts.get(n.tagName.getText())
+      ts.forEachChild(n, visit)
+    }
+    visit(node)
+    return found
+  }
+  return (expr) => {
+    const inner = expr && ts.isCallExpression(expr) && expr.expression.getText() === 'Object.assign' ? expr.arguments[0] : expr
+    if (!inner || !ts.isIdentifier(inner)) return expr
+    return consts.get(inner.text) ?? (functions.has(inner.text) ? tagged(functions.get(inner.text)) : undefined) ?? inner
+  }
+}
+
 function readRouter(file, src) {
   const sf = sourceFile(file, src)
   const { called } = factories(sf)
+  const drawn = drawnBy(sf)
   const consts = new Map()
   for (const st of sf.statements) {
     if (!ts.isVariableStatement(st)) continue
@@ -123,16 +167,19 @@ function readRouter(file, src) {
       } else {
         const path = objProp(opts, 'path') ?? opts.properties.find((p) => ts.isShorthandPropertyAssignment(p) && p.name.text === 'path')?.name
         const parent = objProp(opts, 'getParentRoute')
-        const component = objProp(opts, 'component')
+        const component = drawn(objProp(opts, 'component'))
         const text = literal(path)
         const spread = opts.properties.find((p) => ts.isSpreadAssignment(p))
         const redirect = !spread && !component && opts.properties.some((p) => p.name?.getText() === 'beforeLoad')
         if (spread) unread.push(`${at(node)} options spread ${spread.getText()}`)
+        else if (isPlacePage(component) && !(placed(component)?.place && placed(component)?.before)) unread.push(`${at(node)} component ${component.getText()}: placePage takes a place name in quotes and a page identifier`)
         else if (path && text == null && !redirect) unread.push(`${at(node)} path ${path.getText()}`)
         else if (!path && !objProp(opts, 'id') && !redirect) unread.push(`${at(node)} has no path`)
         const route = {
           path: text ?? '',
-          component: component && ts.isIdentifier(component) ? component.text : null,
+          component: component && ts.isIdentifier(component) ? component.text : placed(component)?.before ?? null,
+          place: placed(component)?.place ?? null,
+          wrapper: isPlacePage(component) ? 'placePage' : null,
           parent: parent && ts.isArrowFunction(parent) && ts.isIdentifier(parent.body) ? parent.body.text : null,
           root: false,
           bind: ['component', 'loader', 'beforeLoad', 'pendingComponent', 'errorComponent', 'notFoundComponent', 'validateSearch', 'loaderDeps']
@@ -162,7 +209,7 @@ function readRouter(file, src) {
     const up = route.parent ? named.get(route.parent) : null
     return `${up ? full(up, depth + 1) : ''}/${route.path.replace(/^\/|\/$/g, '')}`.replace(/\/+/g, '/')
   }
-  const entries = all.filter((r) => !r.root && r.path).map((r) => ({ route: `${basepath}${full(r)}`.replace(/\/+/g, '/').replace(/(.)\/$/, '$1'), component: r.component, bind: r.bind }))
+  const entries = all.filter((r) => !r.root && r.path).map((r) => ({ route: `${basepath}${full(r)}`.replace(/\/+/g, '/').replace(/(.)\/$/, '$1'), component: r.component, place: r.place, wrapper: r.wrapper, bind: r.bind }))
   return { entries, unreadable: unread }
 }
 
@@ -171,6 +218,17 @@ export const shape = (route) => route.replace(/\$[A-Za-z_]\w*/g, '$').replace(/(
 
 export function approvedRoutes(places) {
   return new Set((places.places ?? []).filter((p) => p.status === 'approved' && p.route).map((p) => shape(p.route)))
+}
+
+export const routeHash = (route) => createHash('sha256').update(shape(route)).digest('hex')
+
+/** What design.lock.json's `routes` holds for one places.json. */
+export const lockedRoutes = (places) => [...approvedRoutes(places)].map(routeHash).sort()
+
+/** approvedRoutes as the lock holds them, for a checkout with no places.json. */
+export function routesInLock(lock) {
+  const hashes = new Set(lock.routes ?? [])
+  return { size: hashes.size, has: (route) => hashes.has(routeHash(route)) }
 }
 
 /** The routes that are new or changed at HEAD and have no approved place. */
@@ -204,7 +262,9 @@ function main() {
     }
   })
   const placesFile = opt('--places', join(process.env.DESIGN_LOCKED_DIR ?? '/tmp/design-locked', 'places/places.json'))
-  const approved = existsSync(placesFile) ? approvedRoutes(JSON.parse(readFileSync(placesFile, 'utf8'))) : new Set()
+  const lockFile = process.env.DESIGN_LOCK_FILE ?? join(ROOT, 'design.lock.json')
+  const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
+  const approved = existsSync(placesFile) ? approvedRoutes(readJson(placesFile)) : routesInLock(existsSync(lockFile) ? readJson(lockFile) : {})
   const bad = unapproved(headRoutes, baseRoutes, approved)
   const added = headRoutes.filter((r) => !new Set(baseRoutes.map(shape)).has(shape(r))).length
   const sources = Object.fromEntries(git('ls-files', '-co', '--exclude-standard', 'apps', 'packages').split('\n').filter((f) => f && existsSync(join(ROOT, f)) && /\.[cm]?[jt]sx?$/.test(f)).map((f) => [f, readFileSync(join(ROOT, f), 'utf8')]))

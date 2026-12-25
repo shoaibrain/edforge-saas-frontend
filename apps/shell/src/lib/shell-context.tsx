@@ -12,7 +12,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient, useIsFetching } from '@tanstack/react-query'
-import { ABACContext, type ABACContextValue } from '@edforge/abac'
+import { ABACContext, isListedSchool, type ABACContextValue } from '@edforge/abac'
+import { featureSwitchesQuery } from '@edforge/api-client/features'
 import type { UserIdentity, Tenant, School, SchoolRole, SchoolYear, WorkspaceSettings, SchoolConfiguration } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { useAuthStore, type AuthStore } from '../stores/auth.store'
@@ -69,6 +70,8 @@ export interface ShellContextValue {
   availableSchools: School[]
   /** GET /schools failed: an empty list then means "unknown", not "none". */
   schoolsLoadFailed: boolean
+  /** A schools read has returned. False while none has, a retry included. */
+  schoolsLoaded: boolean
 
   // School Year
   activeSchoolYear: SchoolYear | null
@@ -152,6 +155,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
   const {
     data: userProfile,
     isLoading: isUserProfileLoading,
+    isFetched: isUserProfileFetched,
     isError: isUserProfileError,
     refetch: refetchUserProfile,
   } = useQuery({
@@ -168,8 +172,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
   // fails, @edforge/abac falls back to its static matrix.
   const {
     data: myPermissions,
-    isSuccess: isMyPermissionsSuccess,
-    isError: isMyPermissionsError,
+    isFetched: isMyPermissionsFetched,
   } = useQuery({
     queryKey: ['myPermissions'],
     queryFn: () => tenantService.getMyPermissions(),
@@ -224,10 +227,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
 
       setUser(mergedUser, userProfile.assignments)
     }
-  }, [userProfile, setUser]) // Intentionally exclude 'user' to prevent infinite loop
+    // The two sync refs stop a re-run on the user this effect just wrote.
+  }, [userProfile, user, setUser])
 
   // Fetch tenant data
-  const { data: tenant, isLoading: isTenantLoading } = useQuery({
+  const { data: tenant, isLoading: isTenantLoading, isFetched: isTenantFetched } = useQuery({
     queryKey: ['tenant', user?.tenantId],
     queryFn: () => tenantService.getTenant(user!.tenantId),
     enabled: isAuthenticated && !!user?.tenantId,
@@ -236,7 +240,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
   })
 
   // Fetch schools for the tenant
-  const { data: schools, isLoading: isSchoolsLoading, isError: isSchoolsError } = useQuery({
+  const { data: schools, isLoading: isSchoolsLoading, isFetched: isSchoolsFetched, isError: isSchoolsError } = useQuery({
     queryKey: ['schools', user?.tenantId],
     queryFn: () => tenantService.getSchools(user!.tenantId),
     enabled: isAuthenticated && !!user?.tenantId,
@@ -271,7 +275,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
   const isTenantAdmin = user?.globalRole === 'TenantAdmin'
   const {
     data: workspaceSettingsData,
-    isError: isWorkspaceSettingsError,
+    isFetched: isWorkspaceSettingsFetched,
     isSuccess: isWorkspaceSettingsSuccess,
   } = useQuery({
     queryKey: ['workspaceSettings', user?.tenantId],
@@ -288,8 +292,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
   // authenticated tenant user.
   const {
     data: myRegionalSettingsData,
-    isError: isMyRegionalSettingsError,
-    isSuccess: isMyRegionalSettingsSuccess,
+    isFetched: isMyRegionalSettingsFetched,
   } = useQuery({
     queryKey: ['myWorkspaceSettings', user?.tenantId],
     queryFn: () => tenantService.getMyWorkspaceSettings(),
@@ -303,8 +306,8 @@ export function ShellProvider({ children }: ShellProviderProps) {
   const settingsSettled = !user?.tenantId
     ? true
     : isTenantAdmin
-      ? isWorkspaceSettingsSuccess || isWorkspaceSettingsError
-      : isMyRegionalSettingsSuccess || isMyRegionalSettingsError
+      ? isWorkspaceSettingsFetched
+      : isMyRegionalSettingsFetched
 
   // Fetch school configuration when active school changes
   const { data: schoolConfigurationData } = useQuery({
@@ -320,11 +323,13 @@ export function ShellProvider({ children }: ShellProviderProps) {
   // ============================================================================
 
   const effectiveTenant = tenant ?? null
-  const effectiveSchools = schools ?? []
+  const effectiveSchools = useMemo(() => schools ?? [], [schools])
   const effectiveSchoolYear = schoolYear ?? null
   const effectiveWorkspaceSettings = workspaceSettingsData?.regional ?? myRegionalSettingsData?.regional ?? null
   const effectiveSchoolConfiguration = (schoolConfigurationData as SchoolConfiguration) ?? null
-  const effectiveLockHolders = workspaceSettingsData?.lockHolders ?? []
+  // Stays true while a failed read is tried again, so onboarding doesn't put the loader back.
+  const workspaceSettingsFailed = isWorkspaceSettingsFetched && !workspaceSettingsData
+  const effectiveLockHolders = useMemo(() => workspaceSettingsData?.lockHolders ?? [], [workspaceSettingsData?.lockHolders])
 
   // Filter schools user has access to based on assignments
   const availableSchools = useMemo(() => {
@@ -526,7 +531,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
   // LOADING STATE
   // ============================================================================
 
-  const isLoading = isAuthLoading || (isAuthenticated && (isUserProfileLoading || isTenantLoading || isSchoolsLoading))
+  // First loads only, as for the gate below.
+  const isLoading =
+    isAuthLoading ||
+    (isAuthenticated &&
+      ((isUserProfileLoading && !isUserProfileFetched) || (isTenantLoading && !isTenantFetched) || (isSchoolsLoading && !isSchoolsFetched)))
 
   // Bootstrap readiness — see ShellContextValue.isBootstrapping.
   // profileSettled: assignments merged into the auth store (or the profile
@@ -544,8 +553,10 @@ export function ShellProvider({ children }: ShellProviderProps) {
   // permissionsSettled: the server's permission set has resolved (or failed
   // and left the static matrix in charge), so gated UI never paints one way
   // and then flips.
-  const profileSettled = profileSynced || isUserProfileError
-  const permissionsSettled = isMyPermissionsSuccess || isMyPermissionsError
+  // "Fetched", not the current status: a read that failed goes back to pending when it is tried again (on
+  // reconnect), and the gate would then take the whole app, and whatever the page held, off the screen.
+  const profileSettled = profileSynced || (isUserProfileFetched && !userProfile)
+  const permissionsSettled = isMyPermissionsFetched
   const schoolResolved =
     !!activeSchoolId &&
     availableSchools.some((s) => s.id === activeSchoolId) &&
@@ -554,11 +565,11 @@ export function ShellProvider({ children }: ShellProviderProps) {
   const isBootstrapping =
     isAuthLoading ||
     (isAuthenticated &&
-      (isUserProfileLoading ||
+      ((isUserProfileLoading && !isUserProfileFetched) ||
         !profileSettled ||
         !permissionsSettled ||
-        isSchoolsLoading ||
-        isTenantLoading ||
+        (isSchoolsLoading && !isSchoolsFetched) ||
+        (isTenantLoading && !isTenantFetched) ||
         !settingsSettled ||
         schoolPending))
 
@@ -582,9 +593,10 @@ export function ShellProvider({ children }: ShellProviderProps) {
       setActiveSchool,
       availableSchools,
       schoolsLoadFailed: isSchoolsError,
+      schoolsLoaded: schools !== undefined,
       activeSchoolYear: effectiveSchoolYear,
       workspaceSettings: effectiveWorkspaceSettings,
-      workspaceSettingsError: isWorkspaceSettingsError,
+      workspaceSettingsError: workspaceSettingsFailed,
       workspaceIsLocked: workspaceSettingsData?.isLocked ?? false,
       workspaceLockKnown: isTenantAdmin && isWorkspaceSettingsSuccess,
       workspaceLockReason: workspaceSettingsData?.lockReason ?? null,
@@ -615,9 +627,10 @@ export function ShellProvider({ children }: ShellProviderProps) {
       setActiveSchool,
       availableSchools,
       isSchoolsError,
+      schools,
       effectiveSchoolYear,
       effectiveWorkspaceSettings,
-      isWorkspaceSettingsError,
+      workspaceSettingsFailed,
       workspaceSettingsData?.isLocked,
       isTenantAdmin,
       isWorkspaceSettingsSuccess,
@@ -639,14 +652,19 @@ export function ShellProvider({ children }: ShellProviderProps) {
     () => (myPermissions ? Object.fromEntries(myPermissions.schools.map((s) => [s.schoolId, s.permissions])) : null),
     [myPermissions]
   )
+  // What the server says is on for this school. 'internal' UI flags wait for it: nothing while it loads or if it fails.
+  // A school the build doesn't list has no such flag, so it isn't asked.
+  const switches = useQuery({ ...featureSwitchesQuery(), enabled: isListedSchool(user?.tenantId) })
+  const serverSwitches = switches.isSuccess ? switches.data : undefined
   const abacValue: ABACContextValue = useMemo(
     () => ({
       user,
       activeSchoolId,
       isFullAccess: myPermissions?.isFullAccess ?? false,
       permissionsBySchool,
+      serverSwitches,
     }),
-    [user, activeSchoolId, myPermissions?.isFullAccess, permissionsBySchool]
+    [user, activeSchoolId, myPermissions?.isFullAccess, permissionsBySchool, serverSwitches]
   )
 
   return (

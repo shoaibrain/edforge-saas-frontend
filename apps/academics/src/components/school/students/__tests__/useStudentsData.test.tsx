@@ -7,7 +7,7 @@ const fetchNextPage = vi.fn()
 // A1: each row carries this year's classrooms and its term-to-date attendance rate.
 const students = [
   { studentId: 'a', firstName: 'Chandan', lastName: 'Gurung', currentGradeLevel: '6', status: 'active', dateOfBirth: '2015-01-01', guardians: [{ firstName: 'Hari', lastName: 'Gurung', relationship: 'father' }], sections: [{ sectionId: 's1', sectionName: 'Grade 6 A', sectionNumber: 'A' }], attendanceRate: { studentId: 'a', presentDays: 40, recordedDays: 60, rate: 66.7 } },
-  { studentId: 'b', firstName: 'Aahil', lastName: 'Ansari', currentGradeLevel: '3', status: 'active', dateOfBirth: '2018-01-01', guardians: [{ firstName: 'Aliman', lastName: 'Ansari', relationship: 'father' }], sections: [], attendanceRate: { studentId: 'b', presentDays: 60, recordedDays: 60, rate: 100 } },
+  { studentId: 'b', firstName: 'Aahil', lastName: 'Ansel', currentGradeLevel: '3', status: 'active', dateOfBirth: '2018-01-01', guardians: [{ firstName: 'Aliman', lastName: 'Ansel', relationship: 'father' }], sections: [], attendanceRate: { studentId: 'b', presentDays: 60, recordedDays: 60, rate: 100 } },
   { studentId: 'c', firstName: 'Liam', lastName: 'Import_49159', currentGradeLevel: '6', status: 'pending', guardians: [], sections: [], attendanceRate: { studentId: 'c', presentDays: 0, recordedDays: 0, rate: null } },
 ]
 
@@ -16,7 +16,7 @@ const rosterArgs = vi.fn()
 let canViewAttendance = true
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }), usePermission: (_action: string, resource: string) => resource === 'scheduling' || canViewAttendance }))
 let familiesAllowed = true
-let familyItems: Record<string, unknown>[] = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
+let familyItems: Record<string, unknown>[] = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'], children: [{ studentId: 'a' }], guardians: [] }]
 const familiesArgs = vi.fn()
 vi.mock('../../../../hooks/useStudents', () => ({
   useStudents: (args: unknown) => {
@@ -148,13 +148,13 @@ describe('useStudentsData', () => {
   it('reads the family members with the family list, not one read per family (NET-2)', () => {
     familyItems = [
       { id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung' }, memberStudentIds: ['a', 'c'] },
-      { id: 'f2', name: 'Ansari family', primaryContact: { name: 'Aliman Ansari' }, memberStudentIds: [] },
+      { id: 'f2', name: 'Ansel family', primaryContact: { name: 'Aliman Ansel' }, memberStudentIds: [] },
     ]
     const { result } = renderHook(() => useStudentsData('school-1'))
-    expect(familiesArgs).toHaveBeenCalledWith('school-1', { limit: 200, includeMembers: true }, { enabled: true, staleTime: 5 * 60 * 1000 })
+    expect(familiesArgs).toHaveBeenCalledWith('school-1', { limit: 200, includeMembers: true, include: 'members' }, { enabled: true, staleTime: 5 * 60 * 1000 })
     expect(result.current.families.map((f) => f.studentIds)).toEqual([['a', 'c'], []])
     expect(result.current.familyOf.get('c')).toEqual({ familyId: 'f1', name: 'Gurung family' })
-    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
+    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'], children: [{ studentId: 'a' }], guardians: [] }]
   })
 
   it('makes no read of its own for a family listed without member ids (S4-04)', () => {
@@ -162,6 +162,6 @@ describe('useStudentsData', () => {
     const { result } = renderHook(() => useStudentsData('school-1'))
     expect(result.current.families.map((f) => f.studentIds)).toEqual([[]])
     expect(result.current.familyOf.size).toBe(0)
-    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
+    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'], children: [{ studentId: 'a' }], guardians: [] }]
   })
 })

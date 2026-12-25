@@ -18,7 +18,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetViewport, setDesktop, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, act, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { Check, ClipboardCheck, Coins, GraduationCap } from 'lucide-react'
 import { i18n, initI18n } from '@edforge/i18n'
@@ -53,6 +53,7 @@ beforeAll(async () => {
 beforeEach(() => setPhone())
 
 afterEach(async () => {
+  cleanup()
   resetViewport()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -105,6 +106,21 @@ describe('MobilePageFrame, upright (#756 §5)', () => {
     const title = screen.getByRole('heading', { level: 1, name: 'Students' })
     expect(title).toHaveClass('ef-ltitle')
     expect(title.parentElement?.parentElement).toHaveClass('px-4', 'pb-2')
+  })
+
+  it('offers a place for the school line right under the large title, before its line, only when asked', () => {
+    const view = (schoolLine: boolean) => (
+      <MobilePageFrame title="Students" subtitle="272 active" schoolLine={schoolLine}>
+        <p>list</p>
+      </MobilePageFrame>
+    )
+    const { container, rerender } = render(view(false))
+    expect(container.querySelector('[data-page-school-line]')).toBeNull()
+    rerender(view(true))
+    const title = screen.getByRole('heading', { level: 1, name: 'Students' })
+    const place = title.nextElementSibling
+    expect(place).toHaveAttribute('data-page-school-line')
+    expect(place?.nextElementSibling).toHaveTextContent('272 active')
   })
 
   it('keeps the top bar clear at rest, raises its scroll edge over 28 and shows the title once the large title is under it (D3, R-45)', () => {
@@ -397,7 +413,7 @@ describe('FilterSheet (#756 §6.5, L1)', () => {
     )
   }
 
-  it('reads Reset · Filters · Done over labelled groups of chips; a selected chip is tint-soft with a ring and a check', () => {
+  it('reads Reset · Filters · Done over labelled groups of chips; a selected chip is tint-soft with a ring and a check', async () => {
     render(<Harness />)
     const dialog = screen.getByRole('dialog', { name: 'Filters' })
     expect(within(dialog).getByRole('heading', { level: 2, name: 'Filters' })).toHaveClass('text-phone-body', 'font-semibold')
@@ -417,9 +433,10 @@ describe('FilterSheet (#756 §6.5, L1)', () => {
       'phone:shadow-[inset_0_0_0_0.5px_rgb(var(--border-primary)/0.15)]',
     )
     expect(off.querySelector('svg')).toBeNull()
+    await act(async () => {})
   })
 
-  it('counts "Show N results" live as chips change, OR within a group and AND across', () => {
+  it('counts "Show N results" live as chips change, OR within a group and AND across', async () => {
     render(<Harness />)
     const show = () => screen.getByRole('button', { name: /^Show \d+ results?$/ })
     expect(show()).toHaveTextContent('Show 2 results')
@@ -430,6 +447,7 @@ describe('FilterSheet (#756 §6.5, L1)', () => {
     expect(show()).toHaveTextContent('Show 1 result')
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
     expect(show()).toHaveTextContent('Show 4 results')
+    await act(async () => {})
   })
 
   it('applies once, with Done or Show, and closes', () => {
@@ -707,5 +725,6 @@ describe('Nepali', () => {
     expect(screen.getByRole('button', { name: 'फिल्टर हटाउनुहोस्' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'भयो' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '४ नतिजा देखाउनुहोस्' })).toBeInTheDocument()
+    await act(async () => {})
   })
 })

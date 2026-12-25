@@ -14,13 +14,14 @@ let records: Array<{ studentId: string; status: string; excuseReason?: string; n
 let locks: Array<{ studentId: string; lockedBySectionId: string; lockedBySectionName?: string; status: string }> = []
 let offlineState: Record<string, unknown> = {}
 let locksLoading = false
+let locksError = false
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }) }))
 const FOUR = [
-  { studentId: 's3', studentName: 'Chandan Gurung', studentNumber: 'S-207', rollNumber: '3' },
-  { studentId: 's1', studentName: 'Aafrin Khatun', studentNumber: 'S-019', rollNumber: '1' },
-  { studentId: 's2', studentName: 'Bikash Gurung', studentNumber: 'S-226', rollNumber: '2' },
-  { studentId: 's4', studentName: 'Dipa Rai', studentNumber: 'S-301', rollNumber: '4' },
+  { studentId: 's3', studentName: 'Cole Garner', studentNumber: 'S-169', rollNumber: '3' },
+  { studentId: 's1', studentName: 'Abby Kent', studentNumber: 'S-141', rollNumber: '1' },
+  { studentId: 's2', studentName: 'Ben Garner', studentNumber: 'S-174', rollNumber: '2' },
+  { studentId: 's4', studentName: 'Dipa Reed', studentNumber: 'S-186', rollNumber: '4' },
 ]
 let roster = FOUR
 const group = (n: number) => Array.from({ length: n }, (_, i) => ({ studentId: `g${i + 1}`, studentName: `Student ${String(i + 1).padStart(2, '0')}`, studentNumber: `G-${i + 1}`, rollNumber: String(i + 1) }))
@@ -35,7 +36,7 @@ vi.mock('../../../../../../hooks/useSectionAttendance', () => ({
 vi.mock('../../../../../../hooks/useAttendance', () => ({
   useCalendarDate: () => ({ data: { isInstructionalDay: true } }),
   useAttendancePolicy: () => ({ data: { effectiveMode: 'daily_presence' } }),
-  usePresenceLocks: () => (locksLoading ? { isLoading: true, data: undefined } : { data: { locks } }),
+  usePresenceLocks: () => (locksError ? { isError: true, data: undefined, refetch: vi.fn() } : locksLoading ? { isLoading: true, data: undefined } : { data: { locks } }),
 }))
 vi.mock('../../../../../../hooks/useOfflineAttendance', () => ({
   useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, pending: null, savedAt: null, lastAttemptAt: null, ...offlineState }),
@@ -78,6 +79,7 @@ describe('Roll call: marked and saved states, search above 30 (S11-03)', () => {
     locks = []
     offlineState = {}
     locksLoading = false
+    locksError = false
   })
   afterEach(async () => {
     const i18n = initI18n()
@@ -105,8 +107,8 @@ describe('Roll call: marked and saved states, search above 30 (S11-03)', () => {
     it('marked: an absent row asks its reason under the name', async () => {
       const user = userEvent.setup()
       render(<Harness />)
-      await user.click(within(row('Bikash Gurung')).getByRole('radio', { name: 'Absent' }))
-      expect(screen.getByRole('button', { name: 'Reason for Bikash Gurung' })).toBeInTheDocument()
+      await user.click(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' }))
+      expect(screen.getByRole('combobox', { name: 'Reason for Ben Garner' })).toBeInTheDocument()
       expect(screen.getByText('3 present · 1 absent · 0 late')).toBeInTheDocument()
     })
 
@@ -126,8 +128,16 @@ describe('Roll call: marked and saved states, search above 30 (S11-03)', () => {
       expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
 
       await user.click(screen.getByRole('button', { name: "Change this day's attendance" }))
-      expect(within(row('Bikash Gurung')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
+      expect(within(row('Ben Garner')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
       expect(screen.getByRole('button', { name: 'Save attendance' })).toBeDisabled()
+    })
+
+    it('a failed locks read offers no roll to save: the server would take a mark another classroom holds', () => {
+      locksError = true
+      render(<Harness />)
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Save attendance' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
     })
 
     it('shows no search at 30 students', () => {

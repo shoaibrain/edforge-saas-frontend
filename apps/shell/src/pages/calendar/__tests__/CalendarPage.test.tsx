@@ -4,7 +4,7 @@
  * keyboard, and the layout by width (§10.4), at 360 px, 900 px and on desktop.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within, cleanup } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { i18n, initI18n } from '@edforge/i18n'
 import { can } from '@edforge/abac'
@@ -121,7 +121,7 @@ describe('on a phone at 360', () => {
 
   it('opens in Schedule: days with something on, under BS month headers, today with its status', async () => {
     show()
-    expect(screen.getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radio', { name: 'Term' })).toHaveAttribute('aria-checked', 'true')
     const mangsir = await screen.findByRole('region', { name: 'Mangsir 2083' })
     await waitFor(() => expect(within(mangsir).getByRole('button', { name: /Parent–teacher meeting/ })).toBeInTheDocument())
     const today = mangsir.querySelector('[data-day="2026-12-01"]') as HTMLElement
@@ -166,7 +166,7 @@ describe('on a phone at 360', () => {
 
   it('switches to Month through the URL and fits the BS month in seven columns', async () => {
     const first = show()
-    fireEvent.click(screen.getByRole('button', { name: 'Month' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Month' }))
     expect(lastSearch().search.view).toBe('month')
     first.unmount()
     show({ view: 'month', date: '2083-08-27' })
@@ -305,7 +305,7 @@ describe('the permission matrix reaches the page', () => {
     const page = mount()
     fireEvent.click(screen.getByRole('button', { name: 'Calendars' }))
     expect(within(screen.getByRole('dialog', { name: 'Month and calendars' })).getAllByRole('checkbox')).toHaveLength(3)
-    fireEvent.click(screen.getByRole('button', { name: 'Whole school' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Whole school' }))
     expect(lastSearch().search.lens).toBe('school')
     page.to(lastSearch().search)
     expect(within(screen.getByRole('dialog', { name: 'Month and calendars' })).getAllByRole('checkbox')).toHaveLength(5)
@@ -366,9 +366,9 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
 
   it('switches among all five views through the URL, and ‹ › step a week, a day or a year', async () => {
     const page = mount({ view: 'week', date: '2083-08-16' })
-    const views = screen.getByRole('group', { name: 'View' })
-    expect(within(views).getAllByRole('button').map((b) => b.textContent)).toEqual(['Day', 'Week', 'Month', 'Term', 'Year'])
-    fireEvent.click(within(views).getByRole('button', { name: 'Day' }))
+    const views = screen.getByRole('radiogroup', { name: 'View' })
+    expect(within(views).getAllByRole('radio').map((b) => b.textContent)).toEqual(['Day', 'Week', 'Month', 'Term', 'Year'])
+    fireEvent.click(within(views).getByRole('radio', { name: 'Day' }))
     expect(lastSearch().search.view).toBe('day')
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(lastSearch().search.date).toBe('2083-08-23')
@@ -391,7 +391,7 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
   it('opens teachers on their day (SET-B12a)', async () => {
     state.user = person('Teacher')
     show({ date: '2083-08-15' })
-    expect(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Day' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Day' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('heading', { level: 1, name: '15 Mangsir 2083' })).toBeInTheDocument()
   })
 
@@ -467,6 +467,7 @@ describe('Week, Day and Year on desktop (CA-03, CA-04)', () => {
       expect(screen.getByRole('heading', { level: 1, name: 'शैक्षिक वर्ष २०८३' })).toBeInTheDocument()
       expect(await screen.findByRole('region', { name: 'असार २०८३' })).toBeInTheDocument()
     } finally {
+      cleanup()
       await i18n.changeLanguage('en')
     }
   })
@@ -564,6 +565,7 @@ describe('layout by width (§10.4)', () => {
     act(() => setPhone({ width: 600 }))
     expect(screen.getByRole('listitem', { name: 'Wednesday 23 Mangsir 2083' })).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Staff training' })).toBeInTheDocument()
+    await act(async () => {})
   })
 
   it('without a view in the URL, a resize keeps the view on screen', () => {
@@ -571,7 +573,7 @@ describe('layout by width (§10.4)', () => {
     show({ date: '2083-08-15' })
     expect(screen.getByRole('heading', { level: 1, name: '13 – 19 Mangsir 2083' })).toBeInTheDocument()
     act(() => setPhone({ width: 390 }))
-    expect(screen.getByRole('button', { name: 'Week' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radio', { name: 'Week' })).toHaveAttribute('aria-checked', 'true')
   })
 })
 
@@ -580,11 +582,11 @@ describe('Day and Year on a phone', () => {
 
   it('offers Term | Day | Week | Month, and Year from the month title', async () => {
     const page = mount({ view: 'month', date: '2083-08-15' })
-    const views = screen.getByRole('group', { name: 'View' })
-    expect(within(views).getAllByRole('button').map((b) => b.textContent)).toEqual(['Term', 'Day', 'Week', 'Month'])
+    const views = screen.getByRole('radiogroup', { name: 'View' })
+    expect(within(views).getAllByRole('radio').map((b) => b.textContent)).toEqual(['Term', 'Day', 'Week', 'Month'])
     fireEvent.click(screen.getByRole('button', { name: 'Mangsir 2083, show the year' }))
     expect(lastSearch().search.view).toBe('year')
-    fireEvent.click(within(views).getByRole('button', { name: 'Day' }))
+    fireEvent.click(within(views).getByRole('radio', { name: 'Day' }))
     expect(lastSearch().search.view).toBe('day')
     page.to({ view: 'day', date: '2083-08-15' })
     expect(await screen.findByRole('region', { name: 'Tuesday 15 Mangsir 2083' })).toBeInTheDocument()

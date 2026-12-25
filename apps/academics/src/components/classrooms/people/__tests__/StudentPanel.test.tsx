@@ -32,7 +32,7 @@ vi.mock('../../../../services/academics.service', async () => ({
 }))
 
 const [row] = buildPeopleRows({
-  roster: [{ studentId: 's2', studentName: 'Aashiya Khatun', studentNumber: 'DPPSW-2026-00088', currentGradeLevel: '1', enrolledAt: '2026-05-16T09:00:00Z' }],
+  roster: [{ studentId: 's2', studentName: 'Alice Kent', studentNumber: 'ARS-2026-00152', currentGradeLevel: '1', enrolledAt: '2026-05-16T09:00:00Z' }],
   trends: { s2: { rate: 84, series: [80, 82, 88], trend: 'declining', totalDays: 22, absentDays: 4 } },
   today: [{ studentId: 's2', status: 'absent' }],
   grades: [
@@ -82,8 +82,8 @@ describe('StudentPanel', () => {
     useStudent.mockReturnValue({
       data: {
         guardians: [
-          { guardianId: 'g1', relationship: 'father', firstName: 'Rahim', lastName: 'Khatun', phone: '9800000001', isPrimary: false },
-          { guardianId: 'g2', relationship: 'mother', firstName: 'Salma', lastName: 'Khatun', phone: '980 000 0002', isPrimary: true },
+          { guardianId: 'g1', relationship: 'father', firstName: 'Ross', lastName: 'Kent', phone: '9800000001', isPrimary: false },
+          { guardianId: 'g2', relationship: 'mother', firstName: 'Sara', lastName: 'Kent', phone: '980 000 0002', isPrimary: true },
         ],
       },
       isLoading: false,
@@ -92,7 +92,7 @@ describe('StudentPanel', () => {
     useStudentSections.mockReturnValue({
       data: [
         { studentId: 's2', sectionId: 'sec-1', enrolledAt: '2026-05-16', courseName: 'ECD program', sectionName: 'Section ECD A' },
-        { studentId: 's2', sectionId: 'sec-2', enrolledAt: '2026-05-16', courseName: 'Nepali', sectionName: 'Section Grade 1 Nepali A', teacherName: 'Sita Rai' },
+        { studentId: 's2', sectionId: 'sec-2', enrolledAt: '2026-05-16', courseName: 'Nepali', sectionName: 'Section Grade 1 Nepali A', teacherName: 'Sita Reed' },
       ],
       isLoading: false,
       isError: false,
@@ -101,10 +101,10 @@ describe('StudentPanel', () => {
 
   it('names the student, focuses the heading and flags a grade outside the course', () => {
     renderPanel()
-    const heading = screen.getByRole('heading', { name: 'Aashiya Khatun' })
+    const heading = screen.getByRole('heading', { name: 'Alice Kent' })
     expect(heading).toHaveFocus()
-    expect(screen.getByRole('complementary', { name: 'Aashiya Khatun' })).toBeInTheDocument()
-    expect(screen.getByText('DPPSW-2026-00088')).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Alice Kent' })).toBeInTheDocument()
+    expect(screen.getByText('ARS-2026-00152')).toBeInTheDocument()
     expect(screen.getByText("Not in the course's grades")).toBeInTheDocument()
   })
 
@@ -136,23 +136,39 @@ describe('StudentPanel', () => {
     renderPanel()
     expect(useStudent).toHaveBeenCalledWith({ studentId: 's2' })
     expect(useStudentSections).toHaveBeenCalledWith({ studentId: 's2', schoolId: SCHOOL, academicYearId: 'y-2083' })
-    expect(screen.getByText('Salma Khatun')).toBeInTheDocument()
+    expect(screen.getByText('Sara Kent')).toBeInTheDocument()
     expect(screen.getByText(/Mother · primary contact/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Call Salma Khatun, 980 000 0002' })).toHaveAttribute('href', 'tel:9800000002')
+    expect(screen.getByRole('link', { name: 'Call Sara Kent, 980 000 0002' })).toHaveAttribute('href', 'tel:9800000002')
     expect(screen.getByText('Grade 1 Nepali A')).toBeInTheDocument()
-    expect(screen.getByText('Sita Rai')).toBeInTheDocument()
+    expect(screen.getByText('Sita Reed')).toBeInTheDocument()
     expect(screen.queryByText('ECD A')).toBeNull()
   })
 
-  it('marks a restricted primary guardian beside the Call link', () => {
+  it('marks a restricted primary guardian and offers no Call', () => {
     useStudent.mockReturnValue({
-      data: { guardians: [{ guardianId: 'g2', relationship: 'mother', firstName: 'Salma', lastName: 'Khatun', phone: '980 000 0002', isPrimary: true, contactRestricted: true }] },
+      data: { guardians: [{ guardianId: 'g2', relationship: 'mother', firstName: 'Sara', lastName: 'Kent', phone: '980 000 0002', isPrimary: true, contactRestricted: true }] },
       isLoading: false,
       isError: false,
     })
     renderPanel()
     expect(screen.getByText('guardian.contactRestricted')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Call Salma Khatun, 980 000 0002' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+  })
+
+  it('shows the guardian who may be called in place of a restricted primary', () => {
+    useStudent.mockReturnValue({
+      data: {
+        guardians: [
+          { guardianId: 'g2', relationship: 'mother', firstName: 'Sara', lastName: 'Kent', phone: '980 000 0002', isPrimary: true, contactRestricted: true },
+          { guardianId: 'g1', relationship: 'father', firstName: 'Ross', lastName: 'Kent', phone: '9800000001', isPrimary: false },
+        ],
+      },
+      isLoading: false,
+      isError: false,
+    })
+    renderPanel()
+    expect(screen.getByRole('link', { name: 'Call Ross Kent, 9800000001' })).toHaveAttribute('href', 'tel:9800000001')
+    expect(screen.queryByText('Sara Kent')).toBeNull()
   })
 
   it('says so when there is no guardian or other classroom', () => {
@@ -177,24 +193,24 @@ describe('StudentPanel', () => {
     const user = userEvent.setup()
     const { onRemoved, onClose } = renderPanel()
     await user.click(screen.getByRole('button', { name: 'Remove from classroom' }))
-    const confirm = screen.getByRole('group', { name: 'Remove Aashiya from this classroom?' })
-    expect(screen.getByText('Remove Aashiya from this classroom?')).toHaveFocus()
-    expect(within(confirm).getByText(/Aashiya's attendance and marks stay on the record\. The place here ends today, .+2083, and the seat frees up\./)).toBeInTheDocument()
+    const confirm = screen.getByRole('group', { name: 'Remove Alice from this classroom?' })
+    expect(screen.getByText('Remove Alice from this classroom?')).toHaveFocus()
+    expect(within(confirm).getByText(/Alice's attendance and marks stay on the record\. The place here ends today, .+2083, and the seat frees up\./)).toBeInTheDocument()
     expect(screen.queryByRole('radiogroup')).toBeNull()
 
-    await user.click(within(confirm).getByRole('button', { name: 'Withdraw Aashiya from the student profile' }))
+    await user.click(within(confirm).getByRole('button', { name: 'Withdraw Alice from the student profile' }))
     expect(navigate).toHaveBeenCalledWith({ to: '/students/s2' })
 
     await user.keyboard('{Escape}')
     expect(onClose).not.toHaveBeenCalled()
-    expect(screen.queryByRole('group', { name: /Remove Aashiya/ })).toBeNull()
+    expect(screen.queryByRole('group', { name: /Remove Alice/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Remove from classroom' })).toHaveFocus()
 
     await user.click(screen.getByRole('button', { name: 'Remove from classroom' }))
     await user.click(screen.getByRole('button', { name: 'Remove from classroom' }))
     await waitFor(() => expect(onRemoved).toHaveBeenCalled())
     expect(removeStudent).toHaveBeenCalledWith('sec-1', SCHOOL, 's2')
-    expect(toastSuccess).toHaveBeenCalledWith('Aashiya Khatun left this classroom')
+    expect(toastSuccess).toHaveBeenCalledWith('Alice Kent left this classroom')
   })
 
   it('offers no Remove when the classroom reads only', () => {
@@ -211,8 +227,8 @@ describe('StudentPanel', () => {
     const { onRemoved } = renderPanel()
     await user.click(screen.getByRole('button', { name: 'Remove from classroom' }))
     await user.click(screen.getByRole('button', { name: 'Remove from classroom' }))
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Couldn't remove Aashiya Khatun: Attendance is locked for today"))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Couldn't remove Alice Kent: Attendance is locked for today"))
     expect(onRemoved).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Keep Aashiya' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Keep Alice' })).toBeEnabled()
   })
 })

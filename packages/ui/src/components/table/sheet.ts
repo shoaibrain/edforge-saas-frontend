@@ -57,6 +57,8 @@ export interface SheetPhone<Row> {
   title: (row: Row) => ReactNode
   sub?: (row: Row) => ReactNode
   value?: (row: Row) => ReactNode
+  /** The record's address: the row is then a link, which a new tab can open. A plain tap still goes through `onOpen`. */
+  href?: (row: Row) => string | undefined
 }
 
 /** The Cards view (iPad and desktop): who, then a foot line. */
@@ -70,6 +72,8 @@ export interface SheetChoice {
   value: string
   /** The school's word (ED-5). */
   label: string
+  /** A status dot before the word, on the alert preset of a screen that draws one. */
+  dot?: boolean
 }
 
 /**
@@ -89,6 +93,10 @@ export interface SheetPresets {
   alert?: SheetChoice
   /** Quiet presets after the divider, outside the everyday flow (Drafts, Voided). */
   after?: readonly SheetChoice[]
+  /** Presets that are work waiting (Needs review, Late): while one has a count and is not shown, the phone's Show button carries a dot. */
+  waiting?: readonly string[]
+  /** So many presets that the screen draws a shorter search and closer words, to keep each one whole. */
+  tight?: boolean
 }
 
 /** A dropdown filter pill (D-17): grade, class, school, role. */
@@ -127,6 +135,8 @@ export interface SheetAction<Row> {
   /** The column's name for screen readers; the head shows nothing. */
   label: string
   cell: (row: Row) => ReactNode
+  /** The phone row ends with it too, beside the row's link, where the screen draws it there. */
+  onPhone?: boolean
 }
 
 /** What a row tap does: open the quick look, push the record, or nothing. */
@@ -141,6 +151,8 @@ export interface TableSheet<Row> {
   label: string
   /** Plural, lower case, for the count line and the states ("students"). */
   noun: string
+  /** The selection's words when the screen names what is picked ("1 student selected"); default "1 selected". */
+  picked?: (count: number) => string
   rowId: (row: Row) => string
   lead: SheetLead<Row>
   columns: SheetColumns<Row>

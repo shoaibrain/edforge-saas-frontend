@@ -2,13 +2,14 @@
  * A student's account on a phone (#717 spec §5.2): the balance as one figure
  * with a plain status line under it, what is owed oldest first, the optional
  * fees, and "Take a payment" at the bottom. Two blocking reads: the account
- * by student and the student's invoices. The ledger, family and statement
- * stay on the larger screens for now.
+ * by student and the student's invoices; the family and this year's statement
+ * arrive under them. Statement PDF stays on the larger screens.
  */
 import { carryName } from '@edforge/config/carried-name'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { GroupedList, ListRow, MobileCardList, MobileCardRow, MobilePageFrame, OfflineBanner, StickySaveBar } from '@edforge/ui'
 import { useStudentAccounts, useStudentInvoiceHistory } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
@@ -20,6 +21,7 @@ import { gradeLabelOf } from '../generate-invoice/labels'
 import { lateText } from '../../shared/late-tone'
 import { openInvoicesOf, owedItems, previousBalanceOf, type OwedItem } from './account-figures'
 import { PhoneOptionalFees } from './PhoneOptionalFees'
+import { PhoneStatement } from './PhoneStatement'
 
 const FIRST = 5
 
@@ -32,6 +34,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
   const settings = useFinanceSettings()
   const calendar = calendarKind(settings.calendarSystem)
   const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
+  const can = useCanMoney(schoolId)
   const accounts = useStudentAccounts(schoolId, { studentId })
   const history = useStudentInvoiceHistory(schoolId, studentId)
   const [showAll, setShowAll] = useState(false)
@@ -85,7 +88,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
         subtitle={account.gradeLevel ? gradeLabelOf(account.gradeLevel, t) : undefined}
         back={back}
         bottomBar={
-          account.balance > 0 ? (
+          account.balance > 0 && can('take-payment-from-family-record') ? (
             <StickySaveBar
               primary={{
                 label: k('takePayment'),
@@ -126,6 +129,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
           />
         )}
 
+        <PhoneStatement schoolId={schoolId} studentId={studentId} accountId={account.id} settings={settings} money={formatWhole} />
         <PhoneOptionalFees schoolId={schoolId} studentId={studentId} money={formatWhole} />
         {followUpOn && (
           <div className="px-4 pb-4">
