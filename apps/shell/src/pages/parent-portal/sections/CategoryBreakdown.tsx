@@ -83,17 +83,17 @@ export function CategoryBreakdown({
 
   return (
     <ContentSection heading={t('fees.categoryBreakdown')} staggerIndex={staggerIndex}>
-      <div className="rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] p-4 mt-3 space-y-3">
+      <div className="rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] p-4 max-[19em]:px-2 mt-3 space-y-3">
         {categories.map((cat) => (
           <div key={cat.name}>
-            <div className="flex items-center justify-between mb-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 mb-1">
               <span
                 className="text-xs font-medium text-[rgb(var(--text-secondary))]"
               >
                 {cat.name}
               </span>
               <span
-                className="text-xs font-mono tabular-nums whitespace-nowrap shrink-0 text-[rgb(var(--text-primary))]"
+                className="ml-auto text-right text-xs font-mono tabular-nums whitespace-nowrap shrink-0 max-[19em]:whitespace-normal max-[19em]:shrink text-[rgb(var(--text-primary))]"
               >
                 {formatCurrency(cat.amount)}
               </span>
