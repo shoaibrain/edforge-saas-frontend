@@ -1,0 +1,129 @@
+/**
+ * Finance › Payments (design 2.0.4, finance-payments-payments) on the US sample school, on its sample
+ * day (Wednesday, February 10, 2027 at 10:48 AM): 14 payments today, 96 this month, three taken back.
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { initI18n } from '@edforge/i18n'
+import { ABACContext, type ABACContextValue } from '@edforge/abac'
+import { server } from '../../../../../../../test-utils/mocks/server'
+import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/sample-school'
+import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-school-scenarios'
+import { SAMPLE, samplePersona } from '../../../../../../../test-utils/fixtures/sample-school'
+import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
+
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, flags: new Set<string>() }))
+
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => h.search }))
+vi.mock('@edforge/abac', async (load) => ({ ...(await load<Record<string, unknown>>()), useFinanceFlag: (flag: string) => h.flags.has(flag) }))
+vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activeSchoolId: string }) => unknown) => pick({ activeSchoolId: SAMPLE.school.id }) }))
+vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: 'America/Denver', calendarSystem: 'gregorian', numberFormat: 'international' }), useFinanceSettingsReady: () => true }))
+vi.mock('../../../../layouts/settings-status', () => ({ useFinanceSettingsStatus: () => ({ failed: false }) }))
+
+import PaymentsPage from '..'
+
+vi.setConfig({ testTimeout: 20_000 })
+
+const ROLE = { admin: 'TenantAdmin', principal: 'Principal', 'vice-principal': 'VicePrincipal', accountant: 'Accountant' } as const
+
+function Signed({ id, children }: { id: keyof typeof ROLE; children: ReactNode }) {
+  const admin = id === 'admin'
+  const value = {
+    user: { id: samplePersona(id).userId, email: `${id}@school.example`, name: id, globalRole: admin ? 'TenantAdmin' : 'StandardUser', tenantId: 'tenant-1', assignments: admin ? {} : { [SAMPLE.school.id]: ROLE[id] } },
+    activeSchoolId: SAMPLE.school.id,
+    permissionsBySchool: null,
+  } as unknown as ABACContextValue
+  return <ABACContext.Provider value={value}>{children}</ABACContext.Provider>
+}
+
+function open(id: keyof typeof ROLE, search: Record<string, unknown> = {}, state = 'default') {
+  h.search = search
+  server.use(...(sampleScenarios[`finance-payments-payments:${state}`] ?? []), ...sampleSchoolHandlers({ persona: id, drawn: true }))
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <Signed id={id}><PaymentsPage /></Signed>
+    </QueryClientProvider>,
+  )
+}
+const heads = () => screen.getAllByRole('columnheader').map((c) => c.textContent?.trim()).filter(Boolean)
+const seen = (text: string | RegExp) => screen.findByText(text, {}, { timeout: 5000 })
+const button = (name: RegExp) => screen.queryByRole('button', { name })
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(SAMPLE.now.iso) })
+  setDesktop()
+  h.navigate.mockReset()
+  h.flags = new Set(['finMoneyApprovals', 'finWalletNames', 'finCounterOffline'])
+})
+afterEach(() => {
+  cleanup()
+  resetViewport()
+  vi.useRealTimers()
+})
+
+describe('Payments on the sample school', () => {
+  it('admin: opens on the three refunds and voids, with the day and the month in sentences', async () => {
+    open('admin')
+    await seen('June Jordan')
+    expect(heads()).toEqual(['Student', 'Amount', 'What happened', 'Taken by'])
+    expect(screen.getAllByRole('row')).toHaveLength(4)
+    expect(await seen(/^Today · 14 payments, \$/)).toBeTruthy()
+    expect(await seen('$251,620')).toBeTruthy()
+    expect(button(/cash in the drawer today/)).toBeTruthy()
+    expect(button(/^Take payment$/)).toBeTruthy()
+  })
+
+  it('accountant: opens on what they took today, each row with its receipt to print', async () => {
+    open('accountant')
+    await screen.findAllByRole('button', { name: /^Print again R-/ }, { timeout: 5000 })
+    expect(heads()).toEqual(['Student', 'Receipt', 'Paid by', 'Amount', 'Action'])
+    expect(await seen(/all taken by you$/)).toBeTruthy()
+    expect(screen.getAllByText('Apple Pay').length).toBeGreaterThan(0)
+  })
+
+  it('a live school reads a wallet payment as Card, since the server names no wallet', async () => {
+    h.flags = new Set()
+    open('accountant')
+    await screen.findAllByRole('button', { name: /^Print again R-/ }, { timeout: 5000 })
+    expect(screen.queryByText('Apple Pay')).toBeNull()
+    expect(button(/Waits/)).toBeNull()
+  })
+
+  it('vice principal: reads the page and takes no payment', async () => {
+    open('vice-principal')
+    await seen('June Jordan')
+    expect(button(/^Take payment$/)).toBeNull()
+  })
+
+  it('principal: what waits opens beside the table with Approve and Decline, and no other filled button', async () => {
+    open('principal', { show: 'waiting' }, 'waiting')
+    const card = await screen.findByRole('complementary', {}, { timeout: 5000 }).catch(() => screen.findByRole('region', { name: 'Quick look' }))
+    expect(within(card).getByRole('button', { name: /^Approve/ })).toBeTruthy()
+    expect(within(card).getByRole('button', { name: 'Decline' })).toBeTruthy()
+    expect(button(/^Take payment$/)).toBeNull()
+  })
+
+  it('a school with no payments this month gets the counter, not an empty table', async () => {
+    open('admin', {}, 'empty')
+    expect(await seen('Expected today')).toBeTruthy()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('earlier days that fail say so under today’s rows', async () => {
+    open('admin', { show: 'today' }, 'error')
+    expect(await seen('Earlier payments didn’t load')).toBeTruthy()
+    expect(screen.getAllByRole('row').length).toBeGreaterThan(10)
+  })
+
+  it('phone: a row opens the receipt itself', async () => {
+    setPhone()
+    open('accountant')
+    fireEvent.click(await seen('Amelia Adams'))
+    expect(h.navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/payments/$paymentId/receipt' }))
+  })
+})

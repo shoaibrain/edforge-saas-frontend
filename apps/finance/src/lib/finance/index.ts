@@ -1,6 +1,7 @@
 export * from './calendar'
 export * from './invoices'
 export * from './payments'
+export * from './payments-list'
 export * from './signals'
 export * from './periods'
 export * from './allocate'

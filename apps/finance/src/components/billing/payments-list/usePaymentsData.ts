@@ -1,0 +1,148 @@
+/**
+ * What the Payments page reads. The counts and the sums are the server's own
+ * summaries, so a busy month is right before its rows are here. The rows come
+ * a page at a time, the latest first, only as far back as this month's first
+ * day. When the first page doesn't hold the month, refunds and voids are asked
+ * for by status too, so they are never lost behind a page that didn't load.
+ */
+import { useEffect, useMemo } from 'react'
+import { useQueries } from '@tanstack/react-query'
+import { getPayment, paymentKeys, useDashboardSummary, useMoneyRequests, usePaperDelivery, usePaymentsSummary, useRefundRequests, useSchoolPaymentsInfinite } from '@edforge/finance-services'
+import type { Payment } from '@edforge/types'
+import { keptAmount, moneyIn, monthsPeriod, monthOf, reachesPast, receivedIn, receivedOf, takenBackIn, type CalendarKind, type PaymentRow, type Span, type WaitingMoney } from '../../../lib/finance'
+import { roundMoney } from '../../../utils/amount'
+
+const PAGE = 100
+type PaymentPages = ReturnType<typeof useSchoolPaymentsInfinite>
+
+/** Reads on, a page at a time, until the rows reach back past `day`; a page that fails stops it. */
+function useReadBackTo(list: PaymentPages, day: string, timeZone: string | undefined): boolean {
+  const { hasMore, isFetchingNextPage, error, loadMore, items } = list
+  const there = !hasMore || reachesPast(items, day, timeZone)
+  useEffect(() => {
+    if (!there && !isFetchingNextPage && !error) loadMore()
+  }, [there, isFetchingNextPage, error, loadMore])
+  return there
+}
+
+export interface PaymentsWanted {
+  schoolId: string
+  today: string
+  timeZone: string | undefined
+  calendar: CalendarKind
+  /** The signed-in person, for "Today, mine" and the receipts they still have to send. */
+  me: string | undefined
+  /** Read the refunds and voids now. An accountant's wait until they press the preset. */
+  reversals: boolean
+  /** The school's money rule is on the server, and this person sees what waits. */
+  waiting: boolean
+  /** Ask whether today's own receipts reached the parent. */
+  delivery: boolean
+  /** Say how today's money came in. */
+  methods: boolean
+  /** The server names which wallet a card payment came by. */
+  wallets: boolean
+  /** Two letters or more: every payment the server finds, whatever its day. */
+  search: string
+}
+
+const named = (p: Payment): Payment => (typeof p.metadata?.wallet === 'string' ? { ...p, gateway: p.metadata.wallet as Payment['gateway'] } : p)
+
+export function usePaymentsData(o: PaymentsWanted) {
+  const { schoolId, today, timeZone } = o
+  const month = useMemo<Span>(() => monthsPeriod([monthOf(today, o.calendar)], o.calendar) ?? { from: today, to: today }, [today, o.calendar])
+  const day = useMemo<Span>(() => ({ from: today, to: today }), [today])
+
+  const daySummary = usePaymentsSummary(schoolId, day)
+  const monthSummary = usePaymentsSummary(schoolId, month)
+
+  const list = useSchoolPaymentsInfinite(schoolId, undefined, { limit: PAGE })
+  const complete = useReadBackTo(list, month.from, timeZone)
+  const reversedAt = o.reversals && !list.isLoading && !complete ? schoolId : ''
+  const voided = useSchoolPaymentsInfinite(reversedAt, { status: 'cancelled' }, { limit: PAGE })
+  const refunded = useSchoolPaymentsInfinite(reversedAt, { status: 'refunded' }, { limit: PAGE })
+  const partly = useSchoolPaymentsInfinite(reversedAt, { status: 'partially_refunded' }, { limit: PAGE })
+  useReadBackTo(voided, month.from, timeZone)
+  useReadBackTo(refunded, month.from, timeZone)
+  useReadBackTo(partly, month.from, timeZone)
+  const found = useSchoolPaymentsInfinite(o.search ? schoolId : '', { search: o.search }, { limit: PAGE })
+  const way = useMemo(() => (o.wallets ? named : (p: Payment) => p), [o.wallets])
+
+  const payments = useMemo(() => {
+    const received = (span: Span, by?: string) => receivedIn(list.items, span, timeZone, by).map(way)
+    return { today: received(day), month: received(month), mine: o.me ? received(day, o.me) : [], reversed: takenBackIn([...list.items, ...voided.items, ...refunded.items, ...partly.items], month, timeZone).map(way) }
+  }, [list.items, voided.items, refunded.items, partly.items, day, month, timeZone, o.me, way])
+
+  const refunds = useRefundRequests(o.waiting ? schoolId : undefined, { status: 'pending_approval' })
+  const voids = useMoneyRequests(o.waiting ? schoolId : undefined, { status: 'pending', kind: 'payment_void' })
+  const asks = useMemo<WaitingMoney[]>(
+    () => [
+      ...refunds.rows.map((r) => ({ id: r.id, what: 'refund' as const, amount: r.amount, reason: r.reason, askedBy: r.requestedBy, askedAt: r.requestedAt ?? r.createdAt, paymentId: r.paymentId, studentId: r.studentId })),
+      ...voids.rows.flatMap((r) => (r.targetId ? [{ id: r.id, what: 'void' as const, amount: r.amount ?? 0, reason: r.reason, askedBy: r.requestedBy, askedAt: r.requestedAt, paymentId: r.targetId, studentId: r.studentIds?.[0] }] : [])),
+    ],
+    [refunds.rows, voids.rows],
+  )
+  // A request names its payment by id only; the ones not on the pages read are asked for one by one.
+  const held = useMemo(() => new Map([...list.items, ...voided.items, ...refunded.items, ...partly.items].map((p) => [p.id, way(p)])), [list.items, voided.items, refunded.items, partly.items, way])
+  const missing = useMemo(() => (list.isLoading ? [] : [...new Set(asks.map((a) => a.paymentId))].filter((id) => !held.has(id))), [asks, held, list.isLoading])
+  const asked = useQueries({ queries: missing.map((id) => ({ queryKey: [...paymentKeys.payment(id), schoolId], queryFn: () => getPayment(id, schoolId), staleTime: 30_000 })) })
+  const askedFor = asked.map((q) => q.data).filter((p): p is Payment => !!p)
+  const askedKey = askedFor.map((p) => `${p.id}:${p.updatedAt}`).join()
+  const waiting = useMemo<PaymentRow[]>(() => {
+    const extra = new Map(askedFor.map((p) => [p.id, p]))
+    return asks.map((a) => ({ id: a.id, waiting: a, payment: held.get(a.paymentId) ?? extra.get(a.paymentId) }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the queries' array is new on every render; askedKey says when it changed
+  }, [asks, held, askedKey])
+
+  const mineIds = useMemo(() => payments.mine.map((p) => p.id), [payments.mine])
+  const sent = usePaperDelivery(schoolId, 'receipt', mineIds, { canRead: o.delivery })
+  const unsent = useMemo(() => {
+    const not = new Set((sent.data ?? []).filter((d) => d.state === 'not_sent').map((d) => d.id))
+    return payments.mine.filter((p) => not.has(p.id))
+  }, [sent.data, payments.mine])
+
+  const dayTotals = daySummary.data ? receivedOf(daySummary.data) : undefined
+  /** Every payment of today is among the rows, so they say how it was paid; otherwise the server does. */
+  const rowsHoldToday = !!dayTotals && payments.today.length >= dayTotals.count
+  const cash = useDashboardSummary(schoolId, undefined, { enabled: o.methods && !!dayTotals && !list.isLoading && !rowsHoldToday }).data?.cashToday
+  /** Today's money by method, a named wallet's taken out of the cards'. */
+  const byMethod = useMemo(() => {
+    if (rowsHoldToday) {
+      const sums: Record<string, number> = {}
+      for (const p of payments.today) sums[p.gateway] = roundMoney((sums[p.gateway] ?? 0) + keptAmount(p))
+      return sums
+    }
+    if (cash?.date !== today) return null
+    const sums: Record<string, number> = { ...cash.byMethod }
+    for (const p of payments.today) {
+      if (p.gateway !== p.metadata?.wallet) continue
+      sums.stripe = roundMoney((sums.stripe ?? 0) - p.amount)
+      sums[p.gateway] = roundMoney((sums[p.gateway] ?? 0) + p.amount)
+    }
+    return sums
+  }, [cash, today, payments.today, rowsHoldToday])
+
+  const m = monthSummary.data
+  const reversedReads = [voided, refunded, partly]
+  return {
+    month,
+    today: dayTotals,
+    thisMonth: m ? receivedOf(m) : undefined,
+    takenBack: m ? { count: m.voided.count + m.refunded.count + m.partiallyRefunded.count, amount: roundMoney(m.voided.amount + m.refunded.amount + m.partiallyRefunded.refundedAmount) } : undefined,
+    /** When the figures were read. */
+    readAt: daySummary.dataUpdatedAt || undefined,
+    /** Today's money by the server's method name; null while it isn't known. */
+    byMethod,
+    payments,
+    mine: { count: payments.mine.length, amount: moneyIn(payments.mine) },
+    waiting,
+    waitingReady: refunds.state === 'ready' && voids.state === 'ready',
+    unsent,
+    delivery: sent.data,
+    list: { loading: list.isLoading, failed: !!list.error && list.items.length === 0, earlierFailed: !!list.error && list.items.length > 0, complete, retry: () => (list.items.length > 0 ? list.loadMore() : list.refetch()) },
+    reversed: { loading: list.isLoading || reversedReads.some((r) => r.isLoading), failed: reversedReads.some((r) => !!r.error), retry: () => reversedReads.filter((r) => r.error).forEach((r) => r.refetch()) },
+    found: { items: found.items.map(way), loading: found.isLoading, failed: !!found.error && found.items.length === 0, hasMore: found.hasMore, loadMore: found.loadMore, loadingMore: found.isFetchingNextPage, retry: found.refetch },
+  }
+}
+
+export type PaymentsData = ReturnType<typeof usePaymentsData>

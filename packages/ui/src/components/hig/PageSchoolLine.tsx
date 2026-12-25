@@ -31,13 +31,16 @@ function subscribe(listener: () => void): () => void {
   return () => store().listeners.delete(listener)
 }
 
-/** A page puts this right under its h1, before the line that says more. */
-export function PageSchoolLine({ className }: { className?: string }) {
+/**
+ * A page puts this right under its h1, before the line that says more. `plain`: the name alone,
+ * where the page's frame draws no switcher under its title.
+ */
+export function PageSchoolLine({ plain, className }: { plain?: boolean; className?: string }) {
   const offer = useCallback((element: HTMLDivElement) => {
     set([...store().places, element])
     return () => set(store().places.filter((place) => place !== element))
   }, [])
-  return <div ref={offer} data-page-school-line="" className={cn('flex flex-col empty:hidden', className)} />
+  return <div ref={offer} data-page-school-line={plain ? 'plain' : ''} className={cn('flex flex-col empty:hidden', className)} />
 }
 
 /** For the shell: the places pages offer now. */

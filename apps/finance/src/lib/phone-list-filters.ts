@@ -13,17 +13,14 @@
  * account, which the account list does not send.
  */
 import type { FilterGroup, FilterValue } from '@edforge/ui'
-import type { Invoice, Payment, StudentAccount } from '@edforge/types'
-import { isPartRefunded } from '../components/billing/payments-month/payment-view'
+import type { Invoice, StudentAccount } from '@edforge/types'
 import { compareGrades } from '../components/billing/generate-invoice/selection'
 import {
   daysPastDue,
   invoiceMonthKey,
   isLate,
-  isVoided,
   isWalletMethod,
   monthKey,
-  paymentDay,
   paymentMethod,
   statusChip,
   type AccountsSearch,
@@ -31,8 +28,6 @@ import {
   type CalendarMonth,
   type InvoicesSearch,
   type PaymentMethod,
-  type PaymentsSearch,
-  PAYMENT_FLAGS,
 } from './finance'
 
 type T = (key: string, options?: Record<string, unknown>) => string
@@ -47,100 +42,14 @@ const picked = (value: FilterValue, id: string): string[] => [value[id] ?? []].f
 const METHOD_LABEL: Record<PaymentMethod, string> = { cash: 'cash', bank_transfer: 'bank', cheque: 'cheque', online: 'online' }
 
 /**
- * How a payment was made, in the phone's short words: the same on the rows as
- * on the sheet's chips (Cash, Bank, Cheque, Online). A wallet recorded at the
- * counter (FIT-6) shows its own name (eSewa, FonePay QR, …) on its row and
- * is found under the Online chip.
+ * How a payment was made, in the phone's short words (Cash, Bank, Cheque,
+ * Online). A wallet recorded at the counter (FIT-6) shows its own name
+ * (eSewa, FonePay QR, …).
  */
 export function phoneMethodLabel(t: T, gateway: string): string {
   const g = gateway.toLowerCase()
   if (isWalletMethod(g)) return t(`gateway.${g}`)
   return t(`phoneLists.payments.${METHOD_LABEL[paymentMethod(gateway)]}`)
-}
-
-type PaymentFlag = (typeof PAYMENT_FLAGS)[number]
-
-/**
- * Method (Cash, Bank, Cheque; Online only when there is some) · Day (Today,
- * Yesterday, each when it falls in the month on screen) · Month (when
- * `months` is given: the months with payments, one at a time, as
- * Invoices has it; #777 QA 11a) · To check (maybe recorded twice, part
- * refunded, voided: the desktop's flags, each offered when some payment on
- * screen has it, or the link asks for it).
- * `twins` is `paymentTwins` over every payment loaded, as the rows mark them.
- */
-export function paymentGroups(
-  t: T,
-  args: {
-    payments: readonly Payment[]
-    timeZone: string | undefined
-    today: string
-    yesterday: string
-    inView: (day: string) => boolean
-    twins: ReadonlyMap<string, string>
-    value?: FilterValue
-    /** The year's months, labelled, and each payment's month key: given, Month is a group. */
-    months?: readonly { key: string; label: string }[]
-    monthOf?: (p: Payment) => string
-  },
-): FilterGroup<Payment>[] {
-  const online = args.payments.some((p) => paymentMethod(p.gateway) === 'online')
-  const methods: PaymentMethod[] = ['cash', 'bank_transfer', 'cheque', ...(online ? (['online'] as const) : [])]
-  const days = { today: args.today, yesterday: args.yesterday }
-  const flagged: Record<PaymentFlag, (p: Payment) => boolean> = {
-    twice: (p) => args.twins.has(p.id),
-    refunded: isPartRefunded,
-    voided: isVoided,
-  }
-  const asked = picked(args.value ?? {}, 'flag')
-  const monthOf = args.monthOf ?? (() => '')
-  const paidIn = new Set(args.months ? args.payments.map(monthOf) : [])
-  const askedMonth = picked(args.value ?? {}, 'month')
-  const month: FilterGroup<Payment>[] = args.months
-    ? [
-        {
-          id: 'month',
-          label: t('phoneLists.payments.month'),
-          type: 'single',
-          options: args.months.filter((m) => paidIn.has(m.key) || askedMonth.includes(m.key)).map((m) => ({ value: m.key, label: m.label })),
-          match: (p, key) => monthOf(p) === key,
-        },
-      ]
-    : []
-  return [
-    {
-      id: 'method',
-      label: t('phoneLists.payments.method'),
-      options: methods.map((m) => ({ value: m, label: phoneMethodLabel(t, m) })),
-      match: (p, m) => paymentMethod(p.gateway) === m,
-    },
-    {
-      id: 'day',
-      label: t('phoneLists.payments.day'),
-      options: (['today', 'yesterday'] as const).filter((d) => args.inView(days[d])).map((d) => ({ value: d, label: t(`phoneLists.payments.${d}`) })),
-      match: (p, d) => paymentDay(p, args.timeZone) === days[d as keyof typeof days],
-    },
-    ...month,
-    {
-      id: 'flag',
-      label: t('phoneLists.payments.check'),
-      options: PAYMENT_FLAGS.filter((f) => asked.includes(f) || args.payments.some(flagged[f])).map((f) => ({ value: f, label: t(`phoneLists.payments.${f}`) })),
-      match: (p, f) => flagged[f as PaymentFlag]?.(p) ?? false,
-    },
-  ]
-}
-
-/**
- * The phone's filters, or the desktop's `method`, `flag` and `month` when the
- * link carries no phone filters: each opens as its chip.
- */
-export function paymentFilters(search: PaymentsSearch, decoded: FilterValue): FilterValue {
-  if (search.filters) return decoded
-  return {
-    ...(search.method ? { method: [search.method] } : {}),
-    ...(search.flag ? { flag: [search.flag] } : {}),
-    ...(search.month && search.month !== 'all' ? { month: search.month } : {}),
-  }
 }
 
 // ---------------------------------------------------------------------------

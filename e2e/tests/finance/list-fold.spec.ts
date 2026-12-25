@@ -31,7 +31,8 @@ for (const size of SIZES) {
     test('Payments: the first payment row', async ({ page }) => {
       const s = paymentShapes()
       await mockFinanceApi(page, { payments: [s.plain, s.mixed, s.family, s.previousOnly] })
-      await page.goto('/finance/payments?month=all')
+      await pinSchoolDay(page, '2026-06-01')
+      await page.goto('/finance/payments?show=today')
       const first = page.locator('tbody tr').filter({ hasText: /RCT-/ }).first()
       expect(await bottomOf(page, first)).toBeLessThanOrEqual(size.height)
     })

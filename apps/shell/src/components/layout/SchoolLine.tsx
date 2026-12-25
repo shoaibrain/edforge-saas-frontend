@@ -14,13 +14,14 @@ import { SchoolChoiceList, SchoolMenuPanel } from './SchoolSwitcher'
 const LINE =
   'min-h-8 max-w-full items-center gap-1 self-start border-0 bg-transparent p-0 text-phone-subhead leading-5 text-[rgb(var(--text-secondary))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--border-focus))]'
 
-export function SchoolLine() {
+export function SchoolLine({ plain }: { plain?: boolean } = {}) {
   const { t } = useTranslation('dashboard')
   const { t: tNav } = useTranslation('nav')
   const { schools, activeSchool } = useSchoolChoices()
   const phone = useIsPhone()
   const [open, setOpen] = useState(false)
   if (schools.length < 2 || !activeSchool) return null
+  if (plain) return <span className={cn('min-w-0 truncate text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]', !phone && 'hidden touch:block')}>{activeSchool.name}</span>
   // The school's own name, as the line reads it (kit `schoolLine`): what it opens is said by the list it opens.
   const name = (
     <>

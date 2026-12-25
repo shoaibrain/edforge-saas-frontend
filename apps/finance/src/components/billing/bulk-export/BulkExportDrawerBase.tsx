@@ -1,6 +1,6 @@
 /**
  * BulkExportDrawerBase — shared state machine behind BulkPdfExportDrawer
- * (invoices) and BulkReceiptPdfExportDrawer (receipts), redesigned per the
+ * (invoices), redesigned per the
  * Bulk PDF Export prototype on the accessible FinanceDrawerShell.
  *
  * Phases: preflight (manifest + format picker) → kickoff → queued/running

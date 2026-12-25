@@ -7,6 +7,7 @@
  * `amount` on Take a payment).
  */
 import { parseMonthKey } from './calendar'
+import { PAYMENT_PRESETS, type PaymentPreset } from './payments-list'
 
 type Raw = Record<string, unknown>
 
@@ -92,40 +93,20 @@ export function validateInvoicesSearch(raw: Raw): InvoicesSearch {
   }
 }
 
-export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'cheque', 'online'] as const
-export const PAYMENT_FLAGS = ['twice', 'refunded', 'voided'] as const
-
 export interface PaymentsSearch {
-  year?: string
-  month?: string
-  method?: (typeof PAYMENT_METHODS)[number]
-  grade?: string
+  /** The preset, when it isn't the person's own first one. */
+  show?: PaymentPreset
+  /** The server's name for how it was paid. */
+  method?: string
+  /** Who took it. */
   by?: string
-  sort?: 'newest' | 'largest'
-  flag?: (typeof PAYMENT_FLAGS)[number]
   q?: string
+  /** The open row. */
   sel?: string
-  page?: number
-  size?: PageSize
-  /** The phone list's filters. */
-  filters?: string
 }
 
 export function validatePaymentsSearch(raw: Raw): PaymentsSearch {
-  return {
-    year: str(raw.year),
-    month: month(raw.month),
-    method: oneOf(raw.method, PAYMENT_METHODS),
-    grade: str(raw.grade),
-    by: str(raw.by),
-    sort: oneOf(raw.sort, ['newest', 'largest'] as const),
-    flag: oneOf(raw.flag, PAYMENT_FLAGS),
-    q: typed(raw.q),
-    sel: str(raw.sel),
-    page: pageNo(raw.page),
-    size: pageSize(raw.size),
-    filters: filterParam(raw.filters),
-  }
+  return { show: oneOf(raw.show, PAYMENT_PRESETS), method: str(raw.method), by: str(raw.by), q: typed(raw.q), sel: str(raw.sel) }
 }
 
 /**

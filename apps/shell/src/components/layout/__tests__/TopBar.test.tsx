@@ -136,6 +136,12 @@ describe('Today: a root screen titled "Today" (SH-2, FS-7)', () => {
     expect(bar?.querySelector('button')).toBeNull()
   })
 
+  it('a root screen that draws its own large title gets the bar alone', () => {
+    const { container } = render(<TopBar kind="phone" chrome={{ chrome: 'root', title: 'Payments', ownTitle: true, hideTabBar: false }} />)
+    expect(container.querySelector('[data-top-bar]')).not.toBeNull()
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+  })
+
   it('with two or more schools the school under the title opens the school list', () => {
     state.schools = [schoolRow('scoggins'), schoolRow('himalayan')]
     show()
