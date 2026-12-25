@@ -36,6 +36,8 @@ export interface AuthStore {
   user: UserIdentity | null
   isAuthenticated: boolean
   isLoading: boolean
+  /** The sign-in has expired and could not be checked (no signal): names kept on this device stay hidden. */
+  sessionUnchecked: boolean
   error: string | null
 
   // Tenant info from Cognito claims
@@ -124,6 +126,7 @@ export const useAuthStore = create<AuthStore>()(
       user: null,
       isAuthenticated: false,
       isLoading: false, // Start as false, will be set to true when initializeAuth is called
+      sessionUnchecked: false,
       error: null,
       tenantName: null,
       tenantTier: null,
@@ -162,9 +165,11 @@ export const useAuthStore = create<AuthStore>()(
           // An expired token cannot be renewed without a connection. That is not a sign-out:
           // keep the person signed in; the first read with signal renews it.
           if (!authenticated && get().isAuthenticated && get().user && (await isSessionUnreachable())) {
-            set({ isLoading: false })
+            set({ isLoading: false, sessionUnchecked: true })
             return
           }
+
+          set({ sessionUnchecked: false })
 
           if (!authenticated) {
             set({
@@ -326,6 +331,8 @@ export const useAuthStore = create<AuthStore>()(
 if (typeof window !== 'undefined') {
   subscribeToAuthChanges((event) => {
     const store = useAuthStore.getState()
+    // Every event that reaches here is a settled answer about the session.
+    if (store.sessionUnchecked) useAuthStore.setState({ sessionUnchecked: false })
 
     switch (event) {
       case 'signedIn':

@@ -176,10 +176,10 @@ describe('opening the app when the token cannot be checked', () => {
   })
 
   it('keeps the person signed in while the server is out of reach', async () => {
-    expect(await open(true)).toMatchObject({ isAuthenticated: true, isLoading: false, user: { id: 'user-1' } })
+    expect(await open(true)).toMatchObject({ isAuthenticated: true, isLoading: false, user: { id: 'user-1' }, sessionUnchecked: true })
   })
 
   it('signs them out when the server says the session is over', async () => {
-    expect(await open(false)).toMatchObject({ isAuthenticated: false, user: null })
+    expect(await open(false)).toMatchObject({ isAuthenticated: false, user: null, sessionUnchecked: false })
   })
 })
