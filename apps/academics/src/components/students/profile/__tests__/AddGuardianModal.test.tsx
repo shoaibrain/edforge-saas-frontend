@@ -81,4 +81,10 @@ describe('AddGuardianModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
+
+  it('offers no save when the guardians were left out, so the list is never replaced', () => {
+    const omitted = { studentId: 's-1', fullName: 'Test Student', withheldFields: ['guardians'] } as unknown as StudentProfileResponseDto
+    const { container } = render(<AddGuardianModal open onClose={() => {}} student={omitted} />)
+    expect(container.querySelector('form')).toBeNull()
+  })
 })

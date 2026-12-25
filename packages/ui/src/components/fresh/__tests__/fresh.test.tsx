@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { cleanup, act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import { I18N_RESOURCES } from '@edforge/i18n/resources'
@@ -31,6 +31,7 @@ beforeEach(() => {
   Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true })
 })
 afterEach(async () => {
+  cleanup()
   vi.useRealTimers()
   reduce.on = false
   await i18n.changeLanguage('en')

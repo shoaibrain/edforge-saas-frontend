@@ -39,7 +39,7 @@ const ROLE_PLACES: Partial<Record<E2ERole, Place[]>> = {
   Principal: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, CALENDAR, { label: 'Finance', permission: VIEW('billing') }, SETTINGS],
   VicePrincipal: [TODAY, { label: 'Academics', permission: VIEW('students') }, { label: 'People', permission: VIEW('staff') }, CALENDAR, SETTINGS],
   Staff: [TODAY, { label: 'Leave' }, CALENDAR, { label: 'People', permission: VIEW('staff') }, SETTINGS],
-  Teacher: [TODAY, { label: 'Classes', permission: VIEW('classes') }, STUDENTS, CALENDAR, SETTINGS],
+  Teacher: [TODAY, { label: 'Classes', permission: VIEW('classes') }, STUDENTS, CALENDAR, { label: 'Messages' }, SETTINGS],
   Counselor: [TODAY, STUDENTS, CALENDAR, SETTINGS],
   Nurse: [TODAY, STUDENTS, CALENDAR, SETTINGS],
   Accountant: [

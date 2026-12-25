@@ -6,7 +6,7 @@
  * "Select all 272"; the phone has no bulk selection.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
+import { cleanup, act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import { resetViewport, setPhone } from '../../../../../../test-utils/phone'
 import { useListSelection, type ListSelectionScope } from '../list-selection'
@@ -91,6 +91,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  cleanup()
   resetViewport()
   message.mockReset()
   open.mockReset()

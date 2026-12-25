@@ -1,25 +1,23 @@
 /** The open conversation: the transcript, who has read up to where, and the message box. */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, type ConversationDay, type ConversationMessage } from '@edforge/ui'
+import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, useOnlineStatus, type ConversationDay, type ConversationMessage } from '@edforge/ui'
 import { useConversationMessages, useMarkConversationRead, useSendMessage, type Conversation, type ConversationPage } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
 import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { mergeMessages, myReadSeq, others, partyKey, quoteOf, readMarks, titleOf, transcriptDays } from './conversation-model'
 import { senderOf } from './sender'
+import { NOTHING_UNSENT, threadKey, useUnsent, type Outgoing } from './unsent'
 import { canReply, type Segment } from './segments'
 import type { When } from './when'
 
 type Line = ConversationPage['items'][number]
 
-interface Outgoing {
-  clientMessageId: string
-  text: string
-  replyToSeq?: number
-  status: 'sending' | 'failed'
-}
-
 export interface ThreadPaneProps {
+  /** The offline line, under the head. */
+  notice?: React.ReactNode
+  /** Whom the message box says you are writing to, where the title's first word won't do. */
+  composerTo?: string
   /** Whom a family conversation is about. */
   about?: string
   schoolId: string
@@ -39,8 +37,9 @@ const dayDate = (day: string, when: When) => {
   return day === when.today ? `${formatSchoolDate(day, 'weekday', style).split(',')[0]}, ${monthDay}` : monthDay
 }
 
-export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
+export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
   const { t } = useTranslation('messages')
+  const online = useOnlineStatus()
   const id = conversation.conversationId
   const [before, setBefore] = useState<number | undefined>(undefined)
   const [kept, setKept] = useState<Line[]>([])
@@ -48,9 +47,10 @@ export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, 
   const older = useConversationMessages(schoolId, before ? id : null, { role, before })
   const send = useSendMessage(schoolId, id, role)
   const markRead = useMarkConversationRead(schoolId, id, role)
-  const [draft, setDraft] = useState('')
-  const [replyTo, setReplyTo] = useState<Line | null>(null)
-  const [outbox, setOutbox] = useState<Outgoing[]>([])
+  const [{ draft, replyTo, outbox }, setUnsent] = useUnsent(threadKey(schoolId, role, me, id), NOTHING_UNSENT)
+  const setDraft = (text: string) => setUnsent((now) => ({ ...now, draft: text }))
+  const setReplyTo = (line: Line | null) => setUnsent((now) => ({ ...now, replyTo: line }))
+  const setOutbox = (change: (all: Outgoing[]) => Outgoing[]) => setUnsent((now) => ({ ...now, outbox: change(now.outbox) }))
 
   useEffect(() => {
     if (older.data) setKept((have) => mergeMessages([have, older.data!.items]))
@@ -117,12 +117,10 @@ export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, 
 
   const post = (o: Outgoing) => {
     setOutbox((all) => [...all.filter((x) => x.clientMessageId !== o.clientMessageId), { ...o, status: 'sending' }])
-    send.mutate(
-      { text: o.text, clientMessageId: o.clientMessageId, ...(o.replyToSeq === undefined ? {} : { replyToSeq: o.replyToSeq }) },
-      {
-        onSuccess: () => setOutbox((all) => all.filter((x) => x.clientMessageId !== o.clientMessageId)),
-        onError: () => setOutbox((all) => all.map((x) => (x.clientMessageId === o.clientMessageId ? { ...x, status: 'failed' } : x))),
-      },
+    // Not `mutate`: its callbacks are dropped when the pane closes, and the failure must still be kept.
+    send.mutateAsync({ text: o.text, clientMessageId: o.clientMessageId, ...(o.replyToSeq === undefined ? {} : { replyToSeq: o.replyToSeq }) }).then(
+      () => setOutbox((all) => all.filter((x) => x.clientMessageId !== o.clientMessageId)),
+      () => setOutbox((all) => all.map((x) => (x.clientMessageId === o.clientMessageId ? { ...x, status: 'failed' } : x))),
     )
   }
 
@@ -132,7 +130,16 @@ export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, 
   return (
     <ConversationThread
       title={title}
-      notice={role === 'Parent' && segment === 'office' ? <p className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--text-secondary))]">{t('whoReads')}</p> : undefined}
+      notice={
+        role === 'Parent' && segment === 'office' ? (
+          <>
+            {notice}
+            <p className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--text-secondary))]">{t('whoReads')}</p>
+          </>
+        ) : (
+          notice
+        )
+      }
       sub={conversation.kind === 'group' ? t('groupSub', { count: conversation.members.length, names: people.map((p) => p.name.split(' ')[0]).join(', ') }) : aboutLine}
       members={conversation.kind === 'group' ? people.map((p) => ({ id: partyKey(p.party), name: p.name })) : undefined}
       direct={conversation.kind === 'direct' && about ? { id: partyKey(about.party), name: about.name } : undefined}
@@ -140,15 +147,17 @@ export function ThreadPane({ about: aboutLine, schoolId, conversation, segment, 
       days={days}
       onReply={writable ? (line) => setReplyTo(bySeq.get(Number(line.id)) ?? null) : undefined}
       onRetry={(line) => {
+        if (!online) return
         const o = outbox.find((x) => x.clientMessageId === line.id)
         if (o) post(o)
       }}
       foot={
         writable ? (
           <ConversationComposer
-            to={conversation.kind === 'direct' ? title.split(' ')[0]! : title}
+            to={composerTo ?? (conversation.kind === 'direct' && !(segment === 'office' && role !== 'Staff') ? title.split(' ')[0]! : title)}
             value={draft}
             onChange={setDraft}
+            blocked={!online}
             onSend={() => {
               post({ clientMessageId: crypto.randomUUID(), text: draft.trim(), replyToSeq: replyTo?.seq, status: 'sending' })
               setDraft('')
