@@ -27,7 +27,6 @@ import {
   LoadingState,
   NoAccess,
   PageHero,
-  RollCall,
   useHigToast,
   useIsPhone,
   useMediaQuery,
@@ -36,6 +35,7 @@ import {
   type AttendanceMarkChange,
   type AttendanceRollEntry,
 } from '@edforge/ui'
+import { RollCall } from '@edforge/ui/components/attendance/RollCall'
 import { toast } from 'sonner'
 import { useActiveSchoolId } from '../stores/app.store'
 import { showErrorToast } from '../lib/requestIdToast'
