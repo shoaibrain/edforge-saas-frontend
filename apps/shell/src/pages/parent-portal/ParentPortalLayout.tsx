@@ -46,11 +46,13 @@ export default function ParentPortalLayout() {
   const { children, isLoading, error, refetch } = useParentChildren()
   // Family Today shows every child at once; the picker is for the one-child pages.
   const onToday = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') === '/parent-portal' })
-  const [activeChildId, setActiveChildId] = useState<string | null>(null)
+  // A link from a child's card on Today names the child it is about.
+  const asked = useRouterState({ select: (s) => (s.location.search as { child?: unknown }).child })
+  const [activeChildId, setActiveChildId] = useState<string | null>(typeof asked === 'string' ? asked : null)
 
-  // Auto-select first child
+  // The first child, until one of theirs is named.
   useEffect(() => {
-    if (children.length > 0 && !activeChildId) {
+    if (children.length > 0 && !children.some((c) => c.studentId === activeChildId)) {
       setActiveChildId(children[0].studentId)
     }
   }, [children, activeChildId])

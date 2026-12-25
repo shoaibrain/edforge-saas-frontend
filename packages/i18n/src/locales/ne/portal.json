@@ -157,6 +157,17 @@
     "calendarError": "पात्रो अहिले खुल्न सकेन।"
   },
   "parentToday": {
+    "pages": "{{name}}का पृष्ठहरू",
+    "page": {
+      "attendance": "हाजिरी",
+      "grades": "नतिजा",
+      "timetable": "समय तालिका"
+    },
+    "pageOf": {
+      "attendance": "{{name}}को हाजिरी",
+      "grades": "{{name}}को नतिजा",
+      "timetable": "{{name}}को समय तालिका"
+    },
     "today": "आज",
     "atSchool": "आज विद्यालयमा",
     "atSchoolSince": "{{time}} देखि विद्यालयमा",
