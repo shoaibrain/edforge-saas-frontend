@@ -1,7 +1,7 @@
 /** Words and BS date parts the calendar pages share (#717 CA-02, CA-05). */
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { adMonthShort, bsMonthName, bsOf, localDigits, weekdayName } from '@edforge/date-utils'
+import { adMonthShort, bsMonthName, bsOf, localDigits, useDualDates, weekdayName } from '@edforge/date-utils'
 import type { NonInstructionalReason, SourceWords } from '../../lib/calendar/source'
 
 export const weekdayOf = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay()
@@ -9,6 +9,7 @@ export const weekdayOf = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00
 export function usePageText() {
   const { t, i18n } = useTranslation('calendar')
   const lang = i18n.language
+  const dual = useDualDates()
   return useMemo(() => {
     const ne = /^ne(\b|[-_])/i.test(lang ?? '')
     const n = (value: string | number) => localDigits(value, lang)
@@ -36,14 +37,15 @@ export function usePageText() {
       }
       return t('span.twoMonths', { from: bsDay(start, false), to: bsDay(end, false) })
     }
-    /** "Dec 1", or "Dec 1, 2026". */
+    /** "Dec 1", or "Dec 1, 2026"; empty when the school shows Bikram Sambat alone. */
     const adDay = (iso: string, withYear = false) => {
+      if (!dual) return ''
       const text = `${adMonthShort(Number(iso.slice(5, 7)), lang)} ${n(Number(iso.slice(8, 10)))}`
       return withYear ? `${text}, ${n(iso.slice(0, 4))}` : text
     }
     /** "Nov 29 – Dec 5, 2026", with both years when the span crosses the AD new year. */
     const adSpan = (start: string, end: string) =>
-      t('adRange', { from: adDay(start, start.slice(0, 4) !== end.slice(0, 4)), to: adDay(end, true) })
+      !dual ? '' : t('adRange', { from: adDay(start, start.slice(0, 4) !== end.slice(0, 4)), to: adDay(end, true) })
     /** "14 – 20 Mangsir 2083", "28 Mangsir – 4 Poush 2083", "28 Chaitra 2083 – 3 Baishakh 2084". */
     const weekTitle = (start: string, end: string) => {
       const a = bsOf(start)
@@ -69,7 +71,7 @@ export function usePageText() {
       list: (items: readonly string[]) => new Intl.ListFormat(ne ? 'ne' : 'en', { type: 'conjunction' }).format(items),
       weekday: (iso: string, form: 'long' | 'short' = 'short') => weekdayName(weekdayOf(iso), lang, form),
     }
-  }, [t, lang])
+  }, [t, lang, dual])
 }
 
 export type PageText = ReturnType<typeof usePageText>
