@@ -52,7 +52,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scanLocale, scanSource } from '../guardrails/scan.mjs'
-import { LIST as REVIEWED, readReviewed, reviewedPages } from './reviewed.mjs'
+import { LIST as REVIEWED, SWITCHED_ON, intoUat, readReviewed, readSwitchedOn, reviewedPages, switchedOn } from './reviewed.mjs'
 import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
@@ -287,7 +287,12 @@ if (RUN_SOURCE) {
 
 // ── 2c. A place page is shown to exactly the roles it is built for ──────────
 if (RUN_DESIGN) {
-  const lines = roleProblems(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
+  const entries = readSwitchedOn(join(ROOT, SWITCHED_ON))
+  const waived = intoUat(process.env, BASE) ? switchedOn(entries, new Date().toISOString().slice(0, 10)) : new Map()
+  const noted = []
+  const lines = roleProblems(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')), undefined, undefined, new Set(waived.keys()), noted)
+  // An exception never arrives with the code it might excuse.
+  if (touched.includes(SWITCHED_ON) && touched.some((f) => /^(apps|packages)\//.test(f))) lines.push(`${SWITCHED_ON}: change it in a pull request that touches no app or package file`)
   // A unit switched off for a role the v2 page is shown to: open it as its capture says and prove the page doesn't draw it.
   const opensLines = []
   const off = lines.length ? [] : offUnits(JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8')))
@@ -311,6 +316,7 @@ if (RUN_DESIGN) {
     }
   }
   if (lines.length) failures.push(`place roles: ${lines.length}`)
+  if (noted.length) section('2e. Switched on for uat by a reviewed exception (still differs from its frame; a release into main fails on these)', [...[...waived.values()].map((e) => `- ${e.page}: ${e.checker}, ${e.verdict}, until ${e.until}`), ...noted])
   const proof = left ? `${off.length} switched-off captures not opened by this static run: the design-gate job proves them` : `${off.length} switched-off captures proven not drawn`
   section(`2c. A v2 place page draws only units that are on and mapped${off.length ? ` (${proof})` : ''}`, lines)
   if (opensLines.length) section('2d. Panels switched off: the page each button opens instead (the verifier checks it does the same job)', opensLines)

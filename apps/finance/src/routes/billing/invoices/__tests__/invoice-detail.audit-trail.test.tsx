@@ -39,7 +39,7 @@ vi.mock('@edforge/finance-services', () => ({
   useStudentNames: () => ({ names: {}, loading: false }),
   auditShares: () => [],
 }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsConcessionApprover: () => false }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsConcessionApprover: () => false, usePersonas: () => ['admin'] }))
 vi.mock('../../../../components/billing/invoice-detail', async (importOriginal) => {
   const actual = await importOriginal<typeof InvoiceDetail>()
   const Stub = () => null
