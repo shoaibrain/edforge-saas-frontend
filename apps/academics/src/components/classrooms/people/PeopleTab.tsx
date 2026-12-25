@@ -15,7 +15,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AlertTriangle, BookAlert, ClipboardCheck, LayoutGrid, List, ListOrdered, Search, TrendingDown, UserPlus } from 'lucide-react'
 import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
-import { Button, Checkbox, Input, PdfAction, Select, cn, ConfirmSheet, useIsPhone } from '@edforge/ui'
+import { Button, Checkbox, Input, NativeSelect, PdfAction, Skeleton, cn, ConfirmSheet, useIsPhone } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -281,7 +281,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
               </div>
             )}
             <span className="flex-1" />
-            <Select
+            <NativeSelect
               value={sort}
               onChange={(v) => v && setSort(v as PeopleSort)}
               options={SORTS.map((value) => ({ value, label: t(`classrooms.people.sort.${value}`) }))}
@@ -337,7 +337,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
           {isLoading ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
               {Array.from({ length: 8 }).map((_, i) => (
-                <div key={i} className="h-32 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" />
+                <Skeleton key={i} className="h-32 rounded-2xl" />
               ))}
             </div>
           ) : rows.length === 0 ? (
@@ -347,7 +347,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
               <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">
                 {closed ? t('classrooms.roster.closed') : t('classrooms.people.emptyBody', { grades: courseGrades.map((g) => gradeLabel(g, t)).join(', ') || '—' })}
               </p>
-              {!closed && <Button onClick={openAdd}>{t('classrooms.people.addStudents')}</Button>}
+              {!closed && <Button variant="outline" onClick={openAdd}>{t('classrooms.people.addStudents')}</Button>}
             </div>
           ) : shown.length === 0 ? (
             <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.people.noMatch')}</p>
@@ -367,7 +367,7 @@ export function PeopleTab({ section, closed = false }: { section: SectionRespons
             </div>
           ) : (
             <div role="grid" aria-label={t('classrooms.people.students')} className="overflow-x-auto rounded-xl border border-[rgb(var(--border-primary)/0.3)]">
-              <div role="row" className={cn(LIST_COLUMNS, 'bg-[rgb(var(--background-primary))] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]')}>
+              <div role="row" className={cn(LIST_COLUMNS, 'bg-[rgb(var(--background-primary))] px-4 py-2.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]')}>
                 <span role="columnheader">
                   <Checkbox
                     size="sm"
