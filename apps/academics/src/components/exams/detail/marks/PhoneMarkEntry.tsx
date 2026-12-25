@@ -58,7 +58,7 @@ export interface PhoneMarkEntryProps {
 
 export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntryProps) {
   const { t, formatNumber, i18n } = useAcademicsI18n()
-  const { k, paper, mp, parts, papers, sections, rows, evals, edits, counts, guarded, set, inSection, othersChanged, canType, diff, dirty, saving, cursors, setCursors, roster } = sheet
+  const { k, paper, mp, parts, papers, sections, rows, evals, edits, counts, guarded, set, inSection, othersChanged, canType, diff, dirty, saving, roster, pageOf, pager } = sheet
   const n = formatNumber
   const p = (key: string, o?: Record<string, unknown>) => t(`examModule.phone.${key}`, o)
   const [open, setOpen] = useState<null | 'paper' | 'class' | 'grade'>(null)
@@ -80,7 +80,8 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refreshed when the segment, the page, the seeded marks or a save change, never while typing
   }, [segment, rowsKey, Object.keys(sheet.edits).length, sheet.saved.size])
   const byId = useMemo(() => new Map(evals.map((x) => [x.e.enrollmentId, x])), [evals])
-  const visible = (members ?? sheet.shown.map((x) => x.e.enrollmentId)).map((id) => byId.get(id)).filter((x): x is (typeof evals)[number] => !!x)
+  const listed = (members ?? sheet.shown.map((x) => x.e.enrollmentId)).map((id) => byId.get(id)).filter((x): x is (typeof evals)[number] => !!x)
+  const visible = pageOf(listed)
 
   if (!paper || !mp) return null
 
@@ -111,9 +112,9 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
     scrollToField(el)
   }
 
-  const pickPaper = (v: string) => guarded(() => { set({ paper: v, section: undefined }); setCursors([undefined]); sheet.setChip('todo') })
+  const pickPaper = (v: string) => guarded(() => { set({ paper: v, section: undefined }); sheet.setChip('todo') })
   const pickClass = (v: string) => guarded(() => set({ section: v || undefined }))
-  const pickGrade = (v: string) => guarded(() => { set({ grade: v, section: undefined }); setCursors([undefined]) })
+  const pickGrade = (v: string) => guarded(() => { set({ grade: v, section: undefined }) })
 
   const entered = counts.done
   const pct = counts.all > 0 ? Math.round((entered / counts.all) * 100) : 0
@@ -200,7 +201,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
       {sheet.notInSection > 0 && <InlineAlert variant="info">{k('notInSection', { count: sheet.notInSection })}</InlineAlert>}
 
       {counts.all > SEARCH_FROM && (
-        <SearchBar value={sheet.q} onChange={(v) => guarded(() => { sheet.setQ(v); setCursors([undefined]) })} placeholder={k('search')} />
+        <SearchBar value={sheet.q} onChange={(v) => guarded(() => { sheet.setQ(v) })} placeholder={k('search')} />
       )}
 
       {sheet.canRoster && (
@@ -315,10 +316,10 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
         </div>
       )}
 
-      {(cursors.length > 1 || !!roster.data?.next) && (
+      {(pager(listed.length).hasPrev || pager(listed.length).hasNext) && (
         <GroupedList aria-label={k('pages')}>
-          {cursors.length > 1 && <ListRow title={p('prevPage')} onPress={() => guarded(() => setCursors((c) => c.slice(0, -1)))} />}
-          {!!roster.data?.next && <ListRow title={p('nextPage')} onPress={() => guarded(() => setCursors((c) => [...c, roster.data?.next]))} />}
+          {pager(listed.length).hasPrev && <ListRow title={p('prevPage')} onPress={pager(listed.length).prev} />}
+          {pager(listed.length).hasNext && <ListRow title={p('nextPage')} onPress={pager(listed.length).next} />}
         </GroupedList>
       )}
 

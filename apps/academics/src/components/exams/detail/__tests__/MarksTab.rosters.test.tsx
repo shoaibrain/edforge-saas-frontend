@@ -15,8 +15,8 @@ const enrollments = [
 ]
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), usePermission: () => true }))
-vi.mock('../../../../hooks/useExamRosterPage', () => ({
-  useExamRosterPage: () => useQuery({ queryKey: ['roster-page'], queryFn: async () => ({ items: enrollments, next: undefined }) }),
+vi.mock('../../../../hooks/useExamRoster', () => ({
+  useExamRoster: () => useQuery({ queryKey: ['roster-page'], queryFn: async () => ({ items: enrollments }) }),
 }))
 vi.mock('../../../../hooks/useExamScores', () => ({ useSaveMarks: () => ({ save: vi.fn(), saving: false }) }))
 vi.mock('../../../../hooks/useSections', async () => {

@@ -67,7 +67,7 @@ export function MarksTab(props: MarksTabProps) {
 function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; data: ExamDetailData; search: ExamDetailSearch; mine: ReadonlySet<string> | null; sheet: MarkSheet }) {
   const { t, formatNumber, i18n } = useAcademicsI18n()
   const tableRef = useRef<HTMLTableElement>(null)
-  const { k, paper, mp, parts, papers, sections, rows, shown, edits, counts, chip, setChip, guarded, set, inSection, rostersLoaded, othersChanged, canType, writable, diff, dirty, saving, cursors, setCursors, roster, saved } = sheet
+  const { k, paper, mp, parts, papers, sections, rows, shown, edits, counts, chip, setChip, guarded, set, inSection, rostersLoaded, othersChanged, canType, writable, diff, dirty, saving, roster, saved, pageOf, pager } = sheet
   if (!paper || !mp) return null
   const cols = (parts ? parts.length + 1 : 1) + 3
 
@@ -82,13 +82,13 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-64" value={sheet.q} onChange={(v) => guarded(() => { sheet.setQ(v); setCursors([undefined]) })} placeholder={k('search')} label={k('searchLabel')} />
+        <SearchPill className="w-64" value={sheet.q} onChange={(v) => guarded(() => { sheet.setQ(v) })} placeholder={k('search')} label={k('searchLabel')} />
         <PillSelect
           label={k('subject')}
           value={paper.examCourseId}
           options={papers.map((p) => ({ value: p.examCourseId, label: mine?.has(p.courseId) ? k('yours', { name: p.courseName ?? '' }) : p.courseName ?? p.courseCode ?? '—' }))}
           active
-          onChange={(v) => guarded(() => { set({ paper: v, section: undefined }); setCursors([undefined]); setChip('all') })}
+          onChange={(v) => guarded(() => { set({ paper: v, section: undefined }); setChip('all') })}
         />
         {sections.length > 0 && (
           <PillSelect
@@ -104,7 +104,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
           <SegmentedControl
             aria-label={k('grade')}
             value={sheet.grade}
-            onChange={(g) => guarded(() => { set({ grade: g, section: undefined }); setCursors([undefined]) })}
+            onChange={(g) => guarded(() => { set({ grade: g, section: undefined }) })}
             tabs={sheet.paperGrades.map((g) => ({ id: g, label: ctx.gradeLabel(g) }))}
           />
         )}
@@ -159,7 +159,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                   <TableCell colSpan={cols} className="px-3 py-6 text-center text-[rgb(var(--text-secondary))]">{rows.length === 0 ? k('noStudents') : k('noneMatch')}</TableCell>
                 </TableRow>
               )}
-              {shown.map(({ e, row }, i) => {
+              {pageOf(shown).map(({ e, row }, i) => {
                 const name = e.studentName || t('common.student')
                 const sec = inSection.get(e.studentId)
                 const edit = edits[e.enrollmentId] ?? {}
@@ -248,10 +248,10 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
             {canType && <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('hint')}</span>}
             <span className="flex-1" />
             <CursorPager
-              hasPrev={cursors.length > 1}
-              hasNext={!!roster.data?.next}
-              onPrev={() => guarded(() => setCursors((c) => c.slice(0, -1)))}
-              onNext={() => guarded(() => setCursors((c) => [...c, roster.data?.next]))}
+              hasPrev={pager(shown.length).hasPrev}
+              hasNext={pager(shown.length).hasNext}
+              onPrev={pager(shown.length).prev}
+              onNext={pager(shown.length).next}
               labels={{ previous: k('prev'), next: k('next'), nav: k('pages') }}
             />
             {canType && (
