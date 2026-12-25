@@ -44,7 +44,7 @@ vi.mock('@/services/home.service', () => ({ getCurrentAcademicYear: svc.year }))
 vi.mock('@/services/calendar.service', () => ({ getCalendarDates: svc.dates }))
 vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({
   ...(await importOriginal<typeof SchoolReads>()),
-  useSchoolEnabledGradeOptions: () => ({ options: [], isLoading: false, isError: svc.schoolUnread, retry: () => {}, source: 'enabledGradeLevels', labels: { PG: { en: 'Playgroup' }, NUR: { en: 'Nursery' } } }),
+  useSchoolEnabledGradeOptions: () => ({ options: [], isLoading: false, failed: svc.schoolUnread, retry: () => {}, source: 'enabledGradeLevels', labels: { PG: { en: 'Playgroup' }, NUR: { en: 'Nursery' } } }),
 }))
 
 import SchoolDayPage from '../index'

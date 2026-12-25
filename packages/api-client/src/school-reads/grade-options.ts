@@ -26,13 +26,13 @@ export interface SchoolGradeOptions {
   /** The grades to offer, in catalog order. */
   options: readonly SchoolGradeOption[]
   isLoading: boolean
-  /** The school record could not be read: `options` is then only a stand-in and must not be saved back. */
-  isError: boolean
-  retry: () => void
   /** Where `options` came from; only `enabledGradeLevels` is what the server checks grades against. */
   source: 'enabledGradeLevels' | 'gradeRange' | 'fallback'
   /** The school's own names for its grades, by code then locale, as saved. */
   labels: Record<string, Record<string, string>>
+  /** The school didn't answer (error, or offline with nothing kept): `options` is a stand-in, never a base to save from. */
+  failed: boolean
+  retry: () => void
 }
 
 /**
@@ -42,7 +42,7 @@ export interface SchoolGradeOptions {
  *   3. else (no school yet, or no data) → the full catalog, so a picker is never empty.
  */
 export function useSchoolEnabledGradeOptions(schoolId: string | null): SchoolGradeOptions {
-  const { data: profile, isLoading, isLoadingError, refetch } = useQuery<SchoolGradeProfile, Error>({
+  const { data: profile, isLoading, refetch } = useQuery<SchoolGradeProfile, Error>({
     queryKey: schoolProfileKey(schoolId),
     queryFn: () => apiGet<SchoolGradeProfile>(`/schools/${schoolId}`),
     enabled: !!schoolId,
@@ -77,5 +77,7 @@ export function useSchoolEnabledGradeOptions(schoolId: string | null): SchoolGra
         ? 'gradeRange'
         : 'fallback'
 
-  return { options, isLoading, isError: isLoadingError, retry: () => void refetch(), source, labels: profile?.gradeLevelLabels ?? NO_LABELS }
+  const failed = !!schoolId && !profile && !isLoading
+
+  return { options, isLoading, source, labels: profile?.gradeLevelLabels ?? NO_LABELS, failed, retry: () => void refetch() }
 }

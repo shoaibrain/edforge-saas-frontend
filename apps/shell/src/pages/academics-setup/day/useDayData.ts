@@ -61,9 +61,9 @@ export function useDayData(schoolId: string) {
   return {
     isLoading: reads.some((r) => r.isLoading),
     // The shift form offers the school's grades and saves what is picked: not from a stand-in list.
-    isError: grades.isError || reads.some((r) => r.isError),
+    isError: grades.failed || reads.some((r) => r.isError),
     retry: () => {
-      if (grades.isError) grades.retry()
+      if (grades.failed) grades.retry()
       reads.filter((r) => r.isError).forEach((r) => void r.refetch())
     },
     today,
