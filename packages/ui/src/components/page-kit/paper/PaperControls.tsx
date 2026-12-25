@@ -38,7 +38,7 @@ export function PaperSides<V extends string>({ device, options, value, onChange,
     refs.current[to]?.focus()
   }
   return (
-    <div role="radiogroup" aria-label={label} onKeyDown={onKeyDown} className="relative inline-flex gap-0.5 rounded-[10px] bg-background-tertiary p-0.5">
+    <div role="radiogroup" aria-label={label} onKeyDown={onKeyDown} className="relative inline-flex max-w-full flex-wrap gap-0.5 rounded-[10px] bg-background-tertiary p-0.5">
       {options.map((o, i) => {
         const on = i === current
         return (
@@ -53,7 +53,7 @@ export function PaperSides<V extends string>({ device, options, value, onChange,
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
-              'relative z-[1] inline-flex h-9 min-w-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border-0 bg-transparent px-3.5 text-sm leading-5.5 font-semibold text-text-secondary [&>svg]:size-4',
+              'relative z-[1] inline-flex min-w-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] border-0 bg-transparent px-3.5 text-sm leading-5.5 font-semibold text-text-secondary [&>svg]:size-4',
               device === 'desktop' ? 'min-h-9' : 'min-h-11',
               /* allow-arbitrary-spacing: kit/bundle.css .ef-seg button eases colour, ground and lift together over duration-fast */
               '[transition:color_var(--duration-fast)_var(--ease-out),background-color_var(--duration-fast)_var(--ease-out),box-shadow_var(--duration-fast)]',
