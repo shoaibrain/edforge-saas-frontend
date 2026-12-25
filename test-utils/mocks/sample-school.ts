@@ -172,7 +172,6 @@ export const SWITCHES_ON = {
   acadNoticeReaders: true,
   acadBusAideGaps: true,
   acadProctorDuties: true,
-  acadScoreSheets: true,
 }
 const conflict = (code: string) => HttpResponse.json({ code, message: 'Someone changed this first' }, { status: 409 })
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
