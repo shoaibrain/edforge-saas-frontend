@@ -12,6 +12,7 @@ import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRec
 import { unexplained, termMonths, type StripCell, type RecordPageId, type TermDay } from '../../../lib/school/record'
 import { ABSENT_REASONS, LATE_REASONS } from '../../attendance/take-attendance/ReasonSheet'
 import { useStudentFamily } from '../../../hooks/useFamily'
+import { useGuardianReach } from '../../../hooks/useGuardianReach'
 import { gradeName } from '../../school/curriculum/labels'
 import { FamilyTab } from '../profile/FamilyTab'
 import { DocumentsTab } from '../profile/DocumentsTab'
@@ -259,8 +260,9 @@ function Fees({ data, student }: RecordSubPageProps) {
 
 function Family({ student, data, canEdit, onOpen }: RecordSubPageProps) {
   const { k, t } = useRecordFormat()
-  const family = useStudentFamily(student.studentId, student.schoolId, { enabled: !data.sees.family })
+  const family = useStudentFamily(student.studentId, data.schoolId, { enabled: !data.sees.family })
   const siblings = (family.data?.siblings ?? []).filter((s) => s.studentId !== student.studentId)
+  const reach = useGuardianReach({ studentId: student.studentId, schoolId: data.schoolId }, { enabled: !data.sees.family })
   const address = student.contactInfo?.address
   const home = address ? [address.street1, address.city].filter(Boolean).join(', ') : ''
   return (
@@ -271,15 +273,19 @@ function Family({ student, data, canEdit, onOpen }: RecordSubPageProps) {
         </RecordGroup>
       ) : (
         <RecordGroup heading={k('parents')}>
-          {(student.guardians ?? []).map((g) => (
-            <RecordRow
-              key={g.guardianId ?? `${g.firstName} ${g.lastName}`}
-              title={`${g.firstName} ${g.lastName}`}
-              // A contact-restricted guardian never gets Call, and a family is never told which adult that is.
-              sub={[relationshipLabel(g.relationship, t), g.contactRestricted ? (data.sees.family ? '' : k('contactRestricted')) : g.phone].filter(Boolean).join(' · ')}
-              job={!data.sees.family && g.phone && !g.contactRestricted ? { label: k('call'), icon: <Phone aria-hidden="true" />, onPress: () => window.location.assign(`tel:${g.phone}`) } : undefined}
-            />
-          ))}
+          {(student.guardians ?? []).map((g) => {
+            const may = reach(g)
+            const phone = may === 'allowed' ? g.phone : undefined
+            return (
+              <RecordRow
+                key={g.guardianId ?? `${g.firstName} ${g.lastName}`}
+                title={`${g.firstName} ${g.lastName}`}
+                // A contact-restricted guardian never gets Call, and a family is never told which adult that is.
+                sub={[relationshipLabel(g.relationship, t), may === 'restricted' ? (data.sees.family ? '' : k('contactRestricted')) : phone].filter(Boolean).join(' · ')}
+                job={!data.sees.family && phone ? { label: k('call'), icon: <Phone aria-hidden="true" />, onPress: () => window.location.assign(`tel:${phone}`) } : undefined}
+              />
+            )
+          })}
         </RecordGroup>
       )}
       {siblings.length > 0 && (
