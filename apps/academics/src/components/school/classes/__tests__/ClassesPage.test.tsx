@@ -284,19 +284,19 @@ describe('Classes', () => {
     })
     const open = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
-    it('moves the student to the picked class in one write, from tomorrow', async () => {
-      writes.move.mockResolvedValue(undefined)
+    it('moves the student to the picked class in one write and says when courses start', async () => {
+      writes.move.mockResolvedValue({ effectiveDate: '2027-02-11' })
       renderPage()
       open('Move to a Grade 8 class')
       const dialog = await screen.findByRole('alertdialog')
       expect(dialog).toHaveTextContent('Move Abigail Snyder to a Grade 8 class?')
-      expect(dialog).toHaveTextContent("Abigail Snyder's Grade 9 courses end today")
+      expect(dialog).toHaveTextContent("Abigail Snyder's Grade 9 courses end and the new class's Grade 8 courses start on the next school day.")
       expect(within(dialog).getByRole('radio', { name: /Grade 8 A/ })).toBeChecked()
       fireEvent.click(within(dialog).getByRole('radio', { name: /Grade 8 B/ }))
       fireEvent.click(within(dialog).getByRole('button', { name: 'Move to Grade 8 B' }))
-      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Abigail Snyder moves to Grade 8 B tomorrow'))
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/^Abigail Snyder is in Grade 8 B now\. Courses start .*11.*\.$/)))
       expect(writes.move).toHaveBeenCalledTimes(1)
-      expect(writes.move).toHaveBeenCalledWith(SCHOOL, 'st-abby', { academicYearId: 'y1', fromSectionId: '9b', toSectionId: '8b', effectiveDate: '2027-02-11', requestId: expect.any(String) })
+      expect(writes.move).toHaveBeenCalledWith(SCHOOL, 'st-abby', { academicYearId: 'y1', fromSectionId: '9b', toSectionId: '8b', requestId: expect.any(String) })
     })
 
     it('asks again with the same id after a lost answer, so it is never done twice', async () => {
@@ -314,13 +314,13 @@ describe('Classes', () => {
       expect(second![2].requestId).toBe(first![2].requestId)
     })
 
-    it('says nothing changed when the server refuses', async () => {
-      writes.move.mockRejectedValue({ response: { status: 409, data: { message: 'full' } } })
+    it('says why the server refused, and that nothing changed', async () => {
+      writes.move.mockRejectedValue({ response: { status: 409, data: { code: 'SECTION_AT_CAPACITY', message: 'full' } } })
       renderPage()
       open('Move to a Grade 8 class')
       const dialog = await screen.findByRole('alertdialog')
       fireEvent.click(within(dialog).getByRole('button', { name: 'Move to Grade 8 A' }))
-      expect(await within(dialog).findByRole('alert')).toHaveTextContent("That couldn't be done. Nothing changed.")
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent('Grade 8 A is full. Nothing changed.')
       expect(toast.success).not.toHaveBeenCalled()
     })
 

@@ -6,14 +6,13 @@ export interface ClassMoveBody {
   academicYearId: string
   fromSectionId: string
   toSectionId: string
-  /** The first day in the new class. */
-  effectiveDate: string
   /** The same id again changes nothing. */
   requestId: string
 }
 
-export async function moveStudentToClass(schoolId: string, studentId: string, body: ClassMoveBody): Promise<void> {
-  await apiPost(`/academics/schools/${schoolId}/students/${studentId}/class-move`, body)
+/** `effectiveDate` is the first day in the new class: the next school day unless one is sent. */
+export async function moveStudentToClass(schoolId: string, studentId: string, body: ClassMoveBody): Promise<{ effectiveDate: string }> {
+  return apiPost<{ effectiveDate: string }>(`/academics/schools/${schoolId}/students/${studentId}/class-move`, body)
 }
 
 /** Changes the student record's grade and the year's enrollment grade together. */

@@ -414,7 +414,6 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           targets={moveTargets(fix.mismatch)}
           schoolId={data.schoolId}
           yearId={data.yearId}
-          today={data.today}
           num={num}
           digits={digits}
           onClose={() => setFix(null)}

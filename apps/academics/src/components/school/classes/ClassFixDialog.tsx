@@ -9,6 +9,8 @@ import { useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { readApiError } from '@edforge/api-client/errors'
+import { getSchoolContext } from '@edforge/config/school-context-channel'
+import { formatSchoolDate } from '@edforge/date-utils'
 import { AskDialog } from '@edforge/ui'
 import { sectionKeys } from '../../../hooks/useSections'
 import { sectionRuleKeys } from '../../../hooks/useSectionRules'
@@ -25,20 +27,24 @@ export interface ClassFixDialogProps {
   targets: readonly ClassRow[]
   schoolId: string
   yearId: string
-  today: string
   num: (n: number) => string
   digits: (s: string) => string
   onDone: () => void
   onClose: () => void
 }
 
-function dayAfter(day: string): string {
-  const d = new Date(`${day}T00:00:00Z`)
-  d.setUTCDate(d.getUTCDate() + 1)
-  return d.toISOString().slice(0, 10)
+/** The server's refusals that have something to say beyond "that couldn't be done". */
+const REFUSALS: Record<string, string> = {
+  GRADE_CHANGED: 'stale',
+  CLASS_FIX_CHANGED: 'stale',
+  CLASS_MOVE_NOT_IN_CLASS: 'stale',
+  SECTION_AT_CAPACITY: 'full',
+  SECTION_STUDENT_CLASH: 'clash',
+  SECTION_COURSE_ALREADY_TAKEN: 'taken',
+  SECTION_BEGIN_DATE_INVALID: 'was',
 }
 
-export function ClassFixDialog({ fix, targets, schoolId, yearId, today, num, digits, onDone, onClose }: ClassFixDialogProps) {
+export function ClassFixDialog({ fix, targets, schoolId, yearId, num, digits, onDone, onClose }: ClassFixDialogProps) {
   const { t } = useAcademicsI18n()
   const client = useQueryClient()
   const { kind, row, mismatch } = fix
@@ -56,21 +62,27 @@ export function ClassFixDialog({ fix, targets, schoolId, yearId, today, num, dig
   }
 
   const write = useMutation({
-    mutationFn: () =>
+    mutationFn: async (): Promise<{ effectiveDate: string } | void> =>
       kind === 'grade'
         ? correctStudentGrade(schoolId, mismatch.studentId, { academicYearId: yearId, gradeLevel: row.grade, expectedGradeLevel: mismatch.enrolledGrade, requestId: requestId(row.grade) })
-        : moveStudentToClass(schoolId, mismatch.studentId, { academicYearId: yearId, fromSectionId: row.id, toSectionId: target!.id, effectiveDate: dayAfter(today), requestId: requestId(target!.id) }),
-    onSuccess: () => {
-      toast.success(kind === 'grade' ? t('classes.fix.gradeDone', { name, grade: own }) : t('classes.fix.moveDone', { name, class: target!.name }))
+        : moveStudentToClass(schoolId, mismatch.studentId, { academicYearId: yearId, fromSectionId: row.id, toSectionId: target!.id, requestId: requestId(target!.id) }),
+    onSuccess: (moved) => {
+      toast.success(
+        moved
+          ? t('classes.fix.moveDone', { name, class: target!.name, date: formatSchoolDate(moved.effectiveDate, 'medium', { calendar: getSchoolContext().resolvedSettings?.calendarSystem }) })
+          : t('classes.fix.gradeDone', { name, grade: own }),
+      )
       onDone()
     },
     onSettled: () =>
       Promise.all([sectionRuleKeys.all, sectionKeys.all, ['students']].map((queryKey) => client.invalidateQueries({ queryKey }))),
   })
 
+  // A 4xx changed nothing; anything else may have gone through, and asking again is safe.
   const failure = write.error ? readApiError(write.error) : null
   const refused = failure?.status !== undefined && failure.status < 500
-  const error = !failure ? undefined : kind === 'grade' && failure.status === 409 ? t('classes.fix.stale') : refused ? t('classes.fix.refused') : t('classes.fix.unsure')
+  const reason = refused ? (REFUSALS[failure.code ?? ''] ?? 'refused') : 'unsure'
+  const error = failure ? t(`classes.fix.${reason}`, { name, class: target?.name ?? '' }) : undefined
 
   return (
     <AskDialog
