@@ -82,6 +82,7 @@ function SizeText({ row, t, num }: { row: ClassRow; t: Translate; num: (n: numbe
 
 function TodayText({ row, t, num }: { row: ClassRow; t: Translate; num: (n: number) => string }): ReactNode {
   if (row.today === 'notTaken') return <span className="whitespace-nowrap text-state-warning-fg">{t('classes.notMarked')}</span>
+  if (row.noneDue) return <span className="text-text-secondary">{t('classes.noneToday')}</span>
   if (row.today !== 'taken') return null
   if (row.present === undefined) return <span className="text-text-secondary">{t('classes.marked')}</span>
   return (
