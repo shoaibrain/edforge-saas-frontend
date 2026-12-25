@@ -74,7 +74,17 @@ export function CloseClassroomPage({
 
   const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: !!schoolId })
   const course = useCourse({ courseId: section.courseId ?? '', schoolId, enabled: !!section.courseId })
-  const { sections } = useAllSchoolSections(schoolId, section.academicYearId)
+  const others = useAllSchoolSections(schoolId, section.academicYearId)
+  const { sections } = others
+  // Until the students, the course and the other classrooms have answered,
+  // "nobody" and "no other classroom" are not known.
+  const failed = (roster.isError && !roster.data) || (!!section.courseId && course.isError && !course.data) || others.isError
+  const ready = !failed && !!roster.data && (!section.courseId || !!course.data) && !others.isLoading
+  const retry = () => {
+    void roster.refetch()
+    void course.refetch()
+    others.retry()
+  }
   const courseGrades = useMemo(() => course.data?.gradeLevels ?? [], [course.data])
   const title = classroomTitle(section)
 
@@ -155,8 +165,15 @@ export function CloseClassroomPage({
         </div>
       </div>
 
-      <Step n={1} title={students.length > 0 ? t('classrooms.close.whereTitle', { count: students.length }) : t('classrooms.close.noStudentsTitle')}>
-        {roster.isLoading ? (
+      <Step n={1} title={!ready ? t('classrooms.close.studentsTitle') : students.length > 0 ? t('classrooms.close.whereTitle', { count: students.length }) : t('classrooms.close.noStudentsTitle')}>
+        {failed ? (
+          <InlineAlert variant="danger">
+            <span className="flex flex-wrap items-center gap-3">
+              {t('classrooms.close.loadFailed')}
+              <button type="button" className="font-semibold underline" onClick={retry}>{t('classrooms.people.add.retry')}</button>
+            </span>
+          </InlineAlert>
+        ) : !ready ? (
           <div className="h-16 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
         ) : students.length === 0 ? (
           <p className="text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.close.noStudentsBody')}</p>
@@ -251,7 +268,7 @@ export function CloseClassroomPage({
       )}
 
       <div className="flex flex-wrap items-center gap-3 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] px-6 py-4">
-        <Button variant="danger" onClick={submit} isLoading={close.isPending} disabled={close.isPending || roster.isLoading}>
+        <Button variant="danger" onClick={submit} isLoading={close.isPending} disabled={close.isPending || !ready}>
           {isToday ? t('classrooms.close.closeToday') : t('classrooms.close.closeOn', { date: longDate(closesOn, calendar) })}
         </Button>
         <Button variant="ghost" onClick={onCancel} disabled={close.isPending}>
