@@ -4,10 +4,11 @@
  * read up to (read faces, never ticks).
  */
 import { schoolDayOf } from '@edforge/date-utils'
-import type { Conversation, ConversationMessage, ConversationParty, ConversationTranscript } from '@edforge/api-client/school-life'
+import type { ConversationPartyDto as ConversationParty } from '@aibrains/shared-types'
+import type { Conversation, ConversationPage } from '@edforge/api-client/hooks'
 
-/** Where a thread opens inside Messages. */
-export const threadPath = (conversationId: string): string => `/messages/${encodeURIComponent(conversationId)}`
+type ConversationMessage = ConversationPage['items'][number]
+type ConversationTranscript = ConversationPage
 
 export const partyKey = (p: ConversationParty) => `${p.kind}:${p.id}`
 

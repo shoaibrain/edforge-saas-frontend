@@ -1,0 +1,156 @@
+/** The open conversation: the transcript, who has read up to where, and the message box. */
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, type ConversationDay, type ConversationMessage } from '@edforge/ui'
+import { useConversationMessages, useMarkConversationRead, useSendMessage, type Conversation, type ConversationPage } from '@edforge/api-client/hooks'
+import type { RoleContext } from '@edforge/api-client'
+import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
+import { mergeMessages, myReadSeq, others, partyKey, quoteOf, readMarks, titleOf, transcriptDays } from './conversation-model'
+import { senderOf } from './sender'
+import { canReply, type Segment } from './segments'
+import type { When } from './when'
+
+type Line = ConversationPage['items'][number]
+
+interface Outgoing {
+  clientMessageId: string
+  text: string
+  replyToSeq?: number
+  status: 'sending' | 'failed'
+}
+
+export interface ThreadPaneProps {
+  schoolId: string
+  conversation: Conversation
+  segment: Segment
+  role: RoleContext
+  me: string
+  staff: boolean
+  when: When
+  onBack: () => void
+}
+
+export function ThreadPane({ schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
+  const { t } = useTranslation('messages')
+  const id = conversation.conversationId
+  const [before, setBefore] = useState<number | undefined>(undefined)
+  const [kept, setKept] = useState<Line[]>([])
+  const latest = useConversationMessages(schoolId, id, { role })
+  const older = useConversationMessages(schoolId, before ? id : null, { role, before })
+  const send = useSendMessage(schoolId, id, role)
+  const markRead = useMarkConversationRead(schoolId, id, role)
+  const [draft, setDraft] = useState('')
+  const [replyTo, setReplyTo] = useState<Line | null>(null)
+  const [outbox, setOutbox] = useState<Outgoing[]>([])
+
+  useEffect(() => {
+    if (older.data) setKept((have) => mergeMessages([have, older.data!.items]))
+  }, [older.data])
+
+  const items = mergeMessages([kept, latest.data?.items ?? []])
+  const newest = items.at(-1)?.seq ?? 0
+  const readTo = latest.data ? myReadSeq(latest.data.reads, me) : 0
+  const unread = conversation.unread > 0 || (me !== '' && newest > readTo)
+  const mark = markRead.mutate
+  useEffect(() => {
+    if (latest.data && newest > 0 && unread) mark(newest)
+    // Once per newest message: a failed mark is tried again when the next one arrives.
+  }, [latest.data, newest, unread, mark])
+
+  const someone = t('someone')
+  const people = others(conversation, me, someone)
+  const title = titleOf(conversation, me, someone)
+
+  if (latest.state === 'loading') return <ConversationThreadSkeleton />
+  if (latest.state !== 'ready') {
+    return <ErrorState size="card" title={t('threadFailed')} onRetry={latest.refetch} />
+  }
+
+  const marks = readMarks(latest.data!.reads, people, me)
+  const bySeq = new Map(items.map((m) => [m.seq, m]))
+  const nameOf = (m: Line) => senderOf(m, conversation.members, staff, { office: t('office'), someone })
+  const faceOf = (m: Line) => ({ id: partyKey(m.sender), name: nameOf(m).name })
+  const lineOf = (m: Line): ConversationMessage => {
+    const sender = nameOf(m)
+    const quoted = m.replyToSeq === undefined ? undefined : bySeq.get(m.replyToSeq)
+    const read = marks.at.get(m.seq)
+    return {
+      id: String(m.seq),
+      from: faceOf(m),
+      mine: partyKey(m.sender) === me,
+      at: [formatSchoolTime(m.sentAt, { timeZone: when.timeZone, language: when.language }), sender.writtenBy && t('writtenBy', { name: sender.writtenBy })].filter(Boolean).join(' · '),
+      text: m.text,
+      replyTo: quoted && { name: nameOf(quoted).name, text: quoteOf(quoted.text) },
+      readBy: marks.allRead === m.seq ? undefined : read?.map((p) => ({ id: partyKey(p.party), name: p.name })),
+      readByEveryone: marks.allRead === m.seq,
+    }
+  }
+
+  const days: ConversationDay[] = transcriptDays(items, when.timeZone).map((d) => ({
+    id: d.day,
+    lead: d.day === when.today ? t('today') : formatSchoolDate(d.day, 'weekday', { language: when.language, timeZone: when.timeZone }).split(',')[0],
+    date: formatSchoolDate(d.day, 'monthDay', { language: when.language, timeZone: when.timeZone }),
+    messages: d.messages.map(lineOf),
+  }))
+  if (outbox.length) {
+    const sending: ConversationMessage[] = outbox.map((o) => ({
+      id: o.clientMessageId,
+      from: { id: me, name: t('you') },
+      mine: true,
+      at: '',
+      text: o.text,
+      status: o.status === 'failed' ? 'failed' : undefined,
+    }))
+    const last = days.at(-1)
+    if (last?.id === when.today) days[days.length - 1] = { ...last, messages: [...last.messages, ...sending] }
+    else days.push({ id: when.today, lead: t('today'), date: formatSchoolDate(when.today, 'monthDay', { language: when.language, timeZone: when.timeZone }), messages: sending })
+  }
+
+  const post = (o: Outgoing) => {
+    setOutbox((all) => [...all.filter((x) => x.clientMessageId !== o.clientMessageId), { ...o, status: 'sending' }])
+    send.mutate(
+      { text: o.text, clientMessageId: o.clientMessageId, ...(o.replyToSeq === undefined ? {} : { replyToSeq: o.replyToSeq }) },
+      {
+        onSuccess: () => setOutbox((all) => all.filter((x) => x.clientMessageId !== o.clientMessageId)),
+        onError: () => setOutbox((all) => all.map((x) => (x.clientMessageId === o.clientMessageId ? { ...x, status: 'failed' } : x))),
+      },
+    )
+  }
+
+  const writable = canReply(segment, conversation)
+  const nextBefore = before && older.data ? older.data.nextBefore : latest.data!.nextBefore
+  const about = people[0]
+  return (
+    <ConversationThread
+      title={title}
+      sub={conversation.kind === 'group' ? t('groupSub', { count: conversation.members.length, names: people.map((p) => p.name).join(', ') }) : undefined}
+      members={conversation.kind === 'group' ? people.map((p) => ({ id: partyKey(p.party), name: p.name })) : undefined}
+      direct={conversation.kind === 'direct' && about ? { id: partyKey(about.party), name: about.name } : undefined}
+      earlier={nextBefore ? { label: t('earlier'), onPress: () => setBefore(nextBefore) } : undefined}
+      days={days}
+      onReply={writable ? (line) => setReplyTo(bySeq.get(Number(line.id)) ?? null) : undefined}
+      onRetry={(line) => {
+        const o = outbox.find((x) => x.clientMessageId === line.id)
+        if (o) post(o)
+      }}
+      foot={
+        writable ? (
+          <ConversationComposer
+            to={title}
+            value={draft}
+            onChange={setDraft}
+            onSend={() => {
+              post({ clientMessageId: crypto.randomUUID(), text: draft.trim(), replyToSeq: replyTo?.seq, status: 'sending' })
+              setDraft('')
+              setReplyTo(null)
+            }}
+            replying={replyTo ? { name: nameOf(replyTo).name, text: quoteOf(replyTo.text), onStop: () => setReplyTo(null) } : undefined}
+            back={{ label: t('back'), onPress: onBack }}
+          />
+        ) : (
+          <p className="m-0 border-t-[.5px] border-[rgb(var(--separator))] px-4.5 py-3 text-sm text-[rgb(var(--text-secondary))]">{t('readOnly')}</p>
+        )
+      }
+    />
+  )
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Conversation, ConversationMessage } from '@edforge/api-client/school-life'
+import type { Conversation, ConversationPage } from '@edforge/api-client/hooks'
+type ConversationMessage = ConversationPage['items'][number]
 import { mergeMessages, myReadSeq, others, quoteOf, readMarks, titleOf, transcriptDays } from '../conversation-model'
 
 const staff = (id: string, label?: string) => ({ party: { kind: 'staff' as const, id }, label })

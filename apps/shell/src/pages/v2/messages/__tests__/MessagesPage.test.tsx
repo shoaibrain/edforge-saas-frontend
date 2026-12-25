@@ -1,0 +1,133 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type * as Hooks from '@edforge/api-client/hooks'
+
+const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string> }))
+const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
+
+vi.mock('@edforge/api-client/hooks', async (orig) => {
+  const real = await orig<typeof Hooks>()
+  const pages = (rows: unknown[]) => ({ state: 'ready', rows, hasMore: false, loadMore: vi.fn(), refetch: vi.fn() })
+  return {
+    ...real,
+    useConversations: (_s: string, o: { role: string; canRead: boolean }) => {
+      calls.reads.push(`talks:${o.role}:${o.canRead}`)
+      return pages([
+        {
+          conversationId: 'c1',
+          schoolId: 'sc',
+          kind: 'direct',
+          members: [
+            { party: { kind: 'guardian', id: 'u1' } },
+            { party: { kind: 'staff', id: 't1' }, label: 'Jasmine Carter' },
+          ],
+          lastSeq: 1,
+          lastMessageAt: '2027-02-10T16:00:00Z',
+          lastMessagePreview: 'Anna did well today.',
+          unread: 1,
+          createdAt: '2027-02-09T16:00:00Z',
+        },
+      ])
+    },
+    useSchoolMessages: (_s: string, o: { role: string }) => {
+      calls.reads.push(`school:${o.role}`)
+      return pages([{ sendId: 'n1', category: 'attendance', title: 'Anna was marked absent', body: 'Period 1, today.', deliveredAt: '2027-02-10T15:00:00Z' }])
+    },
+    useConversationMessages: (_s: string, id: string | null, o: { role: string }) => {
+      if (id) calls.reads.push(`thread:${o.role}`)
+      return id
+        ? {
+            state: 'ready',
+            data: { items: [{ seq: 1, sender: { kind: 'staff', id: 't1' }, text: 'Anna did well today.', sentAt: '2027-02-10T16:00:00Z' }], reads: [] },
+            refetch: vi.fn(),
+          }
+        : { state: 'off', data: undefined, refetch: vi.fn() }
+    },
+    useSendMessage: (_s: string, _c: string, role: string) => {
+      calls.writes.push(`send:${role}`)
+      return { mutate: calls.sent }
+    },
+    useMarkConversationRead: (_s: string, _c: string, role: string) => {
+      calls.writes.push(`read:${role}`)
+      return { mutate: vi.fn() }
+    },
+    useMarkSchoolMessageRead: (_s: string, role: string) => {
+      calls.writes.push(`note:${role}`)
+      return { mutate: calls.noteRead }
+    },
+  }
+})
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => calls.navigate,
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { search: state.search } }),
+  Link: ({ children }: { children: React.ReactNode }) => <a href="/messages">{children}</a>,
+}))
+vi.mock('@edforge/i18n', () => ({ loadNamespaces: () => Promise.resolve() }))
+vi.mock('react-i18next', async () => {
+  const en = (await import('../../../../../../../packages/i18n/src/locales/en/messages.json')).default as Record<string, unknown>
+  const t = (key: string, vars: Record<string, unknown> = {}) => {
+    const found = key.split('.').reduce<unknown>((at, part) => (at as Record<string, unknown> | undefined)?.[part], en)
+    return typeof found === 'string' ? found.replace(/\{\{(\w+)\}\}/g, (_, v) => String(vars[v])) : key
+  }
+  return { useTranslation: () => ({ t, i18n: { language: 'en' } }) }
+})
+vi.mock('@edforge/config/dock-place', () => ({ useFramePage: () => undefined }))
+vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: unknown) => unknown) => pick({ activeSchoolId: 'sc' }) }))
+vi.mock('../../../../stores/auth.store', () => ({ useAuthStore: (pick: (s: unknown) => unknown) => pick({ user: { id: 'u1' } }) }))
+vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
+vi.mock('../../../../config/nav-v2', () => ({ v2Role: () => state.role }))
+vi.mock('../../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserProfile: () => ({ data: { staffId: 's9' } }) }))
+vi.mock('../../../../hooks/useStudentIdentity', () => ({ useStudentIdentity: () => ({ studentId: 'st1' }) }))
+
+import MessagesPage from '../index'
+
+beforeEach(() => {
+  state.role = 'parent'
+  state.search = {}
+  calls.reads.length = 0
+  calls.writes.length = 0
+  calls.sent.mockClear()
+  calls.noteRead.mockClear()
+  calls.navigate.mockClear()
+})
+
+describe('Messages', () => {
+  it('opens a parent on School and reads as the parent', async () => {
+    render(<MessagesPage />)
+    expect((await screen.findAllByText('Anna was marked absent')).length).toBeGreaterThan(0)
+    expect(calls.reads).toContain('talks:Parent:true')
+    expect(calls.reads).toContain('school:Parent')
+    expect(calls.reads.every((r) => !r.includes('Staff'))).toBe(true)
+    expect(screen.getByRole('tab', { name: /Teachers/ })).toBeTruthy()
+  })
+
+  it('marks the open school message read and offers no reply box', async () => {
+    state.search = { view: 'school', c: 'n1:2027-02-10T15:00:00Z' }
+    render(<MessagesPage />)
+    await screen.findAllByText('Period 1, today.')
+    expect(calls.noteRead).toHaveBeenCalledWith({ sendId: 'n1', deliveredAt: '2027-02-10T15:00:00Z' })
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(calls.writes).toContain('note:Parent')
+  })
+
+  it('sends a reply to a teacher as the parent', async () => {
+    state.search = { view: 'teachers', c: 'c1' }
+    render(<MessagesPage />)
+    const box = await screen.findByRole('textbox')
+    fireEvent.change(box, { target: { value: ' Thank you. ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'conversation.send' }))
+    expect(calls.sent).toHaveBeenCalledWith(expect.objectContaining({ text: 'Thank you.' }), expect.anything())
+    expect(calls.writes).toContain('send:Parent')
+    expect(calls.writes).toContain('read:Parent')
+    expect(calls.reads).toContain('thread:Parent')
+  })
+
+  it('reads a student as the student', async () => {
+    state.role = 'student'
+    render(<MessagesPage />)
+    await screen.findAllByText('Anna was marked absent')
+    expect(calls.reads).toContain('school:Student')
+    expect(screen.queryByRole('tab', { name: /Office/ })).toBeNull()
+  })
+})

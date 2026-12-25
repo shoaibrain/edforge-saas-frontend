@@ -3,8 +3,12 @@
  * family as the office, never as the staff member who wrote it; staff see the
  * writer too (#2200, `sentBy` is for staff only).
  */
-import type { ConversationMember, ConversationMessage, ConversationParty } from '@edforge/api-client/school-life'
+import type { ConversationPartyDto as ConversationParty } from '@aibrains/shared-types'
+import type { Conversation, ConversationPage } from '@edforge/api-client/hooks'
 import { partyKey } from './conversation-model'
+
+type ConversationMember = Conversation['members'][number]
+type ConversationMessage = ConversationPage['items'][number]
 
 export interface SenderWords {
   office: string

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ConversationMember } from '@edforge/api-client/school-life'
+import type { Conversation } from '@edforge/api-client/hooks'
+type ConversationMember = Conversation['members'][number]
 import { senderOf } from '../sender'
 
 const SCHOOL = '11111111-1111-4111-8111-111111111111'

@@ -1,10 +1,9 @@
 /**
- * The Messages place (DR-072 merge 3): one place, one bar, one count. Who a
- * message is from decides its segment, and the role a person acts in decides
- * which segments they have. Everything a Messages view shows about segments,
- * the count and Supervised comes from here, so no page decides it twice.
+ * The Messages place (DR-072 merge 3): who a message is from decides its
+ * segment, and the role a person acts in decides which segments they have.
  */
-import type { Conversation, ConversationParty } from '@edforge/api-client/school-life'
+import type { ConversationPartyDto as ConversationParty } from '@aibrains/shared-types'
+import type { Conversation } from '@edforge/api-client/hooks'
 
 export type MessagesPersona =
   | 'admin'
@@ -35,8 +34,6 @@ const SEGMENTS: Readonly<Record<MessagesPersona, readonly Segment[]>> = {
   counselor: ['colleagues'],
   warden: ['colleagues'],
 }
-
-export const MESSAGES_PERSONAS = Object.keys(SEGMENTS) as MessagesPersona[]
 
 export function segmentsFor(persona: MessagesPersona): readonly Segment[] {
   return SEGMENTS[persona]
@@ -93,29 +90,7 @@ export function sortIntoSegments(conversations: readonly Conversation[], persona
   return { bySegment, unread }
 }
 
-/**
- * The one Messages count (C-4): every unread conversation in the person's
- * segments plus their unread notes from the school, the same on every view
- * and in the dock. Supervised threads are never counted: they are not the
- * person's own and come from a different read.
- */
-export function messagesTotal(persona: MessagesPersona, conversations: readonly Conversation[], schoolUnread: number): number {
-  const { unread } = sortIntoSegments(conversations, persona)
-  const own = SEGMENTS[persona]
-  return own.reduce((n, s) => n + (s === 'school' ? Math.max(0, schoolUnread) : unread[s]), 0)
-}
-
-/** "New conversation" shows only in Colleagues and Families, so only staff ever start one. */
-export const canStartIn = (segment: Segment): boolean => segment === 'colleagues' || segment === 'families'
-
 /** School notes are one-way: no reply field. A read-only member (a guardian watching) gets none either. */
 export function canReply(segment: Segment, c?: Pick<Conversation, 'readOnly'>): boolean {
   return segment !== 'school' && !c?.readOnly
 }
-
-/** Leave is for colleague groups only; a one-to-one thread has no Leave. */
-export const canLeave = (segment: Segment, c: Pick<Conversation, 'kind'>): boolean => segment === 'colleagues' && c.kind === 'group'
-
-/** Leaders see the quiet Supervised button at the end of the bar; no one else ever sees it. */
-const SUPERVISORS: readonly MessagesPersona[] = ['principal', 'vice-principal', 'admin']
-export const canSupervise = (persona: MessagesPersona): boolean => SUPERVISORS.includes(persona)

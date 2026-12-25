@@ -1,0 +1,42 @@
+/** A message from the school. It is one-way: no reply box. */
+import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from '@tanstack/react-router'
+import { ChevronLeft } from 'lucide-react'
+import { Button, buttonVariants, cn, useConversationDevice } from '@edforge/ui'
+import { useMarkSchoolMessageRead, type SchoolMessage } from '@edforge/api-client/hooks'
+import type { RoleContext } from '@edforge/api-client'
+
+/** A link this page can open: a conversation. Other server paths have no screen yet. */
+const CONVERSATION = /^\/messages\/(?:conversations\/)?([0-9a-f-]{36})\/?$/i
+
+export function NotePane({ schoolId, note, role, at, onBack }: { schoolId: string; note: SchoolMessage; role: RoleContext; at: string; onBack: () => void }) {
+  const { t } = useTranslation('messages')
+  const phone = useConversationDevice() === 'phone'
+  const markRead = useMarkSchoolMessageRead(schoolId, role)
+  const mark = markRead.mutate
+  useEffect(() => {
+    if (!note.readAt) mark({ sendId: note.sendId, deliveredAt: note.deliveredAt })
+  }, [note.sendId, note.deliveredAt, note.readAt, mark])
+
+  const conversation = note.link ? CONVERSATION.exec(note.link.trim())?.[1] : undefined
+  return (
+    <section aria-label={note.title} data-clarity-mask="true" className={cn('flex flex-col', !phone && 'min-h-0 overflow-y-auto rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-5 shadow-raised')}>
+      {phone && (
+        <Button variant="plain" className="mb-2 self-start" onClick={onBack}>
+          <ChevronLeft aria-hidden="true" />
+          {t('back')}
+        </Button>
+      )}
+      <h2 className="ef-display m-0 text-lg leading-6.5 font-semibold">{note.title}</h2>
+      <p className="m-0 mt-1 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('fromSchool', { at })}</p>
+      <p className="m-0 mt-3 max-w-[60ch] whitespace-pre-line">{note.body}</p>
+      {conversation && (
+        <Link to="/messages" search={{ view: undefined, c: conversation }} className={cn(buttonVariants({ variant: 'filled' }), 'mt-4 self-start no-underline')}>
+          {t('openConversation')}
+        </Link>
+      )}
+      <p className="m-0 mt-5 text-sm text-[rgb(var(--text-secondary))]">{t('oneWay')}</p>
+    </section>
+  )
+}

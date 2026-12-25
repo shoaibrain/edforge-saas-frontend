@@ -1,18 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { Conversation, ConversationMember } from '@edforge/api-client/school-life'
+import type { Conversation } from '@edforge/api-client/hooks'
+type ConversationMember = Conversation['members'][number]
 import {
-  MESSAGES_PERSONAS,
-  canLeave,
   canReply,
-  canStartIn,
-  canSupervise,
-  messagesTotal,
   openingSegment,
   segmentOf,
   segmentsFor,
   showsSegmentControl,
   sortIntoSegments,
-  type MessagesPersona,
 } from '../segments'
 
 const SCHOOL = '11111111-1111-4111-8111-111111111111'
@@ -49,8 +44,8 @@ describe('segment sets (DR-072 merge 3, R-8)', () => {
   })
 
   it('draws no control for one segment', () => {
-    const single = MESSAGES_PERSONAS.filter((p) => !showsSegmentControl(p))
-    expect(single.sort()).toEqual(['accountant', 'admin', 'counselor', 'nurse', 'warden'])
+    for (const p of ['accountant', 'admin', 'counselor', 'nurse', 'warden'] as const) expect(showsSegmentControl(p)).toBe(false)
+    for (const p of ['parent', 'student', 'teacher', 'staff', 'principal', 'vice-principal'] as const) expect(showsSegmentControl(p)).toBe(true)
   })
 
   it('opens on the first segment, or the one asked for only if the person has it', () => {
@@ -85,32 +80,14 @@ describe('which segment a conversation sits in', () => {
   })
 })
 
-describe('the one Messages count (C-4)', () => {
-  const list = [
-    convo([staff('s03'), staff('s06')], { unread: 2 }),
-    convo([staff('s03'), guardian('g1')], { studentId: KID, unread: 1 }),
-    convo([guardian('g1'), office], { studentId: KID, unread: 4 }),
-  ]
-
-  it('adds every unread thread in the person’s segments and their unread school notes', () => {
-    expect(messagesTotal('teacher', list, 1)).toBe(2 + 1 + 1)
-    expect(messagesTotal('staff', list, 1)).toBe(4 + 2 + 1)
-    expect(messagesTotal('principal', list, 9)).toBe(2 + 4)
-    expect(messagesTotal('admin', list, 9)).toBe(4)
-  })
-
-  it('is the sum of the segment counts', () => {
-    const { unread } = sortIntoSegments(list, 'teacher')
-    expect(unread.families + unread.colleagues).toBe(messagesTotal('teacher', list, 0))
-  })
-
+describe('each segment’s list and unread count', () => {
   it('counts a conversation once even when two pages both carry it', () => {
-    const dup = list[0]!
-    expect(messagesTotal('nurse', [dup, { ...dup }], 0)).toBe(2)
+    const dup = convo([staff('s03'), staff('s06')], { unread: 2 })
+    expect(sortIntoSegments([dup, { ...dup }], 'nurse').unread.colleagues).toBe(2)
   })
 
   it('never counts below zero', () => {
-    expect(messagesTotal('teacher', [convo([staff('a'), staff('b')], { unread: -3 })], -1)).toBe(0)
+    expect(sortIntoSegments([convo([staff('a'), staff('b')], { unread: -3 })], 'teacher').unread.colleagues).toBe(0)
   })
 
   it('sorts each segment newest first', () => {
@@ -121,25 +98,9 @@ describe('the one Messages count (C-4)', () => {
 })
 
 describe('what each segment lets a person do', () => {
-  it('starts conversations only in Colleagues and Families, so never as a family or student', () => {
-    expect(canStartIn('colleagues')).toBe(true)
-    expect(canStartIn('families')).toBe(true)
-    for (const p of ['parent', 'student'] as MessagesPersona[]) expect(segmentsFor(p).some(canStartIn)).toBe(false)
-  })
-
   it('has no reply field on School, nor for a read-only member', () => {
     expect(canReply('school')).toBe(false)
     expect(canReply('teachers', { readOnly: true })).toBe(false)
     expect(canReply('teachers', {})).toBe(true)
-  })
-
-  it('offers Leave on colleague groups only', () => {
-    expect(canLeave('colleagues', { kind: 'group' })).toBe(true)
-    expect(canLeave('colleagues', { kind: 'direct' })).toBe(false)
-    expect(canLeave('families', { kind: 'group' })).toBe(false)
-  })
-
-  it('shows Supervised to admin, principal and vice principal only', () => {
-    expect(MESSAGES_PERSONAS.filter(canSupervise).sort()).toEqual(['admin', 'principal', 'vice-principal'])
   })
 })

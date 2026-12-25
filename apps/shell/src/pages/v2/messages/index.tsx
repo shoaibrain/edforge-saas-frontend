@@ -1,0 +1,220 @@
+/**
+ * Messages on the locked v2 design (place `messages`, /messages): everyone who
+ * writes to you, sorted by who they are to you. The open segment and
+ * conversation ride in the address, so a phone's Back returns to the list.
+ */
+import { useEffect, useState } from 'react'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
+import {
+  Button,
+  ConversationEmpty,
+  ConversationList,
+  ConversationListGhost,
+  ConversationListSkeleton,
+  ConversationRow,
+  ConversationSplit,
+  ConversationThreadSkeleton,
+  EmptyState,
+  ErrorState,
+  FilterTabs,
+  NoAccess,
+  cn,
+  useConversationDevice,
+} from '@edforge/ui'
+import { useConversations, useSchoolMessages, type Conversation, type ReadState, type SchoolMessage } from '@edforge/api-client/hooks'
+import type { RoleContext } from '@edforge/api-client'
+import { useFramePage } from '@edforge/config/dock-place'
+import { formatSchoolTime, schoolToday } from '@edforge/date-utils'
+import { loadNamespaces } from '@edforge/i18n'
+import { useAppStore } from '../../../stores/app.store'
+import { useAuthStore } from '../../../stores/auth.store'
+import { useSettings } from '../../../lib/shell-context'
+import { v2Role } from '../../../config/nav-v2'
+import { others, titleOf } from './conversation-model'
+import { NotePane } from './NotePane'
+import { openingSegment, segmentsFor, showsSegmentControl, sortIntoSegments, type MessagesPersona, type Segment } from './segments'
+import { ThreadPane } from './ThreadPane'
+import { useMyParty } from './useMyParty'
+import { listTime, type When } from './when'
+
+export default function MessagesPage() {
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const role = v2Role(user, schoolId) as MessagesPersona | null
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    void loadNamespaces('messages').then(() => setReady(true))
+  }, [])
+  useFramePage({ wide: true })
+  if (!schoolId || !role || !ready) return null
+  return <Messages schoolId={schoolId} persona={role} />
+}
+
+const contextOf = (persona: MessagesPersona): RoleContext => (persona === 'parent' ? 'Parent' : persona === 'student' ? 'Student' : 'Staff')
+
+function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPersona }) {
+  const { t, i18n } = useTranslation('messages')
+  const settings = useSettings()
+  const device = useConversationDevice()
+  const phone = device === 'phone'
+  const navigate = useNavigate()
+  const search = useRouterState({ select: (s) => s.location.search as { view?: unknown; c?: unknown } })
+  const role = contextOf(persona)
+  const staff = role === 'Staff'
+  const me = useMyParty(persona)
+  const segments = segmentsFor(persona)
+  const segment = openingSegment(persona, typeof search.view === 'string' ? search.view : null)
+  const openId = typeof search.c === 'string' ? search.c : undefined
+
+  const when: When = { timeZone: settings.timezone, language: i18n.language, today: schoolToday(settings.timezone), yesterdayWord: t('yesterday') }
+  const talks = useConversations(schoolId, { role, canRead: segments.some((s) => s !== 'school') })
+  const school = useSchoolMessages(schoolId, { role, canRead: segments.includes('school') })
+  const sorted = sortIntoSegments(talks.rows, persona)
+  const unreadNotes = school.rows.filter((n) => !n.readAt).length
+  const unreadOf = (s: Segment) => (s === 'school' ? unreadNotes : sorted.unread[s])
+
+  // A linked conversation opens in whichever segment holds it.
+  const linked = openId ? segments.find((s) => s !== 'school' && sorted.bySegment[s].some((c) => c.conversationId === openId)) : undefined
+  const shown = linked ?? segment
+  const read: { state: ReadState; refetch: () => void } = shown === 'school' ? school : talks
+  const list: readonly Conversation[] = shown === 'school' ? [] : sorted.bySegment[shown]
+  const notes: readonly SchoolMessage[] = shown === 'school' ? school.rows : []
+  const paging = shown === 'school' ? school : talks
+  const [find, setFind] = useState('')
+
+  const go = (next: { view?: string; c?: string }) => void navigate({ to: '/messages', search: next as never, replace: false })
+  const open = (c: string) => go({ view: shown, c })
+  const back = () => go({ view: shown })
+
+  const q = find.trim().toLocaleLowerCase()
+  const someone = t('someone')
+  const conversationRows = list.filter((c) => !q || titleOf(c, me, someone).toLocaleLowerCase().includes(q))
+  const noteRows = notes.filter((n) => !q || n.title.toLocaleLowerCase().includes(q))
+  const noteId = (n: SchoolMessage) => `${n.sendId}:${n.deliveredAt}`
+
+  const first = shown === 'school' ? noteRows[0] && noteId(noteRows[0]) : conversationRows[0]?.conversationId
+  const selected = openId ?? (phone ? undefined : first)
+  const conversation = list.find((c) => c.conversationId === selected)
+  const note = notes.find((n) => noteId(n) === selected)
+
+  const bar = showsSegmentControl(persona) ? (
+    <div className="mb-4">
+      <FilterTabs
+        tabs={segments.map((s) => ({ key: s, label: t(`segment.${s}`), count: unreadOf(s) || undefined }))}
+        activeTab={shown}
+        onTabChange={(s) => {
+          setFind('')
+          go({ view: s })
+        }}
+        aria-label={t('segmentsLabel')}
+      />
+    </div>
+  ) : undefined
+
+  const pad = phone ? 'px-4 pt-2' : 'px-8 pt-2 touch:px-6'
+  const head = <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('title')}</h1>
+  const whole = (body: React.ReactNode) => (
+    <div className={pad}>
+      {head}
+      {bar}
+      {body}
+    </div>
+  )
+
+  if (read.state === 'refused') return <NoAccess page={t('title')} />
+  if (read.state === 'off') return whole(<EmptyState size="card" title={t(`off.${shown === 'school' ? 'school' : 'talk'}.title`)} description={t(`off.${shown === 'school' ? 'school' : 'talk'}.body`)} />)
+  if (read.state === 'failed' || read.state === 'missing') return whole(<ErrorState size="card" title={t('failed')} onRetry={read.refetch} />)
+
+  const loading = read.state === 'loading'
+  const empty = !loading && !q && (shown === 'school' ? notes.length === 0 : list.length === 0)
+  const emptyPane = <ConversationEmpty title={t(`empty.${shown}.title`)} body={t(`empty.${shown}.body`)} />
+  const unreadCount = shown === 'school' ? unreadNotes : list.filter((c) => c.unread > 0).length
+  const summary = [unreadCount === 0 ? t('allRead') : null, t('asOf', { time: formatSchoolTime(new Date(), { timeZone: when.timeZone, language: when.language }) })].filter(Boolean).join(' · ')
+
+  const rows =
+    shown === 'school'
+      ? noteRows.map((n) => (
+          <ConversationRow
+            key={noteId(n)}
+            title={n.title}
+            at={listTime(n.deliveredAt, when)}
+            preview={n.body}
+            faces={[{ id: 'school', name: t('theSchool') }]}
+            unread={n.readAt ? 0 : 1}
+            open={noteId(n) === selected}
+            label={n.readAt ? n.title : t('unreadRow', { title: n.title })}
+            onOpen={() => open(noteId(n))}
+          />
+        ))
+      : conversationRows.map((c) => {
+          const title = titleOf(c, me, someone)
+          return (
+            <ConversationRow
+              key={c.conversationId}
+              title={title}
+              at={listTime(c.lastMessageAt, when)}
+              preview={c.lastMessagePreview}
+              faces={others(c, me, someone).slice(0, 2).map((p) => ({ id: `${p.party.kind}:${p.party.id}`, name: p.name }))}
+              unread={c.unread}
+              open={c.conversationId === selected}
+              label={c.unread ? t('unreadRow', { title }) : title}
+              onOpen={() => open(c.conversationId)}
+            />
+          )
+        })
+
+  const listPane = loading ? (
+    <ConversationListSkeleton />
+  ) : empty ? (
+    phone ? (
+      <>
+        <ConversationListGhost />
+        {emptyPane}
+      </>
+    ) : (
+      <ConversationListGhost />
+    )
+  ) : (
+    <ConversationList
+      title={t(`segment.${shown}`)}
+      label={t(`segment.${shown}`)}
+      summary={summary}
+      find={paging.hasMore || list.length + notes.length > 20 ? { label: t('find'), value: find, onChange: setFind } : undefined}
+      more={paging.hasMore ? { label: t('older'), onPress: paging.loadMore } : undefined}
+    >
+      {rows}
+    </ConversationList>
+  )
+
+  const thread = loading ? (
+    <ConversationThreadSkeleton />
+  ) : empty ? (
+    emptyPane
+  ) : note ? (
+    <NotePane schoolId={schoolId} note={note} role={role} at={listTime(note.deliveredAt, when)} onBack={back} />
+  ) : conversation ? (
+    <ThreadPane key={conversation.conversationId} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
+  ) : openId ? (
+    <div>
+      <ErrorState size="card" title={t('notHere')} />
+      <Button variant="plain" className="mt-2" onClick={back}>
+        {t('back')}
+      </Button>
+    </div>
+  ) : null
+
+  const threadOpen = !!openId && !empty
+  return (
+    <div className={pad}>
+      {!(phone && threadOpen) && head}
+      <ConversationSplit
+        segments={bar}
+        list={listPane}
+        thread={thread}
+        threadOpen={threadOpen}
+        threadTitle={conversation ? titleOf(conversation, me, someone) : (note?.title ?? t('title'))}
+      />
+    </div>
+  )
+}

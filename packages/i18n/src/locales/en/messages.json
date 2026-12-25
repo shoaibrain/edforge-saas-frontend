@@ -1,0 +1,65 @@
+{
+  "title": "Messages",
+  "segmentsLabel": "Who the messages are with",
+  "segment": {
+    "school": "School",
+    "teachers": "Teachers",
+    "office": "Office",
+    "families": "Families",
+    "colleagues": "Colleagues"
+  },
+  "empty": {
+    "school": {
+      "title": "Nothing from the school yet",
+      "body": "Notes about attendance, buses, fees and school days arrive here as they happen."
+    },
+    "teachers": {
+      "title": "No messages with teachers yet",
+      "body": "A teacher can write to you about your child. You can answer here."
+    },
+    "office": {
+      "title": "No messages with the office yet",
+      "body": "Families write to the school office from the app. Replies go as the office."
+    },
+    "families": {
+      "title": "No messages with families yet",
+      "body": "Families of the students you teach can write to you here, one child at a time."
+    },
+    "colleagues": {
+      "title": "Talk to colleagues here",
+      "body": "Message one colleague, or start a group for a grade, a committee or a day."
+    }
+  },
+  "off": {
+    "school": {
+      "title": "Messages from the school are not on yet",
+      "body": "They appear here once the school turns them on."
+    },
+    "talk": {
+      "title": "Conversations are not on yet",
+      "body": "They appear here once the school turns them on."
+    }
+  },
+  "failed": "Couldn't load messages",
+  "threadFailed": "Couldn't load this conversation",
+  "notHere": "That conversation isn't here",
+  "allRead": "All read",
+  "asOf": "As of {{time}}",
+  "find": "Find a conversation or a person",
+  "older": "Older conversations",
+  "earlier": "Earlier messages",
+  "unreadRow": "{{title}}, not read",
+  "theSchool": "The school",
+  "someone": "Someone",
+  "office": "School office",
+  "you": "You",
+  "writtenBy": "Written by {{name}}",
+  "groupSub": "{{count}} people · {{names}} and you",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "back": "Back",
+  "readOnly": "This conversation is read only.",
+  "fromSchool": "From the school · {{at}}",
+  "oneWay": "Messages from the school are one-way. To ask about one, write to the office.",
+  "openConversation": "Open the conversation"
+}
