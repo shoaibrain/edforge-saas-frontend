@@ -43,11 +43,12 @@ function build(d: Drawn) {
     id, invoiceId, studentAccountId: relatedId(s.id, 'ac000000'), schoolId: SCHOOL, amount, currency, gateway: d.gateway, status: 'completed', paidAt, paidBy: by.userId, createdByName: name(by), payerName: payer,
     receiptNumber: d.number, metadata: {}, refunds: [], studentId: s.id, studentName: name(s), gradeLevel: s.gradeLevel, createdAt: paidAt, updatedAt: paidAt,
   }
-  const receipt: Receipt = {
+  const drawn: Partial<Receipt> = {
     receiptNumber: d.number, paymentId: id, invoiceNumber: d.invoice, transactionId: d.reference ?? id, studentName: name(s), studentId: s.id, schoolName: SAMPLE.school.name,
     schoolAddress: '240 Linden Street, Ridgeton', schoolPhone: '(970) 555-0145', paidDate: d.day, amount, currency, gateway: d.gateway, paidBy: name(by),
     lineItems: d.lines.map(([description, total]) => ({ description, amount: total, quantity: 1, discount: 0, taxAmount: 0, total })),
-  } as unknown as Receipt
+  }
+  const receipt = drawn as Receipt
   // Only what the receipt reads of its bill: the number, and that nothing is left on it.
   const invoice = { id: invoiceId, invoiceNumber: d.invoice, amountDue: 0, studentId: s.id, studentName: name(s), schoolId: SCHOOL }
   return { payment, receipt, invoice }
