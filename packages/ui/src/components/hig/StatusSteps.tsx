@@ -56,6 +56,7 @@ export function StatusSteps({ steps, current, done, tone, 'aria-label': ariaLabe
               className={cn(
                 'relative grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-semibold',
                 state === 'done' && 'bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]',
+                // guardrail-allow style/colour-literal: white numeral on the saturated area mark
                 state === 'current' && /* allow-hardcoded-color: white numeral on the saturated area mark */ 'text-white',
                 state === 'later' && 'bg-[rgb(var(--track))] text-[rgb(var(--text-secondary))]',
               )}

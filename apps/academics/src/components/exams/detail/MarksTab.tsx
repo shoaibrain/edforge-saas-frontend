@@ -150,15 +150,15 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
           <Table ref={tableRef} tabIndex={-1}>
             <TableHeader className="bg-[rgb(var(--background-primary))]">
               <TableRow className="hover:bg-transparent">
-                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold uppercase tracking-wide">{k('student')}</TableHead>
+                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold">{k('student')}</TableHead>
                 {(parts ?? [{ code: 'ALL', label: k('mark'), fullMarks: paper.maxMarks, passMarks: paper.passingMarks }]).map((p) => (
-                  <TableHead key={p.code} scope="col" className="h-auto px-3 py-2.5 text-xs font-bold uppercase tracking-wide">
+                  <TableHead key={p.code} scope="col" className="h-auto px-3 py-2.5 text-xs font-bold">
                     {p.label ?? p.code}
                   </TableHead>
                 ))}
-                {parts && <TableHead scope="col" className="h-auto px-3 py-2.5 text-right text-xs font-bold uppercase tracking-wide">{k('total')}</TableHead>}
-                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold uppercase tracking-wide">{k('notTaking')}</TableHead>
-                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold uppercase tracking-wide">{k('result')}</TableHead>
+                {parts && <TableHead scope="col" className="h-auto px-3 py-2.5 text-right text-xs font-bold">{k('total')}</TableHead>}
+                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold">{k('notTaking')}</TableHead>
+                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold">{k('result')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -200,6 +200,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                       return (
                         <TableCell key={p.code || 'all'} className="px-3 py-2.5">
                           <span className="inline-flex items-center gap-1">
+                            {/* eslint-disable-next-line edforge-design-system/prefer-ui-form-controls -- a score cell in a dense table: the shared field's frame and label don't fit a cell */}
                             <input
                               type="text"
                               inputMode="numeric"
