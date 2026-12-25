@@ -13,6 +13,7 @@ import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { InlineAlert, LIST_DEFAULT_PAGE_SIZE, ListToolbar, PageHero, PillSelect, QuickLookFrame, SelectionContextBar, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import { useAcademicYears, useCloseDrawer, useExportPaymentsCsv, usePaymentsSummary, useSchoolPaymentHistory } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
@@ -55,6 +56,7 @@ function DesktopPayments() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as PaymentsSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const can = useCanMoney(schoolId)
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const schoolToday = useSchoolToday()
@@ -234,7 +236,7 @@ function DesktopPayments() {
           variant="page"
           title={t('paymentsList.title')}
           description={k('counterOpen.today', { date: dayLabel(schoolToday, calendar, lang) })}
-          menu={<PaymentsActions onTakePayment={() => void navigate({ to: '/payments/record' })} />}
+          menu={<PaymentsActions onTakePayment={can('take-payment') ? () => void navigate({ to: '/payments/record' }) : undefined} />}
         />
         <CounterOpen schoolId={schoolId} today={schoolToday} money={formatWhole} />
       </div>
@@ -251,8 +253,8 @@ function DesktopPayments() {
           <PaymentsActions
             onExport={() => exportCsv.mutate(schoolId, { onError: () => toast.error(k('error.exportFailed')) })}
             exporting={exportCsv.isPending}
-            onBill={() => void navigate({ to: '/invoices/generate' })}
-            onTakePayment={() => void navigate({ to: '/payments/record' })}
+            onBill={can('bill-students') ? () => void navigate({ to: '/invoices/generate' }) : undefined}
+            onTakePayment={can('take-payment') ? () => void navigate({ to: '/payments/record' }) : undefined}
           />
         }
       />
