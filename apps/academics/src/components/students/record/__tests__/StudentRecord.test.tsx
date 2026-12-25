@@ -47,6 +47,7 @@ const data = (persona: StudentRecordData['persona']): StudentRecordData => ({
   marksFailed: false,
   cards: [],
   cardsFailed: false,
+  upcoming: [],
   money: null,
   moneyFailed: false,
   alert: null,
@@ -64,6 +65,15 @@ vi.mock('../../../../hooks/useStudentDocuments', () => ({
 }))
 
 describe('student record', () => {
+  it('lists an exam ahead under Coming up, and draws nothing when there is none', () => {
+    show('teacher', null)
+    expect(screen.queryByText('studentRecord.comingUp')).not.toBeInTheDocument()
+    cleanup()
+    const upcoming = [{ examId: 'e1', examName: 'Winter term exams', startDate: '2027-02-12', papersTotal: 5 }] as never
+    render(<StudentRecord student={student} data={{ ...data('teacher'), upcoming }} page={null} actions={[]} canEdit={false} />)
+    expect(screen.getByText('Winter term exams')).toBeInTheDocument()
+  })
+
   it('gives a teacher no fees row and says who reads health', () => {
     show('teacher', null)
     expect(screen.queryByText('studentRecord.fees')).not.toBeInTheDocument()

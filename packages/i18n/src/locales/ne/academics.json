@@ -7102,6 +7102,9 @@
     }
   },
   "studentRecord": {
+    "comingUp": "आउँदै",
+    "papersCount_one": "{{n}} पत्र",
+    "papersCount_other": "{{n}} पत्र",
     "absentIn": "{{month}} मा अनुपस्थित",
     "lateIn": "{{month}} मा ढिलो",
     "inAt": "{{time}} मा आएको",

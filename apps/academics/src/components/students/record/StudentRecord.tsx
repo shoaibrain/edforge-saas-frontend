@@ -25,7 +25,7 @@ import { unexplained, type RecordPageId } from '../../../lib/school/record'
 import { isOmitted } from '../../../lib/school/optional-fields'
 import { useStudentDocuments } from '../../../hooks/useStudentDocuments'
 import { gradeName } from '../../school/curriculum/labels'
-import { RecordSubPage } from './RecordPages'
+import { ComingUp, RecordSubPage } from './RecordPages'
 import { AbsenceReasonSheet } from './AbsenceReasonSheet'
 import { useAbsenceReason } from './useAbsenceReason'
 import type { StudentRecordData } from './useStudentRecord'
@@ -222,6 +222,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
               {sees.grades && <RecordRow title={k('grades')} sub={gradesLine(data, k, day)} onPress={() => open('grades')} />}
               {sees.fees && <RecordRow title={k('fees')} sub={data.moneyFailed ? k('loadFailed') : data.money ? (owing > 0 ? k('owing', { amount: money(owing) }) : k('nothingOwing')) : undefined} onPress={() => open('fees')} />}
             </RecordGroup>
+            <ComingUp data={data} onOpen={sees.grades ? () => open('grades') : undefined} />
           </>
         }
         end={

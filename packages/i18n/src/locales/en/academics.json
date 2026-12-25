@@ -7102,6 +7102,9 @@
     }
   },
   "studentRecord": {
+    "comingUp": "Coming up",
+    "papersCount_one": "{{n}} paper",
+    "papersCount_other": "{{n}} papers",
     "absentIn": "Absent in {{month}}",
     "lateIn": "Late in {{month}}",
     "inAt": "In at {{time}}",

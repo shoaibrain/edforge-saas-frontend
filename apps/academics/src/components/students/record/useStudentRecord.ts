@@ -9,6 +9,7 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { useCurrentAcademicYear } from '../../../hooks'
 import { useStudentAttendance } from '../../../hooks/useAttendance'
 import { useResultCards } from '../../../hooks/useResultCards'
+import { useYearExams } from '../../../hooks/useExams'
 import { getHealthAlert } from '../../../services/health-alert.service'
 import { isOmitted } from '../../../lib/school/optional-fields'
 import { money, recordPersona, recordSees, term } from '../../../lib/school/record'
@@ -37,6 +38,8 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
   // Anything but the list of marks is a read that failed, not a term without marks.
   const days = Array.isArray(marks.data) ? marks.data : undefined
   const cards = useResultCards({ studentId, schoolId, status: 'published' }, sees.grades)
+  // A family has no read of the school's exams, so none is asked for.
+  const exams = useYearExams(schoolId, year?.yearId ?? '', sees.grades && !sees.family)
   const invoices = useInvoices(sees.fees ? schoolId : '', { studentId })
 
   // A health reader whose medical fields were left out reads the line instead.
@@ -61,6 +64,11 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
     // Oldest first, so the last one is the latest.
     cards: [...(cards.data?.items ?? [])].sort((a, b) => (a.publishedAt ?? a.updatedAt).localeCompare(b.publishedAt ?? b.updatedAt)),
     cardsFailed: open.grades && cards.isError && !cards.data,
+    // The next two exams this student's grade sits, soonest first.
+    upcoming: (exams.data?.items ?? [])
+      .filter((e) => e.status !== 'draft' && e.startDate.slice(0, 10) >= today && (!e.gradeLevels || e.gradeLevels.includes(student.currentGradeLevel)))
+      .sort((a, b) => a.startDate.localeCompare(b.startDate))
+      .slice(0, 2),
     moneyFailed: sees.fees && !!invoices.error,
     money: sees.fees && invoices.data ? money(invoices.data.items, today) : null,
     alert: wantsAlert ? alert.data ?? null : null,
