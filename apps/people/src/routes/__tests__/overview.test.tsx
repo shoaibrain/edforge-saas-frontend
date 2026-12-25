@@ -48,6 +48,11 @@ describe('Residence overview', () => {
     expect(state.gone).toEqual(['/people/residence/night-attendance?residence=r1'])
   })
 
+  it('offers a residence head who is nothing else no Give a bed', () => {
+    render(<ResidenceOverview />)
+    expect(screen.queryByRole('button', { name: 'Give a bed' })).not.toBeInTheDocument()
+  })
+
   it('lets the principal read, with no job and no attendance to open', () => {
     Object.assign(state, { personas: ['principal'], staffId: 'st-other', version: 0 })
     render(<ResidenceOverview />)
