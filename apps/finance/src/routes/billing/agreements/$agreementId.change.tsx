@@ -33,6 +33,8 @@ import { WhoField } from '../../../components/billing/bill/WhoField'
 import { standardRate } from '../../../components/billing/agreements/fee-rates'
 import { cellKey } from '../../../components/billing/agreements/wizard-types'
 import { MIN_CHANGE_REASON, changeDto, changeView, draftOf, termsVersionOf, type ChangeDraft } from '../../../components/billing/agreement-change/change-model'
+import { NoAccess } from '@edforge/ui'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 
 const PENDING = 'PATCH /finance/schools/:s/agreements/:id · version 2 from a chosen day, or saved for approval (edforge#1489, edforge#1492)' as const
 
@@ -40,7 +42,9 @@ export default function ChangeTermsPage() {
   const { agreementId } = useParams({ strict: false }) as { agreementId: string }
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const { t } = useTranslation('payments')
+  const can = useCanMoney(schoolId)
   const { data, isLoading } = useAgreement(schoolId, agreementId)
+  if (!can('bill-students')) return <NoAccess />
   if (isLoading || !data) {
     return <div className="mx-auto max-w-7xl space-y-4 p-6" aria-busy="true"><Skeleton className="h-8 w-80" /><Skeleton className="h-64 w-full" /></div>
   }
@@ -241,7 +245,7 @@ function ChangeTerms({ detail, schoolId }: { detail: AgreementDetail; schoolId: 
               </table>
             </div>
             {!fixed && view.children.some((r) => r.billed > 0) && <p className="text-xs text-[rgb(var(--state-warning-fg))]">{c('what.perStudentBilled')}</p>}
-            <WhoField schoolId={schoolId} tokens={[]} onChange={addChild} families={[]} grades={[]} gradeLabel={(g) => gradeLabelOf(g, t)} quick={[]} placeholder={c('what.add')} />
+            <WhoField schoolId={schoolId} tokens={[]} onChange={addChild} grades={[]} gradeLabel={(g) => gradeLabelOf(g, t)} quick={[]} placeholder={c('what.add')} />
             {fixed && (
               <div className="max-w-72">
                 <label htmlFor="change-rest" className="mb-1 block text-sm font-semibold text-[rgb(var(--text-primary))]">{c('what.rest')}</label>

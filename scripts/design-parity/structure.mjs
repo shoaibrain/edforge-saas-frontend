@@ -148,6 +148,9 @@ export const landmarks = (arg) => {
     return parts.join(' ')
   }
   const plain = (text) => text.toLowerCase().replace(/\d+([.,:]\d+)*/g, '#').replace(/[:,.;!?·•()]/g, ' ').replace(/\s+/g, ' ').trim()
+  // The Finance drawing writes the school's name as plain words; the app's line also opens the list of
+  // schools (SC-7), so it reads as the words the drawing has.
+  const SCHOOL_WORDS = '[data-page-school-line="plain"]'
   // What the eye reads in a control: no key cap, face or screen-reader-only text.
   const shown = (el) => {
     const parts = []
@@ -183,7 +186,7 @@ export const landmarks = (arg) => {
     return c.length >= 3 && (c[3] ?? 1) > 0.05 && height >= 28 && height <= 56
   }
   const fixed = wordRoots.flatMap((root) => all(root, 'h1, h2, h3, a, button, [role=button], [role=tab], [aria-pressed], th, [role=columnheader], [role=status], [role=alert]').filter((el) => !el.matches('a:not([role], [aria-pressed])') || buttonLink(el)))
-    .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest('nav, .dock, [data-dock], [role=navigation]'))
+    .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest(`nav, .dock, [data-dock], [role=navigation], ${SCHOOL_WORDS}`))
     .map(word)
     .filter((w) => w && w !== '#')
 
@@ -210,6 +213,7 @@ export const landmarks = (arg) => {
   const cards = boxes.filter((el) => !boxes.some((o) => o !== el && o.contains(el))).length
 
   const roleOf = (el) => {
+    if (el.closest(SCHOOL_WORDS)) return 'text'
     const r = el.closest('h1, h2, h3, h4, h5, h6, button, [role=button], [role=tab], a, th, [role=columnheader], label, input, select, textarea')
     // The design draws a dock place as a button; it goes to a place, so it reads as the link the app uses.
     // Only the dock's places: every other button, in the dock too, stays a button.
@@ -430,7 +434,8 @@ const showIcon = (i) => `icon ${i.w}x${i.h} ${i.paint.map(showColour).join(' ') 
 /** Checks the two landmark sets; score = share passed. `opt` is calibration.json `structure`. */
 export function compareStructure(d, r, opt) {
   const checks = []
-  const check = (name, ok, design, react) => checks.push({ name, ok: !!ok, design, react, critical: CRITICAL.has(name) })
+  // `full`: the whole lists behind a shortened message, for telling one failure from a worse one.
+  const check = (name, ok, design, react, full) => checks.push({ name, ok: !!ok, design, react, critical: CRITICAL.has(name), ...(full && !ok ? { full } : {}) })
   const sameFont = (name, a, b) => check(name, a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight), `${a.family} ${a.size}/${a.weight}`, `${b.family} ${b.size}/${b.weight}`)
   const both = (name, a, b, fn) => {
     if (a == null && b == null) return
@@ -446,7 +451,7 @@ export function compareStructure(d, r, opt) {
   })
   const counted = (name, a, b) => {
     const { missing, extra } = delta(a, b)
-    check(name, !missing.length && !extra.length, missing.length || extra.length ? `has ${say(missing)}` : a.length, missing.length || extra.length ? `has ${say(extra)}` : b.length)
+    check(name, !missing.length && !extra.length, missing.length || extra.length ? `has ${say(missing)}` : a.length, missing.length || extra.length ? `has ${say(extra)}` : b.length, [missing, extra])
   }
   check('breadcrumb', d.crumbs === r.crumbs, d.crumbs ? `${d.crumbs} levels` : 'none', r.crumbs ? `${r.crumbs} levels` : 'none')
   if (r.crumbIds.length) check('breadcrumb shows an id', false, 'names', say(r.crumbIds))
@@ -495,7 +500,10 @@ export function compareStructure(d, r, opt) {
   check('page ground', dist(d.ground, r.ground) <= T.colour, d.ground.join(','), r.ground.join(','))
   check('cards on the page', d.cards === r.cards, d.cards, r.cards)
 
-  const sameType = (a, b) => a.role === b.role && a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight) && tint(a.color, b.color) <= T.colour && a.transform === b.transform && near(a.spacing, b.spacing, 0.3) && a.italic === b.italic && (a.leading === b.leading || (typeof a.leading === 'number' && typeof b.leading === 'number' && near(a.leading, b.leading, 0.05))) && near(a.opacity ?? 1, b.opacity ?? 1, 0.05)
+  // `a` is the design's look, `b` the app's. The design draws a reason box as plain text, where the app
+  // needs a real textarea; the other way round (a drawn textarea built as plain text) still fails.
+  const sameRole = (a, b) => a === b || (a === 'text' && b === 'textarea')
+  const sameType = (a, b) => sameRole(a.role, b.role) && a.family === b.family && near(a.size, b.size, T.fontSize) && near(a.weight, b.weight, T.fontWeight) && tint(a.color, b.color) <= T.colour && a.transform === b.transform && near(a.spacing, b.spacing, 0.3) && a.italic === b.italic && (a.leading === b.leading || (typeof a.leading === 'number' && typeof b.leading === 'number' && near(a.leading, b.leading, 0.05))) && near(a.opacity ?? 1, b.opacity ?? 1, 0.05)
   const sameShadow = (a, b) => (!a || !b ? a === b : a.px.length === b.px.length && a.px.every((v, i) => near(v, b.px[i], 1)) && a.colors.length === b.colors.length && a.colors.every((c, i) => tint(c, b.colors[i]) <= T.colour))
   const sameColours = (a = [], b = []) => a.length === b.length && a.every((c, i) => tint(c, b[i]) <= T.colour)
   const sameSurface = (a, b) => tint(a.fill, b.fill) <= T.colour && a.image === b.image && (a.radius === b.radius || (typeof a.radius === 'number' && typeof b.radius === 'number' && near(a.radius, b.radius, 1))) && sameShadow(a.shadow, b.shadow) && a.border === b.border && sameColours(a.borderColors, b.borderColors) && near(a.opacity ?? 1, b.opacity ?? 1, 0.05)
@@ -504,8 +512,8 @@ export function compareStructure(d, r, opt) {
     const extra = B.filter((b) => !A.some((a) => same(a, b)))
     const missing = A.filter((a) => !B.some((b) => same(a, b)))
     const list = (xs) => xs.slice(0, 6).map(show).join('; ') + (xs.length > 6 ? ` and ${xs.length - 6} more` : '')
-    check(name, !extra.length, `${A.length} looks`, extra.length ? `adds ${list(extra)}` : `${B.length} looks`)
-    check(`${name} the design uses`, !missing.length, missing.length ? list(missing) : `${A.length} looks`, missing.length ? 'not drawn' : `${B.length} looks`)
+    check(name, !extra.length, `${A.length} looks`, extra.length ? `adds ${list(extra)}` : `${B.length} looks`, extra.map(show))
+    check(`${name} the design uses`, !missing.length, missing.length ? list(missing) : `${A.length} looks`, missing.length ? 'not drawn' : `${B.length} looks`, missing.map(show))
   }
   vocabulary('text styles', d.typeLooks ?? [], r.typeLooks ?? [], sameType, showType)
   vocabulary('surface styles', d.surfaceLooks ?? [], r.surfaceLooks ?? [], sameSurface, showSurface)
@@ -522,7 +530,7 @@ export function compareStructure(d, r, opt) {
     else over.push(`${SHOW[rl.kind](rl.look)} ${rl.n} times, not outside rows in the design`)
   }
   over.push(...DL.filter((dl) => seen.get(dl) > dl.n).map((dl) => `${SHOW[dl.kind](dl.look)} ${seen.get(dl)} times, not ${dl.n}`))
-  check('looks outside rows', !over.length, `${(d.lookCounts ?? []).length} looks`, over.length ? over.slice(0, 6).join('; ') + (over.length > 6 ? ` and ${over.length - 6} more` : '') : 'as counted')
+  check('looks outside rows', !over.length, `${(d.lookCounts ?? []).length} looks`, over.length ? over.slice(0, 6).join('; ') + (over.length > 6 ? ` and ${over.length - 6} more` : '') : 'as counted', over)
 
   const passed = checks.filter((c) => c.ok).length
   const failed = checks.filter((c) => !c.ok)

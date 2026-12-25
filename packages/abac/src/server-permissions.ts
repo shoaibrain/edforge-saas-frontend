@@ -35,6 +35,7 @@ export const SERVER_RULES: Partial<Record<Resource, ServerRule>> = {
   classwork: { actions: pairs('classwork', ['view']) },
   attendance: { actions: pairs('attendance', ['view', 'create', 'edit', 'export']) },
   courses: { actions: pairs('courses', ['view', 'create', 'edit', 'delete']) },
+  'course-copy': { actions: pairs('course-copy', ['create']) },
   grades: { actions: pairs('grades', ['view', 'create', 'edit', 'delete']) },
   enrollment: { actions: pairs('enrollment', ['view', 'create', 'edit']) },
   gradelevels: { actions: pairs('gradelevels', ['edit']) },

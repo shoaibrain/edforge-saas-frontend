@@ -122,7 +122,8 @@
         {
           "finding": "shell-today-today desktop: wide",
           "reason": "design v2.0.1 Today on desktop: below the counter card the right column ends while the day's timeline runs on (a 440 px band uses 42% of the width, R-57). It is in the approved frame, so it is not a gate rule being too strict; raised with the foundation for 2.0.2. Remove this entry when the pin moves past it."
-        }
+        },
+        { "finding": "academics-classes-rollcall desktop: wide", "reason": "design 2.0.7 Take attendance on desktop: below the faces the page is blank down to the save bar (a 320 px band uses 12% of the width, R-57). The approved frame reads the same band (y 520, h 320, 12%). Remove this entry when the frame changes." }
       ],
       "maxFindings": 0
     },

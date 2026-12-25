@@ -1,3 +1,4 @@
+import { PlaceAssignmentsSync } from './PlaceAssignmentsSync'
 import type { CSSProperties, ReactNode } from 'react'
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { setShellTaskBar } from '@edforge/config/phone-chrome'
@@ -12,10 +13,10 @@ import { TopBar } from './TopBar'
 import { TaskTitleBar } from './TaskTitleBar'
 import { Dock } from './Dock'
 import { PageSchoolLines } from './PageSchoolLines'
+import { ParentBillsRead } from './ParentBillsRead'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { SignOutGuard } from './SignOutGuard'
-import { PhoneInstallBanner } from './PhoneInstallBanner'
 import { GlobalSearch } from '../search/GlobalSearch'
 import { endAppStart } from './AppStartLoader'
 import { useAppStore } from '../../stores/app.store'
@@ -86,9 +87,10 @@ function ShellTaskBar({ variant, chrome, v2 }: { variant: 'phone' | 'tablet'; ch
   const pageTitle = usePageHeading(!chrome?.task?.title && !chrome?.title)
   const title = chrome?.task?.title || chrome?.title || pageTitle
   const ownHead = usePagePart('[data-page-head]', v2)
+  const flushHead = usePagePart('[data-page-head="flush"]', v2)
   // A v2 task (the page said so through the dock place): the title alone; its foot carries Cancel. A page that draws
   // its own head (the task kit's PageHead on a phone or a tablet) is not named twice.
-  if (v2) return <TaskTitleBar variant={variant} title={ownHead ? null : title} />
+  if (v2) return <TaskTitleBar variant={variant} title={ownHead ? null : title} flush={flushHead} />
   const done = chrome?.task?.done
   return (
     <TaskBar
@@ -247,9 +249,10 @@ export function AppShell({ children }: AppShellProps) {
         {!isPhone && !ownOfflineLine && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] my-2 rounded-xl" />}
         <div className={!wide ? 'h-full' : 'flex-1 min-h-0'}>{main}</div>
       </div>
-      {isPhone && !onTaskScreen && <PhoneInstallBanner dockVisible={showDock} />}
       {showDock && <Dock device={dockDevice} onFinding={setFinding} />}
       <PageSchoolLines />
+      <PlaceAssignmentsSync />
+      <ParentBillsRead />
       <GlobalSearch />
     </div>
   )

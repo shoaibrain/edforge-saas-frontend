@@ -12,8 +12,12 @@ type Glyph = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true
 /** What one of the page's jobs does. A job the page gives no handler is never drawn: there is no dead button. */
 export interface DockJobAction {
   onPress: () => void
-  /** The glyph beside the words on an iPad (the phone shows words alone). */
+  /** The words drawn, where the page has them in the reader's language. The job's key stays the design's English. */
+  label?: string
+  /** The glyph beside the words on an iPad. A phone shows words alone unless `phoneGlyph` is set. */
   icon?: Glyph
+  /** The design's phone button carries the glyph too (Messages' New conversation), so the phone's pill draws it. */
+  phoneGlyph?: boolean
   /** @default true */
   enabled?: boolean
   /**
@@ -134,7 +138,7 @@ function sameJobs(a: DockPlace['jobs'] = {}, b: DockPlace['jobs'] = {}): boolean
   // The order is the order the html draws them in, so it is part of the frame.
   return (
     ka.length === kb.length &&
-    ka.every((k, i) => kb[i] === k && a[k].icon === b[k].icon && a[k].style === b[k].style && (a[k].enabled ?? true) === (b[k].enabled ?? true))
+    ka.every((k, i) => kb[i] === k && a[k].label === b[k].label && a[k].icon === b[k].icon && a[k].style === b[k].style && (a[k].enabled ?? true) === (b[k].enabled ?? true))
   )
 }
 

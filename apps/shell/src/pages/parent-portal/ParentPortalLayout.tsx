@@ -9,9 +9,11 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { useParentChildren, type ChildProfile } from '../../hooks/useParentChildren'
-import { Skeleton, Button } from '@edforge/ui'
+import { v2FrameOn } from '../../config/nav-v2'
+import { hasV2Page } from '../../config/nav-v2-pages'
+import { Skeleton, Button, EmptyState } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { AlertTriangle, ChevronDown } from 'lucide-react'
+import { ChevronDown, Users } from 'lucide-react'
 import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
 import { PortalRoleProvider } from '../../lib/portal-role'
 import { PortalAccessError } from '../portal-shared/PortalAccessError'
@@ -44,13 +46,16 @@ export default function ParentPortalLayout() {
   useFontStylesheets('geist', 'fraunces')
   const { t } = useTranslation('portal')
   const { children, isLoading, error, refetch } = useParentChildren()
-  // Family Today shows every child at once; the picker is for the one-child pages.
-  const onToday = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') === '/parent-portal' })
-  const [activeChildId, setActiveChildId] = useState<string | null>(null)
+  // Family Today shows every child at once, and so does the v2 Fees page; the picker is for the one-child pages.
+  const path = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') })
+  const onToday = path === '/parent-portal' || (path === '/parent-portal/fees' && v2FrameOn() && hasV2Page('family-fees', 'parent'))
+  // A link from a child's card on Today names the child it is about.
+  const asked = useRouterState({ select: (s) => (s.location.search as { child?: unknown }).child })
+  const [activeChildId, setActiveChildId] = useState<string | null>(typeof asked === 'string' ? asked : null)
 
-  // Auto-select first child
+  // The first child, until one of theirs is named.
   useEffect(() => {
-    if (children.length > 0 && !activeChildId) {
+    if (children.length > 0 && !children.some((c) => c.studentId === activeChildId)) {
       setActiveChildId(children[0].studentId)
     }
   }, [children, activeChildId])
@@ -77,16 +82,13 @@ export default function ParentPortalLayout() {
 
   if (children.length === 0) {
     return (
-      <div className="min-h-96 flex items-center justify-center p-6">
-        <div className="text-center max-w-md">
-          <div className="w-16 h-16 rounded-2xl bg-[rgb(var(--state-warning-bg))] flex items-center justify-center mx-auto mb-6">
-            <AlertTriangle className="w-8 h-8 text-[rgb(var(--state-warning-fg))]" />
-          </div>
-          <h1 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">{t('noChildren.title')}</h1>
-          <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">{t('noChildren.body')}</p>
-          <Button onClick={() => (window.location.href = '/home')}>{t('noChildren.home')}</Button>
-        </div>
-      </div>
+      <EmptyState
+        size="page"
+        icon={<Users />}
+        title={t('noChildren.title')}
+        description={t('noChildren.body')}
+        action={<Button onClick={() => (window.location.href = '/home')}>{t('noChildren.home')}</Button>}
+      />
     )
   }
 

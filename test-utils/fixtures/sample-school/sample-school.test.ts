@@ -36,6 +36,10 @@ describe('the sample school as API responses (published @aibrains/shared-types)'
     for (const s of SAMPLE.students) studentResponseSchema.parse(studentDto(s))
     studentListResponseSchema.parse({ items: SAMPLE.students.map(studentDto), hasMore: false, total: SAMPLE.students.length })
   })
+  it("every student's record read, in their grade", () => {
+    for (const s of SAMPLE.students) expect(studentProfileResponseSchema.parse(studentProfileDto(s)).currentEnrollment?.gradeLevel).toBe(s.gradeLevel)
+  })
+
   it('every staff record, as one record and as the list', () => {
     for (const p of SAMPLE.staff) staffResponseSchema.parse(staffDto(p))
     staffListResponseSchema.parse({ items: SAMPLE.staff.map(staffDto), hasMore: false })
@@ -94,7 +98,9 @@ describe('each persona signs in as itself (published @aibrains/shared-types)', (
     // Three schools, the design's "few" size: Alder Ridge first, the same role at each.
     expect(principal.assignments.map((a) => [a.schoolName, a.role, a.roles])).toEqual(['Alder Ridge School', 'Quarry Hill School', 'Fenwick Prep'].map((n) => [n, 'Principal', ['Principal']]))
     expect(principal.assignments[0]!.schoolId).toBe(SAMPLE.school.id)
-    expect(sessionProfile('parent').assignments.map((a) => a.schoolId)).toEqual([SAMPLE.school.id])
+    // The drawings name the school for a family as for staff, so the parent is at the three too.
+    expect(sessionProfile('parent').assignments.map((a) => [a.schoolName, a.role])).toEqual(['Alder Ridge School', 'Quarry Hill School', 'Fenwick Prep'].map((n) => [n, 'Parent']))
+    expect(sessionProfile('student').assignments.map((a) => a.schoolId)).toEqual([SAMPLE.school.id])
     expect(sessionPersona('admin').globalRole).toBe('TenantAdmin')
     expect(sessionPersona('principal').globalRole).toBe('StandardUser')
   })
