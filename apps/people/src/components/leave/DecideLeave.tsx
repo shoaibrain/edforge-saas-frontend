@@ -11,7 +11,7 @@ import { DecideFine, DecideGroup, DecideHeading, DecidePanel, DecideWho, ErrorSt
 import { useAnswerRequest } from '../../hooks/useAnswerRequest'
 import { usePersonLeave } from '../../hooks/useOwnLeave'
 import { usePrincipalName } from '../../hooks/usePeopleData'
-import { calendarKindOf, covers, isHalfDay, jobKey, jobWords, leaveEnd, leaveTypeKey, monthName, openDays, schoolMonthOf, weekdayOf, type Closures, type LeaveRow, type PersonRow } from '../../lib/people'
+import { calendarKindOf, covers, isHalfDay, jobKey, jobWords, leaveEnd, leaveTypeKey, monthName, openDays, pronounsOf, schoolMonthOf, weekdayOf, type Closures, type LeaveRow, type PersonRow } from '../../lib/people'
 import { AnswerFoot } from './AnswerFoot'
 import { PanelFoot } from './PanelFoot'
 import { useLeaveWords } from './leave-words'
@@ -25,7 +25,7 @@ function AlsoAway({ row, photoUrl }: { row: LeaveRow; photoUrl?: string | null }
   return <QueueRow small face={{ id: staffId, name: staffName, photoUrl: photo }} title={staffName} sub={t('leaveBoard.decide.till', { type: type(row), date: format(leaveEnd(row.leave), 'monthDay') })} />
 }
 
-export function DecideLeave({ schoolId, row, rows, people, schoolDays, closures, daysKnown, decides, onClose }: {
+export function DecideLeave({ schoolId, row, rows, people, schoolDays, closures, daysKnown, decides, onClose, onAnswered }: {
   schoolId: string
   row: LeaveRow
   /** Everyone's leave, to say who else is away. */
@@ -37,6 +37,7 @@ export function DecideLeave({ schoolId, row, rows, people, schoolDays, closures,
   daysKnown: boolean
   decides: boolean
   onClose: () => void
+  onAnswered: () => void
 }) {
   const { t, i18n } = useTranslation('people')
   const locale = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -97,7 +98,7 @@ export function DecideLeave({ schoolId, row, rows, people, schoolDays, closures,
       needsWhy
       turnDown={(reason) => turnDown(leave, reason)}
       clear={clear}
-      onClose={onClose}
+      onClose={onAnswered}
     />
   ) : (
     <PanelFoot sum={principal ? <Trans t={t} i18nKey="leaveBoard.decide.waitsFor" values={{ name: principal }} components={{ b: <b /> }} /> : t('leaveBoard.decide.waits')} />
@@ -112,7 +113,7 @@ export function DecideLeave({ schoolId, row, rows, people, schoolDays, closures,
         {leave.reason && <div className="mt-2.5 text-sm leading-5.5 break-words">{t('leaveBoard.decide.quote', { reason: leave.reason })}</div>}
       </div>
       {leave.reason && <DecideFine>{t('leaveBoard.decide.seenBy', { name: first })}</DecideFine>}
-      <DecideHeading>{t('leaveBoard.decide.year')}</DecideHeading>
+      <DecideHeading>{t(`leaveBoard.decide.year.${pronounsOf(person?.staff.gender)}`)}</DecideHeading>
       <DecideGroup padded>
         {year.isError ? (
           <ErrorState size="inline" title={t('leaveBoard.decide.yearError')} onRetry={year.refetch} />

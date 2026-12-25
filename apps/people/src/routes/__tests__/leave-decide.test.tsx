@@ -46,7 +46,7 @@ const REASON = 'My sister’s wedding in Boulder. I travel on Friday morning.'
 const past = (id: string, startDate: string, endDate: string): LeaveRequestResponseDto => ({ ...ASK, leaveId: id, startDate, endDate, leaveType: 'sick', status: 'approved' })
 const approved = vi.fn()
 const refused = vi.fn()
-const held: { ask: LeaveRequestResponseDto; refuse?: 'before' | 'after' } = { ask: ASK }
+const held: { ask: LeaveRequestResponseDto; refuse?: 'before' | 'after'; stale?: boolean } = { ask: ASK }
 
 function Page() {
   const [, set] = useState(0)
@@ -56,7 +56,7 @@ function Page() {
 async function open(persona = 'principal', named: RegExp = /^Leave request/) {
   const { persona: me, globalRole, schoolRole } = sessionPersona(persona)
   server.use(
-    http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: STAFF_LEAVE.map((l) => (l.leaveId === ASK.leaveId ? held.ask : l)), truncated: false })),
+    http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: STAFF_LEAVE.map((l) => (l.leaveId === ASK.leaveId && !held.stale ? held.ask : l)), truncated: false })),
     http.get('/api/staff/:staffId/leave', () => HttpResponse.json({ items: [held.ask, past('p1', '2026-12-10', '2026-12-10'), past('p2', '2027-01-14', '2027-01-15')], hasMore: false })),
     http.patch('/api/staff/:staffId/leave/:leaveId/approve', async ({ request, params }) => {
       approved(params.staffId, params.leaveId, await request.json())
@@ -93,6 +93,7 @@ beforeEach(() => {
   net.online = true
   held.ask = { ...ASK, reason: REASON }
   held.refuse = undefined
+  held.stale = undefined
   Object.assign(world, { archetype: 'GENERIC', calendar: 'gregorian', search: {} })
 })
 afterEach(async () => {
@@ -109,9 +110,15 @@ describe('what it says', () => {
     expect(panel).toHaveTextContent('Friday, Feb 12 and Tuesday, Feb 16')
     expect(panel).toHaveTextContent(`“${REASON}”`)
     expect(panel).toHaveTextContent('The reason is seen by the school’s leaders and Angelina only.')
-    await waitFor(() => expect(panel).toHaveTextContent('3 days taken · 1 in December, 2 in January5 with this'))
+    await waitFor(() => expect(panel).toHaveTextContent('Her leave this year3 days taken · 1 in December, 2 in January5 with this'))
     expect(panel).toHaveTextContent('Ryan DoyleTraining till Feb 12')
     expect(screen.getByRole('link', { name: /^Angelina Turner/ })).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('someone whose record has no gender: the heading says nobody’s', async () => {
+    held.ask = { ...ASK, staffId: STAFF_LEAVE.find((l) => l.staffName === 'Ryan Doyle')!.staffId }
+    const panel = await open()
+    expect(await within(panel).findByRole('heading', { name: 'Leave this year' })).toBeInTheDocument()
   })
 
   it('half a day says which half, and no reason leaves no line about it', async () => {
@@ -132,6 +139,15 @@ describe('who answers', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /^Leave request/ })).toBeNull())
     expect(await screen.findByText('Approved. Angelina Turner’s leave is on the board.')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('region', { name: /^Waiting for you/ })).not.toHaveTextContent('Angelina'))
+  })
+
+  it('an answered request stays marked, and Record leave quiet, until the list comes back without it', async () => {
+    held.stale = true
+    const panel = await open()
+    await userEvent.click(await button(panel, 'Approve 2 days'))
+    expect(await screen.findByText(/^Approved\./)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /^Angelina Turner/ })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('button', { name: 'Record leave' })).not.toHaveClass('filled')
   })
 
   it('a vice principal reads it, and sees who will', async () => {

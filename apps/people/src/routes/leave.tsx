@@ -10,7 +10,7 @@
  * (`useBoardLeave`). The students' leave is `StudentLeave`, the viewer's own
  * is `MyLeave`; `useWhoseLeave` says who is offered which.
  */
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -53,6 +53,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const read = useBoardLeave(schoolId, month, today, true)
   const roster = usePeopleRoster(schoolId, { leave: true })
   const recording = !!search.rec && canDecideLeave
+  const [answered, setAnswered] = useState<string>()
 
   const set = (patch: Partial<LeaveSearch>) => void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
   const record = () => set({ rec: true, who: undefined, day: undefined, req: undefined })
@@ -63,6 +64,8 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const waiting = waitingRows(rows)
   const away = awayRows(rows)
   const request = recording ? undefined : waiting.find((r) => r.leave.leaveId === search.req)
+  // Just answered: marked until the list comes back without it.
+  const settling = !recording && !request ? waiting.find((r) => r.leave.leaveId === answered)?.leave.leaveId : undefined
   const daysKnown = (r: LeaveRow) => read.closuresKnown(leaveStart(r.leave), leaveEnd(r.leave))
   const sums = leaveSummary(rows, month)
   const many = waiting.length > MANY_WAITING
@@ -95,7 +98,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
         ]
           .filter(Boolean)
           .join(' · ')
-  const monthProps = { month, today, rows: rows.filter(inDept), schoolDays, closures, closuresKnown: read.closuresKnown(month.from, month.to), counted: many, open: request?.leave.leaveId }
+  const monthProps = { month, today, rows: rows.filter(inDept), schoolDays, closures, closuresKnown: read.closuresKnown(month.from, month.to), counted: many, open: request?.leave.leaveId ?? settling }
   const board = <LeaveMonth {...monthProps} departments={departments} dept={dept} view={search.view} set={set} photoOf={photoOf} />
 
   const body = () => {
@@ -125,7 +128,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
     }
     const list = (
       <>
-        <WaitingList rows={waiting} decides={canDecideLeave} daysKnown={daysKnown} photoOf={photoOf} />
+        <WaitingList rows={waiting} decides={canDecideLeave} daysKnown={daysKnown} photoOf={photoOf} answered={settling} />
         {phone ? board : <AwayToday rows={away} photoOf={photoOf} />}
       </>
     )
@@ -139,7 +142,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
 
   const paneled = recording || !!request
   const action = canDecideLeave && !phone && (device === 'desktop' || offDock || paneled) && (
-    <button type="button" className={cn('mt-3', asks || recording ? QUIET_BUTTON : request ? 'ef-btn plain touch:text-base touch:leading-5.5' : 'ef-btn filled')} onClick={record}>
+    <button type="button" className={cn('mt-3', asks || recording ? QUIET_BUTTON : request || settling ? 'ef-btn plain touch:text-base touch:leading-5.5' : 'ef-btn filled')} onClick={record}>
       <Plus aria-hidden="true" />
       {t('leaveBoard.record.open')}
     </button>
@@ -160,7 +163,14 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
           closures={closures}
           daysKnown={daysKnown(request)}
           decides={canDecideLeave}
-          onClose={() => set({ req: undefined })}
+          onClose={() => {
+            setAnswered(undefined)
+            set({ req: undefined })
+          }}
+          onAnswered={() => {
+            setAnswered(request.leave.leaveId)
+            set({ req: undefined })
+          }}
         />
       )}
     </LeaveFrame>

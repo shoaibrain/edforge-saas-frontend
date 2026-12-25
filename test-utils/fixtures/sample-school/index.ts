@@ -174,6 +174,9 @@ export const departmentDtos = (): DepartmentResponseDto[] =>
 // The design shows school photos; a flat tile stands in, as the captures mask every photo.
 export const SAMPLE_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#9a958f"/></svg>')}`
 
+/** The design words a page by who it is about (Decide leave: "Her leave this year"). */
+const DRAWN_GENDER: Record<string, StaffResponseDto['gender']> = { 'Angelina Turner': 'female', 'Paul Rivera': 'male' }
+
 export function staffDto(p: SampleStaff): StaffResponseDto {
   const drawn = drawnStaff.get(name(p))
   const signsIn = drawn?.seen !== 'never'
@@ -183,6 +186,7 @@ export function staffDto(p: SampleStaff): StaffResponseDto {
     tenantId: SAMPLE.tenant.id,
     firstName: p.firstName,
     lastSurname: p.lastName,
+    ...(DRAWN_GENDER[name(p)] && { gender: DRAWN_GENDER[name(p)] }),
     email: p.email,
     primarySchoolId: SAMPLE.school.id,
     primarySchoolName: SAMPLE.school.name,

@@ -1666,7 +1666,11 @@
       "half": "{{day}}, {{part}}",
       "quote": "“{{reason}}”",
       "seenBy": "The reason is seen by the school’s leaders and {{name}} only.",
-      "year": "Leave this year",
+      "year": {
+        "she": "Her leave this year",
+        "he": "His leave this year",
+        "they": "Leave this year"
+      },
       "yearError": "Couldn’t load their leave this year.",
       "none": "No days taken",
       "taken_one": "{{n}} day taken",
