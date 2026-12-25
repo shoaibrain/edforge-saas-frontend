@@ -68,7 +68,12 @@ export default function MessagesPage() {
   }, [])
   useFramePage({ wide: true })
   if (!schoolId || !role || !ready) return null
-  return <Messages schoolId={schoolId} persona={role} />
+  // The design gate reads which view this address drew; the box must be real, not display:contents.
+  return (
+    <div data-unit="pending-messages-segments">
+      <Messages schoolId={schoolId} persona={role} />
+    </div>
+  )
 }
 
 const SUPERVISORS: readonly MessagesPersona[] = ['admin', 'principal', 'vice-principal']
