@@ -1,5 +1,5 @@
 /** Taken: what came in, what changed, the receipt to print or send, and the next payment. */
-import { Check, ChevronRight, Plus, Printer, Share } from 'lucide-react'
+import { CircleCheck, ChevronRight, Plus, Printer, Share } from 'lucide-react'
 import { TaskLayout, TaskLine, useIsPhone } from '@edforge/ui'
 import { useDownloadReceiptPdf } from '@edforge/finance-services'
 import { useShareReceipt } from '../../lib/share-receipt'
@@ -35,9 +35,7 @@ export function PaidStep({ c, schoolId, onOpenAccount }: { c: Counter; schoolId:
 
   const done = (
     <div className="flex flex-col items-center pt-6 pb-2 text-center">
-      <span className="mb-3.5 grid h-18 w-18 place-items-center rounded-full bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]">
-        <Check aria-hidden="true" className="h-10 w-10" strokeWidth={2} />
-      </span>
+      <CircleCheck aria-hidden="true" className="mb-3.5 h-18 w-18 text-[rgb(var(--state-success-fg))]" strokeWidth={1.5} />
       <h2 className="m-0 font-display text-3xl font-[650] tabular-nums [font-variation-settings:'wdth'_88]">{money(settled.sums.taken)}</h2>
       <p className="mt-1.5 mb-0 text-phone-subhead text-[rgb(var(--text-secondary))]">
         {contact ? k('receivedFrom_', { name: contact, method: method(settled.method) }) : k('received', { method: method(settled.method) })}

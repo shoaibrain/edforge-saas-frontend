@@ -169,11 +169,11 @@ describe('the bills and the ways to pay', () => {
 
   it('offers wallets only where the school takes them', () => {
     const { unmount } = show()
-    expect(screen.queryByRole('radio', { name: /eSewa/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /eSewa/i })).toBeNull()
     unmount()
     h.archetype = 'PABSON'
     show()
-    expect(screen.getByRole('radio', { name: /eSewa/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /eSewa/i })).toBeTruthy()
   })
 })
 

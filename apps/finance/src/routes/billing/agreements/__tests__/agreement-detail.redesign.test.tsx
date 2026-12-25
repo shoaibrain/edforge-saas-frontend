@@ -172,7 +172,7 @@ describe('Agreement page — redesign', () => {
     fireEvent.click(screen.getByText('agreementPage.actions.end'))
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText(/agreementEnd\.items\.owed:.*3,000.*Aashik Chaudhary/)).toBeInTheDocument()
-    expect(within(dialog).getByRole('link', { name: /agreementEnd\.items\.take/ })).toHaveAttribute('href', '/counter?invoiceId=inv-b&amount=3000&studentId=stu-b')
+    expect(within(dialog).getByRole('link', { name: /agreementEnd\.items\.take/ })).toHaveAttribute('href', '/payments/record?invoiceId=inv-b&amount=3000&studentId=stu-b')
     expect(within(dialog).getByRole('link', { name: 'agreementEnd.items.openInvoice' })).toHaveAttribute('href', '/invoices/inv-b')
     expect(within(dialog).getByRole('radio', { name: /agreementEnd\.when\.mistake/ })).toHaveAttribute('aria-disabled', 'true')
     fireEvent.click(within(dialog).getByRole('button', { name: 'agreementEnd.reason.left' }))

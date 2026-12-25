@@ -244,15 +244,18 @@ export function PayStep({ c }: { c: Counter }) {
         />
       ) : (
         // Wallet schools have seven ways to pay: they wrap, where one row would run off a phone.
-        <div role="radiogroup" aria-label={k('paidBy')} className="flex flex-wrap gap-2">
+        <div role="group" aria-label={k('paidBy')} className="flex flex-wrap gap-2">
           {c.methods.map((m) => (
-            <label
+            <button
               key={m}
-              className="ef-press inline-flex min-h-11 cursor-pointer items-center rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3.5 text-sm font-semibold has-checked:bg-[rgb(var(--tint))] has-checked:text-[rgb(var(--on-tint))] has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
+              type="button"
+              aria-pressed={c.method === m}
+              onClick={() => c.setMethod(m)}
+              disabled={held}
+              className="ef-press inline-flex min-h-11 items-center rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3.5 text-sm font-semibold aria-pressed:bg-[rgb(var(--tint))] aria-pressed:text-[rgb(var(--on-tint))] disabled:opacity-45"
             >
-              <input type="radio" name="counter-method" className="sr-only" checked={c.method === m} onChange={() => c.setMethod(m)} />
               {method(m)}
-            </label>
+            </button>
           ))}
         </div>
       )}
@@ -277,7 +280,7 @@ export function PayStep({ c }: { c: Counter }) {
       <div className="min-w-0 flex-1" data-clarity-mask="true">
         <b className="block truncate text-lg leading-6.5 font-semibold">{name}</b>
         <span className="block truncate text-sm text-[rgb(var(--text-secondary))]">
-          {[c.student?.currentGradeLevel, contact].filter(Boolean).join(' · ')}
+          {[(c.student as { currentGradeLevel?: string } | undefined)?.currentGradeLevel, contact].filter(Boolean).join(' · ')}
         </span>
       </div>
       <button type="button" onClick={() => c.pick(null)} disabled={held} className="ef-press min-h-10 text-sm font-semibold text-[rgb(var(--tint))] disabled:opacity-45">
