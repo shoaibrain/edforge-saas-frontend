@@ -50,6 +50,7 @@ export interface TeacherTodayView {
   day: { summary: string; rows: TeacherDayRow[]; more: number } | null
 }
 
+const COVER_UNAVAILABLE = 'Cover unavailable'
 const t = (s: string | null) => (s ? minutesOf(s) : Number.NaN)
 const titleOf = (p: DayClassPeriod) => (p.courseName ? `${p.sectionName}, ${p.courseName}` : p.sectionName)
 
@@ -97,9 +98,11 @@ export function teacherToday(o: {
   now: string
   /** The day's lesson title by class, where the teacher planned one. */
   lessons?: ReadonlyMap<string, string>
+  /** The server couldn't read who is covering: say so where the room would be, never the room as if nobody covers. */
+  coverUnavailable?: boolean
 }): TeacherTodayView {
   const at = minutesOf(o.now)
-  const mine = ordered(o.periods)
+  const mine = ordered(o.coverUnavailable ? o.periods.map((p) => ({ ...p, room: COVER_UNAVAILABLE })) : o.periods)
   const ownPeriods = new Set(mine.map((p) => p.classPeriodId))
   const slots = [...o.bell].sort((a, b) => minutesOf(a.startTime) - minutesOf(b.startTime))
 
