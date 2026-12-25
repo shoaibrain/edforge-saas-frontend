@@ -80,9 +80,9 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
     }),
     // Only a parent's sign-in is answered with a family's own bills.
     http.get('/api/finance/schools/:schoolId/invoices', () => {
-      if (persona !== 'parent') return undefined
       if (state === 'error') return HttpResponse.json({ message: 'Unavailable' }, { status: 503 })
-      return all(empty ? [] : familyInvoices())
+      if (empty) return all([])
+      return persona === 'parent' ? all(familyInvoices()) : undefined
     }),
   ]
 }
@@ -90,5 +90,6 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
 export function calendarScenario(name: string): HttpHandler[] | undefined {
   const [, persona, state] = name.split(':')
   const known = CALENDAR_STATES.find((each) => each === state)
-  return persona && known ? sampleCalendarHandlers(persona, known) : undefined
+  // No persona (`shell-calendar::<state>`): the school answers the person's own reads by who is signed in.
+  return persona !== undefined && known ? sampleCalendarHandlers(persona || undefined, known) : undefined
 }
