@@ -11,7 +11,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { CalendarDays, Check } from 'lucide-react'
-import { Button, DateInput, ErrorState, Input, OptionCardGroup, Segmented, SkeletonRows, useIsPhone } from '@edforge/ui'
+import { Button, DateInput, ErrorState, Input, OptionCardGroup, Segmented, SkeletonRows, TaskCommit, TaskPage, useIsPhone, useMediaQuery, useTaskFrame } from '@edforge/ui'
+import { useDockPlace } from '@edforge/config/dock-place'
 import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
@@ -64,8 +65,12 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
   const [shiftsPicked, setShiftsPicked] = useState(false)
   const [editingExam, setEditingExam] = useState(false)
   const [editingDates, setEditingDates] = useState(false)
-  const phone = useIsPhone()
+  // Phones and tablets in the hand: the bar names the task and the foot carries Cancel and the commit.
+  const docked = [useIsPhone(), useMediaQuery('(hover: none) and (pointer: coarse)')].some(Boolean)
   const title = k('title')
+  useDockPlace({ shape: 'task', kind: 'Assessment' })
+  const leave = () => void navigate({ to: '/exams' })
+  const named = useTaskFrame({ title, onCancel: leave })
   const examsLabel = k('back')
   useEffect(() => publishTrail('/exams/plan', [{ label: examsLabel, path: '/academics/exams' }, { label: title }]), [examsLabel, title])
   const [first, setFirst] = useState({ startTime: '10:00', endTime: '12:30' })
@@ -80,10 +85,21 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
   const chosen = ctx.gradeOrder.filter((g) => grades.includes(g))
   const without = coursesQuery.isLoading || coursesQuery.isError ? [] : ctx.gradeOrder.filter((g) => !withCourses.includes(g))
   const through = (from: number, to: number) => t('examSchedule.span', { from, to })
+  const between = (from: string, to: string) => t('examSchedule.span', { from: ctx.gradeLabel(from), to: ctx.gradeLabel(to) })
   const gradeList = (codes: readonly string[]) => gradeListLabel(codes, ctx.gradeOrder, ctx.gradeLabel, through)
   // "Grades 6 to 12"; a school's own codes ("Nursery, LKG") already read as names.
   const gradesText = (codes: readonly string[]) => (codes.every((g) => /^\d+$/.test(g)) ? k('gradesText', { count: codes.length, grades: gradeList(codes) }) : gradeList(codes))
   const span = chosen.length ? gradesText(chosen) : ''
+  // The left-out line is a sentence: "Kindergarten to Grade 4 and Grade 7".
+  const runs = without.reduce<string[][]>((all, g) => {
+    const run = all[all.length - 1]
+    if (run && ctx.gradeOrder.indexOf(g) === ctx.gradeOrder.indexOf(run[run.length - 1]!) + 1) run.push(g)
+    else all.push([g])
+    return all
+  }, [])
+  const leftOut = runs
+    .flatMap((r) => (r.length > 2 ? [between(r[0]!, r[r.length - 1]!)] : r.map((g) => ctx.gradeLabel(g))))
+    .reduce((said, next, i, all) => (i === 0 ? next : i === all.length - 1 ? k('and', { a: said, b: next }) : `${said}, ${next}`), '')
   // A term exam is named for its term ("Winter term exams"), with no ordinal.
   const typeLabel = type === 'terminal' ? k('termWord') : k(`types.${type}`)
   const suggested = term ? suggestExamName({ type, term, yearLabel: ctx.yearLabel, existing: yearExams.map((e) => e.examName), words: { ordinals: [], typeLabel }, gradeSuffix: span, isWholeSchool: chosen.join() === withCourses.join() }) : k(`types.${type}`)
@@ -190,6 +206,7 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
     </fieldset>
   )
   const card = 'rounded-2xl bg-background-secondary p-5'
+  const commitLabel = k('schedule', { count: plan.papers.length, value: formatNumber(plan.papers.length) })
   const examOpen = editingExam || !term || !name.trim()
   const starts = sittings.map((x) => x.at.startTime).sort().map(clock)
   const datesAnswer = plan.startDate && !badTimes ? k('datesAnswer', { from: day(plan.startDate), to: day(plan.endDate), times: starts.length === 2 ? k('and', { a: starts[0], b: starts[1] }) : starts.join() }) : ''
@@ -197,10 +214,9 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
   const datesOpen = editingDates || !datesAnswer || outside
 
   return (
-    <div className="mx-auto w-full max-w-6xl p-4 md:p-8">
-      {/* The phone's bar already names the page and carries Cancel. */}
-      <h1 className={phone ? 'sr-only' : 'large-title mb-1 mt-2 text-text-primary'}>{title}</h1>
-      {term ? <p className="mt-0 text-phone-subhead text-text-secondary">{k('termEnds', { term: term.name, date: day(term.endDate) })}</p> : null}
+    <TaskPage>
+      <h1 className={named ? 'sr-only' : 'large-title mb-1 mt-2 text-text-primary'}>{title}</h1>
+      {term ? <p className="mb-6 mt-0 text-phone-subhead text-text-secondary">{k('termEnds', { term: term.name, date: day(term.endDate) })}</p> : null}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex flex-col gap-3">
           <Step
@@ -243,7 +259,7 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
                 )
               })}
             </div>
-            {without.length ? <p className="mb-0 mt-2.5 text-phone-footnote text-text-secondary">{k('noCourses', { grades: gradesText(without) })}</p> : null}
+            {without.length ? <p className="mb-0 mt-2.5 text-phone-footnote text-text-secondary">{k('noCourses', { count: without.length, grades: leftOut })}</p> : null}
           </Step>
           <Step
             n={4}
@@ -281,10 +297,12 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
               <div role="status" aria-label={k('loading')}><SkeletonRows rows={2} /></div>
             ) : null}
           </Step>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button variant="plain" disabled={!ready || saving} onClick={() => void save(false)}>{k('draft')}</Button>
-            <Button variant="filled" disabled={!ready || saving} onClick={() => void save(true)}>{k('schedule', { count: plan.papers.length, value: formatNumber(plan.papers.length) })}</Button>
-          </div>
+          {docked ? null : (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button variant="plain" disabled={!ready || saving} onClick={() => void save(false)}>{k('draft')}</Button>
+              <Button variant="filled" disabled={!ready || saving} onClick={() => void save(true)}>{commitLabel}</Button>
+            </div>
+          )}
         </div>
         <aside aria-label={k('preview')}>
           <h2 className="text-phone-subhead font-semibold text-text-secondary">{k('preview')}</h2>
@@ -345,6 +363,13 @@ export function PlanExam({ ctx, yearExams }: { ctx: ExamsContext; yearExams: rea
           ) : null}
         </aside>
       </div>
-    </div>
+      {docked ? (
+        <TaskCommit
+          outcome={span && plan.startDate ? `${span} · ${k('timeRange', { from: day(plan.startDate), to: day(plan.endDate) })}` : undefined}
+          wayOut={{ label: k('cancel'), onPress: leave }}
+          commit={{ label: commitLabel, onPress: () => void save(true), enabled: ready && !saving }}
+        />
+      ) : null}
+    </TaskPage>
   )
 }

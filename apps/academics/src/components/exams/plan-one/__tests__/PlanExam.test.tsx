@@ -54,4 +54,9 @@ describe('Plan an exam', () => {
     render(<PlanExam ctx={ctx} yearExams={[{ examName: 'Winter term exams' }] as never} />, { wrapper })
     expect(screen.getAllByText('Winter term exams (2)').length).toBeGreaterThan(0)
   })
+
+  it('says in a sentence which grades are left out', () => {
+    render(<PlanExam ctx={ctx} yearExams={[]} />, { wrapper })
+    expect(screen.getByText("Kindergarten has no courses, so it's left out.")).toBeInTheDocument()
+  })
 })
