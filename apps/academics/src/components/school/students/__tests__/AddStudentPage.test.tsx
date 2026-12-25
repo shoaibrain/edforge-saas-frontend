@@ -17,6 +17,9 @@ const createEnrollment = vi.fn()
 const admitStudent = vi.fn()
 const checkDuplicate = vi.fn()
 const addMember = vi.fn().mockResolvedValue(undefined)
+let recordsRefused = false
+const readAgain = vi.fn()
+let siblingFamily: { data?: unknown; isError: boolean; refetch: () => void }
 const createFamily = vi.fn()
 const linkContact = vi.fn()
 const apiGet = vi.fn()
@@ -63,7 +66,11 @@ const sibling = {
 }
 const pendingStudent = { studentId: 'pend-1', firstName: 'Asha', lastName: 'Sharma', gender: 'female', dateOfBirth: '2017-05-01', currentGradeLevel: '4', status: 'pending', studentNumber: 'S-050', guardians: [{ firstName: 'Sita', lastName: 'Sharma', relationship: 'mother', phone: '9841111111', isPrimary: true }] }
 vi.mock('../../../../hooks/useStudents', () => ({
-  useStudent: ({ studentId }: { studentId: string }) => ({ data: studentId === 'sib' ? sibling : studentId === 'pend-1' ? pendingStudent : undefined }),
+  // As the server answers a school-scoped role: no record unless the read names the school.
+  useStudent: ({ studentId, schoolId }: { studentId: string; schoolId?: string }) => {
+    const data = !schoolId || recordsRefused ? undefined : studentId === 'sib' ? sibling : studentId === 'pend-1' ? pendingStudent : undefined
+    return { data, isError: !!studentId && !data, refetch: readAgain }
+  },
   useCheckDuplicate: () => ({ mutate: checkDuplicate }),
   useCreateStudent: () => ({ mutateAsync: createStudent }),
   useCreateEnrollment: () => ({ mutateAsync: createEnrollment }),
@@ -80,6 +87,7 @@ const envelope = (status: number, data: Record<string, unknown>) =>
   new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, { status, data: { statusCode: status, ...data } } as AxiosResponse)
 vi.mock('../../../../hooks/useFamily', () => ({
   useCreateFamily: () => ({ mutateAsync: createFamily }),
+  useStudentFamily: () => siblingFamily,
   useAddFamilyMember: () => ({ mutateAsync: addMember }),
 }))
 vi.mock('../useStudentsData', () => ({
@@ -93,6 +101,8 @@ vi.mock('../useStudentsData', () => ({
 
 beforeEach(() => {
   search = {}
+  recordsRefused = false
+  siblingFamily = { data: { family: null, siblings: [] }, isError: false, refetch: vi.fn() }
   flags = {}
   canCreateStudent = true
   feeStructures = []
@@ -177,6 +187,58 @@ describe('AddStudentPage', () => {
     await user.click(within(banner).getByRole('button', { name: "It's a different child" }))
     await user.click(screen.getByLabelText('A twin'))
     expect(screen.getByText('No other record matches')).toBeInTheDocument()
+  })
+
+  it('neither admits nor saves while the sibling parents could not be read, and says so', async () => {
+    search = { sibling: 'sib' }
+    recordsRefused = true
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await fillChild(user)
+    expect(admit()).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Save as pending/ })).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent("parents couldn't be read")
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(readAgain).toHaveBeenCalled()
+  })
+
+  it('does not admit a second student when the pending record could not be read', async () => {
+    search = { finish: 'pend-1' }
+    recordsRefused = true
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await fillChild(user)
+    await user.click(screen.getByLabelText('First child at this school'))
+    await user.type(screen.getByLabelText('Guardian 1 first name'), 'Sita')
+    await user.type(screen.getByLabelText('Guardian 1 last name'), 'Sharma')
+    await user.type(screen.getByLabelText('Guardian 1 phone'), '9841111111')
+    expect(admit()).toBeDisabled()
+    expect(screen.getByRole('alert')).toHaveTextContent("record couldn't be read")
+  })
+
+  it('joins the family the sibling already has, though the school family list does not carry it', async () => {
+    search = { sibling: 'sib' }
+    siblingFamily.data = { family: { id: 'fam-250', name: 'Sharma family' }, siblings: [] }
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await fillChild(user)
+    await waitFor(() => expect(admit()).toBeEnabled())
+    await confirmAdmit(user)
+    expect(admitStudent.mock.calls[0][0].body.family).toEqual({ familyId: 'fam-250' })
+    expect(addMember).not.toHaveBeenCalled()
+    expect(createFamily).not.toHaveBeenCalled()
+  })
+
+  it('does not admit while the sibling family could not be read', async () => {
+    search = { sibling: 'sib' }
+    siblingFamily.data = undefined
+    siblingFamily.isError = true
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await fillChild(user)
+    expect(admit()).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(siblingFamily.refetch).toHaveBeenCalled()
   })
 
   it('finds a family by a sibling name, carries its guardians over, and links the new student', async () => {
