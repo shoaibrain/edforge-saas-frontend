@@ -293,6 +293,19 @@
     }
   },
   "classes": {
+    "drawn": {
+      "noClass": "अझै कक्षा छैन",
+      "grades": "कक्षा तह",
+      "classes": "कक्षाहरू",
+      "teaches": "विद्यालयले {{first}} देखि {{last}} सम्म पढाउँछ: {{grades}}",
+      "teachesOne": "विद्यालयले {{first}} पढाउँछ: {{grades}}",
+      "called": "स्क्रिनमा तिनलाई {{names}} भनिन्छ",
+      "noTeacher": "कक्षा शिक्षक अझै तोकिएको छैन",
+      "each": "प्रत्येकमा {{classes}}, {{names}}",
+      "named": "{{classes}}, {{names}}",
+      "planner": "सिफ्ट, नाम, कक्षा र थप",
+      "seePlanner": "पूरा सूची हेर्नुहोस्"
+    },
     "title": "कक्षा र सेक्सन",
     "yearCaption": "शैक्षिक वर्ष {{year}}",
     "gradesCount_one": "{{n}} कक्षा",

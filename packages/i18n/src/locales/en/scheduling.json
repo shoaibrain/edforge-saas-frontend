@@ -293,6 +293,19 @@
     }
   },
   "classes": {
+    "drawn": {
+      "noClass": "No class yet",
+      "grades": "Grades",
+      "classes": "Classes",
+      "teaches": "The school teaches {{first}} to {{last}}: {{grades}}",
+      "teachesOne": "The school teaches {{first}}: {{grades}}",
+      "called": "Screens call them {{names}}",
+      "noTeacher": "No class teacher yet",
+      "each": "{{classes}} each, {{names}}",
+      "named": "{{classes}}, {{names}}",
+      "planner": "Shifts, names, classes and more",
+      "seePlanner": "See the whole list"
+    },
     "title": "Grades and classes",
     "yearCaption": "School year {{year}}",
     "gradesCount_one": "{{n}} grade",
