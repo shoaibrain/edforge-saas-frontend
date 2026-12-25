@@ -75,6 +75,8 @@ const bigSchool = students(({ request }) => {
   })
   return HttpResponse.json({ items: rows, hasMore: false, total: rows.length })
 })
+const LEAVE_SCHOOL = 'pending-leaving-leave-school'
+const withdraw = (answer: Parameters<typeof http.post>[1]) => http.post('/api/academics/schools/:schoolId/years/:yearId/students/:studentId/withdraw', answer)
 const ROLL = 'academics-classes-rollcall'
 const CLASSES = 'academics-classes-list'
 const scores = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/scores', answer)
@@ -308,6 +310,13 @@ const homeEmpty = [
 ]
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  // A student leaves: the record still reading, and the one write the page makes.
+  [`${LEAVE_SCHOOL}:off`]: [],
+  [`${LEAVE_SCHOOL}:offline`]: [],
+  [`${LEAVE_SCHOOL}:loading`]: [http.get(`${A}/students/:studentId`, held)],
+  [`${LEAVE_SCHOOL}:save-error`]: [withdraw(failed('The leaving day'))],
+  [`${LEAVE_SCHOOL}:done`]: [withdraw(() => new HttpResponse(null, { status: 204 }))],
+
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
