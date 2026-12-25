@@ -15,6 +15,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
 import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
 import {
+  classByKey,
   SAMPLE,
   academicYearDto,
   departmentDtos,
@@ -61,6 +62,7 @@ import {
   absences,
 } from '../fixtures/sample-school/day'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
+import { classroomComments, classroomPosts } from '../fixtures/sample-school/stream'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
 import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
@@ -166,6 +168,9 @@ export const SWITCHES_ON = {
   acadTransferCertificate: true,
   acadStudentDocuments: true,
   acadStaffMessages: true,
+  // The classroom page's stream and its notices.
+  acadClassroomStream: true,
+  acadNotices: true,
   // Proposed for backend release 2 (edforge #2426, #2546, #2547, #2479, #2534, #2403): the approved screens draw them.
   acadExamWriters: true,
   acadLeaveReturnTime: true,
@@ -433,6 +438,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const s = sectionById(params.sectionId)
       return s ? HttpResponse.json(rosterDto(s)) : notFound(new URL(request.url).pathname)
     }),
+    http.get(`${A}/sections/:sectionId/stream`, ({ params }) => HttpResponse.json({ sectionId: params.sectionId, items: params.sectionId === classByKey('8B').id ? classroomPosts(persona) : [] })),
+    http.get(`${A}/sections/:sectionId/stream/:kind/:postId/comments`, ({ params }) => HttpResponse.json({ items: classroomComments(String(params.postId)) })),
     http.get(`${A}/sections/:sectionId/lessons`, ({ params }) => {
       const s = sectionById(params.sectionId)
       return s && !family ? HttpResponse.json(lessonList(s)) : refused('FORBIDDEN')
