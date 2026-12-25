@@ -7,6 +7,7 @@
 
 import { useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepWhileSearching } from '@edforge/api-client/keep-while-searching'
 import { useInvoicesInfinite } from './useInvoicesInfinite'
 import { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
 import { useStudentAccountsInfinite } from './useStudentAccountsInfinite'
@@ -389,6 +390,12 @@ export function useRereadInvoice(schoolId: string) {
   )
 }
 
+/** The server answers `failed` while the gateway is still deciding; only the payment's own status tells. */
+export function isPaymentUnconfirmed(verified: { payment?: { status?: string } } | undefined): boolean {
+  const status = verified?.payment?.status
+  return status === 'pending' || status === 'processing'
+}
+
 /**
  * Family-billing (FB) — open invoices across every student of a family plus
  * a suggested allocation, powering the multi-target manual-payment flow.
@@ -440,6 +447,9 @@ export function useVerifyPayment(
     enabled: !!sessionId,
     retry: 2,
     staleTime: Infinity,
+    // A payment the gateway hasn't confirmed stays pending until it is asked about again.
+    refetchInterval: (query) =>
+      isPaymentUnconfirmed(query.state.data) && query.state.dataUpdateCount < 5 ? 15_000 : false,
   })
 }
 
@@ -526,8 +536,10 @@ export function useStudentAccountSummary(schoolId: string, filters?: { enrollmen
  * month in the school's calendar. `truncated` means every figure is partial.
  */
 export function useInvoiceTotals(schoolId: string, params: InvoiceTotalsParams, options: { enabled?: boolean } = {}) {
+  const queryKey = paymentKeys.invoiceTotals(schoolId, params)
   return useQuery({
-    queryKey: paymentKeys.invoiceTotals(schoolId, params),
+    queryKey,
+    placeholderData: keepWhileSearching(queryKey),
     queryFn: () => getInvoiceTotals(schoolId, params),
     enabled: !!schoolId && (options.enabled ?? true),
     staleTime: 60_000,

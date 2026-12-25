@@ -210,7 +210,12 @@
     "labelWithRole": "Your account, {{name}}, {{role}}",
     "roleAt": "{{role}} · {{school}}",
     "schoolNurse": "School nurse",
-    "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
+    "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account.",
+    "assigned": {
+      "warden": "Residence head",
+      "driver": "Bus driver",
+      "helper": "Bus helper"
+    }
   },
   "schoolSwitcher": {
     "label": "{{school}}, switch school",
@@ -272,7 +277,10 @@
     "print": "Print",
     "trips": "Trips",
     "buses": "Buses",
-    "documents": "Documents"
+    "documents": "Documents",
+    "night": "Night",
+    "drive": "Drive",
+    "trip": "Trip"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, needs you",
@@ -301,10 +309,22 @@
   },
   "accountSheet": {
     "install": {
-      "row": "Install EdForge",
-      "iosTitle": "Add EdForge to your Home Screen",
-      "iosShare": "Tap Share in Safari's toolbar",
-      "iosAdd": "Choose Add to Home Screen"
+      "row": "Add to Home Screen",
+      "title": "Add EdForge to your Home Screen",
+      "body": "It opens straight to Today, full screen, like your other apps.",
+      "bodyAndroid": "It opens straight to Today, like your other apps.",
+      "showMe": "Show me how",
+      "install": "Install",
+      "notNow": "Not now",
+      "later": "You can add it later from your account menu.",
+      "inSafari": "In Safari, 3 steps",
+      "share": "Tap Share",
+      "shareWhere": "at the bottom of Safari",
+      "add": "Choose Add to Home Screen",
+      "addWhere": "scroll down the list if you don’t see it",
+      "tapAdd": "Tap Add",
+      "tapAddWhere": "EdForge appears next to your other apps",
+      "done": "Done"
     }
   },
   "routeError": {
@@ -411,7 +431,8 @@
       "inFinance": "Finance · {{amount}}",
       "and": "{{a}} and {{b}}",
       "andMore_one": "{{count}} more",
-      "andMore_other": "{{count}} more"
+      "andMore_other": "{{count}} more",
+      "thisMorning": "{{amount}}, this morning"
     },
     "action": {
       "leave": "Approve leave",
@@ -422,7 +443,8 @@
       "exam": "Create an exam",
       "payment": "Take a payment",
       "invoices": "Bill students",
-      "event": "Add to the calendar"
+      "event": "Add to the calendar",
+      "sendReceipts": "Send receipts"
     },
     "module": {
       "home": "Today",
@@ -436,7 +458,8 @@
     },
     "about": {
       "calendar": "Classes, exams and school events",
-      "finance": "Payments, invoices and accounts"
+      "finance": "Payments, invoices and accounts",
+      "payments": "Every payment and its receipt"
     },
     "words": {
       "twoStep": "2FA, MFA, code, authenticator, password",
@@ -494,6 +517,8 @@
       "moreContrast": "more contrast",
       "tintedGlass": "tinted glass",
       "solidGlass": "solid glass"
-    }
+    },
+    "picture": "Your picture",
+    "pictureAdd": "Add your own"
   }
 }
