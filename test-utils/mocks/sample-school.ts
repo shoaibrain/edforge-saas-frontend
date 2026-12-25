@@ -140,6 +140,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
 export const SWITCHES_ON = {
   acadStudentLeave: true,
   acadNotices: true,
+  acadGuardianForms: true,
   acadApprovalsInbox: true,
   acadCalendarEventDetail: true,
   acadFamilyCount: true,

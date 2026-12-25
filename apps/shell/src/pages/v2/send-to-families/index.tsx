@@ -1,13 +1,15 @@
 /**
- * Send to families (/messages/send). Its `notice` view, the default, is Write a notice; the
- * form view (`pending-forms-compose`) is the Families lane's and not built yet.
+ * Send to families (/messages/send). Its `notice` view, the default, is Write a notice; its
+ * `form` view makes and publishes a family form (?form=<id> opens a saved one).
  */
 import type { ReactElement } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { NotFound } from '../../../components/layout/NotFound'
+import { FormCompose } from './form/FormCompose'
 import { NoticeCompose } from './notice/NoticeCompose'
 
 export default function SendToFamiliesPage(): ReactElement {
   const view: string | null = useRouterState({ select: (s) => new URLSearchParams(s.location.searchStr).get('view') })
+  if (view === 'form') return <FormCompose />
   return view === null || view === 'notice' ? <NoticeCompose /> : <NotFound />
 }
