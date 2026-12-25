@@ -60,9 +60,20 @@ function DesktopAttendance() {
   // The register shows the staff and the month's leave: no leave window around today, classrooms or accounts.
   const roster = usePeopleRoster(schoolId, {})
   const leave = useSchoolLeave(schoolId, month.from, month.to, enabled && isLead)
-  /** The figures wait for the staff and the month's leave, which proposes On leave. */
-  const ready = roster.ready && !leave.isPending
   const att = useStaffAttendance(schoolId, month.from, month.to, enabled && isLead)
+  /**
+   * A save sends the whole day, so it waits for the staff, the month's leave (it
+   * proposes On leave) and the days already saved. One that didn't load is
+   * never "no leave" or "not saved yet".
+   */
+  const ready = roster.ready && !!leave.data && !!att.data
+  const failed = !!roster.error || (config.isError && !config.data) || (leave.isError && !leave.data) || (att.isError && !att.data)
+  const retry = () => {
+    if (config.isError) void config.refetch()
+    roster.refetch()
+    void leave.refetch()
+    void att.refetch()
+  }
   const savedDay = att.data?.days.find((d) => d.date === date)
   const { save: saveDay, saving } = useSaveStaffDay(schoolId, date, savedDay, att.refetch)
   const base = useMemo(() => buildRegister(roster.rows, leave.data?.items ?? [], savedDay, date), [roster.rows, leave.data, savedDay, date])
@@ -151,7 +162,7 @@ function DesktopAttendance() {
                 const off = !open.has(weekdayOf(d))
                 const future = d > today
                 const done = marked.has(d)
-                const label = off ? t('attendance.dayOff', { date: format(d, 'monthDay') }) : t(done ? 'attendance.dayMarked' : 'attendance.dayNotMarked', { date: format(d, 'monthDay') })
+                const label = off ? t('attendance.dayOff', { date: format(d, 'monthDay') }) : !att.data ? format(d, 'monthDay') : t(done ? 'attendance.dayMarked' : 'attendance.dayNotMarked', { date: format(d, 'monthDay') })
                 return (
                   <button
                     key={d}
@@ -167,7 +178,7 @@ function DesktopAttendance() {
                       future && 'opacity-40',
                     )}
                   >
-                    <i className={cn('block h-2.5 w-2.5 rounded-full', done ? 'bg-[rgb(var(--state-success-border))]' : off || future ? 'bg-transparent' : 'shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-border))]')} aria-hidden="true" />
+                    <i className={cn('block h-2.5 w-2.5 rounded-full', done ? 'bg-[rgb(var(--state-success-border))]' : off || future || !att.data ? 'bg-transparent' : 'shadow-[inset_0_0_0_1.5px_rgb(var(--state-warning-border))]')} aria-hidden="true" />
                     {localDigits(dayNumber(d, month.kind), i18n.language)}
                   </button>
                 )
@@ -183,7 +194,7 @@ function DesktopAttendance() {
 
       <OfflineFresh asOf={att.dataUpdatedAt || null} />
       {closed && <InlineAlert variant="info">{t('attendance.closed')}</InlineAlert>}
-      {savedDay ? (
+      {!att.data ? null : savedDay ? (
         <p className="text-sm text-[rgb(var(--text-secondary))]">{t('attendance.markedBy', { name: savedDay.markedByName ?? t('peopleOverview.latest.anAdmin'), when: format(savedDay.markedAt, 'monthDay') })}</p>
       ) : (
         <p className="text-sm font-semibold text-[rgb(var(--state-warning-fg))]">{t('attendance.notMarked')}</p>
@@ -191,7 +202,7 @@ function DesktopAttendance() {
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchPill className="w-full sm:w-72" value={search.q ?? ''} onChange={(q) => set({ q: q || undefined })} placeholder={t('attendance.search')} />
-        <Button variant="outline" size="sm" className="ml-auto" onClick={() => { setLines((prev) => prev.map((l) => (l.leave ? l : { ...l, status: 'present' }))); setDirty(true) }}>
+        <Button variant="outline" size="sm" className="ml-auto" disabled={!ready} onClick={() => { setLines((prev) => prev.map((l) => (l.leave ? l : { ...l, status: 'present' }))); setDirty(true) }}>
           {t('attendance.allPresent')}
         </Button>
       </div>
@@ -215,7 +226,12 @@ function DesktopAttendance() {
               </span>
             </li>
           ))}
-          {!ready ? (
+          {failed && !ready ? (
+            <li role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center text-sm text-[rgb(var(--text-secondary))]">
+              {t('attendance.desktop.failed')}
+              <Button variant="outline" size="sm" onClick={retry}>{t('attendance.desktop.retry')}</Button>
+            </li>
+          ) : !ready ? (
             <li role="status" className="px-4 py-10 text-center text-sm text-[rgb(var(--text-secondary))]">{t('staffList.loading')}</li>
           ) : shown.length === 0 && (
             <li className="px-4 py-10 text-center text-sm text-[rgb(var(--text-secondary))]">{text ? t('staffList.empty.searched', { q: search.q?.trim() }) : t('staffList.empty.none')}</li>
