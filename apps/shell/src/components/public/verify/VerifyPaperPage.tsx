@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Check, CircleHelp, Clock, RotateCw, WifiOff, X } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, PAPER } from '@edforge/ui'
+import { Button, PAPER, Skeleton } from '@edforge/ui'
 import './verify.css'
 import { checkPaper, documentTypeLabel, type PaperCheck } from './paper-check'
 
@@ -45,7 +45,6 @@ function holderParts(short: string): { given: string; family: string | null } | 
 }
 
 const PAPER_BODY: CSSProperties = { background: PAPER.paper, color: PAPER.ink }
-const INK_SOFT: CSSProperties = { color: PAPER.inkSoft }
 const INK_MUTED: CSSProperties = { color: PAPER.inkMuted }
 const COMPARE: CSSProperties = { boxShadow: `inset 0 -2px 0 ${PAPER.ink}` }
 const RULE: CSSProperties = { borderColor: PAPER.ink, color: PAPER.inkSoft }
@@ -91,13 +90,13 @@ export function VerifyPaperPage({ token }: { token: string }) {
     body = (
       <div aria-busy="true">
         <div className="mb-6 flex items-start gap-3.5">
-          <span className={`${SEAL} animate-pulse bg-[rgb(var(--separator))]`} />
+          <Skeleton className={`${SEAL} rounded-full`} />
           <span className="flex flex-1 flex-col gap-2 pt-1">
-            <span className="h-7 w-3/5 animate-pulse rounded bg-[rgb(var(--separator))]" />
-            <span className="h-3.5 w-5/6 animate-pulse rounded bg-[rgb(var(--separator))]" />
+            <Skeleton className="h-7 w-3/5" />
+            <Skeleton className="w-5/6" />
           </span>
         </div>
-        <span className="block h-64 w-full animate-pulse rounded-[10px] bg-[rgb(var(--separator))]" />
+        <Skeleton className="h-64 w-full rounded-[10px]" />
         <p className="mt-4 text-sm text-[rgb(var(--text-secondary))]">{t('verify.checking', 'Checking with the school’s records…')}</p>
       </div>
     )
