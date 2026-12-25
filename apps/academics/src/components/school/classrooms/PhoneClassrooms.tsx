@@ -19,8 +19,10 @@
  */
 import { useMemo, type ReactNode } from 'react'
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router'
-import { useIsSchoolLead } from '@edforge/abac'
+import { useIsSchoolLead, usePermission } from '@edforge/abac'
+import { ChevronRight } from 'lucide-react'
 import { periodClockLabel } from '@edforge/date-utils'
+import { appLinkClick } from '@edforge/config/school-context-channel'
 import {
   FilterSheet,
   GroupedList,
@@ -48,6 +50,8 @@ import { gradeName } from '../curriculum/labels'
 import { className, sectionName } from './class-names'
 import { usePhoneClasses, type PhoneClassRow } from './usePhoneClasses'
 
+const EXAMS_HREF = '/academics/exams'
+
 type MineRow = PhoneClassRow & { letter: string }
 
 /** "Sun, Tue" in the person's language. */
@@ -73,6 +77,8 @@ export function PhoneClassrooms() {
   const data = usePhoneClasses()
   const lead = useIsSchoolLead(data.schoolId)
   const view: 'sections' | 'mine' = lead ? 'sections' : 'mine'
+  // A lead has Exams among Academics' places; a teacher comes to them from their classes.
+  const canViewExams = usePermission('view', 'assessments', data.schoolId)
   const periods = useSchoolClassPeriods(data.schoolId, view === 'mine')
   const query = search.q ?? ''
 
@@ -230,6 +236,16 @@ export function PhoneClassrooms() {
         )
       }
     >
+      {!lead && canViewExams && (
+        <a
+          href={EXAMS_HREF}
+          onClick={appLinkClick(EXAMS_HREF)}
+          className="mb-1 inline-flex min-h-11 items-center gap-1 self-start text-phone-subhead font-medium text-[rgb(var(--tint-ink))]"
+        >
+          {t('classrooms.examsLink')}
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </a>
+      )}
       {data.error && !loading ? (
         // A read failed: say so and offer it again, never "No classes".
         <MobileCardList

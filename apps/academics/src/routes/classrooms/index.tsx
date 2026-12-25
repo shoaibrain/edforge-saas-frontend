@@ -16,8 +16,8 @@
 
 import { useCallback } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { usePermission, useResourcePermissions } from '@edforge/abac'
-import { School, BookCheck, Settings, Plus } from 'lucide-react'
+import { useIsSchoolLead, usePermission, useResourcePermissions } from '@edforge/abac'
+import { School, BookCheck, ClipboardCheck, Settings, Plus } from 'lucide-react'
 import { Button, ListState, PageHero, Tabs, useIsPhone } from '@edforge/ui'
 import { schoolToday, useSchoolDate } from '@edforge/date-utils'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
@@ -73,6 +73,9 @@ function ClassroomsPage() {
   const schedPerms = useResourcePermissions('scheduling')
   const canViewGrades = usePermission('view', 'grades')
   const schoolId = useActiveSchoolId() || ''
+  // A lead has Exams among Academics' places; a teacher comes to them from their classes.
+  const lead = useIsSchoolLead(schoolId)
+  const canViewExams = usePermission('view', 'assessments', schoolId || undefined)
   const { t, formatNumber } = useAcademicsI18n()
   const { format } = useSchoolDate()
   const today = schoolToday(getSchoolContext().resolvedSettings?.timezone)
@@ -126,13 +129,21 @@ function ClassroomsPage() {
                 : undefined
           }
           menu={
-            // With no classroom yet the empty state carries the first step itself.
-            schedPerms.create && !(activeTab === 'classrooms' && sectionCount === 0) && (
-              <Button size="sm" className="shrink-0 max-lg:h-11" onClick={() => navigate({ to: '/classrooms/create' })}>
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                {t('school.classrooms.newClassroom')}
-              </Button>
-            )
+            <>
+              {!lead && canViewExams && (
+                <Button size="sm" variant="outline" className="shrink-0 max-lg:h-11" onClick={() => navigate({ to: '/exams' })}>
+                  <ClipboardCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('classrooms.examsLink')}
+                </Button>
+              )}
+              {/* With no classroom yet the empty state carries the first step itself. */}
+              {schedPerms.create && !(activeTab === 'classrooms' && sectionCount === 0) && (
+                <Button size="sm" className="shrink-0 max-lg:h-11" onClick={() => navigate({ to: '/classrooms/create' })}>
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('school.classrooms.newClassroom')}
+                </Button>
+              )}
+            </>
           }
         />
         <Tabs

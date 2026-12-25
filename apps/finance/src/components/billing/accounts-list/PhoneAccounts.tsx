@@ -27,7 +27,9 @@
  * fields the desktop table reads.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { useFinanceFlag } from '@edforge/abac'
+import { useFinanceFlag, usePermission } from '@edforge/abac'
+import { appLinkClick } from '@edforge/config/school-context-channel'
+import { ChevronRight } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import {
@@ -84,6 +86,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const query = search.q?.trim() ?? ''
   // A link to everyone (the desktop's All or Paid up) widens the list; it narrows nothing.
   const contract = useFinanceFlag('finS6Contracts')
+  const canViewStudents = usePermission('view', 'students', schoolId)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   const today = useSchoolToday()
   const [remind, setRemind] = useState<AccountRow | null>(null)
@@ -213,6 +216,16 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
           />
         }
       >
+        {canViewStudents && (
+          <a
+            href="/academics/students"
+            onClick={appLinkClick('/academics/students')}
+            className="mb-1 inline-flex min-h-11 items-center gap-1 self-start text-phone-subhead font-medium text-[rgb(var(--tint-ink))]"
+          >
+            {t('accountsList.students')}
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </a>
+        )}
         {state === 'empty' && (searching || filters.on) ? (
           <ListFilterEmpty listName={listName} onClear={() => set({ q: undefined, filters: undefined, grade: undefined, status: undefined, sel: undefined })} />
         ) : (

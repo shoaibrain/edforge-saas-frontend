@@ -17,10 +17,11 @@
 import { carryName } from '@edforge/config/carried-name'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { Download } from 'lucide-react'
+import { Download, GraduationCap } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
-import { useFinanceFlag } from '@edforge/abac'
+import { useFinanceFlag, usePermission } from '@edforge/abac'
+import { appLinkClick, navigateApp } from '@edforge/config/school-context-channel'
 import { owedSummary, useAccountFamilies, useAcademicYears, useCreateCollectionNote, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
@@ -45,6 +46,8 @@ import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../../components/shared/chip-s
 
 const MIN_SEARCH = 2
 const PAGE = 50
+/** The student list is Academics'; not every role that opens accounts has it in its sidebar. */
+const STUDENTS_HREF = '/academics/students'
 
 export default function StudentAccountsPage() {
   const isPhone = useIsPhone()
@@ -61,6 +64,7 @@ function DesktopStudentAccounts() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as AccountsSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const canViewStudents = usePermission('view', 'students', schoolId)
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const today = useSchoolToday()
@@ -171,6 +175,21 @@ function DesktopStudentAccounts() {
         menu={
           <PageActions
             secondary={[
+              ...(canViewStudents
+                ? [
+                    {
+                      label: k('students'),
+                      icon: <GraduationCap className="h-4 w-4" aria-hidden="true" />,
+                      onSelect: () => navigateApp(STUDENTS_HREF),
+                      node: (
+                        <a href={STUDENTS_HREF} onClick={appLinkClick(STUDENTS_HREF)} className={buttonVariants({ variant: 'outline' })}>
+                          <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                          {k('students')}
+                        </a>
+                      ),
+                    },
+                  ]
+                : []),
               {
                 label: k('export'),
                 icon: <Download className="h-4 w-4" aria-hidden="true" />,

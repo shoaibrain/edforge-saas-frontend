@@ -2946,6 +2946,7 @@
     }
   },
   "accountsList": {
+    "students": "विद्यार्थीहरू",
     "phone": {
       "grade": "कक्षा",
       "allGrades": "सबै कक्षा",
@@ -3656,6 +3657,9 @@
       "links": {
         "also": "वित्तमा अरू",
         "setUp": "सेटअप",
+        "accounts": "विद्यार्थी खाताहरू",
+        "invoices": "इनभ्वाइसहरू",
+        "payments": "भुक्तानीहरू",
         "agreements": "सम्झौता",
         "creditNotes": "क्रेडिट नोटहरू",
         "repeats": "दोहोरो बिल गरिएका शुल्क",

@@ -12,7 +12,7 @@
  * the register. Science 9B meets on Mondays and Wednesdays.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ABACContext } from '@edforge/abac'
@@ -30,7 +30,7 @@ vi.mock('@tanstack/react-router', () => ({
   useRouter: () => ({ buildLocation: (o: { params?: { sectionId?: string } }) => ({ publicHref: `/academics/classrooms/${o.params?.sectionId}` }) }),
 }))
 vi.mock('@edforge/date-utils', async () => ({ ...(await vi.importActual<object>('@edforge/date-utils')), schoolToday: () => '2026-12-01' }))
-vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu' } }) }))
+vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { timezone: 'Asia/Kathmandu' } }), appLinkClick: () => () => undefined }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../services/staff.service', () => ({ getOwnStaffId: async () => 'staff-me' }))
 vi.mock('../../../../hooks/useSchool', () => ({ useAcademicYears: () => ({ isLoading: false, data: [{ yearId: 'y', isCurrent: true }] }) }))
@@ -98,7 +98,7 @@ vi.mock('../../../../hooks/useAttendance', () => ({
   }),
 }))
 
-const TEACHER = { id: 'user-1' }
+const TEACHER = { id: 'user-1', assignments: { 'school-1': 'Teacher' } }
 const ADMIN = { id: 'user-2', globalRole: 'TenantAdmin' }
 const show = (user: object) =>
   render(
@@ -246,6 +246,15 @@ describe('Classes on a phone', () => {
     expect(within(week).getAllByRole('link').map((r) => r.querySelector('span span')?.textContent)).toEqual(['Class 9 B · Science'])
     expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument()
     expect(screen.queryByText(/Class 10 A/)).not.toBeInTheDocument()
+  })
+
+  it('gives a teacher one way to Exams, and a lead none: theirs is among Academics\' places', async () => {
+    show(TEACHER)
+    await screen.findByRole('region', { name: 'Today' })
+    expect(screen.getByRole('link', { name: 'Exams' })).toHaveAttribute('href', '/academics/exams')
+    cleanup()
+    show(ADMIN)
+    expect(screen.queryByRole('link', { name: 'Exams' })).toBeNull()
   })
 
   it('is titled "Classrooms" for a teacher too: one name for every role (P-4, S7-10)', async () => {
