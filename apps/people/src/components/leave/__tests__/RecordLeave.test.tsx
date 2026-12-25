@@ -4,7 +4,7 @@
  */
 import '@testing-library/jest-dom/vitest'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import type * as People from '../../../lib/people'
@@ -54,9 +54,11 @@ describe('RecordLeave', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ staffId: 'anita', leaveType: 'annual' }))
   })
 
-  it('marks Why as optional (F-08)', () => {
+  it('marks Why as optional (F-08)', async () => {
     h.offered = null
     open()
+    // The panel settles after it mounts.
+    await act(async () => {})
     expect(screen.getByText('Why').closest('label')).toHaveTextContent('Why optional')
   })
 
