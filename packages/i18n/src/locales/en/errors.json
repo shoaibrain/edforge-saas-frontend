@@ -30,6 +30,11 @@
         "who": "Your school admin can import a list, or give you access.",
         "page": "Import students"
       },
+      "reports": {
+        "title": "Only the principal and school admin download student reports",
+        "who": "Ask either of them for the report you need.",
+        "page": "Reports"
+      },
       "classes": {
         "title": "Classes are for teaching staff",
         "who": "You can find any student in Students. Your school admin can give you more access.",
@@ -43,6 +48,11 @@
         "title": "Exams are run by teaching staff",
         "who": "Published results reach families on Today.",
         "page": "Exams"
+      },
+      "schoolNew": {
+        "title": "Only the school admin adds a school",
+        "who": "Ask your school admin if a school is missing.",
+        "page": "New school"
       },
       "examsNew": {
         "title": "Exams are planned by the principal's office",
