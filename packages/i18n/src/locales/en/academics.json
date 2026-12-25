@@ -1064,7 +1064,58 @@
     },
     "back": "Academics",
     "count_one": "{{n}} course",
-    "count_other": "{{n}} courses"
+    "count_other": "{{n}} courses",
+    "addCourse": {
+      "title": "Add a course",
+      "back": "Curriculum",
+      "sub_one": "Academic year {{year}} · {{count}} course",
+      "sub_other": "Academic year {{year}} · {{count}} courses",
+      "name": "Course name",
+      "code": {
+        "label": "Code",
+        "hint": "On report cards and the timetable.",
+        "owned": "{{code}} is {{name}}'s code.",
+        "taken": "{{code}} is another course's code.",
+        "try": "Try {{code}}.",
+        "other": "Use a code no other course has"
+      },
+      "subject": "Subject area",
+      "choose": "Choose",
+      "grades": "Grades",
+      "periods": {
+        "label": "Periods a week",
+        "fewer": "One fewer",
+        "more": "One more",
+        "count_one": "{{count}} period a week",
+        "count_other": "{{count}} periods a week"
+      },
+      "usual": "Saved as a required course of 1 credit that runs the full year. You can change that on the course's page.",
+      "commit": "Add course",
+      "offline": "No internet. Adding a course needs a connection.",
+      "loading": "Loading the course form",
+      "loadError": "Courses couldn't load",
+      "deny": {
+        "what": "Courses are set by the school's leaders",
+        "who": "Your principal can add a course."
+      },
+      "error": {
+        "refused": "Couldn't add the course. Nothing was saved.",
+        "unknown": "Couldn't confirm the course was added. Check Curriculum before trying again."
+      },
+      "done": {
+        "added": "{{name}} is in the curriculum for {{grades}}.",
+        "next": "What happens next",
+        "find_one": "Find {{count}} period a week",
+        "find_other": "Find {{count}} periods a week",
+        "findAny": "Put it on the timetable",
+        "findSub": "The timetable is where each class gets its periods.",
+        "timetable": "Open timetable",
+        "noTeacher": "No teacher yet",
+        "noTeacherSub": "Choose a teacher for {{name}} when a class takes it.",
+        "back": "Back to Curriculum",
+        "savedAt": "Saved at {{time}}"
+      }
+    }
   },
   "moduleOverview": {
     "band": {
