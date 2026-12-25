@@ -119,7 +119,7 @@ interface CellProps extends Pick<MonthGridProps, 'kinds' | 'onSelect'> {
 /** "Winter term exams" inside a sentence. */
 export const inSentence = (title: string) => title.charAt(0).toLowerCase() + title.slice(1)
 
-const CELL = 'flex h-full w-full min-w-0 flex-col gap-0.75 border-0 bg-transparent px-2 pb-1.5 pt-2 text-left font-sans'
+const CELL = 'box-border flex h-full w-full min-w-0 flex-col gap-0.75 border-0 border-l-[0.5px] border-t-[0.5px] border-solid border-separator bg-transparent px-2 pb-1.5 pt-2 text-left font-sans'
 
 function Cell({ day, kinds, thin, on, onSelect, words }: CellProps) {
   const off = day.weekend || day.closed !== undefined
@@ -142,8 +142,8 @@ function Cell({ day, kinds, thin, on, onSelect, words }: CellProps) {
       </span>
       {day.closed && (
         <>
-          <span className="truncate text-phone-subhead font-bold leading-5">{day.closed.common ? words.noSchoolFor : day.closed.title}</span>
-          <span className="-mt-0.75 text-xs leading-4 text-text-secondary">{day.closed.common ? day.closed.title : words.noSchool}</span>
+          <span className="flex-none truncate text-phone-subhead font-bold leading-5">{day.closed.common ? words.noSchool : day.closed.title}</span>
+          <span className="-mt-0.75 flex-none text-xs leading-4 text-text-secondary">{day.closed.common ? day.closed.title : words.noSchool}</span>
         </>
       )}
       {!day.weekend && (
@@ -157,18 +157,18 @@ function Cell({ day, kinds, thin, on, onSelect, words }: CellProps) {
       )}
     </>
   )
+  // The cell draws its own edges and wash, as the frame's does; the wrapper only holds its place in the week.
+  const look = cn(
+    CELL,
+    !spills && 'overflow-hidden',
+    off && 'bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_60%,transparent)]',
+    on && 'bg-tint-soft shadow-[inset_0_0_0_1.5px_rgb(var(--tint-ink))]',
+    day.weekend && 'px-1.5',
+  )
   return (
-    <div
-      data-day={day.date}
-      className={cn(
-        'min-w-0 border-l-[0.5px] border-t-[0.5px] border-separator first:border-l-0',
-        !spills && 'overflow-hidden',
-        off && 'bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_60%,transparent)]',
-        on && 'bg-tint-soft shadow-[inset_0_0_0_1.5px_rgb(var(--tint-ink))]',
-      )}
-    >
+    <div data-day={day.date} className="min-w-0 first:[&>*]:border-l-0">
       {!onSelect ? (
-        <div aria-label={said.join(', ')} role="img" className={cn(CELL, day.weekend && 'px-1.5')}>
+        <div aria-label={said.join(', ')} role="img" className={look}>
           {inside}
         </div>
       ) : (
@@ -180,7 +180,7 @@ function Cell({ day, kinds, thin, on, onSelect, words }: CellProps) {
           aria-expanded={on}
           aria-current={day.today ? 'date' : undefined}
           onClick={() => onSelect(day.date)}
-          className={cn(CELL, day.weekend && 'px-1.5', 'cursor-pointer', focusRing, 'focus-visible:ring-inset')}
+          className={cn(look, 'cursor-pointer', focusRing, 'focus-visible:ring-inset')}
         >
           {inside}
         </button>
