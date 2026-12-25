@@ -3,17 +3,16 @@
  * days and why, their leave this year and who else is away then. The principal
  * or an organization admin answers; anyone else reads who will.
  */
-import { Check } from 'lucide-react'
 import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { schoolDayOf, useSchoolDate, weekdayName } from '@edforge/date-utils'
 import { useTenantContext } from '@edforge/forms'
-import { DecideFine, DecideGroup, DecideHeading, DecidePanel, DecideWho, ErrorState, QueueRow, showHigToast, useOnlineStatus } from '@edforge/ui'
-import { useApproveRequest } from '../../hooks/useApproveRequest'
+import { DecideFine, DecideGroup, DecideHeading, DecidePanel, DecideWho, ErrorState, QueueRow } from '@edforge/ui'
+import { useAnswerRequest } from '../../hooks/useAnswerRequest'
 import { usePersonLeave } from '../../hooks/useOwnLeave'
 import { usePrincipalName } from '../../hooks/usePeopleData'
 import { calendarKindOf, covers, isHalfDay, jobKey, jobWords, leaveEnd, leaveTypeKey, monthName, openDays, schoolMonthOf, weekdayOf, type Closures, type LeaveRow, type PersonRow } from '../../lib/people'
-import { usePush } from '../../routes/phone/push'
+import { AnswerFoot } from './AnswerFoot'
 import { PanelFoot } from './PanelFoot'
 import { useLeaveWords } from './leave-words'
 
@@ -43,8 +42,6 @@ export function DecideLeave({ schoolId, row, rows, people, schoolDays, closures,
   const locale = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   const { today, calendar, format } = useSchoolDate()
   const archetype = useTenantContext().archetype ?? null
-  const online = useOnlineStatus()
-  const push = usePush()
   const { n, dates, asked } = useLeaveWords()
   const { leave } = row
   const { staffId, staffName: name } = leave
@@ -53,7 +50,7 @@ export function DecideLeave({ schoolId, row, rows, people, schoolDays, closures,
   const photo = useApiImage(person?.staff.photoUrl ? rowPhotoPath(person.staff.photoUrl) : null)
   const principal = usePrincipalName(schoolId)
   const year = usePersonLeave(schoolId, staffId, today)
-  const { state, approve } = useApproveRequest()
+  const { state, approve, turnDown, clear } = useAnswerRequest()
 
   const open = openDays(leave, schoolDays, closures)
   const half = isHalfDay(leave.durationType)
@@ -88,33 +85,20 @@ export function DecideLeave({ schoolId, row, rows, people, schoolDays, closures,
   const job = person && jobWords(t(jobKey(person.staff.role), { defaultValue: person.staff.role }), person.staff.title, person.staff.role)
   const askedWords = locale === 'en' && job ? askedOn?.replace(/^A/, 'a') : askedOn
 
-  const yes = async () => {
-    if (!online || !(await approve(leave))) return
-    onClose()
-    showHigToast({ message: t('leaveBoard.decide.approved', { name }) })
-  }
-  // Turning down needs a reason, which is given on the person's own leave.
-  const no = push({ to: '/staff/$staffId', params: { staffId }, search: { tab: 'leave' } })
-
+  const approveLabel = half ? t('leaveBoard.decide.approveHalf') : daysKnown && row.days > 0 ? t('leaveBoard.decide.approve', { count: row.days, n: n(row.days) }) : t('leaveBoard.decide.approveOnly')
   const foot = decides ? (
-    <PanelFoot
-      failed={state === 'failed' ? { what: t('leaveBoard.record.waiting'), rest: t('leaveBoard.decide.failedRest', { name: first }) } : undefined}
-      offline={online ? undefined : t('leaveBoard.decide.offline')}
-    >
-      <div className="flex gap-2">
-        <button type="button" className="ef-btn min-h-12 flex-1 bg-[rgb(var(--background-tertiary))] text-base text-[rgb(var(--text-primary))]" disabled={state === 'sending'} onClick={no.onPress}>
-          {t('leaveBoard.decide.turnDown')}
-        </button>
-        <button type="button" className="ef-btn filled min-h-12 flex-2 text-base" aria-disabled={!online || undefined} aria-busy={state === 'sending' || undefined} onClick={() => void yes()}>
-          {state === 'failed' ? t('leaveBoard.ask.again') : (
-            <>
-              <Check aria-hidden="true" />
-              {half ? t('leaveBoard.decide.approveHalf') : daysKnown && row.days > 0 ? t('leaveBoard.decide.approve', { count: row.days, n: n(row.days) }) : t('leaveBoard.decide.approveOnly')}
-            </>
-          )}
-        </button>
-      </div>
-    </PanelFoot>
+    <AnswerFoot
+      state={state}
+      approveLabel={approveLabel}
+      whySeen={t('leaveBoard.decide.whySeen', { name: first })}
+      unchanged={t('leaveBoard.decide.failedRest', { name: first })}
+      approved={t('leaveBoard.decide.approved', { name })}
+      approve={() => approve(leave)}
+      // The server refuses an answer with no reason, so one left out is said to be.
+      turnDown={(reason) => turnDown(leave, reason || t('leaveBoard.decide.noReason'))}
+      clear={clear}
+      onClose={onClose}
+    />
   ) : (
     <PanelFoot sum={principal ? <Trans t={t} i18nKey="leaveBoard.decide.waitsFor" values={{ name: principal }} components={{ b: <b /> }} /> : t('leaveBoard.decide.waits')} />
   )
@@ -124,8 +108,8 @@ export function DecideLeave({ schoolId, row, rows, people, schoolDays, closures,
       <DecideWho face={{ id: staffId, name, photoUrl: photo }} name={name} meta={[job, askedWords].filter(Boolean).join(' · ')} />
       <div className="px-4 pt-1" data-clarity-mask="true">
         <div className="ef-display text-lg leading-6.5 font-semibold">{daysKnown && row.days > 0 ? t('leaveBoard.decide.what', { kind, length }) : kind}</div>
-        <div className="mt-0.5 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{when()}</div>
-        {leave.reason && <div className="mt-2.5 text-sm break-words text-[rgb(var(--text-secondary))]">{t('leaveBoard.decide.quote', { reason: leave.reason })}</div>}
+        <div className="mt-0.5 text-phone-subhead leading-5.5">{when()}</div>
+        {leave.reason && <div className="mt-2.5 text-sm leading-5.5 break-words">{t('leaveBoard.decide.quote', { reason: leave.reason })}</div>}
       </div>
       {leave.reason && <DecideFine>{t('leaveBoard.decide.seenBy', { name: first })}</DecideFine>}
       <DecideHeading>{t('leaveBoard.decide.year')}</DecideHeading>
@@ -137,7 +121,7 @@ export function DecideLeave({ schoolId, row, rows, people, schoolDays, closures,
         ) : (
           <div className="flex justify-between gap-3 text-sm leading-5.5">
             <span>{taken()}</span>
-            {daysKnown && row.days > 0 && <span className="flex-none text-[rgb(var(--text-secondary))] tabular-nums">{t('leaveBoard.decide.withThis', { n: n(year.own.taken + row.days) })}</span>}
+            {daysKnown && row.days > 0 && <span className="flex-none tabular-nums">{t('leaveBoard.decide.withThis', { n: n(year.own.taken + row.days) })}</span>}
           </div>
         )}
       </DecideGroup>

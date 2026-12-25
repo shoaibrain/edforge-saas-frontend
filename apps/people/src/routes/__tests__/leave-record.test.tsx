@@ -98,6 +98,10 @@ const forPaul = async (persona?: string) => {
   return panel
 }
 const choose = (panel: HTMLElement, label: string) => userEvent.click(within(panel).getByRole('radio', { name: label }))
+const chooseType = async (panel: HTMLElement, name: string) => {
+  await userEvent.click(within(panel).getByRole('button', { name: /^Which leave/ }))
+  await userEvent.click(within(panel).getByRole('menuitemradio', { name }))
+}
 const press = async (panel: HTMLElement, label: string) => userEvent.click(await within(panel).findByRole('button', { name: label }))
 const pickDates = async (panel: HTMLElement, from: string, to: string) => {
   await choose(panel, 'Pick dates')
@@ -160,15 +164,35 @@ describe('who can be picked', () => {
     open()
     await userEvent.type(within(await sheet()).getByRole('combobox', { name: 'Who' }), 'rivera')
     const options = await screen.findAllByRole('option', {}, { timeout: 4000 })
-    expect(options.map((o) => o.textContent)).toContain('Paul Rivera · History')
+    expect(options.map((o) => o.textContent)).toContain('Paul RiveraMiddle School')
     expect(options.every((o) => /Rivera/.test(o.textContent!))).toBe(true)
+    expect(screen.getByRole('listbox', { name: 'Matching staff' })).toBeInTheDocument()
     await userEvent.click(options.find((o) => /Paul/.test(o.textContent!))!)
     const panel = await sheet()
-    expect(within(panel).getByRole('radio', { name: 'Sick' })).toBeChecked()
-    expect(within(panel).getByRole('radio', { name: 'Sick' })).toHaveFocus()
+    expect(panel).toHaveTextContent('Paul Rivera · History')
+    expect(within(panel).getByRole('button', { name: 'Which leave Sick' })).toHaveFocus()
     await press(panel, 'Choose someone else')
     expect(within(panel).getByRole('combobox', { name: 'Who' })).toHaveFocus()
     expect(within(panel).queryByRole('radiogroup')).toBeNull()
+  })
+
+  it('lists a name by the start of any of its words, and nothing before a letter is typed', async () => {
+    world.search = { rec: true }
+    open()
+    const who = within(await sheet()).getByRole('combobox', { name: 'Who' })
+    expect(screen.queryByRole('listbox')).toBeNull()
+    await userEvent.type(who, 'pa')
+    const names = (await screen.findAllByRole('option', {}, { timeout: 4000 })).map((o) => o.textContent)
+    expect(names).toEqual(expect.arrayContaining([expect.stringContaining('Paul Rivera'), expect.stringContaining('Gary Patterson')]))
+    expect(names.every((said) => /(^| )Pa/.test(said!))).toBe(true)
+  })
+
+  it('offers every leave type the school uses, the common ones first', async () => {
+    const panel = await forPaul()
+    await userEvent.click(within(panel).getByRole('button', { name: /^Which leave/ }))
+    const types = within(panel).getAllByRole('menuitemradio').map((o) => o.textContent)
+    expect(types.slice(0, 5)).toEqual(['Sick', 'Personal', 'Annual', 'Unpaid', 'Bereavement'])
+    expect(types).toHaveLength(13)
   })
 
   it('leaves out the suspended and those who left, and says when no one matches', async () => {
@@ -188,7 +212,7 @@ describe('who can be picked', () => {
 describe('what it says before it is saved', () => {
   it('several days: the span, the school days and the leave', async () => {
     const panel = await forPaul()
-    await choose(panel, 'Annual')
+    await chooseType(panel, 'Annual')
     await choose(panel, 'This week')
     await says(panel, 'Wednesday, Feb 10 to Friday, Feb 12 · 3 school days')
     await says(panel, 'Paul Rivera away 3 days, Wed to Fri, annual leave.')
@@ -241,8 +265,8 @@ describe('what it says before it is saved', () => {
   it('offline the line says when, and the button is off', async () => {
     const panel = await forPaul()
     net.online = false
-    await choose(panel, 'Personal')
-    expect(within(panel).getByRole('status')).toHaveTextContent('No internet. Record it when you’re back online.')
+    await chooseType(panel, 'Personal')
+    expect(panel).toHaveTextContent('No internet. Record it when you’re back online.')
     const go = within(panel).getByRole('button', { name: 'Record and approve 1 day' })
     expect(go).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(go)
@@ -254,7 +278,7 @@ describe('when it doesn’t go through', () => {
   it('nothing saved: the panel keeps what was chosen, and tries again', async () => {
     held.refuse.add('create')
     const panel = await forPaul()
-    await choose(panel, 'Unpaid')
+    await chooseType(panel, 'Unpaid')
     await press(panel, 'Record and approve 1 day')
     expect(await within(panel).findByRole('alert')).toHaveTextContent('Didn’t record it. Nothing was saved and no one was told.')
     held.refuse.clear()
@@ -291,7 +315,7 @@ describe('when it doesn’t go through', () => {
     await press(panel, 'Record and approve 1 day')
     await within(panel).findByRole('alert')
     held.refuse.clear()
-    await choose(panel, 'Personal')
+    await chooseType(panel, 'Personal')
     await press(panel, 'Try again')
     await waitFor(() => expect(held.leaves).toMatchObject([{ status: 'cancelled', leaveType: 'sick' }, { status: 'approved', leaveType: 'personal' }]))
   })
@@ -320,7 +344,8 @@ describe('on an iPad, on a phone and in Nepali', () => {
     Object.assign(world, { archetype: 'PABSON', calendar: 'bikram_sambat', search: { rec: true, who: PAUL.id } })
     open()
     const panel = await screen.findByRole('dialog', { name: 'बिदा राख्नुहोस्' }, { timeout: 4000 })
-    await userEvent.click(await within(panel).findByRole('radio', { name: 'भैपरी' }, { timeout: 4000 }))
+    await userEvent.click(await within(panel).findByRole('button', { name: /^कुन बिदा/ }, { timeout: 4000 }))
+    await userEvent.click(within(panel).getByRole('menuitemradio', { name: 'भैपरी' }))
     await says(panel, 'Paul Rivera आज भैपरी बिदामा।')
     expect(panel).toHaveTextContent('बुधबार')
     expect(panel).not.toHaveTextContent(/leaveBoard|Feb/)

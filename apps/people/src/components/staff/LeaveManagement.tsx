@@ -155,7 +155,7 @@ export function LeaveManagement({
         <span className="block truncate text-phone-subhead font-medium leading-5.5 text-[rgb(var(--text-primary))]">
           {typeOf(r.leave)} · {when(r.leave)}
         </span>
-        {sub && <span className="block truncate text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub}</span>}
+        {sub && <span className={cn('block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]', r.state === 'no' ? 'break-words' : 'truncate')}>{sub}</span>}
       </span>
       {trailing}
     </li>
@@ -193,6 +193,8 @@ export function LeaveManagement({
     if (r.state === 'wait') return t('leave.person.asked', { when: daysAgo(t, l.createdAt, today, language) ?? t('time.today') })
     return [t('leave.person.schoolDays', { count: r.days, n: n(r.days) }), gregorian(l)].filter(Boolean).join(' · ')
   }
+  /** Why it was turned down, which the panel says the person sees. */
+  const refusal = (r: LeaveRow) => (r.state === 'no' ? r.leave.rejectionReason : undefined)
   const pastValue = (r: LeaveRow) =>
     r.state === 'no' || r.state === 'cancelled' ? (
       <span className="flex-none text-phone-footnote leading-4.5 text-[rgb(var(--text-tertiary))]">{t(`leaveBoard.state.${r.state}`)}</span>
@@ -245,13 +247,13 @@ export function LeaveManagement({
           {earlier.length > 0 && (
             <section className="flex flex-col gap-2" aria-label={t('leave.person.earlier')}>
               <h3 className={H2}>{t('leave.person.earlier')}</h3>
-              <ul className={GROUP}>{earlier.map((r) => row(r, pastValue(r)))}</ul>
+              <ul className={GROUP}>{earlier.map((r) => row(r, pastValue(r), refusal(r)))}</ul>
             </section>
           )}
           {before.length > 0 && (
             <section className="flex flex-col gap-2" aria-label={t('leave.person.before')}>
               <h3 className={H2}>{t('leave.person.before')}</h3>
-              <ul className={GROUP}>{before.map((r) => row(r, pastValue(r)))}</ul>
+              <ul className={GROUP}>{before.map((r) => row(r, pastValue(r), refusal(r)))}</ul>
             </section>
           )}
         </div>

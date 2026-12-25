@@ -558,7 +558,7 @@
     "bereavement": "Bereavement",
     "maternity": "Maternity",
     "paternity": "Paternity",
-    "family_medical": "Family medical",
+    "family_medical": "Family",
     "jury_duty": "Jury duty",
     "military": "Military",
     "professional_development": "Training",
@@ -1450,6 +1450,7 @@
       "whoPh": "Type a name",
       "whoHelp": "Suspended and left staff aren’t listed.",
       "whoNone": "No one by that name",
+      "whoMatches": "Matching staff",
       "whoLoading": "Loading staff…",
       "change": "Choose someone else",
       "today": "Today",
@@ -1489,7 +1490,7 @@
       "doneDays": "{{name}} is away {{when}}.",
       "donePast": "Leave recorded for {{name}}.",
       "undoReason": "Recorded by mistake",
-      "undone": "{{name}}’s leave was taken back.",
+      "undone": "Undone. {{name}} isn’t recorded as away.",
       "undoFailed": "Couldn’t take it back. {{name}} still has the leave."
     },
     "noAccess": "You can't open Leave",
@@ -1607,6 +1608,7 @@
     },
     "ask": {
       "close": "Close",
+      "choose": "Choose",
       "which": "Which leave",
       "days": "Which days",
       "tomorrow": "Tomorrow",
@@ -1654,9 +1656,8 @@
       "again": "Try again",
       "sent": "Asked for {{when}}. {{name}} decides.",
       "undoReason": "Taken back by the person who asked",
-      "undone": "Request taken back.",
-      "undoFailed": "Couldn’t take it back. {{name}} still has it.",
-      "justNow": "Asked just now"
+      "undone": "Request taken back. {{name}} has nothing to decide.",
+      "undoFailed": "Couldn’t take it back. {{name}} still has it."
     },
     "decide": {
       "title": "Leave request",
@@ -1684,7 +1685,16 @@
       "approveOnly": "Approve",
       "approved": "Approved. {{name}}’s leave is on the board.",
       "failedRest": "Nothing changed: {{name}} still sees it as waiting.",
-      "offline": "No internet. Decide when you’re back online."
+      "offline": "No internet. Decide when you’re back online.",
+      "for": "Leave request for {{name}}",
+      "whySeen": "optional · {{name}} sees this",
+      "whySeenFamily": "optional · the family sees this",
+      "failedRestFamily": "Nothing changed: the family still sees it as waiting.",
+      "back": "Back",
+      "noReason": "No reason given",
+      "turnedDown": "Turned down. The leave isn’t on the board.",
+      "turnDownFailed": "Didn’t turn it down.",
+      "undone": "Undone. The request is waiting again."
     }
   },
   "attendance": {

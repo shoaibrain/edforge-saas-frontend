@@ -3,9 +3,6 @@ import type { CreateLeaveRequestDto, LeaveRequestResponseDto, LeaveType } from '
 import { addDays, daysBetween, isWaiting, weekdayOf } from './leave'
 import { leaveEnd, leaveStart, type Closures } from './leave-board'
 
-/** The four the page offers, in its order. */
-export const ASK_TYPES: readonly LeaveType[] = ['personal', 'sick', 'annual', 'unpaid']
-
 export type LeaveLength = 'full_day' | 'half_day_am' | 'half_day_pm'
 export interface Days {
   from: string

@@ -2,7 +2,8 @@
  * Leave › Students: the leave families asked for. A leader answers the
  * school's; a teacher answers for their homeroom and reads the other classes
  * they teach. What waits, then what is approved and still ahead, beside the
- * month (a phone has the lists alone). A row opens the student.
+ * month (a phone has the lists alone). A row opens the request while it is
+ * the viewer's to answer, and the student otherwise.
  */
 import type { ReactNode } from 'react'
 import { CalendarCheck, Plus } from 'lucide-react'
@@ -17,15 +18,16 @@ import { EmptyLine, EmptyState, ErrorState, OfflineLine, QueueLead, QueueListSke
 import { useSchoolDays } from '../../hooks/usePeopleData'
 import { useStudentLeavePlace } from '../../hooks/useStudentLeavePlace'
 import { calendarKindOf, leaveClasses, monthLabel, onDay, othersByClass, schoolMonthOf, studentLead, weekdayOf, type LeaveSearch, type StudentLeaveRow } from '../../lib/people'
+import { DecideStudentLeave } from './DecideStudentLeave'
 import { LeaveFrame, type WhoseChoice } from './LeaveFrame'
 import { MonthBoard, MonthNav } from './LeaveMonth'
 import { useLeaveWords } from './leave-words'
 
-function Row({ row, sub, asked }: { row: StudentLeaveRow; sub: string; asked?: string }) {
+function Row({ row, sub, asked, open, selected }: { row: StudentLeaveRow; sub: string; asked?: string; open?: { href: string; onPress: () => void }; selected?: boolean }) {
   const { t, i18n } = useTranslation('people')
   const photo = useApiImage(row.photoUrl ? rowPhotoPath(row.photoUrl) : null)
   const name = row.name ?? t('leaveBoard.student.unnamed')
-  const href = `/academics/students/${row.leave.studentId}`
+  const href = open?.href ?? `/academics/students/${row.leave.studentId}`
   return (
     <QueueRow
       face={{ id: row.leave.studentId, name, photoUrl: photo }}
@@ -33,7 +35,8 @@ function Row({ row, sub, asked }: { row: StudentLeaveRow; sub: string; asked?: s
       tag={row.klass && localDigits(row.klass, i18n.language)}
       sub={<>{sub}{asked && <span className="block">{asked}</span>}</>}
       href={href}
-      onSelect={() => navigateApp(href)}
+      selected={selected}
+      onSelect={open?.onPress ?? (() => navigateApp(href))}
     />
   )
 }
@@ -58,6 +61,8 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
 
   const nowLabel = localDigits(monthLabel(now, language?.startsWith('ne') ? 'ne' : 'en'), language)
   const mine = rows.filter((r) => r.waiting && (leads || r.mine))
+  const request = mine.find((r) => r.leave.leaveId === search.req)
+  const openRequest = (req: string | undefined) => void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, req }), replace: true })
   const others = leads ? [] : othersByClass(rows)
   const ahead = rows.filter((r) => !r.waiting && r.leave.toDate >= today)
   const nothing = mine.length + others.length + ahead.length === 0
@@ -103,7 +108,7 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
         </div>
       )
     }
-    const offline = !online && time && <OfflineLine offline savesHere={false} note={t('leaveBoard.offline')} className="mb-3" asOf={time} />
+    const offline = !online && !request && time && <OfflineLine offline savesHere={false} note={t('leaveBoard.offline')} className="mb-3" asOf={time} />
     if (nothing && !search.month) {
       return (
         <>
@@ -125,7 +130,16 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
         {leadWords && <QueueLead>{leadWords}</QueueLead>}
         {mine.length > 0 ? (
           <QueueSection heading="quiet" title={t('leaveBoard.waitingYou')} count={mine.length} after={online && time && <OfflineLine className="mt-3.25" asOf={time} />}>
-            {mine.map((r) => <Row key={r.leave.leaveId} row={r} sub={line(r)} asked={askedLine(r)} />)}
+            {mine.map((r) => (
+              <Row
+                key={r.leave.leaveId}
+                row={r}
+                sub={line(r)}
+                asked={askedLine(r)}
+                selected={r === request}
+                open={{ href: `/people/leave?whose=students&req=${r.leave.leaveId}`, onPress: () => openRequest(r.leave.leaveId) }}
+              />
+            ))}
           </QueueSection>
         ) : (
           <EmptyLine className="mb-6">{t('leaveBoard.noneWaiting')}</EmptyLine>
@@ -175,5 +189,11 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
   }
 
   const records = !phone && !isError && !isLoading && !nothing
-  return <LeaveFrame sub={sub()} action={records && recordButton(t('leaveBoard.record.open'), 'plain mt-3')} whose={whose}>{body()}</LeaveFrame>
+  return (
+    <LeaveFrame sub={sub()} action={records && recordButton(t('leaveBoard.record.open'), 'plain mt-3')} whose={whose}>
+      {body()}
+      {request && !online && <span data-page-offline="" hidden />}
+      {request && <DecideStudentLeave key={request.leave.leaveId} schoolId={schoolId} row={request} onClose={() => openRequest(undefined)} />}
+    </LeaveFrame>
+  )
 }

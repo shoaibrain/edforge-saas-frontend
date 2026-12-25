@@ -110,7 +110,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
     }
     const notes = (
       <>
-        {!online && read.asOf && <OfflineLine offline savesHere={false} note={t('leaveBoard.offline')} className="mb-3" asOf={formatSchoolTime(new Date(read.asOf), { language: i18n.language })} />}
+        {!online && !recording && !request && read.asOf && <OfflineLine offline savesHere={false} note={t('leaveBoard.offline')} className="mb-3" asOf={formatSchoolTime(new Date(read.asOf), { language: i18n.language })} />}
         {read.truncated && <InlineAlert variant="warning" className="mb-5">{t('leaveBoard.truncated')}</InlineAlert>}
       </>
     )
@@ -137,8 +137,9 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
     )
   }
 
-  const action = canDecideLeave && !phone && (device === 'desktop' || offDock) && (
-    <button type="button" className={cn('mt-3', asks ? QUIET_BUTTON : request ? 'ef-btn plain' : 'ef-btn filled')} onClick={record}>
+  const paneled = recording || !!request
+  const action = canDecideLeave && !phone && (device === 'desktop' || offDock || paneled) && (
+    <button type="button" className={cn('mt-3', asks || recording ? QUIET_BUTTON : request ? 'ef-btn plain touch:text-base touch:leading-5.5' : 'ef-btn filled')} onClick={record}>
       <Plus aria-hidden="true" />
       {t('leaveBoard.record.open')}
     </button>
@@ -146,6 +147,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   return (
     <LeaveFrame sub={sub} action={action} whose={whose}>
       {body()}
+      {paneled && !online && <span data-page-offline="" hidden />}
       {recording && schoolId && <RecordLeave key={search.who ?? ''} schoolId={schoolId} people={roster.rows} loading={!roster.ready} defaultDay={search.day} defaultStaffId={search.who} onClose={closeRecord} />}
       {request && schoolId && (
         <DecideLeave

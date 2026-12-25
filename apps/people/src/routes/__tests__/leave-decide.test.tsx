@@ -45,6 +45,7 @@ const ASK = STAFF_LEAVE.find((l) => l.staffName === 'Angelina Turner')!
 const REASON = 'My sister’s wedding in Boulder. I travel on Friday morning.'
 const past = (id: string, startDate: string, endDate: string): LeaveRequestResponseDto => ({ ...ASK, leaveId: id, startDate, endDate, leaveType: 'sick', status: 'approved' })
 const approved = vi.fn()
+const refused = vi.fn()
 const held: { ask: LeaveRequestResponseDto; refuse?: 'before' | 'after' } = { ask: ASK }
 
 function Page() {
@@ -52,7 +53,7 @@ function Page() {
   world.rerender = () => set((v) => v + 1)
   return <LeavePage />
 }
-async function open(persona = 'principal') {
+async function open(persona = 'principal', named: RegExp = /^Leave request/) {
   const { persona: me, globalRole, schoolRole } = sessionPersona(persona)
   server.use(
     http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: STAFF_LEAVE.map((l) => (l.leaveId === ASK.leaveId ? held.ask : l)), truncated: false })),
@@ -60,6 +61,11 @@ async function open(persona = 'principal') {
     http.patch('/api/staff/:staffId/leave/:leaveId/approve', async ({ request, params }) => {
       approved(params.staffId, params.leaveId, await request.json())
       if (held.refuse !== 'before') held.ask = { ...held.ask, status: 'approved' }
+      return held.refuse ? HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 }) : HttpResponse.json(held.ask)
+    }),
+    http.patch('/api/staff/:staffId/leave/:leaveId/reject', async ({ request, params }) => {
+      refused(params.staffId, params.leaveId, await request.json())
+      if (held.refuse !== 'before') held.ask = { ...held.ask, status: 'rejected' }
       return held.refuse ? HttpResponse.json({ statusCode: 500, message: 'Internal server error' }, { status: 500 }) : HttpResponse.json(held.ask)
     }),
     ...sampleSchoolHandlers({ persona }),
@@ -74,7 +80,7 @@ async function open(persona = 'principal') {
   render(<Page />, { wrapper: Providers })
   // A phone lists the request twice: what waits, then the month by week.
   await userEvent.click((await screen.findAllByRole('link', { name: /^Angelina Turner/ }, { timeout: 4000 }))[0]!)
-  return screen.findByRole('dialog', { name: /^Leave request/ })
+  return screen.findByRole('dialog', { name: named })
 }
 const button = (panel: HTMLElement, name: string) => within(panel).findByRole('button', { name })
 
@@ -134,11 +140,30 @@ describe('who answers', () => {
     expect(within(panel).getAllByRole('button')).toHaveLength(1)
   })
 
-  it('turning down is answered on their own leave, where the reason is given', async () => {
+  it('turning down asks why first, sends the reason, and offers no Undo the server can’t keep', async () => {
     const panel = await open()
     await userEvent.click(await button(panel, 'Turn down'))
-    expect(world.left).toHaveBeenCalledWith({ to: '/staff/$staffId', params: { staffId: ASK.staffId }, search: { tab: 'leave' } })
+    const why = within(panel).getByRole('textbox', { name: /^Why/ })
+    expect(why).toHaveFocus()
+    expect(panel).toHaveTextContent('optional · Angelina sees this')
+    expect(refused).not.toHaveBeenCalled()
+    await userEvent.type(why, 'Two teachers are already away that Friday')
+    await userEvent.click(await button(panel, 'Turn down'))
+    await waitFor(() => expect(refused).toHaveBeenCalledExactlyOnceWith(ASK.staffId, ASK.leaveId, { rejectionReason: 'Two teachers are already away that Friday' }))
+    expect(await screen.findByText(/^Turned down\./)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
     expect(approved).not.toHaveBeenCalled()
+  })
+
+  it('the reason can be left out, and Back returns to the request', async () => {
+    const panel = await open()
+    await userEvent.click(await button(panel, 'Turn down'))
+    await userEvent.click(await button(panel, 'Back'))
+    expect(within(panel).queryByRole('textbox')).toBeNull()
+    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Turn down' })).toHaveFocus())
+    await userEvent.click(await button(panel, 'Turn down'))
+    await userEvent.click(await button(panel, 'Turn down'))
+    await waitFor(() => expect(refused).toHaveBeenCalledWith(ASK.staffId, ASK.leaveId, { rejectionReason: 'No reason given' }))
   })
 })
 
@@ -153,6 +178,16 @@ describe('when it can’t be saved', () => {
     expect(await screen.findByText(/^Approved\./)).toBeInTheDocument()
   })
 
+  it('turning down that fails keeps the reason, and says so', async () => {
+    held.refuse = 'before'
+    const panel = await open()
+    await userEvent.click(await button(panel, 'Turn down'))
+    await userEvent.type(within(panel).getByRole('textbox'), 'Exams')
+    await userEvent.click(await button(panel, 'Turn down'))
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('Didn’t turn it down. Nothing changed: Angelina still sees it as waiting.')
+    expect(within(panel).getByRole('textbox')).toHaveValue('Exams')
+  })
+
   it('an answer that was lost on the way back counts as approved', async () => {
     held.refuse = 'after'
     const panel = await open()
@@ -164,7 +199,7 @@ describe('when it can’t be saved', () => {
   it('offline: approving is off and says when', async () => {
     net.online = false
     const panel = await open()
-    expect(within(panel).getByRole('status', { name: '' })).toHaveTextContent('No internet. Decide when you’re back online.')
+    expect(panel).toHaveTextContent('No internet. Decide when you’re back online.')
     const yes = await button(panel, 'Approve 2 days')
     expect(yes).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(yes)
@@ -190,9 +225,7 @@ describe('on an iPad, on a phone and in Nepali', () => {
   it('a school in Nepal: its own word for the leave, in its language', async () => {
     await initI18n().changeLanguage('ne')
     world.archetype = 'PABSON'
-    world.search = { req: ASK.leaveId }
-    void open().catch(() => undefined)
-    const panel = await screen.findByRole('dialog', { name: 'Angelina Turner को बिदा अनुरोध' }, { timeout: 4000 })
+    const panel = await open('principal', /^Angelina Turner को बिदा अनुरोध$/)
     expect(panel).toHaveTextContent('भैपरी बिदा, २ विद्यालय दिन')
     expect(panel).not.toHaveTextContent(/leaveBoard|Feb/)
   })

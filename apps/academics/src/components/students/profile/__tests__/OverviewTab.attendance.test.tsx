@@ -30,7 +30,7 @@ vi.mock('@edforge/i18n', async () => ({
   ...(await vi.importActual<object>('@edforge/i18n')),
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
 }))
-vi.mock('@edforge/abac', () => ({ usePermission: (_a: string, resource: string) => (resource === 'billing' ? m.billing : m.attendance) }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], usePermission: (_a: string, resource: string) => (resource === 'billing' ? m.billing : m.attendance) }))
 vi.mock('@edforge/date-utils', async () => ({
   ...(await vi.importActual<object>('@edforge/date-utils')),
   useSchoolToday: () => '2026-12-01',

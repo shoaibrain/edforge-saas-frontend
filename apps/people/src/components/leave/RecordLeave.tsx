@@ -17,12 +17,11 @@ import { useRecordLeave } from '../../hooks/useRecordLeave'
 import { addDays, askBody, askedDays, daysBetween, daysProblem, jobKey, leaveTypeKey, recordPresets, weekdayOf, type Days, type LeaveLength, type PersonRow } from '../../lib/people'
 import { DayField, FIELD, HowMuch, Problem, Why } from './fields'
 import { PanelFoot } from './PanelFoot'
+import { TypeField } from './TypeField'
 import { WhoField } from './WhoField'
 import { useLeaveWords } from './leave-words'
 
 type Pick = 'today' | 'tomorrow' | 'week' | 'dates'
-/** The four the panel offers, in its order. */
-const TYPES: readonly LeaveType[] = ['sick', 'personal', 'annual', 'unpaid']
 
 export function RecordLeave({ schoolId, people, loading, defaultStaffId, defaultDay, onClose }: {
   schoolId: string
@@ -77,7 +76,7 @@ export function RecordLeave({ schoolId, people, loading, defaultStaffId, default
   useEffect(() => {
     if (!move.current) return
     move.current = false
-    if (person) typeRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()
+    if (person) typeRef.current?.querySelector<HTMLElement>('[aria-checked="true"], [aria-haspopup]')?.focus()
     else whoRef.current?.focus()
   }, [person])
   const pickWho = (next: string | undefined) => {
@@ -176,7 +175,7 @@ export function RecordLeave({ schoolId, people, loading, defaultStaffId, default
       busy={state === 'sending'}
       foot={
         <PanelFoot sum={sum()} failed={failed} offline={online ? undefined : t('leaveBoard.record.offline')}>
-          <button type="button" className="ef-btn filled min-h-12 w-full text-base" aria-disabled={blocked || undefined} aria-busy={state === 'sending' || undefined} onClick={() => void save()}>
+          <button type="button" className="ef-btn filled min-h-12 w-full text-base leading-5.5" aria-disabled={blocked || undefined} aria-busy={state === 'sending' || undefined} onClick={() => void save()}>
             {button()}
           </button>
         </PanelFoot>
@@ -185,9 +184,8 @@ export function RecordLeave({ schoolId, people, loading, defaultStaffId, default
       <WhoField people={staff} person={person} loading={loading} does={does} onChange={pickWho} inputRef={whoRef} />
       {person && (
         <>
-          <div ref={typeRef} className={FIELD}>
-            <span id={`${ids}-type`} className="ef-fld-label">{t('leaveBoard.ask.which')}</span>
-            <ChoiceChips aria-labelledby={`${ids}-type`} value={type} onChange={(v) => setType(v as LeaveType)} options={TYPES.map((v) => ({ value: v, label: t(leaveTypeKey(v, archetype)) }))} />
+          <div ref={typeRef}>
+            <TypeField value={type} onChange={setType} />
           </div>
           <div className={FIELD}>
             <span id={`${ids}-days`} className="ef-fld-label">{t('leaveBoard.ask.days')}</span>

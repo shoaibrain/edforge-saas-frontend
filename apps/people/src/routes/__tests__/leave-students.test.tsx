@@ -145,13 +145,51 @@ describe('what it says', () => {
     expect(await screen.findByText('Kyle Rivera’s leave is the next to start, on Tuesday, Feb 16.', undefined, { timeout: 4000 })).toBeInTheDocument()
   })
 
-  it('a row opens the student', async () => {
+  it('a waiting row opens the request, and an approved one the student', async () => {
     open('Principal')
     const row = within(await section(/^Waiting for you/)).getAllByRole('link')[0]!
-    const zoe = STUDENT_LEAVE[0]!.studentId
-    expect(row).toHaveAttribute('href', `/academics/students/${zoe}`)
+    expect(row).toHaveAttribute('href', `/people/leave?whose=students&req=${STUDENT_LEAVE[0]!.leaveId}`)
     await userEvent.click(row)
-    expect(go).toHaveBeenCalledWith(`/academics/students/${zoe}`)
+    const next = route.navigate.mock.calls.at(-1)![0] as { search: (prev: object) => object }
+    expect(next.search({ whose: 'students' })).toEqual({ whose: 'students', req: STUDENT_LEAVE[0]!.leaveId })
+    const ahead = within(await section(/^Approved/)).getAllByRole('link')[0]!
+    await userEvent.click(ahead)
+    expect(go).toHaveBeenCalledWith(expect.stringMatching(/^\/academics\/students\//))
+  })
+
+  describe('answering', () => {
+    const ask = STUDENT_LEAVE[0]!
+    const sent = vi.fn()
+    const request = async (status = 200) => {
+      server.use(http.patch('/api/academics/students/:studentId/leave-requests/:leaveId', async ({ request: r, params }) => {
+        sent(params.studentId, params.leaveId, await r.json())
+        return status === 200 ? HttpResponse.json({ ...ask, status: 'approved' }) : HttpResponse.json({ statusCode: status, message: 'No' }, { status })
+      }))
+      route.search = { whose: 'students', req: ask.leaveId }
+      open('Principal')
+      return screen.findByRole('dialog', { name: /^Leave request for/ }, { timeout: 4000 })
+    }
+
+    it('approves with the version that was read', async () => {
+      const panel = await request()
+      await userEvent.click(within(panel).getByRole('button', { name: /^Approve/ }))
+      await waitFor(() => expect(sent).toHaveBeenCalledExactlyOnceWith(ask.studentId, ask.leaveId, { action: 'approve', version: ask.version }))
+      expect(await screen.findByText(/^Approved\./)).toBeInTheDocument()
+    })
+
+    it('turns down with a reason the family sees, or none', async () => {
+      const panel = await request()
+      await userEvent.click(within(panel).getByRole('button', { name: 'Turn down' }))
+      expect(panel).toHaveTextContent('optional · the family sees this')
+      await userEvent.click(within(panel).getByRole('button', { name: 'Turn down' }))
+      await waitFor(() => expect(sent).toHaveBeenLastCalledWith(ask.studentId, ask.leaveId, { action: 'reject', version: ask.version }))
+    })
+
+    it('a refusal keeps the panel and says nothing changed', async () => {
+      const panel = await request(409)
+      await userEvent.click(within(panel).getByRole('button', { name: /^Approve/ }))
+      expect(await within(panel).findByRole('alert')).toHaveTextContent('Didn’t approve it. Nothing changed: the family still sees it as waiting.')
+    })
   })
 
   it('reads in Nepali', async () => {
