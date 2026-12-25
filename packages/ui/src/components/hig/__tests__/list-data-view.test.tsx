@@ -16,7 +16,7 @@
  * - F10: list rows carry no chevron upright on a phone.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { cleanup, act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import { i18n, initI18n } from '@edforge/i18n'
 import {
@@ -131,7 +131,7 @@ describe('filter groups and the URL', () => {
 })
 
 describe('FilterSheet for a server-counted list', () => {
-  it('tells the list its draft while open, and says Apply until the count comes back', () => {
+  it('tells the list its draft while open, and says Apply until the count comes back', async () => {
     const onDraftChange = vi.fn()
     const sections = filterSections(GROUPS)
     const { rerender } = render(
@@ -143,9 +143,10 @@ describe('FilterSheet for a server-counted list', () => {
     expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument()
     rerender(<FilterSheet open onClose={vi.fn()} sections={sections} value={{}} onApply={vi.fn()} resultCount={() => 1} onDraftChange={onDraftChange} />)
     expect(screen.getByRole('button', { name: 'Show 1 result' })).toBeInTheDocument()
+    await act(async () => {})
   })
 
-  it('turns a one-value group’s chip off on a second tap', () => {
+  it('turns a one-value group’s chip off on a second tap', async () => {
     const onApply = vi.fn()
     render(<FilterSheet open onClose={vi.fn()} sections={filterSections([{ ...GROUPS[0], type: 'single' }])} value={{}} onApply={onApply} />)
     const b = screen.getByRole('radio', { name: 'Grade 7 B' })
@@ -157,6 +158,7 @@ describe('FilterSheet for a server-counted list', () => {
     expect(screen.getByRole('radio', { name: 'Grade 7 A' })).toHaveAttribute('aria-checked', 'false')
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     expect(onApply).toHaveBeenCalledWith({})
+    await act(async () => {})
   })
 })
 
@@ -226,6 +228,7 @@ describe('rows (F9, F10)', () => {
 
 describe('counts in Nepali', () => {
   afterEach(async () => {
+    cleanup()
     await i18n.changeLanguage('en')
   })
 
@@ -242,6 +245,7 @@ describe('counts in Nepali', () => {
     const button = screen.getByRole('button', { name: 'फिल्टर, १२ लागू' })
     expect(button).toHaveTextContent('१२')
     expect(screen.getByRole('button', { name: '४२ नतिजा देखाउनुहोस्' })).toBeInTheDocument()
+    await act(async () => {})
   })
 
   it('a phone on its side uses Nepali digits too', async () => {
@@ -256,5 +260,6 @@ describe('counts in Nepali', () => {
     )
     expect(screen.getByRole('button', { name: 'फिल्टर, १२ लागू' })).toHaveTextContent('१२')
     expect(screen.getByRole('button', { name: '४२ नतिजा देखाउनुहोस्' })).toBeInTheDocument()
+    await act(async () => {})
   })
 })

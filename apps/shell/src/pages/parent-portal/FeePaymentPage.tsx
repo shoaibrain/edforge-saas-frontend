@@ -26,6 +26,7 @@ import { useAppStore } from '../../stores/app.store'
 import { useParentPortal } from './ParentPortalLayout'
 import { useAllStudentInvoices } from '../../hooks/useAllStudentInvoices'
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
+import { SiblingBills } from './SiblingBills'
 
 import { InvoiceDetail } from '../../components/payments/InvoiceDetail'
 
@@ -47,7 +48,7 @@ export default function FeePaymentPage() {
   const settings = useSettings()
   const { format } = useCurrency(settings)
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const { activeChild } = useParentPortal()
+  const { activeChild, children = [] } = useParentPortal()
 
   const [view, setView] = useState<PageView>('list')
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null)
@@ -85,8 +86,8 @@ export default function FeePaymentPage() {
   if (!schoolId) {
     return (
       <div className="text-center py-16">
-        <CreditCard className="w-10 h-10 mx-auto mb-3 opacity-40" style={{ color: 'rgb(var(--text-tertiary))' }} />
-        <p className="text-sm" style={{ color: 'rgb(var(--text-tertiary))' }}>
+        <CreditCard className="w-10 h-10 mx-auto mb-3 opacity-40 text-[rgb(var(--text-tertiary))]" />
+        <p className="text-sm text-[rgb(var(--text-tertiary))]">
           Select a school to view fee payments.
         </p>
       </div>
@@ -100,11 +101,11 @@ export default function FeePaymentPage() {
   if (invoicesError && (invoicesError as any)?.response?.status === 403) {
     return (
       <div className="text-center py-16">
-        <ShieldX className="w-10 h-10 mx-auto mb-3" style={{ color: 'rgb(var(--state-warning-fg))' }} />
-        <p className="text-sm font-medium" style={{ color: 'rgb(var(--text-primary))' }}>
+        <ShieldX className="w-10 h-10 mx-auto mb-3 text-[rgb(var(--state-warning-fg))]" />
+        <p className="text-sm font-medium text-[rgb(var(--text-primary))]">
           You don't have permission to view billing information.
         </p>
-        <p className="text-xs mt-1" style={{ color: 'rgb(var(--text-tertiary))' }}>
+        <p className="text-xs mt-1 text-[rgb(var(--text-tertiary))]">
           Please contact your school administrator if you believe this is an error.
         </p>
       </div>
@@ -115,8 +116,8 @@ export default function FeePaymentPage() {
   if (invoicesError) {
     return (
       <div className="text-center py-16">
-        <AlertTriangle className="w-10 h-10 mx-auto mb-3" style={{ color: 'rgb(var(--state-danger-fg))' }} />
-        <p className="text-sm font-medium" style={{ color: 'rgb(var(--text-primary))' }}>
+        <AlertTriangle className="w-10 h-10 mx-auto mb-3 text-[rgb(var(--state-danger-fg))]" />
+        <p className="text-sm font-medium text-[rgb(var(--text-primary))]">
           {t('error.failedToLoad')}
         </p>
       </div>
@@ -133,6 +134,8 @@ export default function FeePaymentPage() {
 
   return (
     <div className="px-7 py-8 space-y-10 max-w-5xl mx-auto">
+      <SiblingBills schoolId={schoolId} studentIds={children.map((c) => c.studentId).filter((id) => id !== activeChild.studentId)} />
+
       <ContentSection
         heading={t('title')}
         subheading={`${activeChild.firstName} — ${t('description')}`}

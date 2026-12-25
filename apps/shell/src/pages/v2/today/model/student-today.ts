@@ -129,3 +129,35 @@ export function dueDays(work: readonly DueWork[], today: string): DueDay[] {
     sub: titles.length > 2 ? andList(titles) : titles.join(' · '),
   }))
 }
+
+export interface CourseMark {
+  courseId: string
+  courseName?: string
+  termId: string
+  isFinal?: boolean
+  letterGrade?: string
+  numericGrade?: number | null
+  publishedAt?: string
+}
+
+export interface ScoreRow {
+  key: string
+  title: string
+  termId: string
+  /** The day it was published, in the school's calendar; absent when the server doesn't say. */
+  day?: string
+  value: string
+}
+
+/** The two latest final marks, newest first. A mark still being worked on is never shown. */
+export function latestScores(marks: readonly CourseMark[], dayOf: (at: string) => string): ScoreRow[] {
+  return marks
+    .filter((m) => m.isFinal === true && !!m.courseName)
+    .flatMap((m) => {
+      const value = m.letterGrade || (typeof m.numericGrade === 'number' ? `${Math.round(m.numericGrade)}%` : '')
+      return value ? [{ mark: m, value }] : []
+    })
+    .sort((a, b) => (b.mark.publishedAt ?? '').localeCompare(a.mark.publishedAt ?? '') || a.mark.courseName!.localeCompare(b.mark.courseName!))
+    .slice(0, 2)
+    .map(({ mark, value }) => ({ key: `${mark.courseId}-${mark.termId}`, title: mark.courseName!, termId: mark.termId, day: mark.publishedAt ? dayOf(mark.publishedAt) : undefined, value }))
+}

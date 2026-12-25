@@ -133,7 +133,7 @@ test.describe('phone root title with nothing in the bar', () => {
   test('build', async ({ page }) => {
     await mockSampleSchool(page, { persona: 'admin' })
     await page.goto('/academics/classrooms')
-    await expect(page.getByRole('heading', { level: 1, name: 'Classrooms' })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { level: 1, name: 'Classes' })).toBeVisible({ timeout: 30_000 })
     expect(await titleBox(page)).toEqual([8, 44])
   })
 
