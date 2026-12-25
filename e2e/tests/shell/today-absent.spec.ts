@@ -10,7 +10,8 @@ test('the principal reaches an absent student’s guardian from Today @phone', a
   await page.getByRole('main').getByRole('link', { name: /students are in$/ }).click()
   await expect(page).toHaveURL(/\/academics\/students\?.*show=today/)
   const call = page.getByRole('main').getByRole('link', { name: /^Call / })
-  await expect(call).toHaveCount(3)
+  // As many as Today's absent figure.
+  await expect(call).toHaveCount(24)
   await expect(call.first()).toHaveAttribute('href', /^tel:\+?\d{7,}$/)
   await expect(page.getByRole('main').getByText('No word from home').first()).toBeVisible()
 })
