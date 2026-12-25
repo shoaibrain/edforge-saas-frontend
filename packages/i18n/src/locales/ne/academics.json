@@ -6920,7 +6920,6 @@
     "lateWord": "ढिलो",
     "published": "{{date}} मा प्रकाशित",
     "part": "{{part}} {{obtained}}/{{full}}",
-    "reportCard": "प्रगति पत्र",
     "classAverage": "कक्षाको औसत {{value}}",
     "notGraded": "अङ्क दिइएको छैन",
     "billDue": "म्याद {{date}}",
