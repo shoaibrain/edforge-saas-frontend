@@ -13,6 +13,7 @@ import { ParentPage } from './ParentPage'
 import { StaffPage } from './StaffPage'
 import { StudentPage } from './StudentPage'
 import { TeacherPage } from './TeacherPage'
+import { WardenPage } from './WardenPage'
 
 export default function TodayV2() {
   const user = useAuthStore((s) => s.user)
@@ -27,6 +28,7 @@ export default function TodayV2() {
   if (role === 'student') return <StudentPage schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
   if (role === 'accountant') return <AccountantPage schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
   if (role === 'parent') return <ParentPage schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
+  if (role === 'warden') return <WardenPage schoolId={schoolId} href={(to) => placeHref(to, role)} />
   if (role === 'staff') return <StaffPage schoolId={schoolId} href={(to) => placeHref(to, role)} />
   return null
 }
