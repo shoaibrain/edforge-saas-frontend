@@ -139,6 +139,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
   const callable = allowed.find((g) => g.isPrimary) ?? allowed[0]
   const own = student.guardians?.filter((g) => !g.contactRestricted) ?? []
   const primary = callable ?? own.find((g) => g.isPrimary) ?? own[0]
+  const askOffice = !callable && !!primary && reach(primary) === 'unchecked'
   const primaryName = primary ? `${primary.firstName} ${primary.lastName}` : ''
   const fullName = student.fullName ?? `${student.firstName} ${student.lastName}`
 
@@ -187,7 +188,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
         name={fullName}
         personKind="student"
         context={[statusGroup(student.status) === 'left' ? t('school.students.status.left') : '', gradeName(student.currentGradeLevel, t), home?.teacherName ? k('homeroom', { name: home.teacherName }) : ''].filter(Boolean).join(' · ')}
-        line={!sees.family && primary ? k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }) : undefined}
+        line={!sees.family && primary ? [k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }), askOffice ? k('askOffice') : ''].filter(Boolean).join(' · ') : undefined}
         contactLabel={primary ? k('contact', { name: primaryName }) : undefined}
         contact={!sees.family && callable?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${callable.phone}` }] : undefined}
         actions={

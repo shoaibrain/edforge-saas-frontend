@@ -16,10 +16,10 @@ vi.mock('../../../../lib/i18n', () => ({
 const absence = vi.hoisted(() => ({ homeroom: false, saving: false, save: vi.fn() }))
 vi.mock('../useAbsenceReason', () => ({ useAbsenceReason: () => absence }))
 vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: { siblings: [] } }) }))
-const reads = vi.hoisted(() => ({ guardians: [] as object[], in: true }))
+const reads = vi.hoisted(() => ({ guardians: [] as object[], in: true, failed: false }))
 vi.mock('../../../../hooks/useContactReach', async () => {
   const { mayReachContact } = await import('@edforge/types')
-  return { useContactReach: () => ({ known: reads.in, mayReach: (c: object) => mayReachContact(c, reads.guardians) }) }
+  return { useContactReach: () => ({ known: reads.in, failed: reads.failed, mayReach: (c: object) => mayReachContact(c, reads.guardians) }) }
 })
 
 import { StudentRecord } from '../StudentRecord'
@@ -130,6 +130,22 @@ describe('student record', () => {
     expect(screen.queryByRole('button', { name: /studentRecord.call/ })).not.toBeInTheDocument()
     expect(screen.queryByText(/555-010/)).not.toBeInTheDocument()
     reads.in = true
+  })
+
+  it('says to ask the office when a sibling’s record can’t be read, without claiming a mark', () => {
+    reads.in = false
+    reads.failed = true
+    show('teacher', 'family')
+    expect(screen.getByText("Sarah Carter")).toBeInTheDocument()
+    expect(screen.getAllByText(/studentRecord.askOffice/).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /studentRecord.call/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/555-010/)).not.toBeInTheDocument()
+    cleanup()
+    const { container } = show('teacher', null)
+    expect(screen.getAllByText(/studentRecord.askOffice/).length).toBeGreaterThan(0)
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull()
+    reads.in = true
+    reads.failed = false
   })
 
   it('offers no Call for a guardian who must not be contacted', () => {
