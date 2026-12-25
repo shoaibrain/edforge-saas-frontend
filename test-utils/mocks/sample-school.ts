@@ -30,6 +30,7 @@ import {
   workspaceSettingsDto,
   studentNamed,
 } from '../fixtures/sample-school'
+import { healthAlerts, studentAttendance, studentFamily, studentProfileDto } from '../fixtures/sample-school/student-record'
 import {
   SECTIONS,
   STAFF_LEAVE,
@@ -324,6 +325,30 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const s = students.find((x) => x.id === params.studentId)
       return s ? HttpResponse.json(studentDto(s)) : notFound(new URL(request.url).pathname)
     }),
+
+    // The record: a parent or the student reads their own children's or their own, nobody else's.
+    http.get(`${A}/students/:studentId/profile`, ({ params, request }) => {
+      const s = students.find((x) => x.id === params.studentId)
+      if (!s) return notFound(new URL(request.url).pathname)
+      if (ownChildren && !ownChildren.has(s.id)) return refused('FORBIDDEN')
+      return HttpResponse.json(studentProfileDto(s, { health: family || ['admin', 'principal', 'nurse'].includes(persona ?? '') }))
+    }),
+    http.get(`${A}/students/:studentId/family`, ({ params, request }) => {
+      const s = students.find((x) => x.id === params.studentId)
+      if (family) return refused('FORBIDDEN')
+      return s ? HttpResponse.json(studentFamily(s)) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/attendance/student/:studentId`, ({ params, request }) => {
+      const url = new URL(request.url)
+      // As the server: another family's child reads as no days, not as an error.
+      if (ownChildren && !ownChildren.has(String(params.studentId))) return HttpResponse.json([])
+      const days = studentAttendance(String(params.studentId), url.searchParams.get('startDate'), url.searchParams.get('endDate'))
+      return days ? HttpResponse.json(days) : notFound(url.pathname)
+    }),
+    http.get(`${A}/schools/:schoolId/health-alerts`, ({ request }) =>
+      ['admin', 'principal', 'vice-principal', 'teacher', 'nurse'].includes(persona ?? '')
+        ? HttpResponse.json(healthAlerts(new URL(request.url).searchParams.get('studentId') ?? ''))
+        : refused('FORBIDDEN')),
 
     http.get(`${A}/leave-requests`, ({ request }) => {
       const q = new URL(request.url).searchParams
