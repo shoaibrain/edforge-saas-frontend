@@ -244,12 +244,12 @@ export const COUNTER_TODAY: ReadonlyArray<{ student: string; amount: number; by:
   { student: 'Isaac Lewis', amount: 900, by: 'card', at: '08:52', drawn: true },
   { student: 'Ashley Greene', amount: 780, by: 'card', at: '08:31', drawn: true },
   { student: 'Philip Anderson', amount: 5100, by: 'bank', at: '08:12', drawn: true },
-  { student: 'June Jordan', amount: 3600, by: 'card', at: '08:09', drawn: false },
-  { student: 'Elijah Gordon', amount: 1870, by: 'check', at: '08:07', drawn: false },
-  { student: 'Sophia Edwards', amount: 1795, by: 'cash', at: '08:05', drawn: false },
-  { student: 'Maya Thomas', amount: 400, by: 'card', at: '08:03', drawn: false },
-  { student: 'Caleb Young', amount: 380, by: 'cash', at: '08:02', drawn: false },
-  { student: 'Harper Morgan', amount: 350, by: 'card', at: '08:01', drawn: false },
+  { student: 'June Jordan', amount: 3600, by: 'card', at: '08:49', drawn: false },
+  { student: 'Elijah Gordon', amount: 1870, by: 'check', at: '08:44', drawn: false },
+  { student: 'Sophia Edwards', amount: 1795, by: 'cash', at: '08:40', drawn: false },
+  { student: 'Maya Thomas', amount: 400, by: 'card', at: '08:27', drawn: false },
+  { student: 'Caleb Young', amount: 380, by: 'cash', at: '08:20', drawn: false },
+  { student: 'Harper Morgan', amount: 350, by: 'card', at: '08:15', drawn: false },
 ]
 /** The latest receipt's number; the ones before it count down. */
 export const LATEST_RECEIPT = 1214
