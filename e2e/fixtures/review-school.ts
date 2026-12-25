@@ -24,6 +24,7 @@ import { peopleScenarios } from '../../test-utils/mocks/people/scenarios'
 import { sampleProfileScenarios } from '../../test-utils/mocks/people/sample-profile'
 import { createPeopleHandlers } from '../../test-utils/mocks/people/handlers'
 import { financeHandlers, financeScenarios } from '../../test-utils/scenarios/finance'
+import { calendarScenario } from '../../test-utils/scenarios/calendar'
 import { familyTodayScenarios } from '../../test-utils/scenarios/family-today'
 import { askLeaveScenario } from '../../test-utils/scenarios/ask-leave'
 import { decideLeaveScenario, leaveScenarios, recordLeaveScenario } from '../../test-utils/scenarios/leave'
@@ -71,6 +72,9 @@ export function reviewScenario(name: string): RequestHandler[] | undefined {
   if (name.startsWith('people-leave-ask-for-leave:')) return askLeaveScenario(name)
   if (name.startsWith('people-')) return peopleScenarios[name]
   if (name.startsWith('shell-today-parent')) return familyTodayScenarios[name]
+  if (name.startsWith('shell-calendar:')) return calendarScenario(name)
+  // A Schedule state judged as a family (map.json `as`) is named by its screen; the sign-in says whose it is.
+  if (name.startsWith('shell-calendar-schedule:')) return calendarScenario(`shell-calendar::${name.split(':')[1]}`)
   // The office Today reads the review school's defaults below; it has no handlers of its own yet.
   if (name === 'shell-today-today:default') return []
   // Search's built states differ only in what the capture types, so the defaults below serve them all.

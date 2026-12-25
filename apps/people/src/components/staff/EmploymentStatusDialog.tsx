@@ -27,7 +27,6 @@ import { ENDED_EMPLOYMENT, allowedNextStatuses, isClassesUnknownError, openClass
 import { jobKey, teaches } from '../../lib/people'
 import { useStaffRefusal } from './useStaffRefusal'
 import { useLedOpenClasses } from '../../hooks/usePeopleData'
-import { useActiveSchoolId } from '../../stores/app.store'
 import { OpenClassesCallout, type OpenClassesPrompt } from './OpenClassesCallout'
 
 const REASON_MAX = 255
@@ -169,7 +168,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
     : []
   // #1736: a teacher who stops working keeps their open classes until the school picks someone else; warn, never block.
   const stopsWorking = !!status && status !== 'active'
-  const led = useLedOpenClasses(staff.staffId, useActiveSchoolId(), stopsWorking && !!staff.role && teaches(staff.role))
+  const led = useLedOpenClasses(staff.staffId, stopsWorking && !!staff.role && teaches(staff.role))
   const classes = stopsWorking ? (led.data ?? []) : []
   const classList = classes.slice(0, CLASSES_SHOWN).map((c) => c.label).join(', ')
   const moreClasses = classes.length - CLASSES_SHOWN
