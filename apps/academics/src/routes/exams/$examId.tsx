@@ -4,7 +4,7 @@
  * teacher gets their own papers (design `academics-exams-scoring-teacher`) and
  * those who check it get every class's paper (design
  * `academics-exams-check-marks`), and once scoring has ended everyone gets the
- * report cards (design `academics-exams-results`). Everything else gets the older exam page,
+ * report cards (design `academics-exams-results`), if they may read them. Everything else, or a tab asked for, gets the older exam page,
  * which has its own phone branch (E2) for the default tab.
  */
 import { useParams, useSearch } from '@tanstack/react-router'
@@ -18,11 +18,14 @@ import { ExamDetailPage } from './ExamDetailPage'
 export function ExamDetailModule() {
   const { examId } = useParams({ strict: false }) as { examId: string }
   const { paper, section } = useSearch({ strict: false }) as { paper?: string; section?: string }
+  const { stage, tab } = useSearch({ strict: false }) as { stage?: 'schedule'; tab?: string }
   const read = useExamStage(examId)
-  if (read.scorer && read.on && (read.loading || read.exam?.status === 'in_progress')) return <TeacherScoring read={read} examId={examId} />
+  // A tab of the exam's own page was asked for: its details, subjects, scores or report cards.
+  if (tab) return <ExamDetailPage />
+  if (read.scorer && read.on && stage !== 'schedule' && (read.loading || read.exam?.status === 'in_progress')) return <TeacherScoring read={read} examId={examId} />
   if (!read.scorer && read.on && read.ctx.perms.transition && read.exam?.status === 'in_progress') return <CheckScores read={read} examId={examId} paper={paper} section={section} />
-  if (read.on && (read.exam?.status === 'closed' || read.exam?.status === 'published')) return <ResultsStage read={read} examId={examId} />
+  if (read.on && read.ctx.perms.viewCards && (read.exam?.status === 'closed' || read.exam?.status === 'published')) return <ResultsStage read={read} examId={examId} />
   const unsat = read.exam?.status === 'draft' || read.exam?.status === 'scheduled'
-  if (read.on && unsat) return <ScheduleStage read={read} examId={examId} />
+  if (read.on && (unsat || (read.scorer && stage === 'schedule' && read.exam?.status === 'in_progress'))) return <ScheduleStage read={read} examId={examId} />
   return <ExamDetailPage />
 }

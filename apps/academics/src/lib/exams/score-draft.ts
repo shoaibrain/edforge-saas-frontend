@@ -1,10 +1,9 @@
 /**
  * Scores typed on Enter scores that the server doesn't hold yet (a split
  * paper saves a row only once every part is in, and a save can fail), kept
- * on this device per exam, paper and class with the time each row was typed.
- * A kept row never lies over a newer save: when the server's copy of that row
- * changed after it was typed here, the server's copy wins and the kept row
- * is dropped.
+ * on this device per exam, paper and class with the version of the saved row
+ * it was typed over. A typed score is never dropped for a newer save: it
+ * comes back as a clash the reader settles.
  */
 import { draftOwner, isOwnDraft, markDraftKey, type StorageOwner } from '@edforge/config/user-storage'
 import type { MarkEdit, SavedScore } from './marks'
@@ -13,6 +12,8 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
 export interface KeptRow {
   edit: MarkEdit
+  /** Version of the saved row it was typed over; null when there was none. */
+  version: number | null
   at: number
 }
 
@@ -46,14 +47,25 @@ export function writeKept(key: string, rows: Record<string, KeptRow>): void {
   }
 }
 
-/** The kept rows still worth showing: those whose saved row is not newer than the typing. */
-export function keptOverSaved(kept: Readonly<Record<string, KeptRow>>, saved: ReadonlyMap<string, SavedScore>): Record<string, KeptRow> {
-  const out: Record<string, KeptRow> = {}
+export const versionOf = (row: SavedScore | undefined): number | null => (row ? (row.version ?? 0) : null)
+
+/**
+ * Kept rows against what is saved now: those the server already holds drop
+ * out, those typed over the row as it still stands are `unsent`, and those
+ * whose saved row has changed since are `clashed`. Versions are compared,
+ * never this device's clock with the server's.
+ */
+export function sortKept(
+  kept: Readonly<Record<string, KeptRow>>,
+  saved: ReadonlyMap<string, SavedScore>,
+  holds: (saved: SavedScore, edit: MarkEdit) => boolean,
+): { unsent: Record<string, KeptRow>; clashed: Record<string, KeptRow> } {
+  const unsent: Record<string, KeptRow> = {}
+  const clashed: Record<string, KeptRow> = {}
   for (const [id, row] of Object.entries(kept)) {
     const s = saved.get(id)
-    const savedAt = s?.updatedAt ? Date.parse(s.updatedAt) : NaN
-    if (Number.isFinite(savedAt) && savedAt > row.at) continue
-    out[id] = row
+    if (s && holds(s, row.edit)) continue
+    ;(versionOf(s) === row.version ? unsent : clashed)[id] = row
   }
-  return out
+  return { unsent, clashed }
 }

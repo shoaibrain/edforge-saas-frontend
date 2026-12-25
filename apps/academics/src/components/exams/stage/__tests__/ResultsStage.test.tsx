@@ -1,12 +1,13 @@
 /** Results: publishing is offered only with the right to publish report cards, and a failed read never passes as none. */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ExamStageRead } from '../../../../hooks/useExamStage'
 import { ResultsStage } from '../ResultsStage'
 
 const cards = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const phone = vi.hoisted(() => ({ current: false }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => phone.current }))
 vi.mock('../../../../hooks/useResultCards', () => ({ useAllResultCards: () => cards.current }))
 vi.mock('../../../../hooks/usePublishExam', () => ({ publishRefusal: () => null, usePublishExam: () => ({ run: vi.fn(), reset: vi.fn(), running: false, failed: false, done: 0, total: 0, missingRemarks: null, missingMarks: null }) }))
@@ -38,6 +39,13 @@ describe('ResultsStage', () => {
     unmount()
     render(<ResultsStage read={read({ publishCards: true })} examId="x" />)
     expect(screen.getByRole('button', { name: 'Publish to families' })).toBeInTheDocument()
+  })
+
+  it('keeps the ledger, filters, subjects and scores a click away', async () => {
+    render(<ResultsStage read={read({})} examId="x" />)
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Score ledger, search and filters' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId', params: { examId: 'x' }, search: { tab: 'cards' } })
   })
 
   it('offers no publishing when not every card was read', () => {

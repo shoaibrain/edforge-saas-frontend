@@ -17,14 +17,14 @@ export function Title({ title, sub }: { title: string; sub: string }) {
 }
 
 /** Schedule, Scoring, Results: the exam moves itself along, so the stages not open wait, disabled. */
-export function Stages({ at, note, words }: { at: 'schedule' | 'scoring' | 'results'; note?: string; words: (key: string) => string }) {
+export function Stages({ at, note, words, onScoring }: { at: 'schedule' | 'scoring' | 'results'; note?: string; words: (key: string) => string; onScoring?: () => void }) {
   return (
     <div className="mb-5 flex flex-wrap items-center gap-3">
       <Segmented
         aria-label={words('stage')}
         value={at}
-        onChange={() => undefined}
-        options={(['schedule', 'scoring', 'results'] as const).map((value) => ({ value, label: words(value), disabled: value !== at }))}
+        onChange={(to) => { if (to === 'scoring') onScoring?.() }}
+        options={(['schedule', 'scoring', 'results'] as const).map((value) => ({ value, label: words(value), disabled: value !== at && !(value === 'scoring' && onScoring) }))}
       />
       {note ? <span className="text-phone-footnote text-text-secondary">{note}</span> : null}
     </div>

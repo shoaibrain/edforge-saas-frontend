@@ -9,11 +9,12 @@
  * set time and taking it back.
  */
 import { useState } from 'react'
+import { FileText, Table } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import type { ResultCardResponseDto } from '@aibrains/shared-types'
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { EmptyState, ErrorState, ListRow, GroupedList, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
+import { EmptyState, ErrorState, ListRow, GroupedList, MoreMenu, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import { useAllResultCards } from '../../../hooks/useResultCards'
 import { byPosition, cardLines } from '../../../lib/exams/cards'
@@ -55,14 +56,17 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
     ? [exam.publishedAt ? k('publishedOn', { date: formatSchoolDate(exam.publishedAt, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) }) : '', k(all.every((c) => c.status === 'published') ? 'withFamilies' : 'cards', { count: all.length, value: formatNumber(all.length) })].filter(Boolean).join(' · ')
     : k('cards', { count: all.length, value: formatNumber(all.length) })
   const toList = () => void navigate({ to: '/exams' })
+  // The ledger download, search, filters, totals, subjects and scores stay on the exam's own page.
+  const toTab = (tab: 'cards' | 'overview') => () => void navigate({ to: '/exams/$examId', params: { examId }, search: { tab } })
+  const jobs = [{ label: k('ledger'), icon: Table, onPress: toTab('cards') }, { label: k('details'), icon: FileText, onPress: toTab('overview') }]
   const publish = exam && whole && all.length && ctx.perms.publishCards && online ? <PublishResults exam={exam} count={all.length} /> : null
   const head = docked ? (
     <>
-      <ExamDock back={{ label: k('back'), href: '/academics/exams', onPress: toList }} />
+      <ExamDock back={{ label: k('back'), href: '/academics/exams', onPress: toList }} more={jobs} />
       <Title title={title} sub={sub} />
     </>
   ) : (
-    <PageHead title={title} sub={sub} back={{ label: k('back'), onPress: toList }} actions={publish} />
+    <PageHead title={title} sub={sub} back={{ label: k('back'), onPress: toList }} actions={<div className="flex items-center gap-2">{publish}<MoreMenu label={k('more')} items={jobs.map((j) => ({ label: j.label, onSelect: j.onPress }))} /></div>} />
   )
 
   if (read.denied || !ctx.perms.viewCards) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />

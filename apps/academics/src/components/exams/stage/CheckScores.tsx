@@ -10,11 +10,11 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Lock } from 'lucide-react'
+import { Check, FileText, Lock } from 'lucide-react'
 import type { ScoreChangeRequestResponseDto } from '@aibrains/shared-types'
 import { useDecideScoreChange, useScoreChanges } from '@edforge/api-client/hooks'
 import { useFramePage } from '@edforge/config/dock-place'
-import { Button, EmptyState, ErrorState, Modal, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
+import { Button, EmptyState, ErrorState, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import { Textarea } from '@edforge/ui/forms'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import type { ClassPaper } from '../../../lib/exams/stage'
@@ -45,17 +45,20 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
   const one = paper && section ? papers.find((p) => p.examCourseId === paper && p.sectionId === section) : undefined
   const back = () => void navigate(one ? { to: '/exams/$examId', params: { examId }, search: {} } : { to: '/exams' })
 
+  // Edit, move back, delete and subjects stay on the exam's own page.
+  const details = () => void navigate({ to: '/exams/$examId', params: { examId }, search: { tab: 'overview' } })
+
   const grades = exam?.gradeLevels?.length ? k('grades', { grades: gradeListLabel(exam.gradeLevels, ctx.gradeOrder, ctx.gradeLabel) }) : ''
   const title = one ? `${one.courseName} · ${one.sectionName}` : k('title')
   const sub = [exam?.examName, one ? '' : grades].filter(Boolean).join(' · ')
   const backWord = one ? k('title') : k('back')
   const head = docked ? (
     <>
-      <ExamDock back={{ label: backWord, href: '/academics/exams', onPress: back }} />
+      <ExamDock back={{ label: backWord, href: '/academics/exams', onPress: back }} more={[{ label: k('details'), icon: FileText, onPress: details }]} />
       <Title title={title} sub={sub} />
     </>
   ) : (
-    <PageHead title={title} sub={sub} back={{ label: backWord, onPress: back }} />
+    <PageHead title={title} sub={sub} back={{ label: backWord, onPress: back }} actions={<MoreMenu label={k('more')} items={[{ label: k('details'), onSelect: details }]} />} />
   )
 
   if (read.denied) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />
@@ -93,10 +96,9 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
     if (p.stage === 'checked' || p.stage === 'locked') {
       const Mark = p.stage === 'locked' ? Lock : Check
       return (
-        <span className="text-text-secondary">
-          <Mark aria-hidden="true" className="size-4" />
-          <span className="sr-only">{k(p.stage)}</span>
-        </span>
+        <Button variant="plain" onClick={() => open(p)} aria-label={k('openPaper', { paper: `${p.courseName} ${p.sectionName}`, state: k(p.stage) })}>
+          <Mark aria-hidden="true" className="size-4 text-text-secondary" />
+        </Button>
       )
     }
     if (p.stage === 'submitted')
@@ -105,8 +107,12 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
           {k('check')}
         </Button>
       )
-    if (entered(p) === 0) return <span className="font-semibold text-state-warning-fg">{k('notStarted')}</span>
-    return <span className="tabular-nums text-text-secondary">{k('of', { n: formatNumber(entered(p)), all: formatNumber(size(p)) })}</span>
+    const state = entered(p) === 0 ? k('notStarted') : k('of', { n: formatNumber(entered(p)), all: formatNumber(size(p)) })
+    return (
+      <Button variant="plain" onClick={() => open(p)} aria-label={k('openPaper', { paper: `${p.courseName} ${p.sectionName}`, state })}>
+        <span className={entered(p) === 0 ? 'font-semibold text-state-warning-fg' : 'tabular-nums text-text-secondary'}>{state}</span>
+      </Button>
+    )
   }
 
   const register = phone ? (
@@ -124,7 +130,10 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
                 {ready.length ? k('ready', { subjects: ready.map((p) => p.courseName).join(', ') }) : waiting ? k('waitingStart', { count: waiting }) : k('nothing')}
               </span>
             </span>
-            {ready[0] ? cell(ready[0]) : null}
+            <span className="flex flex-none flex-col items-end">
+              {(ready.length ? ready.slice(0, 1) : []).map((p) => <span key={p.key}>{cell(p)}</span>)}
+              <MoreMenu label={k('papersOf', { name })} items={mine.map((p) => ({ label: p.courseName, onSelect: () => open(p) }))} />
+            </span>
           </li>
         )
       })}

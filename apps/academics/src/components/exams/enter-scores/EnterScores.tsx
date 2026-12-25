@@ -77,7 +77,7 @@ import {
 import { useEnterScores } from '../../../hooks/useEnterScores'
 import { STAGES } from '../../../lib/exams/sheets'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { classroomTitle, publishClassroomCrumb } from '../../../lib/classroom-title'
+import { classroomTitle, publishClassroomCrumb, publishTrail } from '../../../lib/classroom-title'
 import { badParts, isIn, nextBook, paperTitle, partFilled, rowTotal, scoreProblem, sheetCounts, typedOf, type ScorePart } from '../../../lib/exams/enter-scores'
 import { blankEdit, editFromSaved } from '../../../lib/exams/marks'
 
@@ -101,6 +101,17 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
   useTaskFrame({ title, onCancel: () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId } }) })
   useDockPlace({ shape: 'task', kind: 'StudentAssessment' })
   useEffect(() => publishClassroomCrumb(sectionId, crumb), [sectionId, crumb])
+  const examId = s.exam?.examId
+  const scored = s.exam?.examName ?? ''
+  const examsLabel = k('exams')
+  useEffect(() => {
+    if (!examId || !title) return
+    return publishTrail(`/classrooms/${sectionId}/marks`, [
+      { label: examsLabel, path: '/academics/exams' },
+      { label: scored, path: `/academics/exams/${examId}` },
+      { label: title },
+    ])
+  }, [sectionId, examId, scored, title, examsLabel])
 
   // No paper of this class is being scored: back to the class.
   useEffect(() => {
@@ -199,7 +210,7 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
     },
   })
 
-  const failed = new Set(s.save.failed ?? [])
+  const failed = new Set(s.save.failed)
   const say = (id: string): ReactNode => {
     const c = conflicts[id]
     if (c) {
@@ -230,6 +241,10 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
           ))}
         </>
       )
+    // A part still missing isn't worth a word while the row is being typed.
+    const left = s.unsaved[id]
+    if (left === 'unsent' && online) return <LedgerSay tone="danger">{k('notSaved')}</LedgerSay>
+    if (left === 'partial' && fresh !== id) return <LedgerSay tone="neutral">{k('partial')}</LedgerSay>
     return null
   }
 
@@ -311,6 +326,8 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
       }
       const bad = badParts(edits[id], parts)
       if (bad.length) out.push([id, scoreProblem(typedOf(edits[id], bad[0]!.code), bad[0]!) === 'over' ? k('lookOver') : k('half')])
+      else if (s.unsaved[id] === 'partial' && fresh !== id) out.push([id, k('partial')])
+      else if (s.unsaved[id] === 'unsent' && online) out.push([id, k('notSaved')])
     }
     if (!out.length) return null
     return (
@@ -333,7 +350,8 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
 
   const line = (id: string) => {
     const n = rowOf(id)?.studentNumber
-    return n ? k('line', { id: n }) : ''
+    // Some schools' numbers already begin "ID".
+    return n ? (/^id\b/i.test(n) ? n : k('line', { id: n })) : ''
   }
 
   const grid = (

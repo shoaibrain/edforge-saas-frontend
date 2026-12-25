@@ -6,7 +6,7 @@
  * the quiet link rows.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { BookOpen, CalendarDays, Clock, LayoutGrid, School } from 'lucide-react'
 import { PageHero } from '../PageHero'
@@ -20,6 +20,7 @@ beforeAll(async () => {
 })
 
 afterEach(async () => {
+  cleanup()
   if (i18n.language !== 'en') await i18n.changeLanguage('en')
 })
 

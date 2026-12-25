@@ -1,0 +1,259 @@
+/// <reference types="@testing-library/jest-dom" />
+/**
+ * Classes (design v2 `classes/list`): what each role sees. Leaders get the
+ * table with the facts line, grade heads and the four presets, and only the
+ * admin and the principal get Add a section; the counselor gets no attendance
+ * and Export only; a teacher gets a card per class, with Take attendance on a
+ * class that isn't marked. Search keeps the counts and says when nothing
+ * matches.
+ */
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { initI18n } from '@edforge/i18n'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import type { PhoneClasses, PhoneClassRow } from '../../classrooms/usePhoneClasses'
+import type { GradeSection } from '../../../../lib/grade-sections'
+
+const SCHOOL = 'school-1'
+const who = vi.hoisted(() => ({ role: 'Principal', lead: true, admin: false }))
+const search = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
+const actions = vi.hoisted(() => ({ value: null as unknown }))
+const navigate = vi.hoisted(() => vi.fn())
+const scoring = vi.hoisted(() => ({ value: [] as object[] }))
+
+const remindMutate = vi.fn()
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
+  useRouter: () => ({ buildLocation: ({ params }: { params: { sectionId: string } }) => ({ publicHref: `/academics/classrooms/${params.sectionId}` }) }),
+  useSearch: () => search.value,
+  Link: ({ children, to, params, className }: { children: ReactNode; to: string; params?: Record<string, string>; className?: string }) => (
+    <a className={className} href={Object.entries(params ?? {}).reduce((p, [k, v]) => p.replace(`$${k}`, v), to)}>
+      {children}
+    </a>
+  ),
+}))
+vi.mock('../useScoresDue', async (orig) => ({ ...(await orig<object>()), useScoring: () => scoring.value }))
+vi.mock('@edforge/abac', async () => {
+  const { createContext } = await import('react')
+  return {
+    usePermission: () => true,
+    useIsSchoolLead: () => who.lead,
+    useIsTenantAdmin: () => who.admin,
+    useAcadFlag: () => true,
+    ABACContext: createContext({
+      get user() {
+        return { id: 'u1', assignments: { [SCHOOL]: who.role }, schoolRoles: { [SCHOOL]: [who.role] } }
+      },
+    }),
+  }
+})
+vi.mock('@edforge/ui', async (orig) => ({
+  ...(await orig<object>()),
+  usePageActions: (a: unknown) => {
+    actions.value = a
+  },
+}))
+
+const row = (id: string, grade: string, identifier: string, o: Partial<PhoneClassRow> = {}): PhoneClassRow => ({
+  id,
+  title: `Homeroom ${grade} ${identifier}`,
+  subject: 'Homeroom',
+  identifier,
+  grade,
+  grades: [grade],
+  teacher: '',
+  teacherId: '',
+  students: 24,
+  recorded: 24,
+  meetsToday: true,
+  due: true,
+  register: true,
+  mine: false,
+  room: `Room 2${grade}`,
+  capacity: 26,
+  meetings: [],
+  days: [],
+  ...o,
+})
+const sec = (r: PhoneClassRow, o: Partial<GradeSection> = {}): GradeSection => ({
+  key: `${r.grade}|${r.identifier}`,
+  grade: r.grade,
+  letter: r.identifier,
+  openId: r.id,
+  classTeacher: r.teacher || null,
+  classTeacherId: r.teacherId || null,
+  teachers: [],
+  classroomIds: [r.id],
+  students: r.students,
+  recorded: r.recorded,
+  present: 22,
+  meetsToday: true,
+  due: true,
+  today: 'taken',
+  ...o,
+})
+const ROWS = [
+  row('k', 'K', 'A', { teacher: 'Ana Ruiz', teacherId: 't-ana', students: 18 }),
+  row('g1', '1', 'A', { teacher: 'Ben Lee', teacherId: 't-ben', students: 20 }),
+  row('g2', '2', 'A', { teacher: 'Cara Diaz', teacherId: 't-cara', students: 21 }),
+  row('8a', '8', 'A', { teacher: 'Dan Fox', teacherId: 't-dan' }),
+  row('8b', '8', 'B', { teacher: 'Claire Greene', teacherId: 't-claire', mine: true }),
+  row('9b', '9', 'B', { teacher: 'Bella Rivera', teacherId: 't-bella', recorded: 0, students: 25 }),
+  row('9a', '9', 'A', { students: 24 }),
+  row('9b-math', '9', 'B', { register: false, subject: 'Math', title: 'Math 9 B', teacher: 'Claire Greene', teacherId: 't-claire', mine: true, room: 'Room 206' }),
+]
+const SECTIONS: GradeSection[] = [
+  sec(ROWS[0]!),
+  sec(ROWS[1]!),
+  sec(ROWS[2]!),
+  sec(ROWS[3]!),
+  sec(ROWS[4]!),
+  sec(ROWS[5]!, { today: 'notTaken', recorded: 0, present: undefined, classroomIds: ['9b', '9b-math'] }),
+  sec(ROWS[6]!),
+]
+const data: PhoneClasses = {
+  schoolId: SCHOOL,
+  yearId: 'y1',
+  yearLabel: '2026–27',
+  today: '2027-02-10',
+  weekday: 3,
+  timeZone: 'America/Denver',
+  rows: ROWS,
+  sections: SECTIONS,
+  grades: ['K', '1', '2', '8', '9'],
+  dayKnown: true,
+  schoolDay: true,
+  byGrade: undefined,
+  staffId: 't-claire',
+  staffLoading: false,
+  loading: false,
+  error: false,
+  forbidden: false,
+  retry: () => undefined,
+  yearsLoading: false,
+  hasYear: true,
+  dayReadAt: Date.UTC(2027, 1, 10, 17, 20),
+}
+
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
+vi.mock('../../classrooms/usePhoneClasses', () => ({ usePhoneClasses: () => data }))
+vi.mock('../../../../hooks/useSchool', () => ({ useGradingPeriods: () => ({ data: [{ gradingPeriodId: 'w', name: 'Winter term', beginDate: '2027-01-04', endDate: '2027-03-19' }] }) }))
+vi.mock('../../../../hooks/useSectionRules', () => ({
+  useSectionGradeMismatches: (schoolId: string) => ({
+    data: schoolId
+      ? { sections: [{ sectionId: '9b-math', sectionName: 'Math 9 B', courseId: 'm9', academicYearId: 'y1', courseGrades: ['9'], students: [{ studentId: 'st-abby', studentName: 'Abigail Snyder', studentNumber: '2025-2891', gradeLevel: '10' }] }] }
+      : undefined,
+  }),
+}))
+vi.mock('../../../../hooks/useSchoolDays', () => ({ useSchoolDays: () => ({ days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], hours: null, isLoading: false }) }))
+vi.mock('../../../../hooks/useScheduleResources', () => ({
+  useSchoolClassPeriods: () => ({ data: { items: [] } }),
+}))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeature: (key: string) => key === 'acadAttendanceNudge' }))
+vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useRemindAttendance: () => ({ mutate: remindMutate }) }))
+vi.mock('../../../../hooks/useSections', () => ({ useDownloadRosterPdf: () => ({ mutateAsync: vi.fn() }) }))
+
+import { ClassesPage } from '../ClassesPage'
+
+function renderPage() {
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ClassesPage />
+    </QueryClientProvider>,
+  )
+}
+
+describe('Classes', () => {
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
+  beforeEach(() => {
+    vi.clearAllMocks()
+    scoring.value = []
+    Object.assign(who, { role: 'Principal', lead: true, admin: false })
+    search.value = {}
+    actions.value = null
+  })
+
+  it('gives a leader the facts line, the grade heads and the four presets', () => {
+    renderPage()
+    expect(screen.getByRole('heading', { name: 'Classes' })).toBeInTheDocument()
+    expect(screen.getByText('Winter term')).toBeInTheDocument()
+    const facts = screen.getByText(/not marked today/).closest('p')!
+    expect(facts).toHaveTextContent('5 grades · 7 classes · 156 students · 1 not marked today')
+    expect(screen.getByText('Kindergarten to Grade 2')).toBeInTheDocument()
+    expect(screen.getByText('3 classes · 59 students')).toBeInTheDocument()
+    expect(screen.getByText('2 sections · 49 students · 1 not marked')).toBeInTheDocument()
+    for (const name of [/^All/, /^Attendance in/, /^Not marked/, /^To fix/]) expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('No homeroom teacher').length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' })).toBeInTheDocument()
+  })
+
+  it('Remind sends one nudge, then the row says when the teacher was reminded', async () => {
+    remindMutate.mockImplementation((body: { sectionIds: string[] }, o: { onSuccess: (r: unknown) => void }) =>
+      o.onSuccess({ results: body.sectionIds.map((sectionId) => ({ sectionId, status: 'queued' })) }),
+    )
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' }))
+    expect(remindMutate).toHaveBeenCalledWith(expect.objectContaining({ sectionIds: [expect.any(String)] }), expect.anything())
+    expect(await screen.findByText(/^Reminded /)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' })).toBeNull()
+  })
+
+  it('gives the principal Add a section, and the vice-principal none', () => {
+    renderPage()
+    expect(actions.value).toEqual([expect.objectContaining({ label: 'Add a section' })])
+    Object.assign(who, { role: 'VicePrincipal' })
+    actions.value = null
+    renderPage()
+    expect(actions.value).toBeNull()
+  })
+
+  it('shows under To fix who is enrolled in another grade', () => {
+    search.value = { today: 'tofix' }
+    renderPage()
+    expect(screen.getByText('Abigail Snyder is enrolled in Grade 10')).toBeInTheDocument()
+    expect(screen.queryByText('Kindergarten to Grade 2')).not.toBeInTheDocument()
+  })
+
+  it('says when nothing matches a search, and keeps the counts', () => {
+    search.value = { q: 'Hendricks' }
+    renderPage()
+    expect(screen.getByText('No class or teacher matches “Hendricks”.')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Clear search' }).length).toBeGreaterThan(0)
+  })
+
+  it('gives the counselor no attendance', () => {
+    Object.assign(who, { role: 'Counselor', lead: false })
+    renderPage()
+    expect(screen.queryByText(/not marked today/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Attendance today' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^To fix/ })).not.toBeInTheDocument()
+    expect(actions.value).toBeNull()
+  })
+
+  it('tells a teacher which of their own classes still lacks scores, and opens that paper', () => {
+    Object.assign(who, { role: 'Teacher', lead: false })
+    const sheet = (sectionId: string, entered: number) => ({ examCourseId: 'paper-1', sectionId, part: 'theory', state: 'entering', allowed: ['edit'], progress: { students: 19, entered, notTaking: 1, missing: 18 - entered } })
+    // 9 B Math is this teacher's; 8 A is somebody else's.
+    scoring.value = [{ examId: 'e1', examName: 'Unit test 2', items: [sheet('8a', 3), sheet('9b-math', 12)] }]
+    renderPage()
+    expect(screen.getByText('12 of 18')).toBeInTheDocument()
+    expect(screen.queryByText('3 of 18')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Enter scores' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId', params: { examId: 'e1' }, search: { tab: 'marks', paper: 'paper-1' } })
+  })
+
+  it("gives a teacher a card per class, with Take attendance where the roll isn't in", () => {
+    Object.assign(who, { role: 'Teacher', lead: false })
+    renderPage()
+    expect(screen.getByRole('heading', { name: 'Your classes' })).toBeInTheDocument()
+    expect(screen.getByText('Homeroom teacher of 8 B · 2 classes')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Take attendance/ }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/$sectionId/attendance', params: { sectionId: '9b-math' } })
+    const own = screen.getByRole('link', { name: /Your class/ }).closest('article')!
+    expect(within(own).getByText('22 of 24 present today')).toBeInTheDocument()
+  })
+})
