@@ -10,13 +10,15 @@
 import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Button, ErrorState, GroupedList, ListRow, SkeletonRows } from '@edforge/ui'
+import { Button, ErrorState, GroupedList, ListRow, SkeletonRows, useIsPhone, useMediaQuery } from '@edforge/ui'
 import { usePortalScores, type SharedScore } from '../../hooks/usePortalScores'
 import { usePortalGradingPeriods } from '../../hooks/usePortalCurrentAcademicYear'
 
 export function MyScores({ studentId, schoolId, academicYearId, childName, onBack }: { studentId: string; schoolId: string; academicYearId?: string; childName?: string; onBack: () => void }) {
   const { t } = useTranslation('portal')
   const k = (key: string, o?: Record<string, unknown>) => String(t(`myScores.${key}`, o as never))
+  // On desktop the breadcrumb is the way back.
+  const inHand = [useIsPhone(), useMediaQuery('(pointer: coarse)')].some(Boolean)
   const { sharing, shared, cards } = usePortalScores(studentId, schoolId, academicYearId)
   // A card is named after its term; the card read itself carries no name.
   const terms = usePortalGradingPeriods(schoolId, academicYearId ?? '')
@@ -36,10 +38,12 @@ export function MyScores({ studentId, schoolId, academicYearId, childName, onBac
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6">
-      <Button variant="plain" onClick={onBack}>
-        <ChevronLeft aria-hidden="true" className="size-4" />
-        {k('back')}
-      </Button>
+      {inHand ? (
+        <Button variant="plain" onClick={onBack}>
+          <ChevronLeft aria-hidden="true" className="size-4" />
+          {k('back')}
+        </Button>
+      ) : null}
       <h1 className="large-title mb-1 mt-2 text-text-primary">{childName ? k('childTitle', { name: childName }) : k('title')}</h1>
       <p className="mx-1 mb-5 text-phone-footnote text-text-secondary">{childName ? k('privateChild', { name: childName }) : k('private')}</p>
 
