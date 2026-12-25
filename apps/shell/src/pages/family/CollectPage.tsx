@@ -215,8 +215,8 @@ function Collect() {
             {t('collect.back', { name })}
           </button>
         )}
-        {/* A phone's bar already names the page. */}
-        {!phone && <h1 className="m-0">{title}</h1>}
+        {/* On a phone the task bar shows this heading, so the page doesn't draw it a second time. */}
+        <h1 className={phone ? 'sr-only' : 'm-0'}>{title}</h1>
         {stop && <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{t('collect.sub', { stop })}</p>}
       </header>
       {!online && <LiveNotice>{t('collect.offline')}</LiveNotice>}
