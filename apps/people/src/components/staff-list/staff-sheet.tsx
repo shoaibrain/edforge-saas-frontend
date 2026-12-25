@@ -124,7 +124,8 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
       id: 'person',
       label: t('staffDir.col.person'),
       name: (r) => r.name,
-      cell: (r) => <Who face={face(r)} name={r.name} sub={o.jobOf(r)} />,
+      // A long job wraps, so the table stays inside its card and no column folds away beside the quick look.
+      cell: (r) => <Who face={face(r)} name={r.name} sub={<span className="block max-w-36 whitespace-normal">{o.jobOf(r)}</span>} />,
     },
     columns: leader ? (away ? [awayCol, goesTo, back] : [classes, today, lastSeen]) : [classes, active, email],
     phone: {
