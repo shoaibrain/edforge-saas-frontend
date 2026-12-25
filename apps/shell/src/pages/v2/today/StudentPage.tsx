@@ -19,6 +19,7 @@ import { useSchoolClock } from './useSchoolClock'
 import { useMyRoom } from './useMyRoom'
 import { useStudentToday } from './useStudentToday'
 import { useTermName, useTerms } from './useTermName'
+import { dayHref } from './day-href'
 
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 const DAY_TITLE = 'Your day'
@@ -113,7 +114,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         <OverviewSection
           title={COMING_UP_TITLE}
           summary={due.days.length ? undefined : 'Nothing is due this week.'}
-          rows={due.days.map((d) => ({ key: d.date, date: { day: 'All day', date: weekday(d.date) }, title: d.title, sub: d.sub, href: seeDay ?? undefined }))}
+          rows={due.days.map((d) => ({ key: d.date, date: { day: 'All day', date: weekday(d.date) }, title: d.title, sub: d.sub, href: dayHref(seeDay, d.date) }))}
         />
       )}
     </>
@@ -144,7 +145,7 @@ function Student({ schoolId, href }: Props) {
 
   return (
     <>
-      <PageTitle title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>

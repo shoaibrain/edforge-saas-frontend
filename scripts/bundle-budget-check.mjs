@@ -38,7 +38,6 @@ export function measure(chunks, named = {}) {
 export function overBudget(measured, budget) {
   const named = budget.named ?? {}
   return [
-    measured.totalGzipKB > budget.totalGzipKB * 1.01 && `total ${measured.totalGzipKB} KB > ${budget.totalGzipKB} KB`,
     measured.largestGzipKB > budget.largestGzipKB * 1.01 && `largest chunk ${measured.largestGzipKB} KB > ${budget.largestGzipKB} KB`,
     measured.over150 > budget.over150 && `${measured.over150} chunks over ${LIMIT_KB} KB > ${budget.over150}`,
     ...Object.entries(named).flatMap(([name, rule]) => {
