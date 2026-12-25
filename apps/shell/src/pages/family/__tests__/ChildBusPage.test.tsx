@@ -21,7 +21,7 @@ const m = vi.hoisted(() => ({
   apiGet: vi.fn(),
 }))
 vi.mock('../../../lib/shell-context', async (orig) => ({ ...(await orig<object>()), useSettings: () => ({ timezone: 'UTC' }) }))
-vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()), Navigate: ({ to }: { to: string }) => <p>went to {to}</p>, useParams: () => m.params, useNavigate: () => m.navigate }))
+vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()), Navigate: ({ to }: { to: string }) => <p>went to {to}</p>, useParams: () => m.params, useSearch: () => ({}), useNavigate: () => m.navigate }))
 const dock = vi.hoisted(() => vi.fn())
 vi.mock('@edforge/config/dock-place', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useDockPlace: dock }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (select: (s: unknown) => unknown) => select({ activeSchoolId: SCHOOL }) }))
@@ -31,7 +31,7 @@ vi.mock('@edforge/api-client/hooks', () => ({ useStudentBus: (_s: string, id: st
 
 const gate = vi.hoisted(() => ({ on: true, status: 'ready' }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: () => gate.on }))
-vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: gate.status }) }))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: gate.status, isOn: () => false }) }))
 
 import ChildBusPage from '../ChildBusPage'
 

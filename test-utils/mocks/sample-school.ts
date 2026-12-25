@@ -157,6 +157,8 @@ export const SWITCHES_ON = {
   acadResidenceRoomRules: true,
   acadTransport: true,
   acadBusTracking: true,
+  acadCollectors: true,
+  acadTransportPlanChanges: true,
   // Behind 'internal' UI flags, which also wait for the server's switch (packages/config acad-flags).
   acadSectionClosedLock: true,
   acadRegisterSections: true,
@@ -607,6 +609,16 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     // Bus 2's trip only: Bus 1's and Bus 3's are not held, so a leader's list of the morning's trips is not whole yet.
     http.get(`${A}/transport/live`, () => (family ? refused('TRANSPORT_LIVE_SCHOOL_ONLY') : HttpResponse.json({ items: trip ? [trip] : [] }))),
+    http.get(`${A}/students/:studentId/collectors`, ({ params }) =>
+      HttpResponse.json({
+        studentId: params.studentId,
+        items: [
+          { collectorId: 'col-maya', name: 'Maya Carter', relationship: 'Aunt', kind: 'standing', status: 'active' },
+          { collectorId: 'col-robert', name: 'Robert Carter', relationship: 'Father', kind: 'standing', status: 'active' },
+          { collectorId: 'col-linda', name: 'Linda Carter', relationship: 'Grandmother', kind: 'standing', status: 'active' },
+        ],
+      }),
+    ),
     http.get(`${A}/transport/students/:studentId/bus`, ({ params, request }) => {
       const id = String(params.studentId)
       if (ownChildren && !ownChildren.has(id)) return HttpResponse.json({ code: 'STUDENT_NOT_FOUND', message: 'No such student at this school' }, { status: 404 })

@@ -519,6 +519,8 @@ const childBusRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home/bus/$studentId',
   component: ChildBusPage,
+  // "Someone else collects" is drawn as a sheet over this address.
+  validateSearch: (search: Record<string, unknown>): { collect?: boolean } => (search.collect ? { collect: true } : {}),
 })
 
 const schoolsRoute = createRoute({

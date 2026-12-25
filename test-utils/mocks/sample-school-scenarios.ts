@@ -83,6 +83,7 @@ const bigCounter = [
 
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
+const COLLECT = 'people-transport-someone-else'
 const EXAMS = 'academics-exams-list'
 const TODAY_PAGE = 'shell-today-today'
 const STUDENT_TODAY = 'shell-today-student'
@@ -237,6 +238,8 @@ const reminders = [
 /** The parent screens draw Ethan alone; only `two-children` shows both of Sarah Carter's children. */
 const onlyEthan = http.get('/api/academics/students', () => HttpResponse.json({ items: [studentListItem(studentNamed('Ethan Carter'), 'office', new Set())], hasMore: false, total: 1 }))
 const bus = (answer: Parameters<typeof http.get>[1]) => http.get(`${T}/students/:studentId/bus`, answer)
+
+const collectors = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/students/:studentId/collectors', answer)
 
 /** The moment and the last place the lost-signal states draw. */
 export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, '08:03') }, parent: { now: at(TODAY, '08:10'), last: at(TODAY, '08:03') } } as const
@@ -461,6 +464,16 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${PARENT}:error`]: [onlyEthan, bus(({ params }) => HttpResponse.json({ bus: childBus(String(params.studentId), SIGNAL_LOST.parent.now, tripAt(SIGNAL_LOST.parent.now, SIGNAL_LOST.parent.last)) }))],
   [`${PARENT}:no-bus`]: [onlyEthan, bus(() => HttpResponse.json({ bus: null }))],
   [`${PARENT}:loading`]: [onlyEthan, bus(held)],
+
+  [`${COLLECT}:default`]: [onlyEthan],
+  [`${COLLECT}:new-person`]: [onlyEthan],
+  [`${COLLECT}:friend`]: [onlyEthan],
+  [`${COLLECT}:sent`]: [onlyEthan],
+  [`${COLLECT}:save-error`]: [onlyEthan],
+  [`${COLLECT}:offline`]: [onlyEthan],
+  [`${COLLECT}:empty`]: [onlyEthan, collectors(({ params }) => HttpResponse.json({ studentId: params.studentId, items: [] }))],
+  [`${COLLECT}:error`]: [onlyEthan, collectors(failed('The list'))],
+  [`${COLLECT}:loading`]: [onlyEthan, collectors(held)],
 
   [`${EXAMS}:default`]: [],
   // Offline reads the school as it is; the harness cuts the signal once the page has read it.
