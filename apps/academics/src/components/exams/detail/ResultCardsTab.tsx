@@ -33,7 +33,7 @@ export interface ResultCardsTabProps {
   schoolName?: string
 }
 
-const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+const TH = 'px-3 py-2.5 text-left text-xs font-bold text-[rgb(var(--text-tertiary))]'
 const PAGE = 25
 
 export function ResultCardsTab({ ctx, exam, abilities, search, set, schoolName }: ResultCardsTabProps) {
