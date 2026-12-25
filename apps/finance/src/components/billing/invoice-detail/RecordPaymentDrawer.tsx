@@ -42,7 +42,7 @@ import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { useCurrentUserName } from '../../../hooks/useCurrentUserName'
 import { formatDate } from '../../../utils/format-date'
 import { FinanceDrawerShell } from '../../shared'
-import { bsSubOf } from './invoice-detail-utils'
+import { adSubOf } from './invoice-detail-utils'
 import {
   MANUAL_PAYMENT_MAX,
   validateRecordPayment,
@@ -167,7 +167,7 @@ export function RecordPaymentDrawer({
   const valid = validationError === null
   const partial = valid && amount < due
   const locked = uncertain !== null
-  const bsHint = bsSubOf(paidDate, settings)
+  const adHint = adSubOf(paidDate, settings)
 
   const resultFrom = (payment: Payment, remainingAfter: number | null, recovered: boolean): RecordedResult => ({
     amount: typeof payment.amount === 'number' ? payment.amount : attempted.current?.amount ?? amount,
@@ -562,7 +562,7 @@ export function RecordPaymentDrawer({
               {paidDate && (
                 <p className="mt-1 text-xs text-[rgb(var(--text-tertiary))]" data-testid="record-payment-date-tenant">
                   {formatDate(paidDate, settings)}
-                  {bsHint && ` · BS ${bsHint}`}
+                  {adHint && ` · ${adHint}`}
                 </p>
               )}
               {validationError === 'paid_date_required' && (

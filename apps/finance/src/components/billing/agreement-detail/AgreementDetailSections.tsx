@@ -14,7 +14,7 @@ import { personPicture } from '@edforge/ui/avatar'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { appLinkClick } from '@edforge/config/school-context-channel'
 import { formatDate, formatDateTime } from '../../../utils/format-date'
-import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
+import { adSubOf } from '../invoice-detail/invoice-detail-utils'
 import { FinanceWordMark } from '../../shared'
 import { invoiceWord, planWord } from '../../../lib/finance-words'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
@@ -47,11 +47,11 @@ const linkAccent = 'inline-flex items-center gap-0.5 font-semibold text-[rgb(var
 
 function DateCell({ date, settings }: { date?: string; settings: ResolvedSettings }) {
   if (!date) return <span className={muted}>—</span>
-  const bs = bsSubOf(date, settings)
+  const ad = adSubOf(date, settings)
   return (
     <>
       {formatDate(date, settings)}
-      {bs && <span className={cn('block text-xs', muted)}>{bs}</span>}
+      {ad && <span className={cn('block text-xs', muted)}>{ad}</span>}
     </>
   )
 }
@@ -315,7 +315,7 @@ export function AgreementHistoryCard({ detail, settings }: { detail: AgreementDe
               sub = actor ? t('agreement.page.history.by', { actor }) : null
               reason = item.entry.reason
             }
-            const bs = bsSubOf(when, settings)
+            const ad = adSubOf(when, settings)
             return (
               <li key={`${item.kind}-${item.at}-${i}`} className={cn('flex gap-3 px-4 py-3', i > 0 && 'border-t border-[rgb(var(--border-primary))]')}>
                 {dot(tone, icon)}
@@ -326,7 +326,7 @@ export function AgreementHistoryCard({ detail, settings }: { detail: AgreementDe
                 </div>
                 <span className={cn('flex-none text-right text-xs', muted)}>
                   {dateOnly ? formatDate(when, settings) : formatDateTime(when, settings)}
-                  {bs && <span className="block">{bs}</span>}
+                  {ad && <span className="block">{ad}</span>}
                 </span>
               </li>
             )

@@ -13,7 +13,7 @@ import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi, SCHOOL_ID, studentFamily } from '../../fixtures/finance'
 import type { FinanceCapture, FinanceMockOptions } from '../../fixtures/finance'
-import { E2E_TENANT } from '../../fixtures/role-data.mjs'
+import { useBsSchool } from '../../fixtures/bs-school'
 
 const FEE_TYPE_ENUM = new Set([
   'tuition', 'admission', 'exam', 'transport', 'library',
@@ -57,51 +57,6 @@ async function fillDates(page: Page) {
 }
 
 const saveDraft = (page: Page) => page.getByRole('button', { name: 'Save as draft' }).click()
-
-/**
- * A Bikram Sambat school. The school's own calendarSystem wins over the
- * tenant's (useResolvedSettings), so both are set.
- */
-async function useBsSchool(page: Page) {
-  await page.route('**/api/schools?**', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        items: [
-          {
-            schoolId: E2E_TENANT.schoolId,
-            tenantId: E2E_TENANT.tenantId,
-            name: E2E_TENANT.schoolName,
-            schoolCode: 'E2E-01',
-            schoolType: 'secondary',
-            status: 'active',
-            calendarSystem: 'bikram_sambat',
-            currentAcademicYearId: E2E_TENANT.academicYearId,
-          },
-        ],
-        hasMore: false,
-      }),
-    }),
-  )
-  await page.route('**/api/tenants/my/settings**', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        regional: {
-          defaultCurrency: 'NPR',
-          defaultTimezone: 'Asia/Kathmandu',
-          defaultCalendarSystem: 'bikram_sambat',
-          defaultDateFormat: 'YYYY-MM-DD',
-          defaultNumberFormat: 'south_asian',
-          defaultLocale: 'en-US',
-          defaultWeekStartsOn: 'sunday',
-        },
-      }),
-    }),
-  )
-}
 
 // The BS picker opens on the school's today (pinned in beforeEach).
 async function pickBs(page: Page, label: string, day: string, nextYears = 0) {

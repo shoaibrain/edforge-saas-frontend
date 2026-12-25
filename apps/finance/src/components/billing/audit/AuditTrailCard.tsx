@@ -20,7 +20,7 @@ import {
 } from '@edforge/finance-services'
 import { extractApiErrorCode } from '../../../lib/api-validation-errors'
 import { formatDateTime } from '../../../utils/format-date'
-import { bsSubOf } from '../invoice-detail/invoice-detail-utils'
+import { adSubOf } from '../invoice-detail/invoice-detail-utils'
 import { auditActionKey, auditStatusChange } from './audit-labels'
 
 export interface AuditTrailCardProps {
@@ -98,7 +98,7 @@ export function AuditTrailCard({ schoolId, entityType, entityId, settings, forma
           {audit.items.map((e) => {
             const shares = auditShares(e)
             const change = auditStatusChange(e)
-            const bs = bsSubOf(e.occurredAt, settings)
+            const ad = adSubOf(e.occurredAt, settings)
             return (
               <li key={e.id} className="px-4 py-2.5" data-testid="audit-row">
                 <div className="flex items-start justify-between gap-3">
@@ -110,7 +110,7 @@ export function AuditTrailCard({ schoolId, entityType, entityId, settings, forma
                   </p>
                   <span className="whitespace-nowrap text-right text-xs text-[rgb(var(--text-tertiary))]">
                     {formatDateTime(e.occurredAt, settings)}
-                    {bs && <span className="block text-2xs text-[rgb(var(--text-tertiary))]">BS {bs}</span>}
+                    {ad && <span className="block text-2xs text-[rgb(var(--text-tertiary))]">{ad}</span>}
                   </span>
                 </div>
                 {entityType === 'PAYMENT' && e.studentId && (
