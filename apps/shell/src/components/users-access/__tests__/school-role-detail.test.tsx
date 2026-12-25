@@ -143,10 +143,10 @@ describe('SchoolRoleDetailDialog', () => {
 
     const dialog = await screen.findByRole('dialog')
     await within(dialog).findByText(/From the staff record/)
-    const resource = within(dialog).getByRole('combobox', { name: 'Resource' })
+    const resource = within(dialog).getByRole('combobox', { name: /^Resource/ })
     expect(within(resource).queryByRole('option', { name: 'IEMIS' })).not.toBeInTheDocument()
     fireEvent.change(resource, { target: { value: 'students' } })
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Action' }), { target: { value: 'export' } })
+    fireEvent.change(within(dialog).getByRole('combobox', { name: /^Action/ }), { target: { value: 'export' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }))
     expect(within(dialog).getByText('Allowed: Export Students')).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
