@@ -25,7 +25,7 @@ test.describe('Payment targets on the Payments list', () => {
     await page.goto('/finance/payments?month=all')
 
     await expect(row(page, 'RCT-2082-0002')).toContainText('Sita Sharma')
-    await expect(row(page, 'RCT-2082-0002')).toContainText(/Previous dues · as of .*2026/)
+    await expect(row(page, 'RCT-2082-0002')).toContainText('Previous dues · as of 1 Baishakh 2083')
     await expect(row(page, 'RCT-2082-0003')).toContainText('Aarav Sharma')
     await expect(row(page, 'RCT-2082-0003')).toContainText('INV-2082-0001 + Previous dues')
     // A family payment names each student it paid for (the row no longer adds a count).
