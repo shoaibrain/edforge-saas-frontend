@@ -5,7 +5,7 @@
  * Showing menu, what "+N" opens and drag (ruling 20:38).
  */
 import { useMemo, useState } from 'react'
-import { CloudOff, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { addIsoDays, useSchoolToday } from '@edforge/date-utils'
 import {
@@ -17,8 +17,8 @@ import {
   cn,
   ErrorState,
   HeadControls,
-  InlineAlert,
   LoadingState,
+  OfflineBanner,
   Segmented,
   TimeActions,
   useCalendarFilters,
@@ -280,9 +280,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
       </div>
       <div className="flex flex-col gap-3.5">
         {!online && (
-          <InlineAlert variant="neutral" icon={<CloudOff aria-hidden="true" />}>
-            {WORDS.offline(calendar.readAt ? clockWords(minuteAt(calendar.readAt, settings?.timezone)) : clockWords(clock.minute))}
-          </InlineAlert>
+          <OfflineBanner offline className="m-0" message={WORDS.offline(calendar.readAt ? clockWords(minuteAt(calendar.readAt, settings?.timezone)) : clockWords(clock.minute))} />
         )}
         <CalendarBar
           showing={showing(role, children.map((child) => child.firstName))}
