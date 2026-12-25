@@ -164,6 +164,9 @@ test.describe('Student account page (Accountant)', () => {
       const dueBox = (await due.boundingBox())!
       const amountBox = (await amount.boundingBox())!
       expect(amountBox.y).toBeGreaterThanOrEqual(dueBox.y + dueBox.height - 1)
+      const kind = (await page.getByText('Payment received').boundingBox())!
+      const after = (await page.getByText(/^Balance after/).first().boundingBox())!
+      expect(after.y >= kind.y + kind.height - 1 || after.x >= kind.x + kind.width - 1).toBe(true)
       await amount.evaluate((el) => el.scrollIntoView({ block: 'center' }))
       await page.screenshot({ path: test.info().outputPath('g7.png') })
     })
