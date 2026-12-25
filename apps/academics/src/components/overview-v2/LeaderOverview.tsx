@@ -83,11 +83,10 @@ export function LeaderOverview() {
   const remind = useRemindAttendance(schoolId)
   const [reminded, setReminded] = useState(false)
 
-  /** The class as the school calls it, with its teacher: "7 A, Bella Rivera". */
-  const described = missing.map((c) => {
-    const row = classes.data?.items.find((s) => s.sectionId === c.key)
-    return { ...c, name: row ? [row.sectionName, row.primaryTeacherName].filter(Boolean).join(', ') : c.name }
-  })
+  const rowFor = (key: string) => classes.data?.items.find((s) => s.sectionId === key)
+  /** As the school calls it: "7 A" on a phone, "7 A, Bella Rivera" where there is room. */
+  const named = missing.map((c) => ({ ...c, name: rowFor(c.key)?.sectionName || c.name }))
+  const described = named.map((c) => ({ ...c, name: [c.name, rowFor(c.key)?.primaryTeacherName].filter(Boolean).join(', ') }))
   const periods = useSchoolClassPeriods(schoolId, missing.length > 0)
   const timeZone = useSchoolSettings()?.timezone
   const now = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date())
@@ -113,7 +112,7 @@ export function LeaderOverview() {
         key: 'attendance',
         when: { time: 'Now', day: 'Today', now: true },
         title: missing.length === 1 ? '1 class hasn’t taken attendance' : `${missing.length} classes haven’t taken attendance`,
-        sub: phone ? classList(missing).replace(/\.$/, '') : [classList(described), ended].filter(Boolean).join(' '),
+        sub: phone ? classList(named).replace(/\.$/, '') : [classList(described), ended].filter(Boolean).join(' '),
         action: canRemind
           ? { label: reminded ? 'Reminded' : missing.length === 1 ? 'Remind' : missing.length === 2 ? 'Remind both' : `Remind all ${missing.length}`, onPress: remindAll, busy: remind.isPending, done: reminded }
           : { label: 'See which', onPress: open('/classrooms') },

@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { LeaderOverview } from '../LeaderOverview'
 
-const state = vi.hoisted(() => ({ remind: vi.fn(), canRemind: true, attendanceError: null as unknown, unavailable: false, inboxFailed: false, noClasses: false }))
+const state = vi.hoisted(() => ({ remind: vi.fn(), canRemind: true, attendanceError: null as unknown, unavailable: false, inboxFailed: false, noClasses: false, phone: false }))
 const read = vi.hoisted(() => <T,>(data: T) => ({ data, error: null, isError: false, isLoading: false, isSuccess: true, refetch: vi.fn() }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('@edforge/ui', async (actual) => ({ ...(await actual<typeof import('@edforge/ui')>()), useIsPhone: () => state.phone }))
 vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10', useSchoolSettings: () => ({ timezone: 'UTC' }) }))
 vi.mock('@edforge/api-client/features', () => ({ useFeature: () => state.canRemind }))
@@ -38,6 +39,7 @@ describe('LeaderOverview', () => {
     state.unavailable = false
     state.inboxFailed = false
     state.noClasses = false
+    state.phone = false
   })
 
   it('names the class and its teacher, and reminds them for today', () => {
@@ -47,6 +49,12 @@ describe('LeaderOverview', () => {
     expect(screen.getByText('3 enrollment applications')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Remind' }))
     expect(state.remind).toHaveBeenCalledWith({ date: '2027-02-10', sectionIds: ['a'] }, expect.anything())
+  })
+
+  it('names the class as the school does on a phone, without the teacher', () => {
+    state.phone = true
+    render(<LeaderOverview />)
+    expect(screen.getByText('7 A')).toBeInTheDocument()
   })
 
   it('opens the classes where reminders are off', () => {
