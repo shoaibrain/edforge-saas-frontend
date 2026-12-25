@@ -694,6 +694,13 @@ const academicsDayRoute = createRoute({
   component: SchoolDayPage,
   validateSearch: validateDaySearch,
 })
+// The design's Timetable place (pages/v2/timetable).
+const timetablePlaceRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/timetable',
+  component: placePage('timetable', NotFound),
+})
+
 const academicsTimetableRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/setup/timetable',
@@ -952,6 +959,7 @@ const routeTree = rootRoute.addChildren([
     academicsDayRoute,
     academicsTimetableRoute,
     academicsRoomsRoute,
+    timetablePlaceRoute,
     academicsSetupRoute,
     academicsYearRoute,
     academicsRoute,

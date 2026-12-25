@@ -1,0 +1,29 @@
+/** The day's plan: every page of the school's timetable, with lunch from the class periods. */
+import { useEffect, useMemo } from "react";
+import { useClassPeriods } from "../../../../hooks/useClassPeriods";
+import { useSchoolTimetable } from "../../../../hooks/useSchoolTimetable";
+import { dayPlan } from "./model";
+
+export function useDayPlan(schoolId: string, date: string) {
+  const day = useSchoolTimetable(schoolId, date);
+  const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = day;
+  // The wall says how many lessons the whole school has, so it waits for the last page.
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage && !isError) void fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
+  const bells = useClassPeriods(schoolId);
+  const plan = useMemo(() => {
+    const breaks = (bells.data?.items ?? [])
+      .filter((p) => p.periodType === "lunch")
+      .map((p) => ({ start: p.startTime, end: p.endTime }));
+    return dayPlan(day.data?.pages.flatMap((p) => p.periods) ?? [], breaks);
+  }, [day.data, bells.data]);
+  const loading = day.isPending || bells.isPending || (hasNextPage && !isError);
+  return {
+    plan,
+    loading,
+    failed: isError && !day.data,
+    stale: isError && !!day.data,
+    retry: () => void day.refetch(),
+  };
+}
