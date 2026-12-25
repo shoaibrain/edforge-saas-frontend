@@ -131,6 +131,7 @@
       "keyTaken": "Taken",
       "keyAbsent": "{{n}} or more absent",
       "order": "Not-marked grades first",
+      "roomTaken_one": "{{name}}: taken, {{students}} student",
       "roomTaken": "{{name}}: taken, {{students}} students"
     }
   },
