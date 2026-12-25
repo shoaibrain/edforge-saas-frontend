@@ -14,7 +14,7 @@ import { tenantService } from '../../../services/tenant.service'
 import { newSchoolView, weekWords, type NewSchoolView, type SetupStep } from './model/new-school'
 import { clock, plural } from './model/words'
 
-export interface SetUp {
+interface SetUp {
   step: SetupStep
   title: string
   line: string
@@ -53,7 +53,7 @@ export function useNewSchool(schoolId: string, today: string): NewSchool {
   const school = useQuery({ queryKey: ['new-school-details', schoolId], queryFn: () => tenantService.getSchool(schoolId), enabled: before })
   const config = useQuery({ queryKey: schoolConfigurationKey(on), queryFn: () => tenantService.getSchoolConfiguration(on), enabled: before })
   const terms = useQuery({ queryKey: ['new-school-terms', on, yearId], queryFn: () => tenantService.getGradingPeriods(on, yearId), enabled: before && !!yearId })
-  const sections = useSectionsSummary(on, { date: firstDay ?? today }, { canRead: before })
+  const sections = useSectionsSummary(on, {}, { canRead: before })
   const bell = useClassPeriods(on, before)
   const staff = useStaffSummary(on, { canRead: before })
   const students = useStudentsEnrolled(on, yearId, { canRead: before && !!yearId })
@@ -110,7 +110,7 @@ export function useNewSchool(schoolId: string, today: string): NewSchool {
     state: 'setup',
     view,
     school: school.data.name.replace(/\s+School$/i, ''),
-    classes: registers.map((s) => ({ name: (s.sectionName ?? '').replace(/^Grade (?=\d)/, ''), grade: s.gradeLevel ?? '', teacher: s.primaryTeacherName ?? '' })),
+    classes: registers.map((s) => ({ name: (s.sectionName ?? '').replace(/^Grade (?=\d)/, '').replace(/^Kindergarten/, 'K'), grade: s.gradeLevel ?? '', teacher: s.primaryTeacherName ?? '' })),
     done: view.done.flatMap((step) => (lines[step] ? [{ step, title: lines[step]![0], line: lines[step]![1] }] : [])),
   }
 }

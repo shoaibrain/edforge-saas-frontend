@@ -48,7 +48,7 @@ export function thenSentence(later: readonly SetupStep[]): string | null {
   return `Then ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`}.`
 }
 
-export interface SetupCopy {
+interface SetupCopy {
   headline: string
   line: string
   button: string

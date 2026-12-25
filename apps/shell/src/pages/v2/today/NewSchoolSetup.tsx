@@ -12,12 +12,11 @@ import type { NewSchool } from './useNewSchool'
 
 const WITH_FACES = new Set(['students', 'timetable', 'fees'])
 
-export function NewSchoolSetup({ school: read, who, today, now, href }: {
+export function NewSchoolSetup({ school: read, who, today, now }: {
   school: Exclude<NewSchool, { state: 'ordinary' }>
   who: 'admin' | 'principal'
   today: string
   now: string
-  href: (to: string) => string | null
 }) {
   const online = useOnlineStatus()
   const line = `${longDay(today).replace(/, \d{4}$/, '')} · ${clock(now)}`
@@ -43,29 +42,34 @@ export function NewSchoolSetup({ school: read, who, today, now, href }: {
   const { view, classes, done } = read
   const copy = setupCopy(view.next, view.later, who, read.school, classes.length)
   if (!copy) return null
-  const to = href(copy.to)
   const board: DayClass[] = classes.map((c) => ({ name: c.name, grade: c.grade, teacher: { name: c.teacher } }))
   return page(
     <div className="grid items-start gap-16 xl:grid-cols-[minmax(0,1fr)_340px]">
       <section aria-labelledby="next-step" className="min-w-0">
-        <h2 id="next-step" className="ef-display m-0 text-[40px] font-bold leading-11 tracking-[-0.02em] max-md:text-3xl max-md:leading-9">{copy.headline}</h2>
-        <p className="mb-0 mt-2 text-phone-title3 leading-6.5 text-text-secondary">{copy.line}</p>
-        {board.length > 0 && view.next !== 'classes' && (
+        <h2
+          id="next-step"
+          className={
+            /* allow-arbitrary-spacing: the new school's headline, the drawing's .obfig (44px; 36px on a phone) */
+            'ef-display m-0 text-[44px] font-[650] leading-12 tracking-[-0.02em] tabular-nums max-md:text-4xl max-md:leading-10.5'
+          }
+        >
+          {copy.headline}
+        </h2>
+        <p className="mb-0 mt-2 max-w-155 text-phone-body leading-6.5 text-text-secondary">{copy.line}</p>
+        {board.length > 0 && view.next !== 'year' && view.next !== 'classes' && (
           <div className="mt-4">
             {WITH_FACES.has(view.next) ? <Board classes={board} label={`${classes.length} classes, by grade`} /> : <Strip classes={board} label={`${classes.length} classes, by grade`} />}
           </div>
         )}
-        {to && (
-          <div className="mt-7">
-            <a href={to} className={cn(buttonVariants({ variant: copy.filled ? 'filled' : 'gray' }), 'no-underline')}>{copy.button}</a>
-          </div>
-        )}
-        <p className="mb-0 mt-4 text-phone-footnote text-text-secondary">{copy.then}</p>
+        <div className="mt-7">
+          <a href={copy.to} className={cn(buttonVariants({ variant: copy.filled ? 'filled' : 'gray' }), 'no-underline max-md:flex max-md:w-full max-md:justify-center')}>{copy.button}</a>
+        </div>
+        <p className="mb-0 mt-3.5 text-phone-footnote text-text-secondary">{copy.then}</p>
       </section>
       <aside aria-labelledby="set-up">
-        <h2 id="set-up" className="m-0 mb-4 text-phone-title3 font-semibold">Set up so far</h2>
+        <h2 id="set-up" className="m-0 mb-4 text-phone-body font-semibold">Set up so far</h2>
         {done.map((d) => {
-          const open = d.step === 'details' ? null : href(setupPath(d.step))
+          const open = d.step === 'details' ? null : setupPath(d.step)
           return (
             <div key={d.step} className="border-t-[0.5px] border-separator py-3">
               {open ? <a href={open} className={cn('rounded text-phone-subhead font-semibold text-tint-ink no-underline', focusRing)}>{d.title}</a> : <b className="text-phone-subhead font-semibold">{d.title}</b>}

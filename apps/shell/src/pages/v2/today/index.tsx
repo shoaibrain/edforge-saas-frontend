@@ -16,7 +16,7 @@ import { NewSchoolToday } from './NewSchoolToday'
 
 function lensOf(role: V2Role, schoolId: string) {
   const href: PlaceHref = (to, params) => placeHref(to, role, params)
-  if (role === 'admin' || role === 'principal') return <NewSchoolToday who={role} schoolId={schoolId} href={href}><LeaderPage persona={role} schoolId={schoolId} href={href} /></NewSchoolToday>
+  if (role === 'admin' || role === 'principal') return <NewSchoolToday who={role} schoolId={schoolId}><LeaderPage persona={role} schoolId={schoolId} href={href} /></NewSchoolToday>
   if (role === 'vice-principal') return <LeaderPage persona={role} schoolId={schoolId} href={href} />
   if (role === 'teacher') return <TeacherPage schoolId={schoolId} href={href} />
   if (role === 'student') return <StudentPage schoolId={schoolId} href={href} />
