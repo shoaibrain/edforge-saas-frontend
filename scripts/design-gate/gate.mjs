@@ -60,7 +60,7 @@ import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matche
 import { goldenKey } from '../design-lock/map-check.mjs'
 import { offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
 import { FIGURE_GAPS } from '../design-parity/structure.mjs'
-import { BUILD_ENV, sameResult, splitLines } from './inherited.mjs'
+import { BUILD_ENV, mappedBefore, sameResult, splitLines, stripIds } from './inherited.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
@@ -482,11 +482,19 @@ if (!STATIC) {
       }
     }
   }
-  const url = COMPARE && scored.length ? await baseApp() : null
+  // The map as the change found it; unreadable, nothing is excused.
+  let baseMap
+  try {
+    baseMap = JSON.parse(git('show', `${mergeBase}:scripts/design-parity/map.json`))
+  } catch {
+    baseMap = { screens: {} }
+  }
+  const old = scored.filter((s) => mappedBefore(map, baseMap, s.row.split('|')[0]))
+  const url = COMPARE && old.length ? await baseApp() : null
   if (url) {
-    run('parity', join(OUT, 'base-parity'), [...new Set(scored.map((s) => s.capture))], url)
+    run('parity', join(OUT, 'base-parity'), [...new Set(old.map((s) => s.capture))], url)
     const before = parityRows(join(OUT, 'base-parity'))
-    const same = scored.filter((s) => sameResult(s.head, before.get(s.row))).flatMap((s) => s.lines)
+    const same = old.filter((s) => sameResult(s.head, before.get(s.row))).flatMap((s) => s.lines)
     inherited.push(...same)
     lines.splice(0, lines.length, ...splitLines(lines, same).own)
   }
@@ -514,12 +522,13 @@ if (!STATIC) {
     const head = sweep(join(OUT, 'sweep'), captures)
     if (!head.ran) sweepLines.push('the sweep recorded nothing (see the run above)')
     let found = head.found
-    const url = COMPARE && found.length ? await baseApp() : null
+    const older = found.filter((f) => mappedBefore(map, baseMap, f.id))
+    const url = COMPARE && older.length ? await baseApp() : null
     if (url) {
-      const before = sweep(join(OUT, 'base-sweep'), [...new Set(found.map((f) => f.id.replace(/@(?!golden-).*$/, '')))], url)
-      const left = before.found.map((f) => f.full)
+      const before = sweep(join(OUT, 'base-sweep'), [...new Set(older.map((f) => f.id.replace(/@(?!golden-).*$/, '')))], url)
+      const left = before.found.map((f) => stripIds(f.full))
       found = found.filter((f) => {
-        const i = left.indexOf(f.full)
+        const i = older.includes(f) ? left.indexOf(stripIds(f.full)) : -1
         if (i < 0) return true
         left.splice(i, 1)
         inherited.push(f.shown)

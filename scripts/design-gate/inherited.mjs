@@ -2,14 +2,29 @@
  * What the pull request didn't cause. A capture, finding or switched-off proof that fails exactly the same way
  * on the app built without the change (uat's) is reported, not counted. "Exactly the same" is the point: a
  * capture the change moved at all, for better or worse, is judged in full, so a page being built gets no
- * allowance from the page it replaces. A run whose HEAD is already in the base (uat into main) excuses nothing.
+ * allowance from the page it replaces. Only a capture the base already mapped, with its map entry unchanged,
+ * can be excused: mapping a page means passing it. A run whose HEAD is already in the base (uat into main)
+ * excuses nothing.
  */
 
 /** Two builds of one page under the pinned clock score alike; these absorb rendering noise only. */
 export const STRUCTURE_NOISE = 0.5
 export const PIXEL_NOISE = 1
 
-const differences = (row) => [...new Set(row.structure.failed.map((c) => JSON.stringify([c.name, Boolean(c.critical), c.react ?? null])))].sort().join('\n')
+/** React's generated ids differ between two builds of one page. */
+export const stripIds = (text) => text.replace(/_[rR]_[0-9a-zA-Z]*_|:r[0-9a-z]+:|«r[0-9a-z]+»/g, '_id_')
+
+/** Both sides of each failed check: what the design has that the page lacks is only on the design side. */
+const differences = (row) => stripIds([...new Set(row.structure.failed.map((c) => JSON.stringify([c.name, Boolean(c.critical), c.design ?? null, c.react ?? null, c.full ?? null])))].sort().join('\n'))
+
+/** True when the base mapped this capture (`id` or `id@persona`) and the change left its map entry alone. */
+export function mappedBefore(headMap, baseMap, id) {
+  const [, key, persona] = id.match(/^(.*?)(?:@(?!golden-)(.*))?$/)
+  const before = baseMap?.screens?.[key]
+  if (!before || JSON.stringify(before) !== JSON.stringify(headMap?.screens?.[key])) return false
+  const status = persona ? before.as?.[persona] : before.status
+  return status !== undefined && status !== 'not built yet'
+}
 
 /** True when a parity row came out the same on both builds. An error or a missing score is never "the same". */
 export function sameResult(head, base) {

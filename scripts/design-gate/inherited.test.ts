@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BUILD_ENV, sameResult, splitLines } from './inherited.mjs'
+import { BUILD_ENV, mappedBefore, sameResult, splitLines, stripIds } from './inherited.mjs'
 
 const check = (name: string, react: string, critical = true) => ({ name, react, critical, design: 'd' })
 const row = (failed = [check('fixed words', 'absent')], structure = 71, score = 80) => ({ score, structure: { score: structure, failed } })
@@ -27,6 +27,43 @@ describe('a failure the change did not cause', () => {
   it('is never an error or a missing capture', () => {
     expect(sameResult({ error: 'timeout' }, { error: 'timeout' })).toBe(false)
     expect(sameResult(row(), undefined)).toBe(false)
+  })
+})
+
+describe('a page that loses more of the design', () => {
+  const lost = (design: string, full?: string[]) => row([{ name: 'fixed words', react: 'has none', critical: true, design, ...(full ? { full } : {}) }])
+
+  it('is another result when only the design side says so', () => {
+    expect(sameResult(lost('has "assign", "save", "close"'), lost('has "assign"'))).toBe(false)
+  })
+
+  it('is another result when the change is past what the message prints', () => {
+    expect(sameResult(lost('has "a" and 9 more', ['a', 'c']), lost('has "a" and 9 more', ['a', 'b']))).toBe(false)
+  })
+})
+
+describe('mapping a page', () => {
+  const map = (status: string, extra = {}) => ({ screens: { overview: { status, ...extra } } })
+
+  it('excuses nothing the base had not mapped, or whose entry the change touched', () => {
+    expect(mappedBefore(map('mapped'), map('not built yet'), 'overview')).toBe(false)
+    expect(mappedBefore(map('mapped'), { screens: {} }, 'overview')).toBe(false)
+    expect(mappedBefore(map('mapped', { route: '/b' }), map('mapped', { route: '/a' }), 'overview')).toBe(false)
+    expect(mappedBefore(map('mapped', { as: { teacher: 'mapped' } }), map('mapped'), 'overview@teacher')).toBe(false)
+    expect(mappedBefore(map('not built yet'), map('not built yet'), 'overview')).toBe(false)
+  })
+
+  it('can excuse what was mapped and left alone, in the role that was mapped', () => {
+    expect(mappedBefore(map('mapped'), map('mapped'), 'overview')).toBe(true)
+    const roles = map('not built yet', { as: { teacher: 'mapped' } })
+    expect(mappedBefore(roles, roles, 'overview@teacher')).toBe(true)
+    expect(mappedBefore(roles, roles, 'overview')).toBe(false)
+  })
+})
+
+describe('stripIds', () => {
+  it('reads two builds of one finding as one', () => {
+    expect(stripIds('uppercase _r_k_ :r1:')).toBe(stripIds('uppercase _r_1a_ :r7:'))
   })
 })
 
