@@ -1,22 +1,21 @@
 /**
- * Student accounts on the desktop (S4-07): the server's page of who owes,
- * most first; chips that the list API filters, with the summary's counts;
- * a search goes to the server; grade narrows the loaded pages and says so;
- * the quick look reads its child's open invoices and opens the account; the
- * headline is the owed model's.
+ * Accounts (design 2.0): each role opens on its late preset from the server's
+ * ranking; All pages every account; a search goes to the server; grade narrows
+ * the loaded rows and says so; the quick look reads its child's open invoices;
+ * the headline is the owed model's figure.
  */
 import type * as OwedModule from '../../../../../../../packages/finance-services/src/utils/owed'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import Page from '../index'
 import { paritySummary } from '../../../../../../../test-utils/fixtures/parity-school'
 
 /** The parity school's year summary: owed 2.00 crore = not due 1.686 crore + late 31.4 lakh. */
 const PARITY_SUMMARY = () => paritySummary() as Record<string, unknown>
 const ACCOUNTS = [
-  { id: 'a2', studentId: 'aaisha', schoolId: 's', studentName: 'Aaisha Kent', gradeLevel: '2', balance: 57388.87, overdueAmount: 0, totalPaid: 4000, lastPaymentDate: '2026-11-13', createdAt: '', updatedAt: '' },
-  { id: 'a1', studentId: 'aahil', schoolId: 's', studentName: 'Aahil Ansel', gradeLevel: '3', balance: 93200, overdueAmount: 93200, totalPaid: 47500, lastPaymentDate: '2026-11-20', createdAt: '', updatedAt: '' },
-  { id: 'a4', studentId: 'rita', schoolId: 's', studentName: 'Rita Gurung', gradeLevel: '4', balance: 9000, openingBalanceRemaining: 9000, totalPaid: 0, lastPaymentDate: null, createdAt: '', updatedAt: '' },
+  { id: 'a2', daysLate: 40, studentId: 'aaisha', schoolId: 's', studentName: 'Aaisha Kent', gradeLevel: '2', balance: 57388.87, overdueAmount: 0, totalPaid: 4000, lastPaymentDate: '2026-11-13', createdAt: '', updatedAt: '' },
+  { id: 'a1', daysLate: 90, payerContact: { name: 'Sita Ansel', phone: '+977 980-000', source: 'contact' }, studentId: 'aahil', schoolId: 's', studentName: 'Aahil Ansel', gradeLevel: '3', balance: 93200, overdueAmount: 93200, totalPaid: 47500, lastPaymentDate: '2026-11-20', createdAt: '', updatedAt: '' },
+  { id: 'a4', daysLate: 75, payerContact: null, studentId: 'rita', schoolId: 's', studentName: 'Rita Gurung', gradeLevel: '4', balance: 9000, openingBalanceRemaining: 9000, totalPaid: 0, lastPaymentDate: null, createdAt: '', updatedAt: '' },
 ]
 const h = vi.hoisted(() => ({
   navigate: vi.fn(),
@@ -26,7 +25,9 @@ const h = vi.hoisted(() => ({
   hasMore: false,
   loadMore: vi.fn(),
   payablesArgs: [] as unknown[][],
+  personas: ['admin'] as string[],
   summaryArgs: [] as unknown[][],
+  contract: false,
 }))
 
 vi.mock('@edforge/finance-services', async () => ({
@@ -46,6 +47,8 @@ vi.mock('@edforge/finance-services', async () => ({
   },
   useStudentFamily: () => ({ data: { family: { id: 'f', name: 'Ansel' }, siblings: [] } }),
 }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas, useFinanceFlag: () => h.contract, usePermission: () => true, useIsSchoolAccountant: () => h.personas.includes('accountant') }))
+vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => false }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-21' }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
@@ -74,125 +77,119 @@ beforeEach(() => {
   h.payablesArgs = []
   h.summaryArgs = []
   h.hasMore = false
+  h.personas = ['admin']
+  h.contract = false
 })
 afterEach(cleanup)
 
-const rows = () => screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[0].textContent ?? '')
+const shown = () => ['Aaisha Kent', 'Aahil Ansel', 'Rita Gurung'].filter((n) => screen.queryAllByText(n).length > 0)
+const listCalls = () => h.listArgs.filter((a) => a[0] === 's').map((a) => a[1])
 
-describe('Student accounts', () => {
-  it("lists the server's page of who owes, most owed first, with paisa only where there are any", () => {
+describe('Accounts', () => {
+  it('a leader opens on 60 days or more late, from one read of the ranking', () => {
     render(<Page />)
-    expect(h.listArgs[0]).toEqual(['s', { hasOutstandingBalance: true, enrollment: 'active' }])
-    expect(rows()).toHaveLength(3)
-    expect(rows()[0]).toContain('Aahil Ansel')
-    expect(screen.getAllByText(/57,388\.87/).length).toBeGreaterThan(0)
+    expect(listCalls()[0]).toEqual({ sort: 'daysLate', include: 'payerContact', enrollment: 'active' })
+    expect(shown()).toEqual(['Aahil Ansel', 'Rita Gurung'])
+    expect(screen.queryByText('Sita Ansel')).toBeNull()
   })
 
-  it('shows what is overdue when the server says, not due when nothing is, and a dash when it does not say', () => {
+  it('with the contract on, the late presets read the list that carries follow-up, in either order', () => {
+    h.contract = true
     render(<Page />)
-    const cells = screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[2].textContent ?? '')
-    expect(cells[0]).toMatch(/accountsList\.phone\.overdueAmount:\{"amount":"[^"]*93,200/)
-    expect(cells[1]).toBe('accountsList.table.notDue')
-    expect(cells[2]).toBe('—')
+    expect(listCalls()[0]).toEqual({ sort: 'followUp', late: true, include: 'payerContact', enrollment: 'active' })
+    cleanup()
+    h.listArgs = []
+    h.search = { order: 'amount' }
+    render(<Page />)
+    expect(listCalls()[0]).toEqual({ sort: 'owed', late: true, include: 'payerContact', enrollment: 'active' })
   })
 
-  it('takes owed from the owed model and the children who owe from the accounts summary (S3-08, L-1)', () => {
+  it('the accountant opens on 30 days or more late, and can call the parent from the quick look', () => {
+    h.personas = ['accountant']
+    h.search = { sel: 'aahil' }
     render(<Page />)
-    expect(document.querySelector('[data-testid="figure-owed"]')?.getAttribute('data-value')).toBe('20000000')
-    expect(screen.getByText(/accountsList\.owed\.unit:\{"count":12,"total":40\}/)).toBeInTheDocument()
+    expect(shown()).toEqual(['Aaisha Kent', 'Aahil Ansel', 'Rita Gurung'])
+    expect(screen.getByRole('link', { name: /accountsList\.contact\.call/ })).toHaveAttribute('href', 'tel:+977980000')
   })
 
-  it('shows no owed figure, and says why, when the summary parts disagree', () => {
+  it('says how many students owe what, from the accounts summary and the owed model', () => {
+    render(<Page />)
+    expect(screen.getByText(/accountsFamily\.subtitle:\{"count":12,"amount":"[^"]*2,00,00,000/)).toBeInTheDocument()
+  })
+
+  it('names no owed figure when the summary parts disagree', () => {
     h.dashboard = { ...h.dashboard, outstanding: 1 }
     render(<Page />)
-    expect(document.querySelector('[data-testid="figure-owed"]')).toBeNull()
-    expect(screen.getByText('overviewPage.owedModel.mismatch')).toBeInTheDocument()
+    expect(screen.queryByText(/accountsFamily\.subtitle/)).toBeNull()
   })
 
-  it("counts the chips from the accounts summary, never the rows loaded", () => {
+  it('All reads every account, most owed first as the server sends it', () => {
+    h.search = { chip: 'all' }
     render(<Page />)
-    const chips = screen.getByRole('group', { name: 'accountsList.chips.label' })
-    expect(within(chips).getByRole('button', { name: /accountsList\.chips\.owes 12/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(chips).getByRole('button', { name: /accountsList\.chips\.all 40/ })).toBeInTheDocument()
+    expect(listCalls()).toContainEqual({ enrollment: 'active' })
+    expect(shown()).toHaveLength(3)
+    expect(screen.getAllByText(/57,388\.87/).length).toBeGreaterThan(0)
+    expect(screen.getByText(/accountsList\.table\.inclPrevious:\{"amount":"[^"]*9,000/)).toBeInTheDocument()
   })
 
-  it('Late asks the server for its ranking with who to call, keeps its order, and counts nothing (R4B-5)', () => {
-    h.search = { chip: 'late' }
+  it('a link to who owes still works', () => {
+    h.search = { chip: 'owes' }
     render(<Page />)
-    expect(h.listArgs[0]).toEqual(['s', { sort: 'daysLate', include: 'payerContact', enrollment: 'active' }])
-    const chips = screen.getByRole('group', { name: 'accountsList.chips.label' })
-    expect(within(chips).getByRole('button', { name: 'accountsList.chips.late' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('columnheader', { name: 'accountsList.contact.label' })).toBeInTheDocument()
+    expect(listCalls()).toContainEqual({ hasOutstandingBalance: true, enrollment: 'active' })
   })
 
   it('a search goes to the server over every account', () => {
     h.search = { q: 'aadesh' }
     render(<Page />)
-    expect(h.listArgs[0]).toEqual(['s', { search: 'aadesh' }])
-    expect(screen.getByText('accountsList.showing.search')).toBeInTheDocument()
+    expect(listCalls()).toContainEqual({ search: 'aadesh' })
   })
 
-  it('All reads every account; a chip writes the URL', () => {
-    h.search = { chip: 'all' }
-    render(<Page />)
-    expect(h.listArgs[0]).toEqual(['s', { enrollment: 'active' }])
-    fireEvent.click(screen.getByRole('button', { name: /accountsList\.chips\.owes/ }))
-    expect(h.navigate.mock.calls[0][0].search({})).toMatchObject({ chip: undefined })
-  })
-
-  it('defaults to enrolled students: the list and the summary both ask for enrollment=active (B-5)', () => {
-    render(<Page />)
-    expect(h.summaryArgs[0]).toEqual(['s', { enrollment: 'active' }])
-    expect(screen.getByRole('button', { name: /accountsList\.toolbar\.status/ })).toHaveTextContent('accountsList.toolbar.enrolled')
-  })
-
-  it('Any status drops the filter on the list and the summary, and Status writes the URL', () => {
+  it('Any status drops the filter on the list and the summary', () => {
     h.search = { status: 'all' }
     render(<Page />)
-    expect(h.listArgs[0]).toEqual(['s', { hasOutstandingBalance: true }])
+    expect(listCalls()[0]).toEqual({ sort: 'daysLate', include: 'payerContact' })
     expect(h.summaryArgs[0]).toEqual(['s', undefined])
-    expect(screen.getByRole('button', { name: /accountsList\.toolbar\.status/ })).toHaveTextContent('accountsList.toolbar.anyStatus')
   })
 
-  it("names a student's status on the row when it is not active", () => {
+  it('names a student status on the row when it is not active', () => {
     ACCOUNTS[2] = { ...ACCOUNTS[2], studentStatus: 'withdrawn' } as unknown as (typeof ACCOUNTS)[number]
     try {
       render(<Page />)
       expect(screen.getByText(/accountsList\.studentStatus\.withdrawn/)).toBeInTheDocument()
-      expect(screen.queryByText(/accountsList\.studentStatus\.active/)).toBeNull()
     } finally {
       ACCOUNTS[2] = { ...ACCOUNTS[2], studentStatus: undefined } as unknown as (typeof ACCOUNTS)[number]
     }
   })
 
-  it('a grade narrows the loaded pages and says so while more are left to load', () => {
-    h.search = { grade: '3' }
+  it('a grade narrows the loaded rows and says so while more are left to load', () => {
+    h.search = { chip: 'all', grade: '3' }
     h.hasMore = true
     render(<Page />)
-    expect(rows()).toHaveLength(1)
-    expect(screen.getByText(/accountsList\.phone\.filteredLoadedNoTotal:\{"loaded":"3"\}/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /accountsList\.phone\.loadMore/ }))
-    expect(h.loadMore).toHaveBeenCalled()
+    expect(shown()).toEqual(['Aahil Ansel'])
+    expect(screen.getByText(/accountsList\.phone\.filteredLoadedNoTotal:\{"loaded":3\}/)).toBeInTheDocument()
   })
 
-  it('says how many of the total are loaded, and Export waits until every row is', () => {
+  it('Export waits until every row is loaded', () => {
     h.hasMore = true
     render(<Page />)
-    expect(screen.getByText(/accountsList\.footer\.range:\{"from":"1","to":"3","total":"12"\}/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'accountsList.export' })).toBeDisabled()
   })
 
-  it("the quick look reads only its child's open invoices, shows the oldest and opens the account", () => {
+  it("the quick look reads only its child's open invoices, shows the oldest, and opens the account", () => {
     h.search = { sel: 'aahil' }
     render(<Page />)
     expect(h.payablesArgs.every((a) => a[1] === 'aahil')).toBe(true)
     expect(screen.getByRole('link', { name: 'INV-0004' })).toHaveAttribute('href', '/invoices/i1')
+    expect(screen.getByRole('button', { name: 'accountsList.quick.pay' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'accountsList.quick.open' }))
     expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts/$studentId', params: { studentId: 'aahil' } })
   })
 
-  it('shows previous dues (the carried-forward balance) inside what the child owes', () => {
+  it('the vice principal reads the list and takes no money', () => {
+    h.personas = ['vice-principal']
+    h.search = { sel: 'aahil' }
     render(<Page />)
-    expect(screen.getByText(/accountsList\.table\.inclPrevious:\{"amount":"[^"]*9,000/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'accountsList.quick.pay' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'accountsList.pay' })).toBeNull()
   })
 })

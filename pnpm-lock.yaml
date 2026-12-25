@@ -50,8 +50,8 @@ importers:
         version: 3.24.4
     devDependencies:
       '@aibrains/shared-types':
-        specifier: ~0.129.0
-        version: 0.129.0(zod@3.24.4)
+        specifier: ~0.131.0
+        version: 0.131.0(zod@3.24.4)
       '@mswjs/http-middleware':
         specifier: 0.10.3
         version: 0.10.3(msw@2.13.4(@types/node@22.19.17)(typescript@5.9.3))
@@ -113,17 +113,14 @@ importers:
   apps/academics:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.129.0
-        version: 0.129.0(zod@3.24.4)
+        specifier: ~0.131.0
+        version: 0.131.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
       '@edforge/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@edforge/archetype':
-        specifier: workspace:*
-        version: link:../../packages/archetype
       '@edforge/auth':
         specifier: workspace:*
         version: link:../../packages/auth
@@ -207,8 +204,8 @@ importers:
   apps/finance:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.129.0
-        version: 0.129.0(zod@3.24.4)
+        specifier: ~0.131.0
+        version: 0.131.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -295,8 +292,8 @@ importers:
   apps/people:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.129.0
-        version: 0.129.0(zod@3.24.4)
+        specifier: ~0.131.0
+        version: 0.131.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -309,6 +306,9 @@ importers:
       '@edforge/date-utils':
         specifier: workspace:*
         version: link:../../packages/date-utils
+      '@edforge/finance-services':
+        specifier: workspace:*
+        version: link:../../packages/finance-services
       '@edforge/forms':
         specifier: workspace:*
         version: link:../../packages/forms
@@ -380,8 +380,8 @@ importers:
   apps/shell:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.129.0
-        version: 0.129.0(zod@3.24.4)
+        specifier: ~0.131.0
+        version: 0.131.0(zod@3.24.4)
       '@edforge/abac':
         specifier: workspace:*
         version: link:../../packages/abac
@@ -535,8 +535,8 @@ importers:
   packages/api-client:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.129.0
-        version: 0.129.0(zod@3.24.4)
+        specifier: ~0.131.0
+        version: 0.131.0(zod@3.24.4)
       '@edforge/auth':
         specifier: workspace:*
         version: link:../auth
@@ -637,8 +637,8 @@ importers:
   packages/date-utils:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.129.0
-        version: 0.129.0(zod@3.24.4)
+        specifier: ~0.131.0
+        version: 0.131.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -686,8 +686,8 @@ importers:
   packages/finance-services:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.129.0
-        version: 0.129.0(zod@3.24.4)
+        specifier: ~0.131.0
+        version: 0.131.0(zod@3.24.4)
       '@edforge/api-client':
         specifier: workspace:*
         version: link:../api-client
@@ -717,8 +717,8 @@ importers:
   packages/forms:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.129.0
-        version: 0.129.0(zod@3.24.4)
+        specifier: ~0.131.0
+        version: 0.131.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -819,8 +819,8 @@ importers:
   packages/types:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.129.0
-        version: 0.129.0(zod@3.24.4)
+        specifier: ~0.131.0
+        version: 0.131.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -841,8 +841,8 @@ importers:
   packages/ui:
     dependencies:
       '@aibrains/shared-types':
-        specifier: ~0.129.0
-        version: 0.129.0(zod@3.24.4)
+        specifier: ~0.131.0
+        version: 0.131.0(zod@3.24.4)
       '@edforge/config':
         specifier: workspace:*
         version: link:../config
@@ -929,8 +929,8 @@ packages:
   '@adobe/css-tools@4.4.4':
     resolution: {integrity: sha512-Elp+iwUx5rN5+Y8xLt5/GRoG20WGoDCQ/1Fb+1LiGtvwbDavuSk0jhD/eZdckHAuzcDzccnkv+rEjyWfRx18gg==}
 
-  '@aibrains/shared-types@0.129.0':
-    resolution: {integrity: sha512-0TZmf4rFFcvyG/nbRxPzofVbhqXfTzmztbPq/AzFkH/UyqVXmMPhBMfpRdQwcdx12kSUiVL6WW/n/ObUbq6MQw==}
+  '@aibrains/shared-types@0.131.0':
+    resolution: {integrity: sha512-popGBSy+YO06KWiM8jGeqTGxa2eIZIVCkjzPnxlaygzpyvylQ5EK0s+V4y8jC3FjqGHWjZb14rbs/Rs/2yVLmQ==}
     peerDependencies:
       zod: ~3.24.4
 
@@ -4869,7 +4869,7 @@ snapshots:
 
   '@adobe/css-tools@4.4.4': {}
 
-  '@aibrains/shared-types@0.129.0(zod@3.24.4)':
+  '@aibrains/shared-types@0.131.0(zod@3.24.4)':
     dependencies:
       zod: 3.24.4
 

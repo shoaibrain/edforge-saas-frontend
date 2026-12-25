@@ -70,6 +70,8 @@ export interface ShellContextValue {
   availableSchools: School[]
   /** GET /schools failed: an empty list then means "unknown", not "none". */
   schoolsLoadFailed: boolean
+  /** A schools read has returned. False while none has, a retry included. */
+  schoolsLoaded: boolean
 
   // School Year
   activeSchoolYear: SchoolYear | null
@@ -590,6 +592,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
       setActiveSchool,
       availableSchools,
       schoolsLoadFailed: isSchoolsError,
+      schoolsLoaded: schools !== undefined,
       activeSchoolYear: effectiveSchoolYear,
       workspaceSettings: effectiveWorkspaceSettings,
       workspaceSettingsError: workspaceSettingsFailed,
@@ -624,6 +627,7 @@ export function ShellProvider({ children }: ShellProviderProps) {
       setActiveSchool,
       availableSchools,
       isSchoolsError,
+      schools,
       effectiveSchoolYear,
       effectiveWorkspaceSettings,
       workspaceSettingsFailed,

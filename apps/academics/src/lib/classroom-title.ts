@@ -30,3 +30,10 @@ export function publishClassroomCrumb(sectionId: string, title: string): void {
   if (!sectionId || !title || typeof window === 'undefined') return
   window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: sectionId, label: title } }))
 }
+
+/** Sends the shell the page's whole breadcrumb trail; returns what takes it back. */
+export function publishTrail(path: string, items: { label: string; path?: string }[]): () => void {
+  const send = (detail: unknown) => window.dispatchEvent(new CustomEvent('edforge:trail', { detail }))
+  send({ path, items })
+  return () => send({})
+}
