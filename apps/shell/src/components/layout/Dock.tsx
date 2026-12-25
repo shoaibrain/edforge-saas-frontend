@@ -19,6 +19,7 @@
  * first tightens, then folds its words, and never cuts one: `useDockFit`
  * measures the whole row on load and resize, never on scroll.
  */
+import { useAssigned } from '../../config/place-assignments'
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
@@ -452,6 +453,7 @@ export function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefine
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, schoolId)
   // The head must not offer a way back over a place the v2 dock already shows.
+  useAssigned()
   const parent = v2FrameOn() && v2Role(user, schoolId) ? pushedParentV2(pathname) : pushedFor(pathname, persona)
   const goBack = useGoBack(parent)
   const own = chrome?.chrome === 'pushed' || chrome?.taskDone ? chrome.pageBack : undefined
@@ -812,6 +814,7 @@ export function Dock({ device, onFinding }: {
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, schoolId)
   // The v2 frame: every role's places from the design, Calendar in each (config/nav-v2).
+  useAssigned()
   const role = v2FrameOn() ? v2Role(user, schoolId) : null
   const groups = useSecureNavGroups(!role && persona ? dockNavGroups(persona) : NO_GROUPS)
   const allowed = useMemo(() => new Set(groups.flatMap((g) => g.items.map((item) => item.id))), [groups])
