@@ -21,6 +21,8 @@ export interface NewEvent {
   location?: string
   notes?: string
   audience: 'whole_school' | 'staff'
+  /** `false` keeps a whole-school event from parents and students. */
+  familiesSee?: false
 }
 
 /** What puts the calendar back as it was. */

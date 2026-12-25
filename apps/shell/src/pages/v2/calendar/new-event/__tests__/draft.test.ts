@@ -24,7 +24,7 @@ describe('who may add', () => {
 
 describe('a new draft', () => {
   it('starts after the day’s last class, or after now when today is later', () => {
-    expect(firstDraft(['school'], DAY, clock, bell)).toMatchObject({ date: DAY, start: 750, end: 780, allDay: false, families: true })
+    expect(firstDraft(['school'], DAY, clock, bell)).toMatchObject({ date: DAY, start: 750, end: 780, allDay: false, staff: false, families: true })
     expect(firstDraft(['school'], clock.date, { ...clock, minute: 905 }, bell).start).toBe(930)
     expect(firstDraft(['school'], DAY, clock, []).start).toBe(540)
   })
@@ -42,8 +42,9 @@ describe('a new draft', () => {
 
   it('keeps a staff meeting with the staff', () => {
     const meeting = withKind(base, 'meeting')
-    expect(meeting.families).toBe(false)
-    expect(withKind(meeting, 'club').families).toBe(true)
+    expect(meeting.staff).toBe(true)
+    expect(withKind(meeting, 'club').staff).toBe(false)
+    expect(withKind({ ...base, staff: true }, 'club').staff).toBe(true)
     expect(withKind({ ...base, families: false }, 'club').families).toBe(false)
   })
 })
@@ -106,8 +107,15 @@ describe('what stands around it', () => {
 
 describe('what is sent', () => {
   it('trims the words and leaves out what is empty', () => {
-    expect(newEventOf({ ...base, title: ' Judging ', where: ' Gym ' })).toEqual({ kind: 'school', title: 'Judging', date: DAY, isAllDay: false, startTime: '12:30', endTime: '13:00', location: 'Gym', audience: 'whole_school' })
-    expect(newEventOf({ ...withKind(base, 'holiday'), notes: 'x' })).toEqual({ kind: 'holiday', title: 'Science fair judging', date: DAY, isAllDay: true, notes: 'x', audience: 'whole_school' })
-    expect(newEventOf(withKind(base, 'meeting')).audience).toBe('staff')
+    expect(newEventOf({ ...base, title: ' Judging ', where: ' Gym ' }, true)).toEqual({ kind: 'school', title: 'Judging', date: DAY, isAllDay: false, startTime: '12:30', endTime: '13:00', location: 'Gym', audience: 'whole_school' })
+    expect(newEventOf({ ...withKind(base, 'holiday'), notes: 'x' }, true)).toEqual({ kind: 'holiday', title: 'Science fair judging', date: DAY, isAllDay: true, notes: 'x', audience: 'whole_school' })
+    expect(newEventOf(withKind(base, 'meeting'), true).audience).toBe('staff')
+  })
+
+  it('keeps a whole-school event from families only where the school may', () => {
+    const hidden = { ...base, families: false }
+    expect(newEventOf(hidden, true)).toMatchObject({ audience: 'whole_school', familiesSee: false })
+    expect(newEventOf(hidden, false)).not.toHaveProperty('familiesSee')
+    expect(newEventOf({ ...hidden, staff: true }, true)).not.toHaveProperty('familiesSee')
   })
 })

@@ -45,7 +45,7 @@ export function useAddEvent(schoolId: string, online: boolean, onAdded: () => vo
       await refresh()
       onAdded()
       toast({
-        message: ADD_WORDS.added(day, event.audience === 'whole_school'),
+        message: ADD_WORDS.added(day, event.audience === 'whole_school' && event.familiesSee !== false),
         onUndo: () => void undo().catch(() => toast({ message: ADD_WORDS.undoFailed })).finally(refresh),
       })
     } catch (error) {

@@ -294,7 +294,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
         {!lost && failed.length > 0 && <ErrorState size="inline" title={CALENDAR_ERROR_WORDS.layers(failed)} onRetry={calendar.retry} />}
         {pane()}
       </div>
-      {event.allowed && <NewEventSheet draft={event.draft} open={event.open} onDraft={event.write} onClose={event.close} kindsToAdd={event.kinds} kinds={kinds} dates={dates} today={clock.date} online={online} adding={event.adding} />}
+      {event.allowed && <NewEventSheet draft={event.draft} open={event.open} onDraft={event.write} onClose={event.close} kindsToAdd={event.kinds} kinds={kinds} dates={dates} today={clock.date} online={online} adding={event.adding} canHide={event.canHide} />}
     </div>
   )
 }

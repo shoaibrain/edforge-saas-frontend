@@ -10,7 +10,7 @@ import { PlainInput, PlainTextarea, Switch } from '@edforge/ui/forms'
 import { minutesOf } from '@edforge/date-utils'
 import { useCalendarRead, useSchoolBell, type AddKind } from '../../../../components/calendar'
 import { clockWords, WEEKDAYS, weekdayOf, type Dates } from '../dates'
-import { around, clashOf, DRAFT_ID, endsTooSoon, fixedAudience, isNear, isReady, newEventOf, startingAt, whenItFalls, withKind, type Draft } from './draft'
+import { around, clashOf, DRAFT_ID, endsTooSoon, isNear, isReady, newEventOf, staffOnly, startingAt, whenItFalls, withKind, type Draft } from './draft'
 import { ChoiceValue, EditableValue, Group, Row } from './Row'
 import type { Adding } from './useAddEvent'
 import { ADD_WORDS } from './words'
@@ -26,6 +26,8 @@ export interface NewEventSheetProps {
   today: string
   online: boolean
   adding: Adding
+  /** This school may keep a whole-school event from its families. */
+  canHide: boolean
 }
 
 const hhmm = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
@@ -70,7 +72,7 @@ function Around({ title, items, kinds, hit }: { title: string; items: readonly C
   )
 }
 
-export function NewEventSheet({ draft, open, onDraft, onClose, kindsToAdd, kinds, dates, today, online, adding }: NewEventSheetProps) {
+export function NewEventSheet({ draft, open, onDraft, onClose, kindsToAdd, kinds, dates, today, online, adding, canHide }: NewEventSheetProps) {
   const at = useId()
   const { bell } = useSchoolBell(draft.date)
   const { read } = useCalendarRead({ from: draft.date, to: draft.date })
@@ -91,12 +93,13 @@ export function NewEventSheet({ draft, open, onDraft, onClose, kindsToAdd, kinds
   const near = around(draft, items, clash)
   const falls = tooSoon || clash ? undefined : whenItFalls(draft, bell)
   const calledFor = items.filter((item) => item.start === draft.date && kinds.layerOf(item.kind) !== 'leave')
-  const fixed = fixedAudience(draft.kind)
-  const audiences = [...(fixed === false ? [] : [{ value: 'all', label: ADD_WORDS.wholeSchool }]), ...(fixed === true ? [] : [{ value: 'staff', label: ADD_WORDS.allStaff }])]
+  const fixed = staffOnly(draft.kind)
+  const audiences = [...(fixed === true ? [] : [{ value: 'all', label: ADD_WORDS.wholeSchool }]), ...(fixed === false ? [] : [{ value: 'staff', label: ADD_WORDS.allStaff }])]
+  const familiesSee = !draft.staff && (!canHide || draft.families)
   const ready = isReady(draft)
   const commit = closes ? ADD_WORDS.closeSchool(named) : ADD_WORDS.commit
 
-  const summary = !draft.title.trim() ? ADD_WORDS.needsTitle : tooSoon ? ADD_WORDS.needsEnd : !online ? ADD_WORDS.offline : closes ? undefined : fee ? ADD_WORDS.sumFees : draft.families ? ADD_WORDS.sumAll : ADD_WORDS.sumStaff
+  const summary = !draft.title.trim() ? ADD_WORDS.needsTitle : tooSoon ? ADD_WORDS.needsEnd : !online ? ADD_WORDS.offline : closes ? undefined : fee ? ADD_WORDS.sumFees : familiesSee ? ADD_WORDS.sumAll : ADD_WORDS.sumStaff
   const label = adding.saving ? ADD_WORDS.adding : adding.failed ? ADD_WORDS.tryAgain : online ? commit : ADD_WORDS.whenOnline
 
   return (
@@ -125,7 +128,7 @@ export function NewEventSheet({ draft, open, onDraft, onClose, kindsToAdd, kinds
             type="button"
             aria-disabled={!ready || undefined}
             aria-busy={adding.saving || undefined}
-            onClick={() => ready && !adding.saving && void adding.add(newEventOf(draft), named)}
+            onClick={() => ready && !adding.saving && void adding.add(newEventOf(draft, canHide), named)}
             className={cn('ef-btn', closes ? 'bg-action-danger-bg text-on-tint' : 'filled')}
           >
             {adding.saving && <Loader2 aria-hidden="true" className="animate-spin" />}
@@ -208,20 +211,20 @@ export function NewEventSheet({ draft, open, onDraft, onClose, kindsToAdd, kinds
         {near.length > 0 && <Around title={ADD_WORDS.soFar(shown)} items={near} kinds={kinds} hit={clash?.item.id} />}
         <Group>
           <Row name={ADD_WORDS.audience} id={`${at}-for`}>
-            <ChoiceValue id={`${at}-for`} value={draft.families ? 'all' : 'staff'} options={audiences} onPick={(who) => change({ families: who === 'all' })} />
+            <ChoiceValue id={`${at}-for`} value={draft.staff ? 'staff' : 'all'} options={audiences} onPick={(who) => change({ staff: who === 'staff' })} />
           </Row>
           {!closes && !fee && (
             <Row name={ADD_WORDS.where} named>
               <EditableValue shown={draft.where.trim() || ADD_WORDS.optional} faint={!draft.where.trim()} fields={[{ label: ADD_WORDS.where, value: draft.where, maxLength: 120, onValue: (where) => change({ where }) }]} />
             </Row>
           )}
-          {!closes && (
+          {!closes && canHide && (
             <Row name={ADD_WORDS.families}>
-              <Switch size="lg" aria-label={ADD_WORDS.families} checked={draft.families} disabled={fixed !== undefined} onChange={(families) => change({ families })} />
+              <Switch size="lg" aria-label={ADD_WORDS.families} checked={familiesSee} disabled={draft.staff || fee} onChange={(families) => change({ families })} />
             </Row>
           )}
         </Group>
-        <Foot>{closes ? ADD_WORDS.familiesClosed : draft.families ? ADD_WORDS.familiesOn : ADD_WORDS.familiesOff}</Foot>
+        <Foot>{closes ? ADD_WORDS.familiesClosed : familiesSee ? ADD_WORDS.familiesOn : ADD_WORDS.familiesOff}</Foot>
         {!closes && (
           <Group>
             <PlainTextarea

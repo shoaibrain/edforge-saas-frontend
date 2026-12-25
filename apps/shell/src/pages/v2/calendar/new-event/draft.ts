@@ -26,7 +26,9 @@ export interface Draft {
   end: number
   where: string
   notes: string
-  /** Off: only staff see it. */
+  /** For the staff alone, not the whole school. */
+  staff: boolean
+  /** Off: the school's families don't see it. Only asked of a whole-school event. */
   families: boolean
 }
 
@@ -37,18 +39,20 @@ const nextHalfHour = (minute: number) => Math.ceil(minute / HALF_HOUR) * HALF_HO
 const lastRing = (bell: readonly BellPeriod[]) => bell.reduce((last, period) => Math.max(last, period.end), 0)
 
 /** Who a kind is for is its own: a staff meeting is the staff's, a day off and a fee date are everyone's. */
-export const fixedAudience = (kind: AddKind): boolean | undefined => (kind === 'meeting' ? false : kind === 'holiday' || kind === 'fees' ? true : undefined)
+export const staffOnly = (kind: AddKind): boolean | undefined => (kind === 'meeting' ? true : kind === 'holiday' || kind === 'fees' ? false : undefined)
 
 /** It starts out where most events go: after the day's last class. */
 export function firstDraft(kinds: readonly AddKind[], day: string, clock: SchoolClock, bell: readonly BellPeriod[]): Draft {
   const kind = kinds[0]!
   const date = day < clock.date ? clock.date : day
   const start = Math.min(LATEST, nextHalfHour(Math.max(lastRing(bell) || MORNING, date === clock.date ? clock.minute : 0)))
-  return { kind, title: '', date, allDay: kind === 'fees', start, end: start + HALF_HOUR, where: '', notes: '', families: fixedAudience(kind) ?? true }
+  return { kind, title: '', date, allDay: kind === 'fees', start, end: start + HALF_HOUR, where: '', notes: '', staff: staffOnly(kind) ?? false, families: true }
 }
 
 export function withKind(draft: Draft, kind: AddKind): Draft {
-  return { ...draft, kind, allDay: kind === 'holiday' || (draft.kind === 'holiday' ? false : draft.allDay), families: fixedAudience(kind) ?? (fixedAudience(draft.kind) === undefined ? draft.families : true) }
+  const staff = staffOnly(kind) ?? (staffOnly(draft.kind) === undefined ? draft.staff : false)
+  const families = staffOnly(kind) === false ? true : draft.families
+  return { ...draft, kind, allDay: kind === 'holiday' || (draft.kind === 'holiday' ? false : draft.allDay), staff, families }
 }
 
 /** Moving the start keeps how long it lasts. */
@@ -113,7 +117,8 @@ export function around(draft: Draft, items: readonly CalendarItem[], clash?: Cla
 
 const hhmm = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
 
-export function newEventOf({ kind, title, date, allDay, start, end, where, notes, families }: Draft): NewEvent {
+/** `canHide`: this school may keep a whole-school event from its families. */
+export function newEventOf({ kind, title, date, allDay, start, end, where, notes, staff, families }: Draft, canHide: boolean): NewEvent {
   return {
     kind,
     title: title.trim(),
@@ -122,7 +127,8 @@ export function newEventOf({ kind, title, date, allDay, start, end, where, notes
     ...(!allDay && { startTime: hhmm(start), endTime: hhmm(end) }),
     ...(where.trim() && kind !== 'fees' && kind !== 'holiday' && { location: where.trim() }),
     ...(notes.trim() && { notes: notes.trim() }),
-    audience: families ? 'whole_school' : 'staff',
+    audience: staff ? 'staff' : 'whole_school',
+    ...(canHide && !staff && !families && kind !== 'holiday' && kind !== 'fees' && { familiesSee: false }),
   }
 }
 

@@ -19,6 +19,8 @@ export interface NewEventForm {
   /** The draft where it would land, for the view behind the form. */
   item: CalendarItem | undefined
   adding: Adding
+  /** This school may keep a whole-school event from its families. */
+  canHide: boolean
   write: (draft: Draft) => void
   start: () => void
   close: () => void
@@ -29,6 +31,7 @@ export function useNewEvent(role: V2Role, place: PlaceInTime, clock: SchoolClock
   const { activeSchoolId } = useShell()
   const kinds = addKinds(role)
   const allowed = useFeature('acadCalendarAddEvent') && kinds.length > 0 && !!activeSchoolId
+  const canHide = useFeature('acadCalendarFamilyVisibility')
   const open = allowed && place.add
   const [written, setWritten] = useState<Draft>()
   const kept = open ? written : undefined
@@ -47,6 +50,7 @@ export function useNewEvent(role: V2Role, place: PlaceInTime, clock: SchoolClock
     draft,
     item: open ? draftItem(draft) : undefined,
     adding,
+    canHide,
     write: setWritten,
     start: () => {
       setWritten(undefined)
