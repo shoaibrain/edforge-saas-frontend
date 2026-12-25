@@ -26,6 +26,7 @@ vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ getQueriesDat
 vi.mock('../../../billing/audit/audit-export', () => ({ downloadCsv: h.download }))
 vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2026-27', isCurrent: true }], isSuccess: true, isError: false, refetch: vi.fn() }),
+  useGradingPeriods: () => ({ data: [] }),
   useDashboardSummary: (_s: string, f: { feeType?: string }) => ({ data: h.failed ? undefined : f.feeType && h.narrowed ? h.narrowed : h.summary, isError: h.failed, refetch: vi.fn() }),
 }))
 vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => true }))
@@ -66,6 +67,11 @@ describe('the model', () => {
   })
 })
 
+const chooseFee = (name: RegExp) => {
+  fireEvent.click(screen.getByRole('button', { name: /^Fee:/ }))
+  fireEvent.click(screen.getByRole('option', { name }))
+}
+
 describe('the page', () => {
   it('leads with what is still out and opens a class’s accounts', () => {
     render(<CollectionsPage />)
@@ -73,7 +79,7 @@ describe('the page', () => {
     expect(screen.getAllByText('3 bills').length).toBeGreaterThan(0)
     fireEvent.click(document.querySelector('[data-row-id="10|"]')!)
     expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts', search: { grade: '10' } })
-    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Fee:/ })).toBeNull()
   })
 
   it('shows no figure when the read fails', () => {
@@ -104,7 +110,7 @@ describe('the page', () => {
     h.summary = { ...SUMMARY, notDueByFee: [], bySection: [{ gradeLevel: '9', section: 'A', totalInvoiced: 600, outstanding: 100 }] }
     h.narrowed = { ...(h.summary as object), truncated: true, bySectionFeeType: 'transport' }
     render(<CollectionsPage />)
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'transport' } })
+    chooseFee(/transport/i)
     expect(screen.getByText('There are too many records to read at once, so no totals can be shown here.')).toBeTruthy()
     expect(document.querySelector('[data-row-id]')).toBeNull()
     expect((screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement).disabled).toBe(true)
@@ -125,7 +131,7 @@ describe('the page', () => {
   it('never shows every fee’s figures under one fee’s name', () => {
     h.summary = { ...SUMMARY, notDueByFee: [], bySection: [{ gradeLevel: '9', section: 'A', totalInvoiced: 600, outstanding: 100 }] }
     render(<CollectionsPage />)
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'transport' } })
+    chooseFee(/transport/i)
     expect(screen.getByText('This fee can’t be shown on its own yet.')).toBeTruthy()
   })
   it('puts the screen’s own words and figures in the file, with the school and the date', () => {

@@ -4600,6 +4600,11 @@
     "stampVoid": "Void"
   },
   "collectionsPage": {
+    "all": "All {{count}}",
+    "thisYear": "This year",
+    "subMonths": "{{year}} · {{from}} to {{to}} bills",
+    "lateStudents_one": "{{count}} late",
+    "lateStudents_other": "{{count}} late",
     "export": "Export",
     "print": "Print",
     "asOf": "As of {{date}}",

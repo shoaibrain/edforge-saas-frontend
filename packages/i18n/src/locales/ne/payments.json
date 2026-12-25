@@ -4600,6 +4600,11 @@
     "stampVoid": "रद्द"
   },
   "collectionsPage": {
+    "all": "सबै {{count}}",
+    "thisYear": "यो वर्ष",
+    "subMonths": "{{year}} · {{from}} देखि {{to}} सम्मका बिल",
+    "lateStudents_one": "{{count}} जना ढिलो",
+    "lateStudents_other": "{{count}} जना ढिलो",
     "export": "निर्यात",
     "print": "प्रिन्ट",
     "asOf": "{{date}} सम्म",
