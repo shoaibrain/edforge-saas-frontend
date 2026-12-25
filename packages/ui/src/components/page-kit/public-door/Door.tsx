@@ -131,7 +131,7 @@ export function DoorPeek({
 
 export function DoorTitle({ children }: { children: ReactNode }) {
   return (
-    <h1 className="ef-display m-0 mb-2.5 text-4xl leading-10.5 tracking-[-0.015em] text-balance text-[rgb(var(--text-primary))] phone:text-3xl phone:leading-9">
+    <h1 className="ef-display m-0 mb-2.5 text-[2rem] leading-9.5 tracking-[-0.015em] text-balance text-[rgb(var(--text-primary))] phone:text-[1.75rem] phone:leading-8.5">
       {children}
     </h1>
   );

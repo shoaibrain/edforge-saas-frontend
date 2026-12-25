@@ -176,6 +176,9 @@ function staffAllIn(): HttpHandler[] {
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  'final-inquiries-public-form:default': [
+    http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
+  ],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),

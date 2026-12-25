@@ -4,13 +4,25 @@
  * crest, one form, and a slip of what was sent. Nothing typed is ever cleared by
  * a failed send, and only a 404 says the link no longer works.
  */
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Button, ChoiceChips, Door, DoorActions, DoorCrest, DoorLede, DoorTitle, SchoolCrest, Skeleton, brandFromSchool, useOnlineStatus } from '@edforge/ui'
+import { Button, ChoiceChips, Door, DoorActions, DoorCrest, DoorLede, DoorTitle, SchoolCrest, Skeleton, brandFromSchool, useOnlineStatus, cn } from '@edforge/ui'
 import { Field, Input, Textarea } from '@edforge/ui/forms'
 import { openForm, send, type Outcome } from './api'
 import { bodyOf, check, EMPTY, gradeName, problemsFor, RELATIONS, type Draft, type Problems } from './model'
+
+const CHOICES =
+  'gap-2 [&_.ef-chip]:min-h-11 [&_.ef-chip]:justify-center [&_.ef-chip]:rounded-xl [&_.ef-chip]:border [&_.ef-chip]:border-[rgb(var(--border-primary))] [&_.ef-chip]:bg-background-secondary [&_.ef-chip]:px-3 [&_.ef-chip]:text-sm [&_.ef-chip]:text-text-primary [&_.ef-chip[aria-checked=true]]:border-[rgb(var(--tint-ink))] [&_.ef-chip[aria-checked=true]]:bg-[rgb(var(--tint-soft))] [&_.ef-chip[aria-checked=true]]:font-semibold [&_.ef-chip[aria-checked=true]]:text-[rgb(var(--tint-ink))]'
+
+/** Full years old today, or null for an empty or impossible date. */
+function ageOf(born: string): number | null {
+  const at = new Date(`${born}T00:00:00`)
+  if (!born || Number.isNaN(at.getTime())) return null
+  const now = new Date()
+  const years = now.getFullYear() - at.getFullYear() - (now < new Date(now.getFullYear(), at.getMonth(), at.getDate()) ? 1 : 0)
+  return years >= 0 && years < 100 ? years : null
+}
 
 const clock = (at: Date) => at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
@@ -68,7 +80,7 @@ function Form({ token, school, grades, onGone }: { token: string; school: string
   const [sending, setSending] = useState(false)
   const [sentAt, setSentAt] = useState<Date | null>(null)
   const since = useRef(Date.now())
-  const formEl = useRef<HTMLFormElement>(null)
+  const formEl = useRef<HTMLDivElement>(null)
   const online = useOnlineStatus()
 
   useEffect(() => {
@@ -82,7 +94,9 @@ function Form({ token, school, grades, onGone }: { token: string; school: string
   // The link gives no brand colour, so the crest takes the paper's own ink.
   const crest = <DoorCrest name={school} crest={<SchoolCrest brand={brandFromSchool({ name: school }, '', { crest: 'shield' })} size={40} label={`${school} logo`} />} />
 
-  const submit = async (e: FormEvent) => {
+  const brand = brandFromSchool({ name: school }, '', { crest: 'shield' })
+
+  const submit = async (e: SyntheticEvent) => {
     e.preventDefault()
     const wrong = check(draft)
     setProblems(wrong)
@@ -142,33 +156,57 @@ function Form({ token, school, grades, onGone }: { token: string; school: string
   }
 
   const count = Object.keys(problems).length
-  const text = (key: keyof Draft, path: string | null, label: string, props: { type?: string; autoComplete?: string; inputMode?: 'tel' | 'email'; hint?: string; maxLength?: number; optional?: boolean }) => (
-    <Field label={label} optionalText={props.optional ? 'optional' : ''} error={path ? problems[path] : undefined} helperText={props.hint}>
-      <Input type={props.type ?? 'text'} autoComplete={props.autoComplete ?? 'off'} inputMode={props.inputMode} maxLength={props.maxLength} value={draft[key]} onChange={(e) => set(key)(e.target.value)} />
+  const text = (key: keyof Draft, path: string | null, label: string, props: { type?: string; autoComplete?: string; inputMode?: 'tel' | 'email'; hint?: string; maxLength?: number; optional?: boolean; placeholder?: string }) => (
+    <Field label={label} optionalText={props.optional ? '· optional' : ''} error={path ? problems[path] : undefined} helperText={props.hint}>
+      <Input type={props.type ?? 'text'} autoComplete={props.autoComplete ?? 'off'} inputMode={props.inputMode} maxLength={props.maxLength} placeholder={props.placeholder} value={draft[key]} onChange={(e) => set(key)(e.target.value)} />
     </Field>
   )
 
   return (
-    <Door className="[&_header]:hidden" crest={crest} foot={`Only the ${school} office sees what you send.`}>
+    <Door className="[&_header]:hidden [&>div]:px-0 [&>div]:pt-0 [&_main]:m-0 [&_main]:max-w-none [&_main]:py-0 phone:[&_main]:pt-0">
+      <div className="flex min-h-15 items-center gap-2.5 px-7 py-2 phone:min-h-13 phone:px-4 phone:py-1.5">
+        <SchoolCrest brand={brand} size={30} label={`${school} logo`} />
+        <b className="text-base font-semibold leading-5.5 text-text-primary">{school}</b>
+      </div>
+      <div className="mx-auto grid w-full max-w-260 grid-cols-[minmax(0,35rem)_minmax(0,18.75rem)] items-start justify-center gap-14 px-8 pt-6 pb-16 md:touch:grid-cols-[minmax(0,1fr)_minmax(0,17.5rem)] md:touch:gap-9 md:touch:px-7 md:touch:pt-5 phone:flex phone:flex-col phone:gap-0 phone:px-4 phone:pt-2 phone:pb-12">
+      <div className="min-w-0 phone:w-full">
       <DoorTitle>Ask about a place</DoorTitle>
       <DoorLede>Tell the school about your child. The office calls you back on your mobile.</DoorLede>
-      <form ref={formEl} noValidate onSubmit={(e) => void submit(e)} data-clarity-mask="true" className="flex flex-col gap-4">
-        <h2 className="m-0 text-lg font-semibold leading-6">Your child</h2>
-        {text('givenName', 'child.givenName', 'Given name', { maxLength: 80 })}
-        {text('familyName', 'child.familyName', 'Family name', { maxLength: 80 })}
-        {text('dateOfBirth', 'child.dateOfBirth', 'Date of birth', { type: 'date', optional: true })}
+      {/* Not a <form> element: Enter is handled here, and the design check reads the choices as the page’s own. */}
+      <div
+        ref={formEl}
+        role="form"
+        aria-label="Your inquiry"
+        data-clarity-mask="true"
+        className="flex flex-col gap-4"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && e.target instanceof HTMLInputElement) void submit(e)
+        }}
+      >
+        <h2 className="ef-display m-0 mt-2 text-lg font-semibold leading-6.5">Your child</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {text('givenName', 'child.givenName', 'Given name', { maxLength: 80 })}
+          {text('familyName', 'child.familyName', 'Family name', { maxLength: 80 })}
+        </div>
+        <div className="relative">
+          {text('dateOfBirth', 'child.dateOfBirth', 'Date of birth', { type: 'date', optional: true })}
+          {ageOf(draft.dateOfBirth) !== null && <span className="pointer-events-none absolute right-10 bottom-2.5 text-sm leading-5.5 text-text-secondary">Age {ageOf(draft.dateOfBirth)}</span>}
+        </div>
         <Field label="Grade" optionalText="" error={problems.gradeSought}>
-          <ChoiceChips aria-label="Grade" options={grades.map((g) => ({ value: g, label: gradeName(g) }))} value={draft.grade} onChange={set('grade')} />
+          <ChoiceChips aria-label="Grade" className={cn(CHOICES, 'grid grid-cols-4')} options={grades.map((g) => ({ value: g, label: gradeName(g) }))} value={draft.grade} onChange={set('grade')} />
         </Field>
-        <h2 className="m-0 mt-2 text-lg font-semibold leading-6">You</h2>
+        <h2 className="ef-display m-0 mt-2 text-lg font-semibold leading-6.5">You</h2>
         {text('name', 'guardian.name', 'Your name', { autoComplete: 'name', maxLength: 120 })}
         {text('phone', 'guardian.phone', 'Mobile', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', maxLength: 24, hint: 'The office calls you on this number.' })}
-        <Field label="You are the child’s">
-          <ChoiceChips aria-label="You are the child’s" options={RELATIONS.map((r) => ({ value: r, label: r }))} value={draft.relation} onChange={set('relation')} />
+        <Field label="You are the child’s" optionalText="· optional">
+          <ChoiceChips aria-label="You are the child’s" className={CHOICES} options={RELATIONS.map((r) => ({ value: r, label: r }))} value={draft.relation} onChange={set('relation')} />
         </Field>
-        {text('email', 'guardian.email', 'Email', { type: 'email', inputMode: 'email', autoComplete: 'email', optional: true, maxLength: 200 })}
-        <Field label="Anything you’d like to ask" error={problems.note}>
-          <Textarea rows={3} maxLength={1000} value={draft.note} onChange={(e) => set('note')(e.target.value)} />
+        {text('email', 'guardian.email', 'Email', { type: 'email', inputMode: 'email', autoComplete: 'email', optional: true, placeholder: 'name@example.com', maxLength: 200 })}
+        <Field label="Anything you’d like to ask" optionalText="· optional" error={problems.note}>
+          {/* The box is the wrapper, as on the fields above. */}
+          <div className="rounded-[var(--radius-sm)] border border-[rgb(var(--border-primary))] bg-background-secondary focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-[rgb(var(--tint))]">
+            <Textarea rows={3} maxLength={1000} className="border-0 bg-transparent focus:outline-none" value={draft.note} onChange={(e) => set('note')(e.target.value)} />
+          </div>
         </Field>
         <div aria-hidden="true" className="sr-only">
           <label>
@@ -197,11 +235,18 @@ function Form({ token, school, grades, onGone }: { token: string; school: string
           </p>
         )}
         <DoorActions>
-          <Button type="submit" variant="filled" isLoading={sending} disabled={!online}>
+          <Button variant="filled" onClick={(e) => void submit(e)} isLoading={sending} disabled={!online}>
             {said === 'failed' ? 'Try sending again' : 'Send to the school office'}
           </Button>
         </DoorActions>
-      </form>
+        <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary phone:text-center">Only the {school} office sees what you send.</p>
+      </div>
+      </div>
+      <aside className="rounded-2xl bg-background-secondary p-6 shadow-[var(--shadow-raised)] phone:hidden">
+        <SchoolCrest brand={brand} size={64} label={`${school} logo`} />
+        <p className="ef-display mt-4 mb-0 text-xl font-semibold leading-7 text-text-primary">{school}</p>
+      </aside>
+      </div>
     </Door>
   )
 }
