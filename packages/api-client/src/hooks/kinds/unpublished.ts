@@ -12,7 +12,7 @@ import type {
   SystemInboxItemDto,
 } from '@aibrains/shared-types'
 
-/** PR 2465 at 828599b9c004ff72a7ccb86d5a3757125bf89b24. */
+/** The events shapes are the server's own at edforge 4491d2290e1f9952d92aacd8deabe47d996e72b8 (release 2). */
 export interface DayEventDetail {
   location?: string
   responsibleStaffIds?: string[]
@@ -33,11 +33,37 @@ export interface DayEvent extends DayEventDetail, Pick<CalendarEventDto, 'descri
   /** Staff whose record couldn't be read just now: neither seen nor unseen. */
   unknownCount?: number
   unknownStaffIds?: string[]
+  /** `name` is absent when the record couldn't be read. */
+  responsibleStaff?: { staffId: string; name?: string }[]
+  /** On an event someone added, with its notes, which families never get. */
+  kind?: AddedEventKind
+  notes?: string
+  addedByMe?: boolean
 }
 export interface DayEvents {
   schoolId: string
   date: string
   items: DayEvent[]
+}
+export interface RangeEvents {
+  schoolId: string
+  from: string
+  to: string
+  items: (DayEvent & { date: string })[]
+}
+export type AddedEventKind = 'school' | 'club' | 'drill' | 'deadline' | 'staff_meeting' | 'fees'
+/** A staff meeting is for `staff` only, a fee date for the `whole_school`, and a timed event needs both times. */
+export interface AddCalendarEvent {
+  kind: AddedEventKind
+  title: string
+  date: string
+  isAllDay: boolean
+  /** HH:mm, on a timed event only. */
+  startTime?: string
+  endTime?: string
+  location?: string
+  notes?: string
+  audience: 'whole_school' | 'staff'
 }
 
 export interface RangeEvents {
