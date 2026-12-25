@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
 import { ABACContext } from '@edforge/abac'
 import { userAs } from '../../../../routes/exams/__tests__/exams-fixtures'
-import { StudentReportsPage } from '../StudentReportsPage'
+import { StudentReportsRoute } from '../StudentReportsRoute'
 
 vi.mock('@tanstack/react-router', () => ({ Link: () => null, useNavigate: () => vi.fn(), useSearch: () => ({}), useParams: () => ({}) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
@@ -26,7 +26,7 @@ describe('Student reports by role', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <ABACContext.Provider value={{ user: userAs(role), activeSchoolId: 'school-1', permissionsBySchool: {} }}>
-          <StudentReportsPage />
+          <StudentReportsRoute />
         </ABACContext.Provider>
       </QueryClientProvider>,
     )
@@ -38,7 +38,7 @@ describe('Student reports by role', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <ABACContext.Provider value={{ user: userAs(role, globalRole), activeSchoolId: 'school-1', permissionsBySchool: {} }}>
-          <StudentReportsPage />
+          <StudentReportsRoute />
         </ABACContext.Provider>
       </QueryClientProvider>,
     )
