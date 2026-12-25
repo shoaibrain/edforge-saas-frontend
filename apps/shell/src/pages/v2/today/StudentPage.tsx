@@ -19,6 +19,7 @@ import { longDay } from '../long-day'
 import { useSchoolClock } from './useSchoolClock'
 import { useStudentToday } from './useStudentToday'
 import { useTermName, useTerms } from './useTermName'
+import { dayHref } from './day-href'
 
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 /** The old portal page, still the way to every mark and to attendance until the student's own pages replace it. */
@@ -115,7 +116,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         <OverviewSection
           title={t('familyToday.comingUp')}
           summary={due.days.length ? undefined : t('studentToday.nothingDue')}
-          rows={due.days.map((d) => ({ key: d.date, date: { day: t('studentToday.allDay'), date: dateText(d.date, language, { weekday: 'long' }) }, title: d.title, sub: d.sub, href: seeDay ?? undefined }))}
+          rows={due.days.map((d) => ({ key: d.date, date: { day: t('studentToday.allDay'), date: dateText(d.date, language, { weekday: 'long' }) }, title: d.title, sub: d.sub, href: dayHref(seeDay, d.date) }))}
         />
       )}
     </>
@@ -132,7 +133,7 @@ function Student({ schoolId, href }: Props) {
 
   return (
     <>
-      <PageTitle title={t('familyToday.title')} line={term ? <>{longDay(today, i18n.language)} <span className="text-text-tertiary">· {term}</span></> : longDay(today, i18n.language)} />
+      <PageTitle today title={t('familyToday.title')} line={term ? <>{longDay(today, i18n.language)} <span className="text-text-tertiary">· {term}</span></> : longDay(today, i18n.language)} />
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>

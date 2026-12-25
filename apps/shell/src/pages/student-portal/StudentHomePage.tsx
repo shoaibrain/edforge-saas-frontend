@@ -8,6 +8,7 @@
  * New page — no inline apiGet calls to migrate.
  */
 
+import { PortalLoadFailed } from '../portal-shared/PortalLoadFailed'
 import { schoolDayOf, useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { OverviewSection, WidgetErrorBoundaryV2, type OverviewRow } from '@edforge/ui'
@@ -170,7 +171,7 @@ function TodaySection({
   gradeLevel?: string
 }) {
   const { t } = useTranslation('portal')
-  const { data: sections, isLoading: sectionsLoading } =
+  const { data: sections, isLoading: sectionsLoading, isError: sectionsError, refetch: refetchSections } =
     useStudentSections(studentId, schoolId, { academicYearId })
   const today = usePortalShiftDay(schoolId, gradeLevel)
   const { data: periods } = usePortalGradingPeriods(schoolId, academicYearId ?? '')
@@ -181,8 +182,8 @@ function TodaySection({
       profile={today.profile}
       sections={sections}
       loading={today.isLoading || sectionsLoading}
-      error={today.isError}
-      onRetry={() => void today.refetch()}
+      error={today.isError || (sectionsError && !sections)}
+      onRetry={() => { void today.refetch(); void refetchSections() }}
       now={today.now}
       today={today.date}
       resultDate={resultDate}
@@ -199,9 +200,15 @@ function AssignmentsSection({
   studentId: string
   schoolId: string
 }) {
-  const { data: sections } = useStudentSections(studentId, schoolId)
+  const { data: sections, isError: sectionsError, refetch: refetchSections } = useStudentSections(studentId, schoolId)
   const sectionIds = sections?.map((s) => s.sectionId) ?? []
-  const { data: classwork, isLoading } = useStudentClasswork(sectionIds, schoolId)
+  const { data: classwork, isLoading, queries } = useStudentClasswork(sectionIds, schoolId)
+
+  // Part of the list would read as all of it, so one failed class fails the block.
+  // A class whose refetch failed still has its list; only one with nothing fails the block.
+  if ((sectionsError && !sections) || queries?.some((q) => q.isError && !q.data)) {
+    return <PortalLoadFailed onRetry={() => { void refetchSections(); queries.forEach((q) => void q.refetch()) }} />
+  }
 
   return (
     <AssignmentList
