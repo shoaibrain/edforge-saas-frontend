@@ -17,6 +17,7 @@ const createEnrollment = vi.fn()
 const admitStudent = vi.fn()
 const checkDuplicate = vi.fn()
 const addMember = vi.fn().mockResolvedValue(undefined)
+let siblingFamily: { data?: unknown; isError: boolean; refetch: () => void }
 const createFamily = vi.fn()
 const linkContact = vi.fn()
 const apiGet = vi.fn()
@@ -80,6 +81,7 @@ const envelope = (status: number, data: Record<string, unknown>) =>
   new AxiosError('Refused', 'ERR_BAD_REQUEST', undefined, undefined, { status, data: { statusCode: status, ...data } } as AxiosResponse)
 vi.mock('../../../../hooks/useFamily', () => ({
   useCreateFamily: () => ({ mutateAsync: createFamily }),
+  useStudentFamily: () => siblingFamily,
   useAddFamilyMember: () => ({ mutateAsync: addMember }),
 }))
 vi.mock('../useStudentsData', () => ({
@@ -93,6 +95,7 @@ vi.mock('../useStudentsData', () => ({
 
 beforeEach(() => {
   search = {}
+  siblingFamily = { data: { family: null, siblings: [] }, isError: false, refetch: vi.fn() }
   flags = {}
   canCreateStudent = true
   feeStructures = []
@@ -177,6 +180,31 @@ describe('AddStudentPage', () => {
     await user.click(within(banner).getByRole('button', { name: "It's a different child" }))
     await user.click(screen.getByLabelText('A twin'))
     expect(screen.getByText('No other record matches')).toBeInTheDocument()
+  })
+
+  it('joins the family the sibling already has, though the school family list does not carry it', async () => {
+    search = { sibling: 'sib' }
+    siblingFamily.data = { family: { id: 'fam-250', name: 'Sharma family' }, siblings: [] }
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await fillChild(user)
+    await waitFor(() => expect(admit()).toBeEnabled())
+    await confirmAdmit(user)
+    expect(admitStudent.mock.calls[0][0].body.family).toEqual({ familyId: 'fam-250' })
+    expect(addMember).not.toHaveBeenCalled()
+    expect(createFamily).not.toHaveBeenCalled()
+  })
+
+  it('does not admit while the sibling family could not be read', async () => {
+    search = { sibling: 'sib' }
+    siblingFamily.data = undefined
+    siblingFamily.isError = true
+    const user = userEvent.setup()
+    render(<AddStudentPage />)
+    await fillChild(user)
+    expect(admit()).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(siblingFamily.refetch).toHaveBeenCalled()
   })
 
   it('finds a family by a sibling name, carries its guardians over, and links the new student', async () => {

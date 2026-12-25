@@ -5526,7 +5526,9 @@
         "chooseBirth": "Choose the birth certificate",
         "chooseTc": "Choose the transfer certificate",
         "docsChosen": "Chosen documents",
-        "docOnAdmit": "Uploads once admitted"
+        "docOnAdmit": "Uploads once admitted",
+        "familyFailed": "The brother or sister's family couldn't be read, so the admission can't go on.",
+        "familyRetry": "Try again"
       },
       "welcome": {
         "title": "Welcome, {{name}}!",

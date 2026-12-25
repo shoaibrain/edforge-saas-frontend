@@ -42,7 +42,7 @@ import { UploadList } from '../../common/UploadList'
 import { useCurrentAcademicYear } from '../../../hooks/useSchool'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useAdmitStudent, useCheckDuplicate, useCreateEnrollment, useCreateStudent, useLinkSharedContact, useStudent } from '../../../hooks/useStudents'
-import { useAddFamilyMember, useCreateFamily } from '../../../hooks/useFamily'
+import { useAddFamilyMember, useCreateFamily, useStudentFamily } from '../../../hooks/useFamily'
 import { GRADE_LEVEL_DESCRIPTORS } from '../../../schemas/edfi-descriptors'
 import { getStudent, parseApiError, type CreateEnrollmentDto, type CreateStudentDto } from '../../../services/academics.service'
 import {
@@ -237,7 +237,10 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
   }, [data.students])
   const hits = useMemo(() => findFamilies(data.students, data.familyOf, query), [data.students, data.familyOf, query])
   const chosen = draft.siblingId ? data.students.find((s) => s.studentId === draft.siblingId) ?? siblingData ?? null : null
-  const chosenFamily = draft.siblingId ? data.familyOf.get(draft.siblingId) ?? null : null
+  // Asked of the server for this one child: the school's family list stops at 200.
+  const siblingFamily = useStudentFamily(draft.siblingId ?? '', schoolId, { enabled: data.familiesOn && !!draft.siblingId })
+  const chosenFamily = siblingFamily.data?.family ? { familyId: siblingFamily.data.family.id, name: siblingFamily.data.family.name } : null
+  const familyUnread = draft.familyMode === 'join' && !!draft.siblingId && data.familiesOn && !siblingFamily.data
   const familyName = chosenFamily?.name ?? (chosen ? t('school.students.add.familyOf', { name: chosen.lastName }) : null)
   const primary = draft.guardians.find((g) => g.include && g.isPrimary && g.firstName)
   const sectionDone = {
@@ -382,7 +385,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
   }
 
   const admit = async (confirmNewStudent = false) => {
-    if (busy || !year?.yearId) return
+    if (busy || !year?.yearId || familyUnread) return
     setBusy(true)
     setFailure(null)
     setRefusal(null)
@@ -808,7 +811,13 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
               <span className="h-2 overflow-hidden rounded-full bg-[rgb(var(--background-tertiary))]" aria-hidden="true">
                 <span className="block h-full rounded-full bg-[rgb(var(--tint))]" style={{ width: `${Math.round((passing / checks.length) * 100)}%` }} />
               </span>
-              <Button disabled={!ready || busy || !year?.yearId} aria-describedby="add-checks" onClick={() => setInvoicePreviewOpen(true)} className="w-full">
+              {familyUnread && siblingFamily.isError && (
+                <div role="alert" className="flex flex-col gap-2 text-sm text-[rgb(var(--state-error))]">
+                  <span>{t('school.students.add.familyFailed')}</span>
+                  <Button variant="outline" size="sm" onClick={() => void siblingFamily.refetch()}>{t('school.students.add.familyRetry')}</Button>
+                </div>
+              )}
+              <Button disabled={!ready || busy || !year?.yearId || familyUnread} aria-describedby="add-checks" onClick={() => setInvoicePreviewOpen(true)} className="w-full">
                 {t('school.students.add.admit', { name: draft.firstName.trim() || t('school.students.add.student') })}
               </Button>
               {!search.finish && (
