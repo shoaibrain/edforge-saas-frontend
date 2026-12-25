@@ -61,7 +61,7 @@
     "sonner": "^1.7.1"
   },
   "dependencies": {
-    "@aibrains/shared-types": "~0.129.0",
+    "@aibrains/shared-types": "~0.131.0",
     "@edforge/config": "workspace:*",
     "@headlessui/react": "^2.2.0",
     "@tanstack/react-virtual": "3.13.24",
