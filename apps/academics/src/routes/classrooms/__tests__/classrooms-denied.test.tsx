@@ -14,7 +14,6 @@ vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({
   useResourcePermissions: () => ({ create: false }),
-  useIsSchoolLead: () => false,
   usePermission: (_action: string, resource: string) => allowed.has(resource),
 }))
 vi.mock('../../../components/school/classrooms/ClassroomsTab', () => ({ ClassroomsTab: () => <div>classrooms-list</div> }))

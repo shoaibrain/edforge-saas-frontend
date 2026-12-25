@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { resetViewport, setLandscapePhone, setPhone } from '../../../../../../test-utils/phone'
 import { CurriculumModule } from '../index'
@@ -77,6 +77,7 @@ describe('Curriculum module', () => {
     perms.create = true
     renderModule()
     await vi.waitFor(() => expect(apiGet).toHaveBeenCalled())
+    await act(() => new Promise((r) => setTimeout(r, 0)))
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Add course' })).not.toBeInTheDocument())
     expect(screen.getByRole('tab', { name: /Courses/ })).not.toHaveTextContent(/\d/)
     expect(screen.queryByText(/0 courses/)).not.toBeInTheDocument()
