@@ -210,7 +210,12 @@
     "labelWithRole": "Your account, {{name}}, {{role}}",
     "roleAt": "{{role}} · {{school}}",
     "schoolNurse": "School nurse",
-    "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account."
+    "languageSaveFailed": "Your language is set on this device, but we couldn't save it to your account.",
+    "assigned": {
+      "warden": "Residence head",
+      "driver": "Bus driver",
+      "helper": "Bus helper"
+    }
   },
   "schoolSwitcher": {
     "label": "{{school}}, switch school",
@@ -272,7 +277,10 @@
     "print": "Print",
     "trips": "Trips",
     "buses": "Buses",
-    "documents": "Documents"
+    "documents": "Documents",
+    "night": "Night",
+    "drive": "Drive",
+    "trip": "Trip"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, needs you",
