@@ -82,3 +82,6 @@ other role keeps the earlier page). None is quarantined or skipped.
   2027). A new test holds at most 19 requests before the first screen for admin and principal-teacher.
 - e2e fixtures: several answered {} or left out fields the server always sends, which the new page
   reads. They now have the server's shapes.
+- request budgets: `/home#teacher` has its own row, phone, tablet and desktop 18 (measured 19 before the
+  person's own record stopped being read twice). The 23 Dec ruling asked for 16 on a phone; 18 is what
+  the approved Today reads.
