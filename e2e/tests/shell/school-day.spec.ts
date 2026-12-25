@@ -113,16 +113,18 @@ test.describe('School day — principal', () => {
 test.describe('School day on a phone — principal', () => {
   test.use({ role: 'Principal' })
 
-  test('School hours is one quiet row after the shifts; a shift opens its form @phone', async ({ page }) => {
+  test('School hours is one quiet row after the shifts, read by a principal; a shift opens its form @phone', async ({ page }) => {
     await mockDay(page)
     await page.route('**/api/schools/*/configuration', (route) =>
       route.request().method() === 'GET' ? route.fulfill({ json: { startTime: '10:00', endTime: '16:00', periodDuration: 45 } }) : route.fallback(),
     )
     await page.goto('/academics/setup/day?manage=true')
     const shifts = page.getByText('Shifts', { exact: true })
-    const hours = page.getByRole('button', { name: /School hours/ })
+    const hours = page.getByText('School hours', { exact: true })
     await expect(shifts).toBeVisible({ timeout: 20_000 })
     await expect(hours).toBeVisible()
+    // The server lets only an admin write the school's hours, so the row does not open for a principal.
+    await expect(page.getByRole('button', { name: /School hours/ })).toHaveCount(0)
     const [a, b] = await Promise.all([shifts.boundingBox(), hours.boundingBox()])
     expect(b!.y).toBeGreaterThan(a!.y)
     await page.goto('/academics/setup/day?manage=true&shift=new')
