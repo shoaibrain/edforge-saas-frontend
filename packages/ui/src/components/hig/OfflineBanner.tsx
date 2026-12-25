@@ -1,8 +1,8 @@
 /**
  * The whole page is offline, as the kit draws it (`offlineBanner`, `.banner`):
- * one quiet band at the top of the page that says what is showing and that
- * changes wait on this device. It is only for the whole page; a save that waits
- * says so in its own save bar (FR-2). Renders while the browser is offline,
+ * one quiet band at the top of the page that says what is showing. It promises
+ * nothing about saving, because most pages don't keep changes: one that does
+ * passes its own `message`, or says so in its save bar (FR-2). Renders while the browser is offline,
  * or when `offline` says so.
  */
 import { WifiOff } from 'lucide-react'
@@ -29,9 +29,9 @@ export function OfflineBanner({ since, message, offline, className }: OfflineBan
     (since
       ? t('states.offline.since', {
           since,
-          defaultValue: 'No internet. Showing what was here at {{since}}. Changes wait on this device and send by themselves.',
+          defaultValue: 'No internet. Showing what was here at {{since}}.',
         })
-      : t('states.offline.now', { defaultValue: 'No internet. Changes wait on this device and send by themselves.' }))
+      : t('states.offline.now', { defaultValue: "No internet. Some things won't load or save until you are back online." }))
   return (
     <div role="status" className={cn('ef-banner', className)}>
       <WifiOff aria-hidden="true" />
