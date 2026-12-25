@@ -53,10 +53,9 @@ describe('students list rules', () => {
     expect(inPreset(row('active', ['duplicate'], 0, false, null, true), 'tofix')).toBe(true)
   })
 
-  it("keeps a pair's other record out of every preset but To fix", () => {
-    const other = { status: 'active', review: [] as never, leftThisYear: false, attendance: { rate: 70, missed: 6 }, joined: '2027-02-03', duplicate: true, second: true }
-    expect(inPreset(other, 'tofix')).toBe(true)
-    for (const p of ['review', 'new', 'left', 'absent'] as const) expect(inPreset(other, p)).toBe(false)
+  it("counts a pair's other record like any other until the pair is merged or dismissed", () => {
+    const other = { status: 'active', review: [] as never, leftThisYear: false, attendance: { rate: 70, missed: 6 }, joined: '2027-02-03', duplicate: true }
+    for (const p of ['tofix', 'new', 'absent'] as const) expect(inPreset(other, p)).toBe(true)
   })
 
   it('shows a parent phone in full only to leaders and the office', () => {
