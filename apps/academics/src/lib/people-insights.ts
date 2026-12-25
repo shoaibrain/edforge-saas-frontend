@@ -266,12 +266,6 @@ export function classroomName(courseName: string | undefined, name: string | und
   return [course, id].filter(Boolean).join(' ')
 }
 
-/** The guardian to call first: the primary one, else the first listed. */
-export function primaryGuardian<G extends { isPrimary?: boolean }>(guardians: readonly G[] | undefined): G | null {
-  if (!guardians || guardians.length === 0) return null
-  return guardians.find((g) => g.isPrimary) ?? guardians[0]
-}
-
 export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] || name
 }
