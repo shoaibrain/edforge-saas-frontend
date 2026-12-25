@@ -116,7 +116,7 @@ export function sampleNotes(who: 'parent' | 'student') {
 /** The notices the approved "Reading a notice" screen draws, one list per reader. */
 export function sampleNotices(reader: 'parent' | 'student' | 'teacher') {
   const notice = (id: string, title: string, body: string, audience: 'school' | 'staff' | 'families', time: string, day: string, more: { requiresAck?: boolean; readAt?: string } = {}) => ({
-    noticeId: relatedId(`notice-${id}`),
+    noticeId: relatedId(SAMPLE.school.id, `e${['admit', 'bus', 'closed', 'meet', 'photo'].indexOf(id).toString().padStart(7, '0')}`),
     schoolId: SAMPLE.school.id,
     title,
     body,
