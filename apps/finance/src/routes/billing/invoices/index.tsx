@@ -23,6 +23,7 @@ import { toast } from 'sonner'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Copy, ReceiptText } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { Button, InlineAlert, ListToolbar, PageHero, PillSelect, SelectionContextBar, Tabs, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
 import {
   owedSummary,
@@ -79,6 +80,7 @@ function DesktopInvoices() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as InvoicesSearch
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
+  const can = useCanMoney(schoolId)
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const schoolToday = useSchoolToday()
@@ -300,8 +302,8 @@ function DesktopInvoices() {
               })
             }
             exporting={exportCsv.isPending}
-            onTakePayment={() => void navigate({ to: '/payments/record' })}
-            onBill={() => void navigate({ to: '/invoices/generate' })}
+            onTakePayment={can('take-payment') ? () => void navigate({ to: '/payments/record' }) : undefined}
+            onBill={can('bill-students') ? () => void navigate({ to: '/invoices/generate' }) : undefined}
             more={[
               { label: k('actions.creditNotes'), icon: <ReceiptText className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/credit-notes' }) },
               { label: k('actions.billedTwice'), icon: <Copy className="h-4 w-4" aria-hidden="true" />, onClick: () => void navigate({ to: '/invoices/repeats', search: { year: year?.yearId } }) },
@@ -500,7 +502,7 @@ function DesktopInvoices() {
                     sameFeeCount={signals.repeats.get(quick.id)?.length ?? 0}
                     onClose={() => set({ sel: undefined })}
                     returnFocus={() => focusRow(quick.id)}
-                    onTakePayment={() =>
+                    onTakePayment={!can('take-payment') ? undefined : () =>
                       void navigate({ to: '/payments/record', search: { studentId: quick.studentId, invoiceId: quick.id }, state: carryName(quick.studentName) })
                     }
                     onViewAccount={() => accountLink(quick)}

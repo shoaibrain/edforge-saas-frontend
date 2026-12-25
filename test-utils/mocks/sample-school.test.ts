@@ -509,6 +509,8 @@ describe('the records the screens are drawn on', () => {
     ['academics-classes-rollcall--as-teacher', '/academics/classrooms/$sectionId/attendance', `/academics/classrooms/${b8}/attendance`],
     ['people-staff-give-login--sent', '/people/staff/$staffId', `/people/staff/${staffNamed('Rebecca Sanders').id}`],
     ['academics-exams-exam', '/academics/exams/$examId', '/academics/exams/$examId'],
+    ['shell-search-search--as-principal', '/search', '/home'],
+    ['shell-search-search--in-a-list@vice-principal', '/search', '/finance/invoices'],
   ])('%s', (screen, route, opens) => expect(sampleRoute(screen, route)).toBe(opens))
   it('attendance for a period opens on Math in 9 B', async () => {
     const id = sampleRoute('academics-classes-rollcall--period', '$sectionId')

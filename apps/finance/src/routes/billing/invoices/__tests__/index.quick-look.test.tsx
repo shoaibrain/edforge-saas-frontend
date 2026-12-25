@@ -5,14 +5,14 @@
  * issue only their drafts.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 import { state, reset, invoice, navigate, serverList } from './invoices-page-harness'
 
 const { issueMock, cancelMock, bulkIssueMock, toastError } = vi.hoisted(() => ({ issueMock: vi.fn(), cancelMock: vi.fn(), bulkIssueMock: vi.fn(), toastError: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastError(...a), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => true }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], useIsConcessionApprover: () => true }))
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
@@ -98,11 +98,11 @@ describe('Invoices quick look', () => {
     expect(lastSearch()).toEqual({ sel: undefined })
   })
 
-  it('offers Issue on a draft', () => {
+  it('offers Issue on a draft', async () => {
     state.invoices = [invoice({ id: 'd', status: 'draft' })]
     state.search = { sel: 'd' }
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'invoicesMonth.quick.issue' }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'invoicesMonth.quick.issue' })) })
     expect(issueMock).toHaveBeenCalledWith('d')
   })
 })
