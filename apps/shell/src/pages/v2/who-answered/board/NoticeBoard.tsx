@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { Link, useRouter } from '@tanstack/react-router'
 import { Megaphone } from 'lucide-react'
 import type { NoticeResponseDto } from '@aibrains/shared-types'
-import { useNotices } from '@edforge/api-client/hooks'
+import { useNoticeReceipts, useNotices } from '@edforge/api-client/hooks'
 import { formatSchoolDate } from '@edforge/date-utils'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { Button, EmptyState, ErrorState, NoAccess, OfflineBanner, Skeleton, cn, useConversationDevice } from '@edforge/ui'
@@ -37,6 +37,11 @@ export function NoticeBoard({ sendId }: { sendId: string | null }) {
   useFramePage()
   const messages = role ? placeHref('messages', role) : null
   const pushed = phone && sendId !== null
+  const items = useMemo(() => notices.data?.items ?? [], [notices.data])
+  const groups = useMemo(() => grouped(items, now), [items, now])
+  const ready = manages && notices.state === 'ready'
+  const canWrite = ready && items.length > 0
+  const compose = role ? placeHref('send-to-families/notice', role) : null
   useDockPlace(
     device === 'desktop'
       ? null
@@ -44,16 +49,16 @@ export function NoticeBoard({ sendId }: { sendId: string | null }) {
           shape: 'list',
           kind: 'Notice and form',
           places: false,
+          jobs:
+            !pushed && canWrite && compose
+              ? { 'New notice': { onPress: () => history.push(compose), icon: Megaphone, phoneGlyph: true, drawn: true } }
+              : undefined,
           back: pushed ? { label: 'Notices', href: '/messages/sent/all' } : messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' },
         },
   )
 
-  const items = useMemo(() => notices.data?.items ?? [], [notices.data])
-  const groups = useMemo(() => grouped(items, now), [items, now])
   if (!schoolId || !role) return null
 
-  const compose = placeHref('send-to-families/notice', role)
-  const ready = manages && notices.state === 'ready'
   const open = sendId ? items.find((n) => n.noticeId === sendId) : phone ? undefined : (groups.find((g) => g.group === 'live') ?? groups[0])?.rows[0]
   const write = (label: string) =>
     compose ? (
@@ -62,7 +67,8 @@ export function NoticeBoard({ sendId }: { sendId: string | null }) {
         {label}
       </Button>
     ) : undefined
-  const newNotice = ready && items.length > 0 ? write('New notice') : undefined
+  // Off desktop the dock carries it, as the frame draws it.
+  const newNotice = canWrite && device === 'desktop' ? write('New notice') : undefined
 
   let body
   if (!manages) {
@@ -72,7 +78,7 @@ export function NoticeBoard({ sendId }: { sendId: string | null }) {
   } else if (notices.state === 'refused') {
     body = <NoAccess title="You can’t open the notice board" who="Only office staff and the school’s leaders manage notices." />
   } else if (notices.state === 'failed' || notices.state === 'missing') {
-    body = <ErrorState title="Couldn’t load notices" onRetry={notices.refetch} />
+    body = <ErrorState title="Couldn't load notices" onRetry={notices.refetch} />
   } else if (notices.state === 'loading') {
     body = (
       <div aria-busy="true" className="grid gap-7 lg:grid-cols-[340px_minmax(0,1fr)]">
@@ -89,22 +95,31 @@ export function NoticeBoard({ sendId }: { sendId: string | null }) {
     )
   } else if (items.length === 0 && !notices.stale) {
     body = (
-      <EmptyState
-        icon={<Megaphone />}
-        title="No notices yet"
-        description="A notice goes to the whole school, the staff, or the families of some grades, classrooms or a saved group. Families get it in Messages, and you see who has read it."
-        action={write('Write the first notice')}
-      />
+      <div className={cn('grid items-center gap-5', !phone && 'md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] md:gap-8')}>
+        {/* The frame's faint sheet of paper: a picture of a notice, saying nothing. */}
+        <div aria-hidden="true" className="rounded-lg bg-background-secondary px-6 py-5 opacity-55">
+          {['w-[30%] h-2.5', 'w-[70%] h-4', 'w-[96%] h-2.5', 'w-[88%] h-2.5', 'w-[60%] h-2.5'].map((size) => (
+            <span key={size} className={cn('my-2 block rounded-full bg-background-tertiary', size)} />
+          ))}
+        </div>
+        <div>
+          <h2 className="ef-display m-0 mb-1.5 text-2xl leading-7.5 font-[650]">No notices yet</h2>
+          <p className="m-0 mb-3.5 max-w-[46ch] text-phone-body leading-5.5 text-text-secondary">
+            A notice goes to the whole school, the staff, or the families of some grades, classrooms or a saved group. Families get it in Messages with a push, and you see who has read it.
+          </p>
+          {write('Write the first notice')}
+        </div>
+      </div>
     )
   } else {
-    const list = <NoticeList groups={groups} openId={open?.noticeId} now={now} zone={zone} />
+    const list = <NoticeList phone={phone} schoolId={schoolId} groups={groups} openId={open?.noticeId} now={now} zone={zone} />
     body = (
       <>
         {notices.stale && <p role="status" className="mb-4 text-sm leading-5 text-state-warning-fg">Couldn’t refresh. These notices may be out of date.</p>}
         {phone ? (
           list
         ) : (
-          <div className="grid items-start gap-7 md:grid-cols-[minmax(240px,340px)_minmax(0,1fr)]">
+          <div className="grid items-start gap-5 md:grid-cols-[minmax(240px,360px)_minmax(0,1fr)]">
             {list}
             {open ? (
               <NoticeDetail key={open.noticeId} schoolId={schoolId} notice={open} now={now} zone={zone} compose={compose} />
@@ -122,12 +137,9 @@ export function NoticeBoard({ sendId }: { sendId: string | null }) {
     <>
       {pushed ? null : phone ? (
         // The frame draws no title on a phone yet, so the page draws it and the school under it.
-        <div className="flex items-start justify-between gap-3 pb-3">
-          <div>
-            <h1 className="ef-display m-0 text-3xl leading-9 font-[650]">Notices</h1>
-            <SchoolLine />
-          </div>
-          {newNotice}
+        <div className="pt-2 pb-3">
+          <h1 className="ef-display m-0 text-3xl leading-9 font-[650]">Notices</h1>
+          <SchoolLine />
         </div>
       ) : (
         <div className="flex items-start justify-between gap-3">
@@ -143,16 +155,16 @@ export function NoticeBoard({ sendId }: { sendId: string | null }) {
   )
 }
 
-function NoticeList({ groups, openId, now, zone }: { groups: ReturnType<typeof grouped>; openId: string | undefined; now: number; zone: string }) {
+function NoticeList({ phone, schoolId, groups, openId, now, zone }: { phone: boolean; schoolId: string; groups: ReturnType<typeof grouped>; openId: string | undefined; now: number; zone: string }) {
   return (
-    <nav aria-label="Notices" className="min-w-0">
+    <nav aria-label="Notices" className={cn('min-w-0', !phone && 'rounded-2xl border-[0.5px] border-separator bg-background-secondary pt-1.5 pb-2')}>
       {groups.map((g) => (
-        <section key={g.group} className="mb-5">
-          <h2 className="m-0 mb-1.5 px-3 text-phone-footnote font-semibold text-text-secondary">{g.title}</h2>
-          <ul className="m-0 list-none overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary p-0">
+        <section key={g.group}>
+          <h2 className="mx-4 mt-3 mb-1 text-phone-footnote leading-4.5 font-semibold text-text-secondary">{g.title}</h2>
+          <ul className={cn('m-0 list-none p-0', phone && 'overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary')}>
             {g.rows.map((n) => (
-              <li key={n.noticeId} className="border-t-[0.5px] border-separator first:border-t-0">
-                <Row notice={n} open={n.noticeId === openId} now={now} zone={zone} />
+              <li key={n.noticeId} className="relative before:absolute before:top-0 before:right-0 before:left-4 before:border-t-[0.5px] before:border-separator first:before:hidden">
+                <Row schoolId={schoolId} notice={n} open={n.noticeId === openId} now={now} zone={zone} />
               </li>
             ))}
           </ul>
@@ -162,8 +174,11 @@ function NoticeList({ groups, openId, now, zone }: { groups: ReturnType<typeof g
   )
 }
 
-function Row({ notice: n, open, now, zone }: { notice: NoticeResponseDto; open: boolean; now: number; zone: string }) {
+function Row({ schoolId, notice: n, open, now, zone }: { schoolId: string; notice: NoticeResponseDto; open: boolean; now: number; zone: string }) {
   const group = groupOf(n, now)
+  // The counts are each live notice's own receipts; a read that fails or is under way shows none.
+  const receipts = useNoticeReceipts(schoolId, n.noticeId, { canRead: group === 'live' })
+  const reads = group === 'live' && receipts.state === 'ready' ? receipts.data : undefined
   const stamp =
     group === 'live' && n.publishAt
       ? when(n.publishAt, now, zone)
@@ -172,6 +187,13 @@ function Row({ notice: n, open, now, zone }: { notice: NoticeResponseDto; open: 
         : group === 'down'
           ? `${n.status === 'withdrawn' ? 'Taken down' : 'Ended'} ${formatSchoolDate(n.status === 'withdrawn' ? n.updatedAt : n.expiresAt, 'monthDay', { timeZone: zone })}`
           : ''
+  const line = reads
+    ? n.requiresAck
+      ? `${reads.readCount} read · ${reads.acknowledgedCount} acknowledged`
+      : `${reads.readCount} read`
+    : group === 'scheduled' && n.publishAt
+      ? `Goes live ${when(n.publishAt, now, zone)}`
+      : ''
   return (
     <Link
       to={'/messages/sent/$sendId' as never}
@@ -179,14 +201,14 @@ function Row({ notice: n, open, now, zone }: { notice: NoticeResponseDto; open: 
       search={{ view: 'notice-board' } as never}
       aria-current={open ? 'true' : undefined}
       data-clarity-mask="true"
-      className={cn('block px-3.5 py-3 no-underline text-text-primary', open && 'bg-surface-secondary')}
+      className={cn('flex min-h-14 flex-col gap-0.5 px-4 py-2.5 text-text-primary no-underline', open && 'bg-background-tertiary')}
     >
-      <span className="flex items-baseline justify-between gap-3">
-        <b className="min-w-0 text-base leading-6 font-semibold">{n.title}</b>
-        {stamp && <span className="flex-none text-xs text-text-secondary">{stamp}</span>}
+      <span className="flex items-baseline gap-2">
+        <b className="min-w-0 flex-1 text-phone-body leading-5.25 font-semibold">{n.title}</b>
+        {stamp && <span className="flex-none text-xs leading-4 text-text-secondary">{stamp}</span>}
       </span>
-      <span className="mt-0.5 block text-sm leading-5 text-text-secondary">{audienceLabel(n)}</span>
-      {group === 'scheduled' && n.publishAt && <span className="block text-sm leading-5 text-text-secondary">{`Goes live ${when(n.publishAt, now, zone)}`}</span>}
+      <span className="text-phone-footnote leading-4.5 text-text-secondary">{audienceLabel(n)}</span>
+      {line && <span className="text-phone-footnote leading-4.5 tabular-nums">{line}</span>}
     </Link>
   )
 }

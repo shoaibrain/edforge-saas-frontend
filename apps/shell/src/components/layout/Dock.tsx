@@ -537,7 +537,7 @@ function heldToRules(place: PagePlace, role: V2Role, device: DockDevice): PagePl
   const slots = dockFor({ shape: place.shape, kind: place.kind, role: 'vice-principal', device, state: place.state })
   if (!slots) return place
   const theirs = new Set(slots.flatMap((slot) => (slot.type === 'job' ? [slot.job] : [])))
-  return { ...place, jobs: Object.fromEntries(Object.entries(place.jobs).filter(([words]) => theirs.has(words))) }
+  return { ...place, jobs: Object.fromEntries(Object.entries(place.jobs).filter(([words, job]) => job.drawn || theirs.has(words))) }
 }
 
 function contextBase(model: DockModel): ContextBase {

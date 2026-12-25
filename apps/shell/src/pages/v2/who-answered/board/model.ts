@@ -66,6 +66,14 @@ export function audienceLabel(n: NoticeResponseDto): string {
   return `Families · ${narrowed(n) ?? 'whole school'}`
 }
 
+/** Who receives a scheduled notice when it goes live. Staff get no push. */
+export function getsLine(n: NoticeResponseDto): string {
+  if (n.audience === 'staff') return 'All staff get it in Messages then.'
+  if (n.audience === 'school') return 'Everyone at the school gets it in Messages with a push then.'
+  const of = narrowed(n)
+  return `${of ? `The families of ${of}` : 'Families'} get it in Messages with a push then.`
+}
+
 export function forLine(n: NoticeResponseDto, school: string): string {
   const to =
     n.audience === 'staff' ? 'For all staff' : n.audience === 'school' ? `For everyone at ${school}` : narrowed(n) ? `For the families of ${narrowed(n)}` : `For the families of ${school}`
@@ -93,4 +101,12 @@ export function ribbon(publishAt: string, reads: readonly Read[], now: number) {
     at: Math.min(100, Math.max(0, ((ms(r.readAt) - start) / span) * 100)),
     acknowledged: !!r.acknowledgedAt,
   }))
+}
+
+/** The minutes by which more than half of the readers had read it; null when that took over an hour. */
+export function halfWithin(publishAt: string, reads: readonly Read[]): number | null {
+  if (reads.length === 0) return null
+  const after = reads.map((r) => ms(r.readAt) - ms(publishAt)).sort((a, b) => a - b)
+  const minutes = Math.max(1, Math.ceil(after[Math.floor(after.length / 2)] / 60_000))
+  return minutes <= 60 ? minutes : null
 }
