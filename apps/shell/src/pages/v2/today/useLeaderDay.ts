@@ -6,7 +6,7 @@
  * off the page; it never turns into "nothing needs you".
  */
 import { useMemo } from 'react'
-import { useBusAideGaps, useLeaveForToday, useNoticesNotRead, useRangeEvents, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, useStaffList, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
+import { useBusAideGaps, useLeaveForToday, useNoticesNotRead, useRangeEvents, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
 import { useFeature } from '@edforge/api-client/features'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { withDatedTimes } from '../../../lib/teacher-day'
@@ -14,10 +14,10 @@ import { daySpine } from './model/day-spine'
 import { hangDay } from './model/hang'
 import { eventItems } from './model/day-events'
 import { eventSpan } from './model/coming-up'
+import { useAllStaff } from './useAllStaff'
 import { busAideItems, coverItems, coverUnreadItems, leaveItem, noTeacherItems, notMarkedItems, ownClassItems, type StaffMark } from './model/leader-items'
 import { leaderRows, type LeaderItem, type LeaderRowView } from './model/leader-view'
 import { quietWords } from './model/words'
-import { useAllRows } from './useAllRows'
 
 export interface LeaderDay {
   /** 'loading' until the spine can be drawn; 'failed' when the day itself can't be read. */
@@ -51,7 +51,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
   const dayItems = useMemo(() => (events.data ? events.byDate.get(today) ?? [] : undefined) as (DayEvent & DayEventProposed)[] | undefined, [events.data, events.byDate, today])
   // Names are only needed where an event says who runs it.
   const namesNeeded = !!dayItems?.some((e) => e.responsibleStaffIds?.length)
-  const staffList = useAllRows(useStaffList(schoolId, { limit: 100 }, { canRead: canStaff && next && namesNeeded }))
+  const staffList = useAllStaff(schoolId, { canRead: canStaff && next && namesNeeded })
   const noticeIds = useMemo(() => (dayItems ?? []).flatMap((e) => (e.noticeId ? [e.noticeId] : [])), [dayItems])
   const notSeen = useNoticesNotRead(schoolId, noticeIds, { canRead: canStaff && next })
 

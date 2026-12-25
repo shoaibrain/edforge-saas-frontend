@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { usePersonas } from '@edforge/abac'
 import { useSchoolToday } from '@edforge/date-utils'
+import { isRefusal, readApiError } from '@edforge/api-client/errors'
 import { useInvoices } from '@edforge/finance-services'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { useCurrentAcademicYear } from '../../../hooks'
@@ -39,18 +40,25 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
     enabled: wantsAlert,
   })
 
+  // What the server refuses this reader is closed to them, not a failed or an empty read.
+  const open = { ...sees, attendance: sees.attendance && !isRefusal(marks.error), grades: sees.grades && !isRefusal(cards.error) }
+
   return {
+    // The school the page is open in: the family read needs it, and not every record names one.
+    schoolId,
     persona,
-    sees,
+    sees: open,
     today,
     term: days ? term(days) : null,
     marksFailed: marks.isError || (marks.data !== undefined && !days),
     // Oldest first, so the last one is the latest.
     cards: [...(cards.data?.items ?? [])].sort((a, b) => (a.publishedAt ?? a.updatedAt).localeCompare(b.publishedAt ?? b.updatedAt)),
+    cardsFailed: open.grades && cards.isError && !cards.data,
     moneyFailed: sees.fees && !!invoices.error,
     money: sees.fees && invoices.data ? money(invoices.data.items, today) : null,
     alert: wantsAlert ? alert.data ?? null : null,
-    alertFailed: wantsAlert && alert.isError,
+    // A server without the read yet answers 404: there is no line to try again for.
+    alertFailed: wantsAlert && alert.isError && readApiError(alert.error).status !== 404,
   }
 }
 
