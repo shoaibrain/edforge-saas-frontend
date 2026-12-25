@@ -441,14 +441,14 @@ function DesktopInvoices() {
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
                   <span className="inline-flex items-center gap-2">
-                    <b className="font-bold uppercase tracking-wide">{k('key.paid')}</b>
+                    <b className="font-semibold">{k('key.paid')}</b>
                     <span aria-hidden="true" className="flex h-1.5 w-24 overflow-hidden rounded-full bg-[rgb(var(--state-warning-bg))]">
                       <span className="block h-full w-3/5 bg-[rgb(var(--tint))]" />
                     </span>
                     {k('key.paidText')}
                   </span>
                   <span className="inline-flex items-center gap-2">
-                    <b className="font-bold uppercase tracking-wide">{k('key.late')}</b>
+                    <b className="font-semibold">{k('key.late')}</b>
                     <b className={cn('font-semibold', lateText(12))}>{k('table.daysLate', { count: 12 })}</b>
                     {k('key.lateText')}
                   </span>
