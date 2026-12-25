@@ -2072,8 +2072,9 @@
     "keep": "Keep {{name}} on the bus",
     "waitMore": "Wait",
     "with": "with {{name}}",
-    "thenTold_one": "Then {{names}}'s family is told they weren't at the stop",
-    "thenTold_other": "Then the families of {{names}} are told they weren't at the stop",
-    "offOnly": "{{count}} get off here"
+    "offOnly": "{{count}} get off here",
+    "thenSay": "Waiting for {{names}}. No one is told until you say.",
+    "sayWho": "Say who isn't here. Their family is told then.",
+    "isNotHere": "{{name}} isn't here"
   }
 }
