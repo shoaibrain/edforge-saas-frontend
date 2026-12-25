@@ -322,7 +322,7 @@ describe('AppShell v2 task (DK-16)', () => {
   it.each([
     ['phone', 'h-[var(--safe-top,0px)]'],
     ['tablet in the hand', 'h-14'],
-  ] as const)('on a %s, a task page that draws its own head is named once', (device, height) => {
+  ] as const)('on a %s, a task page that draws its own head is named once', async (device, height) => {
     route.path = '/dev/golden/task'
     if (device !== 'phone') {
       layout.current = 'tablet'
@@ -337,6 +337,7 @@ describe('AppShell v2 task (DK-16)', () => {
     expect(bar).toHaveClass(height)
     expect(within(bar).queryByRole('heading')).not.toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    await act(async () => {})
   })
 
   function SavedRoll() {
@@ -400,7 +401,7 @@ describe('AppShell v2 page margins (kit .page)', () => {
     ['phone', 'phone', false, ['px-4', 'pb-30']],
     ['tablet in the hand', 'tablet', true, ['px-6', 'pb-30']],
     ['desktop', 'desktop', false, ['px-8', 'pb-12']],
-  ] as const)('on a %s, the frame draws the kit page margins around a v2 page, at most the content width', (_, at, inHand, classes) => {
+  ] as const)('on a %s, the frame draws the kit page margins around a v2 page, at most the content width', async (_, at, inHand, classes) => {
     route.path = '/dev/golden/overview'
     layout.current = at
     touch.wide = inHand
@@ -415,6 +416,7 @@ describe('AppShell v2 page margins (kit .page)', () => {
     // The page's own foot room is the dock's room; main adds none on top.
     expect(screen.getByRole('main')).not.toHaveClass('pb-32')
     expect(screen.getByRole('main')).not.toHaveClass('pb-30')
+    await act(async () => {})
   })
 
   it('a wide v2 page has no max width', () => {
