@@ -2976,6 +2976,49 @@
     "showOwes": "रकम बाँकी",
     "foot": "धेरै दिन ढिलो भएको पहिले।"
   },
+  "billsList": {
+    "band": {
+      "billed": "यो वर्ष बिल गरिएको",
+      "billedMonth": "यो महिना बिल गरिएको",
+      "left": "तिर्न बाँकी",
+      "late_one": "{{count}} ढिलो",
+      "late_other": "{{count}} ढिलो"
+    },
+    "title": "इनभ्वाइसहरू",
+    "noun": "इनभ्वाइस",
+    "subtitle_one": "{{year}} · {{count}} इनभ्वाइस",
+    "subtitle_other": "{{year}} · {{count}} इनभ्वाइस",
+    "search": "नाम वा इनभ्वाइस",
+    "bill": "विद्यार्थीलाई बिल",
+    "month": "महिना",
+    "take": "लिनुहोस्",
+    "takeFor": "{{name}} को भुक्तानी लिनुहोस्",
+    "days_one": "{{count}} दिन",
+    "days_other": "{{count}} दिन",
+    "col": {
+      "student": "विद्यार्थी",
+      "bill": "बिल",
+      "left": "तिर्न बाँकी",
+      "late": "ढिलाइ"
+    },
+    "preset": {
+      "all": "सबै",
+      "late": "ढिलो",
+      "old": "६०+ दिन ढिलो",
+      "due": "बाँकी",
+      "part": "आंशिक तिरिएको",
+      "void": "रद्द"
+    },
+    "status": {
+      "draft": "ड्राफ्ट",
+      "issued": "बाँकी",
+      "partially_paid": "आंशिक तिरिएको",
+      "paid": "तिरिएको",
+      "overdue": "ढिलो",
+      "cancelled": "रद्द",
+      "written_off": "मिनाहा"
+    }
+  },
   "accountsList": {
     "students": "विद्यार्थीहरू",
     "phone": {

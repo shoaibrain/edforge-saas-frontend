@@ -2976,6 +2976,49 @@
     "showOwes": "Owes money",
     "foot": "Most days late first."
   },
+  "billsList": {
+    "band": {
+      "billed": "billed this year",
+      "billedMonth": "billed this month",
+      "left": "left to pay",
+      "late_one": "{{count}} late",
+      "late_other": "{{count}} late"
+    },
+    "title": "Invoices",
+    "noun": "invoices",
+    "subtitle_one": "{{year}} · {{count}} invoice",
+    "subtitle_other": "{{year}} · {{count}} invoices",
+    "search": "Name or invoice",
+    "bill": "Bill students",
+    "month": "Month",
+    "take": "Take",
+    "takeFor": "Take payment for {{name}}",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "col": {
+      "student": "Student",
+      "bill": "Bill",
+      "left": "Left to pay",
+      "late": "Late"
+    },
+    "preset": {
+      "all": "All",
+      "late": "Late",
+      "old": "60+ days late",
+      "due": "Due",
+      "part": "Part paid",
+      "void": "Voided"
+    },
+    "status": {
+      "draft": "Draft",
+      "issued": "Due",
+      "partially_paid": "Part paid",
+      "paid": "Paid",
+      "overdue": "Late",
+      "cancelled": "Voided",
+      "written_off": "Written off"
+    }
+  },
   "accountsList": {
     "students": "Students",
     "phone": {
