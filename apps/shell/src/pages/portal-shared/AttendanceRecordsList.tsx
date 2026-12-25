@@ -31,7 +31,7 @@ export function AttendanceRecordsList({
         </div>
         <div className="fp-timeline-card flex-1 flex items-center justify-center">
           <p style={{ color: 'var(--fp-ink-3)', fontStyle: 'italic', fontVariationSettings: '"SOFT" 30', fontFamily: 'var(--fp-font-display)' }}>
-             {loading ? 'Loading...' : t('attendance.noRecords')}
+             {loading ? t('common:loading') : t('attendance.noRecords')}
           </p>
         </div>
       </section>

@@ -92,7 +92,7 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
               <CheckCircle2 size={24} strokeWidth={2.5} />
            </div>
            <div style={{ marginTop: 'auto' }}>
-             <div className="fp-a-tile-label">Present</div>
+             <div className="fp-a-tile-label">{t('portal:stats.presentDays')}</div>
              <div className="fp-a-tile-num">{presentDays}</div>
              <div className="fp-a-tile-sub">Days this term</div>
            </div>
@@ -104,7 +104,7 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
               {absentDays > 0 ? <AlertCircle size={24} strokeWidth={2.5} /> : <CheckCircle2 size={24} strokeWidth={2.5} />}
            </div>
            <div style={{ marginTop: 'auto' }}>
-             <div className="fp-a-tile-label">Absent</div>
+             <div className="fp-a-tile-label">{t('portal:stats.absentDays')}</div>
              <div className="fp-a-tile-num">{absentDays}</div>
              <div className="fp-a-tile-sub">{absentDays > 0 ? 'Needs explanation' : 'Perfect attendance'}</div>
            </div>
@@ -116,7 +116,7 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
               <Clock size={24} strokeWidth={2.5} />
            </div>
            <div style={{ marginTop: 'auto' }}>
-             <div className="fp-a-tile-label">Late</div>
+             <div className="fp-a-tile-label">{t('portal:stats.lateDays')}</div>
              <div className="fp-a-tile-num">{lateDays}</div>
              <div className="fp-a-tile-sub">{lateDays === 0 ? 'All on-time' : 'Tardies recorded'}</div>
            </div>
@@ -128,7 +128,7 @@ export function PortalAttendanceHero({ summary, loading }: PortalAttendanceHeroP
               <FileText size={24} strokeWidth={2.5} />
            </div>
            <div style={{ marginTop: 'auto' }}>
-             <div className="fp-a-tile-label">Excused</div>
+             <div className="fp-a-tile-label">{t('portal:stats.excusedDays')}</div>
              <div className="fp-a-tile-num">{excusedDays}</div>
              <div className="fp-a-tile-sub">{excusedDays === 0 ? 'No notes' : 'Total excused'}</div>
            </div>

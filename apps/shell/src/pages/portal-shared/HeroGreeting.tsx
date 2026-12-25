@@ -9,6 +9,7 @@
  * The eyebrow uses time-of-day awareness. The headline scales fluidly.
  */
 
+import { useTranslation } from '@edforge/i18n'
 import { ContentSection, Skeleton } from '@edforge/ui'
 
 export interface HeroGreetingProps {
@@ -34,6 +35,8 @@ export function HeroGreeting({
   loading,
   staggerIndex = 0,
 }: HeroGreetingProps) {
+  const { t } = useTranslation('portal')
+
   if (loading) {
     return (
       <div className="space-y-3">
@@ -80,7 +83,7 @@ export function HeroGreeting({
           margin: 0,
         }}
       >
-        {`Hi, ${name}.`}
+        {t('home.greeting', { name })}
       </h1>
 
       {/* Optional emphasis line — italic Fraunces (e.g., "Blessed had a quiet week.") */}

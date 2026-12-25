@@ -4,7 +4,8 @@
  */
 
 import { useMemo } from 'react'
-import { addIsoDays, schoolToday } from '@edforge/date-utils'
+import { addIsoDays, schoolToday, weekdayName } from '@edforge/date-utils'
+import { useTranslation } from '@edforge/i18n'
 import type { TimetableSlot, TimetableClassBlock } from '@edforge/ui'
 
 export interface PortalWeekTimetableProps {
@@ -29,6 +30,8 @@ export function PortalWeekTimetable({
   blocks,
   weekStartDate,
 }: PortalWeekTimetableProps) {
+  const { i18n } = useTranslation()
+  const { language } = i18n
   const days = useMemo(() => {
     const todayIso = schoolToday()
     return Array.from({ length: 5 }).map((_, i) => {
@@ -37,12 +40,12 @@ export function PortalWeekTimetable({
       const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
       return {
         iso,
-        dayName: ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][dow],
+        dayName: weekdayName(dow, language, 'short').toUpperCase(),
         dateNum: d,
         isActive: iso === todayIso,
       }
     })
-  }, [weekStartDate])
+  }, [weekStartDate, language])
 
   const rows = useMemo(() => {
     return [...periods].sort((a, b) => parseHour(a.startTime) - parseHour(b.startTime))

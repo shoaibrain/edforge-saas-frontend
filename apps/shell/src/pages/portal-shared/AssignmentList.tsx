@@ -23,7 +23,11 @@ export interface AssignmentListProps {
   emptyMessage?: { line1: string; line2?: string }
 }
 
-function getAssignmentStatus(todayIso: string, dueDate?: string): { tone: StatusWordTone; label: string } {
+function getAssignmentStatus(
+  todayIso: string,
+  overdue: string,
+  dueDate?: string
+): { tone: StatusWordTone; label: string } {
   const dueDay = schoolDayOf(dueDate)
   if (!dueDay) return { tone: 'neutral', label: 'No due date' }
 
@@ -31,7 +35,7 @@ function getAssignmentStatus(todayIso: string, dueDate?: string): { tone: Status
     (Date.parse(`${dueDay}T00:00:00Z`) - Date.parse(`${todayIso}T00:00:00Z`)) / (1000 * 60 * 60 * 24)
   )
 
-  if (diffDays < 0) return { tone: 'danger', label: 'Overdue' }
+  if (diffDays < 0) return { tone: 'danger', label: overdue }
   if (diffDays === 0) return { tone: 'warning', label: 'Due today' }
   if (diffDays === 1) return { tone: 'warning', label: 'Due tomorrow' }
   return { tone: 'neutral', label: `Due in ${diffDays}d` }
@@ -124,7 +128,7 @@ export function AssignmentList({
           }}
         >
           {thisWeekItems.map((item, i) => {
-            const status = getAssignmentStatus(today, item.dueDate)
+            const status = getAssignmentStatus(today, t('status.overdue'), item.dueDate)
             return (
               <div key={item.id}>
                 {i > 0 && <DashedDivider className="my-0" />}

@@ -1,4 +1,5 @@
 import { forwardRef, type HTMLAttributes } from 'react'
+import { useTranslation } from '@edforge/i18n'
 
 // Map a specific grade token color based on letter grade
 function gradeCategory(letter?: string | null): 'high' | 'mid' | 'low' | 'pending' {
@@ -47,6 +48,7 @@ export const PortalCourseCard = forwardRef<HTMLElement, PortalCourseCardProps>(
     },
     ref
   ) => {
+    const { t } = useTranslation('portal')
     const hasGrade = letterGrade != null;
     const catClass = gradeCategory(letterGrade);
 
@@ -74,7 +76,7 @@ export const PortalCourseCard = forwardRef<HTMLElement, PortalCourseCardProps>(
             />
           </div>
           <div className={`fp-course-grade-pill ${catClass}`}>
-            {letterGrade ?? 'Not graded yet'}
+            {letterGrade ?? t('status.notGraded')}
           </div>
         </div>
 

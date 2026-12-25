@@ -4,6 +4,7 @@
  */
 
 import { useMemo } from 'react'
+import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import type { AttendanceSummary, AttendanceRecord } from '../../../hooks/usePortalStudentAttendance'
 import type { CalendarDate } from '../../../hooks/usePortalCalendarDates'
@@ -32,6 +33,7 @@ export function AttendancePatterns({
 }: AttendancePatternsProps) {
   const today = useSchoolToday()
 
+  const { t } = useTranslation('portal')
   const insights = useMemo(() => {
     const cards: InsightCard[] = []
 
@@ -39,7 +41,7 @@ export function AttendancePatterns({
     if (summary?.attendanceRate != null && summary.attendanceRate >= 90) {
       cards.push({
         key: 'no-concerns',
-        title: 'No concerning patterns',
+        title: t('attendance.noConcerns'),
         message: `${childName}'s attendance is well within bounds. Single-day absences at this age are routine and don't trigger any school policy.`,
         bg: 'var(--fp-sage-soft)',
         edge: 'var(--fp-sage)'
@@ -89,7 +91,7 @@ export function AttendancePatterns({
     }
 
     return cards
-  }, [summary, records, calendarDates, childName, today])
+  }, [summary, records, calendarDates, childName, today, t])
 
   if (insights.length === 0) return null
 

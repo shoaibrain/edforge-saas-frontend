@@ -8,7 +8,8 @@
 
 import { useMemo } from 'react'
 import { WidgetErrorBoundaryV2, type TimetableSlot, type TimetableClassBlock } from '@edforge/ui'
-import { addIsoDays, schoolToday } from '@edforge/date-utils'
+import { addIsoDays, schoolToday, weekdayName } from '@edforge/date-utils'
+import { useTranslation } from '@edforge/i18n'
 import { Printer } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
 import { useAppStore } from '../../stores/app.store'
@@ -22,16 +23,6 @@ import { PortalWeekTimetable } from '../portal-shared/PortalWeekTimetable'
 import { PortalDatedWeek } from '../portal-shared/PortalDatedWeek'
 import { itemsForStudent, usePortalTimetable } from '../../hooks/usePortalTimetable'
 import { PortalScheduleCourseCard } from '../portal-shared/PortalScheduleCourseCard'
-
-const DAY_LABELS: Record<number, string> = {
-  1: 'Mon',
-  2: 'Tue',
-  3: 'Wed',
-  4: 'Thu',
-  5: 'Fri',
-  6: 'Sat',
-  7: 'Sun',
-}
 
 export default function ParentSchedulePage() {
   const { activeChild } = useParentPortal()
@@ -70,6 +61,7 @@ function ParentScheduleContent({
   schoolName?: string
   academicYearId?: string
 }) {
+  const { t, i18n } = useTranslation('common')
   const { data: sections, isLoading: sectionsLoading } =
     useStudentSections(studentId, schoolId, { academicYearId })
   const { data: bellSchedules, isLoading: bellLoading } =
@@ -221,7 +213,7 @@ function ParentScheduleContent({
               cursor: 'pointer',
             }}
           >
-            <Printer size={14} /> Print
+            <Printer size={14} /> {t('papers.print')}
           </button>
         </div>
       </div>
@@ -269,7 +261,7 @@ function ParentScheduleContent({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {sections.map((sec, idx) => {
               const period = sec.periodId ? periodMap.get(sec.periodId) : null
-              const timeStr = period ? formatPeriodSchedule(period) : 'Schedule TBD'
+              const timeStr = period ? formatPeriodSchedule(period, i18n.language) : 'Schedule TBD'
 
               return (
                 <PortalScheduleCourseCard
@@ -315,12 +307,16 @@ function formatClockTime(t: string): string {
   return `${hr}:${String(m).padStart(2, '0')} ${ampm}`
 }
 
-function formatPeriodSchedule(period: BellSchedulePeriod): string {
+function formatPeriodSchedule(period: BellSchedulePeriod, language: string): string {
   const days = period.dayOfWeek && period.dayOfWeek.length > 0
-    ? period.dayOfWeek.map((d) => DAY_LABELS[dowToNumber(d)] ?? d).join(', ')
+    ? period.dayOfWeek.map((d) => dayLabel(d, language)).join(', ')
     : null
   const range = `${formatClockTime(period.startTime)}–${formatClockTime(period.endTime)}`
   return days ? `${days} · ${range}` : range
+}
+
+function dayLabel(day: string, language: string): string {
+  return weekdayName(dowToNumber(day) % 7, language, 'short')
 }
 
 function dowToNumber(day: string): number {

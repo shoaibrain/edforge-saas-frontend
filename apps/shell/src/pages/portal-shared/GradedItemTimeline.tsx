@@ -7,6 +7,7 @@
 
 import { useMemo } from 'react'
 import type { CourseGradeResponseDto } from '@aibrains/shared-types'
+import { useTranslation } from '@edforge/i18n'
 import { Skeleton } from '@edforge/ui'
 import { FileText, Clock, CheckCircle2, AlertCircle } from 'lucide-react'
 
@@ -56,6 +57,7 @@ function formatDate(dateStr?: string): string {
 }
 
 export function GradedItemTimeline({ grades, loading }: GradedItemTimelineProps) {
+  const { t } = useTranslation('portal')
   const items = useMemo(() => {
     if (!grades) return []
     return flattenAssignments(grades)
@@ -89,7 +91,7 @@ export function GradedItemTimeline({ grades, loading }: GradedItemTimelineProps)
           {items.map((item) => {
             let catClass = 'pend';
             let StatusIcon = Clock;
-            let statusText = 'Pending';
+            let statusText = t('status.pending');
             let iconColor = 'var(--fp-ink-4)';
             
             if (!item.isPending && item.letterGrade) {

@@ -4,6 +4,7 @@
  */
 
 import { useMemo } from 'react'
+import { useTranslation } from '@edforge/i18n'
 import { Sun, Coffee, Moon } from 'lucide-react'
 import type { BellSchedule } from '../../hooks/usePortalBellSchedule'
 
@@ -12,6 +13,7 @@ export interface PortalPickupInfoProps {
 }
 
 export function PortalPickupInfo({ bellSchedules }: PortalPickupInfoProps) {
+  const { t } = useTranslation('portal')
   const cards = useMemo(() => {
     if (!bellSchedules || bellSchedules.length === 0) return []
 
@@ -42,7 +44,7 @@ export function PortalPickupInfo({ bellSchedules }: PortalPickupInfoProps) {
     if (lunchPeriod) {
       result.push({
         key: 'lunch',
-        label: lunchPeriod.classPeriodName || 'Lunch',
+        label: lunchPeriod.classPeriodName || t('schedule.lunch'),
         time: lunchPeriod.startTime,
         icon: Coffee,
         color: 'var(--fp-sage)',
@@ -62,7 +64,7 @@ export function PortalPickupInfo({ bellSchedules }: PortalPickupInfoProps) {
     })
 
     return result
-  }, [bellSchedules])
+  }, [bellSchedules, t])
 
   if (cards.length === 0) return null
 
