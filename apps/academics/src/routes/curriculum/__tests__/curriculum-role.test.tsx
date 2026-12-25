@@ -1,5 +1,5 @@
 /// <reference types="@testing-library/jest-dom" />
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { initI18n } from '@edforge/i18n'
 import { ABACContext } from '@edforge/abac'
@@ -8,9 +8,12 @@ import { userAs } from '../../exams/__tests__/exams-fixtures'
 import { CurriculumModule } from '../index'
 import { CourseDetailPage } from '../$courseId'
 
-vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ courseId: 'c1' }), useNavigate: () => vi.fn(), useSearch: () => ({}) }))
+const search = vi.hoisted(() => ({ tab: undefined as string | undefined }))
+
+vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ courseId: 'c1' }), useNavigate: () => vi.fn(), useSearch: () => ({ tab: search.tab }) }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../CourseDetailW4Page', () => ({ CourseDetailW4Page: () => <div>course-page</div> }))
+vi.mock('../../../components/school/curriculum/CourseGrid', () => ({ CourseGrid: () => <div>course-list</div> }))
 vi.mock('../../../components/school/curriculum/PhoneCurriculum', () => ({ PhoneCurriculum: () => <div>course-list</div> }))
 vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<object>()), useIsPhone: () => true }))
 
@@ -19,7 +22,12 @@ const show = (page: ReactElement, role: string, globalRole?: string) =>
 
 const TITLE = 'Curriculum is for teaching staff'
 
-describe('Curriculum and course pages by role', () => {
+// The course grid at the plain address, and the phone's list behind `?tab=courses`.
+describe.each([undefined, 'courses'])('Curriculum and course pages by role (tab: %s)', (tab) => {
+  beforeEach(() => {
+    search.tab = tab
+  })
+
   beforeAll(async () => {
     await initI18n().changeLanguage('en')
   })

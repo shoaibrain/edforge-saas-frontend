@@ -2,8 +2,8 @@ import { z } from 'zod'
 import { GRADE_BANDS, type CourseCheck, type GradeBand, type GradeFocus, type ListGroup } from './curriculum'
 
 /**
- * The Curriculum module's URL state (/curriculum?…). Courses is the default
- * tab, so it has no `tab`. Anything that does not parse is dropped.
+ * The Curriculum module's URL state (/curriculum?…). With no `tab` it is the
+ * course grid. Anything that does not parse is dropped.
  */
 export interface CurriculumModuleSearch {
   tab?: 'courses' | 'grade-levels' | 'standards'

@@ -1,290 +1,300 @@
 /**
- * Student accounts (Wave 2, G6).
- *
- * Route: /finance/accounts. A band (owed now by how late, previous dues
- * apart, from the owed model), the chips Owes · All, search, grade, a row per
- * child and a quick look. Reads (S4-07): the account list, one server page at
- * a time (who owes, everyone, or a server search over every account), the
- * accounts summary (how many owe, of how many) and the year's dashboard
- * summary (owed, the read Finance and Today make). No invoice, agreement or
- * fee structure is read for the list; a quick look reads its child's open
- * invoices when it opens. The list and the summary cover enrolled students
- * unless Status says any (`enrollment=active`, B-5). Grade narrows the pages loaded so far until the
- * list API filters by grade (edforge#1611); the family view waits on
- * edforge#1496. The URL holds the state (validateAccountsSearch). Phones get
- * PhoneAccounts (#717 spec §5.2).
+ * Accounts (design 2.0, finance-accounts-accounts): which families to call
+ * today. One shared DataTable on every width. The accountant opens on 30 or
+ * more days late with the parent's phone, everyone else on 60 or more
+ * (`accountsLens`); All lists every account, one server page at a time, and
+ * search reads every account. Late figures are the server's ranking of the
+ * accounts with something past due. A row opens its quick look beside the
+ * table (`?sel=`); a phone opens the account. The address holds the view.
+ * Route: /finance/accounts.
  */
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { ChevronRight, Download } from 'lucide-react'
 import { carryName } from '@edforge/config/carried-name'
-import { useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { Download } from 'lucide-react'
+import { useDockPlace } from '@edforge/config/dock-place'
+import { appLinkClick } from '@edforge/config/school-context-channel'
 import { useTranslation } from '@edforge/i18n'
-import { useCanMoney } from '../../../lib/money/useCanMoney'
-import { Button, InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
-import { useFinanceFlag } from '@edforge/abac'
-import { owedSummary, useAccountFamilies, useAcademicYears, useCreateCollectionNote, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
-import { useCurrency } from '@edforge/types/use-currency'
+import { Button, DataTable, ErrorState, InlineAlert, MobilePageFrame, PageActions, PageHero, TableBeside, buttonVariants, useIsPhone, useTableUrlState, useTableView, type ListSearch, type ListStateKind } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
+import { useFinanceFlag, useIsSchoolAccountant, usePermission, usePersonas } from '@edforge/abac'
+import { owedSummary, useAcademicYears, useAccountFamilies, useCreateCollectionNote, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
-import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
-import { calendarKind, dayLabel, withPageReset, type AccountsSearch } from '../../../lib/finance'
-import { backendPending } from '../../../lib/backend-pending'
+import BillsView from './bills'
+import { calendarKind, dayLabel, type AccountsSearch } from '../../../lib/finance'
+import { accountsLens } from '../../../lib/money/accounts'
+import { isFinancePersona } from '../../../lib/money/rights'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { gradeLabelOf } from '../../../components/billing/generate-invoice/labels'
 import { compareGrades } from '../../../components/billing/generate-invoice/selection'
 import { AccountFamiliesList } from '../../../components/billing/accounts-list/AccountFamiliesList'
-import { AccountsBand } from '../../../components/billing/accounts-list/AccountsBand'
-import { AccountsList } from '../../../components/billing/accounts-list/AccountsList'
-import { accountColumns, accountsListSpec } from '../../../components/billing/accounts-list/accounts-list-spec'
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
-import { DESKTOP_ACCOUNT_CHIPS, FOLLOW_UP_CHIPS, accountChipOf, accountListParams, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
+import { accountsSheet, lastContact } from '../../../components/billing/accounts-list/accounts-sheet'
+import { accountListParams, accountsViewOf, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
 import { PromiseDialog } from '../../../components/billing/follow-up/PromiseDialog'
 import { RemindDialog } from '../../../components/billing/follow-up/RemindDialog'
-import { PhoneAccounts } from '../../../components/billing/accounts-list/PhoneAccounts'
-import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../../components/shared/chip-styles'
-
-const MIN_SEARCH = 2
-const PAGE = 50
 
 export default function StudentAccountsPage() {
-  const isPhone = useIsPhone()
-  const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
-  const search = useSearch({ strict: false }) as AccountsSearch
-  return isPhone ? <PhoneAccounts key={schoolId} schoolId={schoolId} search={search} /> : <DesktopStudentAccounts />
+  const view = (useSearch({ strict: false }) as { view?: string }).view
+  return view === 'bills' ? <BillsView /> : <ByFamily />
 }
 
-function DesktopStudentAccounts() {
-  const { t, i18n } = useTranslation('payments')
-  const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.${key}`, o)
-  const { num } = useLocalNumbers()
-  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
-  const navigate = useNavigate()
-  const search = useSearch({ strict: false }) as AccountsSearch
+function ByFamily() {
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
-  const can = useCanMoney(schoolId)
+  const { t } = useTranslation('payments')
+  if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('studentAccount.selectSchool')}</div>
+  return <Accounts key={schoolId} schoolId={schoolId} />
+}
+
+function Accounts({ schoolId }: { schoolId: string }) {
+  const { t, i18n } = useTranslation('payments')
+  const k = (key: string, o?: Record<string, unknown>) => t(`accountsFamily.${key}`, o)
+  const l = (key: string, o?: Record<string, unknown>) => t(`accountsList.${key}`, o)
+  const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
+  const phone = useIsPhone()
+  const navigate = useNavigate()
+  const raw = useSearch({ strict: false }) as AccountsSearch
   const settings = useFinanceSettings()
   const settingsReady = useFinanceSettingsReady()
   const today = useSchoolToday()
   const calendar = calendarKind(settings.calendarSystem)
-  const { format, formatCompact } = useCurrency(settings, { platformLanguage: i18n.language })
+  const { format } = useCurrency(settings, { platformLanguage: i18n.language })
+  // Paisa or cents only where there are any.
+  const money = (n: number) => (settingsReady ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
+  const day = (iso: string) => dayLabel(iso, calendar, lang)
   const gradeLabel = (g: string) => gradeLabelOf(g, t)
 
-  const set = (patch: Partial<AccountsSearch>) =>
-    void navigate({ to: '/accounts', search: (prev: Record<string, unknown>) => ({ ...prev, ...withPageReset(patch) }), replace: true })
-  const listTop = useRef<HTMLDivElement>(null)
-
-  const query = search.q?.trim() ?? ''
-  const searching = query.length >= MIN_SEARCH
+  const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
+  const accountant = accountsLens(personas).columns === 'parent-phone'
+  const lateFrom = accountant ? 30 : 60
+  const canTake = useCanMoney(schoolId)('take-payment')
   const contract = useFinanceFlag('finS6Contracts')
-  const chip = accountChipOf(search, contract)
-  // The list as the server filters it, one page at a time: the same reads (and cache) as the phone's.
-  const enrolledOnly = search.status !== 'all'
-  const byFamily = contract && search.group === 'family'
-  const list = useStudentAccountsInfinite(schoolId, accountListParams(search, chip, searching ? query : null, contract))
+  const canViewStudents = usePermission('view', 'students', schoolId)
+  const isAccountant = useIsSchoolAccountant(schoolId)
+  // A phone sends an accountant from the Finance page to Today, so the pages that page links to, and no tab of theirs holds, are linked here.
+  const ways = [
+    ...(canViewStudents ? [{ href: '/academics/students', label: l('students') }] : []),
+    ...(isAccountant
+      ? [
+          { href: '/finance/invoices', label: t('overviewPage.hero.links.invoices') },
+          { href: '/finance/agreements', label: t('overviewPage.hero.links.agreements') },
+          { href: '/finance/configuration/discount-rules', label: t('overviewPage.hero.links.discounts') },
+        ]
+      : []),
+  ]
+
+  const view = accountsViewOf(raw)
+  const query = raw.q?.trim() ?? ''
+  const searching = query.length >= 2
+  const enrolledOnly = view.status !== 'all'
+  const byFamily = contract && raw.group === 'family'
+
+  // Who is late, ranked by the server with who to call. Read once for both late presets and their counts.
+  const late = useStudentAccountsInfinite(schoolId, accountListParams({ status: view.status, sort: view.order === 'amount' ? 'owed' : 'late', grade: view.grade, show: view.show }, 'late', null, contract))
+  // Every account a page at a time, or the search over every account. Not read while only the late list shows.
+  const all = useStudentAccountsInfinite(
+    searching || view.chip === 'all' ? schoolId : '',
+    accountListParams({ status: view.status, grade: view.grade, show: view.show }, view.show === 'owes' ? 'owes' : 'all', searching ? query : null, contract),
+  )
+  // The late rows stay until the first answer to a search arrives, so typing never empties the list.
+  const onLate = view.chip !== 'all' && (!searching || all.isLoading)
+  const list = onLate ? late : all
   const families = useAccountFamilies(schoolId, { enabled: byFamily })
-  // The summary in the same scope, so "by 64 of 272 children" counts enrolled children by default (B-5).
   const summary = useStudentAccountSummary(schoolId, enrolledOnly ? { enrollment: 'active' } : undefined).data
   const year = (useAcademicYears(schoolId).data ?? []).find((y) => y.isCurrent)
-  // The year's summary, the read Finance and Today make (one cache entry): owed comes from the owed model (S3-08, L-1).
   const yearSummary = useDashboardSummary(schoolId, { academicYear: year?.name }, { enabled: !!year?.name })
   const owed = yearSummary.data ? owedSummary(yearSummary.data) : null
-  const accounts = summary && !summary.truncated ? { owing: summary.accountsWithBalance, total: summary.totalAccounts } : null
+  const owedNow = owed?.ok ? owed.owed : null
 
-  const ready = settingsReady && !list.isLoading
-  // Paisa only where there are any (57,388.87, not 57,389).
-  const money = (n: number) => (settingsReady ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
-  const short = (n: number) => (settingsReady ? formatCompact(n) : '—')
+  const lateRows = useMemo(() => loadedAccountsView(late.items, view.grade, compareGrades, { ranked: true }).rows, [late.items, view.grade])
+  const inPreset = (r: AccountRow, chip: 'late' | 'promised') => (chip === 'late' ? (r.daysLate ?? 0) >= lateFrom : r.account.promise?.state === 'pending')
+  const loaded = useMemo(() => loadedAccountsView(all.items, view.grade, compareGrades, { ranked: searching }), [all.items, view.grade, searching])
+  const rows = onLate ? lateRows.filter((r) => inPreset(r, view.chip as 'late' | 'promised')) : loaded.rows
+  const grades = useMemo(() => [...new Set([...all.items, ...late.items].flatMap((a) => (a.gradeLevel ? [a.gradeLevel] : [])))].sort(compareGrades), [all.items, late.items])
+  // A page can hold nobody late enough for the preset while later pages do. Only the contract list comes in pages; the ranked read is whole.
+  const readOn = contract && onLate && rows.length === 0 && late.hasMore && !late.isLoading && !late.isFetchingNextPage && !late.error
+  const loadMoreLate = late.loadMore
+  useEffect(() => {
+    if (readOn) void loadMoreLate()
+  }, [readOn, loadMoreLate])
+  // A count over part of the accounts would read as the whole, so it is left out.
+  const lateKnown = !late.isLoading && !late.hasMore && !late.partial && !late.error
+  const counts: Record<string, number> = {
+    ...(summary && !summary.truncated ? { '': summary.totalAccounts } : {}),
+    ...(lateKnown ? { late: lateRows.filter((r) => inPreset(r, 'late')).length, promised: lateRows.filter((r) => inPreset(r, 'promised')).length } : {}),
+  }
 
-  // Late (R4B-5): the server's ranking of who is late, with who to call; its order is kept.
-  const ranked = chip === 'late' && !searching
-  const view = useMemo(() => loadedAccountsView(list.items, search.grade, compareGrades, { ranked }), [list.items, search.grade, ranked])
-  // Chip counts are the summary's, never the pages loaded; the summary does not count Late, so Late shows none.
-  const chipCount = (c: (typeof DESKTOP_ACCOUNT_CHIPS)[number]) => (c === 'late' ? null : accounts ? (c === 'owes' ? accounts.owing : accounts.total) : null)
-  const total = searching ? null : chipCount(chip)
-  const selected = search.sel ? view.rows.find((r) => r.account.studentId === search.sel) : undefined
-  const filtered = searching || !!search.grade || !!search.show || chip !== 'owes' || !enrolledOnly
-  // Grade narrows the loaded pages only: say so while there are more to load.
-  const gradeOnLoaded = !contract && !!search.grade && list.hasMore
-  const showing = searching ? k('showing.search') : chip === 'owes' ? k('showing.owes') : k('showing.chip', { what: k(`chips.${chip}`).toLowerCase() })
-  const focusRow = (id: string) => window.setTimeout(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus(), 0)
-  // While pages are left, an empty view is "none found yet", never "none".
-  const emptyText = list.hasMore && view.rows.length === 0 ? k('empty.soFar') : ranked && !search.grade ? k('empty.noneLate') : list.items.length === 0 && !filtered ? k('empty.none') : k('empty.filtered')
-  // One declaration of the list (S8-05): the table's columns here, the card slots on a phone.
-  // Follow up first (edforge#1875): rows carry the server's ranking; a server without it keeps the plain Late list.
-  const followUpRows = contract && ranked && list.items.some((a) => a.followUp)
+  const sheet = accountsSheet({ t, money, day, gradeLabel, accountant, lateFrom, grades, contract, ranked: onLate, phone })
+  const go = (next: ListSearch) =>
+    void navigate({
+      to: '/accounts',
+      // The opening preset is the address with no chip; All is said.
+      search: (prev: Record<string, unknown>) => {
+        const out: Record<string, unknown> = { ...prev, flag: undefined, ...next }
+        if ('chip' in next) out.chip = next.chip === 'late' ? undefined : (next.chip ?? 'all')
+        return out
+      },
+      replace: true,
+    })
+  const url = useTableUrlState(
+    { q: raw.q, sel: raw.sel, chip: view.chip === 'all' ? undefined : view.chip, grade: view.grade, status: view.status, show: view.show, order: view.order },
+    go,
+    sheet,
+  )
+  const [tableView, keepView] = useTableView('finance.accounts', undefined)
+
+  const selected = raw.sel ? rows.find((r) => r.account.studentId === raw.sel) : undefined
+  const close = () => {
+    const id = raw.sel
+    url.select(undefined)
+    if (id) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-row-id="${id}"]`)?.focus())
+  }
+  const openAccount = (r: AccountRow) => void navigate({ to: '/accounts/$studentId', params: { studentId: r.account.studentId } })
+  const pay = (r: AccountRow) => void navigate({ to: '/payments/record', search: { studentId: r.account.studentId }, state: carryName(r.name) })
+
   const [remind, setRemind] = useState<AccountRow | null>(null)
   const [promise, setPromise] = useState<AccountRow | null>(null)
   const notes = useCreateCollectionNote(schoolId)
-  const spec = accountsListSpec({ t, money, calendar, lang, gradeLabel, onOpen: (r: AccountRow) => set({ sel: r.account.studentId }), phoneLine: () => null, phoneBalance: () => null, empty: emptyText, ranked, followUp: followUpRows ? { onRemind: setRemind, onPromise: setPromise } : undefined })
 
-  // Every row of the list, once every page is loaded: an export of a part would read as the whole.
+  const failed = !!list.error && list.items.length === 0
+  const state: ListStateKind | null = failed ? 'error' : !settingsReady || (list.isLoading && list.items.length === 0) || readOn ? 'loading' : rows.length === 0 ? (url.narrowed || view.chip !== 'all' ? 'filtered' : 'empty') : null
+
+  // Every row of the view, once every page is loaded: an export of a part would read as the whole.
   const exportRows = () => {
-    const head = ['Student', 'Grade', 'Owed', 'Late', 'Previous dues', 'Last payment', ...(ranked ? ['Days late', 'Who to call', 'Phone'] : [])]
-    const cells = view.rows.map((r) => [
-      r.name,
-      r.grade ?? '',
-      r.owed,
-      r.late ?? '',
-      r.previous,
-      r.account.lastPaymentDate ?? '',
-      ...(ranked ? [r.daysLate ?? '', r.contact?.name ?? '', r.contact?.phone ?? ''] : []),
-    ])
+    const head = ['Student', 'Grade', 'Owed', 'Late', 'Previous dues', 'Days late', 'Parent', 'Phone', 'Last contact', 'Last payment']
+    const cells = rows.map((r) => [r.name, r.grade ?? '', r.owed, r.late ?? '', r.previous, r.daysLate ?? '', r.contact?.name ?? '', r.contact?.phone ?? '', lastContact(r, t, day) ?? '', r.account.lastPaymentDate ?? ''])
     const csv = [head, ...cells].map((row) => row.map(csvCell).join(',')).join('\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
-    a.href = url
+    a.href = href
     a.download = `student-accounts-${today}.csv`
     a.click()
-    URL.revokeObjectURL(url)
+    URL.revokeObjectURL(href)
   }
+  const canExport = !state && !list.hasMore
 
-  const footer = (list.hasMore || total !== null) && (
-    <>
-      <span>{gradeOnLoaded ? k('phone.filteredLoadedNoTotal', { loaded: num(list.items.length) }) : total !== null ? k('footer.range', { from: num(view.rows.length ? 1 : 0), to: num(list.items.length), total: num(total) }) : null}</span>
-      {list.hasMore && (
-        <Button variant="secondary" size="sm" disabled={list.isFetchingNextPage} onClick={() => list.loadMore()}>
-          {k('phone.loadMore', { count: PAGE, n: num(PAGE) })}
-        </Button>
-      )}
-    </>
+  useDockPlace({
+    shape: 'list',
+    kind: l('title'),
+    searchLabel: k('search'),
+    find: { placeholder: k('search'), value: raw.q ?? '', onChange: (value) => url.set({ q: value || undefined }), matches: state === 'loading' ? undefined : rows.length },
+  })
+
+  // What the design's toolbar has no pill for: each is one choice under More, said in a line while it is on.
+  const shows = [
+    ['owes', k('showOwes')],
+    ...(contract
+      ? [
+          ['over60', l('toolbar.showOver60')],
+          ['previousDues', l('toolbar.showPreviousDues')],
+          ['onAgreement', l('toolbar.showOnAgreement')],
+          ['neverPaid', l('toolbar.showNeverPaid')],
+        ]
+      : []),
+  ] as [NonNullable<AccountsSearch['show']>, string][]
+  const more = [
+    ...shows.filter(([value]) => value !== view.show).map(([value, label]) => ({ label, onSelect: () => go({ show: value, sel: undefined }) })),
+    { label: enrolledOnly ? k('withLeavers') : k('enrolledOnly'), onSelect: () => go({ status: enrolledOnly ? 'all' : undefined, sel: undefined }) },
+    ...(onLate ? [{ label: view.order === 'amount' ? k(contract ? 'byFollowUp' : 'byDays') : k('byAmount'), onSelect: () => go({ order: view.order === 'amount' ? undefined : 'amount' }) }] : []),
+    ...(contract ? [{ label: k('byFamily'), onSelect: () => go({ group: 'family', sel: undefined }) }] : []),
+  ]
+  const narrowedBy = [
+    shows.find(([value]) => value === view.show)?.[1],
+    enrolledOnly ? undefined : l('toolbar.anyStatus'),
+    view.order === 'amount' ? l('toolbar.rankAmount') : undefined,
+  ].filter(Boolean)
+
+  const subtitle = summary && !summary.truncated && owedNow !== null ? k('subtitle', { count: summary.accountsWithBalance, amount: money(owedNow) }) : undefined
+  const filteredNote = view.grade && !contract && all.hasMore && !onLate ? l('phone.filteredLoadedNoTotal', { loaded: all.items.length }) : undefined
+  const note =
+    filteredNote || (!phone && narrowedBy.length > 0) ? (
+      <span className="flex flex-wrap items-center gap-2">
+        {filteredNote}
+        {!phone && narrowedBy.length > 0 && (
+          <>
+            {narrowedBy.join(' · ')}
+            <button type="button" className="font-semibold text-tint hover:underline" onClick={() => go({ show: undefined, status: undefined, order: undefined })}>
+              {l('empty.clear')}
+            </button>
+          </>
+        )}
+      </span>
+    ) : undefined
+
+  const table = (
+    <TableBeside
+      kind="quick"
+      className="scroll-mt-14"
+      side={
+        selected && !phone ? (
+          <AccountQuickLook
+            key={selected.account.studentId}
+            row={selected}
+            schoolId={schoolId}
+            today={today}
+            calendar={calendar}
+            lang={lang}
+            money={money}
+            gradeLabel={gradeLabel}
+            onClose={close}
+            returnFocus={() => undefined}
+            onPay={canTake ? () => pay(selected) : undefined}
+            onOpen={() => openAccount(selected)}
+            {...(contract && selected.account.followUp ? { onPromise: () => setPromise(selected) } : {})}
+            // Nobody may be contacted for this student: nothing to send.
+            {...(contract && selected.account.followUp && selected.contact !== null ? { onRemind: () => setRemind(selected) } : {})}
+          />
+        ) : undefined
+      }
+    >
+      <DataTable
+        sheet={sheet}
+        rows={rows}
+        url={url}
+        counts={counts}
+        openId={selected?.account.studentId}
+        onOpen={(r) => (!r ? close() : phone ? openAccount(r) : url.toggle(r.account.studentId))}
+        view={tableView}
+        onView={keepView}
+        state={state}
+        stateView={
+          state === 'error' ? (
+            <ErrorState title={l('empty.error')} onRetry={() => void list.refetch()} />
+          ) : // While pages are left, an empty view is "none found yet", never "none".
+          state && state !== 'loading' && list.hasMore ? (
+            <div className="flex flex-col items-center gap-3 px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
+              <p role="status">{l('empty.soFar')}</p>
+              <Button variant="secondary" size="sm" disabled={list.isFetchingNextPage} onClick={() => void list.loadMore()}>
+                {l('empty.loadMore')}
+              </Button>
+            </div>
+          ) : undefined
+        }
+        note={note}
+        more={phone ? undefined : more}
+        foot={onLate ? k(view.chip === 'promised' ? 'footPromised' : contract && view.order !== 'amount' ? 'footFollowUp' : 'foot') : undefined}
+        onEndReached={list.hasMore ? () => list.loadMore() : undefined}
+      />
+    </TableBeside>
   )
 
-  if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
-  if (list.error && list.items.length === 0) {
-    return (
-      <div className="p-6">
-        <PageHero variant="page" title={k('title')} />
-        <InlineAlert variant="danger">
-          <span className="flex flex-wrap items-center gap-3">
-            {k('empty.error')}
-            <button type="button" className="font-semibold underline" onClick={() => list.refetch()}>{k('empty.retry')}</button>
-          </span>
-        </InlineAlert>
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex flex-col gap-5 p-6">
-      <PageHero
-        variant="page"
-        title={k('title')}
-        description={k('today', { date: dayLabel(today, calendar, lang) })}
-        menu={
-          <PageActions
-            secondary={[
-              {
-                label: k('export'),
-                icon: <Download className="h-4 w-4" aria-hidden="true" />,
-                onSelect: exportRows,
-                disabled: !ready || list.hasMore,
-                node: (
-                  <button type="button" onClick={exportRows} disabled={!ready || list.hasMore} className={buttonVariants({ variant: 'outline' })}>
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                    {k('export')}
-                  </button>
-                ),
-              },
-            ]}
-            primary={can('take-payment') ? <Link to="/payments/record" className={cn(buttonVariants(), 'max-lg:h-11')}>{k('pay')}</Link> : undefined}
-          />
-        }
-      />
-      <AccountsBand owed={owed} accounts={accounts} extras={contract && summary && !summary.truncated ? summary : null} money={money} short={short} loading={!settingsReady} />
-
-      <ListToolbar
-        layout="desktop"
-        listName={k('title')}
-        placeholder={k('toolbar.search')}
-        search={search.q ?? ''}
-        onSearch={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })}
-        minChars={1}
-        chips={[]}
-        onRemoveChip={() => undefined}
-        controls={
-          <>
-            <PillSelect
-              label={k('toolbar.status')}
-              value={search.status ?? ''}
-              active={!enrolledOnly}
-              options={[{ value: '', label: k('toolbar.enrolled') }, { value: 'all', label: k('toolbar.anyStatus') }]}
-              onChange={(v) => set({ status: v === 'all' ? 'all' : undefined, sel: undefined })}
-            />
-            {ranked && (
-              <PillSelect
-                label={k('toolbar.rank')}
-                value={search.sort === 'owed' || (contract && search.sort === 'late') ? search.sort : ''}
-                active={!!search.sort}
-                options={[
-                  ...(contract ? [{ value: '', label: t('followUp.title') }, { value: 'late', label: k('toolbar.rankDays') }] : [{ value: '', label: k('toolbar.rankDays') }]),
-                  { value: 'owed', label: k('toolbar.rankAmount') },
-                ]}
-                onChange={(v) => set({ sort: v === 'owed' ? 'owed' : v === 'late' ? 'late' : undefined, sel: undefined })}
-              />
-            )}
-            {contract && (
-              <PillSelect
-                label={k('toolbar.show')}
-                value={search.show ?? ''}
-                active={!!search.show}
-                options={[
-                  { value: '', label: k('toolbar.showAny') },
-                  { value: 'over60', label: k('toolbar.showOver60') },
-                  { value: 'previousDues', label: k('toolbar.showPreviousDues') },
-                  { value: 'onAgreement', label: k('toolbar.showOnAgreement') },
-                  { value: 'neverPaid', label: k('toolbar.showNeverPaid') },
-                ]}
-                onChange={(v) => set({ show: (v || undefined) as AccountsSearch['show'], sel: undefined })}
-              />
-            )}
-            <PillSelect
-              label={k('toolbar.grade')}
-              value={search.grade ?? ''}
-              active={!!search.grade}
-              options={[{ value: '', label: k('toolbar.anyGrade') }, ...view.grades.map((g) => ({ value: g, label: gradeLabel(g) }))]}
-              onChange={(v) => set({ grade: v || undefined })}
-            />
-          </>
-        }
-        end={
-          <Tabs
-            variant="segmented"
-            aria-label={k('toolbar.view')}
-            value={byFamily ? 'families' : 'children'}
-            onChange={(v) => {
-              if (contract) set({ group: v === 'families' ? 'family' : undefined, sel: undefined })
-              else if (v === 'families') backendPending(k('toolbar.families'), ['GET /finance/schools/:s/families/accounts · accounts by family in one call (edforge#1496)'], { everyClick: true })
-            }}
-            tabs={[{ id: 'children', label: k('toolbar.children') }, { id: 'families', label: k('toolbar.families') }]}
-          />
-        }
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label={k('chips.label')} className="flex flex-wrap gap-2">
-          {(contract ? FOLLOW_UP_CHIPS : DESKTOP_ACCOUNT_CHIPS).map((c) => {
-            const on = !searching && chip === c
-            const count = chipCount(c)
-            return (
-              <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ chip: c === 'owes' && !contract ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
-                {contract && c === 'late' ? t('followUp.title') : k(`chips.${c}`)}
-                {c !== 'late' && ' '}
-                {c !== 'late' && <b className="font-semibold tabular-nums">{count !== null ? num(count) : '—'}</b>}
-              </button>
-            )
-          })}
-        </div>
-        <span className="text-xs text-[rgb(var(--text-tertiary))]">{showing}</span>
-      </div>
-
-      {ranked && list.partial && (
+  const body = (
+    <>
+      {onLate && late.partial && (
         <InlineAlert variant="warning">
           <span className="flex flex-wrap items-center gap-3">
-            {k('empty.latePartial')}
-            <button type="button" className="font-semibold underline" onClick={() => list.refetch()}>{k('empty.retry')}</button>
+            {l('empty.latePartial')}
+            <button type="button" className="font-semibold underline" onClick={() => void late.refetch()}>{l('empty.retry')}</button>
           </span>
         </InlineAlert>
+      )}
+      {contract && (phone || byFamily) && (
+        <Button variant="secondary" size="sm" className="self-start" onClick={() => go({ group: byFamily ? undefined : 'family', sel: undefined })}>
+          {byFamily ? k('byStudent') : k('byFamily')}
+        </Button>
       )}
       {byFamily ? (
         <AccountFamiliesList
@@ -297,44 +307,15 @@ function DesktopStudentAccounts() {
           gradeLabel={gradeLabel}
           onLoadMore={() => families.loadMore()}
         />
-      ) : !ready ? (
-        <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
       ) : (
-        <div ref={listTop} className={cn('scroll-mt-4', selected && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>
-          <AccountsList
-            rows={view.rows}
-            fields={accountColumns(spec, !!selected)}
-            selectedId={search.sel}
-            emptyText={emptyText}
-            onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, show: undefined, chip: 'all', status: undefined }) : undefined}
-            footer={footer}
-          />
-          {selected && (
-            <div className="xl:sticky xl:top-4">
-              <AccountQuickLook
-                key={selected.account.studentId}
-                row={selected}
-                schoolId={schoolId}
-                today={today}
-                calendar={calendar}
-                lang={lang}
-                money={money}
-                gradeLabel={gradeLabel}
-                onClose={() => set({ sel: undefined })}
-                returnFocus={() => focusRow(selected.account.studentId)}
-                onPay={!can('take-payment') ? undefined : () => void navigate({ to: '/payments/record', search: { studentId: selected.account.studentId }, state: carryName(selected.name) })}
-                onOpen={() => void navigate({ to: '/accounts/$studentId', params: { studentId: selected.account.studentId } })}
-              />
-            </div>
-          )}
-        </div>
+        table
       )}
       {remind && (
         <RemindDialog
           studentName={remind.name}
           family={remind.account.familyName ?? remind.contact?.name ?? remind.name}
           amount={money(remind.owed)}
-          oldestDue={remind.account.oldestDueDate ? dayLabel(remind.account.oldestDueDate, calendar, lang) : undefined}
+          oldestDue={remind.account.oldestDueDate ? day(remind.account.oldestDueDate) : undefined}
           phone={remind.contact?.phone}
           brokenPromise={remind.account.followUp?.reasons.some((r) => r.code === 'PROMISE_BROKEN')}
           onSent={async (text) => {
@@ -357,6 +338,55 @@ function DesktopStudentAccounts() {
           onClose={() => setPromise(null)}
         />
       )}
+    </>
+  )
+
+  if (phone) {
+    return (
+      <MobilePageFrame title={l('title')} chrome="root">
+        {subtitle && <p className="-mt-3 -mb-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{subtitle}</p>}
+        {ways.length > 0 && (
+          <div className="flex flex-wrap gap-x-5">
+            {ways.map((way) => (
+              <a key={way.href} href={way.href} onClick={appLinkClick(way.href)} className="inline-flex min-h-11 items-center gap-1 text-phone-subhead font-medium text-[rgb(var(--tint-ink))]">
+                {way.label}
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            ))}
+          </div>
+        )}
+        {body}
+      </MobilePageFrame>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4 p-6 pb-24 lg:px-8">
+      <PageHero
+        variant="page"
+        title={l('title')}
+        description={subtitle}
+        descriptionBelow
+        menu={
+          <PageActions
+            secondary={[
+              {
+                label: l('export'),
+                icon: <Download className="h-4 w-4" aria-hidden="true" />,
+                onSelect: exportRows,
+                disabled: !canExport,
+                node: (
+                  <button type="button" onClick={exportRows} disabled={!canExport} className={buttonVariants({ variant: 'outline' })}>
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    {l('export')}
+                  </button>
+                ),
+              },
+            ]}
+          />
+        }
+      />
+      {body}
     </div>
   )
 }
