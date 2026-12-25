@@ -94,6 +94,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /login
 /messages
 /messages/send
+/messages/sent
 /messages/sent/$sendId
 /onboarding
 /parent-portal

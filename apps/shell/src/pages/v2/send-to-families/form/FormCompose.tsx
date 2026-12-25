@@ -28,8 +28,8 @@ import { usePicker } from '../notice/use-picker'
 import { KINDS, MAX_QUESTIONS, blockedBy, createBody, draftOf, emptyDraft, newQuestion, updateBody, type DraftQuestion, type FormDraft } from './model'
 import { Preview } from './Preview'
 
-// The list of forms arrives with the who-answered page; until then the way back is Messages.
-const FORMS = '/messages'
+// The list of family forms.
+const FORMS = '/messages/sent'
 const MAKERS: readonly V2Role[] = ['admin', 'principal', 'vice-principal', 'staff']
 const KIND_ICON = { yes_no: ToggleLeft, choice: List, text: Type } as const
 const chip = 'ef-press inline-flex min-h-9 items-center gap-1.5 rounded-full border-0 px-3.5 py-1.5 text-sm leading-5 font-medium disabled:opacity-60 phone:min-h-11 md:touch:min-h-11'
