@@ -9,6 +9,7 @@ import { useAuthStore } from '../../../stores/auth.store'
 import { placeHref, v2Role } from '../../../config/nav-v2'
 import { LeaderPage } from './LeaderPage'
 import { AccountantPage } from './AccountantPage'
+import { DriverPage } from './DriverPage'
 import { ParentPage } from './ParentPage'
 import { StaffPage } from './StaffPage'
 import { StudentPage } from './StudentPage'
@@ -28,6 +29,7 @@ export default function TodayV2() {
   if (role === 'student') return <StudentPage schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
   if (role === 'accountant') return <AccountantPage schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
   if (role === 'parent') return <ParentPage schoolId={schoolId} href={(to, params) => placeHref(to, role, params)} />
+  if (role === 'driver') return <DriverPage schoolId={schoolId} href={(to) => placeHref(to, role)} />
   if (role === 'warden') return <WardenPage schoolId={schoolId} href={(to) => placeHref(to, role)} />
   if (role === 'staff') return <StaffPage schoolId={schoolId} href={(to) => placeHref(to, role)} />
   return null
