@@ -67,7 +67,8 @@ import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/samp
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
-import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES } from '../fixtures/sample-school/scores'
+import { UNIT_CHANGE_REQUESTS, UNIT_PAPERS, UNIT_SCORES, UNIT_TEST, WINTER_EXAM, WINTER_PAPERS, unitSheets } from '../fixtures/sample-school/exam-sheets'
+import { GRADING_POLICY } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
 const A = '/api/academics'
@@ -166,6 +167,7 @@ export const SWITCHES_ON = {
   acadNoticeReaders: true,
   acadBusAideGaps: true,
   acadProctorDuties: true,
+  acadScoreSheets: true,
 }
 const conflict = (code: string) => HttpResponse.json({ code, message: 'Someone changed this first' }, { status: 409 })
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
@@ -333,11 +335,27 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
 
     http.get(`${A}/exam-duties/mine`, ({ request }) => HttpResponse.json(ownProctorDuties(persona, new URL(request.url).searchParams.get('date')))),
     http.get(`${A}/exams`, ({ request }) => (readsExams(persona) ? HttpResponse.json(page(examsFor(persona, new URL(request.url)), new URL(request.url))) : refused('FORBIDDEN'))),
-    // One paper is held, with its scores: any other exam's are not answered.
-    http.get(`${A}/exams/:examId/courses`, ({ params }) => (!readsExams(persona) ? refused('FORBIDDEN') : params.examId === SCIENCE_PAPER.examId ? HttpResponse.json({ items: [SCIENCE_PAPER], hasMore: false }) : undefined)),
+    // The schedule of the winter term exams and Unit test 2 being scored are held; other exams' papers are not.
+    http.get(`${A}/exams/:examId/courses`, ({ params }) => {
+      if (!readsExams(persona)) return refused('FORBIDDEN')
+      const papers = params.examId === UNIT_TEST.examId ? UNIT_PAPERS : params.examId === WINTER_EXAM.examId ? WINTER_PAPERS : undefined
+      return papers && HttpResponse.json({ items: papers, hasMore: false })
+    }),
     http.get(`${A}/exams/:examId/scores`, ({ params, request }) => {
       if (!readsExams(persona)) return refused('FORBIDDEN')
-      return params.examId === SCIENCE_PAPER.examId ? HttpResponse.json(scoresAsked(SCIENCE_SCORES, new URL(request.url))) : undefined
+      return params.examId === UNIT_TEST.examId ? HttpResponse.json(scoresAsked(UNIT_SCORES, new URL(request.url))) : undefined
+    }),
+    http.get(`${A}/exams/:examId/score-sheets`, ({ params, request }) => {
+      if (!readsExams(persona)) return refused('FORBIDDEN')
+      const paperId = new URL(request.url).searchParams.get('examCourseId')
+      const unit = params.examId === UNIT_TEST.examId
+      const items = unit ? unitSheets(persona).filter((s) => !paperId || s.examCourseId === paperId) : []
+      return unit || params.examId === WINTER_EXAM.examId ? HttpResponse.json({ examId: params.examId, examStatus: (unit ? UNIT_TEST : WINTER_EXAM).status, items }) : undefined
+    }),
+    http.get(`${A}/exams/:examId/score-change-requests`, ({ params, request }) => {
+      if (!readsExams(persona)) return refused('FORBIDDEN')
+      const status = new URL(request.url).searchParams.get('status')
+      return params.examId === UNIT_TEST.examId ? HttpResponse.json({ items: UNIT_CHANGE_REQUESTS.filter((r) => !status || r.status === status) }) : undefined
     }),
     http.get(`${A}/grading-policies`, () => (readsExams(persona) || family ? HttpResponse.json([GRADING_POLICY]) : refused('FORBIDDEN'))),
     // The exam itself. Its timetable and progress (`view`) belong to the exam's own screens and are not answered here.
