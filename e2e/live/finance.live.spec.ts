@@ -199,7 +199,7 @@ test.describe('@wave-r3 Fee structures', () => {
     await open(page, '/finance/configuration/fee-structures')
     const main = page.locator('main').first()
 
-    await expect(main.getByRole('heading', { name: 'Fee structures', exact: true }).first()).toBeVisible({ timeout: 20_000 })
+    await expect(main.getByRole('heading', { name: 'Fee setup', exact: true }).first()).toBeVisible({ timeout: 20_000 })
     await expect(main.getByRole('button', { name: 'New fee', exact: true })).toBeVisible({ timeout: 20_000 })
 
     const byFeeTab = main

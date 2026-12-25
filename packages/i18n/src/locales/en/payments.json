@@ -3165,7 +3165,7 @@
   },
   "feesPage": {
     "byGrade": {"grades": "Grades", "tuition": "{{amount}} a month in tuition", "noTuition": "No tuition", "none": "No fees for this grade yet.", "how": {"monthly": "Monthly", "quarterly": "Each term", "annual": "Once a year", "one_time": "Once"}, "optIn": "students who sign up", "add": "Add a fee", "hint": "A change applies from the next bill. Invoices already issued keep their amounts."},
-    "title": "Fee structures",
+    "title": "Fee setup",
     "band": "What a year at school costs",
     "newFee": "New fee",
     "year": {

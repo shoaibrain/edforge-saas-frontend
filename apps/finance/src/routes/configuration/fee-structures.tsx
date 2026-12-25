@@ -170,10 +170,13 @@ export default function FeeStructuresPage() {
         <span><h1 className="inline font-semibold text-[rgb(var(--text-primary))]">{k('title')}</h1>{year ? ` · ${k('year.for', { year: yearLabel })}` : ''}</span>
       )}
       <span className="flex-1" />
-      <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/configuration/fee-structures/new' })}>
+      {/* By grade has its own quiet Add a fee. */}
+      {search.view ? (
+        <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/configuration/fee-structures/new' })}>
         <Plus className="h-4 w-4" aria-hidden="true" />
         {k('newFee')}
       </button>
+      ) : null}
     </>
   )
 
