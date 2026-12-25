@@ -22,8 +22,9 @@ import type {
   ScoreSheetTransitionDto,
   UpdateExamScoreDto,
 } from '@aibrains/shared-types'
+import { useQueries } from '@tanstack/react-query'
 import { apiGet, apiPatch, apiPost } from '../../index'
-import { asStaff, given, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import { FRESH_MS, asStaff, given, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
 
 export interface ScoreListQuery {
   examCourseId?: string
@@ -112,5 +113,18 @@ export function useScoreHistory(schoolId: Id, examId: Id, scoreId: Id, { canRead
     queryKey: scoreKindKeys.history(schoolId, examId, scoreId),
     fetch: () => apiGet<ExamScoreHistoryResponseDto>(examPath(examId, `scores/${seg(scoreId ?? '')}/history`), { schoolId }, asStaff),
     ready: !!schoolId && !!examId && !!scoreId, feature: SHEETS, canRead,
+  })
+}
+
+/** The score sheets of several exams; an exam that hasn't answered, or couldn't be read, is left out. The caller checks the switch. */
+export function useScoreSheets(schoolId: Id, examIds: readonly string[]): ScoreSheetListResponseDto[] {
+  return useQueries({
+    queries: examIds.map((examId) => ({
+      queryKey: ['exam-scores', 'sheets', schoolId, examId],
+      queryFn: () => apiGet<ScoreSheetListResponseDto>(`/academics/exams/${seg(examId)}/score-sheets`, { schoolId }, asStaff),
+      enabled: !!schoolId,
+      staleTime: FRESH_MS,
+    })),
+    combine: (results) => results.flatMap((r) => (r.data ? [r.data] : [])),
   })
 }
