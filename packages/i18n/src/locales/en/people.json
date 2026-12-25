@@ -2339,6 +2339,7 @@
     "saveTell": "Save and tell the family",
     "saved": "Saved.",
     "savedTold": "Saved. The family was sent a note.",
+    "savedNotTold": "Saved. The family was not sent a note.",
     "saveFailed": "Couldn’t save {{name}}’s visit.",
     "tryAgain": "Try again"
   }

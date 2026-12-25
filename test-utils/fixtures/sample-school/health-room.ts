@@ -47,6 +47,14 @@ export function healthDay(date: string) {
   }
 }
 
+/** Only the nurse's day carries reasons: the server cuts them for leaders and an organization admin. */
+export function healthDayFor(persona: string | undefined, date: string) {
+  const day = healthDay(date)
+  if (!persona || persona === 'nurse') return day
+  const cut = ({ why, whyNote, done, then, family, ...row }: HealthVisitDetail) => row
+  return { ...day, view: 'limited' as const, open: day.open.map(cut), earlier: day.earlier.map(cut) }
+}
+
 export function healthMedicine(): MedicineDueItem[] {
   const s = studentNamed('Blake Bennett')
   return [{ orderId: relatedId(s.id, 'ac000001'), studentId: s.id, studentName: name(s), gradeLevel: s.gradeLevel, medicine: 'Inhaler', dose: 'two puffs', instructions: null, writtenBy: 'family', dueTime: '12:30', given: [] }]

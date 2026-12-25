@@ -28,7 +28,7 @@ interface VisitSheetProps {
 
 export function VisitSheet({ schoolId, visit, open, onClose }: VisitSheetProps) {
   const { t } = useTranslation('people')
-  const needsRead = !!visit && !hasDetail(visit) && visit.status !== 'not_written'
+  const needsRead = !!visit && !hasDetail(visit)
   const read = useHealthVisit(schoolId, needsRead ? visit.visitId : undefined)
   const [picked, setPicked] = useState<{ studentId: string; name: string }>()
 
@@ -128,9 +128,10 @@ function Form({ schoolId, title, visit, detail, studentId, name, onClose }: Form
       ...(message && { familyMessage: message }),
     }
     try {
-      if (visit) await update.mutateAsync({ visitId: visit.visitId, ...written })
-      else await record.mutateAsync({ studentId, idempotencyKey: key, ...written })
-      toast.success(message ? t('health.savedTold') : t('health.saved'))
+      let saved = visit ? await update.mutateAsync({ visitId: visit.visitId, ...written }) : await record.mutateAsync({ studentId, idempotencyKey: key, ...written })
+      // A retry after a lost reply gets the first save back, so what was added since goes on top of it.
+      if (!visit && failed) saved = await update.mutateAsync({ ...written, visitId: saved.visitId, familyMessage: saved.family ? undefined : message })
+      toast.success(!message ? t('health.saved') : saved.family ? t('health.savedTold') : t('health.savedNotTold'))
       onClose()
     } catch (error) {
       setFailed(readApiError(error).message || t('health.saveFailed', { name: first }))

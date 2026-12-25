@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   asked: { day: true, medicine: true },
   saved: [] as unknown[],
   off: false,
+  lost: false,
 }))
 
 const written = { visitId: 'v1', studentId: 's1', studentName: 'Ashley Greene', gradeLevel: '7', arrivedAt: '2027-02-10T10:20:00Z', leftAt: null, status: 'resting' }
@@ -39,10 +40,23 @@ vi.mock('@edforge/api-client/hooks', async (actual) => {
         : none('refused')
     },
     useHealthVisit: (_school: string, visitId?: string) => (visitId ? ready({ ...written, ...reason }) : none('loading')),
-    useRecordVisit: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useUpdateVisit: () => ({ mutateAsync: async (input: unknown) => void state.saved.push(input), isPending: false }),
+    useRecordVisit: () => ({
+      // A lost reply: the server kept the first save, and hands that one back to the retry.
+      mutateAsync: async () => {
+        if (state.lost) {
+          state.lost = false
+          throw new Error('Network error')
+        }
+        return { visitId: 'v9', family: null }
+      },
+      isPending: false,
+    }),
+    useUpdateVisit: () => ({ mutateAsync: async (input: object) => {
+        state.saved.push(input)
+        return { family: 'familyMessage' in input ? {} : null }
+      }, isPending: false }),
     useGiveDose: () => ({ mutateAsync: vi.fn(), isPending: false }),
-    useStudentList: () => ({ state: 'ready', rows: [] }),
+    useStudentList: () => ({ state: 'ready', rows: [{ studentId: 's4', firstName: 'Lucy', lastName: 'James', currentGradeLevel: '6' }] }),
   }
 })
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
@@ -53,7 +67,7 @@ describe('Health room', () => {
     await initI18n().changeLanguage('en')
   })
   beforeEach(() => {
-    Object.assign(state, { personas: ['nurse'], asked: { day: true, medicine: true }, saved: [], off: false })
+    Object.assign(state, { personas: ['nurse'], asked: { day: true, medicine: true }, saved: [], off: false, lost: false })
   })
 
   it('shows the nurse who is here, why, the medicine and one filled button', () => {
@@ -78,6 +92,19 @@ describe('Health room', () => {
     expect(screen.getByText(`“${words}”`)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Save and tell the family' }))
     await waitFor(() => expect(state.saved).toEqual([{ visitId: 'v2', why: 'injury', done: ['cleaned_bandaged'], then: 'back_to_class', familyMessage: words }]))
+  })
+
+  it('writes what was added onto the first save when the reply to it was lost', async () => {
+    state.lost = true
+    render(<HealthRoomRoute />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Log a visit' })[0])
+    fireEvent.click(await screen.findByRole('button', { name: /Lucy James/ }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Fever' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('alert')
+    fireEvent.click(screen.getByRole('radio', { name: 'Going home' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(state.saved).toEqual([expect.objectContaining({ visitId: 'v9', why: 'fever', then: 'going_home', familyMessage: expect.stringContaining('fever') })]))
   })
 
   it.each(['principal', 'vice-principal'])('shows a %s who and since when, with no reason, medicine or buttons', (persona) => {
