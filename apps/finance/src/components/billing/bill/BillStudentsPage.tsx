@@ -236,7 +236,7 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
         </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-4" aria-label={many ? k('preview.many') : k('preview.one')}>
-          <h2 className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">{many ? k('preview.many') : k('preview.one')}</h2>
+          <h2 className="m-0 text-sm font-semibold text-[rgb(var(--text-secondary))]">{many ? k('preview.many') : k('preview.one')}</h2>
           {p.who.resolved.count === 0 ? (
             <p className="rounded-2xl border border-dashed border-[rgb(var(--border-primary))] px-5 py-10 text-center text-sm text-[rgb(var(--text-tertiary))]">{k('preview.empty')}</p>
           ) : p.one ? (
