@@ -8,6 +8,10 @@ import type {
   ClassTeachersResponse,
   CloseSectionDto,
   CloseSectionResponseDto,
+  CoverFreeResponseDto,
+  CoverOfferListResponseDto,
+  CoverOfferResponseDto,
+  CreateCoverOfferDto,
   CreateLessonDto,
   CreateSectionDto,
   DiaryEntryResponseDto,
@@ -60,6 +64,8 @@ export interface ClassTeacherQuery {
 
 export const sectionKindKeys = {
   classTeachers: (schoolId: Id, query: ClassTeacherQuery) => ['sections', 'class-teachers', schoolId, query] as const,
+  coverOffers: (schoolId: Id, date?: string) => ['sections', 'cover-offers', schoolId, date ?? null] as const,
+  coverFree: (schoolId: Id, sectionId: Id, classPeriodId: Id) => ['sections', 'cover-free', schoolId, sectionId, classPeriodId] as const,
   coverage: (schoolId: Id, academicYearId: Id) => ['sections', 'lesson-coverage', schoolId, academicYearId] as const,
   list: (schoolId: Id, query: SectionListQuery, role?: string) => ['sections', 'pages', schoolId, query, role ?? null] as const,
   summary: (schoolId: Id, query: SectionsSummaryQuery) => ['sections', 'summary-read', schoolId, query] as const,
@@ -206,4 +212,38 @@ export function useSaveDiary(schoolId: Id) {
 /** Puts the plan in a new order: every lesson once, and the `version` it was read at. */
 export function useReorderLessons(schoolId: Id, sectionId: Id) {
   return useKindWrite((body: { version: number; lessonIds: string[] }) => apiPut<LessonPlanDto>(writePath(schoolId, sectionId ?? '', '/lessons/order'), body, asStaff), touched)
+}
+
+const COVER = 'acadCoverOffers'
+const COVER_PATH = '/academics/cover-offers'
+
+/** A day's offers to cover a class (today without `date`): all of them for leaders, and for a teacher those made to them. */
+export function useCoverOffers(schoolId: Id, { date, canRead }: Access & { date?: string } = {}) {
+  return useKindRead({
+    queryKey: sectionKindKeys.coverOffers(schoolId, date),
+    fetch: () => apiGet<CoverOfferListResponseDto>(COVER_PATH, given({ schoolId, date }), asStaff),
+    ready: !!schoolId, feature: COVER, canRead,
+  })
+}
+
+/** For leaders: who is free today to cover one class period. `signIn` says whether being signed in was checked. */
+export function useCoverFree(schoolId: Id, sectionId: Id, classPeriodId: Id, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: sectionKindKeys.coverFree(schoolId, sectionId, classPeriodId),
+    fetch: () => apiGet<CoverFreeResponseDto>(COVER_PATH, { schoolId, view: 'free', sectionId, classPeriodId }, asStaff),
+    ready: !!schoolId && !!sectionId && !!classPeriodId, feature: COVER, canRead, staleTime: 0,
+  })
+}
+
+/** Offers a class period today to one or more free teachers. The first to accept covers it. Nobody is sent a message. */
+export function useOfferCover(schoolId: Id) {
+  return useKindWrite((body: Omit<CreateCoverOfferDto, 'schoolId'>) => apiPost<CoverOfferResponseDto>(COVER_PATH, { ...body, schoolId }, asStaff), [['sections']])
+}
+
+/** `accept` for a teacher the period was offered to, `withdraw` for a leader. */
+export function useAnswerCoverOffer(schoolId: Id) {
+  return useKindWrite(
+    ({ offerId, action }: { offerId: string; action: 'accept' | 'withdraw' }) => apiPatch<CoverOfferResponseDto>(withSchool(`${COVER_PATH}/${seg(offerId)}`, schoolId ?? ''), { action }, asStaff),
+    [['sections']],
+  )
 }
