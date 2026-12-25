@@ -342,7 +342,7 @@ function HelperPage() {
           </>
         )}
         {!!r.neverHandTo?.length && (
-          <p className="m-0 mt-3 flex items-center gap-2 text-sm font-semibold text-[rgb(var(--error))]" data-clarity-mask="true">
+          <p className="m-0 mt-3 flex items-center gap-2 text-sm font-semibold text-[rgb(var(--state-danger-fg))]" data-clarity-mask="true">
             <Ban aria-hidden="true" className="h-4 w-4 flex-none" />
             {t('helper.never', { names: r.neverHandTo.map((n) => n.name).join(', ') })}
           </p>
@@ -358,7 +358,7 @@ function HelperPage() {
       {head(
         t(pickup ? 'helper.pickingUp' : 'helper.droppingOff', { n: index + 1, total: stops.length }),
         stop.name,
-        pickup ? t('helper.onBoard', { count: onBoard.length, left: waiting.length }) : t('helper.offHere', { count: coming.length, left: onBoard.length }),
+        pickup ? t('helper.onBoard', { count: onBoard.length, left: waiting.length }) : onBoard.length ? t('helper.offHere', { count: coming.length, left: onBoard.length }) : t('helper.offOnly', { count: coming.length }),
       )}
       {pickup ? (
         <>
@@ -398,7 +398,7 @@ function HelperPage() {
                   <b className="block text-base tabular-nums">
                     {t('helper.waiting', { time: `${Math.floor(Math.max(0, STOP_WAIT_SECONDS - wait.waited) / 60)}:${String(Math.max(0, STOP_WAIT_SECONDS - wait.waited) % 60).padStart(2, '0')}` })}
                   </b>
-                  <span className={`text-sm ${quiet}`}>{t('helper.thenTold', { names: waiting.map((r) => r.name).join(', ') })}</span>
+                  <span className={`text-sm ${quiet}`}>{t('helper.thenTold', { count: waiting.length, names: waiting.map((r) => r.name).join(', ') })}</span>
                 </>
               )}
             </div>

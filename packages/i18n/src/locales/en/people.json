@@ -2050,7 +2050,6 @@
     "notAtStop": "{{name}} wasn't at the stop · {{time}}",
     "startWait": "Wait 2 min",
     "waiting": "Waiting {{time}}",
-    "thenTold": "Then the family is told {{names}} wasn't at the stop",
     "handedTo": "Handed to {{adult}} · {{time}}",
     "gotOff": "Got off · {{time}}",
     "stays": "Stays on the bus",
@@ -2072,6 +2071,9 @@
     "noOneCameBody": "The child rides back to school. The family and the transport office are told now.",
     "keep": "Keep {{name}} on the bus",
     "waitMore": "Wait",
-    "with": "with {{name}}"
+    "with": "with {{name}}",
+    "thenTold_one": "Then {{names}}'s family is told they weren't at the stop",
+    "thenTold_other": "Then the families of {{names}} are told they weren't at the stop",
+    "offOnly": "{{count}} get off here"
   }
 }
