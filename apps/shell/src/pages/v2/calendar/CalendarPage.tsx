@@ -106,7 +106,9 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const calendar = useCalendarRead(range, { hidden: filters.hidden, find: filters.find, grows: view === 'schedule' })
   const { kinds, read } = calendar
   const items = useMemo(() => (view === 'month' ? (read?.items ?? []) : examsBegin(read?.items ?? [], range)), [view, read, range])
-  const bell = useSchoolBell(day)
+  // Only a day and a week are drawn on the bell; the other views don't pay for the read.
+  const onTheBell = view === 'day' || view === 'week'
+  const bell = useSchoolBell(onTheBell ? day : '')
   const own = useOwnPeriods({ from: week[0]!.date, to: week[6]!.date })
   // A student's own classes are on their Day. Schedule and a phone's Week name only the next one.
   const next = role === 'student' && (view === 'schedule' || (view === 'week' && phone)) && !filters.find && !filters.hidden.has('events') ? nextClass(own.periods, today, clock.minute) : undefined
@@ -170,7 +172,6 @@ export function CalendarPage({ role }: { role: V2Role }) {
     const def = CALENDAR_LAYERS.find((each) => each.id === layer.id)!
     return def.short ?? def.word
   })
-  const onTheBell = view === 'day' || view === 'week'
   const lost = calendar.isError || (school.isError && !school.dates) || (onTheBell && bell.isError)
   const loading = !read || school.isLoading || weekLoading || bell.isLoading || (view === 'week' && own.isLoading)
 
@@ -296,7 +297,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
         {!lost && failed.length > 0 && <ErrorState size="inline" title={CALENDAR_ERROR_WORDS.layers(failed)} onRetry={calendar.retry} />}
         {pane()}
       </div>
-      {event.allowed && <NewEventSheet draft={event.draft} open={event.open} onDraft={event.write} onClose={event.close} kindsToAdd={event.kinds} kinds={kinds} dates={dates} today={clock.date} online={online} adding={event.adding} canHide={event.canHide} />}
+      {event.used && <NewEventSheet draft={event.draft} open={event.open} onDraft={event.write} onClose={event.close} kindsToAdd={event.kinds} kinds={kinds} dates={dates} today={clock.date} online={online} adding={event.adding} canHide={event.canHide} />}
     </div>
   )
 }

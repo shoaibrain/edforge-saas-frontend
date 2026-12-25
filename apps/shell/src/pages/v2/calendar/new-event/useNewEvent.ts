@@ -14,6 +14,8 @@ export interface NewEventForm {
   /** This person may add something. */
   allowed: boolean
   open: boolean
+  /** The form has been opened here: it stays mounted so it can close, and reads nothing before. */
+  used: boolean
   kinds: readonly AddKind[]
   draft: Draft
   /** The draft where it would land, for the view behind the form. */
@@ -34,9 +36,11 @@ export function useNewEvent(role: V2Role, place: PlaceInTime, clock: SchoolClock
   const canHide = useFeature('acadCalendarFamilyVisibility')
   const open = allowed && place.add
   const [written, setWritten] = useState<Draft>()
+  const [used, setUsed] = useState(false)
+  if (open && !used) setUsed(true)
   const kept = open ? written : undefined
   const date = kept?.date ?? (place.day < clock.date ? clock.date : place.day)
-  const { bell } = useSchoolBell(date)
+  const { bell } = useSchoolBell(open ? date : '')
   const draft = kept ?? firstDraft(kinds.length ? kinds : ['school'], date, clock, bell)
   const adding = useAddEvent(activeSchoolId ?? '', online, () => {
     setWritten(undefined)
@@ -46,6 +50,7 @@ export function useNewEvent(role: V2Role, place: PlaceInTime, clock: SchoolClock
   return {
     allowed,
     open,
+    used,
     kinds,
     draft,
     item: open ? draftItem(draft) : undefined,
