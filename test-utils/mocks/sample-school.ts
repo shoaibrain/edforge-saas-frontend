@@ -11,7 +11,7 @@
  * Test only: never import this from application code.
  */
 
-import { sampleNotes, sampleNotices, sampleStaffTalks, sampleTalks } from '../fixtures/sample-school/messages'
+import { sampleNotes, sampleNotices, sampleStaffTalks, sampleSupervised, sampleTalks } from '../fixtures/sample-school/messages'
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
 import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
@@ -285,10 +285,18 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const colleague = !reader && me?.staffId ? { staffId: me.staffId } : null
   const talks = reader ? sampleTalks(reader) : colleague ? sampleStaffTalks(colleague) : []
   const notices = sampleNotices(reader ?? 'teacher')
+  const supervised = leads(persona) ? sampleSupervised() : null
+  const notSupervisor = () => refused('SUPERVISION_NOT_ALLOWED')
   const dayEvents = (date: string) =>
     eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
 
   return [
+    http.get('/api/messages/conversations/supervised', () => (supervised ? HttpResponse.json({ items: supervised.map((t) => t.conversation) }) : notSupervisor())),
+    http.get('/api/messages/conversations/supervised/:id/messages', ({ params, request }) => {
+      if (!supervised) return notSupervisor()
+      const talk = supervised.find((t) => t.conversation.conversationId === params.id)
+      return talk ? HttpResponse.json(talk.messages) : notFound(new URL(request.url).pathname)
+    }),
     http.get('/api/messages/conversations', () => (reader || colleague ? HttpResponse.json({ items: talks.map((t) => t.conversation) }) : refused('FORBIDDEN'))),
     http.get('/api/messages/conversations/:id/messages', ({ params, request }) => {
       const talk = talks.find((t) => t.conversation.conversationId === params.id)

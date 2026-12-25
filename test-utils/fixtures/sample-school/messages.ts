@@ -234,3 +234,38 @@ export function sampleNotices(reader: 'parent' | 'student' | 'teacher') {
   }
   return [notice('meet', 'Staff meeting on Friday at 3:00 PM', 'In the hall. Winter term exam duties and the proctoring roster.', 'staff', '08:30', '10', { requiresAck: true }), bus, closed, photo]
 }
+
+/** The conversations the approved Supervised screen draws: a teacher with a family or a student. */
+const SUPERVISED: Array<{ key: string; teacher: string; other: string; child?: string; lines: Array<[fromTeacher: boolean, sentAt: string, text: string]>}> = [
+  { key: '1', teacher: 'Claire Greene', other: 'Brenda Cooper', child: 'Penelope Cooper', lines: [[false, at('08:02'), 'Penelope hurt her knee at practice. She will miss PE this week.'], [true, at('08:20'), 'Thanks for telling me. I’ll let Richard know, and she can read in the library during PE.'], [false, at('10:22'), 'Penelope will be back for PE on Monday, after her knee check.']] },
+  { key: '2', teacher: 'Paul Rivera', other: 'Katherine Miller', lines: [[true, at('09:48'), 'Bring your signed trip form to Room 205 by Friday.']] },
+  { key: '7', teacher: 'Claire Greene', other: 'Rebecca Myers', child: 'Simon Myers', lines: [[false, at('08:52'), 'Simon had a fever on Monday, so he missed the math retest. Here is the doctor’s note.'], [true, at('09:30'), 'Thank you. He can sit it on Thursday, period 3, in the computer lab. The plan is attached.'], [false, at('09:41'), 'Thank you, he will be there.']] },
+  { key: '3', teacher: 'Paul Rivera', other: 'Sarah Carter', child: 'Ethan Carter', lines: [[true, at('08:40'), 'Grade 8 goes to the science museum on Friday, Mar 5. The form is attached; please sign it and send it back by Monday, Mar 1.'], [false, at('09:02'), 'Thank you. I’ll send it back signed tonight.'], [true, at('09:05'), 'Here is where the bus stops at the gate on the morning of the trip.']] },
+  { key: '4', teacher: 'Claire Greene', other: 'Christopher Gordon', child: 'Olivia Gordon', lines: [[false, at('16:12', '9'), 'Can Olivia sit near the front for the English exam? She left her glasses at her grandmother’s.'], [true, at('16:30', '9'), 'Yes, I’ll seat her in the front row on Friday.']] },
+  { key: '5', teacher: 'Laura Patterson', other: 'Sarah Carter', child: 'Anna Carter', lines: [[true, at('15:05', '8'), 'Anna left her reading book in the Spanish room.'], [false, at('15:40', '8'), 'She has her reading book back now.']] },
+  { key: '6', teacher: 'Claire Greene', other: 'Michael Morris', child: 'Zoe Morris', lines: [[true, at('11:20', '8'), 'Zoe’s museum form is in her folder.'], [false, at('15:10', '8'), 'Thanks, Zoe has the museum form now.']] },
+]
+
+export function sampleSupervised() {
+  return SUPERVISED.map((c) => {
+    const staff = teacher(c.teacher)
+    const family = { party: { kind: c.child ? ('guardian' as const) : ('student' as const), id: relatedId(SAMPLE.school.id, `9100000${c.key}`) }, label: c.other }
+    const items = c.lines.map(([fromTeacher, sentAt, text], i) => ({ seq: i + 1, sender: fromTeacher ? staff.party : family.party, text, sentAt }))
+    const last = items[items.length - 1]!
+    return {
+      conversation: {
+        conversationId: relatedId(SAMPLE.school.id, `c000002${c.key}`),
+        schoolId: SAMPLE.school.id,
+        kind: 'direct' as const,
+        members: [staff, family],
+        ...(c.child ? { studentId: studentNamed(c.child).id } : {}),
+        lastSeq: items.length,
+        lastMessageAt: last.sentAt,
+        lastMessagePreview: last.text,
+        unread: 0,
+        createdAt: items[0]!.sentAt,
+      },
+      messages: { items, reads: [] },
+    }
+  })
+}

@@ -7,6 +7,7 @@
  * Test only: never import this from application code.
  */
 
+import { sampleSupervised } from '../fixtures/sample-school/messages'
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, studentNamed, studentsOf } from '../fixtures/sample-school'
@@ -178,12 +179,29 @@ const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/sta
 const MESSAGES = 'pending-messages-segments'
 const inbox = (answer: Parameters<typeof http.get>[1]) => ['/api/messages/system/inbox', '/api/messages/conversations'].map((path) => http.get(path, answer))
 
+const SUPERVISED = 'pending-messages-supervised'
+const supervisedList = (answer: Parameters<typeof http.get>[1]) => [http.get('/api/messages/conversations/supervised', answer)]
+/** The design's longer list: more conversations than a page holds. */
+function manySupervised(): HttpHandler[] {
+  const all = sampleSupervised().map((t) => t.conversation)
+  const items = Array.from({ length: 27 }, (_, i) => {
+    const c = all[i % all.length]!
+    return i < all.length ? c : { ...c, conversationId: `${c.conversationId.slice(0, -2)}${String(i).padStart(2, '0')}`, lastMessageAt: at('2027-02-05', '15:00') }
+  })
+  return supervisedList(() => HttpResponse.json({ items, hasMore: true, lastEvaluatedKey: 'older' }))
+}
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   [`${MESSAGES}:default`]: [],
   [`${MESSAGES}:empty`]: inbox(() => HttpResponse.json({ items: [] })),
   [`${MESSAGES}:loading`]: inbox(held),
   [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
   [`${MESSAGES}:offline`]: [],
+  ...Object.fromEntries(['default', 'thread', 'offline'].map((st) => [`${SUPERVISED}:${st}`, []])),
+  [`${SUPERVISED}:empty`]: supervisedList(() => HttpResponse.json({ items: [] })),
+  [`${SUPERVISED}:loading`]: supervisedList(held),
+  [`${SUPERVISED}:error`]: supervisedList(failed('Conversations')),
+  [`${SUPERVISED}:big`]: manySupervised(),
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),

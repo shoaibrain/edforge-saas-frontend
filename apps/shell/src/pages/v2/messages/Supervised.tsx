@@ -3,8 +3,9 @@
  * organization admin read what teachers, families and students write to each
  * other. Read only: nothing is sent and nothing is marked read.
  */
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Eye } from 'lucide-react'
 import {
   ConversationEmpty,
   ConversationList,
@@ -15,16 +16,26 @@ import {
   ConversationThreadSkeleton,
   EmptyState,
   ErrorState,
+  OfflineLine,
+  cn,
+  useConversationDevice,
 } from '@edforge/ui'
 import { useConversationMessages, useSupervisedConversations, type Conversation } from '@edforge/api-client/hooks'
-import { formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
+import { formatSchoolDate, formatSchoolTime, schoolDayOf } from '@edforge/date-utils'
 import { partyKey, transcriptDays } from './conversation-model'
-import { listTime, type When } from './when'
+import { useAbout } from './useAbout'
+import { dayDate, listTime, type When } from './when'
+import type { MessagesPersona } from './segments'
 
 export interface SupervisedProps {
   schoolId: string
   openId?: string
+  persona: MessagesPersona
+  school: string
   when: When
+  online: boolean
+  /** The last moment there was a connection, on the school's clock. */
+  readAt: string
   onOpen: (conversationId: string) => void
 }
 
@@ -36,28 +47,52 @@ function sides(c: Conversation, someone: string) {
   return { staff: name(staff), other: name(other), members: [staff, other].flatMap((m) => (m ? [{ id: partyKey(m.party), name: name(m) }] : [])) }
 }
 
-export function Supervised({ schoolId, openId, when, onOpen }: SupervisedProps) {
+export function Supervised({ schoolId, openId, persona, school, when, online, readAt, onOpen }: SupervisedProps) {
   const { t } = useTranslation('messages')
+  const phone = useConversationDevice() === 'phone'
   const list = useSupervisedConversations(schoolId)
+  const aboutOf = useAbout(schoolId, persona, list.rows)
   const [find, setFind] = useState('')
   const someone = t('someone')
+  const offline = online ? undefined : (
+    <div className={cn('py-2 [&>p]:m-0', phone ? 'px-1' : 'px-4.5')}>
+      <OfflineLine asOf={readAt} offline savesHere={false} />
+    </div>
+  )
 
   if (list.state === 'loading') return <ConversationSplit list={<ConversationListSkeleton />} thread={<ConversationThreadSkeleton />} />
   if (list.state === 'off') return <EmptyState size="card" title={t('off.talk.title')} description={t('off.talk.body')} />
   if (list.state !== 'ready') return <ErrorState size="card" title={t('failed')} onRetry={list.refetch} />
-  if (list.rows.length === 0) return <ConversationEmpty title={t('supervisedEmpty.title')} body={t('supervisedEmpty.body')} />
+  if (list.rows.length === 0) {
+    const none = <ConversationEmpty title={t('supervisedEmpty.title')} body={t('supervisedEmpty.body')} />
+    if (phone) return none
+    return (
+      <ConversationSplit
+        list={
+          <ConversationList title={t('supervised')} label={t('supervised')}>
+            {null}
+          </ConversationList>
+        }
+        thread={none}
+      />
+    )
+  }
 
   const q = find.trim().toLocaleLowerCase()
   const rows = list.rows.filter((c) => !q || c.members.some((m) => m.label?.toLocaleLowerCase().includes(q)))
-  const open = list.rows.find((c) => c.conversationId === openId)
+  // Beside the list there is always a thread; a phone shows one only once it is chosen.
+  const selected = openId ?? (phone ? undefined : rows[0]?.conversationId)
+  const open = list.rows.find((c) => c.conversationId === selected)
 
   return (
+    <>
+    {phone && !open && offline}
     <ConversationSplit
       list={
         <ConversationList
           title={t('supervised')}
           label={t('supervised')}
-          summary={t('supervisedSummary', { time: formatSchoolTime(new Date(), { timeZone: when.timeZone, language: when.language }) })}
+          summary={t('supervisedSummary', { time: readAt })}
           find={list.hasMore || list.rows.length > 20 ? { label: t('findSupervised'), value: find, onChange: setFind } : undefined}
           more={list.hasMore ? { label: t('older'), onPress: list.loadMore } : undefined}
         >
@@ -67,11 +102,11 @@ export function Supervised({ schoolId, openId, when, onOpen }: SupervisedProps) 
               <ConversationRow
                 key={c.conversationId}
                 title={s.other}
-                sub={t('with', { name: s.staff })}
+                sub={[t('with', { name: s.staff }), aboutOf(c)].filter(Boolean).join(' · ')}
                 at={listTime(c.lastMessageAt, when)}
                 preview={c.lastMessagePreview}
                 faces={s.members}
-                open={c.conversationId === openId}
+                open={c.conversationId === selected}
                 label={t('between', { a: s.staff, b: s.other })}
                 onOpen={() => onOpen(c.conversationId)}
               />
@@ -79,32 +114,59 @@ export function Supervised({ schoolId, openId, when, onOpen }: SupervisedProps) 
           })}
         </ConversationList>
       }
-      thread={open ? <ReadOnlyThread key={open.conversationId} schoolId={schoolId} conversation={open} when={when} /> : <ConversationEmpty title={t('pick')} body={t('supervisedSummaryShort')} />}
-      threadOpen={!!open}
+      thread={open ? <ReadOnlyThread key={open.conversationId} schoolId={schoolId} conversation={open} about={aboutOf(open)} school={school} when={when} notice={offline} /> : <ConversationEmpty title={t('pick')} body={t('supervisedSummaryShort')} />}
+      threadOpen={!!openId && !!open}
       threadTitle={open ? sides(open, someone).other : t('supervised')}
     />
+    </>
   )
 }
 
-function ReadOnlyThread({ schoolId, conversation, when }: { schoolId: string; conversation: Conversation; when: When }) {
+const firstName = (name: string) => name.split(' ')[0]!
+
+function ReadOnlyThread({ schoolId, conversation, about, school, when, notice }: { schoolId: string; conversation: Conversation; about?: string; school: string; when: When; notice?: ReactNode }) {
   const { t } = useTranslation('messages')
-  const read = useConversationMessages(schoolId, conversation.conversationId, { supervised: true })
+  const phone = useConversationDevice() === 'phone'
+  const [before, setBefore] = useState<number>()
+  const latest = useConversationMessages(schoolId, conversation.conversationId, { supervised: true })
+  const older = useConversationMessages(schoolId, conversation.conversationId, { supervised: true, before, canRead: before !== undefined })
+  const [earlier, setEarlier] = useState<NonNullable<typeof older.data>['items']>([])
+  useEffect(() => {
+    const page = older.data
+    if (before === undefined || !page) return
+    setEarlier((all) => [...page.items.filter((m) => !all.some((x) => x.seq === m.seq)), ...all])
+  }, [before, older.data])
   const someone = t('someone')
   const s = sides(conversation, someone)
 
-  if (read.state === 'loading') return <ConversationThreadSkeleton />
-  if (read.state !== 'ready') return <ErrorState size="card" title={t('threadFailed')} onRetry={read.refetch} />
+  if (latest.state === 'loading') return <ConversationThreadSkeleton />
+  if (latest.state !== 'ready') return <ErrorState size="card" title={t('threadFailed')} onRetry={latest.refetch} />
 
   const nameOf = (key: string) => conversation.members.find((m) => partyKey(m.party) === key)?.label ?? someone
+  const items = [...earlier.filter((m) => !latest.data!.items.some((x) => x.seq === m.seq)), ...latest.data!.items]
+  const nextBefore = before && older.data ? older.data.nextBefore : latest.data!.nextBefore
+  const first = items[0]
+  const dateOf = (day: string) => formatSchoolDate(day, 'monthDay', { language: when.language, timeZone: when.timeZone })
   return (
     <ConversationThread
       title={t('between', { a: s.staff, b: s.other })}
+      sub={about}
       members={s.members}
-      notice={<p className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--text-secondary))]">{t('recorded')}</p>}
-      days={transcriptDays(read.data!.items, when.timeZone).map((d) => ({
+      notice={
+        <>
+          <p className="m-0 flex items-start gap-2 text-sm text-[rgb(var(--text-secondary))]">
+            <Eye aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none" />
+            <span>{t('recorded', { school })}</span>
+          </p>
+          {notice}
+        </>
+      }
+      earlier={nextBefore ? { label: t('earlier'), onPress: () => setBefore(nextBefore) } : undefined}
+      start={first && !nextBefore ? t('startedOn', { name: nameOf(partyKey(first.sender)), date: dateOf(schoolDayOf(first.sentAt, when.timeZone) ?? first.sentAt.slice(0, 10)) }) : undefined}
+      days={transcriptDays(items, when.timeZone).map((d) => ({
         id: d.day,
         lead: d.day === when.today ? t('today') : formatSchoolDate(d.day, 'weekday', { language: when.language, timeZone: when.timeZone }).split(',')[0],
-        date: formatSchoolDate(d.day, 'monthDay', { language: when.language, timeZone: when.timeZone }),
+        date: dayDate(d.day, when),
         messages: d.messages.map((m) => ({
           id: String(m.seq),
           from: { id: partyKey(m.sender), name: nameOf(partyKey(m.sender)) },
@@ -113,8 +175,8 @@ function ReadOnlyThread({ schoolId, conversation, when }: { schoolId: string; co
         })),
       }))}
       foot={
-        <p className="m-0 border-t-[.5px] border-[rgb(var(--separator))] px-4.5 py-3 text-sm text-[rgb(var(--text-secondary))]">
-          {t('supervisedFoot', { a: s.staff, b: s.other })}
+        <p className={cn('m-0 px-4.5 py-3 text-center text-sm text-[rgb(var(--text-secondary))]', !phone && 'border-t-[.5px] border-[rgb(var(--separator))]')}>
+          {t('supervisedFoot', { a: firstName(s.staff), b: firstName(s.other) })}
         </p>
       }
     />
