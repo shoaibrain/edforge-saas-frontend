@@ -16,7 +16,7 @@ import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
-import { DRAWN_INVOICE, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
+import { DRAWN_INVOICE, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { scoresAsked } from './sample-school'
 
 const T = '/api/academics/transport'
@@ -29,6 +29,7 @@ const noNetwork = () => HttpResponse.error()
 
 const INVOICE = 'finance-billing-invoice'
 const invoiceAs = (answer: typeof paidInvoice) => http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => (params.invoiceId === DRAWN_INVOICE.id ? HttpResponse.json(answer()) : undefined))
+const settledSends = http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => (new URL(request.url).searchParams.get('kind') === 'invoice' ? HttpResponse.json({ items: [invoiceDelivery(true)] }) : undefined))
 const RECEIPT = 'finance-payments-receipt'
 /** Amelia's payment in another state; any other payment falls through to the school. */
 const paymentAs = (answer: typeof refundedPayment) => http.get('/api/finance/payments/:paymentId', ({ params }) => (params.paymentId === PAID_RECEIPT.payment.id ? HttpResponse.json(answer()) : undefined))
@@ -307,8 +308,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:loading`]: [classes(held)],
 
   [`${INVOICE}:default`]: [],
-  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
-  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice)],
+  [`${INVOICE}:paid`]: [invoiceAs(paidInvoice), settledSends, http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', () => HttpResponse.json([paidInvoicePayment()]))],
+  [`${INVOICE}:voided`]: [invoiceAs(voidedInvoice), settledSends],
   // The capture cuts the network once the bill is read.
   [`${INVOICE}:offline`]: [],
   [`${INVOICE}:error`]: [http.get('/api/finance/schools/:schoolId/invoices/:invoiceId/payments', failed('Payments'))],
