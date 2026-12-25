@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
 import { bucketsApi, examReads, examsApi, refused, userAs } from './exams-fixtures'
@@ -98,6 +98,16 @@ describe('Exams list (design v2)', () => {
     apiGet.mockImplementation(examsApi((url) => (url === '/academics/exams' ? refused() : undefined)))
     renderAs(userAs('Principal', 'TenantAdmin'))
     expect(await screen.findByRole('heading', { name: 'Exams are run by teaching staff' })).toBeInTheDocument()
+  })
+
+  it('says the list did not load, not that there are no exams, when offline with nothing read', async () => {
+    onlineManager.setOnline(false)
+    try {
+      renderAs(userAs('Principal', 'TenantAdmin'))
+      expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    } finally {
+      onlineManager.setOnline(true)
+    }
   })
 
   it('reads the year once, with no papers and no result cards (S4-05)', async () => {

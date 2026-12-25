@@ -92,7 +92,8 @@ export function useExamsList(): ExamsList {
 
   const state: ExamsList['state'] = !perms.view || isRefusal(yearQuery.error) || isRefusal(exams.error)
     ? 'denied'
-    : yearQuery.isError || exams.isError
+    // Offline with nothing read yet the year never arrives: a failed list, not an empty one.
+    : yearQuery.isError || exams.isError || (yearQuery.isPending && yearQuery.fetchStatus === 'paused')
       ? 'error'
       : yearQuery.isLoading || exams.isLoading || (!!yearId && !exams.data)
         ? 'loading'
