@@ -47,7 +47,7 @@ const ROUTE: AssignedRoute = {
 
 function state(over: Record<string, unknown> = {}) {
   return {
-    off: false, refused: false, loading: false, failed: false, route: ROUTE, granted: true, run: null, stale: false, sharing: true, keepSharing: vi.fn(),
+    off: false, refused: false, loading: false, failed: false, route: ROUTE, granted: true, run: null, stale: false, sharing: true, keepSharing: vi.fn(), check: null, confirmEmpty: vi.fn(), dismissCheck: vi.fn(),
     endedAt: null, place: 'unknown', notice: null, moving: true, busy: false,
     agree: vi.fn(async () => undefined), start: vi.fn(async () => undefined), finish: vi.fn(async () => undefined), retry: vi.fn(),
     ...over,
@@ -235,5 +235,22 @@ describe('the agreement', () => {
     await userEvent.click(screen.getByRole('button', { name: /share during trips/i }))
     expect(await screen.findByText('Your agreement didn’t save. Try again.')).toBeInTheDocument()
     expect(value.start).not.toHaveBeenCalled()
+  })
+})
+
+describe('the empty-bus check', () => {
+  it('asks for the walk to the back and ends only on the driver’s word', async () => {
+    const value = state({ run: RUN, moving: false, check: 'needed' })
+    drive.value = value
+    renderPage()
+    expect(screen.getByText('Check the bus is empty')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'No one is on board' }))
+    expect(value.confirmEmpty).toHaveBeenCalled()
+  })
+
+  it('says so when children are still marked on', () => {
+    drive.value = state({ run: RUN, moving: false, check: 'on-board' })
+    renderPage()
+    expect(screen.getByText(/still marked on the bus/)).toBeInTheDocument()
   })
 })

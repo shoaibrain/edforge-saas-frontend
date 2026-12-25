@@ -10,6 +10,8 @@ import { ABACContext } from '@edforge/abac'
 
 const live = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const watch = vi.hoisted(() => ({ start: vi.fn(() => 1), clear: vi.fn() }))
+const end = vi.hoisted(() => vi.fn())
+const sendEmptyCheck = vi.hoisted(() => vi.fn(async () => ({})))
 const ROUTES = vi.hoisted(() => ({
   state: 'ready',
   data: { items: [{ routeId: 'r1', name: 'Mill Creek', isActive: true, driverStaffId: 'st1', riderCount: 1, stops: [] }] },
@@ -21,9 +23,9 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useBuses: () => BUSES,
   useLiveTrips: () => live.value,
   useStartTrip: () => ({ mutateAsync: vi.fn() }),
-  useEndTrip: () => ({ mutateAsync: vi.fn() }),
+  useEndTrip: () => ({ mutateAsync: end }),
 }))
-vi.mock('../drive-api', () => ({ consentKey: () => ['consent'], getConsent: vi.fn(async () => ({ consent: null })), grantConsent: vi.fn(), sendFixes: vi.fn() }))
+vi.mock('../drive-api', () => ({ consentKey: () => ['consent'], getConsent: vi.fn(async () => ({ consent: null })), grantConsent: vi.fn(), sendFixes: vi.fn(), sendEmptyCheck }))
 
 import { useDrive } from '../useDrive'
 
@@ -67,5 +69,17 @@ describe('useDrive', () => {
     await waitFor(() => expect(hook.result.current.run).toBeNull())
     expect(watch.clear).toHaveBeenCalled()
     expect(hook.result.current.endedAt).not.toBeNull()
+  })
+
+  it('sends the empty-bus check before ending when the server asks for it', async () => {
+    end.mockRejectedValueOnce({ response: { status: 409, data: { code: 'TRANSPORT_EMPTY_CHECK_NEEDED', meta: { studentIds: [] } } } }).mockResolvedValueOnce(undefined)
+    const hook = setup()
+    await waitFor(() => expect(hook.result.current.run?.tripId).toBe('t1'))
+    await act(async () => void (await hook.result.current.finish()))
+    expect(hook.result.current.check).toBe('needed')
+    expect(sendEmptyCheck).not.toHaveBeenCalled()
+    await act(async () => void (await hook.result.current.confirmEmpty()))
+    expect(sendEmptyCheck).toHaveBeenCalledWith('s1', 'r1', 't1')
+    expect(hook.result.current.run).toBeNull()
   })
 })
