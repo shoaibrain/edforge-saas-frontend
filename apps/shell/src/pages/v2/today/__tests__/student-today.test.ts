@@ -38,6 +38,15 @@ describe("a student's Today", () => {
   })
 })
 
+describe("the rest of a student's day", () => {
+  it('holds every class in order, earlier ones too, behind the four shown', () => {
+    const late = studentToday({ periods, bell, teachers: new Map(), now: '13:10' })
+    expect(late.day?.rows).toHaveLength(2)
+    expect(late.day?.all.map((r) => r.title)).toEqual(['Math', 'History', 'Spanish', 'Science', 'English'])
+    expect(late.day?.more).toBe(3)
+  })
+})
+
 describe('latest scores', () => {
   const mark = { termId: 't1', isFinal: true }
   const dayOf = (at: string) => at.slice(0, 10)
