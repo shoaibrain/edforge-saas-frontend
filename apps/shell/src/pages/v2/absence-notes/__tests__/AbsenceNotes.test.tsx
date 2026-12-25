@@ -40,6 +40,14 @@ describe('today’s absence notes', () => {
     expect(screen.queryByText('Everyone is in school today')).toBeNull()
   })
 
+  it('does not say everyone is in when children are only excused', () => {
+    state.items = [{ studentId: 'a', studentName: 'Zoe Lee', status: 'excused', classroomName: 'Grade 1' }]
+    notes(true)
+    expect(screen.queryByText('Everyone is in school today')).toBeNull()
+    expect(screen.getByText('No absent children need a note')).toBeTruthy()
+    expect(screen.getByText(/1 child is excused, so no note goes to that family/)).toBeTruthy()
+  })
+
   it('does not say everyone is in when the absences could not be read', () => {
     state.absences = 'failed'
     notes(true)

@@ -57,6 +57,12 @@ export const holdWords: Record<Hold, string> = {
   restricted: 'The school mustn’t contact this parent',
 }
 
+/** Children marked excused and not also absent: they get no note, but they are not in school. */
+export function excusedCount(records: readonly AbsentRecord[]): number {
+  const absent = new Set(records.filter((r) => r.status === 'absent').map((r) => r.studentId))
+  return new Set(records.filter((r) => r.status === 'excused' && !absent.has(r.studentId)).map((r) => r.studentId)).size
+}
+
 /**
  * Today's absent children by class. A class that hasn't finished attendance is
  * left out: nothing goes to a family until the fact behind it is final.

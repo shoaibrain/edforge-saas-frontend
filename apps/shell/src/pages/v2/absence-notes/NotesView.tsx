@@ -14,7 +14,7 @@ import { AbsentRegister } from './AbsentRegister'
 import { NotePanel } from './NotePanel'
 import { Calm, card, quiet } from './parts'
 import { useAbsenceDay } from './useAbsenceDay'
-import { children, classGroups, noteDay, families, firstName, holdsOf, sendPlan } from './model'
+import { children, classGroups, excusedCount, noteDay, families, firstName, holdsOf, sendPlan } from './model'
 
 export function NotesView({ schoolId, date, sends, mine, onOpenQueue }: {
   schoolId: string
@@ -101,18 +101,24 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue }: {
   }
 
   // Everyone is in school only when the absences and the classes' attendance were both read, now.
+  const excused = excusedCount(day.records ?? [])
+  const excusedLine = excused === 0 ? '' : ` ${children(excused)} ${excused === 1 ? 'is' : 'are'} excused, so no note goes to ${excused === 1 ? 'that family' : 'those families'}.`
   if (all.length === 0) {
     if (day.stale || (!mine && day.waiting === null)) {
       return <ErrorState title="Couldn’t check today’s attendance, so this page can’t say who is absent" onRetry={day.retry} />
     }
     if (waiting.size > 0) {
-      return <EmptyState icon={<Clock />} title="No absent children so far" description={`${waitingNames.join(', ') || 'Some classes'} ${waitingNames.length === 1 ? 'hasn’t' : 'haven’t'} finished attendance yet.`} />
+      return <EmptyState icon={<Clock />} title="No absent children so far" description={`${waitingNames.join(', ') || 'Some classes'} ${waitingNames.length === 1 ? 'hasn’t' : 'haven’t'} finished attendance yet.${excusedLine}`} />
     }
     return (
       <EmptyState
         icon={<CircleCheck />}
-        title={mine ? 'No children in your classes are marked absent' : 'Everyone is in school today'}
-        description={`Attendance${asOf ? ` at ${asOf}` : ''} shows no absent children, so there are no notes to send. If a class marks someone absent later, they show up here.`}
+        title={
+          excused > 0
+            ? mine ? 'No children in your classes need a note' : 'No absent children need a note'
+            : mine ? 'No children in your classes are marked absent' : 'Everyone is in school today'
+        }
+        description={`Attendance${asOf ? ` at ${asOf}` : ''} shows no ${excused > 0 ? 'unexcused absences' : 'absent children, so there are no notes to send'}.${excusedLine} If a class marks someone absent later, they show up here.`}
       />
     )
   }
@@ -145,7 +151,7 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue }: {
   return (
     <>
       <p className="m-0 mb-4 text-phone-body">
-        <b className="font-semibold">{`${children(absentNow)}${mine ? ' in your classes' : ''} ${absentNow === 1 ? 'is' : 'are'} absent ${waiting.size ? 'so far' : 'today'},`}</b> {noteDay(date)}.
+        <b className="font-semibold">{`${children(absentNow)}${mine ? ' in your classes' : ''} ${absentNow === 1 ? 'is' : 'are'} absent ${waiting.size ? 'so far' : 'today'},`}</b> {noteDay(date)}.{excusedLine}
       </p>
       {day.stale && <p role="status" className="mb-4 text-sm leading-5 text-state-warning-fg">{`Couldn’t refresh. This is attendance as of ${asOf}.`}</p>}
       {!sends && <p className={cn('-mt-2 mb-5', quiet)}>The school office sends these notes each morning from its text queue.</p>}
