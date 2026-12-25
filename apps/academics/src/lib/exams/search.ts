@@ -64,6 +64,8 @@ export interface ExamDetailSearch {
   card?: string
   cardsChip?: 'ng' | 'noRemark'
   cardsGrade?: string
+  /** A teacher reading the schedule of an exam being scored. */
+  stage?: 'schedule'
 }
 
 export function validateExamDetailSearch(s: Record<string, unknown>): ExamDetailSearch {
@@ -76,6 +78,7 @@ export function validateExamDetailSearch(s: Record<string, unknown>): ExamDetail
     card: str(s.card),
     cardsChip: pick(s.cardsChip, ['ng', 'noRemark'] as const),
     cardsGrade: str(s.cardsGrade, 12),
+    stage: pick(s.stage, ['schedule'] as const),
   }
 }
 
