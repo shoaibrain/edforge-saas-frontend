@@ -1999,6 +1999,7 @@
     "savedAll": "Night attendance saved. All accounted for.",
     "savedMissing": "Night attendance saved. {{n}} missing.",
     "changed": "Someone else saved first. Check the list and save again.",
-    "saveFailed": "Couldn’t save attendance. Your marks are kept."
+    "saveFailed": "Couldn’t save attendance. Your marks are kept.",
+    "opened": "opened {{time}}"
   }
 }

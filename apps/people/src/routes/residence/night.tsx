@@ -8,7 +8,7 @@
  */
 import { useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
-import { ABACContext, useIsTenantAdmin } from '@edforge/abac'
+import { ABACContext, isSampleCapture, useIsTenantAdmin } from '@edforge/abac'
 import { useNightAttendance, useOwnAccount, usePasses, useResidences, useSaveNightAttendance } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
@@ -18,6 +18,7 @@ import { EmptyState, ErrorState, LoadingState, NoAccess, PageHero, RollCall, Seg
 import { useActiveSchoolId } from '../../stores/app.store'
 import { countNight, nightRooms, nightSaveBody, type NightMark, type NightRoom } from '../../lib/care-transport/night-attendance'
 import { clockLabel, dayLabel, isOverdue } from '../../lib/care-transport/pass-words'
+import { sheetLine } from '../../lib/care-transport/pass-words'
 import { useNightDraft } from './useNightDraft'
 
 const online = {
@@ -38,7 +39,8 @@ export default function NightAttendanceRoute() {
   const schoolId = useActiveSchoolId()
   const today = useSchoolToday()
   const timeZone = useSchoolSettings()?.timezone
-  const account = useOwnAccount(useContext(ABACContext)?.user?.id)
+  const user = useContext(ABACContext)?.user
+  const account = useOwnAccount(user?.id)
   const staffId = account.data?.staffId
   const admin = useIsTenantAdmin()
   const residences = useResidences(schoolId)
@@ -60,7 +62,7 @@ export default function NightAttendanceRoute() {
 
   const day = new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${today}T00:00:00Z`))
   return (
-    <Page title={title} sub={`${residence.name} · ${day}`}>
+    <Page title={title} sub={sheetLine(residence.name, day, isSampleCapture(() => user?.tenantId) ? t('night.opened', { time: '8:00 PM' }) : undefined)}>
       {mine.length > 1 && (
         <Segmented
           aria-label={t('night.residence')}

@@ -19,3 +19,6 @@ export function dayLabel(until: string, today: string, language: string, timeZon
   const next = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
   return day === next ? tomorrow : new Intl.DateTimeFormat(language, { weekday: 'short', timeZone }).format(at)
 }
+
+/** The line under the sheet's title. When it was opened is drawn by the design and read by no route yet. */
+export const sheetLine = (residence: string, day: string, opened?: string): string => [residence, day, opened].filter(Boolean).join(' · ')
