@@ -3,8 +3,9 @@
  * day of the week, one sentence on what is wrong, and a quick look beside a
  * lesson. A teacher opens on their own week.
  */
-import { useMemo, useState } from "react";
-import { CalendarDays } from "lucide-react";
+import { useMemo, useRef, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { CalendarDays, Printer } from 'lucide-react'
 import {
   EmptyState,
   ErrorState,
@@ -13,111 +14,96 @@ import {
   Skeleton,
   Tabs,
   Button,
+  buttonVariants,
   useIsPhone,
+  useOnlineStatus,
+  usePageActions,
   MobilePageFrame,
-} from "@edforge/ui";
-import { schoolToday } from "@edforge/date-utils";
-import { useAcadFlag } from "@edforge/abac";
-import { useDockPlace } from "@edforge/config/dock-place";
-import { useSettings } from "../../../../lib/shell-context";
-import { useTimetableRange } from "../../../../hooks/useTimetableRange";
-import { PageTitle } from "../../PageTitle";
-import { useTermName } from "../../today/useTermName";
-import { clock, plural } from "../../today/model/words";
-import { DayList } from "./DayList";
-import { className, daySentence, periodLine } from "./model";
-import { QuickLook } from "./QuickLook";
-import { useDayPlan } from "./useDayPlan";
-import { useMyDay } from "./useMyDay";
-import { Wall, type Picked } from "./Wall";
-import { Week } from "./Week";
-import { schoolDays, weekOf, weekdayName } from "./days";
+} from '@edforge/ui'
+import { schoolToday } from '@edforge/date-utils'
+import { useAcadFlag } from '@edforge/abac'
+import { useDockPlace } from '@edforge/config/dock-place'
+import { useSettings } from '../../../../lib/shell-context'
+import { useTimetableRange } from '../../../../hooks/useTimetableRange'
+import { PageTitle } from '../../PageTitle'
+import { useTermName } from '../../today/useTermName'
+import { clock, plural } from '../../today/model/words'
+import { DayList } from './DayList'
+import { className, daySentence, periodLine } from './model'
+import { QuickLook } from './QuickLook'
+import { useDayPlan } from './useDayPlan'
+import { useMyDay } from './useMyDay'
+import { PeriodSheet } from './PeriodSheet'
+import { Wall, type Picked } from './Wall'
+import { Week } from './Week'
+import { schoolDays, weekOf, weekdayName } from './days'
 
-type Lens = "me" | "school";
+type Lens = 'me' | 'school'
 
-export function WholeSchool({
-  schoolId,
-  teacher,
-  leader,
-}: {
-  schoolId: string;
-  teacher: boolean;
-  leader: boolean;
-}) {
-  const settings = useSettings();
-  const today = schoolToday(settings.timezone);
-  const phone = useIsPhone();
+export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; teacher: boolean; leader: boolean }) {
+  const settings = useSettings()
+  const today = schoolToday(settings.timezone)
+  const phone = useIsPhone()
   // A week is read as a range of days, which a school may not have yet: it then has the day's plan only.
-  const ranged = useAcadFlag("acadSectionsSetup");
-  const week = useMemo(() => weekOf(today), [today]);
+  const ranged = useAcadFlag('acadSectionsSetup')
+  const week = useMemo(() => weekOf(today), [today])
   const calendar = useTimetableRange(schoolId, {
     from: week[0],
     to: week[6],
-    scope: "me",
-  });
+    scope: 'me',
+  })
   const days = useMemo(
-    () =>
-      schoolDays(
-        week,
-        calendar.data && !calendar.hasNextPage ? calendar.nonSchoolDates : null,
-      ),
+    () => schoolDays(week, calendar.data && !calendar.hasNextPage ? calendar.nonSchoolDates : null),
     [week, calendar.data, calendar.hasNextPage, calendar.nonSchoolDates],
-  );
-  const [chosen, setDate] = useState<string | null>(null);
-  const date =
-    days.find((d) => d.date === (chosen ?? today))?.date ?? days[0].date;
-  const weekday = weekdayName(date);
-  const { plan, loading, failed, retry } = useDayPlan(schoolId, date);
-  const [lens, setLens] = useState<Lens>(teacher && ranged ? "me" : "school");
-  const [find, setFind] = useState("");
-  const [picked, setPicked] = useState<Picked | null>(null);
-  const [cls, setCls] = useState<string | null>(null);
-  const term = useTermName(schoolId, today);
-  const mine = lens === "me";
+  )
+  const [chosen, setDate] = useState<string | null>(null)
+  const date = days.find((d) => d.date === (chosen ?? today))?.date ?? days[0].date
+  const weekday = weekdayName(date)
+  const { plan, loading, failed, retry } = useDayPlan(schoolId, date)
+  const [lens, setLens] = useState<Lens>(teacher && ranged ? 'me' : 'school')
+  const [find, setFind] = useState('')
+  const [picked, setPicked] = useState<Picked | null>(null)
+  const [cls, setCls] = useState<string | null>(null)
+  const online = useOnlineStatus()
+  const readAt = useRef<string | null>(null)
+  const term = useTermName(schoolId, today)
+  const mine = lens === 'me'
   useDockPlace({
-    shape: "record",
-    kind: "Section (class)",
-    back: teacher
-      ? { label: "Today", href: "/home" }
-      : { label: "Academics", href: "/academics" },
-  });
-  const myDay = useMyDay(schoolId, date, mine && phone);
+    shape: 'record',
+    kind: 'Section (class)',
+    back: teacher ? { label: 'Today', href: '/home' } : { label: 'Academics', href: '/academics' },
+  })
+  const myDay = useMyDay(schoolId, date, mine && phone)
 
-  const first_ = myDay[0];
-  const open =
-    picked &&
-    plan.classes.find((c) => c.name === picked.cls)?.lessons[picked.period];
+  const first_ = myDay[0]
+  const [period, setPeriod] = useState<number | null>(null)
+  const open = picked && plan.classes.find((c) => c.name === picked.cls)?.lessons[picked.period]
   const others =
     picked && open
       ? plan.classes
-          .filter(
-            (c) =>
-              c.name !== picked.cls &&
-              c.lessons[picked.period]?.teachers.some((t) =>
-                open.teachers.some((o) => o.id === t.id),
-              ),
-          )
+          .filter((c) => c.name !== picked.cls && c.lessons[picked.period]?.teachers.some((t) => open.teachers.some((o) => o.id === t.id)))
           .map((c) => c.name)
-      : [];
+      : []
   const openWeek = (name: string) => {
-    setPicked(null);
-    setCls(name);
-  };
+    setPicked(null)
+    setPeriod(null)
+    setCls(name)
+  }
 
-  const first = plan.periods[0]?.start;
-  const last = plan.periods.at(-1)?.end;
-  const line = [
-    term,
-    plan.periods.length
-      ? `${plural(plan.periods.length, "period")}${first && last ? `, ${clock(first)} to ${clock(last)}` : ""}`
-      : "",
-  ]
+  const first = plan.periods[0]?.start
+  const last = plan.periods.at(-1)?.end
+  const line = [term, plan.periods.length ? `${plural(plan.periods.length, 'period')}${first && last ? `, ${clock(first)} to ${clock(last)}` : ''}` : '']
     .filter(Boolean)
-    .join(" · ");
+    .join(' · ')
+
+  if (online && !loading && !failed)
+    readAt.current = clock(new Date().toLocaleTimeString('en-GB', { timeZone: settings.timezone, hour: '2-digit', minute: '2-digit' }))
+  // A tablet in the hand carries Print in the shell's head; a desktop draws it beside the title.
+  const printable = leader && !phone && !failed && plan.classes.length > 0
+  const inBar = usePageActions(printable ? [{ label: 'Print', icon: Printer, onPress: () => window.print() }] : null, { ipadAtRest: true })
 
   const body = () => {
-    if (failed)
-      return <ErrorState title="The timetable couldn’t load" onRetry={retry} />;
+    if (failed) return <ErrorState title="The timetable couldn’t load" onRetry={retry} />
     if (loading) {
       return (
         <div aria-busy="true">
@@ -128,30 +114,37 @@ export function WholeSchool({
           <Skeleton className="mb-5 h-4.5 w-4/5" />
           <Skeleton className="h-96 rounded-2xl" />
         </div>
-      );
+      )
     }
     if (!plan.classes.length) {
       return (
         <EmptyState
           icon={<CalendarDays aria-hidden="true" />}
-          title={`${term ?? "This term"} has no timetable yet`}
-          description="Start from the last term’s timetable and change what moved, or bring in the one the school already has as a spreadsheet."
+          title={`${term ?? 'This term'} has no timetable yet`}
+          description={leader ? 'Set the school day’s periods, then give each class its periods and teachers.' : 'It shows here once the school has made it.'}
+          action={
+            leader && (
+              <Link to={plan.periods.length ? '/academics/setup/classes' : '/academics/setup/day'} className={buttonVariants()}>
+                {plan.periods.length ? 'Set up classes' : 'Add periods'}
+              </Link>
+            )
+          }
         />
-      );
+      )
     }
     if (cls) {
       return (
         <>
-          <Button variant="plain" className="mb-4" onClick={() => setCls(null)}>
+          <Button variant="plain" className="mb-4 print:hidden" onClick={() => setCls(null)}>
             Whole school
           </Button>
           <Week schoolId={schoolId} days={days} shape={plan} cls={cls} />
         </>
-      );
+      )
     }
     return (
       <>
-        <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
           {teacher && ranged && (
             <Tabs
               variant="segmented"
@@ -159,8 +152,8 @@ export function WholeSchool({
               value={lens}
               onChange={(v) => setLens(v as Lens)}
               tabs={[
-                { id: "me", label: "Your week" },
-                { id: "school", label: "The school" },
+                { id: 'me', label: 'Your week' },
+                { id: 'school', label: 'The school' },
               ]}
             />
           )}
@@ -170,8 +163,8 @@ export function WholeSchool({
               aria-label="Day of the week"
               value={date}
               onChange={(d) => {
-                setDate(d);
-                setPicked(null);
+                setDate(d)
+                setPicked(null)
               }}
               tabs={days.map((d) => ({
                 id: d.date,
@@ -181,31 +174,23 @@ export function WholeSchool({
           )}
           {!mine && !phone && <span className="flex-1" />}
           {!mine && !phone && (
-            <SearchPill
-              value={find}
-              onChange={setFind}
-              placeholder="Class, teacher or room"
-              label="Find a class, teacher or room"
-              className="w-60"
-            />
+            <SearchPill value={find} onChange={setFind} placeholder="Class, teacher or room" label="Find a class, teacher or room" className="w-60" />
           )}
         </div>
         {mine ? (
           phone ? (
             <>
-              <p className="mx-1 mb-3 mt-0 text-footnote text-text-secondary">{`${weekday}: ${plural(myDay.length, "class", "classes")}${first_ ? `, the first with ${className(first_.sectionName)}${first_.startTime ? ` at ${clock(first_.startTime)}` : ""}` : ""}.`}</p>
+              <p className="mx-1 mb-3 mt-0 text-phone-footnote text-text-secondary">{`${weekday}: ${plural(myDay.length, 'class', 'classes')}${first_ ? `, the first with ${className(first_.sectionName)}${first_.startTime ? ` at ${clock(first_.startTime)}` : ''}` : ''}.`}</p>
               <DayList
                 plan={plan}
                 row={(i) => {
-                  const p = myDay.find(
-                    (x) => x.classPeriodId === plan.periods[i].id,
-                  );
+                  const p = myDay.find((x) => x.classPeriodId === plan.periods[i].id)
                   return p
                     ? {
-                        title: `${p.courseName ?? ""} · ${className(p.sectionName)}`,
+                        title: `${p.courseName ?? ''} · ${className(p.sectionName)}`,
                         line: p.room,
                       }
-                    : { title: "Free" };
+                    : { title: 'Free' }
                 }}
               />
             </>
@@ -214,21 +199,23 @@ export function WholeSchool({
           )
         ) : (
           <>
-            <p className="mx-1 mb-4 mt-0 text-phone-body leading-6">
-              {daySentence(plan, weekday)}
-            </p>
+            <p className="mx-1 mb-4 mt-0 text-phone-body leading-6 text-text-primary">{daySentence(plan, weekday)}</p>
             {phone ? (
-              <DayList
-                plan={plan}
-                row={(i) => {
-                  const l = periodLine(plan, i);
-                  return {
-                    title: `Period ${plan.periods[i].number}`,
-                    line: l.text,
-                    warn: l.warn,
-                  };
-                }}
-              />
+              <>
+                <DayList
+                  plan={plan}
+                  onOpen={setPeriod}
+                  row={(i) => {
+                    const l = periodLine(plan, i)
+                    return {
+                      title: `Period ${plan.periods[i].number}`,
+                      line: l.text,
+                      warn: l.warn,
+                    }
+                  }}
+                />
+                <PeriodSheet plan={plan} index={period} onClose={() => setPeriod(null)} onWeek={ranged ? openWeek : undefined} />
+              </>
             ) : (
               <Wall
                 plan={plan}
@@ -255,26 +242,29 @@ export function WholeSchool({
           </>
         )}
       </>
-    );
-  };
+    )
+  }
 
   // The frame page already sets the margins: the phone frame's own are taken back.
   return (
     <div className="phone:-mx-4 phone:-mt-3">
-      <MobilePageFrame chrome="root" title={cls ?? "Timetable"}>
+      <MobilePageFrame chrome="root" title={cls ?? 'Timetable'}>
         <div data-unit="academics-timetable-whole-school">
-          <PageTitle
-            title={cls ?? "Timetable"}
-            line={
-              cls
-                ? ["Timetable", term].filter(Boolean).join(" · ")
-                : line || undefined
-            }
-          />
-          <OfflineBanner />
+          <div className="flex items-end gap-4">
+            <div className="min-w-0 flex-1">
+              <PageTitle title={cls ?? 'Timetable'} line={cls ? ['Timetable', term].filter(Boolean).join(' · ') : line || undefined} />
+            </div>
+            {printable && !inBar && (
+              <Button variant="plain" className="mb-4 flex-none gap-2 print:hidden" onClick={() => window.print()}>
+                <Printer aria-hidden="true" className="h-4.5 w-4.5" />
+                Print
+              </Button>
+            )}
+          </div>
+          <OfflineBanner since={readAt.current ?? undefined} />
           {body()}
         </div>
       </MobilePageFrame>
     </div>
-  );
+  )
 }
