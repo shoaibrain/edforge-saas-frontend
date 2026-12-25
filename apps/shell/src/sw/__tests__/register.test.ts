@@ -1,3 +1,4 @@
+import { createMemoryHistory } from '@tanstack/react-router'
 /**
  * S1-18: with a mocked navigator.serviceWorker — a waiting worker shows the
  * "New version available" toast; Reload posts SKIP_WAITING and reloads on
@@ -10,7 +11,7 @@ const toastFn = vi.fn()
 vi.mock('sonner', () => ({ toast: (...a: unknown[]) => toastFn(...a) }))
 
 import { initI18n, i18n } from '@edforge/i18n'
-import { UPDATE_TOAST_ID, activateWaitingWorker, applyUpdate, registerServiceWorker, showUpdateToast } from '../register'
+import { UPDATE_CHECK_MS, UPDATE_TOAST_ID, activateWaitingWorker, applyUpdate, registerServiceWorker, showUpdateToast } from '../register'
 
 type Listener = () => void
 function fakeWorker(state = 'installed') {
@@ -31,6 +32,7 @@ function fakeContainer({ controller = true, waiting = null as ReturnType<typeof 
     waiting,
     installing: null as ReturnType<typeof fakeWorker> | null,
     addEventListener: (t: string, fn: Listener) => (regListeners[t] ??= []).push(fn),
+    update: vi.fn(async () => undefined),
   }
   const container = {
     controller: controller ? ({} as ServiceWorker) : null,
@@ -66,6 +68,20 @@ describe('registerServiceWorker (S1-18)', () => {
     const sw = fakeContainer()
     expect(await registerServiceWorker({ enabled: false })).toBeNull()
     expect(sw.register).not.toHaveBeenCalled()
+  })
+
+  it('looks for a release when the app is reopened, at most hourly', async () => {
+    vi.useFakeTimers()
+    const sw = fakeContainer()
+    await registerServiceWorker({ enabled: true, onUpdate: vi.fn() })
+    const reopen = () => document.dispatchEvent(new Event('visibilitychange'))
+    reopen()
+    expect(sw.reg.update).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(UPDATE_CHECK_MS)
+    reopen()
+    reopen()
+    expect(sw.reg.update).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
   })
 
   it('registers /sw.js for the whole site', async () => {
@@ -142,5 +158,33 @@ describe('registerServiceWorker (S1-18)', () => {
     await registerServiceWorker({ enabled: true, onUpdate: vi.fn() })
     expect(activateWaitingWorker()).toBe(true)
     expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+  })
+})
+
+describe('a tapped notification in an open window', () => {
+  async function listen(history = createMemoryHistory({ initialEntries: ['/home'] })) {
+    fakeContainer()
+    let onMessage: ((e: { data: unknown }) => void) | undefined
+    Object.assign(navigator.serviceWorker, { addEventListener: (t: string, fn: (e: { data: unknown }) => void) => { if (t === 'message') onMessage = fn } })
+    await registerServiceWorker({ enabled: true, onOpenNotice: (path) => history.push(path) })
+    return { history, tap: (url: string) => onMessage?.({ data: { type: 'OPEN_NOTICE', url } }) }
+  }
+
+  it('goes to Messages through the router, and nowhere else', async () => {
+    const { history, tap } = await listen()
+    tap('/finance/payments')
+    expect(history.location.pathname).toBe('/home')
+    tap('/messages?c=1')
+    expect(history.location.href).toBe('/messages?c=1')
+  })
+
+  it('asks the unsaved-work guard first, and stays when it says so', async () => {
+    const { history, tap } = await listen()
+    const guard = vi.fn(async () => true)
+    history.block({ blockerFn: guard })
+    tap('/messages')
+    await vi.waitFor(() => expect(guard).toHaveBeenCalled())
+    await new Promise((done) => setTimeout(done, 0))
+    expect(history.location.pathname).toBe('/home')
   })
 })

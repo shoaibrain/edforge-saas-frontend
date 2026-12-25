@@ -33,7 +33,7 @@ export interface ResultCardsTabProps {
   schoolName?: string
 }
 
-const TH = 'px-3 py-2.5 text-left text-xs font-semibold text-text-secondary'
+const TH = 'px-3 py-2.5 text-left text-xs font-bold text-[rgb(var(--text-tertiary))]'
 const PAGE = 25
 
 export function ResultCardsTab({ ctx, exam, abilities, search, set, schoolName }: ResultCardsTabProps) {
@@ -243,8 +243,8 @@ export function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onCl
 
   const save = async () => {
     // Only changed, non-empty fields: the backend refuses an empty value (R26).
-    if (changedConduct) await conductM.mutateAsync({ cardId: card.cardId, enrollmentId: card.enrollmentId, conduct: conduct.trim() })
-    if (changedRemark) await remarkM.mutateAsync({ cardId: card.cardId, enrollmentId: card.enrollmentId, classTeacherRemark: remark.trim() })
+    if (changedConduct) await conductM.mutateAsync({ cardId: card.cardId, enrollmentId: card.enrollmentId, schoolId: exam.schoolId, conduct: conduct.trim() })
+    if (changedRemark) await remarkM.mutateAsync({ cardId: card.cardId, enrollmentId: card.enrollmentId, schoolId: exam.schoolId, classTeacherRemark: remark.trim() })
   }
 
   return (

@@ -4,6 +4,7 @@
  * strategy.ts. Typed with the few worker APIs it uses, so the shell's DOM
  * typecheck covers it without the webworker lib.
  */
+import { OPEN_NOTICE, lockScreenOf } from './push'
 import {
   OFFLINE_URL,
   SHELL_URL,
@@ -15,7 +16,6 @@ import {
   precacheUrls,
   runtimeName,
 } from './strategy'
-import { lockScreenOf } from './push'
 
 interface ExtendableEventLike {
   waitUntil(p: Promise<unknown>): void
@@ -31,6 +31,7 @@ interface ClientLike {
   url: string
   navigate?(url: string): Promise<unknown>
   focus?(): Promise<unknown>
+  postMessage?(message: unknown): void
 }
 interface PushEventLike extends ExtendableEventLike {
   data: { text(): string } | null
@@ -104,21 +105,24 @@ export function startWorker(scope: WorkerScope, { build, kill = false }: WorkerO
     }
   })
 
+  // Web push: the lock screen gets the title only.
   scope.addEventListener('push', (event) => {
     const { title, options } = lockScreenOf(event.data?.text())
     event.waitUntil(scope.registration.showNotification?.(title, options) ?? Promise.resolve())
   })
 
+  // A tap asks an open window to go there itself: loading the address would drop unsaved work.
   scope.addEventListener('notificationclick', (event) => {
     event.notification.close()
-    const url = new URL(event.notification.data?.url || '/messages', scope.location.origin).href
+    const url = event.notification.data?.url || '/messages'
     event.waitUntil(
       (async () => {
-        const open = (await scope.clients.matchAll({ type: 'window', includeUncontrolled: true })).find((c) => new URL(c.url).origin === scope.location.origin)
-        if (open?.navigate) {
-          await open.navigate(url)
-          await open.focus?.()
-        } else await scope.clients.openWindow?.(url)
+        const windows = await scope.clients.matchAll({ type: 'window', includeUncontrolled: true })
+        const open = windows.find((c) => new URL(c.url).origin === scope.location.origin)
+        if (open?.postMessage && open.focus) {
+          await open.focus()
+          open.postMessage({ type: OPEN_NOTICE, url })
+        } else await scope.clients.openWindow?.(new URL(url, scope.location.origin).href)
       })(),
     )
   })
@@ -128,7 +132,7 @@ export function startWorker(scope: WorkerScope, { build, kill = false }: WorkerO
     const decision = decide({ url: req.url, method: req.method, mode: req.mode, authorized: req.headers.has('Authorization') }, scope.location.origin)
     if (decision === 'network') return
     if (decision === 'navigate') event.respondWith(navigate(scope, req, precache))
-    else if (decision === 'static') event.respondWith(cacheFirst(scope, req, runtime))
+    else if (decision === 'static') event.respondWith(cacheFirst(scope, req, runtime, precache))
     else event.respondWith(fromPrecache(scope, req, precache))
   })
 }
@@ -142,9 +146,10 @@ async function navigate(scope: WorkerScope, req: Request, precache: string): Pro
   }
 }
 
-async function cacheFirst(scope: WorkerScope, req: Request, runtime: string): Promise<Response> {
+async function cacheFirst(scope: WorkerScope, req: Request, runtime: string, precache: string): Promise<Response> {
   const cache = await scope.caches.open(runtime)
-  const hit = await cache.match(req)
+  // The entry chunks are hashed files too, but install keeps them in the precache.
+  const hit = (await cache.match(req)) ?? (await (await scope.caches.open(precache)).match(req))
   if (hit) return hit
   const res = await scope.fetch(req)
   if (isCacheable(res)) await cache.put(req, res.clone())

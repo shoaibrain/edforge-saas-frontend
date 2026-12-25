@@ -205,15 +205,25 @@
   },
   "flow": {
     "verifying": "भुक्तानी प्रमाणित गर्दै...",
-    "verifyDescription": "कृपया {{gateway}} सँग तपाईंको भुक्तानी प्रमाणित हुँदा पर्खनुहोस्",
+    "verifyDescription": "विद्यालयसँग जाँच हुँदैछ। कृपया फेरि भुक्तानी नगर्नुहोस्।",
     "paymentSuccessful": "भुक्तानी सफल भयो!",
     "paymentFailed": "भुक्तानी असफल भयो",
     "paymentCancelled": "भुक्तानी रद्द भयो",
-    "failedDescription": "तपाईंको भुक्तानी प्रक्रिया गर्न सकिएन। कुनै रकम काटिएको छैन।",
+    "failedDescription": "भुक्तानी पूरा भएन। तपाईंको खाताबाट रकम काटिएको भए फेरि नतिर्नुहोस्, विद्यालय कार्यालयमा सोध्नुहोस्।",
     "cancelledDescription": "तपाईंले भुक्तानी रद्द गर्नुभयो। कुनै रकम काटिएको छैन।",
-    "tryAgain": "फेरि प्रयास गर्नुहोस्",
     "returnToInvoices": "बीजकहरूमा फर्कनुहोस्",
-    "returnToPayments": "भुक्तानीहरूमा फर्कनुहोस्"
+    "returnToPayments": "भुक्तानीहरूमा फर्कनुहोस्",
+    "title": "शुल्क तिर्नुहोस्",
+    "confirming": "विद्यालयले यो भुक्तानी अझै पुष्टि गर्दैछ।",
+    "dontPayAgain": "कृपया फेरि भुक्तानी नगर्नुहोस्।",
+    "askOffice": "पछि पनि बीजकमा रकम बाँकी देखिए, तिर्नुअघि विद्यालय कार्यालयमा सोध्नुहोस्।",
+    "waiting": "विद्यालयको पुष्टि पर्खिँदै",
+    "backToFees": "शुल्कमा फर्कनुहोस्",
+    "paidWith": "{{gateway}} मार्फत भुक्तानी भयो। रसिद {{receipt}}।",
+    "paidWithNoReceipt": "{{gateway}} मार्फत भुक्तानी भयो।",
+    "savePdf": "PDF सेभ गर्नुहोस्",
+    "done": "सम्पन्न",
+    "unchecked": "के भयो भन्ने बीजकमा नदेखिएसम्म कृपया फेरि भुक्तानी नगर्नुहोस्।"
   },
   "receipt": {
     "title": "भुक्तानी रसिद",
@@ -569,6 +579,24 @@
     "gateway": "गेटवे",
     "date": "मिति",
     "voidPayment": "रसिद रद्द गर्नुहोस्",
+    "refundSheet": {
+      "taken": "{{method}} बाट {{amount}}",
+      "takenFrom": "{{payer}} बाट {{method}} मार्फत {{amount}}",
+      "upTo": "बढीमा {{amount}}, यो रसिदमा बाँकी रकम।",
+      "why": "किन (रसिदमा रहन्छ)",
+      "amount": "रकम",
+      "already": "{{amount}} पहिले नै फिर्ता गरिएको।",
+      "refund": "{{amount}} फिर्ता गर्नुहोस्",
+      "ask": "{{amount}} फिर्ता गर्न अनुरोध",
+      "tryAgain": "फेरि प्रयास गर्नुहोस्",
+      "offline": "इन्टरनेट छैन। फिर्ताले खाता बदल्छ, त्यसैले इन्टरनेट आएपछि मात्र हुन्छ।",
+      "nothing": "कुनै रकम फिर्ता भएन।",
+      "unknown": "फिर्ता अभिलेख भयो वा भएन थाहा भएन। रसिद जाँच्नुहोस्, वा उही विवरणले फेरि प्रयास गर्नुहोस्।",
+      "confirm": "{{amount}} फिर्ता गर्ने?",
+      "confirmTo": "{{payer}} लाई {{amount}} फिर्ता गर्ने?",
+      "final": "यो उल्टाउन सकिँदैन।",
+      "dont": "फिर्ता नगर्नुहोस्"
+    },
     "refundPayment": "भुक्तानी फिर्ता गर्नुहोस्",
     "refundPartial": "आंशिक फिर्ता",
     "originalAmount": "मूल रकम",
@@ -695,14 +723,14 @@
     "pdfExport": {
       "title": "बल्क PDF निर्यात",
       "progress": "PDF तयार गर्दै",
-      "readyTitle": "{{count}} इनभ्वाइस ZIP मा निर्यात गर्न तयार",
-      "readyTitle_other": "{{count}} इनभ्वाइसहरू ZIP मा निर्यात गर्न तयार",
-      "readyBody": "तयार भएको ZIP मा प्रति इनभ्वाइस एक PDF हुनेछ। ठूला ब्याचमा केही मिनेट लाग्न सक्छ; तपाईं ड्रावर बन्द गर्न सक्नुहुन्छ र काम पृष्ठभूमिमा जारी रहनेछ।",
+      "readyTitle": "{{count}} बीजक ZIP मा निर्यात गर्न तयार",
+      "readyTitle_other": "{{count}} बीजकहरू ZIP मा निर्यात गर्न तयार",
+      "readyBody": "तयार भएको ZIP मा प्रति बीजक एक PDF हुनेछ। ठूला ब्याचमा केही मिनेट लाग्न सक्छ; तपाईं ड्रावर बन्द गर्न सक्नुहुन्छ र काम पृष्ठभूमिमा जारी रहनेछ।",
       "startExport": "निर्यात सुरु गर्नुहोस्",
       "starting": "निर्यात सुरु हुँदैछ...",
       "downloadZip": "invoices.zip डाउनलोड गर्नुहोस्",
       "alreadyRunning": "यस विद्यालयको लागि अर्को बल्क निर्यात पहिले नै चलिरहेको छ। यसको प्रगति देखाइँदै।",
-      "payloadTooLarge": "एक ब्याचमा {{requested}} इनभ्वाइस निर्यात गर्न सकिँदैन (सीमा {{limit}} हो)। छनोट घटाउनुहोस्।",
+      "payloadTooLarge": "एक ब्याचमा {{requested}} बीजक निर्यात गर्न सकिँदैन (सीमा {{limit}} हो)। छनोट घटाउनुहोस्।",
       "toastSucceeded": "बल्क निर्यात सम्पन्न: {{succeeded}} सफल, {{failed}} असफल।",
       "toastFailed": "बल्क निर्यात असफल भयो। विवरणका लागि ड्रावर हेर्नुहोस्।",
       "totalValueLabel": "कुल मूल्य",
@@ -860,7 +888,13 @@
       "publicKey": "Public Key",
       "apiKey": "API Key"
     },
-    "notForRole": "भुक्तानी गेटवे बिलिङ व्यवस्थापन गर्ने कर्मचारीले मिलाउँछन्। तपाईंको भूमिकाले यिनलाई परिवर्तन गर्न सक्दैन।"
+    "notForRole": "भुक्तानी गेटवे बिलिङ व्यवस्थापन गर्ने कर्मचारीले मिलाउँछन्। तपाईंको भूमिकाले यिनलाई परिवर्तन गर्न सक्दैन।",
+    "counter": {
+      "title": "काउन्टरमा",
+      "cash": "नगद",
+      "cheque": "चेक",
+      "bank_transfer": "बैंक ट्रान्सफर"
+    }
   },
   "studentAccount": {
     "phone": {
@@ -948,6 +982,9 @@
       "unexplained": "खुला बिल वा अघिल्लो बक्यौता छैन, तर खाताको बाँकी {{balance}} छ। लेजरमा यो कसरी भयो देखिन्छ।"
     },
     "ledger": {
+      "dateColumn": "मिति",
+      "charged": "शुल्क",
+      "paidColumn": "तिरिएको वा क्रेडिट",
       "tab": "लेजर",
       "invoicesTab": "बिलहरू",
       "period": "अवधि",
@@ -1955,6 +1992,8 @@
       "students_other": "{{count}} विद्यार्थी",
       "allGrades": "सबै कक्षा · {{count}}",
       "familyOf": "{{name}} · {{count}}",
+      "familiesFailed": "परिवारहरू पढ्न सकिएन।",
+      "retry": "फेरि प्रयास गर्नुहोस्",
       "seeAll": "सबै विद्यार्थी हेर्नुहोस्",
       "kind": {
         "student": "विद्यार्थी",
@@ -2018,7 +2057,9 @@
         "year": "वर्षको वार्षिक शुल्क। छोटा चक्रका शुल्क यही बिलमा जोड्न सकिन्छ।",
         "months": "महिनैपिच्छे एक बिल: प्रत्येक विद्यार्थीलाई {{count}} बिल।"
       },
-      "yearNote": "वार्षिक शुल्क · {{count}} महिना बाँकी"
+      "yearNote": "वार्षिक शुल्क · {{count}} महिना बाँकी",
+      "readFailed": "शैक्षिक वर्ष पढ्न सकिएन।",
+      "retry": "फेरि प्रयास गर्नुहोस्"
     },
     "fees": {
       "title": "शुल्क",
@@ -2130,7 +2171,10 @@
       "perMonth": "{{count}} महिना छानिए: हरेक विद्यार्थीलाई महिनैपिच्छे एक बिल।",
       "eachSome": "{{count}} जना {{amount}} मा",
       "byAgreement": "{{count}} सम्झौताबाट",
-      "optInMatched": "ऐच्छिक शुल्क विद्यार्थी अनुसार मिलाइयो"
+      "optInMatched": "ऐच्छिक शुल्क विद्यार्थी अनुसार मिलाइयो",
+      "position": "{{total}} मध्ये {{n}}",
+      "previous": "अघिल्लो विद्यार्थी",
+      "next": "अर्को विद्यार्थी"
     },
     "dock": {
       "due": "बुझाउने",
@@ -2146,7 +2190,9 @@
       "drafts": "ड्राफ्टका रूपमा राख्नुहोस्",
       "issue": "बिल जारी गर्नुहोस्",
       "issueN": "{{count}} बिल जारी गर्नुहोस्",
-      "issueMany": "{{count}} जारी गर्नुहोस्"
+      "issueMany": "{{count}} जारी गर्नुहोस्",
+      "working": "काम हुँदैछ…",
+      "draftShort": "मस्यौदा"
     },
     "blocked": {
       "who": "कसलाई बिल गर्ने छान्नुहोस्",
@@ -2168,6 +2214,7 @@
     "done": {
       "draftsTitle_one": "{{count}} ड्राफ्ट बन्यो",
       "draftsTitle_other": "{{count}} ड्राफ्ट बने",
+      "noneIssued": "कुनै बिल जारी भएन",
       "issuedTitle_one": "{{count}} बिल जारी भयो",
       "issuedTitle_other": "{{count}} बिल जारी भए",
       "line": "{{created}} बने · {{skipped}} पहिल्यै बिल भएका",
@@ -2184,7 +2231,23 @@
       "refused": "सर्भरले यो अनुरोध अस्वीकार गर्‍यो। यस अवधिका लागि केही बनेन।",
       "network": "सर्भरले जवाफ दिनुअघि जडान टुट्यो। फेरि प्रयास गर्नुअघि बिलहरू हेर्नुहोस्।",
       "backgroundUnknown": "{{label}} पृष्ठभूमिमा बन्दैछ, तर प्रगति पढ्न सकिएन। फेरि बिल गर्नुअघि बिलहरूमा ड्राफ्ट हेर्नुहोस्।",
-      "noStudents": "यी कक्षाका विद्यार्थी लोड हुन सकेनन्। केही बेरमा फेरि प्रयास गर्नुहोस्।"
+      "noStudents": "यी कक्षाका विद्यार्थी लोड हुन सकेनन्। केही बेरमा फेरि प्रयास गर्नुहोस्।",
+      "issueRest_one": "बाँकी {{count}} जारी गर्नुहोस्",
+      "issueRest_other": "बाँकी {{count}} जारी गर्नुहोस्"
+    },
+    "back": "खाताहरू",
+    "sub": "एउटा कक्षा वा पूरै विद्यालयलाई एकैपटक बिल गर्नुहोस्। जारी नगरेसम्म केही पठाइँदैन।",
+    "how": {
+      "title": "कसरी पठाइन्छ"
+    },
+    "checks": {
+      "title": "पठाउनुअघि",
+      "gets_one": "{{count}} विद्यार्थीलाई बिल जान्छ",
+      "gets_other": "{{count}} विद्यार्थीलाई बिल जान्छ",
+      "owing_one": "{{count}} विद्यार्थीको पहिलेको बाँकी छ",
+      "owing_other": "{{count}} विद्यार्थीको पहिलेको बाँकी छ",
+      "owingShown_one": "{{count}} विद्यार्थीको पहिलेको बाँकी छ। बिलमा देखिन्छ।",
+      "owingShown_other": "{{count}} विद्यार्थीको पहिलेको बाँकी छ। बिलमा देखिन्छ।"
     }
   },
   "takePayment": {
@@ -2946,7 +3009,85 @@
       "afterBilling": "एउटा बिलले यो सम्झौता पूरा बिल गरिसकेकाले यो संस्करणले बिल भएको विद्यार्थीको रकम बढाउन वा शुल्क थप्न सक्दैन। पहिले त्यो बिल रद्द वा मिनाहा गर्नुहोस्, वा सम्झौता अन्त्य गरी नयाँ सुरु गर्नुहोस्।"
     }
   },
+  "accountsFamily": {
+    "footFollowUp": "पहिले सम्पर्क गर्नुपर्ने माथि।",
+    "byFollowUp": "सम्पर्कको क्रम",
+    "footPromised": "म्याद नाघेको बिल भएका परिवारका वाचा।",
+    "lateWord": "ढिलो",
+    "withLeavers": "छोडेका विद्यार्थी पनि देखाउनुहोस्",
+    "enrolledOnly": "भर्ना भएका विद्यार्थी मात्र",
+    "byAmount": "बाँकी रकम अनुसार क्रम",
+    "byDays": "ढिलो दिन अनुसार क्रम",
+    "byFamily": "परिवार अनुसार",
+    "byStudent": "विद्यार्थी देखाउनुहोस्",
+    "noun": "विद्यार्थी",
+    "subtitle_one": "{{count}} विद्यार्थीको {{amount}} बाँकी",
+    "subtitle_other": "{{count}} विद्यार्थीको {{amount}} बाँकी",
+    "search": "नाम वा अभिभावक",
+    "col": {
+      "student": "विद्यार्थी",
+      "parent": "अभिभावक",
+      "owes": "बाँकी",
+      "late": "ढिलाइ",
+      "contact": "पछिल्लो सम्पर्क"
+    },
+    "preset": {
+      "all": "सबै",
+      "late": "{{count}}+ दिन ढिलो",
+      "promised": "वाचा गरेको"
+    },
+    "days_one": "{{count}} दिन",
+    "days_other": "{{count}} दिन",
+    "promised": "{{date}} को वाचा",
+    "messaged": "{{date}} मा सन्देश",
+    "showOwes": "रकम बाँकी",
+    "foot": "धेरै दिन ढिलो भएको पहिले।"
+  },
+  "billsList": {
+    "band": {
+      "billed": "यो वर्ष बिल गरिएको",
+      "billedMonth": "यो महिना बिल गरिएको",
+      "left": "तिर्न बाँकी",
+      "late_one": "{{count}} ढिलो",
+      "late_other": "{{count}} ढिलो"
+    },
+    "title": "इनभ्वाइसहरू",
+    "noun": "इनभ्वाइस",
+    "subtitle_one": "{{year}} · {{count}} इनभ्वाइस",
+    "subtitle_other": "{{year}} · {{count}} इनभ्वाइस",
+    "search": "नाम वा इनभ्वाइस",
+    "bill": "विद्यार्थीलाई बिल",
+    "month": "महिना",
+    "take": "लिनुहोस्",
+    "takeFor": "{{name}} को भुक्तानी लिनुहोस्",
+    "days_one": "{{count}} दिन",
+    "days_other": "{{count}} दिन",
+    "col": {
+      "student": "विद्यार्थी",
+      "bill": "बिल",
+      "left": "तिर्न बाँकी",
+      "late": "ढिलाइ"
+    },
+    "preset": {
+      "all": "सबै",
+      "late": "ढिलो",
+      "old": "६०+ दिन ढिलो",
+      "due": "बाँकी",
+      "part": "आंशिक तिरिएको",
+      "void": "रद्द"
+    },
+    "status": {
+      "draft": "ड्राफ्ट",
+      "issued": "बाँकी",
+      "partially_paid": "आंशिक तिरिएको",
+      "paid": "तिरिएको",
+      "overdue": "ढिलो",
+      "cancelled": "रद्द",
+      "written_off": "मिनाहा"
+    }
+  },
   "accountsList": {
+    "students": "विद्यार्थीहरू",
     "phone": {
       "grade": "कक्षा",
       "allGrades": "सबै कक्षा",
@@ -3100,6 +3241,16 @@
     }
   },
   "accountPage": {
+    "take": "{{amount}} लिनुहोस्",
+    "creditNote": "क्रेडिट नोट",
+    "hero": {
+      "label": "बाँकी रकम"
+    },
+    "totals": {
+      "billed": "बिल",
+      "paid": "तिरिएको",
+      "owes": "बाँकी"
+    },
     "repeat": "दोहोरो",
     "pay": "भुक्तानी लिनुहोस्",
     "bill": "बिल",
@@ -3657,6 +3808,7 @@
       "links": {
         "also": "वित्तमा अरू",
         "setUp": "सेटअप",
+        "invoices": "इनभ्वाइसहरू",
         "agreements": "सम्झौता",
         "creditNotes": "क्रेडिट नोटहरू",
         "repeats": "दोहोरो बिल गरिएका शुल्क",
@@ -4295,6 +4447,8 @@
     "retry": "फेरि प्रयास गर्नुहोस्"
   },
   "feeAssignments": {
+    "readFailed": "यस शुल्कका विद्यार्थीहरू पढ्न सकिएन।",
+    "retry": "फेरि प्रयास गर्नुहोस्",
     "title": "{{fee}} मा रहेका विद्यार्थी",
     "subtitle_one": "१ विद्यार्थी तोकिएको",
     "subtitle_other": "{{count}} विद्यार्थी तोकिएका",
@@ -4509,10 +4663,87 @@
       "cancelled": "रद्द"
     }
   },
+  "invoicePage": {
+    "voidWaitsForYou": "रद्द गर्ने अनुरोध तपाईंको पर्खाइमा छ",
+    "voidWaitsFor": "रद्द गर्ने अनुरोध {{name}} को पर्खाइमा छ",
+    "voidWhat": "यो {{amount}} को बिल रद्द गर्ने।",
+    "voidApproveNote": "{{asker}} ले {{when}} अनुरोध गर्नुभयो। स्वीकृत गर्दा {{student}} को खाताबाट {{amount}} घट्छ र {{payer}} लाई खबर जान्छ।",
+    "askedToday": "आज {{time}} बजे",
+    "voidWaitingNote": "{{asker}} ले {{when}} अनुरोध गर्नुभयो। स्वीकृत नभएसम्म बिल खुला रहन्छ।",
+    "approveVoid": "रद्द स्वीकृत गर्ने",
+    "voidAsked": "रद्द गर्न अनुरोध गरियो",
+    "voidAskedSub": "{{asker}} द्वारा · {{name}} को पर्खाइमा",
+    "voidDeclineTitle": "रद्द गर्ने अनुरोध अस्वीकार गर्ने?",
+    "voidDone": "बिल रद्द भयो",
+    "voidApproveFailed": "रद्द स्वीकृत गर्न सकिएन।",
+    "voidDeclineFailed": "अनुरोध अस्वीकार गर्न सकिएन।",
+    "askVoid": "यो बिल रद्द गर्न अनुरोध गर्ने",
+    "voidSent": "{{name}} लाई पठाइयो। निर्णय भएपछि खबर आउँछ।",
+    "askVoidTitle": "{{invoiceNumber}} रद्द गर्न अनुरोध गर्ने?",
+    "askVoidDetail": "{{approver}} ले स्वीकृत गरे {{student}} को खाताबाट {{amount}} घट्छ र बिल तिर्न मिल्दैन।",
+    "askVoidConfirm": "अनुरोध पठाउने",
+    "paymentsFailed": "यस इनभ्वाइसका भुक्तानीहरू लोड भएनन्",
+    "paymentsFailedDetail": "लोड नभएसम्म बाँकी रकम पुरानो हुन सक्छ।",
+    "tryAgain": "फेरि प्रयास गर्नुहोस्",
+    "badge": {
+      "void": "रद्द",
+      "paid": "भुक्तान भएको",
+      "late": "{{count}} दिन ढिलो",
+      "late_one": "{{count}} दिन ढिलो",
+      "late_other": "{{count}} दिन ढिलो",
+      "part": "आंशिक भुक्तान",
+      "due": "बाँकी"
+    },
+    "take": "{{amount}} लिनुहोस्",
+    "remind": "सम्झाउनुहोस्",
+    "print": "छाप्नुहोस्",
+    "theInvoice": "बिल",
+    "asReceived": "अभिभावकले पाएको जस्तै",
+    "invoice": "बिल",
+    "issued": "जारी",
+    "billedFor": "बिल पाउने",
+    "discounted": "{{item}}, {{amount}} छुट",
+    "remindName": "{{name}} लाई सम्झाउनुहोस्",
+    "share": "सेयर गर्नुहोस्",
+    "taxed": "{{item}}, {{amount}} कर सहित",
+    "toPay": "तिर्नुपर्ने",
+    "dueOn": "म्याद {{date}}",
+    "wasDue": "म्याद {{date}} थियो",
+    "payNote": "विद्यालय कार्यालयमा वा अनलाइन, बिल नम्बर {{number}} सहित तिर्नुहोस्।",
+    "nothingToPay": "रद्द भयो। तिर्नु पर्दैन।",
+    "leftOf": "{{amount}} मध्ये बाँकी",
+    "paidInFull": "पूरै भुक्तान, {{amount}}",
+    "offline": "इन्टरनेट छैन।",
+    "offlineDetail": "जोडिएपछि मात्र परिवर्तन हुन्छ।",
+    "undelivered": "बिलको इमेल पुगेन।",
+    "student": "विद्यार्थी",
+    "happened": "के भयो",
+    "remindHead": "सम्झना पठाउनुहोस्",
+    "forStudent": "{{name}} को लागि",
+    "grade": "कक्षा {{grade}}",
+    "owes": "खाता: {{amount}} बाँकी",
+    "paidUp": "खाता: चुक्ता",
+    "theFamily": "परिवार",
+    "messageDelivered": "{{name}} लाई सन्देश पुग्यो",
+    "messageSent": "{{name}} लाई सन्देश पठाइयो",
+    "messageFailed": "{{name}} लाई सन्देश पुगेन",
+    "messageDeliveredAgain": "फेरि पठाइयो, {{name}} लाई पुग्यो",
+    "messageSentAgain": "{{name}} लाई फेरि पठाइयो",
+    "messageFailedAgain": "फेरि पठाइयो, {{name}} लाई पुगेन",
+    "provenance": "यो कसरी गणना भयो?",
+    "auditTrail": "लेखापरीक्षण विवरण",
+    "more": "थप",
+    "shareInvoice": "बिल साझा गर्नुहोस्"
+  },
   "receiptPage": {
     "payments": "भुक्तानी",
     "title": "रसिद {{number}}",
     "receipt": "रसिद",
+    "paperFor": "विद्यार्थी",
+    "familyUndeliveredDetail": "परिवार कहाँ पुगेन। रसिद अर्को तरिकाले पठाउनुहोस् वा ठेगाना जाँच्नुहोस्।",
+    "familyEmailBounced": "परिवारको इमेल ठेगानाबाट फर्कियो। रसिद अर्को तरिकाले पठाउनुहोस् वा ठेगाना जाँच्नुहोस्।",
+    "waitingWhatUnnamed": "{{method}} बाट, जसरी तिरिएको थियो। {{why}}।",
+    "approveNoteUnnamed": "{{asker}} ले {{when}} अनुरोध गर्नुभयो। स्वीकृत गरे पैसा फिर्ता पठाइन्छ।",
     "theReceipt": "रसिद",
     "asReceived": "{{name}} ले पाएको जस्तै",
     "date": "मिति",
@@ -4595,9 +4826,54 @@
     "discountReversed": "रद्दसँगै उल्टाइयो",
     "discounted": "{{item}}, {{amount}} छुटपछि",
     "invoiceTotal": "बिल जम्मा",
+    "credited": "घटाइएको रकम",
     "balance": "बाँकी {{amount}}",
     "owedNow": "हाल बाँकी {{amount}}",
     "includesTax": "{{amount}} कर समावेश",
     "stampVoid": "रद्द"
+  },
+  "collectionsPage": {
+    "export": "निर्यात",
+    "print": "प्रिन्ट",
+    "asOf": "{{date}} सम्म",
+    "showAll": "सबै देखाउनुहोस्",
+    "file": {"month": "महिना", "bills": "ढिलो बिल", "days": "ढिला दिन", "amount": "रकम"},
+    "title": "Collections",
+    "sub": "{{year}} · what is billed and what has come in",
+    "failed": "The figures didn’t load.",
+    "retry": "Try again",
+    "noYear": "This school has no school year yet.",
+    "empty": "Nothing to report for this year yet. This fills in once students are billed.",
+    "partial": "एकैपटक पढ्न धेरै रेकर्ड छन्, त्यसैले यहाँ कुनै जम्मा देखाउन सकिँदैन।",
+    "chart": "Still out by month billed",
+    "stillOut": "{{amount}} of this year’s bills is still out.",
+    "allPaid": "Every bill of this year is paid.",
+    "cameIn": "{{pct}}% of the {{billed}} billed has come in.",
+    "notDue": "Of what is out, {{amount}} for {{fee}} is not due until {{date}}.",
+    "paidInFull": "Paid in full",
+    "lateBills_one": "{{count}} bill",
+    "lateBills_other": "{{count}} bills",
+    "daysLate_one": "{{count}} day late",
+    "daysLate_other": "{{count}} days late",
+    "noMonths": "The figures by month are not available here yet.",
+    "how": "How it came in",
+    "cashShare": "Cash is {{pct}} in every १००.",
+    "noMoney": "No money has come in yet.",
+    "methods": {
+      "cash": "Cash",
+      "bank_transfer": "Bank transfer",
+      "cheque": "Cheque",
+      "online": "Online and cards"
+    },
+    "classes": "Classes with the most still out",
+    "fee": "Fee",
+    "everyFee": "Every fee",
+    "feeUnavailable": "This fee can’t be shown on its own yet.",
+    "noClasses": "No class has money still out.",
+    "class": "Class",
+    "billed": "Billed",
+    "out": "Still out",
+    "who": "Who is late",
+    "showing": "Showing {{shown}} of {{total}}, most still out first."
   }
 }

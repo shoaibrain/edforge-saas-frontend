@@ -42,7 +42,14 @@ function useRequestedOpen(): [boolean, () => void] {
 
 function Head({ view, back, close }: { view: AccountView; back: () => void; close: () => void }) {
   const { t } = useTranslation('nav')
-  const title = view === 'language' ? t('language') : view === 'schools' ? t('account.school') : view === 'display' ? t('account.display.title') : t('account.title')
+  const titles: Record<AccountView, string> = {
+    account: t('account.title'),
+    language: t('language'),
+    schools: t('account.school'),
+    display: t('account.display.title'),
+    install: t('accountSheet.install.row'),
+  }
+  const title = titles[view]
   return (
     <div className={view === 'display' || view === 'language' ? 'am-sh am-disp' : 'am-sh'}>
       {view !== 'account' && (
@@ -64,11 +71,11 @@ function Body({ view, setView, close }: { view: AccountView; setView: (v: Accoun
   const sheetNav = useSheetNavigation()
   // The destination takes over the sheet's history entry, so Back returns to the page under it (SH-01),
   // and the trip lets the page's "‹ Account" come back here (CA-6).
-  const go = (to: string) => {
+  const go = (to: string, search?: Record<string, string>) => {
     startAccountTrip({ from: opener.href, to, replace: sheetNav.replace })
     sheetNav.closeForNavigation()
     close()
-    void navigate({ to, replace: sheetNav.replace })
+    void navigate({ to, search: search as never, replace: sheetNav.replace })
   }
   return (
     <div className="am-sheet-b">
