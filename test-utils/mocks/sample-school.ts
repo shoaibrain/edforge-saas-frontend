@@ -60,6 +60,7 @@ import {
   todaySummary,
   absences,
 } from '../fixtures/sample-school/day'
+import { HOLDS, sampleAbsenceTemplate, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
@@ -166,6 +167,8 @@ export const SWITCHES_ON = {
   acadTransferCertificate: true,
   acadStudentDocuments: true,
   acadStaffMessages: true,
+  acadAbsenceTexts: true,
+  acadWhatsappQueue: true,
   // Proposed for backend release 2 (edforge #2426, #2546, #2547, #2479, #2534, #2403): the approved screens draw them.
   acadExamWriters: true,
   acadLeaveReturnTime: true,
@@ -174,6 +177,8 @@ export const SWITCHES_ON = {
   acadBusAideGaps: true,
   acadProctorDuties: true,
 }
+/** The switches this school holds, for a scenario that turns one more on. */
+export const switchesOn = () => SWITCHES_ON
 const conflict = (code: string) => HttpResponse.json({ code, message: 'Someone changed this first' }, { status: 409 })
 const refused = (code: string) => HttpResponse.json({ code, message: 'Permission denied' }, { status: 403 })
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
@@ -479,6 +484,17 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/attendance`, ({ request }) => HttpResponse.json({ items: (new URL(request.url).searchParams.get('date') ?? TODAY) === TODAY ? absences() : [], hasMore: false })),
     http.get(`${A}/attendance/policy`, () => HttpResponse.json(policy())),
     http.get(`${A}/attendance/presence-locks`, ({ request }) => HttpResponse.json({ schoolId: SAMPLE.school.id, date: new URL(request.url).searchParams.get('date') ?? TODAY, locks: [] })),
+    // Who is out today; other attendance lists are not held here.
+    http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? HttpResponse.json({ items: sampleAbsences(), hasMore: false }) : undefined)),
+    // Absence notes: the school's approved note, the dry run and the text queue.
+    http.get('/api/messages/guardians/absence/template', () => HttpResponse.json(sampleAbsenceTemplate())),
+    http.post('/api/messages/guardians/absence', async ({ request }) => {
+      const body = (await request.json()) as { studentIds: string[]; date: string }
+      const names = new Map(sampleAbsences().map((a) => [a.studentId, a.studentName ?? '']))
+      return HttpResponse.json({ date: body.date, recipients: body.studentIds.map((studentId) => ({ studentId, reason: HOLDS[names.get(studentId) ?? ''] })) })
+    }),
+    http.get('/api/messages/whatsapp/queue', () => HttpResponse.json(sampleTextQueue())),
+    http.post('/api/messages/whatsapp/queue/mark', async ({ request }) => HttpResponse.json({ status: ((await request.json()) as { status: string }).status, alreadyDone: false })),
     http.get(`${A}/attendance/overview`, ({ request }) => onlyToday(request, attendanceOverview)),
     // `view=backlog` is another answer, which this school does not hold.
     http.get(`${A}/attendance/summary`, ({ request }) => (new URL(request.url).searchParams.has('view') ? undefined : HttpResponse.json(todaySummary()))),
