@@ -43,7 +43,7 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
     <PageHead title={exam?.examName ?? k('title')} sub={grades} back={{ label: k('back'), onPress: toList }} />
   )
 
-  if (read.denied) return <>{<NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/today' }} />}</>
+  if (read.denied) return <>{<NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />}</>
   if (read.error) return <>{head}<ErrorState title={k('errorTitle')} onRetry={read.reload} size="card" /></>
   if (read.loading) return <>{head}<div role="status" aria-label={k('loading')}><SkeletonRows rows={6} className="rounded-xl bg-background-secondary" /></div></>
 
