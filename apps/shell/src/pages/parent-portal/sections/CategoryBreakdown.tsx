@@ -9,7 +9,7 @@
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { ContentSection, AnimatedProgressBar } from '@edforge/ui'
-import type { Invoice } from '@edforge/types'
+import { isBilled, type Invoice } from '@edforge/types'
 
 export interface CategoryBreakdownProps {
   invoices?: Invoice[]
@@ -37,7 +37,7 @@ export function CategoryBreakdown({
 
     // Aggregate line items by description (fee type name)
     const map = new Map<string, number>()
-    for (const inv of invoices) {
+    for (const inv of invoices.filter(isBilled)) {
       if (!inv.lineItems) continue
       for (const item of inv.lineItems) {
         const name = item.description || 'Other'
@@ -61,32 +61,24 @@ export function CategoryBreakdown({
 
   return (
     <ContentSection heading={t('fees.categoryBreakdown')} staggerIndex={staggerIndex}>
-      <div
-        className="rounded-xl border p-4 mt-3 space-y-3"
-        style={{
-          background: 'rgb(var(--background-secondary))',
-          borderColor: 'rgb(var(--border-primary) / 0.35)',
-        }}
-      >
+      <div className="rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] p-4 mt-3 space-y-3">
         {categories.map((cat) => (
           <div key={cat.name}>
             <div className="flex items-center justify-between mb-1">
               <span
-                className="text-xs font-medium"
-                style={{ color: 'rgb(var(--text-secondary))' }}
+                className="text-xs font-medium text-[rgb(var(--text-secondary))]"
               >
                 {cat.name}
               </span>
               <span
-                className="text-xs font-mono tabular-nums"
-                style={{ color: 'rgb(var(--text-primary))' }}
+                className="text-xs font-mono tabular-nums text-[rgb(var(--text-primary))]"
               >
                 {formatCurrency(cat.amount)}
               </span>
             </div>
             <AnimatedProgressBar
               percentage={cat.percentage}
-              color="#1D9E75"
+              color="rgb(var(--state-success-fg))"
               label={cat.name}
             />
           </div>
