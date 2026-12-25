@@ -133,7 +133,7 @@ export function YearProgressTrack({
                     </span>
                   )}
                 </div>
-                <span className={`text-xs font-mono tabular-nums text-center max-w-16 truncate ${styles.text}`}>
+                <span className={`text-xs font-mono tabular-nums text-center max-w-20 line-clamp-2 break-words ${styles.text}`}>
                   {node.label}
                 </span>
                 <span className="text-xs font-mono tabular-nums text-[rgb(var(--text-tertiary))]">

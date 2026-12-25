@@ -14,6 +14,7 @@ import { i18nReady, initI18n } from '@edforge/i18n'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { installChunkErrorHandlers } from './lib/chunk-error-handler'
+import { installCutTextTitles } from './lib/cut-text-titles'
 import { registerServiceWorker } from './sw/register'
 import { listenForInstallPrompt } from './hooks/useInstallPrompt'
 import { captureDeviceLanguage } from './lib/settings/language'
@@ -32,6 +33,7 @@ initI18n()
 
 // Install global chunk load error handlers (stale deployment recovery)
 installChunkErrorHandlers()
+installCutTextTitles()
 // Production builds only: the app shell offline, and "New version available" (S1-17, S1-18).
 void registerServiceWorker()
 listenForInstallPrompt()
