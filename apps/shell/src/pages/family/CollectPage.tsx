@@ -63,6 +63,10 @@ function Collect() {
   // The same person sent again after a lost answer is the same entry.
   const keys = useRef<{ add: string; change: string; upload?: string }>({ add: crypto.randomUUID(), change: crypto.randomUUID() })
   const photoInput = useId()
+  /** Another person, name or photo is another entry: the old keys and upload would answer with the old one. */
+  const newKeys = () => {
+    keys.current = { add: crypto.randomUUID(), change: crypto.randomUUID() }
+  }
 
   const name = own?.firstName ?? ''
   const title = t('collect.title', { name })
@@ -96,6 +100,11 @@ function Collect() {
   const selected: Pick<Collector, 'name' | 'relationship'> | undefined = adding ? (person.name ? person : undefined) : usable.find((c) => c.collectorId === picked)
   const ready = !!selected && (!adding || (!!person.name.trim() && !!person.relationship.trim() && !!photo))
 
+  const edit = (part: Partial<typeof person>) => {
+    newKeys()
+    setPerson({ ...person, ...part })
+  }
+
   const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ['messages'] })])
 
   const add = async (): Promise<string> => {
@@ -124,7 +133,7 @@ function Collect() {
     try {
       const collectorId = adding ? await add() : picked!
       await chooseCollector(schoolId, own.studentId, collectorId, today, keys.current.change)
-      keys.current = { add: crypto.randomUUID(), change: crypto.randomUUID() }
+      newKeys()
       setPicked(null)
       await refresh()
     } catch {
@@ -148,7 +157,7 @@ function Collect() {
   }
 
   const pick = (id: string) => {
-    keys.current = { add: crypto.randomUUID(), change: crypto.randomUUID() }
+    newKeys()
     setFailed(false)
     setPicked(id)
   }
@@ -212,17 +221,17 @@ function Collect() {
                   capture="environment"
                   className="sr-only"
                   onChange={(e) => {
-                    keys.current = { add: crypto.randomUUID(), change: keys.current.change }
+                    newKeys()
                     setPhoto(e.target.files?.[0] ?? null)
                   }}
                 />
                 <span className={`text-sm ${quiet}`}>{photo ? t('collect.photoReady') : t('collect.photoWhy')}</span>
               </div>
               <Field label={t('collect.name')} controlId="collectName" optionalText={null}>
-                <Input id="collectName" value={person.name} autoComplete="off" onChange={(e) => setPerson({ ...person, name: e.target.value })} />
+                <Input id="collectName" value={person.name} autoComplete="off" onChange={(e) => edit({ name: e.target.value })} />
               </Field>
               <Field label={t('collect.relationship', { name })} controlId="collectRelationship" optionalText={null}>
-                <Input id="collectRelationship" value={person.relationship} autoComplete="off" onChange={(e) => setPerson({ ...person, relationship: e.target.value })} />
+                <Input id="collectRelationship" value={person.relationship} autoComplete="off" onChange={(e) => edit({ relationship: e.target.value })} />
               </Field>
               <p className={`m-0 text-sm ${quiet}`}>{t('collect.todayOnly', { name })}</p>
             </div>

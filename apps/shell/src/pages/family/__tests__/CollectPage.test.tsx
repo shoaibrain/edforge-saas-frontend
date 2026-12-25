@@ -77,6 +77,33 @@ describe('CollectPage', () => {
     expect(screen.getByRole('button', { name: 'Sam Lee collects Ethan today' })).toBeDisabled()
   })
 
+  it('adds a corrected name or a retaken photo as a new entry, not the old one', async () => {
+    let added = 0
+    m.apiPost.mockReset().mockImplementation(async (url: string) => {
+      if (url.includes('plan-changes')) throw new Error('offline')
+      if (url.includes('photo-uploads')) return { photoUploadId: `up-${added}`, uploadUrl: 'https://upload.test' }
+      return { collector: { collectorId: `c-${++added}` }, alreadyChosen: [] }
+    })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: /New person/ }))
+    await userEvent.upload(document.querySelector('input[type=file]') as HTMLInputElement, new File(['x'], 'a.jpg', { type: 'image/jpeg' }))
+    await userEvent.type(screen.getByLabelText('Name'), 'Sam Lee')
+    await userEvent.type(screen.getByLabelText('Who they are to Ethan'), 'Neighbor')
+    await userEvent.click(screen.getByRole('button', { name: 'Sam Lee collects Ethan today' }))
+    await screen.findByRole('alert')
+    await userEvent.type(screen.getByLabelText('Name'), 'son')
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(added).toBe(2))
+    const adds = m.apiPost.mock.calls.filter((c) => (c[1] as { name?: string }).name)
+    expect(adds[1]![1]).toMatchObject({ name: 'Sam Leeson' })
+    expect(adds[1]![1].idempotencyKey).not.toBe(adds[0]![1].idempotencyKey)
+    const chosen = () => m.apiPost.mock.calls.filter((c) => String(c[0]).includes('plan-changes'))
+    await waitFor(() => expect(chosen()).toHaveLength(2))
+    expect(chosen()[1]![1].mutationId).not.toBe(chosen()[0]![1].mutationId)
+    vi.unstubAllGlobals()
+  })
+
   it('shows who was chosen and cancels it', async () => {
     m.bus = bus({ otherCollector: [{ changeId: 'ch9', date: today, collectorId: 'c-maya', name: 'Maya Carter' }] })
     renderPage()
