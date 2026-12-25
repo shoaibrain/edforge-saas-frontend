@@ -56,5 +56,13 @@
       "academics-classes-list",
       "academics-classes-add-section"
     ]
+  },
+  {
+    "pr": 1902,
+    "head": "be99585e2ba9390979cea5b7834b2b167705f824",
+    "verdict": "PR-1902-be99585.md",
+    "pages": [
+      "people-residence-warden-roll-call"
+    ]
   }
 ]
