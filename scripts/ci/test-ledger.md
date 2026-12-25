@@ -103,3 +103,6 @@ Changed 24 Dec with the accountant's Today. None is quarantined or skipped.
   record is read. The unissued-invoice row is still checked on the admin's phone overview.
 - finance/overview-phone "meets the phone rules" and mobile-chrome's accountant test: the same page, so
   they look for the find field and "Take a payment".
+- request budgets: `/home#teacher` has its own row, phone, tablet and desktop 18 (measured 19 before the
+  person's own record stopped being read twice). The 23 Dec ruling asked for 16 on a phone; 18 is what
+  the approved Today reads.
