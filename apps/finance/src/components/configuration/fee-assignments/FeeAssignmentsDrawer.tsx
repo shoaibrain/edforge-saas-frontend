@@ -99,13 +99,15 @@ export function FeeAssignmentsDrawer({ fee, schoolId, onClose }: { fee: FeeStruc
   }
 
   const loading = roster.isLoading || assignments.isLoading
+  // A read that failed, or waits for a connection, is not "nobody assigned".
+  const unread = [roster, assignments].filter((r) => r.data === undefined && (r.isError || r.fetchStatus === 'paused'))
 
   return (
     <FinanceDrawerShell
       open
       onClose={onClose}
       title={k('title', { fee: fee.name })}
-      subtitle={k('subtitle', { count: assignedCount })}
+      subtitle={loading || unread.length > 0 ? undefined : k('subtitle', { count: assignedCount })}
       icon={<Users className="h-5 w-5" aria-hidden="true" />}
       closeDisabled={bulk.isPending}
       footer={
@@ -134,7 +136,12 @@ export function FeeAssignmentsDrawer({ fee, schoolId, onClose }: { fee: FeeStruc
             ))}
           </span>
         )}
-        {loading ? (
+        {unread.length > 0 ? (
+          <p role="alert" className="flex flex-wrap items-center gap-x-3 text-sm text-[rgb(var(--text-secondary))]">
+            {k('readFailed')}
+            <button type="button" className="min-h-11 font-semibold text-[rgb(var(--text-primary))] underline" onClick={() => unread.forEach((r) => void r.refetch())}>{k('retry')}</button>
+          </p>
+        ) : loading ? (
           <p className="text-sm text-[rgb(var(--text-tertiary))]">{k('loading')}</p>
         ) : shown.length === 0 ? (
           <p className="rounded-xl border border-dashed border-[rgb(var(--border-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{k('none')}</p>

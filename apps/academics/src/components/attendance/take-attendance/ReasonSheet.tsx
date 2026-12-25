@@ -64,7 +64,7 @@ export function ReasonSheet({
       size="md"
       showCloseButton={false}
       // The frame draws no rule under the title.
-      className="[&_.border-b]:border-b-0"
+      className="[&_.border-b]:border-b-0 [&_h2]:ef-display"
     >
       <div className="flex flex-col gap-3">
         <ChoiceChips aria-label={t('takeAttendance.reason.label')} options={options} className="gap-1.5" value={answer.reason} onChange={(reason) => setAnswer((a) => ({ ...a, reason }))} />
