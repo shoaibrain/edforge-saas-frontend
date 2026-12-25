@@ -172,6 +172,25 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.getByText(/Mother · \(970\) •••-0110/)).toBeInTheDocument()
   })
 
+  it('the quick look never calls a restricted parent: it names and calls another, or nobody', async () => {
+    const mother = { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', phone: '(970) 555-0110', contactRestricted: true }
+    const father = { isPrimary: false, relationship: 'father', firstName: 'Owen', lastName: 'Carter', phone: '(970) 555-0199' }
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians: [mother, father] })])
+    search.value = { sel: '0412' }
+    const { unmount } = await show()
+    expect(screen.getByRole('link', { name: /Call/ })).toHaveAttribute('href', 'tel:9705550199')
+    expect(screen.getByText('Owen Carter')).toBeInTheDocument()
+    unmount()
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians: [mother] })])
+    for (const role of ['Principal', 'Counselor']) {
+      who.role = role
+      const view = await show()
+      expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+      expect(screen.queryByText(/0110/)).toBeNull()
+      view.unmount()
+    }
+  })
+
   it('the vice principal fixes and selects but does not admit', async () => {
     who.role = 'VicePrincipal'
     await show()

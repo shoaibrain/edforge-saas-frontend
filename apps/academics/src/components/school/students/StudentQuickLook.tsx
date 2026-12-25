@@ -7,7 +7,7 @@
 import { Phone } from 'lucide-react'
 import { Avatar, Button, QuickLookCard, SideAction, StatusWord } from '@edforge/ui'
 import { useStudent } from '../../../hooks/useStudents'
-import { statusGroup } from '../../../lib/school/students'
+import { callablePhone, guardianToShow, statusGroup } from '../../../lib/school/students'
 import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
 import type { StudentPair, StudentRow } from './useStudentsList'
 
@@ -32,8 +32,8 @@ export function StudentQuickLook({ row, persona, t, formatNumber, classOf, onClo
   const s = detail.data ?? row.student
   const left = statusGroup(row.student.status) === 'left'
   const review = row.review.filter((r) => r !== 'duplicate')
-  const guardian = s.guardians?.find((g) => g.isPrimary) ?? s.guardians?.[0]
-  const phone = guardian?.phone
+  const guardian = guardianToShow(s.guardians)
+  const phone = callablePhone(guardian)
   const rate = row.attendance?.rate
   const relation = guardian?.relationship ? t(`studentsList.ql.relation.${guardian.relationship}`) : null
   return (

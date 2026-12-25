@@ -29,6 +29,7 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { usePresenceSummary } from '../../../hooks/usePresenceSummary'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
+import { callablePhone } from '../../../lib/school/students'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
 
 // ============================================================================
@@ -63,6 +64,7 @@ export function groupGuardianRows(guardians: Guardian[]): { guardian: Guardian; 
     }
     if (g.relationship && !existing.relationships.includes(g.relationship)) existing.relationships.push(g.relationship)
     if (g.isPrimary) existing.guardian = { ...existing.guardian, isPrimary: true }
+    if (g.contactRestricted) existing.guardian = { ...existing.guardian, contactRestricted: true }
   }
   return [...groups.values()]
 }
@@ -111,6 +113,7 @@ function GuardianRow({
   const canRepair = canEdit && !!onRepairLink && !!guardian.guardianId && !!guardian.email && status !== 'linked' && status !== 'invited'
   const coarseBand = presence ? presenceBandOf(presence) : null
   const guardianName = `${guardian.firstName} ${guardian.lastName}`.trim()
+  const callPhone = callablePhone(guardian)
 
   return (
     <div className="py-4 first:pt-0 last:pb-0 border-b border-border-tertiary last:border-0">
@@ -138,10 +141,10 @@ function GuardianRow({
           <div className="flex flex-wrap items-center gap-1.5 mt-2">
             {status && <GuardianLinkBadge status={status} failureCode={guardian.linkFailureCode} />}
             {coarseBand && <PresenceDot online={false} label={t(`guardianPresence.${coarseBand}`)} />}
-            {guardian.phone && coarseBand === 'never' && (
+            {callPhone && coarseBand === 'never' && (
               <a
                 href={whatsappHref(
-                  guardian.phone,
+                  callPhone,
                   t('guardianPresence.whatsappMessage', { name: guardianName, student: studentName ?? '' }),
                 )}
                 target="_blank"
@@ -170,11 +173,11 @@ function GuardianRow({
 
         {/* Right: Quick contact + expand */}
         <div className="flex items-center gap-2 flex-shrink-0">
-          {guardian.phone && (
+          {callPhone && (
             <a
-              href={`tel:${guardian.phone}`}
+              href={`tel:${callPhone}`}
               className="p-1.5 text-text-tertiary hover:text-text-primary hover:bg-surface-secondary rounded-lg transition-colors"
-              title={guardian.phone}
+              title={callPhone}
             >
               <Phone className="w-4 h-4" />
             </a>

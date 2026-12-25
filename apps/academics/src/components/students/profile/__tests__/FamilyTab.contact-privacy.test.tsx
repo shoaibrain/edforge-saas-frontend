@@ -32,6 +32,19 @@ describe('FamilyTab guardian contact marker', () => {
     expect(screen.queryByText('guardian.contactHidden')).not.toBeInTheDocument()
   })
 
+  it('gives no Call for a restricted guardian, and keeps it for another', () => {
+    const { container } = render(
+      <FamilyTab
+        student={student([
+          guardian({ phone: '+9779800000001', contactRestricted: true }),
+          guardian({ guardianId: 'g-2', firstName: 'Ram', relationship: 'father', isPrimary: false, phone: '+9779800000002' }),
+        ])}
+        canEdit={false}
+      />,
+    )
+    expect([...container.querySelectorAll('a[href^="tel:"]')].map((a) => a.getAttribute('href'))).toEqual(['tel:+9779800000002'])
+  })
+
   it('says the contact is hidden when it was removed for this reader', () => {
     render(<FamilyTab student={student([guardian({ contactRestricted: true })])} canEdit={false} />)
     expect(screen.getByText('guardian.contactHidden')).toBeInTheDocument()
