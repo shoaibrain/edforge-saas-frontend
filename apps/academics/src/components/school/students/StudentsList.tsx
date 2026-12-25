@@ -79,7 +79,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const data = useStudentsList(schoolId)
   const calls = !!persona && callsAbsent(persona) && data.attendanceOn
   const absentView = calls && raw.show === 'today'
-  const out = useAbsentToday(schoolId, data.yearId, { canRead: absentView, shown: absentView })
+  // The quick look says who is out today too, on any view.
+  const out = useAbsentToday(schoolId, data.yearId, { canRead: absentView || (calls && !!raw.sel), shown: absentView })
 
   const shortGrade = useCallback((g: string) => (numeric(g) ? formatNumber(Number(g)) : gradeName(g, t)), [formatNumber, t])
   // The server lists a teacher only their own classes, so it can't show that a grade has one section: a teacher always reads the letter.
