@@ -104,7 +104,7 @@ export function DrawnRoomsPage({ schoolId, readOnly, canCreate }: { schoolId: st
           )}
         </>
       )}
-      {readOnly && !data.isLoading && !data.isError && <ReadOnlyLine>{k('drawn.readOnly')}</ReadOnlyLine>}
+      {readOnly && !data.isLoading && !data.isError && <ReadOnlyLine>{k('readOnly')}</ReadOnlyLine>}
     </SettingsPage>
   )
 }

@@ -811,9 +811,8 @@
       "foot": "Bedrooms in the residence are set up in Residence.",
       "emptyTitle": "No rooms yet",
       "emptyBody": "Add the rooms where classes and exams happen.",
-      "emptyBodyReadOnly": "An organization admin adds them.",
+      "emptyBodyReadOnly": "A principal or an organization admin can add them.",
       "add": "Add a room",
-      "readOnly": "An organization admin changes these.",
       "loadFailed": "Couldn't load the rooms",
       "floors": {
         "0": "Ground floor",
