@@ -32,7 +32,7 @@ function Piece({ state }: { state: State }) {
     case 'block-error':
       return <ErrorState size="inline" title="Couldn't load the late list. The rest of Today is up to date." onRetry={() => undefined} />
     case 'offline':
-      return <OfflineBanner offline since="10:40 AM" />
+      return <OfflineBanner offline message="No internet. Showing what was here at 10:40 AM. Changes wait on this device and send by themselves." />
     case 'offline-line':
       return <OfflineLine asOf="9:40 AM" offline />
     case 'empty':
