@@ -18,8 +18,8 @@ export interface NeedRow {
   sub?: ReactNode
   subTone?: 'warning'
   action?: ReactNode
-  /** Where the action goes, and its words: on a phone the row is this link. */
-  open?: { href: string; label: string }
+  /** Where the action goes, and its words: on a phone the row is this link. `onSelect` opens it in place instead. */
+  open?: { href: string; label: string; onSelect?: () => void }
 }
 
 export interface OverviewNeedsProps {
@@ -50,6 +50,7 @@ export function OverviewNeeds({ title, rows, error, beside = false, className }:
               <Row
                 key={r.key}
                 href={link?.href}
+                onClick={link?.onSelect && ((e) => { e.preventDefault(); link.onSelect?.() })}
                 aria-label={link?.label}
                 className={cn(
                   'flex items-center gap-3.5 px-4 py-3',
