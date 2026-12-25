@@ -6955,7 +6955,8 @@
       "class": "कक्षा",
       "teacher": "कक्षा शिक्षक",
       "students": "विद्यार्थी",
-      "today": "आजको हाजिरी"
+      "today": "आजको हाजिरी",
+      "classwork": "यस सत्रको कक्षाकार्य"
     },
     "grade": {
       "label": "कक्षा तह",
@@ -6976,7 +6977,8 @@
       "all": "सबै",
       "marked": "हाजिरी भयो",
       "notMarked": "हाजिरी भएन",
-      "toFix": "मिलाउनुपर्ने"
+      "toFix": "मिलाउनुपर्ने",
+      "noClasswork": "अझै कक्षाकार्य छैन"
     },
     "group": {
       "range": "{{from}} देखि {{to}}",
@@ -7082,7 +7084,15 @@
     },
     "offline": "तपाईं अफलाइन हुनुहुन्छ। {{time}} मा सेभ भएको देखाइँदैछ।",
     "offlineNoTime": "तपाईं अफलाइन हुनुहुन्छ। पछिल्लो पटक सेभ भएको देखाइँदैछ।",
-    "reminded": "{{time}} मा सम्झाइयो"
+    "reminded": "{{time}} मा सम्झाइयो",
+    "noWork": {
+      "classrooms_one": "{{value}} कक्षाकोठामा यस सत्रमा कक्षाकार्य छैन",
+      "classrooms_other": "{{value}} कक्षाकोठामा यस सत्रमा कक्षाकार्य छैन",
+      "classes_one": "{{value}} कक्षामा",
+      "classes_other": "{{value}} कक्षामा",
+      "none": "{{subjects}} मा छैन",
+      "in": "{{subjects}} मा कक्षाकार्य छैन"
+    }
   },
   "studentRecord": {
     "students": "विद्यार्थीहरू",
@@ -7217,6 +7227,20 @@
     "looks": "Worth a look",
     "lookOver": "A score above what the part is out of",
     "lookConflict": "{{part}} changed while you typed",
+    "examNumber": "Exam no. {{number}}",
+    "findByNumber": "Find by exam number",
+    "findPlaceholder": "Exam no. on the cover",
+    "shape": {
+      "title": "{{part}} so far",
+      "pass": "Passing {{value}}",
+      "middle": "Middle score {{value}}.",
+      "under_one": "{{count}} under the passing score.",
+      "under_other": "{{count}} under the passing score.",
+      "none": "Nobody under the passing score.",
+      "empty": "Each score drops in here as you type it.",
+      "label_one": "{{count}} {{part}} score, middle {{middle}}, {{under}} under the passing score",
+      "label_other": "{{count}} {{part}} scores, middle {{middle}}, {{under}} under the passing score"
+    },
     "who": "Who enters what",
     "whoCount": "{{n}} of {{all}}",
     "you": "you",
@@ -7296,6 +7320,7 @@
     "returned": "Sent back: \"{{note}}\"",
     "sentOn": "Sent {{date}}",
     "checkedOn": "Checked {{date}}",
+    "checkedByOn": "Checked by {{name}}, {{date}}",
     "nothingLeft": "Nothing left to enter. Results open once every paper is checked.",
     "emptyTitle": "You have no papers in {{exam}}",
     "emptyBody": "Your classes don't sit this exam. Papers you teach show here once an exam you're part of is sat.",
@@ -7309,6 +7334,8 @@
   "examSchedule": {
     "title": "Exam",
     "back": "Exams",
+    "span": "{{from}} to {{to}}",
+    "noteOpens": "Scoring opens {{date}}, once every paper is sat.",
     "grades": "Grades {{grades}}",
     "stage": "Exam stage",
     "schedule": "Schedule",

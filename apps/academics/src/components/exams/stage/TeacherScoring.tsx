@@ -3,14 +3,14 @@
  * only their own papers and where each stands. Each opens Enter scores;
  * checking and sending back belong to the leaders, so none of it shows here.
  *
- * Not built yet, with what each waits on: who checks a sent paper and who
- * entered the other part, by name (the sheets carry ids), and the time scores
- * close (the exam has none).
+ * Not built yet, with what each waits on: who will check a sent paper (no one
+ * is assigned until they do), who entered the other part (no writer per part)
+ * and the time scores close (the exam has none).
  */
 import { useNavigate } from '@tanstack/react-router'
 import { FileText, PenLine } from 'lucide-react'
 import { useFramePage } from '@edforge/config/dock-place'
-import { formatSchoolDate, useSchoolSettings } from '@edforge/date-utils'
+import { formatSchoolDate, formatSchoolTime, useSchoolSettings } from '@edforge/date-utils'
 import { EmptyState, ErrorState, FactsLine, NoAccess, OfflineBanner, PageHead, RecordGroup, RecordRow, Segmented, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import type { ClassPaper } from '../../../lib/exams/stage'
@@ -32,8 +32,8 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
   const docked = [useIsPhone(), useMediaQuery(TOUCH)].some(Boolean)
 
   const { exam, papers, ctx } = read
-  const grades = exam?.gradeLevels?.length ? k('grades', { grades: gradeListLabel(exam.gradeLevels, ctx.gradeOrder, ctx.gradeLabel) }) : ''
   useExamTrail(examId, exam?.examName)
+  const grades = exam?.gradeLevels?.length ? k('grades', { grades: gradeListLabel(exam.gradeLevels, ctx.gradeOrder, ctx.gradeLabel, (from, to) => t('examSchedule.span', { from, to })) }) : ''
   const toList = () => void navigate({ to: '/exams' })
   const head = docked ? (
     <>
@@ -73,8 +73,8 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
 
   const line = (p: ClassPaper) => {
     if (p.returned) return k('returned', { note: p.returned.returnNote })
-    if (p.stage === 'submitted') return k('sentOn', { date: day(p.sentAt) })
-    if (p.stage !== 'entering') return k('checkedOn', { date: day(p.checkedAt) })
+    if (p.stage === 'submitted') return k('sentOn', { date: [day(p.sentAt), p.sentAt ? formatSchoolTime(p.sentAt, { timeZone, language: ctx.lang }) : ''].filter(Boolean).join(', ') })
+    if (p.stage !== 'entering') return p.checkedBy ? k('checkedByOn', { name: p.checkedBy, date: day(p.checkedAt) }) : k('checkedOn', { date: day(p.checkedAt) })
     return p.parts
       .map((s) => {
         const n = { n: s.progress.entered, all: s.progress.students - s.progress.notTaking }
