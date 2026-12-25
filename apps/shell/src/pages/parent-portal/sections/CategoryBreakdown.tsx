@@ -9,13 +9,34 @@
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { ContentSection, AnimatedProgressBar } from '@edforge/ui'
-import type { Invoice } from '@edforge/types'
+import { billedChargeOf, isBilled, type Invoice, type InvoiceLineItem } from '@edforge/types'
 
 export interface CategoryBreakdownProps {
   invoices?: Invoice[]
   loading?: boolean
   formatCurrency: (amount: number) => string
   staggerIndex?: number
+}
+
+/**
+ * A bill's charge shared over its lines by their totals, in cents, so the
+ * categories add up to what the page says the family is charged. A credit or an
+ * adjustment belongs to the bill and not to one line.
+ */
+function sharesOf(charge: number, lines: InvoiceLineItem[]): number[] {
+  const weights = lines.map((l) => l.total ?? (l.amount ?? 0) * (l.quantity ?? 1))
+  const whole = weights.reduce((sum, w) => sum + w, 0)
+  if (!whole) return lines.map(() => 0)
+  const cents = Math.round(charge * 100)
+  let running = 0
+  let given = 0
+  return weights.map((w) => {
+    running += w
+    const upTo = Math.round((cents * running) / whole)
+    const share = upTo - given
+    given = upTo
+    return share
+  })
 }
 
 interface FeeCategory {
@@ -37,22 +58,23 @@ export function CategoryBreakdown({
 
     // Aggregate line items by description (fee type name)
     const map = new Map<string, number>()
-    for (const inv of invoices) {
+    for (const inv of invoices.filter(isBilled)) {
       if (!inv.lineItems) continue
-      for (const item of inv.lineItems) {
+      const shares = sharesOf(billedChargeOf(inv), inv.lineItems)
+      inv.lineItems.forEach((item, i) => {
         const name = item.description || 'Other'
-        map.set(name, (map.get(name) ?? 0) + ((item.amount ?? 0) * (item.quantity ?? 1)))
-      }
+        map.set(name, (map.get(name) ?? 0) + shares[i])
+      })
     }
 
     const total = Array.from(map.values()).reduce((s, v) => s + v, 0)
     if (total === 0) return []
 
     return Array.from(map.entries())
-      .map(([name, amount]) => ({
+      .map(([name, cents]) => ({
         name,
-        amount,
-        percentage: Math.round((amount / total) * 100),
+        amount: cents / 100,
+        percentage: Math.round((cents / total) * 100),
       }))
       .sort((a, b) => b.amount - a.amount)
   }, [invoices])
