@@ -6,7 +6,8 @@
  */
 import { useMemo } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Check, Clock, Download, X } from 'lucide-react'
+import { CalendarDays, Check, Clock, Download, X } from 'lucide-react'
+import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
@@ -14,6 +15,7 @@ import { useDockPlace } from '@edforge/config/dock-place'
 import { navigateApp } from '@edforge/config/school-context-channel'
 import { csvCell } from '@edforge/ui/csv'
 import {
+  Button,
   DataTable,
   EmptyState,
   ErrorState,
@@ -21,10 +23,14 @@ import {
   NoAccess,
   PageActions,
   PageHero,
+  PresetRow,
+  SkeletonRows,
+  SkeletonStatus,
   StatusWord,
   Who,
   cn,
   useIsPhone,
+  useMediaQuery,
   useTableUrlState,
   type ListSearch,
   type ListStateKind,
@@ -80,6 +86,8 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
   const navigate = useNavigate()
   const { format } = useSchoolDate()
   const phone = useIsPhone()
+  // In the hand (phone, iPad) the page's job is the dock's (DK-16).
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const isAdmin = useIsTenantAdmin()
   const raw = useSearch({ strict: false }) as AttendanceSearch
   const n = (v: number) => localDigits(v, i18n.language)
@@ -103,7 +111,7 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
   const schoolDayCount = useMemo(() => schoolDaysIn(input).length, [input])
 
   const jobOf = (r: PersonRow) => jobWords(t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title, r.staff.role)
-  const zero = <span className="text-[rgb(var(--text-tertiary))]">{n(0)}</span>
+  const count = (v: number) => <span className="tabular-nums">{n(v)}</span>
   const phoneWords = (l: MonthLine) =>
     [
       t('attendanceMonth.partIn', { n: n(l.in) }),
@@ -136,24 +144,24 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
     lead: { id: 'person', label: t('attendanceMonth.col.name'), name: (l) => l.row.name, cell: who },
     columns: [
       { id: 'strip', label: monthName(month, locale), cell: strip, wideOnly: true },
-      { id: 'in', label: t('attendanceMonth.col.in'), align: 'end', cell: (l) => <span className="tabular-nums">{n(l.in)}</span> },
+      { id: 'in', label: t('attendanceMonth.col.in'), align: 'end', cell: (l) => count(l.in) },
       {
         id: 'late',
         label: t('attendanceMonth.col.late'),
         align: 'end',
-        cell: (l) => (l.late >= OFTEN_LATE ? <StatusWord tone="warning" glyph={<Clock />} label={t('attendanceMonth.partLate', { n: n(l.late) })} /> : l.late ? <span className="tabular-nums">{n(l.late)}</span> : zero),
+        cell: (l) => (l.late >= OFTEN_LATE ? <StatusWord tone="warning" glyph={<Clock />} label={t('attendanceMonth.partLate', { n: n(l.late) })} /> : count(l.late)),
       },
       {
         id: 'absent',
         label: t('attendanceMonth.col.absent'),
         align: 'end',
-        cell: (l) => (l.absent ? <StatusWord tone="danger" glyph={<X />} label={t('attendanceMonth.partAbsent', { n: n(l.absent) })} /> : zero),
+        cell: (l) => (l.absent ? <StatusWord tone="danger" glyph={<X />} label={t('attendanceMonth.partAbsent', { n: n(l.absent) })} /> : count(0)),
       },
-      { id: 'leave', label: t('attendanceMonth.col.leave'), align: 'end', cell: (l) => (l.leave ? <span className="tabular-nums">{n(l.leave)}</span> : zero) },
+      { id: 'leave', label: t('attendanceMonth.col.leave'), align: 'end', cell: (l) => count(l.leave) },
     ],
     phone: {
       face: (l) => <StaffFace row={l.row} />,
-      title: (l) => l.row.name,
+      title: (l) => <span className="text-phone-subhead">{l.row.name}</span>,
       href: (l) => `/people/staff/${encodeURIComponent(l.row.id)}`,
       sub: phoneWords,
       value: (l) =>
@@ -172,6 +180,7 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
     rowTap: 'record',
   }
 
+  const title = t('attendance.title')
   const go = (next: ListSearch) => void navigate({ to: '/attendance', search: ((prev: Record<string, unknown>) => ({ ...prev, ...next })) as never, replace: true })
   const url = useTableUrlState(raw as Record<string, unknown>, go, sheet)
   const q = url.query.q?.trim().toLowerCase()
@@ -182,8 +191,25 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
   const empty = ready && (days.length === 0 || all.length === 0)
   const state: ListStateKind | null = unread ? 'error' : !ready ? 'loading' : empty ? 'empty' : rows.length === 0 ? 'filtered' : null
 
+  const off = config.isSuccess && !enabled
+  // While the page asks for something itself (nothing marked, or a failed read), the dock holds no job.
+  const asks = state === 'error' || state === 'empty'
   const markToday = () => void navigate({ to: '/attendance', search: {} })
+  useDockPlace({
+    shape: 'list',
+    kind: title,
+    // With nothing to look through, the circle is the plain search.
+    searchLabel: asks || state === 'loading' ? undefined : t('attendanceMonth.find'),
+    find:
+      asks || state === 'loading'
+        ? undefined
+        : { placeholder: t('attendanceMonth.find'), value: url.query.q ?? '', onChange: (value) => url.set({ q: value || undefined }), matches: ready ? rows.length : undefined },
+    back: { label: tNav('phoneTabs.today'), href: '/home', onPress: () => navigateApp('/home') },
+    jobs: !phone && touch && !off && !asks ? { [t('attendanceMonth.markToday')]: { onPress: markToday, icon: Check } } : {},
+  })
   const exportForPay = () => {
+    // A month that could not be read would go to pay as zeros.
+    if (state === 'error') return void toast.error(t('attendanceMonth.exportUnread'))
     const head = ['name', 'number', 'in', 'late', 'absent', 'leave', 'schoolDays'].map((k) => csvCell(t(`attendanceMonth.csv.${k}`))).join(',')
     const body = [...all]
       .sort((a, b) => a.row.name.localeCompare(b.row.name))
@@ -196,24 +222,8 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
     URL.revokeObjectURL(href)
   }
 
-  const title = t('attendance.title')
-  useDockPlace({
-    shape: 'list',
-    kind: title,
-    searchLabel: t('attendanceMonth.find'),
-    find: {
-      placeholder: t('attendanceMonth.find'),
-      value: url.query.q ?? '',
-      onChange: (value) => url.set({ q: value || undefined }),
-      matches: ready ? rows.length : undefined,
-    },
-    back: { label: tNav('phoneTabs.today'), href: '/home', onPress: () => navigateApp('/home') },
-    jobs: {},
-  })
-
   const sub = ready && !unread ? t('attendanceMonth.sub', { month: monthLabel(month, locale), count: schoolDayCount, n: n(schoolDayCount) }) : monthLabel(month, locale)
 
-  const off = config.isSuccess && !enabled
   const emptyCard = off ? (
     <EmptyState
       title={t('attendance.off.title')}
@@ -240,31 +250,57 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
       />
     ) : state === 'empty' ? (
       <EmptyState
+        icon={<CalendarDays />}
         title={t('attendanceMonth.empty.title')}
-        description={t('attendanceMonth.empty.body')}
+        description={month.to >= today ? `${t('attendanceMonth.empty.started')} ${t('attendanceMonth.empty.body')}` : t('attendanceMonth.empty.body')}
         action={
-          <TileButton solid icon={<Check />} onClick={markToday}>
+          <Button variant="filled" size={phone || touch ? 'lg' : 'md'} className="[&_svg]:size-5" onClick={markToday}>
+            <Check aria-hidden="true" />
             {t('attendanceMonth.markToday')}
-          </TileButton>
+          </Button>
         }
       />
     ) : undefined
 
-  const body = emptyCard ?? (
+  // Loading, a failed read and an empty month stand alone, without the search and presets over them.
+  const alone =
+    state === 'loading' ? (
+      <SkeletonStatus>
+        <SkeletonRows rows={8} />
+      </SkeletonStatus>
+    ) : (
+      stateView
+    )
+  const body = emptyCard ?? alone ?? (
     <>
       <OfflineFresh asOf={attendance.dataUpdatedAt || null} note={t('attendanceMonth.offlineNote')} className={phone ? 'm-0' : undefined} />
-      <DataTable
-        sheet={sheet}
-        rows={rows}
-        url={url}
-        counts={ready ? counts : undefined}
-        total={all.length}
-        onOpen={(l) => l && void navigate({ to: '/staff/$staffId', params: { staffId: l.row.id }, search: {} })}
-        onRetry={() => void attendance.refetch()}
-        state={state}
-        stateView={stateView}
-        foot={state ? undefined : <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('attendanceMonth.legend')}</p>}
-      />
+      {/* A phone draws the three presets as a row, not behind one Show button. */}
+      {phone && (
+        <PresetRow
+          label={t('attendanceMonth.show')}
+          value={url.preset ?? ''}
+          onChange={(v) => url.setPreset(v || undefined)}
+          items={[
+            { value: '', label: t('attendanceMonth.everyone'), count: ready ? counts[''] : undefined },
+            { value: 'late', label: t('attendanceMonth.oftenLatePreset'), count: ready ? counts.late : undefined },
+            { value: 'absent', label: t('attendanceMonth.absent'), count: ready ? counts.absent : undefined },
+          ]}
+        />
+      )}
+      {/* The phone's line above a list holds nothing here: the dock searches and the presets are the row above. */}
+      <div className={cn(phone && 'mt-2 [&_[data-table-toolbar]]:hidden')}>
+        <DataTable
+          sheet={phone ? { ...sheet, presets: undefined } : sheet}
+          rows={rows}
+          url={url}
+          counts={ready ? counts : undefined}
+          total={all.length}
+          onOpen={(l) => l && void navigate({ to: '/staff/$staffId', params: { staffId: l.row.id }, search: {} })}
+          onRetry={() => void attendance.refetch()}
+          state={state}
+          foot={state || phone ? undefined : <p className="m-0 text-xs leading-4 text-[rgb(var(--text-tertiary))]">{t('attendanceMonth.legend')}</p>}
+        />
+      </div>
     </>
   )
 
@@ -277,8 +313,6 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
     )
   }
 
-  // One filled button at a time: while the page asks for something, Mark today on top stands down.
-  const asks = state === 'error' || state === 'empty'
   return (
     <div data-page="people-attendance-month" className="flex flex-col gap-4 p-6 pb-24 lg:px-8">
       <PageHero
@@ -291,13 +325,12 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
             <PageActions
               primary={
                 <>
-                  {!asks && ready && (
-                    <TileButton icon={<Download />} onClick={exportForPay}>
-                      {t('attendanceMonth.export')}
-                    </TileButton>
-                  )}
-                  {!asks && (
-                    <TileButton solid icon={<Check />} onClick={markToday}>
+                  <TileButton icon={<Download />} onClick={exportForPay} disabled={state === 'loading'}>
+                    {t('attendanceMonth.export')}
+                  </TileButton>
+                  {/* One filled button at a time: under a card that asks, this one steps down (P-2). */}
+                  {(!touch || asks) && (
+                    <TileButton solid={!asks} tinted={asks} icon={<Check />} onClick={markToday}>
                       {t('attendanceMonth.markToday')}
                     </TileButton>
                   )}

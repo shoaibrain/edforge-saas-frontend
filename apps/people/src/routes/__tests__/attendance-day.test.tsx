@@ -311,8 +311,9 @@ describe('Staff attendance this month', () => {
     route.search = { view: 'month' }
     renderUi()
     expect(await screen.findByText('Nothing marked yet this month')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Export for pay' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Mark today' }))
+    // The head keeps both buttons, as drawn.
+    expect(screen.getByRole('button', { name: 'Export for pay' })).toBeEnabled()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Mark today' }).at(-1)!)
     expect(route.navigate).toHaveBeenCalledWith({ to: '/attendance', search: {} })
   })
 
@@ -321,5 +322,14 @@ describe('Staff attendance this month', () => {
     month()
     expect(screen.getByText(/kept by the school's admins, principal and vice principal/)).toBeInTheDocument()
     expect(api.apiGet).not.toHaveBeenCalled()
+  })
+
+  it('writes no file for pay while the month could not be read', async () => {
+    api.apiGet.mockRejectedValue(new Error('offline'))
+    month()
+    expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument()
+    const file = vi.spyOn(URL, 'createObjectURL')
+    await userEvent.click(screen.getByRole('button', { name: 'Export for pay' }))
+    expect(file).not.toHaveBeenCalled()
   })
 })

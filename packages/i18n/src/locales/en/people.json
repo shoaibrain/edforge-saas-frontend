@@ -2024,6 +2024,7 @@
     "thisMonth": "This month",
     "sub_one": "{{month}} · {{n}} school day",
     "sub_other": "{{month}} · {{n}} school days",
+    "show": "Show",
     "everyone": "Everyone",
     "oftenLatePreset": "Late 3 or more",
     "absent": "Absent",
@@ -2049,11 +2050,13 @@
       "unmarked": "Not marked"
     },
     "legend": "Gray bars are in, darker gray is approved leave, outlined is a closed day, and a short mark is a day nobody marked. Late and absent carry their word in the row.",
+    "exportUnread": "The month couldn't be read, so there is nothing to export yet.",
     "export": "Export for pay",
     "markToday": "Mark today",
-    "error": "Couldn't load this month’s attendance",
+    "error": "Couldn't load this month",
     "offlineNote": "showing what was last read",
     "empty": {
+      "started": "The month has just started.",
       "title": "Nothing marked yet this month",
       "body": "Each day you save shows here, so you can see who is often late or absent."
     },
