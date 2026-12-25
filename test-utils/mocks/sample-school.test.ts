@@ -45,6 +45,7 @@ import { getResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, classByKey, sectionDto, staffNamed, studentNamed } from '../fixtures/sample-school'
 import { daysBetween } from '../fixtures/sample-school/day'
+import { WINTER_EXAM } from '../fixtures/sample-school/exam-sheets'
 import { MANY_EXAMS } from '../fixtures/sample-school/exams'
 import { sampleRoute } from '../../e2e/fixtures/sample-school'
 import { sampleSchoolHandlers } from './sample-school'
@@ -203,11 +204,11 @@ describe('Today', () => {
     const left = o.sectionCompletion.sections.filter((s) => s.expected && !s.isComplete)
     expect(left.map((s) => s.sectionId)).toEqual([classByKey('7A').id, classByKey('9B').id])
   })
-  it('26 classes are in session in every period, with today\u2019s four covers', async () => {
+  it('26 classes are in session in every period, with today\u2019s five covers', async () => {
     const t = sectionTimetableResponseSchema.parse(await leader(`/api/academics/sections?view=timetable&scope=school&date=${TODAY}`))
     for (let order = 1; order <= 8; order++) expect(t.periods.filter((p) => p.order === order)).toHaveLength(26)
     expect(t.periods.filter((p) => p.cover).map((p) => [p.order, p.sectionName, p.cover!.substituteName])).toEqual([
-      [1, 'Grade 5 A', 'Kyle Lindgren'], [1, 'Grade 10 A', 'Paige Young'], [1, 'Grade 11 B', 'Angelina Turner'], [2, 'Grade 11 B', 'Walter Lawson'],
+      [1, 'Grade 5 A', 'Kyle Lindgren'], [1, 'Grade 10 A', 'Paige Young'], [1, 'Grade 11 B', 'Angelina Turner'], [2, 'Grade 11 B', 'Walter Lawson'], [8, 'Grade 8 B', 'Kyle Lindgren'],
     ])
     expect(t.periods.find((p) => p.cover?.substituteName === 'Walter Lawson')).toMatchObject({ courseName: 'Science', room: 'Room 303' })
   })
@@ -507,7 +508,7 @@ describe('the records the screens are drawn on', () => {
     ['academics-students-record', '/academics/students/$studentId', `/academics/students/${ethan.id}`],
     ['academics-classes-rollcall--as-teacher', '/academics/classrooms/$sectionId/attendance', `/academics/classrooms/${b8}/attendance`],
     ['people-staff-give-login--sent', '/people/staff/$staffId', `/people/staff/${staffNamed('Rebecca Sanders').id}`],
-    ['academics-exams-exam', '/academics/exams/$examId', '/academics/exams/$examId'],
+    ['academics-exams-exam', '/academics/exams/$examId', `/academics/exams/${WINTER_EXAM.examId}`],
     ['shell-search-search--as-principal', '/search', '/home'],
     ['shell-search-search--in-a-list@vice-principal', '/search', '/finance/invoices'],
   ])('%s', (screen, route, opens) => expect(sampleRoute(screen, route)).toBe(opens))
