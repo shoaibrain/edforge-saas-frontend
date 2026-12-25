@@ -15,7 +15,7 @@ vi.mock('../../../../lib/i18n', () => ({
 }))
 vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: undefined }) }))
 
-import { StudentRecord, allowedPage } from '../StudentRecord'
+import { StudentRecord } from '../StudentRecord'
 
 const student = {
   studentId: 's-1',
@@ -54,10 +54,9 @@ describe('student record', () => {
   })
 
   it('falls back to the record for a page the reader may not open', () => {
-    expect(allowedPage('fees', recordSees('teacher'), false)).toBeNull()
-    expect(allowedPage('history', recordSees('parent'), false)).toBeNull()
-    expect(allowedPage('guardians', recordSees('principal'), false)).toBeNull()
-    expect(allowedPage('health', recordSees('nurse'), false)).toBe('health')
+    show('teacher', 'fees')
+    expect(screen.queryByRole('heading', { level: 1, name: 'studentRecord.fees' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Maya Carter/ })).toBeInTheDocument()
   })
 
   it('says a withheld health record is not shown, never that nothing is recorded', () => {

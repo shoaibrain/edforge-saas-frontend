@@ -54,7 +54,7 @@ export function useRecordFormat() {
 }
 
 /** Pages a reader may not open fall back to the record. */
-export function allowedPage(page: RecordPageId | null, sees: StudentRecordData['sees'], canEdit: boolean): RecordPageId | null {
+function allowedPage(page: RecordPageId | null, sees: StudentRecordData['sees'], canEdit: boolean): RecordPageId | null {
   if (!page) return null
   const closed =
     (page === 'grades' && !sees.grades) ||
