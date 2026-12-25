@@ -47,7 +47,7 @@ import type { Scene } from './scene'
 import { usePlaceInTime } from './usePlaceInTime'
 import { usePhoneTitle } from './usePhoneTitle'
 import { useSchoolClock } from './useSchoolClock'
-import { comingUpTo, examsBegin, leads, opensOn, PERIODS, step, termFor } from './views'
+import { comingUpTo, examsBegin, leads, nextClass, opensOn, PERIODS, step, termFor } from './views'
 import { showing, WORDS } from './words'
 
 const SEGMENTS = PERIODS.map((value) => ({ value, label: WORDS.views[value], ...(VIEW_KEYS[value] && { key: VIEW_KEYS[value] }) }))
@@ -102,9 +102,10 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const calendar = useCalendarRead(range, { hidden: filters.hidden, find: filters.find, grows: view === 'schedule' })
   const { kinds, read } = calendar
   const items = useMemo(() => (view === 'month' ? (read?.items ?? []) : examsBegin(read?.items ?? [], range)), [view, read, range])
-  const behind = event.item && view === 'week' && !phone ? [...items, event.item] : items
   const bell = useSchoolBell(day)
   const own = useOwnPeriods({ from: week[0]!.date, to: week[6]!.date })
+  const next = role === 'student' && view === 'schedule' && !filters.find && !filters.hidden.has('events') ? nextClass(own.periods, today, clock.minute) : undefined
+  const behind = event.item && view === 'week' && !phone ? [...items, event.item] : next ? [next, ...items] : items
 
   const at = `${view} ${day} ${place.all}`
   const selected = picked ? (picked.at === at ? picked.id : undefined) : place.item

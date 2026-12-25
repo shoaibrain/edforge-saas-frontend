@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { V2Role } from '../../../../config/nav-v2'
 import { createDates } from '../dates'
 import { readPlace, writePlace } from '../usePlaceInTime'
-import { examsBegin, opensOn, step, termFor } from '../views'
+import { examsBegin, nextClass, opensOn, step, termFor } from '../views'
 
 const TODAY = '2027-02-10'
 const terms = [
@@ -79,5 +79,18 @@ describe('the place in the address', () => {
   it('writes today as no day at all and keeps what isn’t its own', () => {
     expect(writePlace('?date=2083-10-28&ref=today', { view: 'week', day: TODAY, all: false, add: false }, TODAY)).toBe('?ref=today&view=week')
     expect(writePlace('', { view: 'day', day: '2027-02-11', all: true, add: true, item: 'x' }, TODAY)).toBe('?view=day&day=2027-02-11&all=1&item=x&add=1')
+  })
+})
+
+describe('nextClass', () => {
+  const lesson = (id: string, start: number, date = '2027-02-10') => ({ id, date, start, end: start + 45, subject: `Subject ${id}`, title: '8 B', where: 'Room 207' })
+
+  it('names the next one today and counts those after it', () => {
+    const lessons = [lesson('c', 780), lesson('a', 540), lesson('b', 660), lesson('d', 600, '2027-02-11')]
+    expect(nextClass(lessons, '2027-02-10', 615)).toMatchObject({ title: 'Subject b is next', startMinute: 660, where: 'Room 207', who: '1 more class today' })
+  })
+
+  it('says nothing once the last has begun', () => {
+    expect(nextClass([lesson('a', 540)], '2027-02-10', 600)).toBeUndefined()
   })
 })

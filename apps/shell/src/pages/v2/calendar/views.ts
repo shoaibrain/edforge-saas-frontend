@@ -75,6 +75,14 @@ export function step(view: TimeView, from: string, by: 1 | -1, { dates, today, w
   }
 }
 
+/** A student's Schedule says which class comes next today, and how many follow it. */
+export function nextClass(lessons: readonly { id: string; date: string; start: number; end: number; subject?: string; title: string; where: string }[], today: string, now: number): CalendarItem | undefined {
+  const [next, ...after] = lessons.filter((each) => each.date === today && each.start > now).sort((a, b) => a.start - b.start)
+  if (!next) return undefined
+  const left = after.length === 0 ? undefined : `${after.length} more ${after.length === 1 ? 'class' : 'classes'} today`
+  return { id: next.id, kind: 'academic', title: `${next.subject ?? next.title} is next`, start: today, startMinute: next.start, endMinute: next.end, ...(next.where && { where: next.where }), ...(left && { who: left }) }
+}
+
 /** A term's exams are named on the day they begin; from then on each day has its own. */
 export function examsBegin(items: readonly CalendarItem[], { from, to }: CalendarRange): readonly CalendarItem[] {
   return items.map((item) => {
