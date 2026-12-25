@@ -60,7 +60,7 @@ export default function YourPicturePage() {
     onSuccess: (doc) => {
       void queryClient.invalidateQueries({ queryKey: key })
       if (doc.status === 'quarantined') toast.error(t('serverErrors.invalid'))
-      else if (doc.status === 'ready') toast.success(t('account.page.photo.saved'))
+      else if (doc.status === 'ready') toast.success(t('yourPicture.saved'))
       else toast(tc('papers.send.checking'))
     },
     onError: (err: unknown) => {
@@ -127,7 +127,7 @@ export default function YourPicturePage() {
           const file = e.target.files?.[0]
           e.target.value = ''
           if (!file) return
-          if (!isPicture(file)) return void toast.error(t('account.page.photo.type'))
+          if (!isPicture(file)) return void toast.error(t('yourPicture.notPicture'))
           send.mutate(file)
         }}
       />
