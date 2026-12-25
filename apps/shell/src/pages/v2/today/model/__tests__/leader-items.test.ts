@@ -128,6 +128,17 @@ describe('a principal who also teaches', () => {
     expect([...unmarked]).toEqual(['12a'])
   })
 
+  it('asks once for a class that meets more than once a day', () => {
+    const later = (p: DayClassPeriod, classPeriodId: string, startTime: string, endTime: string) => ({ ...p, classPeriodId, startTime, endTime })
+    const day = [gov, later(gov, 'again', '13:00', '13:45'), later(gov, 'last', '14:00', '14:45'), civ]
+    for (const at of [NOW, '12:00', '15:00']) {
+      const { items } = ownClassItems(day, classes, me, at)
+      expect(items.filter((i) => i.action?.params?.sectionId === '12a')).toHaveLength(1)
+      expect(items.filter((i) => i.tone === 'warning' && i.title.includes('Government')).length).toBeLessThanOrEqual(1)
+    }
+    expect(ownClassItems(day, classes, me, '12:00').items.map((i) => !!i.action)).toEqual([true, false, false, true])
+  })
+
   it('offers no button where the class is not expected to take attendance', () => {
     expect(ownClassItems([gov], classes, me, NOW, new Map([['12a', false]])).items[0].action).toBeUndefined()
   })

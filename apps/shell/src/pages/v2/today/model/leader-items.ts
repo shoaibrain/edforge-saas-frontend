@@ -124,7 +124,8 @@ export function noTeacherItems(periods: readonly DayClassPeriod[], marks: readon
  * A principal or vice principal who also teaches: each of their periods on its
  * hour. Take attendance is on the running or next one still unmarked, and on any
  * that ended unmarked, which is said in the warning tone. A class that isn't
- * expected to take attendance has no button.
+ * expected to take attendance has no button. The register is one for each class
+ * and day, so a class that meets twice is asked for once.
  */
 export function ownClassItems(periods: readonly DayClassPeriod[], classes: readonly ClassToday[], staffId: string, now: string, expected?: ReadonlyMap<string, boolean | undefined>): { items: LeaderItem[]; unmarked: Set<string> } {
   const at = minutesOf(now)
@@ -134,13 +135,15 @@ export function ownClassItems(periods: readonly DayClassPeriod[], classes: reado
     .sort((a, b) => time(a.startTime) - time(b.startTime))
   const unmarked = new Set<string>()
   let asked = false
+  const askedFor = new Set<string>()
   const items = mine.map((p): LeaderItem => {
     const c = byId.get(p.sectionId)
     const state = c?.attendance.state
-    const due = expected?.get(p.sectionId) !== false && (state === 'not_started' || state === 'in_progress')
+    const due = !askedFor.has(p.sectionId) && expected?.get(p.sectionId) !== false && (state === 'not_started' || state === 'in_progress')
     const past = time(p.endTime) <= at
     const ask = due && (past || !asked)
     if (due && !past) asked = true
+    if (ask) askedFor.add(p.sectionId)
     if (due && past) unmarked.add(p.sectionId)
     const by = c?.attendance.byStatus as Record<string, number | undefined> | undefined
     const taken = c && state === 'complete' ? { of: c.studentCount, inCount: (c.attendance.recordedCount ?? c.studentCount) - (by?.absent ?? 0) - (by?.excused ?? 0) } : undefined
