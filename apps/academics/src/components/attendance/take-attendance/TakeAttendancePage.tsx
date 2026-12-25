@@ -89,7 +89,8 @@ export function TakeAttendancePage() {
   if (!canTake) {
     return <NoAccess page={title} title={t('takeAttendance.denyWhat')} who={t('takeAttendance.denyWhoAny')} />
   }
-  if (section.isError) {
+  // Offline with nothing kept the read only waits: say so rather than load for ever.
+  if (section.isError || (!section.data && section.fetchStatus === 'paused')) {
     return (
       <Frame title={title} sectionId={sectionId} retry={readApiError(section.error).status === 403 ? undefined : () => void section.refetch()}>
         {readApiError(section.error).status === 403 ? (

@@ -143,7 +143,9 @@ export function useAllSchoolSections(
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
   }, [hasNextPage, isFetchingNextPage, fetchNextPage])
   const sections = useMemo(() => flattenSectionPages(query.data).filter((s) => s.isActive !== false), [query.data])
-  return { sections, isLoading: query.isLoading || !!hasNextPage, isError: query.isError, error: query.error, retry: () => void refetch() }
+  // Offline with nothing kept, the read waits: that is not a school with no classrooms.
+  const unread = query.isPending && query.fetchStatus === 'paused'
+  return { sections, isLoading: query.isLoading || !!hasNextPage, isError: query.isError || unread, error: query.error, retry: () => void refetch() }
 }
 
 /**
