@@ -3,6 +3,7 @@
  * the signed-in role (pages/v2/<place>), else the page it had before. The
  * router's own pending boundary covers the lazy load, as for any route.
  */
+import { useAssigned } from '../../config/place-assignments'
 import { useEffect } from 'react'
 import type { RouteComponent } from '@tanstack/react-router'
 import { useAuthStore } from '../../stores/auth.store'
@@ -16,6 +17,7 @@ export function placePage(place: string, Before: RouteComponent, source?: V2Page
     const user = useAuthStore((s) => s.user)
     const schoolId = useAppStore((s) => s.activeSchoolId)
     // A tenant admin has a role before a school is chosen or exists; a v2 page is one school's.
+    useAssigned()
     const role = v2FrameOn() && schoolId ? v2Role(user, schoolId) : null
     const Page = role ? v2PageFor(place, role, source) : null
     // The design gate proves a switched-off unit is drawn by the old page from this mark.

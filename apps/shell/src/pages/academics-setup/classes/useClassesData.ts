@@ -79,8 +79,12 @@ export function useClassesData(schoolId: string) {
   const reads = [year, ...(yearId ? [classrooms, courses] : []), bells]
   return {
     isLoading: grades.isLoading || reads.some((r) => r.isLoading) || (!!yearId && enrolment.isLoading),
-    isError: reads.some((r) => r.isError),
-    retry: () => reads.filter((r) => r.isError).forEach((r) => void r.refetch()),
+    // Saving a grade sends the whole list, so a school that didn't answer is never "no grades".
+    isError: grades.failed || reads.some((r) => r.isError),
+    retry: () => {
+      if (grades.failed) grades.retry()
+      reads.filter((r) => r.isError).forEach((r) => void r.refetch())
+    },
     today,
     year: year.data ?? null,
     rows,

@@ -68,9 +68,33 @@ export function isCode(err: unknown, ...codes: string[]): boolean {
   return code !== undefined && codes.includes(code)
 }
 
+/**
+ * A 403 the hosting in front of the API answered itself: the request never reached the server, so it says
+ * nothing about the caller's access. The server's own refusals are JSON; the hosting marks its answer with
+ * `x-vercel-mitigated` or sends a web page. The status becomes 503, so every screen reads it as a read or
+ * save that failed and can be tried again, never as "not allowed".
+ */
+export function asHostingFailure<T>(err: T): T {
+  const response = (err as { response?: { status?: number; data?: unknown; headers?: Record<string, unknown> } } | null)?.response
+  if (response?.status !== 403) return err
+  const page = typeof response.data === 'string' && response.data.trimStart().startsWith('<')
+  if (page || response.headers?.['x-vercel-mitigated']) response.status = 503
+  return err
+}
+
 /** The server refused the caller (HTTP 403): show a role message, not an empty or failed state. */
 export function isRefusal(err: unknown): boolean {
   return readApiError(err).status === 403
+}
+
+/**
+ * A write that was sent and got no answer (a dropped connection or a timeout): the server may or may
+ * not have it, so no screen may call it "not saved".
+ */
+export function isUnansweredWrite(err: unknown): boolean {
+  const e = (err ?? {}) as { isAxiosError?: boolean; code?: string; response?: unknown; config?: { method?: string } }
+  if (!e.isAxiosError || e.response || e.code === 'ERR_CANCELED') return false
+  return ['post', 'put', 'patch', 'delete'].includes(e.config?.method?.toLowerCase() ?? '')
 }
 
 /** A dropped connection, a 5xx, a timeout (408) or a rate limit (429) may pass on a retry; any other 4xx will not. */

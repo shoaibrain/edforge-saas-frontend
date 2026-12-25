@@ -34,6 +34,8 @@ export interface ClassRow {
   capacity: number | null
   room: string | null
   today: DayState
+  /** The day is known and nothing is owed: no register, no lesson, or school is closed. */
+  noneDue?: boolean
   /** Students recorded as attending, when the day's overview counts them. */
   present?: number
   /** Every classroom of the class (its register and its subjects). */
@@ -157,7 +159,8 @@ export function classGroups(
 }
 
 /** What each preset keeps. `mismatch` is the classes with a student whose enrolled grade isn't the class's grade. */
-export function matchesPreset(row: ClassRow, preset: string | undefined, mismatch: ReadonlySet<string>): boolean {
+export function matchesPreset(row: ClassRow, preset: string | undefined, mismatch: ReadonlySet<string>, noWork: Pick<ReadonlySet<string>, 'has'> = new Set()): boolean {
+  if (preset === 'nowork') return noWork.has(row.id)
   if (preset === 'marked') return row.today === 'taken'
   if (preset === 'not') return row.today === 'notTaken'
   if (preset === 'tofix') return !row.teacherName || mismatch.has(row.id)
