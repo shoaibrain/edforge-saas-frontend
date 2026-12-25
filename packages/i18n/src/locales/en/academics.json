@@ -6955,7 +6955,8 @@
       "class": "Class",
       "teacher": "Homeroom teacher",
       "students": "Students",
-      "today": "Attendance today"
+      "today": "Attendance today",
+      "classwork": "Classwork this term"
     },
     "grade": {
       "label": "Grade",
@@ -6976,7 +6977,8 @@
       "all": "All",
       "marked": "Attendance in",
       "notMarked": "Not marked",
-      "toFix": "To fix"
+      "toFix": "To fix",
+      "noClasswork": "No classwork yet"
     },
     "group": {
       "range": "{{from}} to {{to}}",
@@ -7082,7 +7084,15 @@
     },
     "offline": "You're offline. Showing what was saved at {{time}}.",
     "offlineNoTime": "You're offline. Showing what was saved last.",
-    "reminded": "Reminded {{time}}"
+    "reminded": "Reminded {{time}}",
+    "noWork": {
+      "classrooms_one": "{{value}} classroom has no classwork this term",
+      "classrooms_other": "{{value}} classrooms have no classwork this term",
+      "classes_one": "in {{value}} class",
+      "classes_other": "in {{value}} classes",
+      "none": "None in {{subjects}}",
+      "in": "No classwork in {{subjects}}"
+    }
   },
   "studentRecord": {
     "students": "Students",
@@ -7217,6 +7227,20 @@
     "looks": "Worth a look",
     "lookOver": "A score above what the part is out of",
     "lookConflict": "{{part}} changed while you typed",
+    "examNumber": "Exam no. {{number}}",
+    "findByNumber": "Find by exam number",
+    "findPlaceholder": "Exam no. on the cover",
+    "shape": {
+      "title": "{{part}} so far",
+      "pass": "Passing {{value}}",
+      "middle": "Middle score {{value}}.",
+      "under_one": "{{count}} under the passing score.",
+      "under_other": "{{count}} under the passing score.",
+      "none": "Nobody under the passing score.",
+      "empty": "Each score drops in here as you type it.",
+      "label_one": "{{count}} {{part}} score, middle {{middle}}, {{under}} under the passing score",
+      "label_other": "{{count}} {{part}} scores, middle {{middle}}, {{under}} under the passing score"
+    },
     "who": "Who enters what",
     "whoCount": "{{n}} of {{all}}",
     "you": "you",

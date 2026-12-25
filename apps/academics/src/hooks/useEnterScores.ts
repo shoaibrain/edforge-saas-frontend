@@ -13,6 +13,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'r
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useExamScoreSheets, useMoveScoreSheet } from '@edforge/api-client/hooks'
 import type { EnrollmentResponseDto, ExamCourseResponseDto, ExamResponseDto } from '@aibrains/shared-types'
+import type { RosterStudentWave1 } from '../types/wave1'
 import { ABACContext, usePermission } from '@edforge/abac'
 import { useExamsContext } from './useExamsContext'
 import { examScoreKeys, useExamScoresAll, markPatchBody, type AllExamScores } from './useExamScores'
@@ -34,6 +35,8 @@ export interface ScoreRow {
   studentId: string
   name: string
   studentNumber?: string
+  /** The roll number in the class: the exam number off the answer book's cover. */
+  examNumber?: string
 }
 
 export interface Conflict {
@@ -109,7 +112,7 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     }
     return students.flatMap((s) => {
       const e = byStudent.get(s.studentId)
-      return e ? [{ enrollmentId: e.enrollmentId, studentId: s.studentId, name: s.studentName ?? s.studentNumber ?? '', studentNumber: s.studentNumber }] : []
+      return e ? [{ enrollmentId: e.enrollmentId, studentId: s.studentId, name: s.studentName ?? s.studentNumber ?? '', studentNumber: s.studentNumber, examNumber: (s as RosterStudentWave1).rollNumber ?? undefined }] : []
     })
   }, [roster.data, enrolQuery.data])
   const order = useMemo(() => rows.map((r) => r.enrollmentId), [rows])
