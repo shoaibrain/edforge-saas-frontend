@@ -207,6 +207,29 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     }),
     http.get('/api/staff/summary', () => HttpResponse.json({ schoolId: SAMPLE.school.id, total: 0 })),
   ],
+  // Everything is set up; four people have not signed in, two of them homeroom teachers.
+  [`${NEW}:countdown`]: [
+    http.get('/api/finance/schools/:schoolId/fee-structures', () => HttpResponse.json({ items: [{ feeStructureId: 'tuition' }], hasMore: false })),
+    http.get('/api/staff', () => {
+      const homerooms = sectionsSummary().items.filter((c) => !c.courseId && c.primaryTeacherId)
+      const away = new Set([homerooms.at(-1)?.primaryTeacherId, homerooms.at(-9)?.primaryTeacherId])
+      const items = SAMPLE.staff.map((p, i) => ({ staffId: p.id, firstName: p.firstName, lastSurname: p.lastName, employmentStatus: 'active', telephones: [{ telephoneNumber: '555-0142', telephoneNumberTypeDescriptor: 'mobile' }], accessStatus: away.has(p.id) || i >= SAMPLE.staff.length - 2 ? 'invited' : 'active' }))
+      return HttpResponse.json({ items, hasMore: false, total: items.length })
+    }),
+  ],
+  // Monday morning: three homerooms have not sent their attendance yet.
+  [`${NEW}:first-morning`]: [
+    http.get(`${A}/sections/summary`, ({ request }) => HttpResponse.json({ ...sectionsSummary(), date: new URL(request.url).searchParams.get('date') })),
+    http.get(`${A}/attendance/overview`, () => {
+      const day = attendanceOverview()
+      let n = 0
+      const sections = day.sectionCompletion.sections.map((s) => {
+        const out = s.keepsDailyRegister && n++ % 9 === 4
+        return { ...s, recordedCount: out ? 0 : s.studentCount, presentCount: out ? 0 : s.studentCount }
+      })
+      return HttpResponse.json({ ...day, isInstructionalDay: true, sectionCompletion: { ...day.sectionCompletion, sections } })
+    }),
+  ],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),
