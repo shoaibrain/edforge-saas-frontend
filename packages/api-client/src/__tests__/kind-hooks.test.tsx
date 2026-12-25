@@ -160,9 +160,10 @@ const attendance = [
 ]
 
 const leave = [
+  read('useLeaveForToday', () => kinds.useLeaveForToday(S, DAY), '/schools/s1/leave', { from: DAY, to: '2027-05-11' }),
   read('useStaffLeave', () => kinds.useStaffLeave(S, { ...week, status: 'pending' }), `/schools/${S}/leave`, { ...week, status: 'pending' }),
   read('useLeaveInvolvingMe', () => kinds.useLeaveInvolvingMe(S, week), `/schools/${S}/leave`, { ...week, involving: 'me' }),
-  read('useStaffMemberLeave', () => kinds.useStaffMemberLeave('t1'), '/staff/t1/leave'),
+  read('useStaffMemberLeave', () => kinds.useStaffMemberLeave('t1'), '/staff/t1/leave', { limit: 100 }),
   read('useStaffLeaveRequest', () => kinds.useStaffLeaveRequest('t1', 'v1'), '/staff/t1/leave/v1'),
   write('useRecordStaffLeave', () => kinds.useRecordStaffLeave(), { staffId: 't1', startDate: DAY }, 'POST', '/staff/t1/leave', { startDate: DAY }),
   write('useApproveStaffLeave', () => kinds.useApproveStaffLeave(), { staffId: 't1', leaveId: 'v1' }, 'PATCH', '/staff/t1/leave/v1/approve', {}),
@@ -348,6 +349,7 @@ const NEXT_RELEASE: Row[] = [
   write('useCoverOfferAction', () => kinds.useCoverOfferAction(S), { offerId: 'o1', action: 'accept', expectedVersion: 1 }, 'PATCH', '/academics/cover-offers/o1?schoolId=s1', { action: 'accept', expectedVersion: 1 }),
   write('useCopyOfferings', () => kinds.useCopyOfferings(S), { fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }, 'POST', '/academics/course-offerings/copy', { schoolId: S, fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }),
   read('useDayEvents', () => kinds.useDayEvents(S, DAY), EV),
+  read('useRangeEvents', () => kinds.useRangeEvents(S, DAY, DAY), '/schools/s1/calendar-events', { from: DAY, to: DAY }),
   write('useSaveDayEventDetail', () => kinds.useSaveDayEventDetail(S, DAY), { eventKey: 'exam.0a1b2c3d4e.0', location: 'Gym', expectedHeadcount: 40 }, 'PUT', `${EV}/exam.0a1b2c3d4e.0/detail`, { location: 'Gym', expectedHeadcount: 40 }),
   write('useMarkDayEventSeen', () => kinds.useMarkDayEventSeen(S, DAY), 'exam.0a1b2c3d4e.0', 'POST', `${EV}/exam.0a1b2c3d4e.0/seen`),
   write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),

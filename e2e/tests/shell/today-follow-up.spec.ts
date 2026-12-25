@@ -8,10 +8,14 @@ import { test, expect } from '../../fixtures/test'
 import { mockSchoolAtScale } from '../../fixtures/scale'
 import { SCHOOL_DAY, freezeSchoolDay } from '../../fixtures/core-routes'
 
+// Admin and principal get the approved Today on uat, which draws no follow-up list. The vice principal still
+// gets the earlier page, which does.
+test.use({ role: 'VicePrincipal' })
+
 for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]] as const) {
   test(`a leader opens the students to follow up on request (${label})`, async ({ page }) => {
     await freezeSchoolDay(page)
-    await mockSchoolAtScale(page, 'TenantAdmin', { today: SCHOOL_DAY })
+    await mockSchoolAtScale(page, 'VicePrincipal', { today: SCHOOL_DAY })
     await page.setViewportSize(viewport)
     const asked: string[] = []
     page.on('request', (r) => {
