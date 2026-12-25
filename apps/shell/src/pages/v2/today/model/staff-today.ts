@@ -13,7 +13,7 @@ export interface LeaveFacts {
   approvedByName?: string
 }
 
-export type LeaveState = 'waiting' | 'approved' | 'taken'
+type LeaveState = 'waiting' | 'approved' | 'taken'
 
 export interface LeaveRow extends LeaveFacts {
   state: LeaveState

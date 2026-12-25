@@ -9,7 +9,7 @@ import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/samp
 import { SAMPLE, sessionPersona } from '../../../../../../../test-utils/fixtures/sample-school'
 import { useAuthStore } from '../../../../stores/auth.store'
 
-vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver', currency: 'USD', locale: 'en-US', dateFormat: 'MMM D, YYYY' }) }))
+vi.mock('../../../../lib/shell-context', () => ({ useShell: () => ({ setActiveSchool: () => {} }), useSettings: () => ({ timezone: 'America/Denver', currency: 'USD', locale: 'en-US', dateFormat: 'MMM D, YYYY' }) }))
 vi.mock('../useTermName', () => ({ useTermName: () => 'Winter term' }))
 vi.mock('@edforge/date-utils', async (orig) => ({ ...(await orig<object>()), schoolToday: () => '2027-02-10' }))
 

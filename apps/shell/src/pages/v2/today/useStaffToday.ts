@@ -40,7 +40,7 @@ export function useStaffToday(schoolId: string, today: string, userId: string) {
       loading: own.state === 'loading' || (!!staffId && leave.state === 'loading'),
       failed: own.state === 'failed' || leave.state === 'failed',
       none: noRecord || leave.state === 'off',
-      rows: leave.state === 'ready' ? ownLeaveRows(leave.data?.items ?? [], today) : [],
+      rows: leave.state === 'ready' ? ownLeaveRows(leave.data ?? [], today) : [],
       retry: () => (own.state === 'failed' ? own.refetch() : leave.refetch()),
     },
     week: {
