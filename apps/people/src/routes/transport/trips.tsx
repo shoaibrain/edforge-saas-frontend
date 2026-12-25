@@ -103,11 +103,9 @@ function TripsPage() {
 
   const { isOn } = useFeatureSwitches()
   const office = rtAccess('add-route/add', personas) === 'act'
-  const jobs: ReadonlyArray<readonly [to: string, label: string, search?: { view: string }]> = [
-    ['/transport/buses', 'buses.title'],
-    ...(office ? [['/transport/routes/new', 'addRoute.title']] : []),
-    ...(office && isOn('acadTransportGateBoarding') ? [['/transport', 'gate.title', { view: 'gate' }]] : []),
-  ]
+  const jobs: Array<[to: string, label: string, search?: { view: string }]> = [['/transport/buses', 'buses.title']]
+  if (office) jobs.push(['/transport/routes/new', 'addRoute.title'])
+  if (office && isOn('acadTransportGateBoarding')) jobs.push(['/transport', 'gate.title', { view: 'gate' }])
 
   const head = (sub?: string) => (
     <header className="mb-4">
