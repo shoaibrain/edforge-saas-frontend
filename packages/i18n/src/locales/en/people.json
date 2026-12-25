@@ -2120,6 +2120,7 @@
     "left_other": "{{count}} children still to board.",
     "allOn": "No one is waiting to board.",
     "count": "{{on}} of {{total}}",
+    "unknown": "Not every bus could be read, so check before anyone leaves.",
     "noTrip": "Waiting for the driver to start this afternoon's trip.",
     "collects": "{{child}}: {{adult}} collects today.",
     "refused": "The last tap wasn't saved. Check the bus and tap again.",
@@ -2132,6 +2133,7 @@
     "offline_other": "No signal. {{count}} taps are saved on this device and send by themselves."
   },
   "buses": {
+    "liveUnknown": "Can’t tell right now whether this bus is out",
     "title": "Buses",
     "noAccess": "Buses aren't yours to open",
     "noAccessWho": "The transport office and school leaders can open them.",

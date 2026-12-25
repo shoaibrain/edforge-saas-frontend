@@ -9,15 +9,15 @@ import { AsPersona } from '../../../__tests__/as-persona'
 
 const SCHOOL = 'school-hill'
 const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn() }))
-const gate = vi.hoisted(() => ({ on: true, trips: [] as unknown[] }))
+const gate = vi.hoisted(() => ({ on: true, trips: [] as unknown[], riders: 'ready' }))
 vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<Record<string, unknown>>()), apiGet: api.apiGet, apiPost: api.apiPost }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useRoutes: () => ({ state: 'ready', data: { items: [{ routeId: 'r2', name: 'Mill Creek', isActive: true, stops: [] }] }, refetch: vi.fn() }),
   useLiveTrips: () => ({ data: { items: gate.trips } }),
   useStudentList: () => ({ rows: [{ studentId: 'a', firstName: 'Theo', lastName: 'Hunt' }, { studentId: 'b', firstName: 'Lily', lastName: 'Cole' }], hasMore: false, loadingMore: false, loadMore: vi.fn() }),
   useRouteRiders: () => ({
-    state: 'ready',
-    data: { items: [{ studentId: 'a' }, { studentId: 'b', notRiding: [{ date: new Date().toISOString().slice(0, 10), direction: 'from_school', by: { name: 'Mother' } }] }] },
+    state: gate.riders,
+    data: gate.riders !== 'ready' ? undefined : { items: [{ studentId: 'a' }, { studentId: 'b', notRiding: [{ date: new Date().toISOString().slice(0, 10), direction: 'from_school', by: { name: 'Mother' } }] }] },
     refetch: vi.fn(),
   }),
 }))
@@ -44,6 +44,7 @@ beforeAll(async () => {
 beforeEach(() => {
   localStorage.clear()
   gate.on = true
+  gate.riders = 'ready'
   gate.trips = [{ routeId: 'r2', tripId: 't9', direction: 'from_school' }]
   api.apiGet.mockReset().mockResolvedValue({ items: [] })
   api.apiPost.mockReset().mockResolvedValue({ results: [] })
@@ -62,6 +63,14 @@ describe('Gate boarding', () => {
     await userEvent.click(face)
     await waitFor(() => expect(api.apiPost).toHaveBeenCalledTimes(2))
     expect(api.apiPost.mock.calls[1]![1].scans[0]).toMatchObject({ event: 'undo', undoes: 'boarded' })
+  })
+
+  it.each(['failed', 'loading'])('claims no one is on, or all by bus, while the riders are %s', (state) => {
+    gate.riders = state
+    open()
+    expect(screen.queryByText('No one is waiting to board.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Everyone on a route is riding.')).not.toBeInTheDocument()
+    expect(!!screen.queryByText(/Not every bus could be read/)).toBe(state === 'failed')
   })
 
   it('waits for the driver before anyone can be tapped', () => {
