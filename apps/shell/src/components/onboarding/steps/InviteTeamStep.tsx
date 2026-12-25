@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import { Input, Select } from '@edforge/ui'
+import { Input, NativeSelect } from '@edforge/ui'
 import type { GlobalRole } from '@edforge/types'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { usersService } from '../../../services/users.service'
@@ -129,7 +129,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
               aria-label="Email address"
             />
           </div>
-          <Select
+          <NativeSelect
             aria-label="Role"
             className="flex-1 sm:w-40 sm:flex-none"
             value={role}
@@ -138,7 +138,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
           />
           <button
             onClick={handleAdd}
-            className="px-4 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))] text-sm font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
+            className="px-4 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] text-sm font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
           >
             Add
           </button>
@@ -155,7 +155,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
           {invitees.map((inv) => (
             <div
               key={inv.email}
-              className="flex items-center justify-between px-3 py-2 rounded-xl bg-[rgb(var(--background-tertiary))] border border-[rgb(var(--border-primary))]"
+              className="flex items-center justify-between px-3 py-2 rounded-xl bg-[rgb(var(--background-tertiary))]"
             >
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-[rgb(var(--tint))]/15 flex items-center justify-center">
