@@ -62,7 +62,7 @@ vi.mock('../useWaitingDecisions', () => ({
     waits.asked.push({ canRead, refunds })
     return canRead && waits.on
       ? { results: { key: 'results-to-publish', title: 'Unit test 2 results are ready to publish', action: { label: 'Check and publish', to: 'exam', params: { examId: 'e' } } }, refunds: refunds ? { key: 'refunds-waiting', title: '1 refund is waiting', action: { label: 'Review 1 refund', to: 'approvals' } } : null, answered: true }
-      : { results: null, refunds: null, answered: waits.answered }
+      : { results: null, refunds: null, answered: canRead && waits.answered }
   },
 }))
 vi.mock('../useStaffAway', () => ({
@@ -269,5 +269,27 @@ describe('LeaderPage, decisions with no hour', () => {
     draw('admin')
     expect(screen.getByRole('link', { name: 'Check and publish' })).toBeTruthy()
     expect(screen.queryByText('1 refund is waiting')).toBeNull()
+  })
+})
+
+describe('LeaderPage, when nothing else needs a leader', () => {
+  const summary = (on: boolean, answered: boolean) => {
+    attendance.quiet = true
+    inbox.on = on
+    waits.answered = answered
+    const view = render(<LeaderPage persona="principal" schoolId="s" href={() => null} />)
+    const said = screen.queryByText(/Nothing else needs you today/) !== null
+    view.unmount()
+    attendance.quiet = false
+    inbox.on = false
+    waits.answered = true
+    return said
+  }
+  it('says so where there is no inbox', () => {
+    expect(summary(false, false)).toBe(true)
+  })
+  it('says so once the inbox has answered, and not before', () => {
+    expect(summary(true, true)).toBe(true)
+    expect(summary(true, false)).toBe(false)
   })
 })

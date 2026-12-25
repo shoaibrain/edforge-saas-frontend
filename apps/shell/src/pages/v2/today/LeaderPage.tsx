@@ -194,7 +194,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const office = canMoney && persona === 'admin'
     const exams = persona !== 'admin' && toWrite ? examsToWriteNeed(toWrite, today) : null
     // Nothing on the day asks anything of the leader, and every exam paper is known to be written.
-    const calm = !!toWrite && !exams && waiting.answered && !waiting.results && !waiting.refunds && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
+    const calm = !!toWrite && !exams && (!inboxOn || waiting.answered) && !waiting.results && !waiting.refunds && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
