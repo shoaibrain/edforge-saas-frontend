@@ -64,11 +64,9 @@ vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({
   useSchoolEnabledGradeOptions: () => ({
     options: svc.grades.map((value) => ({ value, label: value })),
     isLoading: false,
-    failed: svc.schoolUnread,
-    retry: () => {},
     source: svc.grades.length > 0 ? 'enabledGradeLevels' : 'fallback',
     labels: svc.labels,
-    failed: svc.failed,
+    failed: svc.failed || svc.schoolUnread,
     retry: vi.fn(),
   }),
 }))
