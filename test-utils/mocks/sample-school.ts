@@ -62,7 +62,7 @@ import {
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
-import { accountOf, EXPECTED_ACCOUNTS, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
+import { accountOf, EXPECTED_ACCOUNTS, expectedNotes, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
@@ -608,6 +608,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (!household) return HttpResponse.json({ family: null, siblings: [] })
       const { children, memberStudentIds: _members, ...family } = familyListItem(household)
       return HttpResponse.json({ family: { ...family, updatedAt: STAMPED }, siblings: (children ?? []).filter((c) => c.studentId !== params.studentId).map((c) => ({ studentId: c.studentId, studentName: `${c.firstName} ${c.lastName}`, gradeLevel: c.gradeLevel, status: c.status })) })
+    }),
+    // What the families expected today said, as written on their accounts.
+    http.get('/api/finance/schools/:schoolId/collection-notes', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const notes = expectedNotes(new URL(request.url).searchParams.get('studentId'))
+      return notes.length ? HttpResponse.json({ items: notes, hasMore: false }) : undefined
     }),
     http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: false, finDeliveryStatus: true } }) : refused('FORBIDDEN'))),
     // Who took back a payment. Only February's void is drawn; no other record's history is held here.
