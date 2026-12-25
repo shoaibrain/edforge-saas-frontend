@@ -144,7 +144,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
   const data = useStudentsData(schoolId)
   const { data: year } = useCurrentAcademicYear(schoolId)
   const grades = useSchoolEnabledGradeOptions(schoolId).options.map((o) => o.value)
-  const finishing = useStudent({ studentId: search.finish ?? '', enabled: !!search.finish })
+  const finishing = useStudent({ studentId: search.finish ?? '', schoolId, enabled: !!search.finish })
 
   const [draft, setDraft] = useState<AdmissionDraft>(() => ({ ...emptyDraft(data.today), siblingId: search.sibling ?? null }))
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -192,7 +192,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
   }, [finishStudent])
 
   // Joining a sibling's family: carry over guardians and address from the full record.
-  const sibling = useStudent({ studentId: draft.siblingId ?? '', enabled: !!draft.siblingId })
+  const sibling = useStudent({ studentId: draft.siblingId ?? '', schoolId, enabled: !!draft.siblingId })
   const siblingData = sibling.data
   useEffect(() => {
     if (!siblingData) return
@@ -241,6 +241,11 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
   const siblingFamily = useStudentFamily(draft.siblingId ?? '', schoolId, { enabled: data.familiesOn && !!draft.siblingId })
   const chosenFamily = siblingFamily.data?.family ? { familyId: siblingFamily.data.family.id, name: siblingFamily.data.family.name } : null
   const familyUnread = draft.familyMode === 'join' && !!draft.siblingId && data.familiesOn && !siblingFamily.data
+  // The parents, and any no-contact mark on them, come with these records: nothing is admitted or saved without them.
+  const parentsUnread = draft.familyMode === 'join' && !!draft.siblingId && !siblingData
+  const finishUnread = !!search.finish && !finishStudent
+  const recordUnread = parentsUnread || finishUnread
+  const readFailed = (parentsUnread && sibling.isError) || (finishUnread && finishing.isError)
   const familyName = chosenFamily?.name ?? (chosen ? t('school.students.add.familyOf', { name: chosen.lastName }) : null)
   const primary = draft.guardians.find((g) => g.include && g.isPrimary && g.firstName)
   const sectionDone = {
@@ -358,7 +363,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
   }
 
   const savePending = async () => {
-    if (busy) return
+    if (busy || recordUnread) return
     setBusy(true)
     setFieldErrors({})
     try {
@@ -385,7 +390,7 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
   }
 
   const admit = async (confirmNewStudent = false) => {
-    if (busy || !year?.yearId || familyUnread) return
+    if (busy || !year?.yearId || familyUnread || recordUnread) return
     setBusy(true)
     setFailure(null)
     setRefusal(null)
@@ -817,12 +822,18 @@ function AddStudentForm({ schoolId }: { schoolId: string }) {
                   <Button variant="outline" size="sm" onClick={() => void siblingFamily.refetch()}>{t('school.students.add.familyRetry')}</Button>
                 </div>
               )}
-              <Button disabled={!ready || busy || !year?.yearId || familyUnread} aria-describedby="add-checks" onClick={() => setInvoicePreviewOpen(true)} className="w-full">
+              {readFailed && (
+                <div role="alert" className="flex flex-col gap-2 text-sm text-[rgb(var(--state-error))]">
+                  <span>{t(finishUnread ? 'school.students.add.finishFailed' : 'school.students.add.parentsFailed')}</span>
+                  <Button variant="outline" size="sm" onClick={() => void (finishUnread ? finishing : sibling).refetch()}>{t('school.students.add.familyRetry')}</Button>
+                </div>
+              )}
+              <Button disabled={!ready || busy || !year?.yearId || familyUnread || recordUnread} aria-describedby="add-checks" onClick={() => setInvoicePreviewOpen(true)} className="w-full">
                 {t('school.students.add.admit', { name: draft.firstName.trim() || t('school.students.add.student') })}
               </Button>
               {!search.finish && (
                 <>
-                  <Button variant="tonal" disabled={!canSavePending(draft) || busy} onClick={savePending} aria-describedby="add-pending-h" className="w-full">
+                  <Button variant="tonal" disabled={!canSavePending(draft) || busy || recordUnread} onClick={savePending} aria-describedby="add-pending-h" className="w-full">
                     <Clock className="h-4 w-4" aria-hidden="true" />
                     {t('school.students.add.savePending')}
                   </Button>

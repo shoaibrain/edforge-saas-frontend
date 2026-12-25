@@ -5531,7 +5531,9 @@
         "docsChosen": "Chosen documents",
         "docOnAdmit": "Uploads once admitted",
         "familyFailed": "The brother or sister's family couldn't be read, so the admission can't go on.",
-        "familyRetry": "Try again"
+        "familyRetry": "Try again",
+        "parentsFailed": "The brother or sister's parents couldn't be read, so this can't be admitted or saved yet.",
+        "finishFailed": "This student's record couldn't be read, so the admission can't be finished."
       },
       "welcome": {
         "title": "Welcome, {{name}}!",
