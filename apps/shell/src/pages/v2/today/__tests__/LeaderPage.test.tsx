@@ -73,6 +73,16 @@ vi.mock('../useStaffAway', () => ({
 import { LeaderPage } from '../LeaderPage'
 
 describe('LeaderPage (admin)', () => {
+  it.each(['admin', 'principal'] as const)('opens today’s absent students from the attendance sentence, for the %s', (persona) => {
+    render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('link', { name: '412 of 438 students are in' })).toHaveAttribute('href', '/students?show=today')
+  })
+
+  it('keeps the attendance sentence plain for the vice principal, whose list has no such preset', () => {
+    render(<LeaderPage persona="vice-principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.queryByRole('link', { name: '412 of 438 students are in' })).not.toBeInTheDocument()
+  })
+
   it('draws the title, the lead, the figures, the day, the jobs, late invoices and the counter', () => {
     render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()

@@ -39,6 +39,7 @@
     "childGrades": "{{name}}'s Progress"
   },
   "stats": {
+    "title": "Your record",
     "gpa": "GPA",
     "attendanceRate": "Attendance",
     "activeCourses": "Courses",
