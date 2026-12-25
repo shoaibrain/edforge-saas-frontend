@@ -90,7 +90,7 @@ export function MyScores({ studentId, schoolId, academicYearId, childName, onBac
     </div>
   )
   return phone ? (
-    <MobilePageFrame chrome="pushed" title={title} back={{ label: k('back'), onPress: onBack }}>
+    <MobilePageFrame chrome="pushed" title={title} back={{ label: k('back'), onPress: onBack }} className="min-h-dvh">
       {page}
     </MobilePageFrame>
   ) : (
