@@ -390,7 +390,7 @@ const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
  */
 export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   // Classes is drawn as of 10:20 AM, and at 10:48 AM only once the late classes are asked for (not-marked, reminded). A teacher's cards count to 11:00 AM from 10:48.
-  ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),
+  ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked', 'no-classwork'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),
   'academics-classes-list:default:teacher': '2027-02-10T17:48:00.000Z',
   // Grade 8 B's roll before its 9:41 AM save, as Owen Wright comes in late; then Simon Myers coming in at 10:46 AM.
   'academics-classes-rollcall:cancel-ask': '2027-02-10T16:36:00.000Z',
