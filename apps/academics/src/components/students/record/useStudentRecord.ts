@@ -47,6 +47,7 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
     marksFailed: marks.isError || (marks.data !== undefined && !days),
     // Oldest first, so the last one is the latest.
     cards: [...(cards.data?.items ?? [])].sort((a, b) => (a.publishedAt ?? a.updatedAt).localeCompare(b.publishedAt ?? b.updatedAt)),
+    cardsFailed: sees.grades && cards.isError,
     moneyFailed: sees.fees && !!invoices.error,
     money: sees.fees && invoices.data ? money(invoices.data.items, today) : null,
     alert: wantsAlert ? alert.data ?? null : null,

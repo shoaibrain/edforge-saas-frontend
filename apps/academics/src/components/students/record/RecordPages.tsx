@@ -135,9 +135,10 @@ function Attendance({ data }: RecordSubPageProps) {
 function Grades({ student, data }: RecordSubPageProps) {
   const { k, fullDay, formatNumber } = useRecordFormat()
   const card = data.cards[data.cards.length - 1]
-  const print = usePrintReportCard(card, student.schoolId)
-  const prints = data.sees.family || data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
-  if (!card) return <Note>{k('gradesNone')}</Note>
+  // A family has no read of the exam the print needs, so none is asked for.
+  const print = usePrintReportCard(data.sees.family ? undefined : card, student.schoolId)
+  const prints = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
+  if (!card) return <Note>{data.cardsFailed ? k('loadFailed') : k('gradesNone')}</Note>
   return (
     <>
     <RecordGroup heading={card.publishedAt ? k('published', { date: fullDay(card.publishedAt) }) : undefined} aria-label={k('grades')}>
@@ -355,7 +356,8 @@ function Support({ student, data }: Pick<RecordSubPageProps, 'student' | 'data'>
     <RecordGroup heading={k('support')}>
       {all && <Fact label={t('programs.iep')} sub={said('medicalInfo', yes(student.medicalInfo?.hasIEP))} />}
       {all && <Fact label={t('programs.plan504')} sub={said('medicalInfo', yes(student.medicalInfo?.has504Plan))} />}
-      {all && <Fact label={t('programs.specialPrograms')} sub={said('specialPrograms', list(student.specialPrograms))} />}
+      {/* The server leaves programmes out of a family's copy, so an empty row would read as none. */}
+      {all && !data.sees.family && <Fact label={t('programs.specialPrograms')} sub={said('specialPrograms', list(student.specialPrograms))} />}
       <Fact label={t('programs.accommodations')} sub={said('accommodations', list(student.accommodations))} />
       {all && !data.sees.family && (student.notes || isOmitted(student, 'notes')) && <Fact label={k('staffNote')} sub={said('notes', student.notes ?? '')} />}
     </RecordGroup>

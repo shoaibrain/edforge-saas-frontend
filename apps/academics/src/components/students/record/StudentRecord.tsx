@@ -161,7 +161,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
               {sees.attendance && (
                 <RecordRow title={k('attendance')} sub={attendanceLine(data, k)} after={<TermStrip data={data} />} onPress={() => open('attendance')} />
               )}
-              {sees.grades && <RecordRow title={k('grades')} sub={data.cards.length ? k('gradesPublished') : k('gradesNone')} onPress={() => open('grades')} />}
+              {sees.grades && <RecordRow title={k('grades')} sub={data.cardsFailed ? k('loadFailed') : data.cards.length ? k('gradesPublished') : k('gradesNone')} onPress={() => open('grades')} />}
               {sees.fees && <RecordRow title={k('fees')} sub={data.moneyFailed ? k('loadFailed') : data.money ? (owing > 0 ? k('owing', { amount: money(owing) }) : k('nothingOwing')) : undefined} onPress={() => open('fees')} />}
             </RecordGroup>
           </>
