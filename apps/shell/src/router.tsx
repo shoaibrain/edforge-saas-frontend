@@ -759,6 +759,18 @@ const messagesSentOneRoute = createRoute({
   component: placePage('who-answered', WhoAnsweredBefore),
 })
 
+// Messages (design v2): every role writes and reads here.
+const messagesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages',
+  component: placePage('messages', NotFound),
+  validateSearch: (search: Record<string, unknown>): { view?: string; c?: string; about?: string } => ({
+    ...(typeof search.view === 'string' ? { view: search.view } : {}),
+    ...(typeof search.c === 'string' ? { c: search.c } : {}),
+    ...(typeof search.about === 'string' ? { about: search.about } : {}),
+  }),
+})
+
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
 // roles, and this stops a typed /finance URL from loading the module for them.
 // On a phone an accountant's Finance overview is their Today (#765).
@@ -981,6 +993,7 @@ const routeTree = rootRoute.addChildren([
     academicsRoute,
     calendarRoute,
     messagesSentOneRoute,
+    messagesRoute,
     financeRoute,
     ...shellLegacyRoutes,
     peopleRoute,

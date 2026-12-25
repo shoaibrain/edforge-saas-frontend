@@ -175,7 +175,18 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+const MESSAGES = 'pending-messages-segments'
+const inbox = (answer: Parameters<typeof http.get>[1]) => ['/api/messages/system/inbox', '/api/messages/conversations'].map((path) => http.get(path, answer))
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  'final-notices-board:default': [],
+  'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
+  'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
+  [`${MESSAGES}:default`]: [],
+  [`${MESSAGES}:empty`]: inbox(() => HttpResponse.json({ items: [] })),
+  [`${MESSAGES}:loading`]: inbox(held),
+  [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
+  [`${MESSAGES}:offline`]: [],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),
