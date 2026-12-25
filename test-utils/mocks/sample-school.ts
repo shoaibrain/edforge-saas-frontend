@@ -63,7 +63,7 @@ import {
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
-import { LATE_ACCOUNTS, LATE_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
+import { LATE_ACCOUNTS, LATE_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
@@ -661,10 +661,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const receipt = [...DRAWN_RECEIPTS.map((r) => r.receipt), LATEST_PAPER].find((r) => r.paymentId === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : receipt && HttpResponse.json(receipt)
     }),
-    // An invoice, and the two drawn receipts, have no message held here; none bounced.
+    // Asked about one paper, no message is held and none bounced, except the drawn invoice. Asked about
+    // receipts, the ones the Payments list draws as unsent are not sent.
     http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
+      if (url.searchParams.get('kind') === 'invoice' && csv(url, 'ids').includes(DRAWN_INVOICE.id)) return HttpResponse.json({ items: [invoiceDelivery()] })
       return HttpResponse.json({ items: url.searchParams.get('kind') === 'receipt' ? csv(url, 'ids').flatMap(receiptDelivery) : [] })
     }),
     http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: false, finDeliveryStatus: true } }) : refused('FORBIDDEN'))),
@@ -701,6 +703,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/finance/schools/:schoolId/student-accounts', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
+      if (url.searchParams.get('studentId') === DRAWN_INVOICE.studentId) return HttpResponse.json({ items: [drawnAccount()], hasMore: false })
       const sort = url.searchParams.get('sort')
       if (sort !== 'daysLate' && sort !== 'overdueAmount') return undefined
       const rows = sort === 'daysLate' ? LATE_ACCOUNTS : [...LATE_ACCOUNTS].sort((a, b) => b.overdueAmount! - a.overdueAmount!)
