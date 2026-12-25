@@ -187,7 +187,7 @@ describe('ClassroomFormPage', () => {
 
     await startScience(user)
     await waitFor(() => expect(within(checks()).getByText('The school-wide check found nothing else')).toBeInTheDocument())
-    expect(apiPost).toHaveBeenLastCalledWith('/academics/sections/check', {
+    expect(apiPost).toHaveBeenLastCalledWith(`/academics/sections/check?schoolId=${SCHOOL}`, {
       mode: 'create',
       section: {
         sectionNumber: 'Science 7 A',
@@ -683,7 +683,7 @@ describe('ClassroomFormPage, edit', () => {
     // The dry run checks the dated change too.
     await waitFor(() =>
       expect(apiPost).toHaveBeenCalledWith(
-        '/academics/sections/check',
+        `/academics/sections/check?schoolId=${SCHOOL}`,
         expect.objectContaining({ mode: 'update', schoolId: SCHOOL, sectionId: 'sci-7a', section: expect.objectContaining({ effectiveDate: '2026-01-05' }) }),
       ),
     )

@@ -265,7 +265,9 @@
         "primary": "Primary",
         "portal": "Portal",
         "pickup": "Pickup"
-      }
+      },
+      "gone": "This guardian has been removed by someone else. Nothing was saved.",
+      "notSaved": "Couldn’t save. Nothing was changed."
     },
     "section": {
       "added": "Added to the classroom.",
@@ -550,7 +552,8 @@
         "noteRequired": "A note is required for an account that already has invoices or payments.",
         "belowSettled": "Can't go below {{amount}}, which is already collected. Void or refund those payments first.",
         "approverRequired": "Only a Principal or a tenant administrator can lower previous dues.",
-        "asofFuture": "The as-of date can't be after the school's today."
+        "asofFuture": "The as-of date can't be after the school's today.",
+        "changed": "Someone else changed this amount. Enter it again if it still needs to change."
       }
     },
     "editStudent": {
@@ -1065,7 +1068,38 @@
     },
     "back": "Academics",
     "count_one": "{{n}} course",
-    "count_other": "{{n}} courses"
+    "count_other": "{{n}} courses",
+    "grid": {
+      "allCourses": "All courses",
+      "course": "Course",
+      "grade": "Grades",
+      "range": "{{from}} to {{to}}",
+      "label": "Courses by grade",
+      "vacant": "No teacher yet",
+      "periods_one": "{{n}} period a week",
+      "periods_other": "{{n}} periods a week",
+      "grades_one": "{{n}} grade",
+      "grades_other": "{{n}} grades",
+      "without_one": "{{n}} without a teacher",
+      "without_other": "{{n}} without a teacher"
+    },
+    "copy": {
+      "button": "Copy from last year",
+      "hint": "Offers last year's courses again in a term of this year. Teachers and classrooms are not copied.",
+      "from": "From",
+      "to": "To",
+      "check": "Check what will be copied",
+      "confirm": "Copy courses",
+      "cancel": "Cancel",
+      "close": "Close",
+      "will_one": "{{count}} course will be offered.",
+      "will_other": "{{count}} courses will be offered.",
+      "done_one": "{{count}} course is now offered.",
+      "done_other": "{{count}} courses are now offered.",
+      "nothing": "Nothing to copy. Every course from that term is already offered or retired.",
+      "failed": "Couldn't copy. Check again before you retry: some grades may have copied.",
+      "noLastYear": "There is no earlier academic year to copy from."
+    }
   },
   "moduleOverview": {
     "band": {
@@ -3073,6 +3107,8 @@
       "subtitle": "For the end of the year, a merge, or a classroom made by mistake. Nothing is deleted.",
       "whereTitle": "{{count}} student is still here. Where do they go?",
       "whereTitle_other": "{{count}} students are still here. Where does each group go?",
+      "studentsTitle": "Students",
+      "loadFailed": "The students and classrooms didn’t load, so nothing can be closed yet.",
       "noStudentsTitle": "No students are here",
       "noStudentsBody": "Nobody needs to move. Closing keeps the classroom's records.",
       "inGradeGroup": "{{count}} {{grades}} student",
@@ -6759,6 +6795,7 @@
       "duplicate": "May be the same child as another record"
     },
     "emptyTitle": "No students yet",
+    "emptyBodyNoClasses": "Bring in last year's list from a spreadsheet, or admit students one at a time.",
     "emptyBody": "Bring in last year's list from a spreadsheet, or admit students one at a time. Classes are ready for them.",
     "importSheet": "Import a spreadsheet",
     "admitOne": "Admit one student",
