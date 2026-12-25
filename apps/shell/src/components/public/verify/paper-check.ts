@@ -3,7 +3,6 @@ export type PaperCheck =
       kind: 'valid' | 'revoked' | 'expired'
       schoolName: string
       documentType: string
-      duplicateNumber?: number
       paperNumber?: string
       holderName?: string
     }
@@ -15,7 +14,6 @@ interface PaperCheckBody {
   status?: unknown
   schoolName?: unknown
   documentType?: unknown
-  duplicateNumber?: unknown
   paperNumber?: unknown
   holderName?: unknown
 }
@@ -60,7 +58,6 @@ export async function checkPaper(token: string, signal?: AbortSignal): Promise<P
     kind: body.status,
     schoolName: body.schoolName,
     documentType: body.documentType,
-    ...(typeof body.duplicateNumber === 'number' ? { duplicateNumber: body.duplicateNumber } : {}),
     ...(typeof body.paperNumber === 'string' && body.paperNumber ? { paperNumber: body.paperNumber } : {}),
     ...(typeof body.holderName === 'string' && body.holderName ? { holderName: body.holderName } : {}),
   }
@@ -73,5 +70,6 @@ export function documentTypeLabel(type: string): string {
     .replace(/[_-]+/g, ' ')
     .trim()
     .toLowerCase()
+    .replace(/\bid\b/g, 'ID')
   return words.charAt(0).toUpperCase() + words.slice(1)
 }

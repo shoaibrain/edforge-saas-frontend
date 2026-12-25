@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { Check, CircleHelp, RotateCw, WifiOff, X } from 'lucide-react'
+import { Check, CircleHelp, Clock, RotateCw, WifiOff, X } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, PAPER } from '@edforge/ui'
 import './verify.css'
@@ -36,12 +36,12 @@ function bold(line: string): ReactNode {
   return line.split(/<b>(.*?)<\/b>/).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part))
 }
 
-function holderLetters(short: string): { given: string; family: string | null } | null {
-  const parts = short.trim().split(/\s+/)
-  const given = Array.from(parts[0] ?? '')[0]
-  if (!given) return null
-  const family = parts.length > 1 ? Array.from(parts[parts.length - 1])[0] : null
-  return { given, family }
+/** The server's short form, "Aidan S.": the first name as printed and the family name's first letter. */
+function holderParts(short: string): { given: string; family: string | null } | null {
+  const parts = short.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return null
+  if (parts.length === 1) return { given: parts[0], family: null }
+  return { given: parts.slice(0, -1).join(' '), family: Array.from(parts[parts.length - 1])[0] }
 }
 
 const PAPER_BODY: CSSProperties = { background: PAPER.paper, color: PAPER.ink }
@@ -51,6 +51,7 @@ const COMPARE: CSSProperties = { boxShadow: `inset 0 -2px 0 ${PAPER.ink}` }
 const RULE: CSSProperties = { borderColor: PAPER.ink, color: PAPER.inkSoft }
 
 const SEAL = 'grid size-14 shrink-0 place-items-center rounded-full'
+const HOLLOW = 'text-[rgb(var(--text-secondary))] shadow-[inset_0_0_0_2px_rgb(var(--text-secondary))]'
 
 function Verdict({ seal, title, note }: { seal: ReactNode; title: string; note: string }) {
   return (
@@ -102,37 +103,36 @@ export function VerifyPaperPage({ token }: { token: string }) {
     )
   } else if (phase.kind === 'valid' || phase.kind === 'revoked' || phase.kind === 'expired') {
     const runOut = phase.kind === 'expired'
-    const withdrawn = phase.kind === 'revoked' || runOut
-    const name = phase.holderName ? holderLetters(phase.holderName) : null
-    const copy = !withdrawn && phase.duplicateNumber !== undefined
+    const withdrawn = phase.kind === 'revoked'
+    const name = phase.holderName ? holderParts(phase.holderName) : null
     const strike = withdrawn ? 'line-through decoration-2 decoration-[rgb(var(--state-danger-mark))]' : ''
     body = (
       <>
         <Verdict
           seal={
-            <span
-              className={`${SEAL} ${withdrawn ? 'bg-[rgb(var(--state-danger-mark))]' : 'bg-[rgb(var(--state-success-mark))]'} text-[rgb(var(--text-on-accent))]`}
-              aria-hidden="true"
-            >
-              {withdrawn ? <X className="size-7" strokeWidth={2.4} /> : <Check className="size-7" strokeWidth={2.4} />}
-            </span>
+            runOut ? (
+              <span className={`${SEAL} ${HOLLOW}`} aria-hidden="true">
+                <Clock className="size-7" strokeWidth={2.4} />
+              </span>
+            ) : (
+              <span
+                className={`${SEAL} ${withdrawn ? 'bg-[rgb(var(--state-danger-mark))]' : 'bg-[rgb(var(--state-success-mark))]'} text-[rgb(var(--text-on-accent))]`}
+                aria-hidden="true"
+              >
+                {withdrawn ? <X className="size-7" strokeWidth={2.4} /> : <Check className="size-7" strokeWidth={2.4} />}
+              </span>
+            )
           }
           title={runOut ? t('verify.statusExpired', 'Run out') : withdrawn ? t('verify.statusRevoked', 'Withdrawn') : t('verify.statusValid', 'Genuine paper')}
           note={
             runOut
-              ? t('verify.expiredNote', '{{school}} issued this paper and its last valid day has passed. Don’t accept it; ask the school for the current one.', {
+              ? t('verify.expiredNote', '{{school}} issued this paper, but the time it was good for is over. Ask for a current one.', {
                   school: phase.schoolName,
                 })
               : withdrawn
-              ? t('verify.revokedNote', '{{school}} issued this paper and has since withdrawn it. Don’t accept it; ask the school for the current one.', {
-                  school: phase.schoolName,
-                })
-              : copy
-                ? t(
-                    'verify.copyNote',
-                    '{{school}} issued this paper. It is copy {{n}}: the school replaced an earlier one, and only this latest copy counts.',
-                    { school: phase.schoolName, n: phase.duplicateNumber },
-                  )
+                ? t('verify.revokedNote', '{{school}} issued this paper and has since withdrawn it. Don’t accept it; ask the school for the current one.', {
+                    school: phase.schoolName,
+                  })
                 : t('verify.validNote', '{{school}} issued this paper and it is still valid.', { school: phase.schoolName })
           }
         />
@@ -146,30 +146,25 @@ export function VerifyPaperPage({ token }: { token: string }) {
             <b className="block text-base">{phase.schoolName}</b>
           </div>
           <div className={`flex flex-wrap items-baseline justify-between gap-3 px-4 pb-1.5 pt-4 ${strike}`}>
-            <b className="title-2">{documentTypeLabel(phase.documentType)}</b>
-            {copy ? (
-              <span className="text-sm" style={INK_SOFT}>
-                {t('verify.copyTag', 'Copy {{n}}', { n: phase.duplicateNumber })}
-              </span>
-            ) : null}
+            <b className="vf-kind">{documentTypeLabel(phase.documentType)}</b>
           </div>
           <dl className={`m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 px-4 pb-3.5 pt-1.5 ${strike}`}>
             {phase.holderName ? (
               <>
-                <dt className="text-sm" style={INK_MUTED}>
+                <dt className="vf-label" style={INK_MUTED}>
                   {t('verify.issuedTo', 'Issued to')}
                 </dt>
-                <dd className="m-0 justify-self-start font-semibold" style={COMPARE}>
+                <dd className="vf-value m-0 justify-self-start font-semibold" style={COMPARE}>
                   {phase.holderName}
                 </dd>
               </>
             ) : null}
             {phase.paperNumber ? (
               <>
-                <dt className="text-sm" style={INK_MUTED}>
+                <dt className="vf-label" style={INK_MUTED}>
                   {t('verify.paperNumber', 'Paper number')}
                 </dt>
-                <dd className="m-0 justify-self-start font-semibold tabular-nums" style={COMPARE}>
+                <dd className="vf-value m-0 justify-self-start font-semibold tabular-nums" style={COMPARE}>
                   {phase.paperNumber}
                 </dd>
               </>
@@ -179,17 +174,17 @@ export function VerifyPaperPage({ token }: { token: string }) {
             <span>{t('verify.checkedNow', 'Checked just now')}</span>
           </div>
         </figure>
-        {withdrawn ? null : (
+        {withdrawn || runOut ? null : (
           <section className="mt-6" aria-labelledby="vf-compare">
             <h2 id="vf-compare" className="mb-2 text-base font-semibold">
               {t('verify.compareTitle', 'Compare with the paper in your hand')}
             </h2>
-            <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-sm text-[rgb(var(--text-secondary))] [&_b]:font-semibold [&_b]:text-[rgb(var(--text-primary))]">
+            <ol className="vf-lines m-0 flex list-decimal flex-col gap-1.5 pl-5 text-[rgb(var(--text-secondary))] [&_b]:font-semibold [&_b]:text-[rgb(var(--text-primary))]">
               {name ? (
                 <li>
                   {name.family
-                    ? bold(t('verify.compareName', 'The name on it starts with <b>{{given}}</b> and the family name with <b>{{family}}</b>.', name))
-                    : bold(t('verify.compareGiven', 'The name on it starts with <b>{{given}}</b>.', name))}
+                    ? bold(t('verify.compareName', 'The first name on it is <b>{{given}}</b> and the family name starts with <b>{{family}}</b>.', name))
+                    : bold(t('verify.compareGiven', 'The first name on it is <b>{{given}}</b>.', name))}
                 </li>
               ) : null}
               {phase.paperNumber ? (
@@ -218,10 +213,8 @@ export function VerifyPaperPage({ token }: { token: string }) {
       <>
         <Verdict
           seal={
-            <span className={`${SEAL} text-[rgb(var(--text-secondary))] shadow-[inset_0_0_0_2px_rgb(var(--text-secondary))]`} aria-hidden="true">
-              {nv ? (
-                <CircleHelp className="size-7" strokeWidth={2.4} />
-              ) : phase.kind === 'offline' ? (
+            <span className={`${SEAL} ${HOLLOW}`} aria-hidden="true">
+              {!nv && phase.kind === 'offline' ? (
                 <WifiOff className="size-7" strokeWidth={2.4} />
               ) : (
                 <CircleHelp className="size-7" strokeWidth={2.4} />
@@ -249,8 +242,8 @@ export function VerifyPaperPage({ token }: { token: string }) {
               </p>
             </>
           ) : (
-            <Button size="lg" onClick={retry}>
-              <RotateCw className="size-5" aria-hidden="true" />
+            <Button variant="filled" className="h-11" onClick={retry}>
+              <RotateCw aria-hidden="true" />
               {t('verify.retry', 'Check again')}
             </Button>
           )}

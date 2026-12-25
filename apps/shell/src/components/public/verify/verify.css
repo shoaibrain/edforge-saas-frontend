@@ -19,6 +19,25 @@
   font-size: 15px;
   line-height: 22px;
 }
+.vf-kind {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 88;
+  font-weight: 650;
+  font-size: 22px;
+  line-height: 26px;
+}
+.vf-label {
+  font-size: 13px;
+  line-height: 20px;
+}
+.vf-value {
+  font-size: 15px;
+  line-height: 20px;
+}
+.vf-lines {
+  font-size: 14px;
+  line-height: 21px;
+}
 @media (max-width: 767px) {
   .vf-title {
     font-size: 26px;
