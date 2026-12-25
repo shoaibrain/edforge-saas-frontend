@@ -335,19 +335,19 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     http.get(`${A}/students/:studentId/family`, ({ params, request }) => {
       const s = students.find((x) => x.id === params.studentId)
-      if (family) return refused('FORBIDDEN')
+      if (family) return refused('FAMILIES_STAFF_ONLY')
       return s ? HttpResponse.json(studentFamily(s)) : notFound(new URL(request.url).pathname)
     }),
     http.get(`${A}/attendance/student/:studentId`, ({ params, request }) => {
       const url = new URL(request.url)
       // As the server: another family's child reads as no days, not as an error.
       if (ownChildren && !ownChildren.has(String(params.studentId))) return HttpResponse.json([])
-      const days = studentAttendance(String(params.studentId), url.searchParams.get('startDate'), url.searchParams.get('endDate'))
-      return days ? HttpResponse.json(days) : notFound(url.pathname)
+      return HttpResponse.json(studentAttendance(String(params.studentId), url.searchParams.get('startDate'), url.searchParams.get('endDate')))
     }),
+    // The planned read: staff who look after the student, and a family for its own.
     http.get(`${A}/schools/:schoolId/health-alerts`, ({ request }) =>
-      ['admin', 'principal', 'vice-principal', 'teacher', 'nurse'].includes(persona ?? '')
-        ? HttpResponse.json(healthAlerts(new URL(request.url).searchParams.get('studentId') ?? ''))
+      family || ['admin', 'principal', 'vice-principal', 'teacher', 'nurse'].includes(persona ?? '')
+        ? HttpResponse.json(healthAlerts(new URL(request.url).searchParams.get('studentId'), ownChildren))
         : refused('FORBIDDEN')),
 
     http.get(`${A}/leave-requests`, ({ request }) => {
