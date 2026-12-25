@@ -250,19 +250,19 @@ export function CoverTask({ schoolId, sectionId, classPeriodId }: CoverTaskProps
     return frame(
       <>
         {offline}
-        <InlineAlert variant="neutral" icon={<CircleCheck aria-hidden="true" className="h-4.5 w-4.5" />} className="mb-5">
+        <InlineAlert variant="neutral" icon={<CircleCheck aria-hidden="true" className="h-4.5 w-4.5 text-text-secondary" />} className="mb-5">
           <span className="flex items-center gap-3">
             <span className="min-w-0 flex-1">{head ? coveredBanner(sub, head) : `${sub} is covering the class.`}</span>
             {head?.endTime && now >= head.endTime ? null : (
-              <Button variant="plain" size="sm" className="-my-1.5 flex-none" disabled={busy} onClick={() => run('release')}>
+              <Button variant="plain" size="sm" className="-my-1.5 flex-none leading-5" disabled={busy} onClick={() => run('release')}>
                 Undo
               </Button>
             )}
           </span>
         </InlineAlert>
         <Group title={NEXT_TITLE} lined>
-          <Row lead={<Avatar name={sub} personId={taken.substitute.staffId} personKind="staff" size="md" />} title={sub} sub={head ? theirNext(sub, head) : undefined} />
-          <Row lead={<Avatar name={me} src={myPhoto} personKind="staff" size="md" />} title="Your Today" sub={yourNext(sub, head?.sectionName ?? 'The class', absent)} />
+          <Row lead={<Avatar name={sub} personId={taken.substitute.staffId} personKind="staff" size="md" />} title={sub} sub={head ? theirNext(sub, head) : undefined} onOpen={() => void navigate({ to: `/people/staff/${taken.substitute!.staffId}` } as never)} />
+          <Row lead={<Avatar name={me} src={myPhoto} personKind="staff" size="md" />} title="Your Today" sub={yourNext(sub, head?.sectionName ?? 'The class', absent)} onOpen={() => void navigate({ to: '/home' })} />
         </Group>
       </>,
       <TaskCommit
@@ -339,14 +339,14 @@ function Group({ title, foot, lined, children }: { title: string; foot?: string;
   )
 }
 
-function Row({ lead, title, sub }: { lead: ReactNode; title: string; sub?: string }) {
+function Row({ lead, title, sub, onOpen }: { lead: ReactNode; title: string; sub?: string; onOpen: () => void }) {
   return (
-    <div className="flex items-start gap-3 px-4 py-2 [&>:first-child]:mt-0.5">
+    <button type="button" onClick={onOpen} className="flex w-full cursor-pointer items-start gap-3 border-0 bg-transparent px-4 py-2 text-left font-sans text-inherit outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-tint [&>:first-child]:mt-0.5">
       {lead}
       <span className="min-w-0 flex-1">
         <span className="block text-phone-subhead leading-5 font-semibold text-text-primary">{title}</span>
         {sub ? <span className="block text-phone-footnote leading-4.5 text-text-secondary">{sub}</span> : null}
       </span>
-    </div>
+    </button>
   )
 }
