@@ -20,7 +20,7 @@ import { useAllResultCards } from '../../../hooks/useResultCards'
 import { byPosition, cardLines } from '../../../lib/exams/cards'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { ResultCardQuickLook } from '../detail/ResultCardsTab'
-import { ExamDock, Stages, Title } from './ExamHead'
+import { ExamDock, Stages, Title, useExamTrail } from './ExamHead'
 import { PublishResults } from './PublishResults'
 
 const TOUCH = '(hover: none) and (pointer: coarse)'
@@ -55,6 +55,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   const sub = !exam || !whole ? '' : published
     ? [exam.publishedAt ? k('publishedOn', { date: formatSchoolDate(exam.publishedAt, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) }) : '', k(all.every((c) => c.status === 'published') ? 'withFamilies' : 'cards', { count: all.length, value: formatNumber(all.length) })].filter(Boolean).join(' · ')
     : k('cards', { count: all.length, value: formatNumber(all.length) })
+  useExamTrail(examId, exam ? title : undefined)
   const toList = () => void navigate({ to: '/exams' })
   // The ledger download, search, filters, totals, subjects and scores stay on the exam's own page.
   const toTab = (tab: 'cards' | 'overview') => () => void navigate({ to: '/exams/$examId', params: { examId }, search: { tab } })
@@ -66,7 +67,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
       <Title title={title} sub={sub} />
     </>
   ) : (
-    <PageHead title={title} sub={sub} back={{ label: k('back'), onPress: toList }} actions={<div className="flex items-center gap-2">{publish}<MoreMenu label={k('more')} items={jobs.map((j) => ({ label: j.label, onSelect: j.onPress }))} /></div>} />
+    <PageHead title={title} sub={sub} actions={<div className="flex items-center gap-2">{publish}<MoreMenu label={k('more')} items={jobs.map((j) => ({ label: j.label, onSelect: j.onPress }))} /></div>} />
   )
 
   if (read.denied || !ctx.perms.viewCards) return <NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />
