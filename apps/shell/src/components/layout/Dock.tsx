@@ -102,9 +102,10 @@ type DockFit = '' | 'tight' | 'fold'
  * fitDock (DK-13): on a phone, the row tightens when the whole row (both
  * ends, not only the capsule) runs past the screen, and folds its words when
  * tight is not enough. Measured at rest with transitions off, on load,
- * resize and whenever the places or the language change; never on scroll.
+ * resize and whenever the places, the language or the text size change; never
+ * on scroll. The ruler is a hidden word: only a new text size resizes it.
  */
-function useDockFit(row: RefObject<HTMLDivElement | null>, device: DockDevice, key: string): DockFit {
+function useDockFit(row: RefObject<HTMLDivElement | null>, ruler: RefObject<HTMLSpanElement | null>, device: DockDevice, key: string): DockFit {
   const [fit, setFit] = useState<DockFit>('')
   const measure = useCallback(() => {
     const el = row.current
@@ -139,8 +140,13 @@ function useDockFit(row: RefObject<HTMLDivElement | null>, device: DockDevice, k
   useLayoutEffect(measure, [measure, key])
   useEffect(() => {
     window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [measure])
+    const text = new ResizeObserver(measure)
+    if (ruler.current) text.observe(ruler.current)
+    return () => {
+      window.removeEventListener('resize', measure)
+      text.disconnect()
+    }
+  }, [measure, ruler])
   return fit
 }
 
@@ -866,6 +872,7 @@ export function Dock({ device, onFinding }: {
   const condensed = useShellScroll((s) => s.condensed) && keeps && !ctx
   const tapAllowed = useCallback(() => dockTapAllowed(performance.now(), shellScroll.lastScrollAt()), [])
   const row = useRef<HTMLDivElement>(null)
+  const ruler = useRef<HTMLSpanElement>(null)
   useShellScrollPart('dock', row, model.level !== 'hidden')
   const look = useShellScroll((s) => s.dockLook)
   const frost = useShellScroll((s) => s.dockFrost)
@@ -900,7 +907,7 @@ export function Dock({ device, onFinding }: {
   }, [role, derived, t, navigate])
   const holdToday = useCallback(() => setGoOpen(true), [])
   const placesKey = `${model.level === 'root' || model.level === 'module' ? model.places.map((p) => p.id).join() : ''}|${ctx ? ctx.pieces.map((p) => p.kind).join() : ''}`
-  const fit = useDockFit(row, device, `${model.level}|${placesKey}|${i18n.language}|${searchAvailable}`)
+  const fit = useDockFit(row, ruler, device, `${model.level}|${placesKey}|${i18n.language}|${searchAvailable}`)
   // One account sheet on every level, hidden dock included: a module's set-up row and a setup
   // page's "‹ Account" open it through the account sheet channel where no circle shows (#760).
   const [accountOpen, setAccountOpen] = useState(false)
@@ -936,7 +943,7 @@ export function Dock({ device, onFinding }: {
         data-ends={ctx?.ends || (pushedCtx && !pushedJobs) || undefined}
         data-under={finding || undefined}
         inert={finding}
-        className={cn('ef-dock', fit && `dk-${fit}`, look && `ef-look-${look}`, frost && 'ef-frost')}
+        className={cn('ef-dock', fit && 'dk-tight', fit === 'fold' && 'dk-fold', look && `ef-look-${look}`, frost && 'ef-frost')}
       >
         {ctx && place && (
           <ContextPieces dock={ctx} place={place} model={model} device={device} tapAllowed={tapAllowed} account={account} today={todayRoute || '/home'} skipTo={todayRoute} go={go} onHoldToday={go ? holdToday : undefined} />
@@ -971,6 +978,7 @@ export function Dock({ device, onFinding }: {
             }}
           />
         )}
+        <span ref={ruler} aria-hidden="true" className="ef-dock-ruler">Aa</span>
       </div>
       {finding && find && (
         <DockFind
