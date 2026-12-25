@@ -17,6 +17,8 @@
     root.setAttribute('data-theme', (dark ? 'dark' : 'light') + (more ? '-more-contrast' : ''))
     root.classList.toggle('dark', dark)
     root.style.colorScheme = dark ? 'dark' : 'light'
+    var bar = document.querySelector('meta[name="theme-color"]')
+    if (bar) bar.setAttribute('content', dark ? (more ? '#0a0907' : '#131210') : more ? '#f2eee7' : '#f2efe9')
     if (state.glass === 'tinted' || state.glass === 'solid') root.classList.add('ef-glass-' + state.glass)
   } catch {
     // storage unavailable: the theme store applies it once the app loads
