@@ -425,7 +425,7 @@ describe('GiveLoginDialog', () => {
 
   it('sends nothing when the connection drops during the Undo window', async () => {
     const user = userEvent.setup()
-    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={20} />)
+    wrap(<GiveLoginDialog staff={STAFF} onClose={vi.fn()} delayMs={60_000} />)
     await user.click(within(await screen.findByRole('dialog', { name: 'Give Asha a login' })).getByRole('button', { name: 'Send invite' }))
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     window.dispatchEvent(new Event('offline'))
