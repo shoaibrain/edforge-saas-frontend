@@ -63,7 +63,7 @@ describe('student record requests name the school', () => {
   })
 
   it("reads the guardians before it offers to reach one", async () => {
-    const { result } = renderHook(() => useContactReach(['s1']), { wrapper })
+    const { result } = renderHook(() => useContactReach(['s1'], 'sch-1'), { wrapper })
     await waitFor(() => expect(result.current.mayReach({ phone: '9800000000' } as never)).toBe(true))
   })
 })
