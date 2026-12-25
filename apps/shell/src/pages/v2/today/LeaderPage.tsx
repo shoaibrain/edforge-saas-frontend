@@ -17,7 +17,7 @@ import { useSchoolClock } from './useSchoolClock'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useTouchWide } from '../../../hooks/useTouchWide'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
-import { COUNTER_TITLE, counterWords, latestAtCounter, paymentsTaken, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
+import { COUNTER_TITLE, counterWords, latestAtCounter, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
 import { useExamsToWrite } from './useExamsToWrite'
 import { allMarkedSentence, clock, leadFigures, leadSentence } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
@@ -134,11 +134,12 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const desked = canMoney && persona === 'admin' && usable
   const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: desked })
   const { data: till, isError: tillFailed, refetch: refetchTill } = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: desked })
-  // The latest at the counter, read past two so voided ones can be left out. A card payment doesn't say whether it was Apple Pay, so the method is said only where the gateway names it.
+  // The latest at the counter.
+  // A card payment doesn't say whether it was Apple Pay, so the method is said only where the gateway names it.
   const latest = useQuery({
-    queryKey: ['today', 'latest-payments', schoolId],
-    queryFn: () => getSchoolPayments(schoolId, { limit: 20 }),
-    enabled: desked,
+    queryKey: ['today', 'latest-payments', schoolId, till?.completed.count, till?.partiallyRefunded.count],
+    queryFn: () => takenPayments(till!, (status) => getSchoolPayments(schoolId, { status, limit: 5 })),
+    enabled: desked && !!till,
     staleTime: 60_000,
   })
   // The latest-due account, for "up to 72 days late".
@@ -173,7 +174,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
-    const desk = office && till ? counterWords({ count: paymentsTaken(till), total: till.netCollected, asOf: now, latest: latestAtCounter(latest.data?.items, today, settings.timezone ?? undefined) }, money) : null
+    const desk = office && till ? counterWords({ count: paymentsTaken(till), total: till.netCollected, asOf: now, latest: latestAtCounter(latest.data, today, settings.timezone ?? undefined) }, money) : null
     return {
       // With no current year (404) the year's reads are never asked, so they are not waited for.
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
