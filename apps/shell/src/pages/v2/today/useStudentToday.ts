@@ -11,7 +11,7 @@ import { usePortalStudentGrades } from '../../../hooks/usePortalStudentGrades'
 import { useHomeAcademicYear } from '../../../hooks/useHomeData'
 import { useStudentClasswork } from '../../../hooks/useStudentClasswork'
 import { useStudentSections } from '../../../hooks/useStudentSections'
-import { dueDays, latestScores, studentToday, type DueDay, type ScoreRow, type StudentTodayView } from './model/student-today'
+import { dueDays, latestScores, studentToday, type DueDay, type ScoreRow, type StudentTodayView, type Words } from './model/student-today'
 
 const PAUSES = new Set(['lunch', 'recess', 'break', 'assembly'])
 
@@ -26,7 +26,7 @@ function dayIn(value: string, timeZone: string | undefined): string {
   return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date(value))
 }
 
-export function useStudentToday(schoolId: string, studentId: string, today: string, now: string, timeZone?: string, timeless = false): StudentToday {
+export function useStudentToday(schoolId: string, studentId: string, today: string, now: string, words: Words, timeZone?: string, timeless = false): StudentToday {
   const timetable = usePortalTimetable(schoolId, today, today, { enabled: true })
   const sections = useStudentSections(studentId, schoolId)
   const bells = useClassPeriods(schoolId)
@@ -45,15 +45,16 @@ export function useStudentToday(schoolId: string, studentId: string, today: stri
         teachers: new Map((sections.data ?? []).flatMap((s) => (s.teacherName ? [[s.sectionId, s.teacherName] as const] : []))),
         now,
         timeless,
+        words,
       }),
     }
-  }, [timetable, sections.isLoading, sections.data, bells, studentId, today, now, timeless])
+  }, [timetable, sections.isLoading, sections.data, bells, studentId, today, now, timeless, words])
 
   const due: StudentToday['due'] = sections.isError || work.isError
     ? { state: 'failed' }
     : sections.isLoading || work.isLoading
       ? { state: 'loading' }
-      : { state: 'ready', days: dueDays(work.data.flatMap((w) => (w.dueDate ? [{ id: w.id, title: w.title, due: dayIn(w.dueDate, timeZone) }] : [])), today) }
+      : { state: 'ready', days: dueDays(work.data.flatMap((w) => (w.dueDate ? [{ id: w.id, title: w.title, due: dayIn(w.dueDate, timeZone) }] : [])), today, words) }
 
   const yearId = useHomeAcademicYear(schoolId).data?.yearId
   const marks = usePortalStudentGrades(studentId, schoolId, { academicYearId: yearId, enabled: !!yearId })

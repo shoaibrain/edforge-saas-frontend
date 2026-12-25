@@ -3,30 +3,29 @@
  * marks only; the design's test scores and a boarder's evening have no read
  * yet.
  */
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { BookOpen, FileText, Presentation } from 'lucide-react'
 import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
-import { schoolToday } from '@edforge/date-utils'
+import { localDigits, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { PortalRoleProvider } from '../../../lib/portal-role'
 import { useStudentIdentity } from '../../../hooks/useStudentIdentity'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
+import { clockText } from '../clock-text'
 import { PageTitle } from '../PageTitle'
+import type { Words } from './model/student-today'
 import { longDay } from '../long-day'
 import { useSchoolClock } from './useSchoolClock'
 import { useStudentToday } from './useStudentToday'
 import { useTermName, useTerms } from './useTermName'
 
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
-const DAY_TITLE = 'Your day'
-const COMING_UP_TITLE = 'Coming up'
-const SCORES_TITLE = 'Latest scores'
 /** The old portal page, still the way to every mark and to attendance until the student's own pages replace it. */
-const SEE_ALL = { label: 'See all', href: '/student-portal' }
+const SEE_ALL_HREF = '/student-portal'
 
-const weekday = (date: string) => new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
-const shortDate = (date: string) => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+const dateText = (date: string, language: string, shape: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(language.startsWith('ne') ? 'ne-NP' : 'en-US', { ...shape, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
 
 interface Props {
   schoolId: string
@@ -34,9 +33,10 @@ interface Props {
 }
 
 function Loading() {
+  const { t } = useTranslation('portal')
   return (
     <div aria-busy="true">
-      <p className="sr-only" role="status">Loading today…</p>
+      <p className="sr-only" role="status">{t('studentToday.loading')}</p>
       <Skeleton className="mb-4.5 h-36 rounded-2xl" />
       <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
         {[0, 1, 2].map((i) => <SkeletonRow key={i} index={i} kind="today" lead="tile" />)}
@@ -49,7 +49,11 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   const { zone, unread } = useSchoolZone()
   const today = schoolToday(zone)
   const now = useSchoolClock(zone)
-  const { day, due, scores } = useStudentToday(schoolId, studentId, today, now, zone, unread)
+  const { t, i18n } = useTranslation('portal')
+  const language = i18n.language
+  const words = useMemo<Words>(() => ({ t: (key, values) => t(key, values), time: (value) => clockText(value, language), n: (value) => localDigits(String(value), language) }), [t, language])
+  const seeAll = { label: t('studentToday.seeAll'), href: SEE_ALL_HREF }
+  const { day, due, scores } = useStudentToday(schoolId, studentId, today, now, words, zone, unread)
   // The student's Calendar lists no classes of their own, so the rest of the day opens here.
   const [wholeDay, setWholeDay] = useState(false)
   const seeDay = href('calendar/day')
@@ -60,7 +64,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
     <>
       {day.state === 'loading' && <Loading />}
       {day.state === 'failed' && (
-        <OverviewSection title={DAY_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load your timetable. The rest of Today is up to date." onRetry={day.retry} />} />
+        <OverviewSection title={t('studentToday.yourDay')} rows={[]} error={<ErrorState size="inline" title={t('studentToday.timetableError')} onRetry={day.retry} />} />
       )}
       {view?.card && (
         <OverviewTask
@@ -74,44 +78,44 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
       <OverviewPair>
         {view?.day && (
           <OverviewSection
-            title={DAY_TITLE}
+            title={t('studentToday.yourDay')}
             summary={view.day.summary}
             rows={(wholeDay ? view.day.all : view.day.rows).map((r) => ({ key: r.key, date: r.time ? { day: r.time, date: r.per, now: r.now } : undefined, title: r.title, sub: r.sub, href: seeDay ?? undefined }))}
-            foot={view.day.more > 0 ? { text: wholeDay ? undefined : `${view.day.more} more today`, label: wholeDay ? 'Show less' : 'See the day', onSelect: () => setWholeDay((open) => !open) } : undefined}
+            foot={view.day.more > 0 ? { text: wholeDay ? undefined : t('studentToday.moreToday', { count: view.day.more, n: words.n(view.day.more) }), label: wholeDay ? t('studentToday.showLess') : t('studentToday.seeDay'), onSelect: () => setWholeDay((open) => !open) } : undefined}
           />
         )}
         {scores.state === 'failed' && (
-          <OverviewSection title={SCORES_TITLE} link={SEE_ALL} error={<ErrorState size="inline" title="Couldn't load your marks. The rest of Today is up to date." />} />
+          <OverviewSection title={t('studentToday.scores')} link={seeAll} error={<ErrorState size="inline" title={t('studentToday.scoresError')} />} />
         )}
         {scores.state === 'ready' && scores.rows.length === 0 && (
-          <OverviewSection title={SCORES_TITLE} link={SEE_ALL}>
-            <p className="m-0 text-sm leading-5.5 text-text-secondary">No final marks yet. One shows here once your teacher publishes it.</p>
+          <OverviewSection title={t('studentToday.scores')} link={seeAll}>
+            <p className="m-0 text-sm leading-5.5 text-text-secondary">{t('studentToday.noScores')}</p>
           </OverviewSection>
         )}
         {scores.state === 'ready' && scores.rows.length > 0 && (
           <OverviewSection
-            title={SCORES_TITLE}
+            title={t('studentToday.scores')}
             rows={scores.rows.map((r) => ({
               key: r.key,
               lead: <FileText aria-hidden="true" className="h-4.5 w-4.5" />,
               title: r.title,
-              sub: [terms?.find((t) => t.id === r.termId)?.name, r.day && shortDate(r.day)].filter(Boolean).join(' · ') || undefined,
+              sub: [terms?.find((t) => t.id === r.termId)?.name, r.day && dateText(r.day, language, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · ') || undefined,
               value: r.value,
               strong: true,
-              href: SEE_ALL.href,
+              href: SEE_ALL_HREF,
             }))}
-            foot={{ text: 'This school year', ...SEE_ALL }}
+            foot={{ text: t('studentToday.thisYear'), ...seeAll }}
           />
         )}
       </OverviewPair>
       {due.state === 'failed' && (
-        <OverviewSection title={COMING_UP_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load what's coming up. The rest of Today is up to date." />} />
+        <OverviewSection title={t('familyToday.comingUp')} rows={[]} error={<ErrorState size="inline" title={t('studentToday.comingUpError')} />} />
       )}
       {due.state === 'ready' && (
         <OverviewSection
-          title={COMING_UP_TITLE}
-          summary={due.days.length ? undefined : 'Nothing is due this week.'}
-          rows={due.days.map((d) => ({ key: d.date, lead: <BookOpen aria-hidden="true" className="h-4.5 w-4.5" />, title: d.title, sub: `${weekday(d.date)}, ${shortDate(d.date)} · ${d.sub}`, href: seeDay ?? undefined }))}
+          title={t('familyToday.comingUp')}
+          summary={due.days.length ? undefined : t('studentToday.nothingDue')}
+          rows={due.days.map((d) => ({ key: d.date, lead: <BookOpen aria-hidden="true" className="h-4.5 w-4.5" />, title: d.title, sub: `${dateText(d.date, language, { weekday: 'long' })}, ${dateText(d.date, language, { month: 'short', day: 'numeric' })} · ${d.sub}`, href: seeDay ?? undefined }))}
         />
       )}
     </>
@@ -120,7 +124,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
 
 function Student({ schoolId, href }: Props) {
   useFramePage()
-  const { t } = useTranslation('portal')
+  const { t, i18n } = useTranslation('portal')
   const { zone } = useSchoolZone()
   const today = schoolToday(zone)
   const term = useTermName(schoolId, today)
@@ -128,12 +132,12 @@ function Student({ schoolId, href }: Props) {
 
   return (
     <>
-      <PageTitle title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle title={t('familyToday.title')} line={term ? <>{longDay(today, i18n.language)} <span className="text-text-tertiary">· {term}</span></> : longDay(today, i18n.language)} />
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>
       {isLoading && <Loading />}
-      {!!error && <ErrorState size="page" title="Couldn't load your record" onRetry={() => void refetch()} />}
+      {!!error && <ErrorState size="page" title={t('studentToday.recordError')} onRetry={() => void refetch()} />}
       {!isLoading && !error && !studentId && <ErrorState size="page" title={t('noStudent.title')} description={t('noStudent.body')} />}
       {studentId && <Day schoolId={schoolId} studentId={studentId} href={href} />}
     </>
