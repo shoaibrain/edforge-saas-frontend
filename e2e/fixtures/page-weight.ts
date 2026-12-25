@@ -10,15 +10,32 @@ export interface Script {
   kb: number
 }
 
+export interface Load {
+  scripts: Script[]
+  /** A script that didn't arrive, or an error the page threw: either would make the total too small. */
+  failures: string[]
+}
+
 /** Call before page.goto; await the result once the page has settled. */
-export function watchScripts(page: Page): () => Promise<Script[]> {
+export function watchScripts(page: Page): () => Promise<Load> {
   const bodies: Promise<Script>[] = []
+  const failures: string[] = []
+  // /_vercel/ scripts exist only on the host, never in a local build.
+  const isScript = (url: string) => {
+    const { pathname } = new URL(url)
+    return pathname.endsWith('.js') && !pathname.startsWith('/_vercel/')
+  }
   page.on('response', (res) => {
+    if (!isScript(res.url())) return
     const { pathname } = new URL(res.url())
-    if (!pathname.endsWith('.js') || !res.ok()) return
+    if (!res.ok()) return void failures.push(`${res.status()} ${pathname}`)
     bodies.push(res.body().then((body) => ({ path: pathname, kb: gzipSync(body, { level: 9 }).length / 1024 })))
   })
-  return () => Promise.all(bodies)
+  page.on('requestfailed', (req) => {
+    if (isScript(req.url())) failures.push(`${req.failure()?.errorText ?? 'failed'} ${new URL(req.url()).pathname}`)
+  })
+  page.on('pageerror', (error) => failures.push(error.message))
+  return async () => ({ scripts: await Promise.all(bodies), failures })
 }
 
 export const totalKb = (scripts: Script[]): number => Math.round(scripts.reduce((n, s) => n + s.kb, 0) * 10) / 10

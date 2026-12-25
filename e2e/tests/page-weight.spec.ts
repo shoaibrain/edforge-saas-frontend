@@ -38,14 +38,15 @@ async function open(page: Page, { role, route }: Budget) {
   await one(`/api/academics/sections/${CLASS_ID}`, { ...SCALE_SECTIONS[0], sectionId: CLASS_ID, id: CLASS_ID })
   const student = { ...PARITY_STUDENTS[0], studentId: STUDENT_ID, id: STUDENT_ID }
   await one(`/api/academics/students/${STUDENT_ID}`, student)
+  await one(`/api/academics/attendance/student/${STUDENT_ID}`, [])
   await one(`/api/academics/students/${STUDENT_ID}/profile`, {
     ...student,
     currentEnrollment: { enrollmentId: 'enr-1', academicYearId: 'ay-1', academicYearName: '2026-27', gradeLevel: student.gradeLevel, enrollmentDate: '2026-04-14', status: 'active' },
   })
-  const scripts = watchScripts(page)
+  const loaded = watchScripts(page)
   await page.goto(route)
   await settle(page)
-  return scripts()
+  return loaded()
 }
 
 test.describe('page weight @smoke', () => {
@@ -53,15 +54,31 @@ test.describe('page weight @smoke', () => {
     test.describe(name, () => {
       test.use({ role: budget.role })
       test(`stays within ${budget.capKb} KB`, async ({ page }) => {
-        const scripts = await open(page, budget)
+        const { scripts, failures } = await open(page, budget)
         console.log(`page weight ${name}: ${totalKb(scripts)} KB in ${scripts.length} scripts (cap ${budget.capKb})`)
         // A page that failed to open would pass by downloading less than it does.
         expect(new URL(page.url()).pathname).toBe(new URL(budget.route, page.url()).pathname)
-        await expect(page.getByText(/not found|couldn.t open/i)).toHaveCount(0)
+        await expect(page.getByText(/not found|couldn.t open|didn.t load/i)).toHaveCount(0)
+        expect(failures).toEqual([])
         expect(overWeight(name, scripts, budget.capKb)).toBeNull()
       })
     })
   }
+
+  test.describe('a script that does not arrive', () => {
+    const today = BUDGETS['today-admin']
+    test.use({ role: today.role })
+    test('is reported, not left out of the total', async ({ page }) => {
+      await page.route('**/missing-script.js', (route) => route.fulfill({ status: 404, body: '' }))
+      await page.addInitScript(() => {
+        window.addEventListener('DOMContentLoaded', () => {
+          document.head.appendChild(Object.assign(document.createElement('script'), { src: '/missing-script.js' }))
+        })
+      })
+      const { failures } = await open(page, today)
+      expect(failures).toContain('404 /missing-script.js')
+    })
+  })
 
   test.describe('a heavy library slipping into Today', () => {
     const today = BUDGETS['today-admin']
@@ -75,7 +92,7 @@ test.describe('page weight @smoke', () => {
           document.head.appendChild(Object.assign(document.createElement('script'), { src: '/slipped-in-library.js' }))
         })
       })
-      const scripts = await open(page, today)
+      const { scripts } = await open(page, today)
       expect(scripts.map((s) => s.path)).toContain('/slipped-in-library.js')
       expect(overWeight('today-admin', scripts, today.capKb)).toContain('/slipped-in-library.js')
     })
