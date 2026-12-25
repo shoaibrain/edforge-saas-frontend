@@ -173,6 +173,8 @@ export function CalendarPage({ role }: { role: V2Role }) {
     const def = CALENDAR_LAYERS.find((each) => each.id === layer.id)!
     return def.short ?? def.word
   })
+  // A student's next class and a teacher's week come from their timetable: a failed read says so, never "no class".
+  const classesLost = own.isError && (role === 'student' ? view === 'schedule' || (view === 'week' && phone) : role === 'teacher' && view === 'week')
   const lost = calendar.isError || (school.isError && !school.dates) || (onTheBell && bell.isError)
   const loading = !read || school.isLoading || weekLoading || bell.isLoading || (view === 'week' && own.isLoading)
 
@@ -192,7 +194,8 @@ export function CalendarPage({ role }: { role: V2Role }) {
     if (loading) {
       return <LoadingState key={view}>{view === 'day' && leads(role) ? <DaySkeleton phone={phone} /> : <CalendarPane><CalendarSkeleton rows={view === 'month' ? 8 : 9} /></CalendarPane>}</LoadingState>
     }
-    if (isEmpty && !filters.find && filters.hidden.size === 0) return <EmptyPane scene={scene} />
+    // Nothing is called empty while a part of it didn't load.
+    if (isEmpty && failed.length === 0 && !filters.find && filters.hidden.size === 0) return <EmptyPane scene={scene} />
     switch (view) {
       case 'day':
         return leads(role) ? <LeaderDay scene={scene} /> : <OwnDayPane scene={scene} />
@@ -295,6 +298,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
           phone={phone}
         />
         {!lost && failed.length > 0 && <ErrorState size="inline" className={FAILED_LINE} title={CALENDAR_ERROR_WORDS.layers(failed)} onRetry={calendar.retry} />}
+        {!lost && classesLost && <ErrorState size="inline" className={FAILED_LINE} title={CALENDAR_ERROR_WORDS.classes} onRetry={own.retry} />}
         {pane()}
       </div>
       {event.used && <NewEventSheet draft={event.draft} open={event.open} onDraft={event.write} onClose={event.close} kindsToAdd={event.kinds} kinds={kinds} dates={dates} today={clock.date} online={online} adding={event.adding} canHide={event.canHide} />}
