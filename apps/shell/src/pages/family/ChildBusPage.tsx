@@ -10,7 +10,8 @@
  * A parent sees only their own child, and the bus only while its trip runs.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Navigate, useNavigate, useParams } from '@tanstack/react-router'
+import { Navigate, useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import CollectPage from './CollectPage'
 import { useQuery } from '@tanstack/react-query'
 import { Bus, Phone, UserCheck } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -261,7 +262,7 @@ function ChildBus() {
   )
   const collect = isOn('acadCollectors') && isOn('acadTransportPlanChanges')
   const linkList = [
-    ...(collect ? [{ key: 'collect', icon: <UserCheck aria-hidden="true" />, title: t('collect.page'), sub: t('collect.linkSub'), onPress: () => void navigate({ to: '/home/bus/$studentId/collect', params: { studentId: own.studentId } }) }] : []),
+    ...(collect ? [{ key: 'collect', icon: <UserCheck aria-hidden="true" />, title: t('collect.page'), sub: t('collect.linkSub'), onPress: () => void navigate({ to: '/home/bus/$studentId', params: { studentId: own.studentId }, search: { collect: true } }) }] : []),
     ...(running && phase.stale && call ? [{ key: 'call', icon: <Phone aria-hidden="true" />, title: t('childBus.call'), sub: t('childBus.callSub'), href: `tel:${call}` }] : []),
   ]
   const links = linkList.length > 0 && <LiveLinks links={linkList} />
@@ -317,7 +318,8 @@ function ChildBus() {
 export default function ChildBusPage() {
   const on = useAcadFlag('acadBusPages')
   const { status } = useFeatureSwitches()
-  if (on) return <ChildBus />
+  const { collect } = useSearch({ strict: false }) as { collect?: boolean }
+  if (on) return collect ? <CollectPage /> : <ChildBus />
   // The school's switches are still on their way: a deep link waits for the answer.
   return status === 'loading' ? <LiveSkeleton /> : <Navigate to="/home" replace />
 }

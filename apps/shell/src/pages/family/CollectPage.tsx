@@ -1,6 +1,5 @@
 /**
- * Someone else collects (`/home/bus/$studentId/collect`, approved
- * `people/transport/someone-else`): a parent tells the bus who takes their child off today, and
+ * Someone else collects (approved `people/transport/someone-else`, at `/home/bus/$studentId?collect`): a parent tells the bus who takes their child off today, and
  * sees the card the helper will see.
  *
  * Differences from the drawing, until the server has them: faces are initials, "Home with a
@@ -173,7 +172,7 @@ function Collect() {
   return (
     <div className="max-w-160">
       <header className="mb-5">
-        <button type="button" className="ef-btn plain touch -ms-3" onClick={() => void navigate({ to: '/home/bus/$studentId', params: { studentId: own.studentId } })}>
+        <button type="button" className="ef-btn plain touch -ms-3" onClick={() => void navigate({ to: '/home/bus/$studentId', params: { studentId: own.studentId }, search: {} })}>
           {t('collect.back', { name })}
         </button>
         <h1 className="m-0">{title}</h1>
