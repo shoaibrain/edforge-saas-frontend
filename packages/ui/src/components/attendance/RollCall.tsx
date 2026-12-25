@@ -1347,7 +1347,7 @@ function MarkMenu({
     }
   }
 
-  const left = typeof window === 'undefined' ? x : Math.min(x, window.innerWidth - 208)
+  const left = typeof window === 'undefined' ? x : Math.min(x, window.innerWidth - 216)
   const top = typeof window === 'undefined' ? y : Math.min(y, window.innerHeight - (heading ? 232 : 160))
   return (
     <div
@@ -1357,7 +1357,7 @@ function MarkMenu({
       onKeyDown={onKeyDown}
       // allow-presentation-style: the menu opens where the press or the seat is
       style={{ left, top }}
-      className="fixed z-50 flex min-w-[200px] flex-col rounded-[var(--radius-lg)] bg-[rgb(var(--background-elevated))] p-1.5 shadow-[var(--shadow-float)]"
+      className="fixed z-50 flex min-w-52 flex-col rounded-[var(--radius-lg)] bg-[rgb(var(--background-elevated))] p-1.5 shadow-[var(--shadow-float)]"
     >
       {heading && <div className="px-3 py-1.5 text-phone-footnote text-[rgb(var(--text-secondary))]">{heading}</div>}
       {(
