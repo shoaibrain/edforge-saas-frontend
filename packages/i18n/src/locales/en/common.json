@@ -472,7 +472,16 @@
       "who": "Your school admin can give you access.",
       "back": "Back to Today"
     },
-    "emptyRegion": "Nothing here yet"
+    "emptyRegion": "Nothing here yet",
+    "fresh": {
+      "asOf": "As of {{asOf}}",
+      "offline": "As of {{asOf}} · offline · changes save on this phone",
+      "noInternet": "No internet · as of {{asOf}} · {{note}}"
+    },
+    "load": {
+      "title": "Couldn't load this page",
+      "body": "Check your connection and try again. Nothing you saved is lost."
+    }
   },
   "settingsKit": {
     "setByOrganization": "Set by your organization · the same at all {{schools}} schools",
