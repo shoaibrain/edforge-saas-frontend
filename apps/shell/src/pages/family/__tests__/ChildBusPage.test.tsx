@@ -29,7 +29,7 @@ vi.mock('@edforge/api-client/hooks', () => ({ useStudentBus: (_s: string, id: st
 
 const gate = vi.hoisted(() => ({ on: true, status: 'ready' }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: () => gate.on }))
-vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: gate.status }) }))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: gate.status, isOn: () => false }) }))
 
 import ChildBusPage from '../ChildBusPage'
 

@@ -72,6 +72,7 @@ const TermsPage = lazyRouteComponent(() => import('./components/public/pages/Ter
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
 const ChildBusPage = lazyRouteComponent(() => import('./pages/family/ChildBusPage'))
+const CollectPage = lazyRouteComponent(() => import('./pages/family/CollectPage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
 const SettingsPage = lazyRouteComponent(() => import('./pages/SettingsPage'))
 const AccountPage = lazyRouteComponent(() => import('./pages/settings/account'))
@@ -526,6 +527,12 @@ const childBusRoute = createRoute({
   component: ChildBusPage,
 })
 
+const collectRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/home/bus/$studentId/collect',
+  component: CollectPage,
+})
+
 const schoolsRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/schools',
@@ -937,6 +944,7 @@ const routeTree = rootRoute.addChildren([
   protectedRoute.addChildren([
     homeRoute,
     childBusRoute,
+    collectRoute,
     schoolsRoute,
     ...devRoutes,
     settingsRoute.addChildren([

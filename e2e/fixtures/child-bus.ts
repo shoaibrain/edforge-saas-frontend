@@ -33,11 +33,23 @@ export interface ChildBusMockOptions {
   /** Ethan has no route. */
   noBus?: boolean
   off?: boolean
+  /** The school lets a family name who else collects (with an adult already on Ethan's list). */
+  collectors?: boolean
 }
 
-export async function mockChildBusApi(page: Page, { trip = 'running', boardedAt, twoChildren = false, noBus = false, off = false }: ChildBusMockOptions = {}) {
+export async function mockChildBusApi(page: Page, { trip = 'running', boardedAt, twoChildren = false, noBus = false, off = false, collectors = false }: ChildBusMockOptions = {}) {
   const asked: string[] = []
-  await page.route('**/api/tenants/my/settings**', (r) => r.fulfill(json({ featureSwitches: { acadTransport: !off, acadBusTracking: !off } })))
+  await page.route('**/api/tenants/my/settings**', (r) =>
+    r.fulfill(json({ featureSwitches: { acadTransport: !off, acadBusTracking: !off, acadCollectors: collectors, acadTransportPlanChanges: collectors } })),
+  )
+  const sent: unknown[] = []
+  await page.route('**/api/academics/students/*/collectors?**', (r) =>
+    r.fulfill(json({ studentId: 'k-ethan', items: [{ collectorId: 'c-maya', name: 'Maya Carter', relationship: 'Aunt', kind: 'standing', status: 'active' }] })),
+  )
+  await page.route('**/api/academics/transport/students/*/plan-changes', (r) => {
+    sent.push(r.request().postDataJSON())
+    return r.fulfill(json({ changeId: 'ch1' }, 201))
+  })
   await page.route('**/api/academics/students?**', (r) =>
     r.fulfill(json({ items: twoChildren ? [child('k-ethan', 'Ethan'), child('k-anna', 'Anna')] : [child('k-ethan', 'Ethan')] })),
   )
@@ -70,5 +82,5 @@ export async function mockChildBusApi(page: Page, { trip = 'running', boardedAt,
   await page.route('**/api/schools/*', (r) =>
     r.fulfill(json({ schoolId: SCHOOL_ID, name: 'Alder Ridge School', institutionTelephones: [{ institutionTelephoneNumberTypeDescriptor: 'Main', telephoneNumber: '(555) 010-2000' }] })),
   )
-  return { asked }
+  return { asked, sent }
 }

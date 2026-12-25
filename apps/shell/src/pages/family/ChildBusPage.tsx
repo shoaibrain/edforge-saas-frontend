@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Bus, Phone } from 'lucide-react'
+import { Bus, Phone, UserCheck } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAcadFlag } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
@@ -71,6 +71,7 @@ function ChildBus() {
   const read = useStudentBus(schoolId, own?.studentId, { canRead: family.isParent, role: 'Parent' })
   const online = useOnlineStatus()
   const phone = useIsPhone()
+  const { isOn } = useFeatureSwitches()
   const pad = 'pt-2'
   useFramePage()
 
@@ -258,9 +259,12 @@ function ChildBus() {
       rest={crew.busColour ? t('childBus.colour', { colour: crew.busColour }) : undefined}
     />
   )
-  const links = running && phase.stale && call && (
-    <LiveLinks links={[{ key: 'call', icon: <Phone aria-hidden="true" />, title: t('childBus.call'), sub: t('childBus.callSub'), href: `tel:${call}` }]} />
-  )
+  const collect = isOn('acadCollectors') && isOn('acadTransportPlanChanges')
+  const linkList = [
+    ...(collect ? [{ key: 'collect', icon: <UserCheck aria-hidden="true" />, title: t('collect.page'), sub: t('collect.linkSub'), onPress: () => void navigate({ to: '/home/bus/$studentId/collect', params: { studentId: own.studentId } }) }] : []),
+    ...(running && phase.stale && call ? [{ key: 'call', icon: <Phone aria-hidden="true" />, title: t('childBus.call'), sub: t('childBus.callSub'), href: `tel:${call}` }] : []),
+  ]
+  const links = linkList.length > 0 && <LiveLinks links={linkList} />
 
   const myName = direction === 'to_school' ? pickup : drop
   const sub = myName ? [busLabel, t('childBus.sub', { stop: myName })].filter(Boolean).join(' · ') : busLabel

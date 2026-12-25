@@ -64,3 +64,15 @@ test('a child without a bus, and another family’s child', async ({ page }) => 
   await expect(page.getByText('This bus is for the child’s own family')).toBeVisible({ timeout: 90_000 })
   expect(asked).not.toContain('k-someone-else')
 })
+
+test('@phone a parent names who collects their child this afternoon', async ({ page }) => {
+  const { sent } = await mockChildBusApi(page, { collectors: true })
+  await page.goto('/home/bus/k-ethan')
+  await page.getByRole('button', { name: /Someone else collects/ }).click({ timeout: 90_000 })
+  await expect(page.getByRole('heading', { level: 1, name: 'Who collects Ethan today' })).toBeVisible()
+  await page.getByRole('button', { name: /Maya Carter/ }).click()
+  await shot(page, 'collect')
+  await page.getByRole('button', { name: 'Maya Carter collects Ethan today' }).click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0]).toMatchObject({ kind: 'otherCollector', collectorId: 'c-maya', directions: ['from_school'], dates: ['2027-02-10'] })
+})
