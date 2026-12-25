@@ -18,6 +18,8 @@ import type { Page } from '@playwright/test'
 import { FEW_SCHOOLS, SAMPLE, classByKey, schoolDto, sessionPermissions, sessionPersona, sessionProfile, staffNamed, studentNamed } from '../../test-utils/fixtures/sample-school'
 import { lessonSectionDto, lessonsOf } from '../../test-utils/fixtures/sample-school/day'
 import { PAID_RECEIPT, WAITING_RECEIPT } from '../../test-utils/fixtures/sample-school/receipts'
+import { UNIT_TEST, WINTER_EXAM } from '../../test-utils/fixtures/sample-school/exam-sheets'
+import { SAMPLE_EXAMS } from '../../test-utils/fixtures/sample-school/exams'
 import { PERIOD_ROLL } from '../../test-utils/fixtures/sample-school/drawn'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
 import { coverPeriod } from '../../test-utils/mocks/sample-school-cover'
@@ -38,6 +40,9 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   ['finance-payments-receipt', () => ({ paymentId: PAID_RECEIPT.payment.id })],
   ['academics-classes-rollcall--period', () => ({ sectionId: lessonId(PERIOD_ROLL.classKey, PERIOD_ROLL.subject) })],
   ['academics-classes-marks', () => ({ sectionId: lessonId('10A', 'Science') })],
+  ['academics-exams-exam', () => ({ examId: WINTER_EXAM.examId })],
+  ['academics-exams-results', () => ({ examId: SAMPLE_EXAMS.find((e) => e.examName === 'Fall term exams')!.examId })],
+  ['academics-exams-', () => ({ examId: UNIT_TEST.examId })],
   // Drawn on Preston Sullivan, whom the design's data file does not have: left unfilled until it does.
   ['pending-leaving-leave-school', () => ({ studentId: '$studentId' })],
   ['people-staff-give-login', () => ({ staffId: staffNamed('Rebecca Sanders').id })],
@@ -51,7 +56,7 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
 
 /**
  * A capture's route with its record filled in: Grade 8 B, Ethan Carter and his family, Claire Greene,
- * unless the screen draws another. A record the sample school doesn't hold yet (an exam, an invoice, a
+ * unless the screen draws another. A record the sample school doesn't hold yet (an invoice, a
  * bus route) stays as written, so its page says the record is missing.
  */
 export function sampleRoute(screen: string, route: string, search?: string): string {
@@ -67,6 +72,16 @@ export function sampleRoute(screen: string, route: string, search?: string): str
     return encodeURIComponent(record[key])
   })
   return `${path}?${query}`
+}
+
+function importDryRun(students: Record<string, string>[]) {
+  const needed = [['firstName', 'first_name_required'], ['lastName', 'last_name_required'], ['birthDate', 'birth_date_invalid']] as const
+  const rows = students.map((student, i) => {
+    const reasons = needed.filter(([field]) => !student[field]).map(([, code]) => ({ code, message: code }))
+    return { row: i + 1, outcome: reasons.length ? 'fix' : 'new', reasons }
+  })
+  const count = (outcome: string) => rows.filter((row) => row.outcome === outcome).length
+  return { dryRun: true, imported: 0, enrolled: 0, skipped: 0, errors: [], rows, counts: { new: count('new'), update: 0, fix: count('fix'), skip: 0 } }
 }
 
 export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string }): Promise<void> {
@@ -101,6 +116,11 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
           : route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Not mocked' }) }),
     )
   }
+  // The Import page's check of a chosen file (a dry run): a row lacking a name or a birthday waits for a fix.
+  await page.route('**/api/academics/students/import', (route) => {
+    const body = route.request().method() === 'POST' ? (route.request().postDataJSON() as { dryRun?: boolean; students: Record<string, string>[] }) : null
+    return body?.dryRun ? route.fulfill(json(importDryRun(body.students))) : route.fallback()
+  })
   await gets(page, '**/api/tenants/*', () => ({
     id: SAMPLE.tenant.id,
     name: SAMPLE.tenant.name,
