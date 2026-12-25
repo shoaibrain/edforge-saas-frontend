@@ -1,0 +1,27 @@
+import type { ReactNode } from 'react'
+import { cn } from '@edforge/ui'
+
+export const card = 'rounded-2xl border-[0.5px] border-separator bg-background-secondary'
+export const heading = 'm-0 text-phone-body font-semibold'
+export const quiet = 'text-sm leading-5 text-text-secondary'
+
+/** The school's words as a family receives them (the design's speech bubble). */
+export function Bubble({ title, body, foot, className }: { title: string; body: string; foot?: ReactNode; className?: string }) {
+  return (
+    <p data-clarity-mask="true" className={cn('my-2 ms-4.5 whitespace-pre-line rounded-[14px] rounded-br-[4px] bg-background-tertiary px-3.5 py-2.5 text-phone-subhead leading-5.5', className)}>
+      <b className="block font-semibold">{title}</b>
+      {body}
+      {foot && <small className="mt-1 block text-end text-xs leading-4 text-text-secondary">{foot}</small>}
+    </p>
+  )
+}
+
+/** A school that has the feature off, said plainly. */
+export function Calm({ title, detail }: { title: string; detail: string }) {
+  return (
+    <div className="max-w-140 py-5">
+      <p className="m-0 mb-1.5 text-base leading-6">{title}</p>
+      <p className={cn('m-0', quiet)}>{detail}</p>
+    </div>
+  )
+}
