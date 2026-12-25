@@ -10,7 +10,7 @@
  * when there is no value (a birthday opens years back, not on this month).
  */
 
-import { useState, useMemo, useCallback, useRef, useEffect, useId, useLayoutEffect } from 'react'
+import { useState, useMemo, useCallback, useRef, useEffect, useId, useLayoutEffect, type SelectHTMLAttributes } from 'react'
 import { Portal } from '@headlessui/react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -44,10 +44,15 @@ interface BsDatePickerProps {
   className?: string
 }
 
-// The calendar header's year and month menus: compact, inside the picker, where a labelled Select does not fit.
-// eslint-disable-next-line edforge-design-system/no-local-form-style-constants
-const SELECT_CLASS =
-  'min-w-0 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-1.5 py-1 text-xs font-medium text-[rgb(var(--text-primary))] disabled:opacity-50 phone:min-h-11 phone:text-sm'
+/** The calendar header's year and month menus: compact, inside the picker, where a labelled Select does not fit. */
+function HeaderSelect({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <HeaderSelect
+      className={`min-w-0 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-1.5 py-1 text-xs font-medium text-[rgb(var(--text-primary))] disabled:opacity-50 phone:min-h-11 phone:text-sm ${className ?? ''}`}
+      {...props}
+    />
+  )
+}
 
 function deviceToday(): string {
   const now = new Date()
@@ -260,12 +265,11 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
           value={viewYear}
           disabled={disabled}
           onChange={(e) => setViewYear(Number(e.target.value))}
-          className={SELECT_CLASS}
-        >
+                  >
           {years.map((y) => (
             <option key={y} value={y}>{num(y)} BS</option>
           ))}
-        </select>
+        </HeaderSelect>
         <button
           type="button"
           onClick={() => navigateYear(1)}
@@ -287,18 +291,17 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <div className="flex flex-col items-center">
-          <select
-            // allow-native-form-control: the date picker's own control, built into the shared calendar
+          <HeaderSelect
             aria-label={tr('month', 'Month')}
             value={viewMonth}
             disabled={disabled}
             onChange={(e) => setViewMonth(Number(e.target.value))}
-            className={`${SELECT_CLASS} font-semibold text-sm`}
+            className="font-semibold text-sm"
           >
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
               <option key={m} value={m}>{bsMonthName(m, bsLocale)}</option>
             ))}
-          </select>
+          </HeaderSelect>
           <div className="text-xs text-[rgb(var(--text-tertiary))]">
             {adSpan}
           </div>
