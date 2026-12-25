@@ -78,7 +78,7 @@ const CHANGED = argv.includes('--changed')
 const excused = []
 /** CI on a public repository: name checks, never the approved design's words or values. */
 const PUBLIC = argv.includes('--public-log')
-const named = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--out', '--allow', '--sample-over', '--part', '--app'].includes(argv[i - 1]))
+const named = argv.filter((a, i) => !a.startsWith('--') && !['--base', '--base-app', '--out', '--allow', '--sample-over', '--part', '--app'].includes(argv[i - 1]))
 const ids = named.filter((a) => !goldenKey(a))
 /** Golden captures (`<locked id>@golden-<name>`): a kit's golden page scored against its frame, one capture each. */
 const GOLDEN = named.filter((a) => goldenKey(a))
@@ -323,32 +323,20 @@ if (RUN_DESIGN) {
   // gates) has neither, so it leaves it to the design-gate job, which never passes the flag.
   const left = argv.includes('--static')
   if (off.length && !left) {
+    const dir = join(OUT, 'off-units')
     const captures = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
     const on = JSON.stringify(Object.fromEntries(off.map((id) => [id, onUnits(captures, id)])))
-    const prove = (dir, wanted, url) => {
-      spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), 'off-units', dir], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, ...(url ? { PLAYWRIGHT_BASE_URL: url } : {}), DESIGN_OFF_UNITS: wanted.join(','), DESIGN_ON_UNITS: on } })
-      const file = join(dir, 'off-units.jsonl')
-      const rows = new Map((existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []).map((r) => [`${r.id}|${r.device}`, r]))
-      const found = []
-      for (const id of wanted) {
-        for (const d of captures.screens[id]?.devices ?? []) {
-          const r = rows.get(`${id}|${d}`)
-          if (!r) found.push({ id, line: `${id} ${d}: switched off, and its proof didn't run (see the run above)` })
-          else if (r.problem) found.push({ id, line: `${id} ${d}: switched off for ${r.persona}, but ${r.problem}`, proven: true })
-          else if (r.opens) found.push({ id, opens: `${id} ${d}: switched off for ${r.persona}; its button opens ${r.opens}` })
-        }
+    spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), 'off-units', dir], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, DESIGN_OFF_UNITS: off.join(','), DESIGN_ON_UNITS: on } })
+    const file = join(dir, 'off-units.jsonl')
+    const rows = new Map((existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []).map((r) => [`${r.id}|${r.device}`, r]))
+    for (const id of off) {
+      for (const d of captures.screens[id]?.devices ?? []) {
+        const r = rows.get(`${id}|${d}`)
+        if (!r) lines.push(`${id} ${d}: switched off, and its proof didn't run (see the run above)`)
+        else if (r.problem) lines.push(`${id} ${d}: switched off for ${r.persona}, but ${r.problem}`)
+        else if (r.opens) opensLines.push(`${id} ${d}: switched off for ${r.persona}; its button opens ${r.opens}`)
       }
-      return found
     }
-    const found = prove(join(OUT, 'off-units'), off)
-    // Only a unit uat already switches off can have been failing there.
-    const before = new Set(offUnits(JSON.parse(readFileSync(join(ROOT, 'scripts/design-parity/map.json'), 'utf8'))))
-    const again = found.filter((f) => f.proven && before.has(f.id))
-    const url = COMPARE && again.length ? await baseApp() : null
-    const same = url ? splitLines(again.map((f) => f.line), prove(join(OUT, 'base-off-units'), [...new Set(again.map((f) => f.id))], url).map((f) => f.line)).inherited : []
-    inherited.push(...same)
-    lines.push(...splitLines(found.flatMap((f) => (f.line ? [f.line] : [])), same).own)
-    opensLines.push(...found.flatMap((f) => (f.opens ? [f.opens] : [])))
   }
   if (lines.length) failures.push(`place roles: ${lines.length}`)
   const proof = left ? `${off.length} switched-off captures not opened by this static run: the design-gate job proves them` : `${off.length} switched-off captures proven not drawn`
