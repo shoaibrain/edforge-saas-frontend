@@ -30,7 +30,7 @@ function hhmm(iso: string, timeZone: string | undefined): string {
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
 }
 
-export function useTeacherToday(schoolId: string, today: string, now: string, timeZone?: string): TeacherToday {
+export function useTeacherToday(schoolId: string, today: string, now: string, timeZone?: string, timeless = false): TeacherToday {
   const own = useTimetable(schoolId, { mine: true }, today)
   const { data: bellData, isLoading: bellLoading, refetch: refetchBell } = useClassPeriods(schoolId)
   const classes = useSectionsSummary(schoolId, { mine: true, date: today })
@@ -82,6 +82,6 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
     }
     const around = { homeroom: home && view ? { sectionId: home.sectionId, view } : null, context }
     if (!timetable) return { state: 'failed', retry: () => { own.refetch(); void refetchBell() }, ...around }
-    return { state: 'ready', view: teacherToday({ periods, bell: slots, attendance, now, lessons, coverUnavailable: timetable.coverUnavailable }), ...around }
-  }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons])
+    return { state: 'ready', view: teacherToday({ periods, bell: slots, attendance, now, lessons, coverUnavailable: timetable.coverUnavailable, timeless }), ...around }
+  }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons, timeless])
 }
