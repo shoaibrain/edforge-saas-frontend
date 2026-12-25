@@ -286,7 +286,7 @@ describe('AddStudentPage', () => {
     expect(screen.queryByText(/9841000000/)).not.toBeInTheDocument()
     expect(screen.getByText(/9841111111/)).toBeInTheDocument()
     expect(screen.getByTitle(/contactRestrictedHint|^Contact restricted/)).toBeInTheDocument()
-    const [father, mother] = screen.getAllByRole('checkbox', { name: 'Primary' })
+    const [father, mother] = screen.getAllByRole('checkbox', { name: /^Primary|students\.add\.primary/ })
     expect(father).toBeDisabled()
     expect(mother).toBeChecked()
     sibling.guardians = [{ firstName: 'Hari', lastName: 'Sharma', relationship: 'father', phone: '9841000000', isPrimary: true, canPickup: true }]
