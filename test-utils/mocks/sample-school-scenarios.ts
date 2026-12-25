@@ -212,9 +212,7 @@ const inbox = (answer: Parameters<typeof http.get>[1]) => ['/api/messages/system
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   [`${NOTES}:default`]: absentMorning,
-  [`${NOTES}:offline`]: absentMorning,
   [`${TEXT_QUEUE}:default`]: absentMorning,
-  [`${TEXT_QUEUE}:offline`]: absentMorning,
   // Nobody absent, or a read that failed.
   [`${NOTES}:empty`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? HttpResponse.json({ items: [], hasMore: false }) : undefined)), ...absentMorning],
   [`${NOTES}:error`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? failed('Attendance')() : undefined)), ...absentMorning],

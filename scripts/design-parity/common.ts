@@ -373,7 +373,6 @@ const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
  */
 export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   // The absence notes are drawn from attendance read at 9:10 AM.
-  'final-whatsapp-absence-notes:offline': '2027-02-10T16:10:00.000Z',
   'final-whatsapp-absence-notes:default': '2027-02-10T16:10:00.000Z',
   'final-whatsapp-absence-notes:empty': '2027-02-10T16:10:00.000Z',
   // Classes is drawn as of 10:20 AM, and at 10:48 AM only once the late classes are asked for (not-marked, reminded). A teacher's cards count to 11:00 AM from 10:48.
