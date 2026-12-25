@@ -13,6 +13,7 @@ import { configureAmplify } from '@edforge/auth'
 import { i18nReady, initI18n } from '@edforge/i18n'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
+import { withoutPaperChecks } from './lib/private-addresses'
 import { installChunkErrorHandlers } from './lib/chunk-error-handler'
 import { registerServiceWorker } from './sw/register'
 import { listenForInstallPrompt } from './hooks/useInstallPrompt'
@@ -57,8 +58,8 @@ function render() {
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
         {/* In dev both load debug scripts from va.vercel-scripts.com, which the e2e host allowlist rejects. */}
-        {import.meta.env.PROD && <Analytics />}
-        {import.meta.env.PROD && <SpeedInsights />}
+        {import.meta.env.PROD && <Analytics beforeSend={withoutPaperChecks} />}
+        {import.meta.env.PROD && <SpeedInsights beforeSend={withoutPaperChecks} />}
       </QueryClientProvider>
     </StrictMode>
   )
