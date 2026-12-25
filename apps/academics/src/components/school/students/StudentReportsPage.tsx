@@ -13,7 +13,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowLeft, ClipboardList, Contact, Download, FileSpreadsheet, Repeat } from 'lucide-react'
 import { Button, Checkbox, DateInput, Select, cn } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
-import { useResourcePermissions } from '@edforge/abac'
+import { usePersonas, useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { readApiError } from '@edforge/api-client/errors'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -39,6 +39,7 @@ import { MOVEMENTS_MAX_DAYS } from '../../../types/wave1'
 import { YearChip } from '../YearChip'
 import { gradeName } from '../curriculum/labels'
 import { useAllStudents, useStudentClassrooms } from './useStudentsData'
+import { ScreenNoAccess } from '../../common/ScreenNoAccess'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
@@ -64,6 +65,12 @@ function H2({ id, children }: { id: string; children: ReactNode }) {
 }
 
 export function StudentReportsPage() {
+  const personas = usePersonas(undefined, useActiveSchoolId())
+  if (!personas.some((p) => p === 'admin' || p === 'principal')) return <ScreenNoAccess screen="reports" />
+  return <StudentReports />
+}
+
+function StudentReports() {
   const { t } = useAcademicsI18n()
   const schoolId = useActiveSchoolId() || ''
   const archetype = useTenantContext().archetype ?? null

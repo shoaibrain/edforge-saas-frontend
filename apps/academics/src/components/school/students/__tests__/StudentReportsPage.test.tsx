@@ -27,7 +27,7 @@ vi.mock('@edforge/ui', async (importOriginal) => {
   return { ...ui, DateInput: ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => <ui.Input aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} /> }
 })
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype }) }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ edit: true }) }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => ['admin'], useResourcePermissions: () => ({ edit: true }) }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: calendar } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../lib/api', () => ({ api: {}, apiGet: (...a: unknown[]) => apiGet(...a), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
