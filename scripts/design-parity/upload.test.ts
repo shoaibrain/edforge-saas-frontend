@@ -5,7 +5,7 @@ import { MAP, sampleFile } from './common'
 
 describe('a sample file for an upload step', () => {
   it('is found by its name', () => {
-    expect(existsSync(sampleFile('students.csv'))).toBe(true)
+    expect(existsSync(sampleFile('students-check.csv'))).toBe(true)
   })
 
   it.each(['../map.json', '../../e2e/fixtures/users.csv', '/etc/passwd', 'sub/students.csv', 'students.csv/..', '.env', 'students.json'])(
