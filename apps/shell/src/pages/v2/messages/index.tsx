@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { ChevronLeft, Eye, SquarePen } from 'lucide-react'
+import { ChevronLeft, Eye } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
@@ -53,6 +53,9 @@ import { Supervised } from './Supervised'
 import { useMyParty } from './useMyParty'
 import { listTime, type When } from './when'
 import { WriteOffice } from './WriteOffice'
+
+/** Staff whose dock holds Messages: for them it is a place, not a pushed page. */
+const IN_DOCK: readonly string[] = ['staff', 'counselor']
 
 export default function MessagesPage() {
   const user = useAuthStore((s) => s.user)
@@ -136,9 +139,11 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const recipients = useRecipients(schoolId, { role, canRead: newable })
   const people = recipients.rows.filter((r) => r.party.kind !== 'office' && (shown === 'colleagues' ? r.party.kind === 'staff' : r.party.kind !== 'staff'))
   const startNew = newable && recipients.state === 'ready' && people.length > 0 ? () => setStarting(true) : undefined
-  // Staff reach Messages from Today, so on a phone it is a pushed page: Back and New in the dock.
-  const pushed = staff && device !== 'desktop'
-  useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs: phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew } } : undefined } : null)
+  // Most staff reach Messages from Today, so on a phone it is a pushed page: Back and New in the dock.
+  const pushed = staff && device !== 'desktop' && !IN_DOCK.includes(persona)
+  // Where Messages is in the dock, the places stay and New sits beside them.
+  const jobs = staff && phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew } } : undefined
+  useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs } : jobs ? { shape: 'list', kind: 'Conversation', places: true, jobs } : null)
   const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
 
@@ -328,12 +333,6 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
     // A page that says it is offline itself, or draws what the design draws, gets no banner from the frame.
     <div data-page-offline={online ? undefined : ''}>
       {!(phone && threadOpen) && head}
-      {phone && !pushed && !threadOpen && startNew && (
-        <Button variant="plain" className="mb-2" onClick={startNew}>
-          <SquarePen aria-hidden="true" />
-          {t('newConversation')}
-        </Button>
-      )}
       {phone && !threadOpen && offlineLine}
       {starting && (
         <NewConversation

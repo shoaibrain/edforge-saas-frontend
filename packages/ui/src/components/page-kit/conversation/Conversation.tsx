@@ -788,7 +788,7 @@ export function ConversationEmpty({ title, body, near, action }: ConversationEmp
         </ul>
       )}
       {action && (
-        <button type="button" className={cn(stateButton.filled, focusRing)} onClick={action.onPress}>
+        <button type="button" className={cn(stateButton.filled, phone && 'touch min-h-11', focusRing)} onClick={action.onPress}>
           <SquarePen aria-hidden="true" />
           {action.label}
         </button>
