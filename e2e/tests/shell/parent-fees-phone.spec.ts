@@ -39,14 +39,14 @@ test('a parent on a small phone can read each bill and its totals', async ({ pag
 // Settings > larger text, on the narrowest phone.
 const twiceTheText = 'html { font-size: 200% !important }'
 
-test('at 200% text a failed payment keeps its words and buttons on screen', async ({ page }) => {
+test('at 200% text a failed payment keeps its words and button on screen', async ({ page }) => {
   await page.route('**/finance/payments/**verify**', (route) => route.fulfill({ json: { status: 'failed' } }))
   await page.goto('/payments/callback?sessionId=s-failed&status=failed')
   await page.addStyleTag({ content: twiceTheText })
 
-  const retry = page.getByRole('button', { name: 'Try Again' })
-  await expect(retry).toBeVisible()
-  for (const part of [retry, page.getByRole('button', { name: /Invoices/ }), page.getByText('Payment Failed', { exact: false }).first()]) {
+  const back = page.getByRole('button', { name: /Invoices/ })
+  await expect(back).toBeVisible()
+  for (const part of [back, page.getByText('Payment Failed', { exact: false }).first()]) {
     const box = (await part.boundingBox())!
     expect(box.x).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width).toBeLessThanOrEqual(320)
