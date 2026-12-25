@@ -1,11 +1,14 @@
 /**
  * What the pull request didn't cause. A capture, finding or switched-off proof that fails exactly the same way
- * on the app built without the change (uat's) is reported, not counted. "Exactly the same" is the point: a
+ * on the app built without the change (uat's) is reported, not counted. A capture must also be drawn the same. "Exactly the same" is the point: a
  * capture the change moved at all, for better or worse, is judged in full, so a page being built gets no
  * allowance from the page it replaces. Only a capture the base already mapped, with its map entry unchanged,
  * can be excused: mapping a page means passing it. A run whose HEAD is already in the base (uat into main)
  * excuses nothing.
  */
+
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 /** Two builds of one page under the pinned clock score alike; these absorb rendering noise only. */
 export const STRUCTURE_NOISE = 0.5
@@ -24,6 +27,22 @@ export function mappedBefore(headMap, baseMap, id) {
   if (!before || JSON.stringify(before) !== JSON.stringify(headMap?.screens?.[key])) return false
   const status = persona ? before.as?.[persona] : before.status
   return status !== undefined && status !== 'not built yet'
+}
+
+/**
+ * True when both builds drew the same screenshot, byte for byte. The checks do not read everything on a
+ * page (a skeleton's column header), so equal scores alone would let such a change through.
+ */
+export function sameCapture(headDir, head, baseDir, base) {
+  const image = (dir, row) => {
+    try {
+      return readFileSync(join(dir, row.files.react))
+    } catch {
+      return null
+    }
+  }
+  const a = image(headDir, head)
+  return a !== null && image(baseDir, base)?.equals(a) === true
 }
 
 /** True when a parity row came out the same on both builds. An error or a missing score is never "the same". */

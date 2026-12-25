@@ -60,7 +60,7 @@ import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matche
 import { goldenKey } from '../design-lock/map-check.mjs'
 import { offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
 import { FIGURE_GAPS } from '../design-parity/structure.mjs'
-import { BUILD_ENV, mappedBefore, sameResult, splitLines, stripIds } from './inherited.mjs'
+import { BUILD_ENV, mappedBefore, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
@@ -494,7 +494,9 @@ if (!STATIC) {
   if (url) {
     run('parity', join(OUT, 'base-parity'), [...new Set(old.map((s) => s.capture))], url)
     const before = parityRows(join(OUT, 'base-parity'))
-    const same = old.filter((s) => sameResult(s.head, before.get(s.row))).flatMap((s) => s.lines)
+    const same = old
+      .filter((s) => sameResult(s.head, before.get(s.row)) && sameCapture(join(OUT, 'parity'), s.head, join(OUT, 'base-parity'), before.get(s.row)))
+      .flatMap((s) => s.lines)
     inherited.push(...same)
     lines.splice(0, lines.length, ...splitLines(lines, same).own)
   }

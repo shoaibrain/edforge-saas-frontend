@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BUILD_ENV, mappedBefore, sameResult, splitLines, stripIds } from './inherited.mjs'
+import { BUILD_ENV, mappedBefore, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
 
 const check = (name: string, react: string, critical = true) => ({ name, react, critical, design: 'd' })
 const row = (failed = [check('fixed words', 'absent')], structure = 71, score = 80) => ({ score, structure: { score: structure, failed } })
@@ -39,6 +40,25 @@ describe('a page that loses more of the design', () => {
 
   it('is another result when the change is past what the message prints', () => {
     expect(sameResult(lost('has "a" and 9 more', ['a', 'c']), lost('has "a" and 9 more', ['a', 'b']))).toBe(false)
+  })
+})
+
+describe('the two screenshots', () => {
+  const dir = () => mkdtempSync(join(tmpdir(), 'inherited-'))
+  const [head, base] = [dir(), dir()]
+  const shot = { files: { react: 'classes--react.png' } }
+  writeFileSync(join(head, shot.files.react), 'Homeroom teacher')
+
+  it('excuse only when drawn the same: a header no check reads still counts', () => {
+    writeFileSync(join(base, shot.files.react), 'Homeroom teacher')
+    expect(sameCapture(head, shot, base, shot)).toBe(true)
+    writeFileSync(join(base, shot.files.react), 'Zebra crossing')
+    expect(sameCapture(head, shot, base, shot)).toBe(false)
+  })
+
+  it('never excuse when a screenshot is missing', () => {
+    expect(sameCapture(dir(), shot, dir(), shot)).toBe(false)
+    expect(sameCapture(head, shot, base, undefined)).toBe(false)
   })
 })
 
