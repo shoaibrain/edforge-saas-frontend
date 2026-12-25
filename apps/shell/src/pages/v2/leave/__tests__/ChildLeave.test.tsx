@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render as draw, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
@@ -19,7 +20,11 @@ vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: unknown
 vi.mock('../../../../lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchool: { name: 'Alder Ridge School' } }), useSettings: () => ({ timezone: 'America/Denver' }) }))
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: vi.fn(), useFramePage: vi.fn() }))
 
+vi.mock('../../../../services/calendar.service', () => ({ getCalendarDates: () => Promise.resolve({ items: [] }) }))
+
 import ChildLeave from '../ChildLeave'
+
+const render = (page: React.ReactElement) => draw(<QueryClientProvider client={new QueryClient()}>{page}</QueryClientProvider>)
 
 describe('ChildLeave', () => {
   beforeEach(() => {
@@ -44,6 +49,7 @@ describe('ChildLeave', () => {
   it('offers to cancel a leave that is still ahead', () => {
     state.items = [{ leaveId: 'l1', studentId: 's1', fromDate: '2999-02-18', toDate: '2999-02-22', days: 2, category: 'family', status: 'pending', version: 1 }]
     render(<ChildLeave childId="s1" onChild={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /Family/i }))
     expect(screen.getByRole('button', { name: /cancel leave|leave\.cancel/i })).toBeTruthy()
   })
 })

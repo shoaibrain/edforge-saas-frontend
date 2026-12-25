@@ -144,6 +144,16 @@
     "child": "your child"
   },
   "leave": {
+    "range": "{{from}} to {{to}}",
+    "which": "Which days",
+    "closed": "school closed",
+    "closedNotCounted": "Days the school is closed aren’t counted.",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "askDays_one": "Ask for {{count}} school day",
+    "askDays_other": "Ask for {{count}} school days",
+    "honest": "Approved leave doesn’t mark attendance by itself. The teacher sees {{name}} is on leave and marks them excused.",
+    "yourReason": "Your reason",
     "title": "Leave",
     "titleOf": "{{name}}’s leave",
     "off": "{{school}} doesn’t take leave requests in EdForge. Tell {{name}}’s class teacher the way you usually do.",
@@ -172,14 +182,14 @@
     "cancelBody": "{{days}}. The school sees it’s cancelled, and expects them those days.",
     "cancelFailed": "Couldn’t cancel it. Try again.",
     "kind": "What kind of leave",
-    "from": "First day away",
-    "to": "Last day away",
     "tooLong": "Leave can cover at most {{max}} days, and this is {{days}}.",
     "reason": "A few words for the teacher",
-    "who": "Only your family, the class teacher and the school’s leaders see this.",
+    "who": "Only your family, the homeroom teacher and the school’s leaders see this.",
     "needReason": "Say why, in a few words.",
-    "decides": "A school leader or {{name}}’s class teacher decides. The answer shows here. Approved leave doesn’t mark attendance by itself.",
+    "decides": "{{name}}’s homeroom teacher or a school leader decides.",
     "notSent": "Couldn’t send it. It’s still here.",
-    "send": "Send to the school"
+    "send": "Send to the school",
+    "answerHere": "The answer shows here.",
+    "ifApproved": "If it’s approved, the teacher marks {{name}} excused in attendance on those days."
   }
 }
