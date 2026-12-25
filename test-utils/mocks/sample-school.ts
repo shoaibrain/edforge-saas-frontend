@@ -68,7 +68,7 @@ import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, shee
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
-import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES } from '../fixtures/sample-school/scores'
+import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES, SCIENCE_SHEET } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
 const A = '/api/academics'
@@ -159,6 +159,7 @@ export const SWITCHES_ON = {
   acadSharedContacts: true,
   acadStandards: true,
   acadClassworkSchedule: true,
+  acadScoreSheets: true,
   acadClassworkAttachments: true,
   acadTransferCertificate: true,
   acadStudentDocuments: true,
@@ -190,6 +191,17 @@ const STAMPED = '2027-02-01T15:00:00.000Z'
 const lateBills = (): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false })
 
 const ownSections = () => STUDENT_DAY.map((c, i) => ({ sectionId: `own-${i + 1}`, sectionName: c.subject, courseId: `own-course-${i + 1}`, courseName: c.subject, teacherName: c.teacher }))
+
+/** The fall term's final marks, published at its end; the winter term's are not final yet. */
+const ownGrades = (studentId: string) => ({
+  studentId,
+  academicYearId: SAMPLE.year.id,
+  gpa: null,
+  grades: ownSections().slice(0, 2).map((s, i) => ({
+    courseId: s.courseId, courseName: s.courseName, termId: SAMPLE.year.terms[0]!.id, isFinal: true,
+    letterGrade: i === 0 ? 'A−' : 'B+', publishedAt: `2026-12-${18 - i}T17:00:00.000Z`,
+  })),
+})
 
 /** The design's two assignments due tomorrow, in the student's Science and English classes. */
 function dueSoon() {
@@ -343,6 +355,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (!readsExams(persona)) return refused('FORBIDDEN')
       return params.examId === SCIENCE_PAPER.examId ? HttpResponse.json(scoresAsked(SCIENCE_SCORES, new URL(request.url))) : undefined
     }),
+    http.get(`${A}/exams/:examId/score-sheets`, ({ params }) =>
+      !readsExams(persona) ? refused('FORBIDDEN') : HttpResponse.json({ examId: params.examId, examStatus: 'in_progress', items: params.examId === SCIENCE_PAPER.examId ? [SCIENCE_SHEET] : [] }),
+    ),
     http.get(`${A}/grading-policies`, () => (readsExams(persona) || family ? HttpResponse.json([GRADING_POLICY]) : refused('FORBIDDEN'))),
     // The exam itself. Its timetable and progress (`view`) belong to the exam's own screens and are not answered here.
     http.get(`${A}/exams/:examId`, ({ params, request }) => {
@@ -367,6 +382,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const mark = persona === 'parent' ? childMarks().get(String(params.studentId)) : undefined
       return mark ? HttpResponse.json({ items: [mark], hasMore: false }) : notFound(new URL(request.url).pathname)
     }),
+    http.get(`${A}/students/:studentId/grades`, ({ params, request }) =>
+      ethan && params.studentId === ethan.id
+        ? HttpResponse.json(ownGrades(ethan.id))
+        : notFound(new URL(request.url).pathname)),
     http.get(`${A}/classwork`, ({ request }) => {
       const url = new URL(request.url)
       if (!ethan) return notFound(url.pathname)
@@ -597,8 +616,15 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const drawn = DRAWN_RECEIPTS.find((r) => r.payment.id === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : drawn && HttpResponse.json(drawn.receipt)
     }),
-    // No invoice or receipt has a message held here, and none bounced.
-    http.get('/api/finance/schools/:schoolId/billing-messages', () => (readsMoney(persona) ? HttpResponse.json({ items: [] }) : refused('FORBIDDEN'))),
+    // Asked about one paper, no message is held and none bounced. Asked about the morning's receipts,
+    // all went but the latest two, as the accountant's Today draws it.
+    http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const ids = (new URL(request.url).searchParams.get('ids') ?? '').split(',')
+      const unsent = new Set(PAYMENTS_TODAY.slice(0, 2).map((p) => p.id))
+      return HttpResponse.json({ items: ids.length > 1 ? ids.map((id) => ({ kind: 'receipt', id, state: unsent.has(id) ? 'not_sent' : 'delivered', deliveryKnown: true, messages: [] })) : [] })
+    }),
+    http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: false, finDeliveryStatus: true } }) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/money-requests', () => (readsMoney(persona) ? HttpResponse.json({ items: [], hasMore: false }) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/refunds', () => (readsMoney(persona) ? HttpResponse.json({ items: [waitingRefund()], hasMore: false }) : refused('FORBIDDEN'))),
     http.get('/api/finance/schools/:schoolId/approvals', () =>

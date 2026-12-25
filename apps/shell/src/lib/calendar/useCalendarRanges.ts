@@ -2,7 +2,7 @@
  * The calendar's reads for one or more BS months (#717 CK-05, plan §4.5): one
  * query per read, at most four in flight through one gate, keys built with
  * `rangeKey`, and the months either side prefetched so a month switch draws
- * from the cache. The Year view reads its whole BS year at once (one ledger
+ * from the cache (unless the caller has no way to step a month). The Year view reads its whole BS year at once (one ledger
  * read, plan §4.5); Day reads that same year ledger for "School day 170 of 274".
  */
 import { useEffect, useMemo } from 'react'
@@ -111,6 +111,7 @@ export function useCalendarMonths(
   months: readonly BsMonth[],
   layers: readonly LayerId[],
   words: Pick<SourceWords, 'closed'>,
+  { prefetchNeighbours = true }: { prefetchNeighbours?: boolean } = {},
 ) {
   const queryClient = useQueryClient()
   const ranges = useMemo(
@@ -121,7 +122,7 @@ export function useCalendarMonths(
   const { views, ...state } = useRangeViews(source, schoolId, isoRanges, layers, words)
 
   useEffect(() => {
-    if (!schoolId || ranges.length === 0) return
+    if (!prefetchNeighbours || !schoolId || ranges.length === 0) return
     const first = ranges[0].month
     const last = ranges[ranges.length - 1].month
     for (const m of [shiftMonth(first, -1), shiftMonth(last, 1)]) {
@@ -129,7 +130,7 @@ export function useCalendarMonths(
       if (!range) continue
       for (const read of source.reads(schoolId, range, layers)) void queryClient.prefetchQuery(queryOptions(read))
     }
-  }, [queryClient, source, schoolId, ranges, layers])
+  }, [prefetchNeighbours, queryClient, source, schoolId, ranges, layers])
 
   const data: MonthData[] = ranges.map(({ month, range }, i) => ({ month, range, ...views[i] }))
 

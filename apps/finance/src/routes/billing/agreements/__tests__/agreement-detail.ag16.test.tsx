@@ -46,7 +46,7 @@ vi.mock('@edforge/finance-services', () => ({
   usePaymentsOfStudents: () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn() }),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
 }))
-vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsTenantAdmin: () => true, usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => ['admin'], useFinanceFlag: () => false, useIsTenantAdmin: () => true, usePermission: () => true }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('../../../../stores/app.store', () => ({
   useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }),
