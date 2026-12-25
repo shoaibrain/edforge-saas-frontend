@@ -18,6 +18,7 @@ import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { CHANGED_BODY, DRAWN_NOTICE, drawnNotice, sampleTags } from '../fixtures/sample-school/notices'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
+import { formsList } from '../fixtures/sample-school/forms-list'
 import { DRAWN_INVOICE, askedVoid, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { scoresAsked } from './sample-school'
 
@@ -295,6 +296,12 @@ const homeEmpty = [
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   'final-notices-board:default': [],
+  'pending-forms-list:default': [],
+  'pending-forms-list:empty': [http.get(`${A}/forms`, () => HttpResponse.json({ items: [] }))],
+  'pending-forms-list:loading': [http.get(`${A}/forms`, held)],
+  'pending-forms-list:error': [http.get(`${A}/forms`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
+  'pending-forms-list:offline': [],
+  'pending-forms-list:big': [http.get(`${A}/forms`, () => HttpResponse.json({ items: formsList(true) }))],
   'pending-forms-compose:default': [http.get(`${A}/forms/${DRAFT_FORM}`, () => HttpResponse.json(draftForm()))],
   'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
   'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
