@@ -8,7 +8,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CircleCheck, Clock, Info, ListPlus, ChevronLeft } from 'lucide-react'
 import type { AbsenceTextSendDto } from '@aibrains/shared-types'
-import { useAbsenceNoteTemplate, useCheckAbsenceNotes, useQueueAbsenceNotes } from '@edforge/api-client/hooks'
+import { useAbsenceNoteTemplate, useCheckAbsenceNotes, useTextConsents, useQueueAbsenceNotes } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
 import { Avatar, Button, EmptyState, ErrorState, OfflineLine, SaveBar, SaveBarRoom, Skeleton, useOnlineStatus, useConversationDevice, cn } from '@edforge/ui'
 import { formatSchoolTime } from '@edforge/date-utils'
@@ -17,7 +17,7 @@ import { AbsentRegister } from './AbsentRegister'
 import { NotePanel } from './NotePanel'
 import { Calm, card, quiet } from './parts'
 import { useAbsenceDay } from './useAbsenceDay'
-import { children, classGroups, excusedCount, noteDay, families, firstName, holdsOf, sendPlan } from './model'
+import { children, classGroups, excusedCount, noteDay, previewDay, families, firstName, consentHold, holdsOf, sendPlan } from './model'
 
 export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { label: 'Today', href: '/home' } }: {
   schoolId: string
@@ -64,7 +64,21 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
     runCheck({ date, studentIds: idsKey.split(',') }, { onSuccess: setDry })
   }, [sends, ready, online, idsKey, date, runCheck])
 
-  const holds = useMemo(() => holdsOf(dry), [dry])
+  const dryHolds = useMemo(() => holdsOf(dry), [dry])
+  // Consent is read only for the families the dry run could otherwise reach.
+  const askIds = useMemo(() => (sends && dry ? absentIds.filter((id) => !dryHolds.has(id)) : []), [sends, dry, absentIds, dryHolds])
+  const consents = useTextConsents(schoolId, askIds)
+  const holds = useMemo(() => {
+    const guardians = new Map((dry?.recipients ?? []).map((r) => [r.studentId, r.guardianId]))
+    const all = new Map(dryHolds)
+    for (const [id, rows] of consents.byStudent) {
+      const hold = consentHold(rows, guardians.get(id))
+      if (hold && !all.has(id)) all.set(id, hold)
+    }
+    return all
+  }, [dry, dryHolds, consents.byStudent])
+  // Who goes by text and who needs a call is only counted once both are known.
+  const counted = !!dry && askIds.every((id) => consents.byStudent.has(id))
   const groups = useMemo(() => classGroups(records, day.classes ?? [], waiting, holds), [records, day.classes, waiting, holds])
   const plan = useMemo(() => sendPlan(groups, leftOut), [groups, leftOut])
   const all = groups.flatMap((g) => g.children)
@@ -86,7 +100,7 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
       <div aria-busy="true">
         <p role="status" className="sr-only">Loading today’s absences…</p>
         <Skeleton className="mb-4.5 h-6 w-3/5" />
-        <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px]">
           <Skeleton className="h-96 rounded-2xl" />
           <Skeleton className="h-72 rounded-2xl phone:hidden" />
         </div>
@@ -167,7 +181,7 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
   }
   const action = phone ? `Queue ${families(plan.reachable)}` : `Put ${families(plan.reachable)} on the text queue`
   // A contact-restricted parent is never offered a call.
-  const toCall = plan.unreachable.filter((c) => c.hold === 'no_phone').length
+  const toCall = plan.unreachable.filter((c) => c.hold === 'no_phone' || c.hold === 'no_consent' || c.hold === 'phone_changed').length
   const noContact = plan.unreachable.length - toCall
   const templateMissing = readApiError(queue.error).code === 'ABSENCE_TEMPLATE_REQUIRED'
 
@@ -199,28 +213,36 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
           </button>
         </Note>
       )}
-      <div className={cn('grid items-start gap-7 phone:gap-5', (showNote || noTemplate) && 'lg:grid-cols-[minmax(0,1fr)_400px]')}>
-        {noTemplate && <div className="lg:order-first"><NotePanel schoolId={schoolId} template={null} sends={sends} sample={sample} date={noteDay(date)} /></div>}
+      {sends && consents.failed && (
+        <Note>
+          Couldn’t check which families have agreed to texts. The text queue holds back anyone who hasn’t.{' '}
+          <button type="button" className="border-0 bg-transparent p-0 font-semibold text-[inherit] underline" onClick={consents.refetch}>
+            Try again
+          </button>
+        </Note>
+      )}
+      <div className={cn('grid items-start gap-7 phone:gap-5 lg:gap-6 xl:gap-7', (showNote || noTemplate) && 'lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_400px]')}>
+        {noTemplate && <div className="lg:order-first"><NotePanel schoolId={schoolId} template={null} sends={sends} sample={sample} date={previewDay(date)} /></div>}
         <AbsentRegister
           groups={groups}
           leftOut={leftOut}
           asOf={asOf}
           onToggle={mayQueue ? (id) => setLeftOut((s) => { const next = new Set(s); if (!next.delete(id)) next.add(id); return next }) : undefined}
         />
-        {showNote && <NotePanel schoolId={schoolId} template={template.data!} sends={sends} sample={sample} date={noteDay(date)} />}
+        {showNote && <NotePanel schoolId={schoolId} template={template.data!} sends={sends} sample={sample} date={previewDay(date)} />}
       </div>
       {mayQueue && (
         <>
           <SaveBarRoom />
           {createPortal(<SaveBar
             state={queue.isPending ? 'saving' : queue.isError ? 'error' : 'changed'}
-            summary={phone ? undefined : !online ? 'Needs the internet to put families on the queue' : (
+            summary={phone ? undefined : !online ? 'Needs the internet to put families on the queue' : !counted ? undefined : (
               <>
                 {families(plan.reachable)} by text
                 {toCall > 0 && <span className="font-normal text-text-secondary">{` · ${toCall} to call instead`}</span>}
               </>
             )}
-            detail={!phone && noContact ? `${noContact} can’t be reached by text` : undefined}
+            detail={!phone && counted && noContact ? `${noContact} can’t be reached by text` : undefined}
             // Where the dock would stand, the bar carries the way back.
             lead={device === 'desktop' ? undefined : (
               <button type="button" className="circ ef-glass-clear-control" onClick={() => void navigate({ to: back.href as string })}>
@@ -232,7 +254,7 @@ export function NotesView({ schoolId, date, sends, mine, onOpenQueue, back = { l
             action={action}
             busyLabel="Putting them on the queue"
             error={{ what: 'Couldn’t put the families on the queue.', rest: templateMissing ? 'The school has no approved note yet.' : 'Nothing was added.' }}
-            blocked={!online ? 'Needs the internet' : !dry ? 'Checking who is still absent' : plan.studentIds.length === 0 ? 'No family is chosen' : undefined}
+            blocked={!online ? 'Needs the internet' : !dry ? 'Checking who is still absent' : !counted && !consents.failed ? 'Checking who has agreed to texts' : plan.studentIds.length === 0 ? 'No family is chosen' : undefined}
             onAction={send}
           />, document.body)}
         </>

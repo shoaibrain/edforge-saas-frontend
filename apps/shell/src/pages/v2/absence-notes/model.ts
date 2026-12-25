@@ -2,7 +2,7 @@
  * What today's absence notes and the text queue say, worked out from the
  * reads. Pure, so each rule is testable on its own.
  */
-import type { AbsenceTextSendDto, WhatsappQueueItemDto } from '@aibrains/shared-types'
+import type { AbsenceTextSendDto, MessageConsentDto, WhatsappQueueItemDto } from '@aibrains/shared-types'
 
 export interface AbsentRecord {
   studentId: string
@@ -20,11 +20,11 @@ export interface ClassRef {
 }
 
 /**
- * Why a family is held back or can't be reached, from the dry run. Its consent
- * reasons are about SMS consent, which the text queue doesn't use: the queue
- * says for itself whether a family agreed.
+ * Why a family is held back or can't be reached. The dry run says most of it,
+ * but its consent reasons are about SMS consent: whether a family agreed to the
+ * text queue comes from their recorded `whatsapp` consent.
  */
-export type Hold = 'here' | 'no_phone' | 'no_guardian' | 'restricted'
+export type Hold = 'here' | 'no_phone' | 'no_guardian' | 'restricted' | 'no_consent' | 'phone_changed'
 
 interface AbsentChild {
   studentId: string
@@ -50,11 +50,20 @@ const HOLDS: Partial<Record<string, Hold>> = {
 export const holdsOf = (dry: Pick<AbsenceTextSendDto, 'recipients'> | undefined): Map<string, Hold> =>
   new Map((dry?.recipients ?? []).flatMap((r) => (r.reason && HOLDS[r.reason] ? [[r.studentId, HOLDS[r.reason]!] as const] : [])))
 
+/** Whether the queue can open a chat, going by one guardian's consent when the dry run names them. */
+export function consentHold(rows: readonly MessageConsentDto[], guardianId?: string): Hold | null {
+  const granted = rows.filter((c) => c.channel === 'whatsapp' && c.status === 'granted' && (!guardianId || c.guardianId === guardianId))
+  if (granted.some((c) => c.coversCurrentPhone)) return null
+  return granted.length ? 'phone_changed' : 'no_consent'
+}
+
 export const holdWords: Record<Hold, string> = {
   here: 'Marked present since, left out',
   no_phone: 'No phone number for the family; call them',
   no_guardian: 'No parent on file',
   restricted: 'The school mustn’t contact this parent',
+  no_consent: 'Family hasn’t agreed to texts; call them',
+  phone_changed: 'Their number changed since they agreed; call them',
 }
 
 /** Children marked excused and not also absent: they get no note, but they are not in school. */
@@ -164,6 +173,8 @@ export function queueView(items: readonly WhatsappQueueItemDto[], done: readonly
 
 /** "Wednesday, Feb 10, 2027", as the notes page writes the day. */
 export const noteDay = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+/** The day as the drawn note words it, without the year. */
+export const previewDay = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' })
 
 export const firstName = (name: string | undefined) => name?.trim().split(/\s+/)[0] ?? ''
 export const families = (n: number) => `${n} ${n === 1 ? 'family' : 'families'}`

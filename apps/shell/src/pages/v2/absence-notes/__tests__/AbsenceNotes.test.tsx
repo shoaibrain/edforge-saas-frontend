@@ -4,8 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Hooks from '@edforge/api-client/hooks'
 import { NotesView } from '../NotesView'
 import { QueueView } from '../QueueView'
+import { consentHold } from '../model'
 
-const state = vi.hoisted(() => ({ items: [] as unknown[], stale: false, absences: 'ready', queue: [] as unknown[], readOnly: false }))
+const state = vi.hoisted(() => ({ items: [] as unknown[], stale: false, absences: 'ready', queue: [] as unknown[], readOnly: false, consents: new Map<string, unknown[]>(), consentsFailed: false }))
 const mutate = vi.hoisted(() => vi.fn())
 
 vi.mock('@edforge/api-client/hooks', async (orig) => ({
@@ -17,6 +18,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
   useRecipients: () => ({ rows: [], state: 'ready', refetch: vi.fn() }),
   useSaveAbsenceNoteTemplate: () => ({ mutate, isPending: false, isError: false }),
   useCheckAbsenceNotes: () => ({ mutate, isError: false }),
+  useTextConsents: () => ({ byStudent: state.consents, failed: state.consentsFailed, refetch: vi.fn() }),
   useQueueAbsenceNotes: () => ({ mutate, isPending: false, isError: false }),
   useAbsenceNoteQueue: () => ({ state: 'ready', stale: state.stale, data: { items: state.queue, readOnly: state.readOnly }, refetch: vi.fn() }),
   useMarkAbsenceNote: () => ({ mutate, isPending: false }),
@@ -28,7 +30,7 @@ const notes = (sends: boolean) => render(<NotesView schoolId="sc" date="2027-02-
 beforeEach(() => {
   cleanup()
   mutate.mockClear()
-  Object.assign(state, { items: [], stale: false, absences: 'ready', queue: [], readOnly: false })
+  Object.assign(state, { items: [], stale: false, absences: 'ready', queue: [], readOnly: false, consents: new Map(), consentsFailed: false })
 })
 
 describe('today’s absence notes', () => {
@@ -91,5 +93,24 @@ describe('the text queue', () => {
   it('is closed to everyone who does not send', () => {
     render(<QueueView schoolId="sc" sends={false} onSendNotes={() => {}} />)
     expect(screen.getByText('You can’t open the text queue')).toBeTruthy()
+  })
+})
+
+describe('consent to the text queue', () => {
+  const row = (over: object) => ({ guardianId: 'g1', channel: 'whatsapp', status: 'granted', coversCurrentPhone: true, ...over }) as never
+
+  it('goes by the queue’s own channel, not texts by SMS', () => {
+    expect(consentHold([row({})], 'g1')).toBeNull()
+    expect(consentHold([row({ channel: 'sms' })], 'g1')).toBe('no_consent')
+    expect(consentHold([row({ status: 'withdrawn' })], 'g1')).toBe('no_consent')
+    expect(consentHold([row({ coversCurrentPhone: false })], 'g1')).toBe('phone_changed')
+    expect(consentHold([row({ guardianId: 'g2' })], 'g1')).toBe('no_consent')
+  })
+
+  it('says when it could not check who agreed', () => {
+    state.items = [{ studentId: 'a', studentName: 'Zoe Lee', status: 'absent', classroomName: 'Grade 1' }]
+    state.consentsFailed = true
+    notes(true)
+    expect(screen.getByText(/Couldn’t check which families have agreed to texts/)).toBeTruthy()
   })
 })

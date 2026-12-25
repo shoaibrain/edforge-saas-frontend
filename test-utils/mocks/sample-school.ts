@@ -532,6 +532,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     http.get('/api/messages/whatsapp/queue', () => HttpResponse.json(sampleTextQueue())),
     http.post('/api/messages/whatsapp/queue/mark', async ({ request }) => HttpResponse.json({ status: ((await request.json()) as { status: string }).status, alreadyDone: false })),
+    // Absence notes: who has agreed to the text queue. One family has not.
+    http.get('/api/messages/consents', ({ request }) => {
+      const studentId = new URL(request.url).searchParams.get('studentId') ?? ''
+      const agreed = sampleAbsences().find((x) => x.studentId === studentId)?.studentName !== 'Theo Richardson'
+      return HttpResponse.json({ items: agreed ? [{ studentId, guardianId: `guardian-${studentId}`, channel: 'whatsapp', status: 'granted', coversCurrentPhone: true }] : [] })
+    }),
     http.get(`${A}/attendance/overview`, ({ request }) => onlyToday(request, attendanceOverview)),
     // `view=backlog` is another answer, which this school does not hold.
     http.get(`${A}/attendance/summary`, ({ request }) => (new URL(request.url).searchParams.has('view') ? undefined : HttpResponse.json(todaySummary()))),
