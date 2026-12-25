@@ -239,9 +239,9 @@
     "title": "Homework",
     "dueOn": "Due {{date}}",
     "earlier": "Earlier",
-    "failed": "Homework couldn't load",
+    "failed": "Your homework couldn't load",
     "none": "No homework set",
-    "noneHint": "Homework your teachers set shows here by the day it is due."
+    "noneHint": "Homework your teachers set shows here with the day it's due."
   },
   "accountantToday": {
     "counter": "Counter",
