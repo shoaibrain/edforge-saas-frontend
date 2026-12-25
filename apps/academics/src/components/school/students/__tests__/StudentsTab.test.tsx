@@ -1,5 +1,5 @@
 /// <reference types="@testing-library/jest-dom" />
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
@@ -37,11 +37,12 @@ vi.mock('@edforge/abac', () => ({
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../lib/backend-pending', () => ({ backendPending: (...a: unknown[]) => backendPending(...a) }))
 vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({ ...(await importOriginal<object>()), useSchoolEnabledGradeOptions: () => ({ options: ['ECD', '3', '6', '7', '8'].map((value) => ({ value, label: value })) }) }))
+let recordGuardians: object[] | null = null
 vi.mock('../../../../hooks/useStudents', () => ({
   useStudent: ({ studentId }: { studentId: string }) => ({
     isLoading: false,
     data: studentId === '267'
-      ? { ...students[0], hasLogin: false, guardians: [{ firstName: 'Mohan', lastName: 'Adhikari', relationship: 'father', isPrimary: true, phone: '+977 9801112223' }, { firstName: 'Gita', lastName: 'Adhikari', relationship: 'mother' }] }
+      ? { ...students[0], hasLogin: false, guardians: recordGuardians ?? [{ firstName: 'Mohan', lastName: 'Adhikari', relationship: 'father', isPrimary: true, phone: '+977 9801112223' }, { firstName: 'Gita', lastName: 'Adhikari', relationship: 'mother' }] }
       : studentId === '081'
         ? { ...students[6], isTestRecord: true }
         : undefined,
@@ -375,6 +376,40 @@ describe('StudentsTab selection and quick look', () => {
     expect(within(ql).getByText('Maths 6, Nepali 6')).toBeInTheDocument()
     expect(within(ql).getByText('Not issued yet')).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: 'Family' })).not.toBeInTheDocument()
+  })
+
+  describe('a contact-restricted guardian in the quick look', () => {
+    const father = { firstName: 'Mohan', lastName: 'Adhikari', relationship: 'father', isPrimary: true, phone: '+977 9801112223', contactRestricted: true }
+    const mother = { firstName: 'Gita', lastName: 'Adhikari', relationship: 'mother', phone: '+977 9801112224' }
+    afterEach(() => {
+      recordGuardians = null
+    })
+    const open = async () => {
+      const view = render(<StudentsTab />)
+      await userEvent.click(screen.getByRole('link', { name: 'Quick look at Priya Adhikari' }))
+      view.rerender(<StudentsTab />)
+      return screen.getByRole('complementary', { name: 'Priya Adhikari' })
+    }
+
+    it('gives way to a guardian who may be contacted', async () => {
+      recordGuardians = [father, mother]
+      const ql = await open()
+      expect(within(ql).getByRole('link', { name: 'Call Gita Adhikari' })).toHaveAttribute('href', 'tel:+9779801112224')
+      expect(within(ql).getByRole('button', { name: /Gita Adhikari/ })).toBeInTheDocument()
+      expect(within(ql).queryByText(/9801112223/)).not.toBeInTheDocument()
+      expect(within(ql).queryByText('Mohan Adhikari')).not.toBeInTheDocument()
+    })
+
+    it('is only a name and the mark when nobody else may be', async () => {
+      recordGuardians = [father]
+      const ql = await open()
+      expect(within(ql).getByText('Mohan Adhikari')).toBeInTheDocument()
+      expect(ql).toHaveTextContent(/restricted/i)
+      expect(within(ql).queryByRole('link', { name: /^Call/ })).not.toBeInTheDocument()
+      expect(within(ql).queryByRole('button', { name: /Mohan Adhikari/ })).not.toBeInTheDocument()
+      expect(within(ql).queryByText(/9801112223/)).not.toBeInTheDocument()
+      expect(within(ql).queryByText(/no phone/i)).not.toBeInTheDocument()
+    })
   })
 
   it('withdraw takes a reason and calls the per-year route with an exit type', async () => {

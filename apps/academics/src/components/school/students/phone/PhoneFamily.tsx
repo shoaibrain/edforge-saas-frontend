@@ -129,8 +129,8 @@ export function PhoneFamily({ familyId }: { familyId: string }) {
                 subtitle={
                   <>
                     {[relationship(g.relationship, t), g.billed ? k('billed') : '', g.hasPortalAccess ? k('parentApp') : ''].filter(Boolean).join(' · ')}
-                    {!g.phone && !g.masked && <span className={WARN}> · {k('noPhone')}</span>}
-                    {g.masked && ` · ${k('contactHidden')}`}
+                    {!g.phone && !g.masked && !g.restricted && <span className={WARN}> · {k('noPhone')}</span>}
+                    {g.restricted ? <span className={WARN}> · {t('guardian.contactRestricted')}</span> : g.masked && ` · ${k('contactHidden')}`}
                   </>
                 }
                 accessory="none"
@@ -143,7 +143,7 @@ export function PhoneFamily({ familyId }: { familyId: string }) {
                     >
                       <Phone className="h-5 w-5" aria-hidden="true" />
                     </a>
-                  ) : !g.masked && perms.edit ? (
+                  ) : !g.masked && !g.restricted && perms.edit ? (
                     <a
                       {...linkOf(push({ to: '/students/$studentId', params: { studentId: g.studentId }, search: { tab: 'family' } }), true)}
                       className="inline-flex min-h-11 items-center rounded-full bg-[rgb(var(--tint-soft))] px-4 text-base font-semibold text-[rgb(var(--tint-ink))]"

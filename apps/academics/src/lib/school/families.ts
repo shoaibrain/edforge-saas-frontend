@@ -8,7 +8,7 @@
 import { csvCell } from '@edforge/ui/csv'
 import { sortGradeCodes } from '../../schemas/course.form'
 import type { FamilySearchItem, FamilySearchMatch } from '../../types/wave1'
-import { normalizeName, noGuardianPhone, statusGroup, type FamilyRef, type GuardianLike, type StudentLike } from './students'
+import { guardianToShow, normalizeName, noGuardianPhone, statusGroup, type FamilyRef, type GuardianContactFields, type GuardianLike, type StudentLike } from './students'
 
 export interface FamilyEntryLike {
   familyId: string
@@ -20,8 +20,8 @@ export interface FamilyEntryLike {
 export interface FamilyView<S extends StudentLike> {
   familyId: string
   name: string
-  /** `masked`: the reader's role may not see this guardian's phone. */
-  contact: { name: string; phone?: string; masked?: boolean }
+  /** `masked`: the reader's role may not see this guardian's phone. `restricted`: the school may not contact them. */
+  contact: { name: string; phone?: string; masked?: boolean; restricted?: GuardianContactFields }
   /** Children still at school, in grade order. */
   children: S[]
   /** A search hit: false for a matched child who is in no family yet. */
@@ -68,14 +68,14 @@ export function matchesSize(f: FamilyView<StudentLike>, size: FamilySize): boole
 export function familySearchViews(items: readonly FamilySearchItem[]): FamilyView<StudentLike>[] {
   return items.map((h) => {
     const children = h.children.map((c) => ({ studentId: c.studentId, firstName: c.firstName, lastName: c.lastName, studentNumber: c.studentNumber, currentGradeLevel: c.gradeLevel ?? '', status: c.status }))
-    const g = h.guardians[0]
+    const g = guardianToShow(h.guardians)
     const lead = children[0]
     return {
       familyId: h.family?.id ?? `student:${lead?.studentId ?? ''}`,
       name: h.family?.name ?? (lead ? `${lead.firstName} ${lead.lastName}` : ''),
       contact: h.family
         ? { name: h.family.primaryContact.name, phone: h.family.primaryContact.phone }
-        : { name: g ? `${g.firstName} ${g.lastName}` : '', ...(g?.contactMasked ? { masked: true } : { phone: g?.phone }) },
+        : { name: g ? `${g.firstName} ${g.lastName}` : '', ...(g?.contactMasked ? { masked: true } : g?.contactRestricted ? { restricted: g } : { phone: g?.phone }) },
       children,
       inFamily: !!h.family,
       matchedOn: h.matchedOn,
@@ -172,6 +172,8 @@ export interface HouseholdGuardian {
   phone: string | null
   /** The reader may not see this guardian's contact. */
   masked: boolean
+  /** The school may not contact this guardian: no number is carried. */
+  restricted: boolean
   hasPortalAccess: boolean
   /** The family's primary contact, whom the school bills. */
   billed: boolean
@@ -196,6 +198,7 @@ export function householdGuardians(
       const key = g.guardianId ?? `${normalizeName(name)}|${digits(g.phone)}`
       const seen = out.get(key)
       if (seen) {
+        seen.restricted ||= !!g.contactRestricted
         if (!seen.phone && g.phone) seen.phone = g.phone
         if (payerContactId && (g as { contactId?: string }).contactId === payerContactId) seen.billed = true
         seen.hasPortalAccess ||= !!g.hasPortalAccess
@@ -207,6 +210,7 @@ export function householdGuardians(
         relationship: g.relationship,
         phone: g.phone || null,
         masked: !!g.contactMasked,
+        restricted: !!g.contactRestricted,
         hasPortalAccess: !!g.hasPortalAccess,
         billed: payerContactId ? (g as { contactId?: string }).contactId === payerContactId : !!contact && normalizeName(name) === contact,
         studentId: child.studentId,
@@ -214,7 +218,7 @@ export function householdGuardians(
       })
     }
   }
-  return [...out.values()].sort((a, b) => Number(b.billed) - Number(a.billed))
+  return [...out.values()].map((g) => (g.restricted ? { ...g, phone: null } : g)).sort((a, b) => Number(b.billed) - Number(a.billed))
 }
 
 /** Open invoices past their due date: how many, and how late the oldest is in days; null when none is late. */

@@ -329,8 +329,8 @@ export function FamiliesTab() {
                         <b className="truncate font-semibold text-[rgb(var(--text-primary))]">{f.contact.name}</b>
                         <span className="text-xs text-[rgb(var(--text-secondary))]">{t('school.students.families.primaryContact')}</span>
                       </span>
-                      {f.contact.masked ? (
-                        <GuardianContactMarker guardian={{ contactMasked: true }} />
+                      {f.contact.masked || f.contact.restricted ? (
+                        <GuardianContactMarker guardian={f.contact.restricted ?? { contactMasked: true }} />
                       ) : f.contact.phone ? (
                         <a href={`tel:${f.contact.phone}`} className="inline-flex items-center gap-1.5 font-semibold text-[rgb(var(--tint-ink))] hover:underline">
                           <Phone className="h-3.5 w-3.5" aria-hidden="true" />

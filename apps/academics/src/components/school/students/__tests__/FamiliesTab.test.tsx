@@ -189,6 +189,24 @@ describe('FamiliesTab', () => {
     expect(await screen.findByText('No family matches.')).toBeInTheDocument()
   })
 
+  it('gives a restricted guardian found by search no number', async () => {
+    searchPages = {
+      first: {
+        items: [{ family: null, children: [{ studentId: 'e', firstName: 'Ram', lastName: 'Thapa', gradeLevel: '3', status: 'active' }], guardians: [{ key: 'k', firstName: 'Hari', lastName: 'Thapa', phone: '9841000009', contactMasked: false, contactRestricted: true, linkStatus: 'missing', students: [] }], matchedOn: ['child_name'] }],
+        hasMore: false,
+        total: 1,
+      },
+    }
+    const user = userEvent.setup()
+    render(tab())
+    await user.type(screen.getByLabelText('Search families'), 'thapa')
+    const item = (await screen.findByText('Ram Thapa', { selector: 'b' })).closest('li') as HTMLElement
+    expect(item).toHaveTextContent('Hari Thapa')
+    expect(within(item).getByText('guardian.contactRestricted')).toBeInTheDocument()
+    expect(item).not.toHaveTextContent('9841000009')
+    expect(item.querySelector('a[href^="tel:"]')).toBeNull()
+  })
+
   it('says when the search is refused', async () => {
     searchPages = { first: envelope(403, { code: 'FAMILY_SEARCH_STAFF_ONLY', message: 'Family search is for school staff' }) }
     const user = userEvent.setup()

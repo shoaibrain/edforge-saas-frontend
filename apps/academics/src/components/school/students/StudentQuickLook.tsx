@@ -17,7 +17,7 @@ import type { StudentResponseDto } from '@aibrains/shared-types'
 import { useStudent } from '../../../hooks/useStudents'
 import { backendPending } from '../../../lib/backend-pending'
 import { longDate } from '../../../lib/school-date'
-import { LOW_ATTENDANCE_THRESHOLD, ageOn, attendanceBand, guardianStack, primaryGuardian, statusGroup, type DuplicateMatch } from '../../../lib/school/students'
+import { LOW_ATTENDANCE_THRESHOLD, ageOn, attendanceBand, callablePhone, guardianStack, guardianToShow, primaryGuardian, statusGroup, type DuplicateMatch } from '../../../lib/school/students'
 import type { StudentWave1 } from '../../../types/wave1'
 import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
 import { LoginState } from '../../students/profile/ProfileHeader'
@@ -111,10 +111,12 @@ export function StudentQuickLook({
   const primary = primaryGuardian(person)
   const stack = guardianStack(person)
   const total = (person.guardians ?? []).length
-  const own = (primary as { phone?: string } | null)?.phone
-  const backup = own ? null : (person.guardians ?? []).find((g) => g !== primary && (g as { phone?: string }).phone) ?? null
-  const phone = own || (backup as { phone?: string } | null)?.phone
-  const caller = backup ?? primary
+  const guardians = (person.guardians ?? []) as NonNullable<StudentWave1['guardians']>
+  const shown = guardianToShow(guardians)
+  const own = callablePhone(shown)
+  const backup = own ? undefined : guardians.find((g) => g !== shown && callablePhone(g))
+  const phone = own || callablePhone(backup)
+  const caller = backup ?? shown
   const name = student.fullName || `${student.firstName} ${student.lastName}`
   const age = ageOn(student.dateOfBirth, today)
   const group = statusGroup(student.status)
@@ -195,21 +197,23 @@ export function StudentQuickLook({
           ) : undefined
         }
       >
-        {primary ? (
+        {shown ? (
           <div className="flex items-start gap-3 rounded-xl bg-[rgb(var(--background-primary))] p-3">
-            <Avatar decorative personKind="user" name={`${primary.firstName} ${primary.lastName}`} size="md" className="text-sm" />
+            <Avatar decorative personKind="user" name={`${shown.firstName} ${shown.lastName}`} size="md" className="text-sm" />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-sm">
-                <b className="font-semibold text-[rgb(var(--text-primary))]">{primary.firstName} {primary.lastName}</b>{' '}
-                <span className="text-xs text-[rgb(var(--text-tertiary))]">{relationship(primary.relationship, t)}</span>
+                <b className="font-semibold text-[rgb(var(--text-primary))]">{shown.firstName} {shown.lastName}</b>{' '}
+                <span className="text-xs text-[rgb(var(--text-tertiary))]">{relationship(shown.relationship, t)}</span>
               </span>
-              <span className={cn('text-sm tabular-nums', phone ? 'text-[rgb(var(--text-secondary))]' : 'text-xs font-semibold text-[rgb(var(--state-warning-fg))]')}>
-                {full.isLoading ? '…' : backup && phone ? t('school.students.ql.phoneVia', { phone, name: `${backup.firstName} ${backup.lastName}`, relationship: relationship(backup.relationship, t) }) : phone || t('school.students.ql.noPhone')}
-              </span>
+              {(full.isLoading || phone || !shown.contactRestricted) && (
+                <span className={cn('text-sm tabular-nums', phone ? 'text-[rgb(var(--text-secondary))]' : 'text-xs font-semibold text-[rgb(var(--state-warning-fg))]')}>
+                  {full.isLoading ? '…' : backup && phone ? t('school.students.ql.phoneVia', { phone, name: `${backup.firstName} ${backup.lastName}`, relationship: relationship(backup.relationship, t) }) : phone || t('school.students.ql.noPhone')}
+                </span>
+              )}
               <span className="mt-1 flex flex-wrap gap-1.5">
-                <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.students.ql.primaryEmergency')}</span>
-                {primary.canPickup !== false && <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-tertiary))] px-2 text-xs font-semibold text-[rgb(var(--text-secondary))]">{t('school.students.ql.pickup')}</span>}
-                <GuardianContactMarker guardian={primary} />
+                {shown === primary && <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('school.students.ql.primaryEmergency')}</span>}
+                {shown.canPickup !== false && <span className="inline-flex h-6 items-center rounded-md bg-[rgb(var(--background-tertiary))] px-2 text-xs font-semibold text-[rgb(var(--text-secondary))]">{t('school.students.ql.pickup')}</span>}
+                <GuardianContactMarker guardian={shown} />
                 {backup && phone && <GuardianContactMarker guardian={backup} />}
               </span>
             </div>
@@ -219,14 +223,16 @@ export function StudentQuickLook({
                   <Phone className="h-4 w-4" aria-hidden="true" />
                 </a>
               )}
-              <button
-                type="button"
-                aria-label={t('school.students.ql.message', { name: `${primary.firstName} ${primary.lastName}` })}
-                className={ICON_BUTTON}
-                onClick={() => backendPending(t('school.students.ql.messageTitle'), ['POST /messages · classroom teachers, guardians of absent students'], { everyClick: true })}
-              >
-                <MessageSquare className="h-4 w-4" aria-hidden="true" />
-              </button>
+              {!shown.contactRestricted && (
+                <button
+                  type="button"
+                  aria-label={t('school.students.ql.message', { name: `${shown.firstName} ${shown.lastName}` })}
+                  className={ICON_BUTTON}
+                  onClick={() => backendPending(t('school.students.ql.messageTitle'), ['POST /messages · classroom teachers, guardians of absent students'], { everyClick: true })}
+                >
+                  <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
         ) : (

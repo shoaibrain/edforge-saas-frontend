@@ -16,6 +16,7 @@ import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { ATTENDANCE_TREND_DAYS, LOW_ATTENDANCE_THRESHOLD } from '../../../lib/school/students'
+import { GuardianContactMarker } from './GuardianContactMarker'
 import { ABSENT_RUN_DAYS, markTone, relationshipLabel } from '../../../lib/school/studentRecord'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useDayStatus } from '../../../hooks/useDayStatus'
@@ -165,12 +166,15 @@ export function RecordGlance({ student, glance }: { student: StudentProfileRespo
                       <span className="block truncate text-sm font-semibold text-text-primary">{name}</span>
                       <span className="block text-xs text-text-tertiary">{relationshipLabel(gd.relationship, t)}</span>
                     </span>
-                    {gd.phone && (
-                      <a href={`tel:${gd.phone}`} aria-label={g('call', { name })} className="inline-flex shrink-0 items-center gap-1.5 text-sm text-[rgb(var(--action-secondary-fg))] hover:underline">
-                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                        {gd.phone}
-                      </a>
-                    )}
+                    {gd.phone &&
+                      (gd.contactRestricted ? (
+                        <GuardianContactMarker guardian={gd} className="shrink-0" />
+                      ) : (
+                        <a href={`tel:${gd.phone}`} aria-label={g('call', { name })} className="inline-flex shrink-0 items-center gap-1.5 text-sm text-[rgb(var(--action-secondary-fg))] hover:underline">
+                          <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                          {gd.phone}
+                        </a>
+                      ))}
                   </li>
                 )
               })}

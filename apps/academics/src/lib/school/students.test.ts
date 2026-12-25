@@ -14,6 +14,8 @@ import {
   pageOfGroups,
   pageOfStudent,
   guardianContactMarker,
+  guardianToShow,
+  callablePhone,
   guardianStack,
   looksLikeTest,
   matchesQuery,
@@ -288,5 +290,25 @@ describe('statusCounts and showGroupRows (S8-02)', () => {
     expect(showGroupRows('grade', 24)).toBe(false)
     expect(showGroupRows('grade', 25)).toBe(true)
     expect(showGroupRows('family', 3)).toBe(true)
+  })
+})
+
+describe('who may be called', () => {
+  const mother = { id: 'm', isPrimary: true, contactRestricted: true, phone: '9800000001' }
+  const aunt = { id: 'a', phone: null }
+  const father = { id: 'f', phone: '9800000002' }
+
+  it('steps past a restricted primary to a guardian with a phone', () => {
+    expect(guardianToShow([mother, aunt, father])).toBe(father)
+    expect(guardianToShow([mother, aunt])).toBe(aunt)
+    expect(guardianToShow([mother])).toBe(mother)
+    expect(guardianToShow([father, { ...mother, isPrimary: false }])).toBe(father)
+    expect(guardianToShow(undefined)).toBeUndefined()
+  })
+
+  it('never gives a restricted number to a Call button', () => {
+    expect(callablePhone(mother)).toBeUndefined()
+    expect(callablePhone(father)).toBe('9800000002')
+    expect(callablePhone(aunt)).toBeUndefined()
   })
 })
