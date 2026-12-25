@@ -37,8 +37,6 @@ for (const size of SIZES) {
     })
 
     test('Invoices: the first invoice row', async ({ page }) => {
-      // Known fault on a Bikram Sambat school: the due cell stacks three lines and the row ends at 813.
-      test.fail(size.height === 800, 'first invoice row is below the fold at 1280 x 800')
       await mockFinanceApi(page)
       await page.goto('/finance/invoices')
       const first = page.locator('tbody tr').filter({ hasText: /INV-/ }).first()

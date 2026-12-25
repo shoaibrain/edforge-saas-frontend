@@ -89,7 +89,6 @@ export function v2Role(user: Pick<UserIdentity, 'globalRole' | 'assignments'> | 
 export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/finance/billing': '/finance/invoices/generate',
   '/fees': '/parent-portal/fees',
-  '/finance/reports/collections': null,
   '/finance/families/$familyId': null,
   '/messages': null,
   '/messages/send': null,
@@ -525,6 +524,15 @@ export function placeRouteAt(pathname: string, role: V2Role): V2PlaceRoute | nul
       return parts.length === segs.length && parts.every((part, i) => part.startsWith('$') || part === segs[i])
     }) ?? null
   )
+}
+
+/** Module extras whose approved frames draw a trail from their module ("Academics › Timetable"). */
+const UNDER_ACADEMICS = ['/academics/timetable']
+
+/** Whether the page is reached through Academics by this role, so its trail starts there. A role with no module level has none. */
+export function trailsFromModule(pathname: string, role: V2Role): boolean {
+  if (!UNDER_ACADEMICS.some((route) => pathname === route || pathname.startsWith(`${route}/`))) return false
+  return [...PERSONAS[role].dock, ...PERSONAS[role].more].some((entry) => (entry.choice ?? [entry]).some((leaf) => leaf.module === 'academics'))
 }
 
 /** Whether the path is a place's own page for any role (a driver's Drive, a helper's Trip): the frame draws no trail there. */

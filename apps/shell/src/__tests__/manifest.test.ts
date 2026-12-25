@@ -31,6 +31,14 @@ describe('manifest.json (S1-14)', () => {
     expect(manifest).toMatchObject({ id: '/', start_url: '/home', scope: '/', display: 'standalone', orientation: 'any' })
   })
 
+  it('paints the splash and the status bar with the page ground', () => {
+    const tokens = readFileSync(join(PUBLIC, '../../../packages/theme/src/tokens.css'), 'utf8')
+    const rgb = /--background-primary: (\d+) (\d+) (\d+);/.exec(tokens)!.slice(1).map(Number)
+    const ground = `#${rgb.map((n) => n.toString(16).padStart(2, '0')).join('')}`
+    expect(manifest).toMatchObject({ background_color: ground, theme_color: ground })
+    expect(readFileSync(join(PUBLIC, '../index.html'), 'utf8')).toContain(`<meta name="theme-color" content="${ground}" />`)
+  })
+
   it('has a 512 maskable icon', () => {
     expect(manifest.icons).toContainEqual({ src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' })
     expect(pngSize(join(PUBLIC, 'icon-maskable-512.png'))).toEqual([512, 512])
