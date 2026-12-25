@@ -16,7 +16,7 @@ import { useFeatureSwitches } from '@edforge/api-client/features'
 import { readApiError } from '@edforge/api-client/errors'
 import { useStudentBus } from '@edforge/api-client/hooks'
 import { useFramePage } from '@edforge/config/dock-place'
-import { Avatar, ErrorState, LiveNotice, LiveSkeleton, NoAccess, TaskCommit, TaskLayout, TaskPage, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { Avatar, ErrorState, LiveNotice, LiveSkeleton, NoAccess, TaskCommit, TaskLayout, TaskPage, useBreakpoint, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { Field, Input } from '@edforge/ui/forms'
 import { useAppStore } from '../../stores/app.store'
@@ -65,6 +65,8 @@ function Collect() {
   const keys = useRef<{ add: string; change: string; upload?: string }>({ add: crypto.randomUUID(), change: crypto.randomUUID() })
   const photoInput = useId()
   const phone = useIsPhone()
+  // The shell already gives a phone and a desktop their side margin; only a tablet needs the task's own.
+  const tablet = useBreakpoint() === 'tablet'
   // A task: the dock steps down and the foot holds the way out and the send.
   useDockPlace({ shape: 'task', kind: 'Student' })
   /** Another person, name or photo is another entry: the old keys and upload would answer with the old one. */
@@ -206,14 +208,15 @@ function Collect() {
   )
 
   return (
-    <TaskPage>
+    <TaskPage className={tablet ? undefined : 'px-0'}>
       <header className="mb-5">
         {!phone && (
           <button type="button" className="ef-btn plain touch -ms-3" onClick={back}>
             {t('collect.back', { name })}
           </button>
         )}
-        <h1 className="m-0">{title}</h1>
+        {/* A phone's bar already names the page. */}
+        {!phone && <h1 className="m-0">{title}</h1>}
         {stop && <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{t('collect.sub', { stop })}</p>}
       </header>
       {!online && <LiveNotice>{t('collect.offline')}</LiveNotice>}
