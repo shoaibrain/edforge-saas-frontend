@@ -470,6 +470,8 @@
       "moreContrast": "more contrast",
       "tintedGlass": "tinted glass",
       "solidGlass": "solid glass"
-    }
+    },
+    "picture": "Your picture",
+    "pictureAdd": "Add your own"
   }
 }

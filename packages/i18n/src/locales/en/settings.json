@@ -2401,5 +2401,18 @@
     "turnedOn": "Staff attendance is on. It shows in People › Attendance.",
     "turnedOff": "Staff attendance is off.",
     "failed": "Staff attendance could not be changed. Try again."
+  },
+  "yourPicture": {
+    "title": "Your picture",
+    "back": "Today",
+    "add": "Add your own photo",
+    "schoolShows": "Your school photo shows now",
+    "lead": "Add a clear photo of just your face. It takes the place of your school photo in EdForge.",
+    "facts": {
+      "seen": "Your teachers and the school office see it.",
+      "families": "Other families see your initials, not your photo.",
+      "idCard": "Your ID card keeps the school photo.",
+      "takeOff": "Take it off any time and your school photo comes back."
+    }
   }
 }

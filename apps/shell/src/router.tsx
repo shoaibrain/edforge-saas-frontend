@@ -74,6 +74,7 @@ const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
 const SettingsPage = lazyRouteComponent(() => import('./pages/SettingsPage'))
 const AccountPage = lazyRouteComponent(() => import('./pages/settings/account'))
+const YourPicturePage = lazyRouteComponent(() => import('./pages/YourPicturePage'))
 const SecurityPage = lazyRouteComponent(() => import('./pages/settings/security'))
 const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/preferences'))
 const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
@@ -519,6 +520,12 @@ const homeRoute = createRoute({
   component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
 })
 
+const yourPictureRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/your-picture',
+  component: YourPicturePage,
+})
+
 const schoolsRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/schools',
@@ -929,6 +936,7 @@ const routeTree = rootRoute.addChildren([
   ]),
   protectedRoute.addChildren([
     homeRoute,
+    yourPictureRoute,
     schoolsRoute,
     ...devRoutes,
     settingsRoute.addChildren([
