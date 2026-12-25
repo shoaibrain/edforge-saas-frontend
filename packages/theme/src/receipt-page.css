@@ -12,6 +12,9 @@
 .rcp-more { display: grid; place-items: center; width: 48px; height: 40px; border: 0; border-radius: var(--radius-md); background: rgb(var(--background-tertiary)); color: rgb(var(--text-primary)); cursor: pointer; }
 .rcp-more:focus-visible { outline: 2px solid rgb(var(--tint)); outline-offset: 2px; }
 .rcp h2.rcp-gh { margin: 22px 0 8px; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: normal; color: rgb(var(--text-primary)); }
+.rcp-ghrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 8px; }
+.rcp .rcp-ghrow h2.rcp-gh { margin: 0; }
+.rcp-ghrow .rcp-headbtn { min-height: 44px; }
 .rcp-badge { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 6px; border-radius: var(--radius-xs, 6px); font-size: 12px; font-weight: 600; white-space: nowrap; background: rgb(var(--background-tertiary)); color: rgb(var(--text-secondary)); }
 .rcp-badge[data-tone="paid"] { background: rgb(var(--state-success-bg)); color: rgb(var(--state-success-fg)); }
 .rcp-badge[data-tone="warn"] { background: rgb(var(--state-warning-bg)); color: rgb(var(--state-warning-fg)); }

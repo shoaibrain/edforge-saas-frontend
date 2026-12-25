@@ -189,7 +189,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
           <AlertCircle aria-hidden="true" size={20} strokeWidth={1.75} />
           <span>
             <b>{k('paymentsFailed')}</b> {k('paymentsFailedDetail')}{' '}
-            <button type="button" className="font-medium text-[rgb(var(--tint))]" onClick={onRetryPayments}>
+            <button type="button" className="inline-flex min-h-6 items-center font-medium text-[rgb(var(--tint))]" onClick={onRetryPayments}>
               {k('tryAgain')}
             </button>
           </span>
@@ -279,7 +279,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       {isPhone ? (
         <>
           {main}
-          <div className="flex items-center justify-between gap-3">
+          <div className="rcp-ghrow">
             <h2 className="rcp-gh">{k('theInvoice')}</h2>
             <button type="button" className="rcp-headbtn" aria-label={k('shareInvoice')} onClick={sharePdf}>
               <Share aria-hidden="true" size={18} strokeWidth={1.75} />
