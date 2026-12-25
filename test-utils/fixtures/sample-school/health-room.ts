@@ -8,7 +8,7 @@ import type { HealthVisitDetail, MedicineDueItem } from '@edforge/api-client/hoo
 import { name, relatedId, studentNamed } from '.'
 import { at } from './day'
 
-type Told = Partial<Pick<HealthVisitDetail, 'why' | 'whyNote' | 'done' | 'then' | 'family'>>
+type Told = Partial<Pick<HealthVisitDetail, 'why' | 'whyNote' | 'done' | 'then' | 'family' | 'place'>>
 
 function visit(n: number, full: string, arrived: string, left: string | null, status: HealthVisitDetail['status'], told: Told = {}): HealthVisitDetail {
   const s = studentNamed(full)
@@ -34,9 +34,10 @@ export function healthDay(date: string) {
   return {
     date,
     view: 'full' as const,
+    room: { beds: 2, chairs: 1, location: 'By the girls’ residence' },
     open: [
-      visit(1, 'Ashley Greene', t('10:20'), null, 'resting', { why: 'headache', done: ['rested', 'water'], then: 'stays_to_rest', family: { toldAt: t('10:22'), message: 'Ashley came to the health room with a headache and is resting here.', acknowledgedAt: null } }),
-      visit(2, 'Ryan Miller', t('10:45'), null, 'not_written'),
+      visit(1, 'Ashley Greene', t('10:20'), null, 'resting', { place: { kind: 'bed', number: 1 }, why: 'headache', done: ['rested', 'water'], then: 'stays_to_rest', family: { toldAt: t('10:22'), message: 'Ashley came to the health room with a headache and is resting here.', acknowledgedAt: null } }),
+      visit(2, 'Ryan Miller', t('10:45'), null, 'not_written', { place: { kind: 'chair', number: 1 } }),
     ],
     earlier: [
       visit(3, 'Lucy James', t('09:35'), t('09:55'), 'back_in_class', { why: 'stomach_ache', done: ['water', 'rested'], then: 'back_to_class' }),
