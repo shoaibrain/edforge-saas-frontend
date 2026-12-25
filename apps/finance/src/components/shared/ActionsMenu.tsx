@@ -13,6 +13,8 @@ export interface ActionsMenuItem {
   icon?: ReactNode
   danger?: boolean
   disabled?: boolean
+  /** Voids the bill, or asks for it: gone while a void already waits. */
+  voids?: boolean
   onClick: () => void
 }
 

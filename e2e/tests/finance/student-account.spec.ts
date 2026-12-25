@@ -72,7 +72,7 @@ test.describe('Student account page (Accountant)', () => {
   })
 
   test('a row opens the account, which shows what is owed and the ledger @smoke', async ({ page }) => {
-    await page.goto('/finance/accounts')
+    await page.goto('/finance/accounts?chip=all')
     await page.getByRole('row', { name: /Aarav Sharma/ }).click()
     await page.getByRole('button', { name: 'Open account' }).click()
 

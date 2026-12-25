@@ -45,6 +45,7 @@ import {
   paymentsHeldOn,
 } from '../../../components/billing/invoice-detail'
 import { InvoiceRecord } from '../../../components/billing/invoice-page/InvoiceRecord'
+import { useVoidRequest } from '../../../components/billing/invoice-page/useVoidRequest'
 import { isPayable } from '../../../components/billing/invoice-detail/invoice-detail-utils'
 import { AuditTrailCard } from '../../../components/billing/audit/AuditTrailCard'
 import type { ActionsMenuItem } from '../../../components/shared'
@@ -93,6 +94,7 @@ export default function InvoiceDetailPage() {
   const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
   const can = useCanMoney(schoolId)
+  const voidRequest = useVoidRequest(schoolId ?? undefined, invoiceId)
   const takePayment = can('take-payment') ? () => setRecordPaymentOpen(true) : undefined
   const [adjustOpen, setAdjustOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
@@ -121,8 +123,9 @@ export default function InvoiceDetailPage() {
 
   const handleConfirmCancel = async (reason: string) => {
     try {
-      await cancelMutation.mutateAsync({ invoiceId, reason })
-      toast.success(t('invoices.cancelSuccess'))
+      if (voidRequest.asks) await voidRequest.ask.mutateAsync({ kind: 'invoice_void', invoiceId, reason })
+      else await cancelMutation.mutateAsync({ invoiceId, reason })
+      toast.success(voidRequest.asks ? t('invoicePage.voidSent', { name: voidRequest.principal || t('receiptPage.thePrincipal') }) : t('invoices.cancelSuccess'))
       setShowCancelDialog(false)
     } catch (err) {
       // The payments card on this page lists what the invoice holds.
@@ -189,7 +192,8 @@ export default function InvoiceDetailPage() {
     if (approver) jobs.push({ label: t('invoiceDetail.actions.adjustCharge'), disabled: offline, onClick: () => setAdjustOpen(true) })
     if (canManage) jobs.push({ label: t('invoiceDetail.actions.applyCreditNote'), disabled: offline, onClick: () => setApplyOpen(true) })
   }
-  if (payable && can('void-invoice')) jobs.push({ label: t('invoices.cancelInvoice'), danger: true, disabled: offline, onClick: () => setShowCancelDialog(true) })
+  if (payable && can('void-invoice'))
+    jobs.push({ label: voidRequest.asks ? t('invoicePage.askVoid') : t('invoices.cancelInvoice'), danger: true, voids: true, disabled: offline, onClick: () => setShowCancelDialog(true) })
 
   if (recorded) {
     jobs.push(
@@ -216,6 +220,7 @@ export default function InvoiceDetailPage() {
             invoice={invoice}
             payments={paymentsList}
             readAt={readAt}
+            voidRequest={voidRequest}
             onRetryPayments={paymentsFailed ? () => void refetchPayments() : undefined}
             settings={settings}
             onTake={can('take-payment-from-family-record') ? () => setRecordPaymentOpen(true) : undefined}
@@ -310,8 +315,9 @@ export default function InvoiceDetailPage() {
               heldPayments={paymentsHeldOn(paymentsList, invoice.id)}
               heldPaymentsLoading={payments === undefined}
               format={format}
-              isPending={cancelMutation.isPending}
-              approverOnly={invoice.status === 'overdue' && !approver}
+              isPending={cancelMutation.isPending || voidRequest.ask.isPending}
+              asks={voidRequest.asks ? { approver: voidRequest.principal || t('receiptPage.thePrincipal'), amount: format(invoice.amountDue ?? 0), student: invoice.studentName } : undefined}
+              approverOnly={!voidRequest.asks && invoice.status === 'overdue' && !approver}
               onConfirm={handleConfirmCancel}
               onClose={() => setShowCancelDialog(false)}
             />

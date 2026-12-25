@@ -8,6 +8,7 @@ import { render, screen, fireEvent, cleanup, within } from '@testing-library/rea
 import type * as InvoiceDetail from '../../../../components/billing/invoice-detail'
 
 const h = vi.hoisted(() => ({
+  asks: false,
   payments: undefined as unknown,
   invoice: {
     id: 'inv-7',
@@ -23,6 +24,9 @@ const h = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('../../../../components/billing/invoice-page/useVoidRequest', () => ({
+  useVoidRequest: () => ({ waiting: undefined, deciding: false, mine: false, asks: h.asks, ask: { mutateAsync: vi.fn(), isPending: false } }),
+}))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
   useInvoice: () => ({ data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
@@ -84,6 +88,7 @@ import InvoiceDetailPage from '../$invoiceId'
 afterEach(() => {
   cleanup()
   h.payments = undefined
+  h.asks = false
 })
 
 function openCancel() {
@@ -93,6 +98,17 @@ function openCancel() {
 }
 
 describe('InvoiceDetailPage cancel guard', () => {
+  it('an overdue bill: the office can still ask the principal to void it', () => {
+    h.asks = true
+    h.payments = []
+    const paid = h.invoice.amountPaid
+    h.invoice.amountPaid = 0
+    const dialog = openCancel()
+    expect(dialog.textContent).not.toContain('financeErrors.approverRequiredFor.cancel_overdue')
+    fireEvent.change(dialog.querySelector('textarea')!, { target: { value: 'Billed twice' } })
+    expect(screen.getByRole('button', { name: 'invoicePage.askVoidConfirm' })).not.toBeDisabled()
+    h.invoice.amountPaid = paid
+  })
   it('a part-paid invoice: the dialog names its payments, has no reason field, and Cancel is disabled', () => {
     h.payments = [
       { id: 'pay-1', invoiceId: 'inv-7', amount: 1500, status: 'partially_refunded', receiptNumber: 'RCT-0001', refunds: [{ amount: 500, status: 'completed' }] },

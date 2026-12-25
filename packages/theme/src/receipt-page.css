@@ -7,9 +7,9 @@
 .rcp-headbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-md); background: transparent; color: rgb(var(--tint)); font-family: var(--font-sans); font-size: 14px; line-height: 22px; font-weight: 600; cursor: pointer; }
 .rcp-headbtn:hover { background: rgb(var(--tint) / 0.1); }
 .rcp-headbtn[data-filled] { border-radius: var(--radius-md); background: rgb(var(--tint)); color: rgb(var(--on-tint)); }
+.rcp-more svg { width: 20px; height: 20px; color: rgb(var(--text-primary)); }
 .rcp-headbtn[data-filled]:hover { background: rgb(var(--tint-hover)); }
 .rcp-headbtn:disabled, button.rcp-row:disabled { opacity: 0.4; pointer-events: none; }
-.rcp-more svg { color: rgb(var(--text-secondary)); }
 .rcp-more { display: grid; place-items: center; width: 48px; height: 40px; border: 0; border-radius: var(--radius-md); background: rgb(var(--background-tertiary)); color: rgb(var(--text-primary)); cursor: pointer; }
 .rcp-more:focus-visible { outline: 2px solid rgb(var(--tint)); outline-offset: 2px; }
 .rcp h2.rcp-gh { margin: 22px 0 8px; font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: normal; color: rgb(var(--text-primary)); }

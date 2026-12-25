@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   payments: [] as unknown,
   auditCalls: [] as unknown[][],
   offline: false,
+  voidRequest: { waiting: undefined as undefined | { id: string; reason: string; amount: number; requestedAt: string }, deciding: false, mine: false, asks: false, asker: 'Kevin Doyle', principal: 'Margaret Whitfield', ask: { mutateAsync: vi.fn(), isPending: false }, approve: { mutateAsync: vi.fn(() => Promise.resolve()), isPending: false }, decline: { mutateAsync: vi.fn(), isPending: false }, withdraw: { mutateAsync: vi.fn(), isPending: false } },
   accounts: [] as { balance: number }[],
   invoice: {
     id: 'inv-7',
@@ -25,6 +26,9 @@ const h = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('../../../../components/billing/invoice-page/useVoidRequest', () => ({
+  useVoidRequest: () => h.voidRequest,
+}))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
   useInvoice: () =>
@@ -142,5 +146,23 @@ describe('no internet, with the invoice already read', () => {
     for (const button of money) expect(button).toBeDisabled()
     expect(screen.getByText(/invoicePage\.offlineDetail/)).toBeTruthy()
     net.mockRestore()
+  })
+})
+
+describe('a void that waits for the principal', () => {
+  const waiting = { id: 'r1', reason: 'Billed at the wrong grade', amount: 3500, requestedAt: '2027-02-10T17:20:00Z' }
+  it('shows the request, and lets only the principal decide it', () => {
+    h.voidRequest.waiting = waiting
+    render(<InvoiceDetailPage />)
+    expect(screen.getByText('invoicePage.voidWhat')).toBeTruthy()
+    expect(screen.getByText('invoicePage.voidAsked')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /invoicePage\.approveVoid/ })).toBeNull()
+    cleanup()
+    h.voidRequest.deciding = true
+    render(<InvoiceDetailPage />)
+    fireEvent.click(screen.getByRole('button', { name: /invoicePage\.approveVoid/ }))
+    expect(h.voidRequest.approve.mutateAsync).toHaveBeenCalledWith({ requestId: 'r1' })
+    h.voidRequest.waiting = undefined
+    h.voidRequest.deciding = false
   })
 })

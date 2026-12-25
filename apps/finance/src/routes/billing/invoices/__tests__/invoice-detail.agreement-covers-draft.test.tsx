@@ -22,6 +22,9 @@ const h = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('../../../../components/billing/invoice-page/useVoidRequest', () => ({
+  useVoidRequest: () => ({ waiting: undefined, deciding: false, mine: false, asks: false, ask: { mutateAsync: vi.fn(), isPending: false } }),
+}))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
   useInvoice: () => ({ data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),

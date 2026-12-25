@@ -15,6 +15,11 @@ import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { useDownloadInvoicePdf, usePaperDelivery, useStudentAccountsInfinite } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
+import { toast } from 'sonner'
+import { showErrorToast } from '../../../lib/requestIdToast'
+import { financeErrorMessage } from '../../../lib/finance-error-messages'
+import { DeclineSheet, RefundWaiting } from '../receipt/RefundWaiting'
+import type { VoidRequest } from './useVoidRequest'
 import { Avatar, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { ActionsMenu, type ActionsMenuItem } from '../../shared'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
@@ -44,13 +49,14 @@ export interface InvoiceRecordProps {
   onRemind?: () => void
   /** When the figures on the page were last read, for the offline line. */
   readAt?: number
+  voidRequest: VoidRequest
   /** Jobs that change the bill, in the order they are drawn. */
   jobs: ActionsMenuItem[]
   /** What the drawing does not have: brought forward, provenance, audit trail, notes. */
   children?: ReactNode
 }
 
-export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, settings, onTake, onRemind, readAt, jobs, children }: InvoiceRecordProps) {
+export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, settings, onTake, onRemind, readAt, voidRequest, jobs: allJobs, children }: InvoiceRecordProps) {
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`invoicePage.${key}`, o)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -68,14 +74,24 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     return new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${plain}T00:00:00Z`))
   }
   const readClock = (at: number) => new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: settings.timezone }).format(new Date(at))
+  /* The record drops the year inside the school's current one, as drawn. */
+  const shortDay = (iso: string | undefined) =>
+    calendar !== 'bs' && iso?.slice(0, 4) === today.slice(0, 4)
+      ? new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`))
+      : day(iso)
   const weekday = (iso: string) => new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`))
   const clock = (iso: string) => new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: settings.timezone }).format(new Date(iso))
   useFramePage()
   // One level down: on a phone the shell draws no bar above it, and the dock carries the way back.
   const chromeTitle = k('theInvoice')
+  const request = voidRequest.waiting
+  const jobs = request ? allJobs.filter((job) => !job.voids) : allJobs
+  const [declining, setDeclining] = useState(false)
   useLayoutEffect(() => publishPhoneChrome({ chrome: 'pushed', title: chromeTitle, hideTabBar: false }).release, [chromeTitle])
   // The record tells what happened to the bill, oldest first: lateness is the badge's job.
   const events = useInvoiceEvents(invoice, payments, format).filter((e) => e.kind !== 'created' && e.kind !== 'overdue')
+  const approver = voidRequest.principal || t('receiptPage.thePrincipal')
+  const asker = voidRequest.asker ?? t('receiptPage.someone')
   const delivery = usePaperDelivery(schoolId, 'invoice', [invoice.id])
   const sends = [...(delivery.data?.[0]?.deliveryKnown ? delivery.data[0].messages : [])].reverse()
   const billedTo = sends.at(-1)?.people[0]?.name
@@ -86,6 +102,9 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       const word = m.state === 'failed' ? 'messageFailed' : m.state === 'delivered' ? 'messageDelivered' : 'messageSent'
       return { key: m.messageId, at: m.sentAt, title: k(i === 0 ? word : `${word}Again`, { name: who ?? k('theFamily') }), sub: null, time: clock(m.sentAt), strong: false }
     }),
+    ...(request
+      ? [{ key: request.id, at: request.requestedAt, title: k('voidAsked'), sub: k('voidAskedSub', { asker, name: approver }), time: '', strong: true }]
+      : []),
   ].sort((a, b) => (a.at ?? '').slice(0, 10).localeCompare((b.at ?? '').slice(0, 10)))
   const undelivered = delivery.data?.some((d) => d.deliveryKnown && d.state === 'failed')
   const download = useDownloadInvoicePdf()
@@ -112,6 +131,21 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     return () => watch.disconnect()
   }, [page])
 
+  /* A decision says why it waits and sends nothing without a connection; its buttons are off then too. */
+  const fail = (err: unknown, fallback: string) => showErrorToast(financeErrorMessage(err, t) ?? fallback, err)
+  const approveVoid = () =>
+    void voidRequest.approve.mutateAsync({ requestId: request!.id }).then(
+      () => toast.success(k('voidDone')),
+      (err) => fail(err, k('voidApproveFailed')),
+    )
+  const withdrawVoid = () => void voidRequest.withdraw.mutateAsync({ requestId: request!.id }).then(() => toast.success(t('receiptPage.withdrawn')), (err) => fail(err, t('receiptPage.withdrawFailed')))
+  const schoolDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: settings.timezone }).format(d)
+  const askedWhen = !request
+    ? ''
+    : schoolDate(new Date(request.requestedAt)) === today
+      ? k('askedToday', { time: clock(request.requestedAt) })
+      : t('receiptPage.askedWhen', { date: day(request.requestedAt), time: clock(request.requestedAt) })
+
   const takeLabel = k('take', { amount: money(left) })
   const figure = money(!voided && left > 0 ? left : charged)
   const symbol = /^\D+/.exec(figure)?.[0] ?? ''
@@ -127,8 +161,12 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     shape: 'record',
     kind: 'Invoice',
     back: { label: t('invoices.title'), href: '/finance/invoices' },
-    jobs:
-      left > 0 && onTake
+    jobs: voidRequest.deciding
+      ? {
+          [t('receiptPage.decline')]: { onPress: () => setDeclining(true), style: 'quiet', enabled: online },
+          [k('approveVoid')]: { onPress: approveVoid, style: 'filled', enabled: online },
+        }
+      : left > 0 && onTake
         ? { ...remindJob, [takeLabel]: { onPress: onTake, style: 'filled', enabled: online } }
         : left > 0
           ? (remindJob ?? { [k('print')]: printJob })
@@ -177,8 +215,8 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
           {paid && <Check aria-hidden="true" size={14} strokeWidth={2.25} />}
           {badge}
         </span>
-        {/* Beside the badge on touch only: with a pointer the number is the page title above. */}
-        <span className="hidden pointer-coarse:inline">
+        {/* Beside the badge on a phone and on touch: elsewhere the number is the page title above. */}
+        <span className={isPhone ? undefined : 'hidden pointer-coarse:inline'}>
           <span className="rcp-sub">{invoice.invoiceNumber}</span>
         </span>
       </div>
@@ -198,6 +236,44 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
             <b>{k('offline')}</b> {k('offlineDetail')}
             {readAt && settings.timezone ? ` ${k('offlineAsOf', { time: readClock(readAt) })}` : ''}
           </span>
+        </div>
+      )}
+      {request && (
+        <div className="mt-3">
+          <RefundWaiting
+            title={voidRequest.deciding ? k('voidWaitsForYou') : k('voidWaitsFor', { name: approver })}
+            what={
+              <>
+                <b>{k('voidWhat', { amount: money(request.amount) })}</b> “{request.reason}”
+              </>
+            }
+            note={
+              voidRequest.deciding
+                ? k('voidApproveNote', { asker, when: askedWhen, amount: money(request.amount), student: invoice.studentName, payer: billedTo ?? guardianName })
+                : k('voidWaitingNote', { asker: voidRequest.mine ? t('receiptPage.you') : asker, when: askedWhen, name: approver })
+            }
+            approveLabel={k('approveVoid')}
+            onApprove={voidRequest.deciding ? approveVoid : undefined}
+            onDecline={voidRequest.deciding ? () => setDeclining(true) : undefined}
+            onWithdraw={voidRequest.mine ? withdrawVoid : undefined}
+            busy={!online || voidRequest.approve.isPending || voidRequest.decline.isPending || voidRequest.withdraw.isPending}
+          />
+          <DeclineSheet
+            open={declining}
+            title={k('voidDeclineTitle')}
+            asker={asker}
+            busy={!online || voidRequest.decline.isPending}
+            onCancel={() => setDeclining(false)}
+            onConfirm={(reason) =>
+              void voidRequest.decline.mutateAsync({ requestId: request.id, reason }).then(
+                () => {
+                  setDeclining(false)
+                  toast.success(t('receiptPage.declined', { name: asker }))
+                },
+                (err) => fail(err, k('voidDeclineFailed')),
+              )
+            }
+          />
         </div>
       )}
       {onRetryPayments && (
@@ -251,7 +327,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
                 <span aria-hidden="true" className="rcp-dot" data-on={event.strong || undefined} />
                 <span>
                   <b>{event.title}</b>
-                  <small>{[day(event.at), event.time, event.sub].filter(Boolean).join(' · ')}</small>
+                  <small>{[shortDay(event.at), event.time, event.sub].filter(Boolean).join(' · ')}</small>
                 </span>
               </div>
             ))}
@@ -298,7 +374,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
           {main}
           <div className="rcp-ghrow">
             <h2 className="rcp-gh">{k('theInvoice')}</h2>
-            <button type="button" className="rcp-headbtn" aria-label={k('shareInvoice')} onClick={sharePdf}>
+            <button type="button" className="rcp-headbtn" aria-label={k('shareInvoice')} disabled={!online} onClick={sharePdf}>
               <Share aria-hidden="true" size={18} strokeWidth={1.75} />
             </button>
           </div>
