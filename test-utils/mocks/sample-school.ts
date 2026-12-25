@@ -152,6 +152,8 @@ export const SWITCHES_ON = {
   acadResidenceRoomRules: true,
   acadTransport: true,
   acadBusTracking: true,
+  acadTransportRules: true,
+  acadTransportHandovers: true,
   // Behind 'internal' UI flags, which also wait for the server's switch (packages/config acad-flags).
   acadSectionClosedLock: true,
   acadRegisterSections: true,

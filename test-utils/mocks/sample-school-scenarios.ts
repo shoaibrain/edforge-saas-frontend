@@ -190,8 +190,30 @@ const PHOTO_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${PHOTOS}:loading`]: [http.get(photoConfig, ({ request }) => (request.referrer.includes('view=student-photos') || request.headers.get('referer')?.includes('view=student-photos') ? held() : undefined))],
 }
 
+const RULES = 'people-transport-transport-rules'
+const rulesPath = '/api/academics/transport/rules'
+/** The rules the frame draws (TR-1..TR-8). */
+const rules = (over: Record<string, unknown> = {}) => ({
+  schoolId: configuration().schoolId,
+  rules: {
+    busAideRequired: true, womanAideWhereGirlsRide: true, emptyBusCheckRequired: true, stopWaitMinutes: 2, walkHomeFromGrade: '6',
+    noCollectPlace: 'the homework club', missingToPrincipalMinutes: 10, afternoonChangeCutoff: '11:30',
+    requiredPapers: ['vehicle_registration', 'vehicle_insurance', 'vehicle_inspection', 'vehicle_other'], paperReminderDays: 14, nonStaffCrewTripLogin: false, ...over,
+  },
+})
+const rulesRead = http.get(rulesPath, () => HttpResponse.json(rules()))
+const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
+  [`${RULES}:default`]: [rulesRead],
+  [`${RULES}:offline`]: [rulesRead],
+  [`${RULES}:changed`]: [rulesRead],
+  [`${RULES}:saved`]: [rulesRead, http.patch(rulesPath, () => HttpResponse.json(rules({ stopWaitMinutes: 3 })))],
+  [`${RULES}:error`]: [http.get(rulesPath, failed('The transport rules'))],
+  [`${RULES}:loading`]: [http.get(rulesPath, held)],
+}
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   ...PHOTO_SCENARIOS,
+  ...RULES_SCENARIOS,
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),

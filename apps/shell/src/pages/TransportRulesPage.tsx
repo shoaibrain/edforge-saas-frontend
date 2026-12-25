@@ -15,6 +15,7 @@ import {
   SettingValue, SettingsPage, SettingsRule, SettingsRules, SettingsSection, SettingsSkeleton,
   useHigToast, useOnlineStatus,
 } from '@edforge/ui'
+import { Checkbox, NativeSelect, PlainInput, RadioGroup } from '@edforge/ui/forms'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { useAcadFlag } from '@edforge/abac'
 import { apiGet, apiPatch } from '@edforge/api-client'
@@ -198,45 +199,46 @@ function RuleEditor({ rule, value, grades, onClose, onDone }: {
   let field: ReactNode
   if (bool) {
     field = (
-      <fieldset className="m-0 border-0 p-0">
-        <legend className="sr-only">{title}</legend>
-        {[true, false].map((option, i) => (
-          <label key={words[i]} className="flex min-h-11 items-center gap-3">
-            <input type="radio" name={rule} checked={next === option} onChange={() => setNext(option)} />
-            {t(`transportRules.${words[i]}`)}
-          </label>
-        ))}
-      </fieldset>
+      <RadioGroup
+        name={rule}
+        aria-label={title}
+        value={next === null ? '' : next ? 'true' : 'false'}
+        onChange={(v) => setNext(v === 'true')}
+        options={[{ value: 'true', label: t(`transportRules.${words[0]}`) }, { value: 'false', label: t(`transportRules.${words[1]}`) }]}
+      />
     )
   } else if (rule === 'requiredPapers') {
     field = (
       <fieldset className="m-0 border-0 p-0">
         <legend className="sr-only">{title}</legend>
         {PAPERS.map((paper) => (
-          <label key={paper} className="flex min-h-11 items-center gap-3">
-            <input type="checkbox" checked={papers.includes(paper)} onChange={(e) => setNext(e.target.checked ? [...papers, paper] : papers.filter((p) => p !== paper))} />
-            {t(paperKey(paper))}
-          </label>
+          <div key={paper} className="flex min-h-11 items-center">
+            <Checkbox label={t(paperKey(paper))} checked={papers.includes(paper)} onChange={() => setNext(papers.includes(paper) ? papers.filter((p) => p !== paper) : [...papers, paper])} />
+          </div>
         ))}
       </fieldset>
     )
   } else if (rule === 'walkHomeFromGrade') {
     field = (
-      <select className={FIELD} aria-label={title} value={(next as string | null) ?? ''} onChange={(e) => setNext(e.target.value || null)}>
-        <option value="">{t('transportRules.notSet')}</option>
-        {grades.map((g) => <option key={g.code} value={g.code}>{g.label}</option>)}
-      </select>
+      <NativeSelect
+        aria-label={title}
+        clearable
+        placeholder={t('transportRules.notSet')}
+        value={(next as string | null) ?? null}
+        onChange={(v) => setNext(v)}
+        options={grades.map((g) => ({ value: g.code, label: g.label }))}
+      />
     )
   } else {
     field = (
-      <input
-        className={FIELD}
+      <PlainInput
         aria-label={title}
         aria-invalid={invalid || undefined}
-        type={range ? 'number' : rule === 'afternoonChangeCutoff' ? 'time' : 'text'}
+        type={(range ? 'number' : rule === 'afternoonChangeCutoff' ? 'time' : 'text') as 'text'}
         min={range?.[0]}
         max={range?.[1]}
         maxLength={rule === 'noCollectPlace' ? 60 : undefined}
+        className={FIELD}
         value={(next as string | number | null) ?? ''}
         onChange={(e) => setNext(e.target.value === '' ? null : range ? Number(e.target.value) : e.target.value)}
       />
