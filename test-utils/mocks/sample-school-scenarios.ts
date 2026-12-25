@@ -15,6 +15,7 @@ import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
+import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { scoresAsked } from './sample-school'
@@ -246,6 +247,10 @@ const homeEmpty = [
 ]
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  'pending-forms-compose:default': [http.get('/api/academics/forms/:formId', ({ params }) => (params.formId === DRAFT_FORM ? HttpResponse.json(draftForm()) : undefined))],
+  'final-inquiries-public-form:default': [
+    http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
+  ],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),
