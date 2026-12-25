@@ -4,7 +4,7 @@
  * the payment, and states that the refunded amount becomes due again.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup, act, within } from '@testing-library/react'
 import type { CreateRefundDto, Payment } from '@edforge/types'
 
 const h = vi.hoisted(() => ({
@@ -25,9 +25,6 @@ vi.mock('@edforge/i18n', () => ({
       `${k}${o?.amount ? `:${o.amount}` : ''}${typeof o?.status === 'string' ? `|${o.status}` : ''}`,
   }),
 }))
-vi.mock('framer-motion', () => ({
-  motion: { div: ({ children, initial: _i, animate: _a, exit: _e, ...rest }: Record<string, unknown>) => <div {...rest}>{children as React.ReactNode}</div> },
-}))
 
 import { RefundPaymentDialog, refundableOf } from '../RefundPaymentDialog'
 
@@ -45,8 +42,14 @@ const payment = (over: Partial<Payment> = {}): Payment =>
 
 const amountField = () => document.getElementById('refund-amount') as HTMLInputElement
 const reasonField = () => document.getElementById('refund-reason') as HTMLTextAreaElement
-const refundButton = () =>
-  screen.getAllByRole('button').find((b) => /paymentsList\.refund(Payment|Partial)/.test(b.textContent ?? '')) as HTMLButtonElement
+const refundButton = () => screen.getByTestId('refund-submit') as HTMLButtonElement
+/** Press the sheet's button, then its confirm. */
+const pressRefund = async () => {
+  await act(async () => fireEvent.click(refundButton()))
+  await act(async () =>
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /refundSheet\.refund/ })),
+  )
+}
 
 function renderDialog(onConfirm = vi.fn(async (_d: CreateRefundDto) => {})) {
   render(
@@ -108,10 +111,10 @@ describe('RefundPaymentDialog', () => {
     })
     renderDialog(onConfirm)
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
-    await act(async () => fireEvent.click(refundButton()))
-    await act(async () => fireEvent.click(refundButton()))
+    await pressRefund()
+    await pressRefund()
     fireEvent.change(amountField(), { target: { value: '300' } })
-    await act(async () => fireEvent.click(refundButton()))
+    await pressRefund()
 
     expect(calls.map((c) => c.amount)).toEqual([400, 400, 300])
     expect(calls[0].idempotencyKey).toBeTruthy()
@@ -132,7 +135,7 @@ describe('RefundPaymentDialog', () => {
     })
     renderDialog(vi.fn(async () => { throw refusal }))
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
-    await act(async () => fireEvent.click(refundButton()))
+    await pressRefund()
 
     expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundRefused.exceeds:NPR 300|status.partially_refunded')
     expect(h.refetch).toHaveBeenCalled()
@@ -146,9 +149,28 @@ describe('RefundPaymentDialog', () => {
     })
     renderDialog(vi.fn(async () => { throw refusal }))
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
-    await act(async () => fireEvent.click(refundButton()))
+    await pressRefund()
 
     expect(screen.getByRole('alert').textContent).toBe('paymentsList.refundRefused.exceeds:NPR 300|status.partially_refunded')
+  })
+
+  it("asks before paying back, and Don't refund sends nothing", async () => {
+    const onConfirm = renderDialog()
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    await act(async () => fireEvent.click(refundButton()))
+    await act(async () =>
+      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'paymentsList.refundSheet.dont' })),
+    )
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('a lost answer claims neither way and offers Try again', async () => {
+    renderDialog(vi.fn(async () => { throw new Error('network') }))
+    fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
+    await pressRefund()
+    expect(screen.getByText('paymentsList.refundSheet.unknown')).toBeTruthy()
+    expect(screen.queryByText('paymentsList.refundSheet.nothing')).toBeNull()
+    expect(refundButton().textContent).toBe('paymentsList.refundSheet.tryAgain')
   })
 
   it("a not-eligible refusal names the payment's current status through its label", async () => {
@@ -158,7 +180,7 @@ describe('RefundPaymentDialog', () => {
     })
     renderDialog(vi.fn(async () => { throw refusal }))
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
-    await act(async () => fireEvent.click(refundButton()))
+    await pressRefund()
 
     expect(screen.getByRole('alert').textContent).toContain('|status.cancelled')
   })
@@ -181,7 +203,7 @@ describe('RefundPaymentDialog', () => {
     const failure = Object.assign(new Error('x'), { response: { status: 500, data: { message: 'Storage unavailable' } } })
     renderDialog(vi.fn(async () => { throw failure }))
     fireEvent.change(reasonField(), { target: { value: 'Fee charged twice' } })
-    await act(async () => fireEvent.click(refundButton()))
+    await pressRefund()
     expect(screen.getByRole('alert').textContent).toBe('Storage unavailable')
   })
 
