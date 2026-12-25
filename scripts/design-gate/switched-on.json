@@ -2,5 +2,5 @@
   { "page": "pending-messages-segments", "checker": "Verify dock, forms and papers", "pr": 1901, "verdict": "PR-1901-f010f52.md", "from": "2026-12-25", "until": "2027-01-01" },
   { "page": "final-whatsapp-absence-notes", "checker": "Verify dock, forms and papers", "pr": 1915, "verdict": "PR-1915-c43c977.md", "from": "2026-12-25", "until": "2027-01-01" },
   { "page": "final-whatsapp-queue", "checker": "Verify dock, forms and papers", "pr": 1915, "verdict": "PR-1915-c43c977.md", "from": "2026-12-25", "until": "2027-01-01" },
-  { "page": "final-notices-board", "checker": "Verify dock, forms and papers", "pr": 1921, "verdict": "PR-1921-4bf5858.md", "from": "2026-12-25", "until": "2027-01-01" }
+  { "page": "final-notices-board", "checker": "Verify dock, forms and papers", "pr": 1921, "verdict": "PR-1921-cb76bd0.md", "from": "2026-12-25", "until": "2027-01-01" }
 ]
