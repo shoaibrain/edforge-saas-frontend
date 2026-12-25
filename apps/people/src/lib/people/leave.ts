@@ -30,6 +30,17 @@ export function leaveSeries(type: string): LeaveSeries {
   return SERIES[type as LeaveType] ?? 'other'
 }
 
+/** Every type the server keeps: the four a school uses most, then the rest by name. */
+const TYPES: readonly LeaveType[] = ['sick', 'personal', 'annual', 'unpaid', 'bereavement', 'family_medical', 'jury_duty', 'maternity', 'military', 'paternity', 'sabbatical', 'professional_development', 'other']
+/** What an archetype's schools don't have. PABSON has no jury duty, military or family leave. */
+const NOT_OFFERED: Record<string, readonly LeaveType[]> = { PABSON: ['family_medical', 'jury_duty', 'military', 'sabbatical', 'other'] }
+
+/** The leave types a school offers, in the order the Leave sheets list them. Branch on archetype, never on country. */
+export function offeredLeaveTypes(archetype: string | null | undefined): LeaveType[] {
+  const without = (archetype && NOT_OFFERED[archetype]) || []
+  return TYPES.filter((type) => !without.includes(type))
+}
+
 /** i18n key of a leave type's name (people.json `leaveTypes`); PABSON says Casual for `personal`, Mourning for `bereavement`, Training for PD. */
 export function leaveTypeKey(type: string, archetype: string | null | undefined): string {
   const pabson = archetype === 'PABSON' && ['personal', 'bereavement', 'professional_development'].includes(type)

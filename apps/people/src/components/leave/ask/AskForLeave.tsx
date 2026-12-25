@@ -8,29 +8,26 @@ import { Calendar } from 'lucide-react'
 import type { LeaveType } from '@aibrains/shared-types'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { useSchoolDate, weekdayName } from '@edforge/date-utils'
-import { useTenantContext } from '@edforge/forms'
 import { Drawer, FootError, useHigToast, useOnlineStatus } from '@edforge/ui'
 import { ChoiceChips } from '@edforge/ui/forms'
 import { useAskLeave } from '../../../hooks/useAskLeave'
 import { useSchoolClosures, useSchoolDays } from '../../../hooks/usePeopleData'
-import { ASK_TYPES, addDays, askBody, askedDays, dayPresets, daysProblem, leaveTypeKey, weekdayOf, type LeaveLength, type Days } from '../../../lib/people'
+import { addDays, askBody, askedDays, dayPresets, daysProblem, weekdayOf, type LeaveLength, type Days } from '../../../lib/people'
 import { DayField, FIELD, HowMuch, Problem, Why } from '../fields'
+import { TypeField } from '../TypeField'
 import { useLeaveWords } from '../leave-words'
 
 type Pick = 'tomorrow' | 'end' | 'week' | 'dates'
 
-export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, principal }: {
+export function AskForLeave({ open, onClose, schoolId, staffId, principal }: {
   open: boolean
   onClose: () => void
-  /** The request that was sent, or undefined once it is taken back. */
-  onAsked: (leaveId: string | undefined) => void
   schoolId: string
   staffId: string
   principal: string
 }) {
   const { t, i18n } = useTranslation('people')
   const { today, format } = useSchoolDate()
-  const archetype = useTenantContext().archetype ?? null
   const online = useOnlineStatus()
   const toast = useHigToast()
   const { n, dates } = useLeaveWords()
@@ -108,17 +105,13 @@ export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, princip
     const body = askBody({ type, length, open: counted!.open, reason })
     const asked = await send(body, state === 'failed')
     if (!asked) return
-    onAsked(asked.leaveId)
     onClose()
     reset()
     toast({
       message: t('leaveBoard.ask.sent', { when: dates(body.startDate, body.endDate), name: principal }),
       onUndo: () =>
         void takeBack(asked.leaveId, t('leaveBoard.ask.undoReason')).then(
-          () => {
-            onAsked(undefined)
-            toast({ message: t('leaveBoard.ask.undone') })
-          },
+          () => toast({ message: t('leaveBoard.ask.undone', { name: principal }) }),
           () => toast({ message: t('leaveBoard.ask.undoFailed', { name: principal }) }),
         ),
     })
@@ -147,9 +140,9 @@ export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, princip
           {state === 'failed' && online ? (
             <FootError what={t('leaveBoard.ask.failed')} rest={t('leaveBoard.ask.failedRest', { name: principal })} />
           ) : (
-            <p className="ef-foot-sum">
+            <p className="ef-foot-sum" aria-live="polite">
               {type && days ? <Trans t={t} i18nKey="leaveBoard.ask.goesTo" values={{ name: principal }} components={{ b: <b /> }} /> : t('leaveBoard.ask.pickFirst')}
-              {!online && <> <b role="status">{t('leaveBoard.ask.offline')}</b></>}
+              {!online && <> <b>{t('leaveBoard.ask.offline')}</b></>}
             </p>
           )}
           <button type="button" className="ef-btn filled w-full" aria-disabled={blocked || undefined} aria-busy={state === 'sending' || undefined} onClick={() => void submit()}>
@@ -158,10 +151,7 @@ export function AskForLeave({ open, onClose, onAsked, schoolId, staffId, princip
         </>
       }
     >
-      <div className={FIELD}>
-        <span id={`${ids}-type`} className="ef-fld-label">{t('leaveBoard.ask.which')}</span>
-        <ChoiceChips aria-labelledby={`${ids}-type`} value={type} onChange={(v) => setType(v as LeaveType)} options={ASK_TYPES.map((v) => ({ value: v, label: t(leaveTypeKey(v, archetype)) }))} />
-      </div>
+      <TypeField value={type} onChange={setType} />
       <div className={FIELD}>
         <span id={`${ids}-days`} className="ef-fld-label">{t('leaveBoard.ask.days')}</span>
         <ChoiceChips aria-labelledby={`${ids}-days`} value={pick} onChange={(v) => { setPick(v as Pick); setTried(false) }} options={chips} />

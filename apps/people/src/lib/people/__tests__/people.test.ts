@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { cantSignIn } from '@edforge/types'
-import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
+import { leaveTypeSchema, type LeaveRequestResponseDto, type StaffResponseDto } from '@aibrains/shared-types'
 import {
   buildRoster,
   defaultSchoolDays,
   leaveSeries,
+  offeredLeaveTypes,
   leaveTypeKey,
   personLeave,
   personRow,
@@ -79,10 +80,18 @@ describe('leave helpers', () => {
     expect(leaveSeries('jury_duty')).toBe('other')
   })
 
-  it('names PABSON’s leave in its own words', () => {
+  it('offers PABSON its own types with its own words, and keeps FMLA away from it', () => {
+    expect(offeredLeaveTypes('PABSON')).toEqual(['sick', 'personal', 'annual', 'unpaid', 'bereavement', 'maternity', 'paternity', 'professional_development'])
     expect(leaveTypeKey('personal', 'PABSON')).toBe('leaveTypes.pabson.personal')
     expect(leaveTypeKey('personal', 'GENERIC')).toBe('leaveTypes.personal')
     expect(leaveTypeKey('sick', 'PABSON')).toBe('leaveTypes.sick')
+  })
+
+  it('offers every other school all the types the server keeps, the four common ones first', () => {
+    const all = offeredLeaveTypes('GENERIC')
+    expect(all.slice(0, 4)).toEqual(['sick', 'personal', 'annual', 'unpaid'])
+    expect([...all].sort()).toEqual([...leaveTypeSchema.options].sort())
+    expect(offeredLeaveTypes(null)).toEqual(all)
   })
 
   it('counts working days only, a half day as 0.5, and clips to the range', () => {

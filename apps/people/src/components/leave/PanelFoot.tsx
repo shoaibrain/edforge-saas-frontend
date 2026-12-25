@@ -18,9 +18,9 @@ export function PanelFoot({ sum, failed, offline, children }: {
       {failed && !offline ? (
         <FootError {...failed} />
       ) : (
-        <p className="m-0 text-sm leading-5 text-[rgb(var(--text-secondary))] [&_b]:font-semibold [&_b]:text-[rgb(var(--text-primary))]">
+        <p aria-live="polite" className="m-0 text-sm leading-5 text-[rgb(var(--text-secondary))] [&_b]:font-semibold [&_b]:text-[rgb(var(--text-primary))]">
           {offline && (
-            <span role="status" className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5">
               <WifiOff aria-hidden="true" className="h-4 w-4 flex-none" />
               {offline}
             </span>

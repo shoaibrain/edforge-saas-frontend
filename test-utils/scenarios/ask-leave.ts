@@ -1,5 +1,5 @@
 /**
- * Ask for leave (people/leave/ask-for-leave.html, design 2.0.4) on the US sample school: one person's
+ * Ask for leave (people/leave/ask-for-leave.html, design 2.0.7) on the US sample school: one person's
  * own leave before they ask, and the server's answer to the ask and to taking it back. The frame draws
  * the same days for every persona. Each call starts a new year, so no capture sees another's request.
  *
@@ -10,7 +10,7 @@ import { createLeaveRequestWithValidationSchema, type LeaveRequestResponseDto } 
 import { SAMPLE, name, relatedId, sampleStaff } from '../fixtures/sample-school'
 import { at, daysBetween, isSchoolDay } from '../fixtures/sample-school/day'
 
-const STATES = ['default', 'empty', 'pick-dates', 'offline', 'save-error', 'sent']
+const STATES = ['default', 'empty', 'pick-dates', 'types', 'offline', 'save-error', 'sent', 'undone']
 
 type Row = Pick<LeaveRequestResponseDto, 'leaveType' | 'startDate' | 'endDate' | 'durationType' | 'status' | 'createdAt'> & Partial<LeaveRequestResponseDto>
 const request = (staffId: string, id: string, row: Row): LeaveRequestResponseDto => {

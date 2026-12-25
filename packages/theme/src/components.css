@@ -781,7 +781,7 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   --sheet-radius: var(--radius-sheet);
   --sheet-max-h: 92dvh;
   --sheet-full-gap: 12px; /* breathing room above a full-height sheet */
-  --sheet-scrim-bg: rgb(var(--background-overlay) / .32);
+  --sheet-scrim-opacity: .32;
   --sheet-shadow: var(--shadow-modal);
 }
 
@@ -789,13 +789,21 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 [data-theme="dark"],
 [data-theme="dark-more-contrast"],
 .ef-look-dark {
-  --sheet-scrim-bg: rgb(var(--background-overlay) / .56);
+  --sheet-scrim-opacity: .56;
 }
 
 .ef-sheet-scrim {
   position: fixed;
   inset: 0;
-  background: var(--sheet-scrim-bg);
+}
+
+/* The dim is its own layer, so a swipe can fade the scrim over it. */
+.ef-sheet-scrim::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--background-overlay));
+  opacity: var(--sheet-scrim-opacity);
 }
 
 .ef-sheet {

@@ -49,16 +49,18 @@ export function HowMuch({ value, onChange, problem }: { value: LeaveLength; onCh
 export function Why({ value, onChange, seenBy, placeholder, tall = false }: { value: string; onChange: (reason: string) => void; seenBy: string; placeholder: string; tall?: boolean }) {
   const { t } = useTranslation('people')
   return (
-    <Field label={t('leaveBoard.ask.why')} optionalText={seenBy}>
-      <PlainTextarea
-        rows={1}
-        maxLength={500}
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
-        data-clarity-mask="true"
-        className={cn('block field-sizing-content w-full rounded-[var(--radius-sm)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 py-2 text-sm leading-5.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:border-transparent focus:outline-2 focus:outline-solid focus:outline-[rgb(var(--tint))] touch:py-2.5 touch:text-base touch:leading-5.5', tall ? 'min-h-18' : 'min-h-10 touch:min-h-11 phone:min-h-16.5')}
-      />
-    </Field>
+    <div className="mb-4">
+      <Field label={t('leaveBoard.ask.why')} optionalText={seenBy}>
+        <PlainTextarea
+          rows={1}
+          maxLength={500}
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
+          data-clarity-mask="true"
+          className={cn('block field-sizing-content w-full rounded-[var(--radius-sm)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-3 py-2 text-sm leading-5.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-tertiary))] focus:border-transparent focus:outline-2 focus:outline-solid focus:outline-[rgb(var(--tint))] touch:py-2.5 touch:text-base touch:leading-5.5', tall ? 'min-h-18' : 'min-h-10 touch:min-h-11 phone:min-h-16.5')}
+        />
+      </Field>
+    </div>
   )
 }
