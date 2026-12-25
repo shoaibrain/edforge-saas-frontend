@@ -9,6 +9,7 @@ import { ArrowUpRight, Ban, Check, FileText, Plus, AlertTriangle, CalendarClock 
 import { Avatar, cn } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
+import { useContactReach, useStudentFamily } from '@edforge/finance-services'
 import type { AgreementDetail, AgreementRelatedInvoice, AgreementStudentRef, AgreementVersion, InvoiceStatus } from '@edforge/types'
 import { personPicture } from '@edforge/ui/avatar'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -127,7 +128,7 @@ export function AgreementInvoicesCard({
   const { t } = useTranslation('payments')
   const invoices = detail.relatedInvoices ?? []
   const names = new Map((detail.students ?? []).map((st) => [st.studentId, st]))
-  const th = 'whitespace-nowrap bg-[rgb(var(--background-secondary))] px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+  const th = 'whitespace-nowrap bg-[rgb(var(--background-secondary))] px-4 py-2.5 text-xs font-semibold text-[rgb(var(--text-tertiary))]'
   const td = 'whitespace-nowrap px-4 py-3 align-top'
 
   return (
@@ -355,10 +356,15 @@ function Kv({ label, children }: { label: string; children: React.ReactNode }) {
   )
 }
 
-export function AgreementPayerCard({ detail }: { detail: AgreementDetail }) {
+export function AgreementPayerCard({ schoolId, detail }: { schoolId: string; detail: AgreementDetail }) {
   const { t } = useTranslation('payments')
   const ended = detail.status === 'cancelled' || detail.status === 'expired'
   const { payer } = detail
+  const family = useStudentFamily(schoolId, detail.familyId ? (detail.studentIds[0] ?? null) : null)
+  const contact = useContactReach(schoolId, [...detail.studentIds, ...(family.data?.siblings ?? []).map((s) => s.studentId)])
+  // A family agreement waits for the brothers and sisters before it offers anything.
+  const reachable = (!detail.familyId || !!family.data) && contact.mayReach(payer)
+  const withheld = <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notShown')}</span>
   return (
     <section className={card} aria-labelledby="agreement-payer-title">
       <div className={cardHead}><h2 id="agreement-payer-title" className={cardTitle}>{t('agreement.payer')}</h2></div>
@@ -373,10 +379,10 @@ export function AgreementPayerCard({ detail }: { detail: AgreementDetail }) {
       </div>
       <dl>
         <Kv label={t('agreement.page.payer.phone')}>
-          {payer.phone ? <a href={`tel:${payer.phone}`} className="tabular-nums text-[rgb(var(--state-success-fg))] hover:underline">{payer.phone}</a> : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notRecorded')}</span>}
+          {payer.phone && !reachable ? withheld : payer.phone ? <a href={`tel:${payer.phone}`} className="tabular-nums text-[rgb(var(--state-success-fg))] hover:underline">{payer.phone}</a> : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notRecorded')}</span>}
         </Kv>
         <Kv label={t('agreement.page.payer.email')}>
-          {payer.email ? <a href={`mailto:${payer.email}`} className="text-[rgb(var(--state-success-fg))] hover:underline">{payer.email}</a> : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notRecorded')}</span>}
+          {payer.email && !reachable ? withheld : payer.email ? <a href={`mailto:${payer.email}`} className="text-[rgb(var(--state-success-fg))] hover:underline">{payer.email}</a> : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notRecorded')}</span>}
         </Kv>
         <Kv label={t('agreement.page.payer.family')}>
           {detail.familyId ? t('agreement.page.payer.linked') : <span className={cn('font-normal', muted)}>{t('agreement.page.payer.notLinked')}</span>}
@@ -406,7 +412,7 @@ export function AgreementTermsCard({
         <h2 id="agreement-terms-title" className={cardTitle}>{t('agreement.detail.terms')}</h2>
       </div>
       <div className="px-4 pb-3 pt-3.5">
-        <div className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">
+        <div className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">
           {t(ended ? 'agreement.page.terms.replaced' : 'agreement.page.terms.replaces')}
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -427,7 +433,7 @@ export function AgreementTermsCard({
       </dl>
       {versions.length > 1 && (
         <div className="border-t border-[rgb(var(--border-primary))] px-4 py-3">
-          <div className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('agreement.detail.versions')}</div>
+          <div className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{t('agreement.detail.versions')}</div>
           <ul className="mt-2 space-y-1.5">
             {[...versions].sort((a, b) => (b.termsVersion ?? b.version) - (a.termsVersion ?? a.version)).map((v) => (
               <li key={v.id} className="flex items-center justify-between gap-2 text-sm">
