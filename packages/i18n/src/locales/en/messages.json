@@ -83,6 +83,7 @@
   "tryAgain": "Try again",
   "childrenFailed": "Couldn’t load your children",
   "noChildren": "No child is linked to your account at this school",
+  "supervisedName": "Supervised: conversations between families, students and teachers, read only",
   "supervised": "Supervised",
   "supervisedEmpty": {
     "title": "No conversations to read yet",
