@@ -16,7 +16,6 @@ import type {
   SchoolResponseDto,
   SectionResponseDto,
   StaffResponseDto,
-  StudentProfileResponseDto,
   StudentResponseDto,
   UserPermissionsResponseDto,
   WorkspaceSettingsResponseDto,
