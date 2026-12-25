@@ -5,7 +5,7 @@
  * Test only: never import this from application code.
  */
 
-import type { DuplicateCandidatesResponseDto, MovementDto, StudentListItemDto } from '@aibrains/shared-types'
+import type { DuplicateCandidatesResponseDto, MovementDto, StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, joinedOn, name, relatedId, sampleClass, sectionDto, studentDto, studentNamed, studentsOf, type SampleStudent } from '.'
 import { DAYS_FOR_RATE, LEFT_ON, LIST_CLASS_ORDER, LIST_FIRST, LIST_NEXT, LIST_RATES, LOW_RATE, NAMED_RATES, NO_PARENT_PHONE, SECOND_RECORDS, TEACHER_LEAVE_CLASSES, TEACHER_LIST_CLASSES, TEACHER_REVIEW_PLACE } from './drawn'
 import { lessonsOf, lessonSectionDto } from './day'
