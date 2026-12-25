@@ -297,6 +297,7 @@ const homeEmpty = [
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   'final-notices-board:default': [],
   'pending-forms-list:default': [],
+  'pending-forms-list:off': [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadGuardianForms: false } }))],
   'pending-forms-list:empty': [http.get(`${A}/forms`, () => HttpResponse.json({ items: [] }))],
   'pending-forms-list:loading': [http.get(`${A}/forms`, held)],
   'pending-forms-list:error': [http.get(`${A}/forms`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
