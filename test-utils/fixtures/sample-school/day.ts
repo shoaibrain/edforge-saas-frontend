@@ -26,7 +26,7 @@ import type {
   TimetablePeriodDto,
 } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, name, relatedId, sampleFamily, sampleStaff, sampleStudent, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
-import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, STAFF_LEAVE_AHEAD, STUDENT_LEAVE_APPROVED, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, STUDENT_LEAVE_REASON, TEACHER_LEAVE_CLASSES, LESSONS, OWN_LEAVE, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
+import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, LEFT_ON, STAFF_LEAVE_AHEAD, STUDENT_LEAVE_APPROVED, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, STUDENT_LEAVE_REASON, TEACHER_LEAVE_CLASSES, LESSONS, OWN_LEAVE, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
 
 const SCHOOL = SAMPLE.school.id
 const TENANT = SAMPLE.tenant.id
@@ -288,9 +288,24 @@ export function sectionsSummary(teacherId?: string): SectionsSummaryResponseDto 
   }
 }
 
-/** Today's absent students the school names one by one: those of the classes drawn student by student. One is explained. */
+/**
+ * Today's absent students, as many as Today's absent figure: the ones a screen
+ * names first, the rest from marked classes no screen draws student by student.
+ */
+function absentNames(): string[] {
+  const named = [...new Set([...HOMEROOM_ROLL.absent, ...PERIOD_MARKS.flatMap((m) => m.absent)])]
+  const drawn = new Set<string>([HOMEROOM_ROLL.classKey, ...PERIOD_MARKS.map((m) => m.classKey)])
+  const rest = SAMPLE.classes
+    .filter((c) => !drawn.has(c.key) && presentIn(c) !== null)
+    .map((c) => ({ out: c.size - presentIn(c)!, names: studentsOf(c).map(name).filter((n) => !(n in LEFT_ON) && !named.includes(n)).reverse() }))
+  // Each class's own number of absent first, then one more from each until the school's figure is met.
+  const own = rest.flatMap((c) => c.names.slice(0, c.out))
+  const more = rest.flatMap((c) => c.names.slice(c.out, c.out + 1))
+  return [...named, ...own, ...more].slice(0, SAMPLE.attendanceToday.absent)
+}
+
 export function absences(): AttendanceListItemDto[] {
-  const names = [...new Set([...HOMEROOM_ROLL.absent, ...PERIOD_MARKS.flatMap((m) => m.absent)])]
+  const names = absentNames()
   const saved = at(TODAY, HOMEROOM_ROLL.savedAt)
   return names.map((n, i) => {
     const s = studentNamed(n)
