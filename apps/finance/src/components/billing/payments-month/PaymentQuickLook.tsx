@@ -53,7 +53,7 @@ export function PaymentQuickLook(p: PaymentQuickLookProps) {
           <span className="text-xs text-[rgb(var(--text-secondary))]">{amountInWords(pay.amount, p.lang)}</span>
           <span className="flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
             <span className={cn('inline-flex h-6 items-center rounded-full px-2.5 text-xs font-semibold', METHOD_CHIP)}>{method}</span>
-            {k('quick.when', { date: dayLabel(day, p.calendar, p.lang), time: timeOf(paymentMoment(pay), p.timeZone) })}
+            {p.timeZone ? k('quick.when', { date: dayLabel(day, p.calendar, p.lang), time: timeOf(paymentMoment(pay), p.timeZone) }) : dayLabel(day, p.calendar, p.lang)}
           </span>
           <span className="text-sm font-semibold text-[rgb(var(--text-primary))]">{p.who}</span>
         </>

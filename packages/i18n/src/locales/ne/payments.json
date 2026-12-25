@@ -4565,6 +4565,7 @@
     "waitingNote": "{{asker}} ले {{when}} अनुरोध गर्नुभयो। {{name}} ले स्वीकृत नगरेसम्म पैसा फिर्ता जाँदैन।",
     "amountBack": "{{amount}} फिर्ता",
     "askedWhen": "{{date}} मा {{time}} बजे",
+    "askedOn": "{{date}} मा",
     "approveAmount": "{{amount}} स्वीकृत गर्नुहोस्",
     "goesBack": "{{amount}} फिर्ता जान्छ",
     "decline": "अस्वीकार",

@@ -9,7 +9,7 @@
  * board does. Nothing here fetches; the page owns its reads and its URL.
  */
 import type { ReactNode } from 'react'
-import { StatusBadge, cn, type FieldSpec, type ListSpec } from '@edforge/ui'
+import { StatusWord, cn, type FieldSpec, type ListSpec } from '@edforge/ui'
 import type { Payment } from '@edforge/types'
 import { completedRefunds, isVoided, paymentMethodLabel, paymentMoment } from '../../../lib/finance'
 import { METHOD_CHIP, statusPillClass } from '../../shared/finance-status'
@@ -30,8 +30,10 @@ export interface PaymentsSpecContext {
   empty: string
 }
 
+/** Empty without the school's zone: a clock time read in another zone is wrong. */
 export function timeOf(iso: string, timeZone: string | undefined): string {
   const at = new Date(iso)
+  if (!timeZone) return ''
   if (!iso || Number.isNaN(at.getTime())) return '—'
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(at)
 }
@@ -106,7 +108,7 @@ export function paymentsListSpec(c: PaymentsSpecContext): ListSpec<Payment> {
         isVoided(p) ? (
           <span className="flex flex-col items-end gap-1">
             <s className="font-normal text-[rgb(var(--text-secondary))]">{c.money(p.amount)}</s>
-            <StatusBadge tone="neutral" size="sm">{c.t('receiptDetail.state.voided')}</StatusBadge>
+            <StatusWord tone="neutral" label={c.t('receiptDetail.state.voided')} />
           </span>
         ) : (
           c.money(p.amount)

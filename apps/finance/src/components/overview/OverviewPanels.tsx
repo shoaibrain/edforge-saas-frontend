@@ -60,7 +60,7 @@ export function TodayPanel({ data }: { data: FinanceOverview }) {
                 key={pay.id}
                 leading={who ? <RowInitials name={who} src={personPicture('student', pay.targets?.length === 1 ? pay.targets[0]?.studentId : undefined)} /> : <IconChip icon={Receipt} tone="teal" />}
                 title={title}
-                subtitle={meta.join(' · ')}
+                subtitle={meta.filter(Boolean).join(' · ')}
                 value={<span className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{money(pay.amount)}</span>}
                 href={`/finance/payments/${pay.id}/receipt`}
                 onPress={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: pay.id } })}

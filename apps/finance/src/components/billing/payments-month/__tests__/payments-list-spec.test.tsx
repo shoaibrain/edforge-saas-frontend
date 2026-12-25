@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
 import { cardSlots } from '@edforge/ui'
 import type { Payment } from '@edforge/types'
-import { paymentColumns, paymentsListSpec } from '../payments-list-spec'
+import { paymentColumns, paymentsListSpec, timeOf } from '../payments-list-spec'
 
 const t = (key: string, o: Record<string, unknown> = {}) => `${key}${Object.keys(o).length ? JSON.stringify(o) : ''}`
 const payment = { id: 'p1', receiptNumber: 'RCP-1', amount: 1200, gateway: 'cash', status: 'completed', paidAt: '2026-06-01T04:00:00Z', createdAt: '2026-06-01T04:00:00Z', refunds: [], metadata: {} } as unknown as Payment
@@ -50,5 +50,12 @@ describe('payments ListSpec', () => {
     expect(container.querySelector('b')!.textContent).toBe('Aarav Sharma')
     expect(container.querySelector('i')!.textContent).toBe('Grade 6 · RCP-1 · Cash')
     expect(container.querySelector('u')!.textContent).toBe('NPR 1200')
+  })
+})
+
+describe('clock times without the school zone', () => {
+  it('shows none rather than one read in another zone', () => {
+    expect(timeOf('2026-11-24T10:00:00Z', undefined)).toBe('')
+    expect(timeOf('2026-11-24T10:00:00Z', 'UTC')).toBe('10:00')
   })
 })

@@ -42,7 +42,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import type { CreateRefundDto, Payment, Receipt } from '@edforge/types'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
 import { calendarKind, dayLabel } from '../../../lib/finance'
 import { moneyRight, decides, type MoneyAction, isFinancePersona, reversalRight } from '../../../lib/money/rights'
 import { useShareReceipt } from '../../../lib/share-receipt'
@@ -130,6 +130,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const isPhone = useIsPhone()
   const online = useOnlineStatus()
   const settings = useFinanceSettings()
+  const zone = useSchoolTimeZone()
   const calendar = calendarKind(settings.calendarSystem)
   const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const money = (n: number) => (Number.isInteger(n) ? formatWhole(n) : format(n))
@@ -207,16 +208,18 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const declineWaiting = whenOnline(() => setDeclining(true))
   const withdrawWaiting = whenOnline(() => void withdraw.mutateAsync({ refundId: waiting!.id }).then(() => toast.success(k('withdrawn')), (err) => fail(err, k('withdrawFailed'))))
   const shortDate = (iso: string) =>
-    calendar === 'bs' ? dayLabel(iso, calendar, lang) : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: iso.includes('T') ? settings.timezone : 'UTC' }).format(new Date(iso))
+    calendar === 'bs' ? dayLabel(iso, calendar, lang) : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: iso.includes('T') ? zone : 'UTC' }).format(new Date(iso))
   const mine = !!waiting && canWithdraw
   const deciding = !!waiting && decides(right('refund')) && !mine
 
-  const askedWhen = waiting
-    ? k('askedWhen', {
-        date: shortDate(waiting.createdAt),
-        time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: settings.timezone, hour: 'numeric', minute: '2-digit' }).format(new Date(waiting.createdAt)),
-      })
-    : ''
+  const askedWhen = !waiting
+    ? ''
+    : zone
+      ? k('askedWhen', {
+          date: shortDate(waiting.createdAt),
+          time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(new Date(waiting.createdAt)),
+        })
+      : k('askedOn', { date: shortDate(waiting.createdAt) })
 
   const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet' }
   useDockPlace({
@@ -235,8 +238,9 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const statusWord = k(`status.${status}`, { defaultValue: status })
   const number = receipt.receiptNumber
   const paidAt = payment.paidAt?.includes('T') ? new Date(payment.paidAt) : null
-  const inZone = (options: Intl.DateTimeFormatOptions) => (paidAt ? new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: settings.timezone, ...options }).format(paidAt) : null)
-  const time = inZone({ hour: 'numeric', minute: '2-digit' })
+  const inZone = (options: Intl.DateTimeFormatOptions) => (paidAt ? new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: zone, ...options }).format(paidAt) : null)
+  /* No clock time while the school's zone is unknown. */
+  const time = zone ? inZone({ hour: 'numeric', minute: '2-digit' }) : null
   const shortDay = shortDate(receipt.paidDate.slice(0, 10))
   const longDay = calendar === 'bs' ? shortDay : `${shortDay}, ${receipt.paidDate.slice(0, 4)}`
   const word = formatPaymentGateway(receipt.gateway, t)
