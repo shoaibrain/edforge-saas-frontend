@@ -15,6 +15,7 @@ import {
   dropLegacyAuthCookie,
   getIdTokenPayload,
   isAuthenticated as checkIsAuthenticated,
+  isSessionUnreachable,
   logout as amplifyLogout,
   subscribeToAuthChanges,
   mapCognitoToUserIdentity,
@@ -157,6 +158,13 @@ export const useAuthStore = create<AuthStore>()(
 
           // Check if user is authenticated with Cognito
           const authenticated = await checkIsAuthenticated()
+
+          // An expired token cannot be renewed without a connection. That is not a sign-out:
+          // keep the person signed in; the first read with signal renews it.
+          if (!authenticated && get().isAuthenticated && get().user && (await isSessionUnreachable())) {
+            set({ isLoading: false })
+            return
+          }
 
           if (!authenticated) {
             set({
