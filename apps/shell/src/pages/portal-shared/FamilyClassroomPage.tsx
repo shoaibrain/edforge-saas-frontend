@@ -99,7 +99,7 @@ export default function FamilyClassroomPage() {
     <div className="mx-auto flex w-full max-w-160 flex-col gap-4 p-4 lg:p-6">
       <PageHero variant="page" title={section.sectionName || section.courseName} description={subtitle} summary={<p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{subtitle}</p>} className="pb-0 md:pb-0" />
       {role === 'Student' && toClass({ view: 'homework' }, t('homework.title'))}
-      <ClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ teacherName: section.teacherName, courseName: section.courseName }} />
+      <ClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ teacherName: section.teacherName, courseName: section.courseName }} reader={{ studentId: people[at].studentId, academicYearId: activeSchoolYear?.id, childName }} />
     </div>
   )
 }

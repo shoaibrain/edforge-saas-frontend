@@ -4,19 +4,20 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import FamilyClassroomPage from '../FamilyClassroomPage'
 
 const sent = vi.hoisted(() => vi.fn())
-const state = { on: true, sections: [] as unknown[], rows: [] as unknown[], seenRole: '', view: '', studentId: undefined as string | undefined, stream: { items: [] as unknown[] } }
+const state = { on: true, scores: [] as unknown[], sections: [] as unknown[], rows: [] as unknown[], seenRole: '', view: '', studentId: undefined as string | undefined, stream: { items: [] as unknown[] } }
 
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ sectionId: 'sec-1' }),
   useSearch: () => ({ view: state.view || undefined }),
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }))
-vi.mock('@edforge/api-client/features', () => ({ useFeatureSwitches: () => ({ isOn: () => state.on, status: 'ready' }) }))
+vi.mock('@edforge/api-client/features', () => ({ useFeatureSwitches: () => ({ isOn: () => state.on, status: 'ready' }), useFeature: () => true }))
 vi.mock('../../../lib/shell-context', () => ({ useShell: () => ({ activeSchoolYear: { id: 'y' } }), useSettings: () => ({ timezone: 'UTC' }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activeSchoolId: string }) => unknown) => pick({ activeSchoolId: 'sch' }) }))
 vi.mock('../../../hooks/useParentChildren', () => ({ useParentChildren: () => ({ children: [{ studentId: 's1', firstName: 'Ethan' }], isLoading: false, error: null, refetch: vi.fn() }) }))
 vi.mock('../../../hooks/useStudentIdentity', () => ({ useStudentIdentity: () => ({ studentId: state.studentId, isLoading: false, error: null, refetch: vi.fn() }) }))
 vi.mock('../../../lib/api', () => ({ apiGet: vi.fn(async (path: string) => (path.endsWith('/stream') ? state.stream : state.sections)) }))
+vi.mock('@edforge/api-client', async (real) => ({ ...(await real<object>()), apiGet: vi.fn(async () => ({ items: state.scores })) }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useClassPosts: (_s: string, _x: string, access: { role: string }) => {
     state.seenRole = access.role
@@ -64,6 +65,16 @@ describe('a family on a classroom address', () => {
   it('names the child, teacher and room at every width', async () => {
     page()
     expect((await screen.findAllByText(/childClass · Claire Greene · classroom.room/)).length).toBe(2)
+  })
+
+  it('shows a parent only their own child’s shared score for this class', async () => {
+    const score = { sectionId: 'sec-1', assignmentId: 't1', sharedAt: '2027-02-09T14:20:00Z', name: 'Ratios quiz', earnedPoints: 18, possiblePoints: 20 }
+    state.scores = [score, { ...score, sectionId: 'other', assignmentId: 't2', name: 'Spanish test' }]
+    page()
+    expect(await screen.findByText('classroom.scores.child')).toBeInTheDocument()
+    expect(screen.getByText('classroom.scores.onlyParent')).toBeInTheDocument()
+    expect(screen.getAllByText('classroom.scores.child')).toHaveLength(1)
+    state.scores = []
   })
 
   it('stays closed while the stream is off', async () => {

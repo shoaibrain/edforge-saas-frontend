@@ -14,6 +14,7 @@ import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useSectionRoster } from '../../../hooks/useSections'
 import { ClassStream } from './ClassStream'
 import { usePostKinds } from './usePostKinds'
+import { useStaffScoreCards } from './useScoreCards'
 
 const more = 'mt-3 inline-flex min-h-8 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-sm font-semibold text-[rgb(var(--tint-ink))]'
 
@@ -27,12 +28,14 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
   const rosterOn = useFeature('acadClassroomStream')
   const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: rosterOn })
   const students = roster.data?.students ?? []
+  const scores = useStaffScoreCards(section, schoolId)
 
   return (
     <div className="grid items-start gap-7 md:grid-cols-[minmax(0,1fr)_288px] lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
       <ClassStream
         schoolId={schoolId}
         sectionId={section.sectionId}
+        extras={scores}
         teacher={{ teacherName: section.primaryTeacherName, courseName: section.courseName ?? '' }}
         composer={
           !closed && kinds.length > 0 ? (

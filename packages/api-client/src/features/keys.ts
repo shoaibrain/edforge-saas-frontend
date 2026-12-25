@@ -94,6 +94,8 @@ export const FEATURE_KEYS = [
   'acadBusAides',
   'acadLessonPlan',
   'acadClassroomStream',
+  // shoaibrain/edforge PR 2650; dark until the server answers it.
+  'acadScoreSharing',
   'acadDuplicateDismiss',
   'acadVehicleDocuments',
   'acadExamRoutinePdf',
