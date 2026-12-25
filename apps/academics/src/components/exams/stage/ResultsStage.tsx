@@ -16,6 +16,7 @@ import { Button, EmptyState, ErrorState, ListRow, GroupedList, NoAccess, Offline
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import { useCardClasses } from '../../../hooks/useCardClasses'
 import { useAllResultCards } from '../../../hooks/useResultCards'
+import { useSchoolProfile } from '../../../hooks/useSchool'
 import { cardPage } from '../../../lib/exams/card-page'
 import { byPosition, cardLines } from '../../../lib/exams/cards'
 import { termOf } from '../../../lib/exams/list-view'
@@ -43,6 +44,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   const ready = !!exam && exam.resultGenerationStatus === 'generated'
   const cards = useAllResultCards(examId, ctx.schoolId, ready && ctx.perms.viewCards)
   const classes = useCardClasses(ctx.schoolId, exam?.academicYearId, ready && ctx.perms.viewCards)
+  const school = useSchoolProfile(ctx.schoolId, ready && ctx.perms.viewCards).data?.name ?? ''
   const [chosen, setChosen] = useState<string | null>(null)
   const [shown, setShown] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -83,11 +85,12 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
   useExamTrail(examId, exam?.examName, k('results'))
   const toList = () => void navigate({ to: '/exams' })
   const print = (set: ResultCardResponseDto[]) =>
-    exam && openReportCardPrint(set, exam, undefined, reportCardPrintOptions(t, exam, { printedOn: formatSchoolDate(ctx.today, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }), lang: ctx.lang }))
+    exam && openReportCardPrint(set, exam, school || undefined, reportCardPrintOptions(t, exam, { printedOn: formatSchoolDate(ctx.today, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }), lang: ctx.lang }))
   const publish = exam && whole && all.length && ctx.perms.publishCards && online ? <PublishResults exam={exam} count={all.length} /> : null
   const head = docked ? (
     <>
-      <ExamDock back={{ label: k('back'), href: '/academics/exams', onPress: toList }} />
+      {/* A tablet prints from the bottom bar; a phone doesn't print. */}
+      <ExamDock back={{ label: k('back'), href: '/academics/exams', onPress: toList }} jobs={!phone && all.length ? { [k('print')]: { onPress: () => print(inOrder.flatMap((x) => x.cards)), icon: Printer, style: 'quiet' } } : undefined} />
       <Title title={title} sub={sub} />
     </>
   ) : (
@@ -118,7 +121,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
     )
 
   const grading = (c: ResultCardResponseDto) => cardLines(c).map((l) => `${l.name} ${l.grade}`).join(' · ')
-  const face = (c: ResultCardResponseDto) => ({ is: 'ready' as const, pages: [{ small: cardPage(c, k('reportCard'), exam!.examName) }] })
+  const face = (c: ResultCardResponseDto) => ({ is: 'ready' as const, pages: [{ small: cardPage(c, { school, heading: `${k('reportCard')} · ${exam!.examName}`, signs: [t('examModule.resultCards.print.classTeacher'), t('examModule.resultCards.print.principal')] }) }] })
   return (
     <>
       {head}

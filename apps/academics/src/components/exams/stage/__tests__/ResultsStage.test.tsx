@@ -13,6 +13,7 @@ vi.mock('../../../../hooks/useResultCards', () => ({ useAllResultCards: () => ca
 vi.mock('../../../../hooks/usePublishExam', () => ({ publishRefusal: () => null, usePublishExam: () => ({ run: vi.fn(), reset: vi.fn(), running: false, failed: false, done: 0, total: 0, missingRemarks: null, missingMarks: null }) }))
 const classes = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 vi.mock('../../../../hooks/useCardClasses', () => ({ useCardClasses: () => classes.current }))
+vi.mock('../../../../hooks/useSchool', () => ({ useSchoolProfile: () => ({ data: { name: 'Alder Ridge School' } }) }))
 vi.mock('../../detail/ResultCardsTab', () => ({ ResultCardQuickLook: () => null }))
 
 const card = { cardId: 'c1', studentId: 'st1', enrollmentId: 'e1', status: 'draft', studentIdentity: { legalName: 'Ethan Carter', gradeLevel: '8' }, courseScores: [{ courseId: 'm', courseName: 'Math', rawScore: 41, maxMarks: 50, grade: 'B' }] }
