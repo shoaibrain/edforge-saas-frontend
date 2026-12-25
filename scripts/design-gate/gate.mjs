@@ -56,7 +56,7 @@ import { LIST as REVIEWED, readReviewed, reviewedPages } from './reviewed.mjs'
 import { allowedKeys as drawsAllowed, readList as readDrawsList, tripProblems as drawsTrips } from './design-draws.mjs'
 import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matchers.mjs'
 import { goldenKey } from '../design-lock/map-check.mjs'
-import { offUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
+import { offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
 import { FIGURE_GAPS } from '../design-parity/structure.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
@@ -296,12 +296,13 @@ if (RUN_DESIGN) {
   const left = argv.includes('--static')
   if (off.length && !left) {
     const dir = join(OUT, 'off-units')
-    spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), 'off-units', dir], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, DESIGN_OFF_UNITS: off.join(',') } })
+    const captures = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
+    const on = JSON.stringify(Object.fromEntries(off.map((id) => [id, onUnits(captures, id)])))
+    spawnSync('node', [join(ROOT, 'scripts/design-parity/run.mjs'), 'off-units', dir], { cwd: ROOT, stdio: PUBLIC ? ['ignore', 'ignore', 'inherit'] : 'inherit', env: { ...process.env, DESIGN_OFF_UNITS: off.join(','), DESIGN_ON_UNITS: on } })
     const file = join(dir, 'off-units.jsonl')
-    const map = JSON.parse(readFileSync(join(APP, 'scripts/design-parity/map.json'), 'utf8'))
     const rows = new Map((existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []).map((r) => [`${r.id}|${r.device}`, r]))
     for (const id of off) {
-      for (const d of map.screens[id]?.devices ?? []) {
+      for (const d of captures.screens[id]?.devices ?? []) {
         const r = rows.get(`${id}|${d}`)
         if (!r) lines.push(`${id} ${d}: switched off, and its proof didn't run (see the run above)`)
         else if (r.problem) lines.push(`${id} ${d}: switched off for ${r.persona}, but ${r.problem}`)
