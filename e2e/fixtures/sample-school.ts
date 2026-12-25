@@ -35,6 +35,8 @@ const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessons
 
 /** The record each approved screen is drawn on, by screen id or its start; the rest open on the first of each kind below. */
 const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<string, string>]> = [
+  // The public inquiry link: any token opens the sample school's form.
+  ['final-inquiries-public-form', () => ({ schoolSlug: 'sample' })],
   ['finance-payments-receipt--waiting', () => ({ paymentId: WAITING_RECEIPT.payment.id })],
   ['finance-payments-receipt', () => ({ paymentId: PAID_RECEIPT.payment.id })],
   ['academics-classes-rollcall--period', () => ({ sectionId: lessonId(PERIOD_ROLL.classKey, PERIOD_ROLL.subject) })],
