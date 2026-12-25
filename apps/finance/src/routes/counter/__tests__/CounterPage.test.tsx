@@ -294,3 +294,25 @@ describe('the jobs the office could already do', () => {
     expect(screen.queryByRole('button', { name: 'Discount' })).toBeNull()
   })
 })
+
+describe('with no internet', () => {
+  const offline = () => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  afterEach(() => vi.restoreAllMocks())
+
+  it('turns Take off, says why, and keeps what was typed', () => {
+    offline()
+    show()
+    type('150')
+    expect(take().disabled).toBe(true)
+    expect(screen.getByText('Taking a payment needs a connection.')).toBeInTheDocument()
+    expect((screen.getByLabelText('Amount received') as HTMLInputElement).value).toBe('150')
+    expect(h.record).not.toHaveBeenCalled()
+  })
+
+  it('says when the figures on the screen were read', () => {
+    offline()
+    show()
+    // The banner picks its "at {{since}}" line only when it is given a time.
+    expect(screen.getByRole('status').textContent).toContain('Showing what was here at')
+  })
+})

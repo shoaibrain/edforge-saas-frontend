@@ -9,6 +9,7 @@
  */
 import { useMemo, useRef, useState } from 'react'
 import { useFinanceFlag, useIsConcessionApprover, usePersonas } from '@edforge/abac'
+import { useOnlineStatus } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import {
   useCounterMethods,
@@ -163,10 +164,18 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const [settled, setSettled] = useState<{ lines: typeof lines; sums: typeof sums; method: ManualMethod; date: string; paid: ReadonlyMap<string, number>; notRecorded: number } | null>(null)
   const sentAt = useRef(0)
 
+  const online = useOnlineStatus()
   const loading = !!studentId && (family.isLoading || payables.some((q) => q.isLoading))
-  const failedToLoad = !!studentId && (family.isError || payables.some((q) => q.isError))
+  // Offline, a first read waits instead of failing: without this an unread bill reads as nothing owed.
+  const unread = (q: { data?: unknown; fetchStatus?: string }) => q.data === undefined && q.fetchStatus === 'paused'
+  const failedToLoad = !!studentId && (family.isError || unread(family) || payables.some((q) => q.isError || unread(q)))
+  /** When the oldest bills on the screen were read. */
+  const readAt = Math.min(...payables.map((q) => q.dataUpdatedAt).filter(Boolean))
   const referenceMissing = referenceRequired(method) && !reference.trim()
-  const hold = given.some((g) => g.problem)
+  // Nothing is kept to send later: with no connection, Take is off.
+  const hold = !online
+    ? 'offline'
+    : given.some((g) => g.problem)
     ? 'discount'
     : sums.hold === 'place-extra' && extraChoices.length === 0
       ? 'nothing-over'
@@ -233,6 +242,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
 
   /** After a dropped connection: read the payments again and look for this one. */
   const check = async () => {
+    if (!online) return
     setState('checking')
     const answer = await history.refetch()
     if (answer.isError) {
@@ -339,6 +349,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     sums,
     preview,
     hold,
+    readAt: Number.isFinite(readAt) ? readAt : undefined,
     recent,
     state,
     refusal,

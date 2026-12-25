@@ -8,7 +8,7 @@ import { Search, Banknote, Clock, Lock } from 'lucide-react'
 import { useFinanceFlag } from '@edforge/abac'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, Skeleton, useIsPhone, Input } from '@edforge/ui'
+import { Avatar, Skeleton, useIsPhone, Input, OfflineBanner } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import {
   useCloseDrawer,
@@ -24,7 +24,7 @@ import { CloseDrawerDialog } from '../../components/billing/payments-month/Close
 import { drawerView, type DrawerView } from './model'
 import { dayLabel, calendarKind } from '../../lib/finance'
 import { useFinanceSettings } from '../../layouts/FinanceLayout'
-import { useCounterWords } from './words'
+import { useCounterWords, useReadTime } from './words'
 import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 import { Card, ReadFailed, Row, SectionTitle } from './parts'
 
@@ -83,8 +83,10 @@ export function FindStep({ schoolId, today, own, onPick }: FindStepProps) {
     />
   )
 
+  const readTime = useReadTime()
   const list = (
     <div>
+      <OfflineBanner since={owing.updatedAt ? readTime(owing.updatedAt) : undefined} />
       {/* The drawn search is one filled box: the icon and the words together. */}
       <Input
         type="search"

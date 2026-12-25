@@ -4,7 +4,7 @@
  * Take in the foot.
  */
 import { Fragment, useState } from 'react'
-import { Banknote, AlertTriangle, RefreshCw, WifiOff } from 'lucide-react'
+import { Banknote, AlertTriangle, RefreshCw } from 'lucide-react'
 import {
   Avatar,
   Checkbox,
@@ -17,7 +17,7 @@ import {
   TaskStep,
   TaskStepSkeleton,
   useIsPhone,
-  useOnlineStatus,
+  OfflineBanner,
 } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { DiscountEditor } from '../../components/billing/take-payment/DiscountEditor'
@@ -27,13 +27,14 @@ import type { Counter } from './useCounter'
 import { useCounterWords } from './words'
 import { CounterReceipt } from './CounterReceipt'
 import { TakeCard } from './Take'
+import { useReadTime } from './words'
 import { ReadFailed } from './parts'
 import { PaidOn } from './PaidOn'
 
 export function PayStep({ c }: { c: Counter }) {
   const { k, money, day, method } = useCounterWords()
   const phone = useIsPhone()
-  const online = useOnlineStatus()
+  const readTime = useReadTime()
   const name = c.student?.fullName ?? c.lines.find((l) => !l.sibling)?.studentName ?? ''
   const contact = c.family?.primaryContact.name
   const first = name.split(' ')[0] ?? name
@@ -290,7 +291,7 @@ export function PayStep({ c }: { c: Counter }) {
   )
 
   const nothingOwed = c.lines.length === 0 ? <p className="text-phone-subhead text-[rgb(var(--text-secondary))]">{k('nothingOwed', { name: first })}</p> : null
-  const offline = !online && <TaskNote icon={WifiOff}>{k('offline')}</TaskNote>
+  const offline = <OfflineBanner since={c.readAt ? readTime(c.readAt) : undefined} />
   const ticks = own.filter((l) => c.ticked.has(l.key)).length
 
   if (phone) {

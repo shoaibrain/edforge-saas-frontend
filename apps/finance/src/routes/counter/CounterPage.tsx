@@ -86,10 +86,10 @@ function Counter({ schoolId, search }: { schoolId: string; search: CounterSearch
       {phone && c.step === 'pay' && (
         <TaskCommit
           outcome={unsure ? k('connectionDropped') : k('summary', { count: c.ticked.size })}
-          blocked={unsure ? undefined : (hold ?? undefined)}
+          blocked={unsure && c.hold !== 'offline' ? undefined : (hold ?? undefined)}
           busy={c.state === 'busy' ? k('taking') : undefined}
           wayOut={shellBar ? undefined : { label: k('cancel'), onPress: () => c.pick(null) }}
-          commit={{ label, enabled: c.state !== 'checking' && c.lines.length > 0, onPress: () => void (unsure ? c.check() : c.take()) }}
+          commit={{ label, enabled: c.state !== 'checking' && c.hold !== 'offline' && c.lines.length > 0, onPress: () => void (unsure ? c.check() : c.take()) }}
         />
       )}
     </TaskPage>

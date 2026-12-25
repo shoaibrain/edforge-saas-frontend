@@ -2,6 +2,7 @@
 import { useTranslation } from '@edforge/i18n'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../layouts/FinanceLayout'
+import { useSchoolTimeZone } from '../../hooks/useSchoolToday'
 import { calendarKind, dayLabel, manualMethodLabel, paymentMethodLabel, type ManualMethod } from '../../lib/finance'
 
 export function useCounterWords() {
@@ -19,4 +20,11 @@ export function useCounterWords() {
     gateway: (g: string) => paymentMethodLabel(t, g),
     currency: settings.currency,
   }
+}
+
+/** A clock time in the school's own zone, for "what was here at". */
+export function useReadTime() {
+  const { i18n } = useTranslation('payments')
+  const timeZone = useSchoolTimeZone()
+  return (at: number) => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(at))
 }

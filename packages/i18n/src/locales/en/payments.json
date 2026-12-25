@@ -4673,7 +4673,6 @@
     "paidMinutes_other": "Paid {{count}} minutes ago",
     "takeOnlyIfSecond": "{{amount}} was taken for one of these bills, receipt {{receipt}}. Take it again only if this is a second payment.",
     "notRecorded": "It was not recorded. You can take it again.",
-    "offline": "No internet. A payment can’t be taken until you are back.",
     "theReceipt": "The receipt",
     "receiptPreview": "Receipt preview",
     "paid": "Paid",
@@ -4686,6 +4685,7 @@
     "receivedBy": "Received by {{name}}",
     "balance": "Balance {{amount}}",
     "hold": {
+      "offline": "Taking a payment needs a connection.",
       "amount": "Enter the amount received",
       "place": "Choose where the {{amount}} goes",
       "given": "Enter the cash given",

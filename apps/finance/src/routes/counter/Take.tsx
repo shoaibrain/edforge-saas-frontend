@@ -30,6 +30,8 @@ export function useTakeHold(c: Counter) {
       return k('hold.discount')
     case 'date':
       return k('hold.date')
+    case 'offline':
+      return k('hold.offline')
   }
 }
 
@@ -69,12 +71,12 @@ export function TakeCard({ c, studentName }: { c: Counter; studentName: string }
           {row(k('drawerCash'), sums.drawerCash > 0 ? `+ ${money(sums.drawerCash)}` : k('noChange'))}
         </div>
       )}
-      {!unsure && hold ? <p className="mt-0 mb-2.5 text-center text-sm">{hold}</p> : null}
+      {hold && (!unsure || c.hold === 'offline') ? <p className="mt-0 mb-2.5 text-center text-sm">{hold}</p> : null}
       <button
         type="button"
         data-task-commit=""
         onClick={() => void (unsure ? c.check() : c.take())}
-        disabled={c.state === 'busy' || c.state === 'checking' || (!unsure && !!hold) || (!unsure && c.lines.length === 0)}
+        disabled={c.state === 'busy' || c.state === 'checking' || c.hold === 'offline' || (!unsure && !!hold) || (!unsure && c.lines.length === 0)}
         aria-busy={c.state === 'busy' || c.state === 'checking' || undefined}
         className={cn(
           'ef-press inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[rgb(var(--tint))] px-4 text-phone-subhead font-semibold text-[rgb(var(--on-tint))] disabled:cursor-not-allowed disabled:opacity-45',
