@@ -29,6 +29,8 @@ export interface StaffCover {
   uncovered: UncoveredClass[]
   /** Whether the person has any class today. */
   teaches: boolean
+  /** Whether the person has any classroom this year; undefined when the classrooms weren't read. */
+  hasClassrooms?: boolean
 }
 
 export interface CoverOptions {
@@ -40,6 +42,8 @@ export interface CoverOptions {
   isOut: (staffId: string) => boolean
   /** A substitute's name when the timetable leaves it out. */
   nameOf?: (staffId: string) => string | undefined
+  /** Passed through to the result. */
+  hasClassrooms?: boolean
 }
 
 const staffOf = (p: TimetablePeriodDto) => p.staff ?? []
@@ -67,7 +71,7 @@ export function staffCoverOf(day: SectionTimetableResponseDto | undefined, staff
       uncovered.push({ sectionId: p.sectionId, classPeriodId: p.classPeriodId, label: o.labelOf(p), subject: p.courseName, period: p.periodName, room: p.room })
     }
   }
-  return { covered, uncovered, teaches }
+  return { covered, uncovered, teaches, hasClassrooms: o.hasClassrooms }
 }
 
 /** Every class still without a cover today, across the people given, in the order given. */
