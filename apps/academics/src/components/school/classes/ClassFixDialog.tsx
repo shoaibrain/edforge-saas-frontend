@@ -9,7 +9,7 @@ import { useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { readApiError } from '@edforge/api-client/errors'
-import { ConfirmSheet } from '@edforge/ui'
+import { AskDialog } from '@edforge/ui'
 import { sectionKeys } from '../../../hooks/useSections'
 import { sectionRuleKeys } from '../../../hooks/useSectionRules'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -73,42 +73,33 @@ export function ClassFixDialog({ fix, targets, schoolId, yearId, today, num, dig
   const error = !failure ? undefined : kind === 'grade' && failure.status === 409 ? t('classes.fix.stale') : refused ? t('classes.fix.refused') : t('classes.fix.unsure')
 
   return (
-    <ConfirmSheet
+    <AskDialog
       open
-      presentation="auto"
       title={kind === 'grade' ? t('classes.fix.gradeTitle', { name, grade: own }) : t('classes.fix.moveTitle', { name, grade: enrolled })}
-      body={
-        kind === 'grade' ? (
-          t('classes.fix.gradeBody', { grade: own, class: row.name })
-        ) : (
-          <div className="flex flex-col gap-3">
-            <span>{t('classes.fix.moveBody', { name, own, grade: enrolled })}</span>
-            <div role="radiogroup" aria-label={t('classes.fix.pick', { grade: enrolled })} className="overflow-hidden rounded-xl bg-background-tertiary text-start">
-              {targets.map((c) => (
-                <label key={c.id} className="flex min-h-[52px] cursor-pointer items-center gap-3 border-t border-border-secondary px-4 py-2 first:border-t-0">
-                  <input type="radio" name="class-fix-target" checked={c.id === target?.id} onChange={() => setPicked(c.id)} disabled={write.isPending} className="m-0 h-4.5 w-4.5 flex-none accent-tint" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm text-text-primary">{c.name}</span>
-                    <span className="block text-phone-footnote tabular-nums text-text-secondary">
-                      {[
-                        c.teacherName,
-                        c.capacity ? t('classes.fix.seats', { students: num(c.students), capacity: num(c.capacity) }) : t('classes.fix.students', { count: c.students, value: num(c.students) }),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-        )
-      }
+      body={kind === 'grade' ? t('classes.fix.gradeBody', { grade: own, class: row.name }) : t('classes.fix.moveBody', { name, own, grade: enrolled })}
       error={error}
       confirmLabel={kind === 'grade' ? t('classes.fix.gradeConfirm', { grade: own }) : t('classes.fix.moveConfirm', { class: target?.name ?? '' })}
       busy={write.isPending}
       onConfirm={() => write.mutate()}
       onCancel={onClose}
-    />
+    >
+      {kind === 'move' && (
+        <div role="radiogroup" aria-label={t('classes.fix.pick', { grade: enrolled })}>
+          {targets.map((c) => (
+            <label key={c.id} className="flex min-h-[52px] cursor-pointer items-center gap-3 border-t-[0.5px] border-separator px-4 py-2 first:border-t-0">
+              <input type="radio" name="class-fix-target" checked={c.id === target?.id} onChange={() => setPicked(c.id)} disabled={write.isPending} className="m-0 h-4.5 w-4.5 flex-none accent-tint" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-phone-subhead font-semibold leading-5 text-text-primary">{c.name}</span>
+                <span className="block text-phone-footnote leading-4.5 tabular-nums text-text-secondary">
+                  {[c.teacherName, c.capacity ? t('classes.fix.seats', { students: num(c.students), capacity: num(c.capacity) }) : t('classes.fix.students', { count: c.students, value: num(c.students) })]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+    </AskDialog>
   )
 }
