@@ -7444,7 +7444,7 @@
     "papersOf": "{{name}} का पेपरहरू"
   },
   "examResults": {
-    "title": "{{exam}}: results",
+    "title": "{{name}} results",
     "results": "Results",
     "back": "Exams",
     "stage": "Exam stage",
@@ -7456,7 +7456,6 @@
     "cards_other": "{{value}} report cards",
     "publish": "Publish to families",
     "reportCards": "Report cards",
-    "byGrade": "Report cards by grade",
     "noGrade": "No grade",
     "ready": "{{value}} ready",
     "sent": "{{value}} sent",
@@ -7475,8 +7474,14 @@
     "denyWho": "Families see published report cards on Today.",
     "withFamilies_one": "{{value}} report card with the family",
     "withFamilies_other": "all {{value}} with families",
-    "ledger": "अङ्क लेजर, खोज र फिल्टर",
-    "details": "परीक्षाको विवरण, विषय र अङ्क",
-    "more": "थप"
+    "byClass": "Report cards by class",
+    "openAll": "Open all {{value}}",
+    "print": "Print report cards",
+    "printSet": "Print",
+    "preview": "What families will see",
+    "openCard": "Open the report card of {{name}}",
+    "reportCard": "Report card",
+    "ledger": "अङ्क लेजर",
+    "find": "Find a student"
   }
 }
