@@ -10,7 +10,7 @@
  * per-classroom policy Maths still owes its own register: 7 A is not.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ABACContext } from '@edforge/abac'
 import { initI18n } from '@edforge/i18n'
@@ -137,6 +137,7 @@ describe('a marked section says who attended (#1612 B5)', () => {
       show()
       expect(await screen.findByText('२७ उपस्थित')).toBeInTheDocument()
     } finally {
+      cleanup()
       await initI18n().changeLanguage('en')
     }
   })

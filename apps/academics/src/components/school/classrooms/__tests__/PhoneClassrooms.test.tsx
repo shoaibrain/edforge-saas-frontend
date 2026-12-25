@@ -12,7 +12,7 @@
  * the register. Science 9B meets on Mondays and Wednesdays.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ABACContext } from '@edforge/abac'
@@ -184,6 +184,7 @@ describe('Classes on a phone', () => {
       expect(document.body.textContent).not.toMatch(/[0-9]/)
     } finally {
       latin.mockRestore()
+      cleanup()
       await i18n.changeLanguage('en')
     }
   })
