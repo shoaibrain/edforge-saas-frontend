@@ -621,7 +621,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         open={asking}
         onClose={() => setAsking(false)}
         title={t('takeAttendance.cancelTitle')}
-        description={t('takeAttendance.cancelBody', { marks: lostLine })}
+        description={t(blank ? 'takeAttendance.cancelBodyPast' : 'takeAttendance.cancelBody', { marks: lostLine })}
         presentation={desktop ? 'dialog' : 'sheet'}
         size="md"
         showCloseButton={false}

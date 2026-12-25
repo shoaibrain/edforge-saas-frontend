@@ -6901,6 +6901,7 @@
     "save": "Save attendance",
     "cancelTitle": "Leave without saving?",
     "cancelBody": "You marked {{marks}}. Nothing is saved yet, and parents aren't told.",
+    "cancelBodyPast": "You marked {{marks}}. Nothing is saved for this day yet.",
     "cancelGo": "Leave without saving",
     "cancelKeep": "Keep marking",
     "marked": {
