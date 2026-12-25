@@ -68,6 +68,15 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         </div>
       )
     }
+    if ((read.state === 'ready' || read.state === 'no-school') && read.noClasses) {
+      return (
+        <OverviewTask
+          eyebrow={<><span aria-hidden="true" className={EYEBROW_TILE}><Presentation /></span>Your classes</>}
+          title="You have no classes yet"
+          line="Each class shows here with its time and room, and you take attendance from here. The principal or an admin adds you to the timetable."
+        />
+      )
+    }
     if (read.state === 'no-school') return null
     const home = read.homeroom
     const openClass = home && href('classroom/stream', { sectionId: home.sectionId })
