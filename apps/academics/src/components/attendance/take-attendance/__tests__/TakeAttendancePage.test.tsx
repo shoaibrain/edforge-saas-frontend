@@ -305,6 +305,9 @@ describe('Take attendance', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Excused' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save reason' }))
     expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', status: 'excused', excuseReason: 'sick' })])
+    expect(save).toHaveBeenCalledTimes(1)
+    // Still on its way: the roll, not a page that says it is saved.
+    expect(screen.queryByRole('button', { name: 'Add reason' })).not.toBeInTheDocument()
   })
 
   it('a late mark saved earlier shows the time the student came in, and sends it again with the next Save', async () => {
@@ -368,6 +371,15 @@ describe('Take attendance', () => {
     again()
     const last = navigate.mock.calls.at(-1)?.[0] as { search: (prev: object) => object }
     expect(last.search({})).toEqual({ saved: 1 })
+  })
+
+  it('never shows the saved page over a save still waiting on this device', async () => {
+    records.value = savedDay
+    search.value = { saved: 1 }
+    waiting.value = [{ studentId: 's2', status: 'excused', notes: '', excuseReason: 'sick' }]
+    show()
+    expect(await screen.findAllByRole('button', { name: /^Save/ })).not.toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Add reason' })).not.toBeInTheDocument()
   })
 
   it('switched off, the address goes to the attendance step everyone has today', () => {
