@@ -27,7 +27,7 @@ import { SOFT } from '../../components/people-ui/tones'
 
 const READY_ORDER: Array<keyof Readiness> = ['record', 'job', 'login', 'classrooms']
 const RECORDS: ProfileTab[] = ['work', 'leave', 'records', 'access', 'history']
-const ACTION = cn('flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl bg-[rgb(var(--background-secondary))] px-2 text-sm font-semibold text-[rgb(var(--tint))] no-underline', focusRing)
+const ACTION = cn('flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl bg-[rgb(var(--background-secondary))] px-2 text-center text-sm font-semibold text-[rgb(var(--tint))] no-underline', focusRing)
 
 export function PhonePerson({ staffId }: { staffId: string }) {
   const { t, i18n } = useTranslation('people')
@@ -128,7 +128,7 @@ export function PhonePerson({ staffId }: { staffId: string }) {
       {/* A status change dated ahead, as on a wider profile (#921 / #928). */}
       <ScheduledChangeBanner staff={staff} enabled={isAdmin} />
       {(tel || shownEmail(staff.email) || canRecord) && (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
           {tel && (
             <a href={`tel:${tel}`} className={ACTION}>
               <Phone className="h-5 w-5" aria-hidden="true" />

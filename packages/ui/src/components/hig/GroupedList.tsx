@@ -279,9 +279,9 @@ export function ListRow({
           // the value or status goes under the words instead of being printed over them.
           <span className="@container min-w-0 flex-1">
             <span className="flex flex-col @[11rem]:flex-row @[11rem]:items-center @[11rem]:gap-3">
-              <span className="min-w-0 @[11rem]:flex-1">{words}</span>
+              <span className="min-w-0 @[11rem]:min-w-min @[11rem]:flex-1">{words}</span>
               {value !== undefined && value !== null && (
-                <span className="max-w-full flex-none break-words text-sm text-[rgb(var(--text-secondary))]">{value}</span>
+                <span className="max-w-full min-w-0 break-words text-sm text-[rgb(var(--text-secondary))] @[11rem]:text-end">{value}</span>
               )}
               {status && (
                 // text-xs is the chip's 12px in rem, so the word still grows with large text.
