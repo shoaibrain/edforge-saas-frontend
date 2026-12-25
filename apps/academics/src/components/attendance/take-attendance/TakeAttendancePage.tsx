@@ -27,22 +27,8 @@ import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { Lock, PenLine, RefreshCw, UserCheck, Users, WifiOff, X } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
 import { periodClockLabel, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
-import {
-  Button,
-  EmptyState,
-  LoadingState,
-  Modal,
-  NoAccess, ErrorState,
-  PageHero,
-  RollCall,
-  cn,
-  useIsPhone,
-  useMediaQuery,
-  useShellTaskBarShown,
-  useTaskFrame,
-  PageSchoolLine,
-  type AttendanceMarkChange,
-} from '@edforge/ui'
+import { Button, EmptyState, LoadingState, Modal, NoAccess, ErrorState, PageHero, cn, useIsPhone, useMediaQuery, useShellTaskBarShown, useTaskFrame, PageSchoolLine, type AttendanceMarkChange } from '@edforge/ui'
+import { RollCall } from '@edforge/ui/components/attendance/RollCall'
 import { useSection } from '../../../hooks/useSections'
 import { useStaffNames } from '../../../hooks/useStaff'
 import { DayPicker } from './DayPicker'
