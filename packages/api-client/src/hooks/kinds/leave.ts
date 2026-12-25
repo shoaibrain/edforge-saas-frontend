@@ -24,7 +24,6 @@ import { apiGet, apiPatch, apiPost } from '../../index'
 import { askStudentLeave, decideStudentLeave, listLeaveQueue, listStudentLeave, studentLeaveKeys, type StudentLeaveQueueQuery } from '../../school-life/student-leave'
 import { metaFor, seg, useKindRead, useKindWrite, type Access, type Id } from './read'
 import { timetableKeys } from './timetable'
-import type { WaitingLeave } from './unpublished'
 import { countKeys } from '../useCounts'
 
 const quiet = metaFor()
@@ -101,7 +100,7 @@ function useHeld<T>(queryKey: QueryKey, queryFn: () => Promise<T>, canRead: bool
 export function useStaffLeaveWaitingHeld(schoolId: Id, today: string, { canRead = true }: Access = {}): number | undefined {
   const range = waitingLeaveRange(today)
   const may = canRead && !!schoolId
-  const summary = useHeld(countKeys.staffSummary(schoolId), () => apiGet<StaffSummaryDto & WaitingLeave>('/staff/summary', { schoolId }, quiet), may)
+  const summary = useHeld(countKeys.staffSummary(schoolId), () => apiGet<StaffSummaryDto>('/staff/summary', { schoolId }, quiet), may)
   const list = useHeld(leaveKeys.school(schoolId, range), () => readSchoolLeave(schoolId, range), may)
   const unfiltered = { from: range.from, to: range.to }
   const all = useHeld(leaveKeys.school(schoolId, unfiltered), () => readSchoolLeave(schoolId, unfiltered), may)
