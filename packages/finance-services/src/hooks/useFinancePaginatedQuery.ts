@@ -7,6 +7,7 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { i18n } from '@edforge/i18n'
 import { isCode } from '@edforge/api-client/errors'
+import { keepWhileSearching } from '@edforge/api-client/keep-while-searching'
 import { useMemo, useCallback } from 'react'
 import type { FinancePaginatedResponse } from '../types/pagination'
 import { flattenFinancePages } from '../utils/flatten-finance-pages'
@@ -31,6 +32,8 @@ export interface UseFinancePaginatedQueryResult<T> {
   totalLoaded: number
   /** The last page read stopped at the server's search budget (see FinancePaginatedResponse.partial). */
   partial: boolean
+  /** A new search is loading: the rows shown are still the last answer's. */
+  isSettling: boolean
   /** The first page as the server sent it, for list-level fields such as a summary. */
   firstPage?: FinancePaginatedResponse<T>
 }
@@ -75,6 +78,7 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
     },
     enabled,
     staleTime,
+    placeholderData: keepWhileSearching(queryKey),
   })
 
   const items = useMemo(
@@ -95,7 +99,9 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
     items,
     isLoading: query.isLoading,
     isFetchingNextPage: query.isFetchingNextPage,
-    hasMore: query.hasNextPage ?? false,
+    // The last answer's next page belongs to the last search.
+    hasMore: !query.isPlaceholderData && (query.hasNextPage ?? false),
+    isSettling: query.isPlaceholderData,
     loadMore,
     error: query.error ?? (unread ? new Error(i18n.t('common:states.load.body')) : null),
     refetch: query.refetch,

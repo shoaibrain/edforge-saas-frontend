@@ -22,11 +22,13 @@ import { byFloor, countPlan, findRooms, gradeSpan, previewFrom, roomPlan, suitsW
 import { GiveBedSheet } from './GiveBedSheet'
 import { useHeadTakes } from './useHeadTakes'
 import RoomView from './room'
+import GiveBedView from './give'
 import { useRoll } from './useRoll'
 
 export default function RoomsRoute() {
   // A room is a view of this place, not a place of its own.
-  const { residence, room } = useSearch({ strict: false }) as { residence?: string; room?: string }
+  const { residence, room, give, student } = useSearch({ strict: false }) as { residence?: string; room?: string; give?: unknown; student?: string }
+  if (give) return <GiveBedView residenceId={residence} studentId={student} />
   return residence && room ? <RoomView key={room} residenceId={residence} roomId={room} /> : <Rooms />
 }
 
@@ -119,10 +121,9 @@ function Plan({ schoolId, residence, others, onResidence, canGive, givenBy, open
   const rooms = useMemo(() => (later && from && occupancy.data ? roomPlan(occupancy.data, stays.data ?? [], from) : tonight), [later, from, occupancy.data, stays.data, tonight])
 
   const freeRoom = tonight.find((r) => r.beds.some((b) => b.state === 'free'))
+  // The header and dock open the task; a free bed on the plan opens the sheet for that bed.
   const give =
-    canGive && !later && freeRoom
-      ? () => setGiving({ room: freeRoom, bed: freeRoom.beds.find((b) => b.state === 'free')!.bed })
-      : undefined
+    canGive && !later && freeRoom ? () => void navigate({ href: `/people/residence/rooms?give=1&residence=${encodeURIComponent(residenceId)}` }) : undefined
   const found = findRooms(rooms, search)
   useDockPlace(
     rooms.length
