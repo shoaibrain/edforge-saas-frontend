@@ -200,3 +200,14 @@ describe('a sibling’s guardian marked no contact', () => {
     expect(familyContactGuardian(only)).toBeUndefined()
   })
 })
+
+describe('the first contact carried from a sibling', () => {
+  const g = (firstName: string, extra: object = {}) => ({ firstName, lastName: 'Carter', relationship: 'father', phone: '5550100200', isPrimary: false, canPickup: true, ...extra })
+  it('is never the no-contact guardian while there is another', () => {
+    const out = guardiansFromSibling([g('Lee', { isPrimary: true, contactRestricted: true }), g('Dana')])
+    expect(out.map((x) => x.isPrimary)).toEqual([false, true])
+  })
+  it('leaves no first contact when the only guardian is no-contact', () => {
+    expect(guardiansFromSibling([g('Lee', { contactRestricted: true })])[0]?.isPrimary).toBe(false)
+  })
+})
