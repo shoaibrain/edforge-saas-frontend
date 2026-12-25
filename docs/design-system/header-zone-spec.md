@@ -635,8 +635,7 @@ mutations can invalidate `homeKeys.alerts`.
 `apps/shell/src/pages/dev/design-system.tsx` — "Header Zone" `SectionCard`: a live
 corner (3 fixture signals, local `useState` ack set) inside a pagebar, and a static
 `SelectionContextBar` (5 selected / 255 total) demonstrating subset chip, disabled
-reason, role lock, and danger. Covered by
-`e2e/tests/design-system-visual-regression.spec.ts`. Must be kept in parity (§7e).
+reason, role lock, and danger. Must be kept in parity (§7e).
 
 ---
 
@@ -784,7 +783,7 @@ screenshots for anything failing.
 **Acceptance criteria:** every new prop/state added to either component (and every
 migration in (a) that surfaces a new pattern, e.g. a danger+locked combination) is
 represented in the `design-system.tsx` Header Zone section;
-`design-system-visual-regression.spec.ts` snapshots updated in the same PR; the
+the
 showcase compiles against the real exported types (no local prop clones).
 
 ### (f) AlertLane deprecation
