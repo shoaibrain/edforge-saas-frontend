@@ -11,6 +11,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/calendar  → /calendar
 /academics/classrooms
 /academics/classrooms/$sectionId
+/academics/classrooms/$sectionId
 /academics/classrooms/$sectionId/attendance
 /academics/classrooms/$sectionId/edit
 /academics/classrooms/create
