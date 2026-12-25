@@ -77,4 +77,20 @@ describe('EmploymentHistory', () => {
     ])
     expect(screen.queryByText(/@/)).not.toBeInTheDocument()
   })
+
+  it('says a failed read failed, not that there is no history', async () => {
+    mock(apiGet).mockRejectedValueOnce(new Error('Network Error'))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <ABACContext.Provider value={SIGNED_IN}>
+          <EmploymentHistory staff={STAFF} />
+        </ABACContext.Provider>
+      </QueryClientProvider>,
+    )
+
+    await screen.findByRole('button', { name: /try again/i })
+    expect(screen.queryByText('No Employment History')).not.toBeInTheDocument()
+    expect(screen.getByText(/couldn.t be shown/i)).toBeInTheDocument()
+  })
 })

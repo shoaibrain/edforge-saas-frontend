@@ -9,8 +9,9 @@
  * landed, otherwise today's page for it (`ON_UAT`). A place with no page on
  * uat yet is not drawn: there is no dead button.
  */
+import { assignedAt, assignedNow } from './place-assignments'
 import type { LucideIcon } from 'lucide-react'
-import { BedDouble, BookOpen, Bus, CalendarClock, CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, DoorOpen, FileText, Files, GraduationCap, HeartPulse, Home, Inbox, LayoutGrid, MessageSquare, Presentation, Printer, Receipt, Route, Settings, Store, UserCheck, Users, UsersRound, Wallet } from 'lucide-react'
+import { BedDouble, BookOpen, Bus, CalendarClock, CalendarDays, ClipboardCheck, Clock, Coins, CalendarX, CreditCard, DoorOpen, FileText, Files, GraduationCap, HeartPulse, Home, Inbox, Moon, LayoutGrid, MessageSquare, Presentation, Printer, Receipt, Route, Settings, Store, UserCheck, Users, UsersRound, Wallet } from 'lucide-react'
 import type { PlaceGlyphId } from '@edforge/ui'
 import { hasV2Page, isPlaceWired } from './nav-v2-pages'
 import type { UserIdentity } from '@edforge/types'
@@ -51,7 +52,11 @@ export const NAV_DESIGN = NAV.design
 export function v2Role(user: Pick<UserIdentity, 'globalRole' | 'assignments'> | null, schoolId: string | null): V2Role | null {
   if (!user) return null
   if (user.globalRole === 'TenantAdmin') return 'admin'
-  switch (schoolId ? user.assignments[schoolId] : undefined) {
+  const school = schoolId ? user.assignments[schoolId] : undefined
+  // A residence's warden, a bus's driver or helper: the school role is Staff, the design role the assignment.
+  const held = school === 'Staff' ? assignedAt(schoolId)[0] : undefined
+  if (held && ownDockIsDrawn(held)) return held
+  switch (school) {
     case 'Principal':
       return 'principal'
     case 'VicePrincipal':
@@ -107,7 +112,6 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/academics/meeting-day': null,
   '/academics/print': null,
   '/academics/timetable': null,
-  '/academics/students/$studentId/leave': null,
   '/home/bus/$studentId': null,
   '/settings/leave-edforge': null,
 }
@@ -209,6 +213,9 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   'sick-bay': { labelKey: 'healthRoom', icon: HeartPulse },
   care: { labelKey: 'care', icon: BedDouble },
   rooms: { labelKey: 'rooms', icon: DoorOpen },
+  'night-attendance': { labelKey: 'night', icon: Moon },
+  'drive-mode': { labelKey: 'drive', icon: Bus },
+  'helper-trip': { labelKey: 'trip', icon: Route },
   timetable: { labelKey: 'timetable', icon: CalendarClock },
   inquiries: { labelKey: 'inquiries', icon: Inbox },
   'meeting-day': { labelKey: 'meetingDay', icon: Users },
@@ -290,12 +297,37 @@ export interface V2RolePlaces {
 
 const ROLE_PLACES = new Map<string, V2RolePlaces>()
 
+/**
+ * The nav a role draws: its own, and after it the places of whatever else the
+ * person is assigned to, so a teacher who is also a warden keeps both sets.
+ */
+/** Until every page of a role's dock is drawn, its holder keeps the staff places and gets the drawn ones after them. */
+function ownDockIsDrawn(role: V2Role): boolean {
+  const every = drawsEveryPlace()
+  return PERSONAS[role].dock.every((entry) => placeOf(entry, role, every))
+}
+
+function navOf(role: V2Role): { dock: NavEntry[]; more: NavEntry[] } {
+  const own = PERSONAS[role]
+  const has = new Set([...own.dock, ...own.more].map((e) => e.place ?? e.module))
+  const more = assignedNow()
+    .filter((held) => held !== role)
+    .flatMap((held) => [...PERSONAS[held].dock, ...PERSONAS[held].more])
+    .filter((e) => {
+      const id = e.place ?? e.module
+      if (!id || has.has(id)) return false
+      has.add(id)
+      return true
+    })
+  return more.length ? { dock: own.dock, more: [...own.more, ...more] } : own
+}
+
 export function rolePlaces(role: V2Role): V2RolePlaces {
   const every = drawsEveryPlace()
-  const key = `${role}|${every}`
+  const key = `${role}|${every}|${assignedNow().join()}`
   let places = ROLE_PLACES.get(key)
   if (!places) {
-    const nav = PERSONAS[role]
+    const nav = navOf(role)
     const dock = drawn(nav.dock, role, every)
     const more = drawn(nav.more, role, every)
     places = { dock, more: more.filter((p) => !LAST.has(p.id)), last: more.filter((p) => LAST.has(p.id)) }
@@ -345,7 +377,9 @@ export function placeAtPath(pathname: string, role: V2Role): string | null {
       score = s
     }
   }
-  for (const id of Object.keys(ROUTES)) consider(id, routeOnUat(id, role))
+  // Where every place is drawn, a page not on uat yet is lit at its design route.
+  const every = drawsEveryPlace()
+  for (const id of Object.keys(ROUTES)) consider(id, routeOnUat(id, role) ?? (every ? ROUTES[id] : null))
   for (const [route, id] of Object.entries(OWNED_ON_UAT)) consider(id, route)
   return best
 }
@@ -366,7 +400,7 @@ export interface V2Lit {
 export function v2Lit(pathname: string, role: V2Role): V2Lit {
   const at = placeAtPath(pathname, role)
   if (!at) return { place: null }
-  const nav = PERSONAS[role]
+  const nav = navOf(role)
   const own = (id: string) => [...nav.dock, ...nav.more].some((e) => (e.choice ?? [e]).some((x) => !x.module && x.place === id))
   for (const id of [at, OWNERS[at], OWNERS[OWNERS[at]]]) {
     if (!id) continue
@@ -429,7 +463,7 @@ const GROUPS = new Map<string, NavItemGroup[]>()
 
 /** Every place the role's frame can draw, as nav groups for the sidebar's ABAC filter. One stable array per role. */
 export function v2NavGroups(role: V2Role): NavItemGroup[] {
-  const key = `${role}|${drawsEveryPlace()}`
+  const key = `${role}|${drawsEveryPlace()}|${assignedNow().join()}`
   let groups = GROUPS.get(key)
   if (!groups) {
     const own = rolePlaces(role)

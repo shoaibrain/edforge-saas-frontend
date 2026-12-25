@@ -435,7 +435,7 @@ describe('fitDock (DK-13)', () => {
 
   it.each([
     [true, 'dk-tight'],
-    [false, 'dk-fold'],
+    [false, 'dk-tight dk-fold'],
   ])('a row that runs past the screen tightens, and folds its words when tight is not enough (fits tight: %s)', (fitsTight, cls) => {
     const restore = narrow(fitsTight)
     at('/home')
@@ -443,6 +443,25 @@ describe('fitDock (DK-13)', () => {
     expect(row()).toHaveClass(cls)
     expect(row()).not.toHaveClass('dk-measure')
     restore()
+  })
+
+  it('measures again when the text size changes', () => {
+    let resized = () => {}
+    const Observer = window.ResizeObserver
+    window.ResizeObserver = class extends Observer {
+      constructor(cb: ResizeObserverCallback) {
+        super(cb)
+        resized = () => cb([], this)
+      }
+    }
+    at('/home')
+    renderDock()
+    expect(row().className).not.toMatch(/dk-/)
+    const restore = narrow(false)
+    act(() => resized())
+    expect(row()).toHaveClass('dk-tight dk-fold')
+    restore()
+    window.ResizeObserver = Observer
   })
 
   it('a row that fits stays as drawn, and an iPad never measures', () => {
@@ -591,6 +610,18 @@ describe('Hidden', () => {
 })
 
 describe('Students and parents', () => {
+  for (const [who, user] of [['parent', PARENT], ['student', STUDENT]] as const) {
+    for (const v2 of [true, false]) {
+      it(`a ${who} on a class opened by its address goes back to Today, never the staff list (v2 frame ${v2 ? 'on' : 'off'})`, () => {
+        at('/academics/classrooms/sec-1', user, { v2 })
+        renderDock()
+        fireEvent.click(screen.getByRole('button', { name: v2 ? 'Back to Today' : 'Back' }))
+        expect(router.navigate).toHaveBeenCalledWith({ to: '/home' })
+        expect(screen.queryByRole('button', { name: /Classes/ })).toBeNull()
+      })
+    }
+  }
+
   const glyphOf = (link: HTMLElement) => link.querySelector('svg.ef-dg')
   it('a parent: Today, Fees, Calendar with their glyphs, then search and you; no More, no Messages', () => {
     at('/parent-portal/fees', PARENT)
