@@ -4,7 +4,7 @@
  * rows ask for the 96px copy of an API photo (FS-10).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
@@ -53,11 +53,11 @@ describe('useApiImage', () => {
   it('is null when the body is not an image or the read fails', async () => {
     api.apiGetImage.mockResolvedValueOnce(new Blob(['aGVsbG8='], { type: 'text/plain' }))
     const text = renderHook(() => useApiImage('/schools/s1/logo?v=1'), { wrapper })
-    await new Promise((r) => setTimeout(r, 20))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
     expect(text.result.current).toBeNull()
     api.apiGetImage.mockRejectedValueOnce(Object.assign(new Error('404'), { status: 404, code: 'SCHOOL_LOGO_NOT_FOUND' }))
     const missing = renderHook(() => useApiImage('/schools/s1/logo?v=2'), { wrapper })
-    await new Promise((r) => setTimeout(r, 20))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
     expect(missing.result.current).toBeNull()
   })
 })
