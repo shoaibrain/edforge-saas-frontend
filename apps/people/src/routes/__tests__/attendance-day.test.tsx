@@ -105,7 +105,7 @@ afterEach(() => {
 describe('Staff attendance by faces', () => {
   it('starts everyone in, keeps approved leave off the roll in one line, and saves in one tap', async () => {
     renderUi()
-    expect(await screen.findByText(`${TODAY} · 4 staff`)).toBeInTheDocument()
+    expect(await screen.findByText(`Wednesday, ${TODAY} · 4 staff`)).toBeInTheDocument()
     expect(screen.getByText('3 in · 0 absent · 0 late')).toBeInTheDocument()
     expect(screen.getByText('Everyone is in')).toBeInTheDocument()
     expect(screen.getByText('On leave, so not counted today: Dev Shah until Friday')).toBeInTheDocument()
@@ -187,7 +187,7 @@ describe('Staff attendance by faces', () => {
     day = { entries: [{ staffId: 's1', status: 'present', checkIn: '08:30' }], version: 1 }
     renderUi()
     expect(await screen.findByRole('button', { name: 'Save attendance' })).toBeInTheDocument()
-    expect(screen.getByText(`${TODAY} · 4 staff`)).toBeInTheDocument()
+    expect(screen.getByText(`Wednesday, ${TODAY} · 4 staff`)).toBeInTheDocument()
   })
 
   it('offline, keeps the day on this device and sends it when the connection is back', async () => {
@@ -220,7 +220,7 @@ describe('Staff attendance by faces', () => {
   it('a day that has passed is read without Came in', async () => {
     route.search = { date: '2027-02-09' }
     renderUi()
-    await screen.findByText('2027-02-09 · 4 staff')
+    await screen.findByText('Tuesday, 2027-02-09 · 4 staff')
     // The leave starts today, so the day before has all four on the roll.
     await userEvent.click(face('Ben'))
     await screen.findByText('3 in · 1 absent · 0 late')
@@ -231,7 +231,7 @@ describe('Staff attendance by faces', () => {
     calendarDays = [{ date: TODAY, isHoliday: true }]
     renderUi()
     expect(await screen.findByText('No school today')).toBeInTheDocument()
-    expect(screen.getByText(`${TODAY} is a closed day, so there is no attendance to take. The next school day is 2027-02-11.`)).toBeInTheDocument()
+    expect(screen.getByText(`Wednesday, ${TODAY} is a closed day, so there is no attendance to take. The next school day is Thursday, 2027-02-11.`)).toBeInTheDocument()
     noSaveButton()
   })
 

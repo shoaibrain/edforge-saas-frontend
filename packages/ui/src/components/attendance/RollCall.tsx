@@ -139,7 +139,13 @@ export interface RollCallProps {
    */
   hint?: ReactNode
   /** The everyday tray's words where the screen's differ: its heading, the empty line, the word under a name. */
-  trayWords?: { title?: string; hint?: string; word?: (entry: AttendanceRollEntry) => string | undefined }
+  trayWords?: {
+    title?: string
+    hint?: string
+    word?: (entry: AttendanceRollEntry) => string | undefined
+    /** Name each person in the tray in full, where the screen does. */
+    fullName?: boolean
+  }
   /** Replaces the counts in the everyday save bar. */
   summary?: ReactNode
   /** The everyday save bar; off while there is nothing to save. @default true */
@@ -1115,7 +1121,7 @@ function TrayPart({
             <TrayItem
               key={entry.personId}
               entry={entry}
-              shownName={names.get(entry.personId) ?? entry.firstName}
+              shownName={words?.fullName ? entry.name : (names.get(entry.personId) ?? entry.firstName)}
               word={words?.word?.(entry) ?? wordFor(entry, state)}
               flyFrom={flyFrom}
               onUndo={onUndo}
@@ -1182,6 +1188,8 @@ const TrayItem = memo(function TrayItem({
     <div className="flex items-center gap-2 text-sm leading-5">
       <button
         type="button"
+        // A person's face here is a row of school data, not the page's own words (design parity G-10).
+        data-item=""
         onClick={() => onUndo(entry.personId)}
         aria-label={t('attendanceRoll.markHereNamed', { name: entry.name })}
         className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]"

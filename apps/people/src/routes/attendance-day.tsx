@@ -10,7 +10,7 @@
  * the day waits on this device. A saved day has no save bar until a mark
  * changes.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { CalendarOff } from 'lucide-react'
 import type { StaffAttendanceDayDto } from '@aibrains/shared-types'
@@ -19,11 +19,13 @@ import { useSchoolDate, useSchoolSettings, periodClockLabel } from '@edforge/dat
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
 import { discardSave, retrySave } from '@edforge/api-client/save-queue'
 import { useWaitingSaves } from '@edforge/config/waiting-saves'
-import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { useFramePage } from '@edforge/config/dock-place'
+import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import {
   EmptyState,
   ErrorState,
   LoadingState,
+  MobilePageFrame,
   NoAccess,
   PageHero,
   RollCall,
@@ -31,8 +33,6 @@ import {
   useIsPhone,
   useMediaQuery,
   useOnlineStatus,
-  useShellTaskBarShown,
-  useTaskFrame,
   type AttendanceMarkChange,
   type AttendanceRollEntry,
 } from '@edforge/ui'
@@ -69,16 +69,20 @@ export default function AttendanceDayPage() {
   const { today } = useSchoolDate()
   const search = useSearch({ strict: false }) as AttendanceSearch
   const date = search.date && search.date <= today ? search.date : today
-  useFramePage()
   if (!schoolId) return null
   if (!isLead) return <NoAccess page={t('attendance.title')} title={t('attendance.noAccess')} who={t('attendance.leadsOnly')} />
   return <Day key={`${schoolId}:${date}`} schoolId={schoolId} date={date} today={today} />
 }
 
-/** A task while the save bar is up: on phone and iPad the dock gives way to the title bar. */
-function TaskChrome({ title, onCancel }: { title: string; onCancel: () => void }) {
-  useDockPlace({ shape: 'task', kind: 'Staff' })
-  useTaskFrame({ title, onCancel })
+/** The frame's page margins, where the page draws its own head. */
+function FrameMargins() {
+  useFramePage()
+  return null
+}
+
+/** An iPad with the save bar up: the bar takes the dock's place (BB-2), the page keeps its own head. */
+function NoDock({ title }: { title: string }) {
+  useLayoutEffect(() => publishPhoneChrome({ title, hideTabBar: true }).release, [title])
   return null
 }
 
@@ -91,7 +95,6 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
   const timeZone = useSchoolSettings()?.timezone
   const phone = useIsPhone()
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)') || phone
-  const taskBar = useShellTaskBarShown()
   const online = useOnlineStatus()
   const showToast = useHigToast()
   const isAdmin = useIsTenantAdmin()
@@ -105,8 +108,8 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
   const savedDay = attendance.data?.days.find((d) => d.date === date)
 
   // What waits on this device for this day lies over what the server holds.
-  const waiting = useWaitingSaves()
-  const kept = useMemo(() => keptStaffDay(schoolId, date), [schoolId, date, waiting])
+  useWaitingSaves() // draws the page again when the queue changes
+  const kept = keptStaffDay(schoolId, date)
   const refused = kept?.status === 'parked' ? kept : undefined
   const shownDay = useMemo<StaffAttendanceDayDto | undefined>(() => {
     if (!kept) return savedDay
@@ -146,7 +149,7 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
   // A day counts as saved when everyone on the roll has a stored mark: a Mark in from the staff list alone does not.
   const stored = !!shownDay && base.every((l) => l.saved || isOffRoll(l))
   const saved = stored && !dirty && !failed && !refused
-  const task = ready && !unread && !shut && lines.length > 0 && !saved && (!kept || !!refused || dirty)
+  const barUp = ready && !unread && !shut && lines.length > 0 && !saved && (!kept || !!refused || dirty)
 
   useEffect(() => {
     if (!dirty) return
@@ -202,6 +205,8 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
 
   const list = useMemo(() => new Intl.ListFormat(i18n.language, { style: 'short', type: 'unit' }), [i18n.language])
   const weekday = (d: string) => new Intl.DateTimeFormat(i18n.language, { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`))
+  // "Wednesday, Feb 10, 2027": the design's short month, in the school's calendar.
+  const dated = (d: string, style: 'medium' | 'monthDay' = 'medium') => `${weekday(d)}, ${format(d, style)}`
   const awayWords = (l: RegisterLine): string => {
     const name = l.row.name
     const end = l.leave?.endDate.slice(0, 10)
@@ -273,28 +278,35 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
   }
 
   const title = t('attendance.title')
-  const day = format(date, 'weekday')
+  const day = dated(date)
   const sub =
     saved && !kept && savedDay
       ? past
         ? t('attendanceDay.savedOn', { date: day, name: byName(savedDay) })
         : t('attendanceDay.savedBy', { time: periodClockLabel(clockIn(timeZone, new Date(savedDay.markedAt)), i18n.language), name: byName(savedDay) })
-      : ready && !shut && lines.length > 0
+      : ready && !unread && lines.length > 0
         ? t('attendanceDay.sub', { date: day, count: lines.length })
         : day
 
-  const frame = (body: React.ReactNode) => (
-    <div data-page="people-attendance-day" className="flex w-full flex-col lg:max-w-240">
-      {task && <TaskChrome title={title} onCancel={() => void cancel()} />}
-      {task && taskBar ? (
-        <p className="mb-4 mt-2 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{sub}</p>
-      ) : (
+  const frame = (body: React.ReactNode) =>
+    // A phone's title and school are the shell's (kit `schoolLine`); wider, the page's head draws them.
+    phone ? (
+      <MobilePageFrame title={title} chrome="root" hideTabBar={barUp}>
+        <p className="-mb-1 -mt-3 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>
+        <div data-page="people-attendance-day">
+          {body}
+          {confirmSheet}
+        </div>
+      </MobilePageFrame>
+    ) : (
+      <div data-page="people-attendance-day" className="flex w-full flex-col lg:max-w-240">
+        <FrameMargins />
+        {barUp && touch && <NoDock title={title} />}
         <PageHero variant="page" title={title} description={sub} descriptionBelow />
-      )}
-      <div className="mt-4">{body}</div>
-      {confirmSheet}
-    </div>
-  )
+        <div className="mt-4">{body}</div>
+        {confirmSheet}
+      </div>
+    )
 
   if (config.isSuccess && !enabled) {
     return frame(
@@ -330,7 +342,7 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
       <EmptyState
         icon={<CalendarOff />}
         title={t(past ? 'attendanceDay.closedThatDay' : 'attendanceDay.closedToday')}
-        description={[t('attendanceDay.closedBody', { day }), nextDay && t('attendanceDay.closedNext', { day: format(nextDay, 'weekday') })].filter(Boolean).join(' ')}
+        description={[t('attendanceDay.closedBody', { day: dated(date, 'monthDay') }), nextDay && t('attendanceDay.closedNext', { day: dated(nextDay, 'monthDay') })].filter(Boolean).join(' ')}
       />,
     )
   }
@@ -353,20 +365,21 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
           else void save()
         }}
         saving={saving}
-        bar={task}
+        bar={barUp}
         saveIcon={false}
         viewSwitch={false}
         viewerId={`staff-day:${schoolId}`}
         hint={false}
         trayWords={{
+          fullName: true,
           title: t('attendanceRoll.notHere', { ns: 'common' }),
           hint: t('attendanceDay.trayHint'),
           word: (e) => (e.attendanceEventCategoryDescriptor === 'Tardy' && e.arrivalTime ? t('attendanceDay.lateCame', { time: periodClockLabel(clockOf(e.arrivalTime), i18n.language) }) : undefined),
         }}
         summary={
-          <span className="block">
-            <b className="block font-bold">{t('attendanceDay.sum', { in: counts.in, absent: counts.absent, late: counts.late })}</b>
-            <small className="block text-xs">
+          <span className="block text-sm leading-4.5 text-[rgb(var(--text-secondary))]">
+            <b className="block font-bold text-[rgb(var(--text-primary))]">{t('attendanceDay.sum', { in: counts.in, absent: counts.absent, late: counts.late })}</b>
+            <small className="block text-xs leading-4.5">
               {!online ? t('attendanceDay.offlineKeeps') : counts.absent + counts.late > 0 ? t('attendanceDay.othersIn') : t('attendanceDay.allIn')}
             </small>
           </span>

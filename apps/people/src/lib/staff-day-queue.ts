@@ -13,7 +13,7 @@ import { discardSave, enqueueSave, queuedSaves, registerSaveHandler, type Queued
 import { apiGet, apiPut } from './api'
 import { mergeDay } from './people/attendance-day'
 
-export const STAFF_DAY_KIND = 'StaffAttendanceDay'
+const STAFF_DAY_KIND = 'StaffAttendanceDay'
 
 export interface StaffDayPayload {
   schoolId: string
