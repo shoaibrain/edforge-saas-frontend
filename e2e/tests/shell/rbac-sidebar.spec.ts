@@ -30,8 +30,9 @@ const STUDENTS: Place = { label: 'Students', permission: VIEW('students') }
 
 /**
  * Design 2.0.2's places per role (places/nav.json, app/host.js sidebar): the dock's, then more, in the
- * Main list; Settings under the line. Messages, Health room and Collections have
- * no page on uat yet, so they are not drawn (config/nav-v2.ts ON_UAT and ROLE_ON_UAT).
+ * Main list; Settings under the line. Messages and Health room have no page on
+ * uat yet, so they are not drawn; the accountant's Collections opens the Finance
+ * page until the report is built (config/nav-v2.ts ON_UAT and ROLE_ON_UAT).
  */
 const ROLE_PLACES: Partial<Record<E2ERole, Place[]>> = {
   // Design 2.0.5: the admin's dock holds Academics; Calendar sits under the line.
@@ -50,6 +51,7 @@ const ROLE_PLACES: Partial<Record<E2ERole, Place[]>> = {
     { label: 'Payments', permission: VIEW('billing') },
     { label: 'Bill students', permission: MANAGE_BILLING },
     { label: 'Fee setup', permission: MANAGE_BILLING },
+    { label: 'Collections', permission: VIEW('billing') },
     SETTINGS,
   ],
 }

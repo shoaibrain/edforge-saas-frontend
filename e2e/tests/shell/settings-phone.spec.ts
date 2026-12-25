@@ -13,19 +13,20 @@ import { expectNoTable, expectTapTargets } from '../../fixtures/hig'
 test.describe('Settings on phones — organization admin', () => {
   test.use({ role: 'TenantAdmin' })
 
-  test('the root is a grouped list of eight rows, each at least 44px, no link twice @phone', async ({ page }) => {
+  test('the root is a grouped list of nine rows, each at least 44px, no link twice @phone', async ({ page }) => {
     await page.goto('/settings')
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
     for (const group of ['YOU', 'THIS SCHOOL', 'ORGANIZATION']) {
       await expect(page.getByRole('heading', { level: 2, name: group })).toBeVisible()
     }
     const rows = page.getByRole('main').getByRole('listitem').getByRole('link')
-    // The school year is set up in Academics (S2-12). A dev server adds an Auth Debug row that no build ships.
+    // The school year is set up in Academics (S2-12), which has a row here. A dev server adds an Auth Debug row that no build ships.
     await expect.poll(async () => (await rows.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).filter((h) => h !== '/settings/auth-debug')).toEqual([
       '/settings/account',
       '/settings/preferences',
       '/settings/security',
       '/settings/school',
+      '/academics/setup',
       '/settings/workspace',
       '/settings/organization',
       '/settings/organization/access',
