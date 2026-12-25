@@ -64,6 +64,7 @@ import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
 import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
+import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
@@ -145,6 +146,9 @@ export const SWITCHES_ON = {
   acadLessonLog: true,
   acadPtm: true,
   acadRecordDocuments: true,
+  acadResidential: true,
+  acadRollCall: true,
+  acadResidenceRoomRules: true,
   acadTransport: true,
   acadBusTracking: true,
   // Behind 'internal' UI flags, which also wait for the server's switch (packages/config acad-flags).
@@ -471,6 +475,32 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json({ schoolId: params.schoolId, from, to, counts: { entries: rows.length - left, exits: left }, ...page(rows, url, 100) })
     }),
     http.get(`${A}/schools/:schoolId/families`, ({ request }) => HttpResponse.json(page(SAMPLE.families.map(familyListItem), new URL(request.url)))),
+
+    // Residence: the school's own staff read it, never a family.
+    http.get(`${A}/schools/:schoolId/residences`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json(SAMPLE_RESIDENCES))),
+    http.get(`${A}/schools/:schoolId/residences/:residenceId/occupancy`, ({ params, request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      const found = SAMPLE_OCCUPANCY.find((h) => h.residence.residenceId === params.residenceId)
+      return found ? HttpResponse.json(found) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/schools/:schoolId/residencies`, ({ request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      const q = new URL(request.url).searchParams
+      const status = q.get('status') ?? 'active'
+      return HttpResponse.json(SAMPLE_RESIDENCIES.filter((r) => (status === 'all' || r.status === status) && (!q.get('studentId') || r.studentId === q.get('studentId')) && (!q.get('residenceId') || r.residenceId === q.get('residenceId'))))
+    }),
+    http.get(`${A}/schools/:schoolId/residential-leaves`, ({ request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      const q = new URL(request.url).searchParams
+      const status = q.get('status') ?? 'open'
+      const rows = passesAt(new Date().toISOString()).filter((p) => (status === 'all' || (status === 'open' ? ['requested', 'approved', 'out'].includes(p.status) : p.status === status)) && (!q.get('studentId') || p.studentId === q.get('studentId')) && (q.get('overdue') !== 'true' || p.overdue))
+      return HttpResponse.json(rows)
+    }),
+    http.get(`${A}/schools/:schoolId/residences/:residenceId/roll-calls/:date/:session`, ({ params, request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      const sheet = sheetFor(String(params.residenceId), String(params.date), params.session as 'night')
+      return sheet ? HttpResponse.json(sheet) : notFound(new URL(request.url).pathname)
+    }),
 
     http.get(`${A}/transport/vehicles`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_BUSES }))),
     http.get(`${A}/transport/routes`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_ROUTES }))),
