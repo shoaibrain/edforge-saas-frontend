@@ -41,6 +41,12 @@ describe('payments', () => {
     expect(items.map((p: Payment) => p.createdAt)).toEqual(items.map((p: Payment) => p.createdAt).sort().reverse())
     expect(new Set(items.map((p: Payment) => p.id)).size).toBe(items.length)
   })
+  it('an Apple Pay payment is a card payment that names its wallet', async () => {
+    const { items } = await world()(`${F}/payments`)
+    const wallets = items.filter((p: Payment) => p.metadata.wallet)
+    expect(wallets.length).toBeGreaterThan(0)
+    for (const p of wallets) expect([p.gateway, p.metadata.wallet]).toEqual(['stripe', 'apple_pay'])
+  })
   it('one refund waits; the two done were approved by the principal', async () => {
     const ask = world()
     for (const r of (await ask(`${F}/refunds`)).items) refundRequestResponseSchema.parse(r)
