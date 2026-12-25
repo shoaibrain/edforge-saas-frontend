@@ -30,7 +30,7 @@ export interface LeaderDay {
 
 const ok = (s: ReadState) => s === 'ready'
 
-export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId, later = true, teaches }: { canStaff?: boolean; yearId?: string; later?: boolean; teaches?: string } = {}): LeaderDay {
+export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId, later = true, timeless = false, decidesLeave = true, teaches }: { canStaff?: boolean; yearId?: string; later?: boolean; timeless?: boolean; decidesLeave?: boolean; teaches?: string } = {}): LeaderDay {
   const timetable = useSchoolTimetable(schoolId, today)
   const bell = useClassPeriods(schoolId)
   const classes = useSectionsSummary(schoolId, { date: today })
@@ -60,7 +60,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const spine = daySpine(withDatedTimes(bell.data?.items ?? [], timetable.data.periods), now)
     const items: LeaderItem[] = []
     // What a row with nothing on it may say, only where the read behind it was read.
-    const known = { marked: false, taught: false, waiting: ok(waiting.state) && !!waiting.data }
+    const known = { marked: false, taught: false, waiting: decidesLeave && ok(waiting.state) && !!waiting.data }
     if (ok(classes.state) && classes.data) {
       const list = classes.data.items
       const sections = ok(register.state) ? register.data?.sectionCompletion?.sections : undefined
@@ -68,7 +68,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
       const due = expected ? list.filter((c) => expected.get(c.sectionId) !== false) : list
       // Their own classes first on each hour, and one of theirs that ended unmarked isn't chased twice.
       const own = teaches ? ownClassItems(periods, list, teaches, now, expected) : undefined
-      items.push(...(own?.items ?? []), ...notMarkedItems(periods, own ? due.filter((c) => !own.unmarked.has(c.sectionId)) : due, now))
+      items.push(...(own?.items ?? []), ...notMarkedItems(periods, own ? due.filter((c) => !own.unmarked.has(c.sectionId)) : due, now, timeless))
       known.marked = true
       if (ok(marks.state) && marks.data?.enabled) {
         const day: StaffMark[] = marks.data.days.find((d) => d.date === today)?.entries ?? []
@@ -81,7 +81,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     }
     if (timetable.data.coverUnavailable) items.push(...coverUnreadItems(periods, now))
     if (ok(away.state) && away.data) items.push(...coverItems(periods, away.data.items, today, now))
-    if (ok(waiting.state) && waiting.data) {
+    if (decidesLeave && ok(waiting.state) && waiting.data) {
       const pending = waiting.data.items.map((l) => ({ ...l, requestedOn: l.createdAt?.slice(0, 10) }))
       const it = leaveItem(pending, today)
       if (it) items.push(it)
@@ -103,15 +103,16 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const hung = hangDay(spine, items)
     const at = Number(now.slice(0, 2)) * 60 + Number(now.slice(3, 5))
     const mins = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : Number.NaN)
-    const inSession = new Set(periods.filter((p) => mins(p.startTime) <= at && at < mins(p.endTime)).map((p) => p.sectionId)).size
+    // With no clock there is no "now", so nothing is counted as being in session.
+    const inSession = timeless ? undefined : new Set(periods.filter((p) => mins(p.startTime) <= at && at < mins(p.endTime)).map((p) => p.sectionId)).size
     const quiet: Record<string, string> = {}
     const first = [...periods].filter((p) => p.startTime && p.endTime).sort((a, b) => mins(a.startTime) - mins(b.startTime))[0]
     for (const r of hung.rows) {
       if (r.items.length) continue
       if (known.marked && first && r.st === 'past' && r.periodId === first.classPeriodId) quiet[r.key] = quietWords.marked(first.endTime!)
-      else if (known.taught && r.st === 'now' && inSession > 1) quiet[r.key] = quietWords.taught(inSession)
+      else if (known.taught && r.st === 'now' && inSession !== undefined && inSession > 1) quiet[r.key] = quietWords.taught(inSession)
       else if (known.waiting && r.st === 'end') quiet[r.key] = quietWords.dismissal
     }
-    return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet), offClock: hung.offClock, inSession }
-  }, [register.state, register.data, timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, teaches])
+    return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet, timeless), offClock: hung.offClock, inSession }
+  }, [register.state, register.data, timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, decidesLeave, teaches, timeless])
 }

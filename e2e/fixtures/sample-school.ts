@@ -64,6 +64,16 @@ export function sampleRoute(screen: string, route: string): string {
   return route.replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
 }
 
+function importDryRun(students: Record<string, string>[]) {
+  const needed = [['firstName', 'first_name_required'], ['lastName', 'last_name_required'], ['birthDate', 'birth_date_invalid']] as const
+  const rows = students.map((student, i) => {
+    const reasons = needed.filter(([field]) => !student[field]).map(([, code]) => ({ code, message: code }))
+    return { row: i + 1, outcome: reasons.length ? 'fix' : 'new', reasons }
+  })
+  const count = (outcome: string) => rows.filter((row) => row.outcome === outcome).length
+  return { dryRun: true, imported: 0, enrolled: 0, skipped: 0, errors: [], rows, counts: { new: count('new'), update: 0, fix: count('fix'), skip: 0 } }
+}
+
 export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string }): Promise<void> {
   const school = SAMPLE.school
 
@@ -96,6 +106,11 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
           : route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Not mocked' }) }),
     )
   }
+  // The Import page's check of a chosen file (a dry run): a row lacking a name or a birthday waits for a fix.
+  await page.route('**/api/academics/students/import', (route) => {
+    const body = route.request().method() === 'POST' ? (route.request().postDataJSON() as { dryRun?: boolean; students: Record<string, string>[] }) : null
+    return body?.dryRun ? route.fulfill(json(importDryRun(body.students))) : route.fallback()
+  })
   await gets(page, '**/api/tenants/*', () => ({
     id: SAMPLE.tenant.id,
     name: SAMPLE.tenant.name,

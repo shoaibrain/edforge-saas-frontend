@@ -12,6 +12,8 @@ import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, kn
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { getSchoolPayments, getStudentAccounts, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
 import { useQuery } from '@tanstack/react-query'
+import { ApprovalsPanel } from './approvals/ApprovalsPanel'
+import { DECISIONS_HREF, useDecisionsPanel } from './approvals/useDecisionsPanel'
 import { useHomeAcademicYear } from '../../../hooks/useHomeData'
 import { useSettings } from '../../../lib/shell-context'
 import { useSchoolClock } from './useSchoolClock'
@@ -27,6 +29,7 @@ import { WEEK_TITLE, calmWeek } from './model/this-week'
 import { useStaffAway, type StaffAway } from './useStaffAway'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useTermName } from './useTermName'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -106,21 +109,25 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const findCover = useAcadFlag('acadTodayFindCover')
   const messageParents = useAcadFlag('acadTodayMessageParents')
   const assignWriters = useAcadFlag('acadTodayAssignWriters')
+  // Leave is decided on Today itself where the inbox is on (shell/today/approvals); elsewhere it opens Leave.
+  const { on: inboxOn, open: deciding, money: sees, close } = useDecisionsPanel(schoolId)
   // A part with no page behind it is drawn only where its flag is on (the capture build), and leads nowhere there.
   const href = useCallback<PlaceHref>((to, params) => {
     const drawn = (to === 'timetable/cover' && findCover) || (to === 'send-to-families/notice' && messageParents) || (to === 'exam' && assignWriters)
     // The By bill view isn't built yet, so the late invoices open on the Invoices list, narrowed to them.
     const late = to === 'accounts/by-bill#late' && placed('accounts') ? '/finance/invoices?late=true' : null
+    if (to === 'leave/leave' && inboxOn) return DECISIONS_HREF
     return placed(to, params) ?? late ?? (drawn ? '#' : null)
-  }, [placed, findCover, messageParents, assignWriters])
+  }, [placed, findCover, messageParents, assignWriters, inboxOn])
   // The attendance sentence opens today's absent students, with a guardian to call, for the admin and the principal.
   const students = persona === 'vice-principal' ? null : placed('students')
   const absentToday = students && `${students}?show=today`
   const check = usePermissionCheck()
   const settings = useSettings()
-  const today = schoolToday(settings.timezone)
+  const { zone, unread } = useSchoolZone()
+  const today = schoolToday(zone)
   useFramePage()
-  const now = useSchoolClock(settings.timezone)
+  const now = useSchoolClock(zone)
   const money = useWholeMoney()
   const canMoney = persona !== 'vice-principal' && check({ action: 'view', resource: 'billing', schoolId })
   const canStaff = check({ action: 'view', resource: 'staff', schoolId })
@@ -135,7 +142,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const headed = !year.isLoading && !(yearId && enrolled.state === 'loading')
   // Already read by the frame for the person's picture, so a leader who teaches costs no request.
   const ownStaffId = useCurrentUserProfile().data?.staffId
-  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId, later: headed, teaches: persona === 'admin' ? undefined : ownStaffId })
+  const day = useLeaderDay(schoolId, today, now, { canStaff, yearId, later: headed, timeless: unread, decidesLeave: persona !== 'vice-principal', teaches: persona === 'admin' ? undefined : ownStaffId })
   const usable = headed && day.state !== 'loading'
   const desked = canMoney && persona === 'admin' && usable
   const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: desked })
@@ -180,7 +187,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
-    const desk = office && till ? counterWords({ count: paymentsTaken(till), total: till.netCollected, asOf: now, latest: latestAtCounter(latest.data, today, settings.timezone ?? undefined) }, money) : null
+    const desk = office && till ? counterWords({ count: paymentsTaken(till), total: till.netCollected, asOf: unread ? undefined : now, latest: latestAtCounter(latest.data, today, zone, unread) }, money) : null
     return {
       // With no current year (404) the year's reads are never asked, so they are not waited for.
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
@@ -214,7 +221,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
     }
-  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href, quiet, onDock, absentToday])
+  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href, quiet, onDock, absentToday])
 
   return (
     <>
@@ -224,6 +231,18 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
       </div>
       <LeaderToday view={view} parts={PARTS} />
+      {inboxOn && (
+        <ApprovalsPanel
+          open={deciding}
+          onClose={close}
+          schoolId={schoolId}
+          today={today}
+          asOf={clock(now)}
+          money={sees}
+          href={placed}
+          formatMoney={money}
+        />
+      )}
     </>
   )
 }
