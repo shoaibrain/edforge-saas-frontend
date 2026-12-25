@@ -56,19 +56,21 @@ afterEach(() => {
 })
 
 describe('Record Payment: record-only Nepal wallets (FIT-6)', () => {
-  it('a GENERIC school is offered cash, bank transfer and cheque only', () => {
+  it('a GENERIC school is offered cash, bank transfer and cheque only', async () => {
     setArchetype('GENERIC')
     render(<RecordPaymentDrawer open onClose={vi.fn()} invoice={invoice} schoolId="school-1" />)
     expect(methodNames()).toEqual(['words.method.cash', 'words.method.bank', 'words.method.cheque'])
+    await act(async () => {})
   })
 
-  it('an unknown archetype is offered no wallets', () => {
+  it('an unknown archetype is offered no wallets', async () => {
     setArchetype(null)
     render(<RecordPaymentDrawer open onClose={vi.fn()} invoice={invoice} schoolId="school-1" />)
     expect(methodNames()).not.toContain('words.method.fonepay')
+    await act(async () => {})
   })
 
-  it('a PABSON school also gets eSewa, Khalti, FonePay QR and ConnectIPS', () => {
+  it('a PABSON school also gets eSewa, Khalti, FonePay QR and ConnectIPS', async () => {
     setArchetype('PABSON')
     render(<RecordPaymentDrawer open onClose={vi.fn()} invoice={invoice} schoolId="school-1" />)
     expect(methodNames()).toEqual([
@@ -80,6 +82,7 @@ describe('Record Payment: record-only Nepal wallets (FIT-6)', () => {
       'words.method.fonepay',
       'words.method.connectips',
     ])
+    await act(async () => {})
   })
 
   it('FonePay QR goes on the wire as `fonepay`, the transaction id as referenceNumber', async () => {

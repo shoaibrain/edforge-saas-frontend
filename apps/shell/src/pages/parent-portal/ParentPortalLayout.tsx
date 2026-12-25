@@ -11,9 +11,9 @@ import { Outlet, useRouterState } from '@tanstack/react-router'
 import { useParentChildren, type ChildProfile } from '../../hooks/useParentChildren'
 import { v2FrameOn } from '../../config/nav-v2'
 import { hasV2Page } from '../../config/nav-v2-pages'
-import { Skeleton, Button, ErrorState } from '@edforge/ui'
+import { Skeleton, Button, EmptyState } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Users } from 'lucide-react'
 import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
 import { PortalRoleProvider } from '../../lib/portal-role'
 import { PortalAccessError } from '../portal-shared/PortalAccessError'
@@ -49,11 +49,13 @@ export default function ParentPortalLayout() {
   // Family Today shows every child at once, and so does the v2 Fees page; the picker is for the one-child pages.
   const path = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') })
   const onToday = path === '/parent-portal' || (path === '/parent-portal/fees' && v2FrameOn() && hasV2Page('family-fees', 'parent'))
-  const [activeChildId, setActiveChildId] = useState<string | null>(null)
+  // A link from a child's card on Today names the child it is about.
+  const asked = useRouterState({ select: (s) => (s.location.search as { child?: unknown }).child })
+  const [activeChildId, setActiveChildId] = useState<string | null>(typeof asked === 'string' ? asked : null)
 
-  // Auto-select first child
+  // The first child, until one of theirs is named.
   useEffect(() => {
-    if (children.length > 0 && !activeChildId) {
+    if (children.length > 0 && !children.some((c) => c.studentId === activeChildId)) {
       setActiveChildId(children[0].studentId)
     }
   }, [children, activeChildId])
@@ -80,8 +82,9 @@ export default function ParentPortalLayout() {
 
   if (children.length === 0) {
     return (
-      <ErrorState
+      <EmptyState
         size="page"
+        icon={<Users />}
         title={t('noChildren.title')}
         description={t('noChildren.body')}
         action={<Button onClick={() => (window.location.href = '/home')}>{t('noChildren.home')}</Button>}
