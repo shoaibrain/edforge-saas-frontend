@@ -20,6 +20,7 @@
     "@edforge/auth": "workspace:*",
     "@edforge/date-utils": "workspace:*",
     "@edforge/forms": "workspace:*",
+    "@edforge/finance-services": "workspace:*",
     "@edforge/i18n": "workspace:*",
     "@edforge/theme": "workspace:*",
     "@edforge/types": "workspace:*",

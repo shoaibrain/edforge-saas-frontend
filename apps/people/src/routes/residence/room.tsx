@@ -17,9 +17,10 @@ import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/d
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, RecordColumns, RecordGroup, RecordRow } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { officeTakesIt, rtAccess } from '../../lib/care-transport/access'
+import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
 import { firstFreeBed, gradeSpan, roomPlan, suitsWho, type Room } from '../../lib/care-transport/rooms'
 import { GiveBedSheet } from './GiveBedSheet'
+import { useHeadTakes } from './useHeadTakes'
 import { useRoll } from './useRoll'
 
 export default function RoomView({ residenceId, roomId }: { residenceId: string; roomId: string }) {
@@ -30,6 +31,7 @@ export default function RoomView({ residenceId, roomId }: { residenceId: string;
   const account = useOwnAccount(user?.id)
   const staffId = account.data?.staffId
   const admin = useIsTenantAdmin()
+  const headTakes = useHeadTakes()
   const residences = useResidences(schoolId)
   const residence = residences.data?.find((r) => r.residenceId === residenceId && r.isActive)
   const headed = !!staffId && !!residence?.wardenStaffIds?.includes(staffId)
@@ -64,7 +66,7 @@ export default function RoomView({ residenceId, roomId }: { residenceId: string;
       room={room}
       taken={new Set(rooms.flatMap((r) => r.beds.flatMap((b) => (b.studentId ? [b.studentId] : []))))}
       canGive={access === 'act' && (admin || headed)}
-      startsStays={officeTakesIt(admin, personas)}
+      startsStays={serverTakesIt(admin, personas, headTakes)}
       sample={isSampleCapture(() => user?.tenantId)}
     />
   )
