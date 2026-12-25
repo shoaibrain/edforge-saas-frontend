@@ -36,17 +36,17 @@ export function FamilyStep({ form, match, failed, classOf }: { form: AdmitForm; 
             <Avatar personKind="staff" name={match.parent} size="md" />
             <div className="min-w-0 flex-1">
               <b className="block text-sm text-[rgb(var(--text-primary))]">{t('school.students.admit.numberIs', { name: match.parent })}</b>
-              <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">
+              <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
                 {t('school.students.admit.numberOf', { relationship: t(`school.students.relationship.${match.relationship}`), child: `${match.child.firstName} ${match.child.lastName}`, grade: match.child.gradeLevel ? [gradeName(match.child.gradeLevel, t), matchClass?.sectionNumber].filter(Boolean).join(' ') : '' })}
               </span>
-              {match.restricted && <span className="block text-phone-footnote font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.report.contactRestricted')}</span>}
+              {match.restricted && <span className="block text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.report.contactRestricted')}</span>}
             </div>
           </div>
           {linked === 'linked' ? (
-            form.parents === 'read' && <p className="mt-3 mb-0 text-phone-footnote font-semibold text-[rgb(var(--text-primary))]">{t('school.students.admit.linked', { child: match.child.firstName })}</p>
+            form.parents === 'read' && <p className="mt-3 mb-0 text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--text-primary))]">{t('school.students.admit.linked', { child: match.child.firstName })}</p>
           ) : (
             <>
-              <p className="mt-3 mb-2 text-phone-footnote text-[rgb(var(--text-primary))]">{t('school.students.admit.sibling', { child: first, sibling: match.child.firstName })}</p>
+              <p className="mt-3 mb-2 text-phone-footnote leading-4.5 text-[rgb(var(--text-primary))]">{t('school.students.admit.sibling', { child: first, sibling: match.child.firstName })}</p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="gray" onClick={() => { setLinked('linked'); set({ siblingId: match.child.studentId, familyMode: 'join' }) }}>
                   <Link2 className="h-4 w-4" aria-hidden="true" />
@@ -61,11 +61,11 @@ export function FamilyStep({ form, match, failed, classOf }: { form: AdmitForm; 
       )}
 
       {linked === 'linked' && form.parents === 'reading' && (
-        <p role="status" className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('school.students.admit.parentsReading')}</p>
+        <p role="status" className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('school.students.admit.parentsReading')}</p>
       )}
 
       {linked === 'linked' && form.parents === 'failed' && (
-        <div role="alert" className="flex flex-col gap-2 rounded-[var(--radius-lg)] bg-[rgb(var(--state-warning-bg))] p-4 text-phone-footnote text-[rgb(var(--state-warning-fg))]">
+        <div role="alert" className="flex flex-col gap-2 rounded-[var(--radius-lg)] bg-[rgb(var(--state-warning-bg))] p-4 text-phone-footnote leading-4.5 text-[rgb(var(--state-warning-fg))]">
           <span>{t('school.students.admit.parentsFailed')}</span>
           <span className="flex flex-wrap gap-2">
             <Button variant="gray" size="sm" onClick={form.readParentsAgain}>{t('school.students.admit.tryAgain')}</Button>
@@ -95,7 +95,7 @@ export function FamilyStep({ form, match, failed, classOf }: { form: AdmitForm; 
       )}
 
       {!match && digits(phone).length < 7 && (
-        <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">
+        <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
           {t('school.students.admit.many')}{' '}
           <Link to="/students/import" className="text-[rgb(var(--tint))] underline">{t('school.students.admit.importList')}</Link>
         </p>
@@ -121,8 +121,8 @@ function CarriedGuardians({ form }: { form: AdmitForm }) {
               label={
                 <span className="flex flex-col">
                   <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{name}</b>
-                  <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{facts.filter(Boolean).join(' · ')}</span>
-                  {g.contactRestricted && <span className="text-phone-footnote font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.report.contactRestricted')}</span>}
+                  <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{facts.filter(Boolean).join(' · ')}</span>
+                  {g.contactRestricted && <span className="text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.report.contactRestricted')}</span>}
                 </span>
               }
             />

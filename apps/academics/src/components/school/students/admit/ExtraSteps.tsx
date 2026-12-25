@@ -42,7 +42,7 @@ export function PapersStep({ docs, transfer, onPick }: { docs: readonly QueuedUp
             <FileText className="h-5 w-5 flex-none text-[rgb(var(--text-secondary))]" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <b className="block text-sm">{t(`school.students.admit.paper.${type}`)}</b>
-              <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{chosen ? chosen.file.name : t('school.students.admit.notAdded')}</span>
+              <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{chosen ? chosen.file.name : t('school.students.admit.notAdded')}</span>
             </span>
             <Button variant="plain" size="sm" onClick={() => document.getElementById(`admit-file-${type}`)?.click()}>
               {t(chosen ? 'school.students.admit.replace' : 'school.students.admit.addFile')}

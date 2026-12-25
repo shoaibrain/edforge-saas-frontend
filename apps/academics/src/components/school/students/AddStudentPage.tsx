@@ -308,7 +308,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
           ]}
           side={
             <div className="flex flex-col items-start gap-3">
-              <h2 className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{t('school.students.admit.done.card')}</h2>
+              <h2 className="m-0 text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--text-secondary))]">{t('school.students.admit.done.card')}</h2>
               <IdCard {...card} width={320} />
               <Button variant="plain" size="sm" onClick={() => window.print()}>
                 <Printer className="h-4 w-4" aria-hidden="true" />

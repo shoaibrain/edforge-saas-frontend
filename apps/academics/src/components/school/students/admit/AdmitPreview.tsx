@@ -25,7 +25,7 @@ export function AdmitRow({ lead, title, detail }: { lead: ReactNode; title: stri
       <span className="flex-none">{lead}</span>
       <span className="min-w-0">
         <b className="block text-sm font-semibold text-[rgb(var(--text-primary))]">{title}</b>
-        {detail && <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{detail}</span>}
+        {detail && <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{detail}</span>}
       </span>
     </div>
   )
@@ -80,7 +80,7 @@ export function AdmitPreview({
   const more = (roster?.students.length ?? 0) - mates.length
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="m-0 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{t('school.students.admit.creates')}</h2>
+      <h2 className="m-0 text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--text-secondary))]">{t('school.students.admit.creates')}</h2>
       <IdCard
         brand={brand}
         kind="student"
@@ -96,7 +96,7 @@ export function AdmitPreview({
         side="both"
         width={320}
       />
-      <div className="rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 text-phone-footnote text-[rgb(var(--text-secondary))]">
+      <div className="rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
         {section ? (
           <>
             <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{t('school.students.admit.seatTitle', { section: classCode(section) })}</b>

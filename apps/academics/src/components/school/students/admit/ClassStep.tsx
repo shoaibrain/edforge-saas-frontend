@@ -32,7 +32,7 @@ export function ClassStep({ form, grades, sections, seatsFailed, onRetrySeats }:
       )}
       {draft.gradeLevel && !seatsFailed && sections.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <span id="admit-section" className="text-phone-footnote font-semibold text-[rgb(var(--text-primary))]">{t('school.students.admit.section')}</span>
+          <span id="admit-section" className="text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--text-primary))]">{t('school.students.admit.section')}</span>
           <div role="group" aria-labelledby="admit-section" className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {sections.map((s) => {
               const on = sectionId === s.sectionId
@@ -47,13 +47,13 @@ export function ClassStep({ form, grades, sections, seatsFailed, onRetrySeats }:
                   onClick={() => setSectionId(s.sectionId)}
                   className={cn('ef-press flex items-center gap-3 rounded-[var(--radius-lg)] border p-4 text-left', on ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))]' : 'border-[rgb(var(--separator))]', focusRing)}
                 >
-                  <span className="w-12 flex-none text-lg font-semibold tabular-nums text-[rgb(var(--text-primary))]">{classCode(s)}</span>
+                  <span className="w-12 flex-none text-lg font-bold tabular-nums text-[rgb(var(--text-primary))]">{classCode(s)}</span>
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="flex items-center gap-2">
                       {teacher && <Avatar personKind="staff" name={teacher} size="sm" />}
-                      <b className="truncate text-sm text-[rgb(var(--text-primary))]">{teacher ?? t('school.students.admit.noTeacher')}</b>
+                      <b className="truncate text-phone-footnote leading-4.5 text-[rgb(var(--text-primary))]">{teacher ?? t('school.students.admit.noTeacher')}</b>
                     </span>
-                    <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">
+                    <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
                       {[s.maxEnrollment ? t('school.students.admit.seats', { taken: s.currentEnrollment ?? 0, cap: s.maxEnrollment }) : null, room ? t('school.students.admit.room', { room }) : null].filter(Boolean).join(' · ')}
                     </span>
                   </span>
