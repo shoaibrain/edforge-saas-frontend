@@ -4,13 +4,15 @@ import { useTeacherToday } from '../useTeacherToday'
 
 const ready = <T,>(data: T) => ({ state: 'ready' as const, data, refetch: vi.fn() })
 
+let leave: { state: string; data?: { items: never[] } } = ready({ items: [] })
+
 vi.mock('../../../../hooks/useClassPeriods', () => ({ useClassPeriods: () => ({ data: { items: [] }, isLoading: false, refetch: vi.fn() }) }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useTimetable: () => ({ state: 'error', refetch: vi.fn() }),
   useSectionsSummary: () => ready({ items: [{ sectionId: 'home', sectionName: '8 B', studentCount: 1, gradeLevel: '8', attendance: { state: 'notMarked', byStatus: {} } }] }),
   useSectionDay: () => ready({ items: [{ studentId: 's1', status: 'absent' }] }),
   useSectionRoster: () => ready({ students: [{ studentId: 's1', studentName: 'Owen Wright' }] }),
-  useStudentLeaveQueue: () => ready({ items: [] }),
+  useStudentLeaveQueue: () => leave,
   useLessonsOn: () => ({ state: 'off' }),
 }))
 
@@ -22,5 +24,23 @@ describe('a teacher whose timetable did not load', () => {
     if (read.state !== 'failed') return
     expect(read.homeroom?.sectionId).toBe('home')
     expect([...read.context.grades]).toEqual(['8'])
+  })
+})
+
+describe('an absent student', () => {
+  const row = () => {
+    const read = renderHook(() => useTeacherToday('school', '2027-02-10', '10:48')).result.current
+    return read.state === 'loading' || read.state === 'no-school' ? undefined : read.homeroom?.view.rows[0]
+  }
+
+  it('has no note once the leave read succeeded and found none', () => {
+    leave = ready({ items: [] })
+    expect(row()).toMatchObject({ sub: 'Absent, no note yet', warning: true })
+  })
+
+  it.each(['error', 'loading', 'off'])('is only absent while the leave read is %s', (state) => {
+    leave = { state }
+    expect(row()?.sub).toBe('Absent')
+    expect(row()?.warning).toBeUndefined()
   })
 })

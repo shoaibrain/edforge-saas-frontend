@@ -22,6 +22,10 @@ const h = vi.hoisted(() => ({
   },
 }))
 
+vi.mock('../../../../components/billing/invoice-page/useVoidRequest', () => ({
+  useVoidRequest: () => ({ waiting: undefined, deciding: false, mine: false, asks: false, ask: { mutateAsync: vi.fn(), isPending: false } }),
+}))
+vi.mock('../../../../lib/share-receipt', () => ({ useShareInvoice: () => ({ mutate: vi.fn() }) }))
 vi.mock('@edforge/finance-services', () => ({
   useInvoice: () => ({ data: h.invoice, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
   useInvoicePayments: () => ({ data: [] }),
@@ -29,8 +33,14 @@ vi.mock('@edforge/finance-services', () => ({
   useCancelInvoice: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useAdjustInvoiceCharge: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useApplyCreditNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  usePaperDelivery: () => ({ data: undefined }),
+  usePdfErrorToast: () => () => {},
+  downloadInvoicePdf: vi.fn(),
+  useStudentAccountsInfinite: () => ({ items: [] }),
+  useDownloadInvoicePdf: () => ({ mutate: vi.fn() }),
+  useUserDisplayNames: () => ({}),
 }))
-vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsConcessionApprover: () => false }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, useIsConcessionApprover: () => false, usePersonas: () => ['admin'] }))
 vi.mock('../../../../components/billing/invoice-detail', async (importOriginal) => {
   const actual = await importOriginal<typeof InvoiceDetail>()
   const Stub = () => null

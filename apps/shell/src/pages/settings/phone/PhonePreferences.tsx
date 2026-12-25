@@ -1,8 +1,7 @@
 /**
  * Preferences on a phone (G2, #717 plan §4 A1): a focused screen that saves
  * as it changes.
- * - Appearance (Light / Dark / This device) and Language, each a 44px
- *   segmented control with its line under it.
+ * - Language, a 44px segmented control with its line under it.
  * - Dates and school: date order and clock as plain rows (the organization
  *   sets them), Start in through a picker sheet.
  * - Notifications (behind PUBLIC_SETTINGS_NOTIFICATIONS): email as a
@@ -12,13 +11,13 @@
  */
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { featureSwitchesQuery, switchIsOn } from '@edforge/api-client/features'
 import { showErrorToast } from '@/components/RequestIdRef'
 import { LANGUAGE_LABELS, normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { GroupedList, ListRow, MobilePageFrame, PickerSheet, SegmentedControl, Switch, useAccountBack } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
 import { useAuthStore } from '@/stores/auth.store'
-import { useThemeStore, type Contrast, type Theme } from '@/stores/theme.store'
 import { useShell, useSettings } from '@/lib/shell-context'
 import { usePreferencesQuery, useSaveLanguage } from '@/hooks/useLanguagePreference'
 import { preferencesKey } from '@/lib/settings/language'
@@ -64,8 +63,8 @@ export function PhonePreferences() {
 function PhonePreferencesList() {
   const { t, i18n } = useTranslation('settings')
   const navigate = useNavigate()
+  const devicePrefs = switchIsOn(useQuery(featureSwitchesQuery()).data, 'acadMessagePrefs')
   const user = useAuthStore((s) => s.user)
-  const { theme, setTheme, contrast, setContrast } = useThemeStore()
   const { availableSchools } = useShell()
   const settings = useSettings()
   const saveLanguage = useSaveLanguage()
@@ -105,35 +104,6 @@ function PhonePreferencesList() {
       onRetry={() => void preferences.refetch()}
     >
       <GroupedList aria-label={t('preferences.page.cardLabel')}>
-        <ControlItem label={t('preferences.appearance')} line={t(`preferences.page.appearance.${theme}`)}>
-          <SegmentedControl
-            aria-label={t('preferences.appearance')}
-            className={FILL}
-            value={theme}
-            onChange={(next) => {
-              setTheme(next as Theme)
-              write({ theme: next as Theme })
-            }}
-            tabs={[
-              { id: 'light', label: t('preferences.themeLight') },
-              { id: 'dark', label: t('preferences.themeDark') },
-              { id: 'system', label: t('preferences.page.thisDevice') },
-            ]}
-          />
-        </ControlItem>
-        <ControlItem label={t('preferences.contrast')} line={`${t(`preferences.page.contrast.${contrast}`)} ${t('preferences.page.savedOnDevice')}`}>
-          <SegmentedControl
-            aria-label={t('preferences.contrast')}
-            className={FILL}
-            value={contrast}
-            onChange={(next) => setContrast(next as Contrast)}
-            tabs={[
-              { id: 'standard', label: t('preferences.contrastStandard') },
-              { id: 'more', label: t('preferences.contrastMore') },
-              { id: 'system', label: t('preferences.page.thisDevice') },
-            ]}
-          />
-        </ControlItem>
         <ControlItem label={t('preferences.language')} line={<span lang={language}>{t('preferences.page.languageSub')}</span>}>
           <SegmentedControl
             aria-label={t('preferences.language')}
@@ -190,6 +160,16 @@ function PhonePreferencesList() {
             }
             href="/settings/preferences?view=topics"
             onPress={() => void navigate({ to: '/settings/preferences', search: { view: 'topics' } as never })}
+          />
+        </GroupedList>
+      )}
+
+      {devicePrefs && (
+        <GroupedList aria-label={t('notificationSettings.title')}>
+          <ListRow
+            title={t('notificationSettings.title')}
+            href="/settings/preferences?view=notifications"
+            onPress={() => void navigate({ to: '/settings/preferences', search: { view: 'notifications' } as never })}
           />
         </GroupedList>
       )}

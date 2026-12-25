@@ -10,10 +10,10 @@
 # TIER is set by the trigger (_TIER), else derived: a PR into main is release, a PR into any other
 # branch is pr, a push to uat is uat. Anything unknown runs as uat, never weaker.
 #
-# Steps: static | must-never-break | vitest | e2e | constitution
+# Steps: static | must-never-break | vitest | e2e | guard-e2e | constitution
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-step="${1:?usage: gate.sh static|must-never-break|vitest|e2e|constitution}"
+step="${1:?usage: gate.sh static|must-never-break|vitest|e2e|guard-e2e|constitution}"
 
 tier="${TIER:-}"
 if [[ -z "$tier" ]]; then
@@ -76,6 +76,11 @@ case "$step" in
       else echo "gate: no git history; the ratchet above covers the design rules repo-wide"; fi
     else
       pnpm check:guardrails
+      # A release into main: nothing is switched on without an approved place.
+      if [[ "$tier" == "release" ]]; then
+        if base=$(base_ref); then pnpm gate:design --part release --base "$base" --out /tmp/design-gate
+        else echo "gate: a release needs git history to check the approved places" >&2; exit 1; fi
+      fi
     fi
     ;;
   must-never-break)
@@ -121,6 +126,19 @@ case "$step" in
       npx playwright test --project=smoke --workers=4 --retries=0 --grep "$held" || echo "gate: quarantined e2e tests still fail (not blocking; scripts/ci/quarantine.json)"
     fi
     exit $rc
+    ;;
+  guard-e2e)
+    # PRs into uat: the no-contact, money and access browser specs block the merge (scripts/ci/guard-e2e.txt).
+    base="origin/${BASE_BRANCH:-uat}"
+    changed=$(git diff --name-only "$base...HEAD")
+    if ! grep -qE '^(apps/|packages/|test-utils/|e2e/|scripts/ci/|playwright\.config\.ts|pnpm-lock\.yaml)' <<<"$changed"; then
+      echo "gate: the change does not touch the web app; guard specs skipped"; exit 0
+    fi
+    e2e_env
+    held=$(node scripts/ci/quarantine.mjs --playwright-grep-invert)
+    mapfile -t specs < <(grep -vE '^(#|$)' scripts/ci/guard-e2e.txt)
+    pnpm build:packages
+    PLAYWRIGHT_START_SERVER=1 npx playwright test "${specs[@]}" --project=full --workers=2 --grep-invert "@seed|@phone${held:+|$held}"
     ;;
   constitution)
     if [[ "$tier" != "release" ]]; then echo "gate: the constitution runs in the production gate"; exit 0; fi

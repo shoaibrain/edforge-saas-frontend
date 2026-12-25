@@ -1495,8 +1495,10 @@ function PhoneRows<Row>({
       focusRingInset,
     );
     const href = onOpen ? p.href?.(row) : undefined;
+    // A control of its own, never inside the row's link.
+    const act = !picking && sheet.action?.onPhone ? sheet.action.cell(row) : null;
     return (
-      <Item key={id} data-row-id={id} {...item}>
+      <Item key={id} data-row-id={id} {...item} {...(act ? { className: cn(item.className as string | undefined, "flex items-center [&>:first-child]:min-w-0 [&>:first-child]:flex-1") } : {})}>
         {picking ? (
           <button
             type="button"
@@ -1531,6 +1533,7 @@ function PhoneRows<Row>({
         ) : (
           <div className={cls}>{inner}</div>
         )}
+        {act && <span className="flex-none pe-4">{act}</span>}
       </Item>
     );
   };

@@ -8,6 +8,9 @@ import { useId, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn, focusRing } from '../../../utils'
 
+// `max-[19em]` is large text on a phone (no phone is that narrow at the usual size): a tile grows with the text,
+// so a row's words go under it instead of being squeezed beside it.
+
 export interface OverviewRow {
   key: string
   /** A face or a 36px tile. `round` for a person. */
@@ -68,7 +71,7 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
                   onSelect={r.onSelect}
                   label={r.label}
                   className={cn(
-                    'box-border flex min-h-14 items-center gap-3 py-2 pl-4 pr-3.5 text-text-primary no-underline touch:min-h-15',
+                    'box-border flex min-h-14 items-center gap-3 py-2 pl-4 pr-3.5 text-text-primary no-underline touch:min-h-15 max-[19em]:flex-wrap',
                     i > 0 && 'border-t-[0.5px] border-separator',
                     (r.href || r.onSelect) && 'hover:bg-[color-mix(in_srgb,rgb(var(--text-primary))_4%,transparent)]',
                   )}
@@ -86,7 +89,7 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
                         'mt-0.75 text-[11px] not-italic leading-[13px]', r.date.now ? 'text-tint-ink' : 'text-text-secondary')}>{r.date.date}</i>
                     </span>
                   )}
-                  <span className="min-w-0 flex-1">
+                  <span className={cn('min-w-0 flex-1', r.value == null ? 'max-[19em]:basis-[calc(100%-2rem)]' : 'max-[19em]:basis-full')}>
                     <span className="block break-words text-phone-subhead font-semibold leading-5">{r.title}</span>
                     {r.sub && (
                       <span className={cn('block break-words text-phone-footnote leading-4.5', r.subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{r.sub}</span>
@@ -99,9 +102,9 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
                 </Go>
               ))}
               {foot && (
-                <Go href={foot.href} onSelect={foot.onSelect} className="flex min-h-11 items-center gap-1.5 border-t-[0.5px] border-separator pl-4 pr-3.5 text-sm leading-5 tabular-nums text-text-secondary no-underline">
+                <Go href={foot.href} onSelect={foot.onSelect} className="flex min-h-11 items-center gap-1.5 max-[19em]:flex-wrap border-t-[0.5px] border-separator pl-4 pr-3.5 text-sm leading-5 tabular-nums text-text-secondary no-underline">
                   {foot.text}
-                  <b className="ml-auto inline-flex items-center gap-0.5 whitespace-nowrap font-semibold text-tint-ink">
+                  <b className="ml-auto inline-flex items-center gap-0.5 whitespace-nowrap font-semibold text-tint-ink max-[19em]:whitespace-normal">
                     {foot.label}
                     <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5" />
                   </b>

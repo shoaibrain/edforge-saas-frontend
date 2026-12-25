@@ -33,6 +33,7 @@ import {
   type CalendarEvent,
   type CalendarLayer,
 } from '@edforge/ui'
+import { Input } from '@edforge/ui/forms'
 import { useTranslation } from '@edforge/i18n'
 import { usePermissionCheck } from '@edforge/abac'
 import { academicYearLabel, addIsoDays, bsOf, bsRange, bsToAD, getDaysInBSMonth, useSchoolToday, weekDays, type CalendarCell } from '@edforge/date-utils'
@@ -166,7 +167,8 @@ export default function CalendarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the months' numbers are their identity
     [view, month.year, month.month, weekKey],
   )
-  const calendar = useCalendarMonths(source, schoolId, months, shown, text.words)
+  // A phone's Term view has no previous/next control, so the months either side are never stepped to.
+  const calendar = useCalendarMonths(source, schoolId, months, shown, text.words, { prefetchNeighbours: !(isPhone && view === 'schedule') })
   const currentYear = useQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId ?? ''), enabled: false }).data
   const yearRead = useCalendarYear(source, schoolId, view === 'year' ? date.year : null, shown, text.words)
   const yearLedger = useYearLedger(source, schoolId, date.year, view === 'day' && shown.includes('closures'))
@@ -350,7 +352,7 @@ export default function CalendarPage() {
     </p>
   )
   const errorBanner = failed && (
-    <div role="alert" className="mx-4 my-2 flex items-center justify-between gap-3 rounded-xl bg-[rgb(var(--state-danger-bg)/0.18)] px-4 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
+    <div role="alert" className="mx-4 my-2 flex flex-wrap items-center justify-between gap-x-3 rounded-xl bg-[rgb(var(--state-danger-bg)/0.18)] px-4 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
       <span>{t('error.title')}</span>
       <button
         type="button"
@@ -489,7 +491,7 @@ export default function CalendarPage() {
   }
 
   const searchField = (
-    <input
+    <Input
       ref={searchRef}
       type="search"
       value={query}
@@ -499,7 +501,7 @@ export default function CalendarPage() {
         setQuery(e.target.value)
         if (view !== 'schedule' && e.target.value.trim()) go({ view: 'schedule' })
       }}
-      className="h-10 w-56 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-tertiary))] px-3 text-base text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))]"
+      className="w-56 bg-[rgb(var(--background-tertiary))]"
     />
   )
 

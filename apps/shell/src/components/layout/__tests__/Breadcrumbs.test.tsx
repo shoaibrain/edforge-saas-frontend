@@ -52,6 +52,14 @@ describe('Breadcrumbs', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it.each(['Parent', 'Student'])('draws no staff trail on the class page for a %s', (role) => {
+    who.user = { globalRole: 'User', assignments: { 'school-1': role } }
+    pathname = `/academics/classrooms/${INVOICE_ID}`
+    const { container } = render(<Breadcrumbs />)
+
+    expect(container).toBeEmptyDOMElement()
+  })
+
   it('keeps id crumbs whose path is a real page', () => {
     pathname = `/finance/invoices/${INVOICE_ID}/edit`
     render(<Breadcrumbs />)
@@ -131,6 +139,13 @@ describe('Breadcrumbs', () => {
       expect(words()).toEqual(['Settings', 'School profile'])
     })
 
+    it('an invoice has no trail, as drawn', () => {
+      who.user = at('Principal')
+      pathname = `/finance/invoices/${INVOICE_ID}`
+      render(<Breadcrumbs />)
+      expect(screen.queryByRole('navigation', { name: 'Breadcrumb navigation' })).toBeNull()
+    })
+
     it('the calendar has no trail', () => {
       who.user = at('Teacher')
       pathname = '/calendar'
@@ -140,7 +155,7 @@ describe('Breadcrumbs', () => {
 
     it('a deeper Finance page draws no module crumb', () => {
       who.user = at('Principal')
-      pathname = `/finance/invoices/${INVOICE_ID}`
+      pathname = `/finance/accounts/${INVOICE_ID}`
       render(<Breadcrumbs />)
       expect(words()).not.toContain('Finance')
     })

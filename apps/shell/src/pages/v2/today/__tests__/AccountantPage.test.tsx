@@ -122,4 +122,27 @@ describe('an accountant’s Today', () => {
     expect(await screen.findByText("Couldn't load payments. The rest of Today is up to date.", undefined, wait)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Your drawer' })).toBeInTheDocument()
   })
+
+  it('counts only money that was taken, not a voided payment', async () => {
+    const none = { count: 0, amount: 0 }
+    server.use(
+      http.get(paid('schools/:schoolId/payments/summary'), () => HttpResponse.json({
+        completed: none, partiallyRefunded: { ...none, refundedAmount: 0, netAmount: 0 }, refunded: none, voided: { count: 1, amount: 500 }, pending: none, failed: none,
+        netCollected: 0, totalRefunded: 0, totalCount: 1, truncated: false,
+      })),
+      http.get(paid('schools/:schoolId/payments'), () => HttpResponse.json({ items: [] })),
+    )
+    show()
+    const box = within((await drawer()).closest('section')!)
+    expect(box.getByText('In 0 payments')).toBeInTheDocument()
+    expect(screen.queryByText(/1 payment\b/)).not.toBeInTheDocument()
+  })
+
+  it('asks for the money taken by status, so older refunds and waiting payments can’t crowd today’s out', async () => {
+    const asked: (string | null)[] = []
+    server.use(http.get(paid('schools/:schoolId/payments'), ({ request }) => { asked.push(new URL(request.url).searchParams.get('status')) }))
+    show()
+    expect(await screen.findByText('Latest 3 of 14, as of 10:48 AM.', undefined, wait)).toBeInTheDocument()
+    expect([...asked].sort()).toEqual(['completed', 'partially_refunded'])
+  })
 })
