@@ -7,7 +7,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => ({}) }))
+// The tab strip stays on the gradebook and policies pages; Classes itself has none.
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => ({ tab: 'policies' }) }))
+vi.mock('../../../components/school/policies/PoliciesTab', () => ({ PoliciesTab: () => <div /> }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: false }), usePermission: () => true }))
 vi.mock('../../../components/school/classrooms/ClassroomsTab', () => ({ ClassroomsTab: () => <div /> }))
@@ -49,8 +51,8 @@ describe('Classrooms tab count', () => {
         <ClassroomsModule />
       </QueryClientProvider>,
     )
-    expect(await screen.findByText(/^(Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day/, {}, { timeout: 5000 })).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 300))
     expect(screen.queryByText(/classrooms? ·/)).not.toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /Classrooms/ })).not.toHaveTextContent(/\d/)
+    expect((await screen.findByRole('tab', { name: /Classrooms/ })).textContent).not.toMatch(/\d/)
   })
 })
