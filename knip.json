@@ -27,7 +27,8 @@
         "{index,main}.{js,mjs,cjs,jsx,ts,tsx}",
         "src/{index,main}.{js,mjs,cjs,jsx,ts,tsx}",
         "src/pages/_golden/*/index.tsx",
-        "src/pages/v2/*/{index,roles}.{ts,tsx}"
+        "src/pages/v2/*/index.tsx",
+        "src/pages/v2/*/roles.ts"
       ]
     },
     "packages/*": {

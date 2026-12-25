@@ -13,6 +13,7 @@ import { isTaken, workingDaysOff } from './leave'
 import type { RegisterLine } from './attendance'
 import type { PersonRow } from './roster'
 import type { SectionLite } from './types'
+import type { DayPlace } from './staff-day'
 
 /** Today in a word, for a leader. `plain` hands the row to the roster's own Today (no staff attendance here). */
 export type DayWord =
@@ -43,26 +44,30 @@ export function dayWordOf(line: RegisterLine | undefined, attendanceOn: boolean)
 
 export const STAFF_PRESETS = ['in', 'leave', 'unmarked'] as const
 export const CANT_SIGN_IN_PRESET = 'cantSignIn'
-export type StaffPreset = (typeof STAFF_PRESETS)[number] | typeof CANT_SIGN_IN_PRESET
+/** Everyone who isn't in (away and not in yet): the Today card's See all, with no preset button of its own. */
+export const NOT_IN_PRESET = 'notIn'
+export type StaffPreset = (typeof STAFF_PRESETS)[number] | typeof CANT_SIGN_IN_PRESET | typeof NOT_IN_PRESET
 
-export function inPreset(row: PersonRow, word: DayWord, preset: StaffPreset): boolean {
-  const away = row.today.kind === 'leave' || row.today.kind === 'long'
+/** Whether a row is in a preset. The day presets read the one day place (staff-day.ts), so they add up to All. */
+export function inPreset(row: PersonRow, place: DayPlace, preset: StaffPreset): boolean {
   switch (preset) {
     case 'in':
-      return word.kind === 'plain' ? row.today.kind === 'working' : word.kind === 'in' || word.kind === 'late' || word.kind === 'half'
+      return place === 'in'
     case 'leave':
-      return word.kind === 'plain' ? away : word.kind === 'leave'
+      return place === 'away'
     case 'unmarked':
-      return word.kind === 'unmarked'
+      return place === 'unmarked'
+    case 'notIn':
+      return place !== 'in'
     case 'cantSignIn':
       return cantSignIn(row.login)
   }
 }
 
 /** Counts by preset value, `''` for All, over the rows the list holds. */
-export function presetCounts(rows: readonly PersonRow[], wordOf: (row: PersonRow) => DayWord, presets: readonly StaffPreset[]): Record<string, number> {
+export function presetCounts(rows: readonly PersonRow[], placeOf: (row: PersonRow) => DayPlace, presets: readonly StaffPreset[]): Record<string, number> {
   const out: Record<string, number> = { '': rows.length }
-  for (const p of presets) out[p] = rows.filter((r) => inPreset(r, wordOf(r), p)).length
+  for (const p of presets) out[p] = rows.filter((r) => inPreset(r, placeOf(r), p)).length
   return out
 }
 
@@ -78,17 +83,22 @@ export function departmentsOf(rows: readonly PersonRow[]): Array<{ value: string
 
 export const inDepartment = (row: PersonRow, value: string): boolean => (row.staff.departmentId ?? row.staff.departmentName?.trim()) === value
 
-const classOf = (c: SectionLite): string => [c.gradeLevel, c.sectionIdentifier ?? c.sectionNumber].filter(Boolean).join(' ') || c.courseName || ''
+/** A class as people say it: "9 A", else its course. */
+export const classLabelOf = (c: SectionLite): string => [c.gradeLevel, c.sectionIdentifier ?? c.sectionNumber].filter(Boolean).join(' ') || c.courseName || ''
+
+const GENERIC_JOBS = new Set(['admin_staff', 'support_staff'])
 
 /** The job in the school's words: the role, then the title unless the title already starts with it ("Teacher · Mathematics"). */
-export function jobWords(role: string, title: string | undefined): string {
+export function jobWords(role: string, title: string | undefined, job?: string): string {
   const t = title?.trim()
-  return t?.toLowerCase().startsWith(role.toLowerCase()) ? t : [role, t].filter(Boolean).join(' · ')
+  if (!t) return role
+  // The title is the whole line when it already says the role, or the role is only a bucket.
+  return GENERIC_JOBS.has(job ?? '') || t.toLowerCase().includes(role.toLowerCase()) ? t : `${role} · ${t}`
 }
 
 /** "9 A, 10 B": each class once, in the order taught. */
 export function classesOf(row: Pick<PersonRow, 'teaching'>): string[] {
-  return [...new Set(row.teaching.classrooms.map(classOf).filter(Boolean))]
+  return [...new Set(row.teaching.classrooms.map(classLabelOf).filter(Boolean))]
 }
 
 /** Name, job (the school's word and the title) or class. */
@@ -98,10 +108,13 @@ export function matchesSearch(row: PersonRow, q: string | undefined, job: string
   return [row.name, job, row.staff.title, ...classesOf(row)].some((v) => v?.toLowerCase().includes(text))
 }
 
-/** A mobile number as leaders see it in a list: "986•• ••• 118". */
+/** A mobile number as leaders see it in a list: "(970) •••-0118" for a US number, "986•• ••• 118" otherwise. */
 export function maskMobile(phone: string | undefined): string | undefined {
   const d = phone?.replace(/\D/g, '') ?? ''
   if (d.length < 7) return undefined
+  // North America: ten digits from 2–9, or written with its +1. A ten-digit mobile elsewhere (98…) is told apart by how it was written.
+  const us = /^\s*(\+1|\(\d{3}\)|\d{3}-\d{3}-)/.test(phone!) ? d.slice(-10) : undefined
+  if (us?.length === 10) return `(${us.slice(0, 3)}) •••-${us.slice(-4)}`
   return `${d.slice(0, 3)}•• ••• ${d.slice(-3)}`
 }
 

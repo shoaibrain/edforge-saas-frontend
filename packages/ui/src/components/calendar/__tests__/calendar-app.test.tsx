@@ -4,7 +4,7 @@
  * English and Nepali.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { i18n, initI18n } from '@edforge/i18n'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../test-utils/phone'
@@ -150,6 +150,22 @@ describe('MonthView', () => {
     await waitFor(() => expect(document.activeElement?.tagName).toBe('BUTTON'))
   })
 
+  it('hands focus to the new month in the same commit, so it never rests on the page', () => {
+    const seen: unknown[] = []
+    const Controlled = () => {
+      const [m, setM] = useState({ year: 2083, month: 8 })
+      // Runs after MonthView's own layout effects and before the browser can paint or take a key.
+      useLayoutEffect(() => void seen.push(document.activeElement?.getAttribute('data-bs')), [m])
+      return <MonthView year={m.year} month={m.month} today={TODAY} events={MANGSIR} onMonthChange={setM} />
+    }
+    render(<Controlled />)
+    const today = screen.getByRole('button', { name: /15 Mangsir 2083/ })
+    today.focus()
+    fireEvent.keyDown(today, { key: 'PageDown' })
+    fireEvent.keyDown(document.activeElement!, { key: 'PageUp' })
+    expect(seen).toEqual([null, '2083-9-15', '2083-8-15'])
+  })
+
   it('speaks Nepali: Devanagari digits and the one name table', async () => {
     await i18n.changeLanguage('ne')
     render(<MonthView year={2083} month={8} today={TODAY} events={MANGSIR} />)
@@ -231,8 +247,8 @@ describe('CalendarToolbar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }))
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect([onToday, onPrevious, onNext].every((f) => f.mock.calls.length === 1)).toBe(true)
-    expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Term' }))
+    expect(screen.getByRole('radio', { name: 'Month' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Term' }))
     expect(onViewChange).toHaveBeenCalledWith('schedule')
   })
 
@@ -314,10 +330,10 @@ describe('CalendarShell', () => {
     expect(screen.getByText('Term 3 · 57 school days left')).toBeInTheDocument()
     expect(screen.queryByText('Sidebar')).toBeNull()
     expect(screen.queryByText('Toolbar')).toBeNull()
-    const group = screen.getByRole('group', { name: 'View' })
-    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['Term', 'Day', 'Month'])
-    expect(within(group).getByRole('button', { name: 'Term' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(within(group).getByRole('button', { name: 'Month' }))
+    const group = screen.getByRole('radiogroup', { name: 'View' })
+    expect(within(group).getAllByRole('radio').map((b) => b.textContent)).toEqual(['Term', 'Day', 'Month'])
+    expect(within(group).getByRole('radio', { name: 'Term' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(within(group).getByRole('radio', { name: 'Month' }))
     expect(onPhoneViewChange).toHaveBeenCalledWith('month')
   })
 
@@ -326,7 +342,7 @@ describe('CalendarShell', () => {
     await i18n.changeLanguage('ne')
     render(shell())
     expect(screen.getByRole('heading', { level: 1, name: 'पात्रो' })).toBeInTheDocument()
-    expect(within(screen.getByRole('group', { name: 'दृश्य' })).getAllByRole('button').map((b) => b.textContent)).toEqual([
+    expect(within(screen.getByRole('radiogroup', { name: 'दृश्य' })).getAllByRole('radio').map((b) => b.textContent)).toEqual([
       'सत्र',
       'दिन',
       'महिना',

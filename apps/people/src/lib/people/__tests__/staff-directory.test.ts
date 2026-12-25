@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
 import type { RegisterLine } from '../attendance'
 import type { PersonRow } from '../roster'
+import { dayPlaceOf } from '../staff-day'
 import { activeWordOf, classesOf, dayWordOf, departmentsOf, inDepartment, inPreset, lastSeenOf, leaveThisYear, maskMobile, matchesSearch, presetCounts } from '../staff-directory'
 
 const TZ = 'Asia/Kathmandu'
@@ -58,9 +59,9 @@ describe('today', () => {
 
   it('counts each preset over the same rows, Can’t sign in by login', () => {
     const rows = [row({ id: 'a' }), row({ id: 'b', today: { kind: 'leave' } as PersonRow['today'] }), row({ id: 'c', login: 'none' })]
-    expect(presetCounts(rows, () => ({ kind: 'plain' }), ['in', 'leave', 'cantSignIn'])).toEqual({ '': 3, in: 2, leave: 1, cantSignIn: 1 })
-    expect(inPreset(rows[0], { kind: 'unmarked' }, 'unmarked')).toBe(true)
-    expect(inPreset(rows[0], { kind: 'late' }, 'in')).toBe(true)
+    expect(presetCounts(rows, (r) => dayPlaceOf(r, { kind: 'plain' }), ['in', 'leave', 'cantSignIn'])).toEqual({ '': 3, in: 2, leave: 1, cantSignIn: 1 })
+    expect(inPreset(rows[0], dayPlaceOf(rows[0], { kind: 'unmarked' }), 'unmarked')).toBe(true)
+    expect(inPreset(rows[0], dayPlaceOf(rows[0], { kind: 'late' }), 'in')).toBe(true)
   })
 })
 
@@ -85,6 +86,8 @@ describe('departments, classes and search', () => {
 
   it('masks the mobile as leaders see it', () => {
     expect(maskMobile('98610 20118')).toBe('986•• ••• 118')
+    expect(maskMobile('(970) 555-0118')).toBe('(970) •••-0118')
+    expect(maskMobile('+1 970 555 0118')).toBe('(970) •••-0118')
     expect(maskMobile(undefined)).toBeUndefined()
   })
 })

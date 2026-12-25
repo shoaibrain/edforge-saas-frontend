@@ -35,7 +35,7 @@ import { AsPersona, type Persona } from '../../__tests__/as-persona'
 
 let persona: Persona = 'TenantAdmin'
 
-const LOGIN = { userId: 'user-9', email: 'sunita.rai@school.np', firstName: 'Sunita', lastName: 'Rai', globalRole: 'TenantAdmin', status: 'active', accountStatus: 'active' }
+const LOGIN = { userId: 'user-9', email: 'sunita.rai@school.example', firstName: 'Sunita', lastName: 'Rai', globalRole: 'TenantAdmin', status: 'active', accountStatus: 'active' }
 
 function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -67,7 +67,7 @@ async function fillBasics(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/First name/), 'Sunita')
   await user.type(screen.getByLabelText(/Last name/), 'Rai')
   await user.click(screen.getByRole('radio', { name: 'Teacher' }))
-  await user.type(screen.getByLabelText(/^Email/), 'sunita.rai@school.np')
+  await user.type(screen.getByLabelText(/^Email/), 'sunita.rai@school.example')
 }
 
 describe('who may add staff: the ABAC matrix, create:staff (16 Dec)', () => {
@@ -142,7 +142,7 @@ describe('Add staff', () => {
     const user = userEvent.setup()
     staffService.getStaffByEmail.mockResolvedValue({ staffId: 'old', firstName: 'Sunita', lastSurname: 'Rai' })
     renderPage()
-    await user.type(screen.getByLabelText(/^Email/), 'sunita.rai@school.np')
+    await user.type(screen.getByLabelText(/^Email/), 'sunita.rai@school.example')
     await user.tab()
     expect(await screen.findByText('Sunita Rai already uses this email.')).toBeInTheDocument()
   })
@@ -154,7 +154,7 @@ describe('Add staff', () => {
     await fillBasics(user)
     await user.tab()
     expect(await screen.findByText('Sunita Rai already has a login with this email.')).toBeInTheDocument()
-    expect(staffService.findLoginByEmail).toHaveBeenCalledWith('sunita.rai@school.np')
+    expect(staffService.findLoginByEmail).toHaveBeenCalledWith('sunita.rai@school.example')
     expect(screen.getByRole('radio', { name: 'Link it now' })).toBeChecked()
     expect(screen.queryByRole('radio', { name: 'Send now' })).not.toBeInTheDocument()
     expect(screen.getByText(/No new login is made and no invite email is sent\. The Teacher role from this job is added/)).toBeInTheDocument()
@@ -162,7 +162,7 @@ describe('Add staff', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add and link login' }))
     expect(staffService.createStaff).toHaveBeenCalledTimes(1)
-    expect(staffService.createStaff).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-9', email: 'sunita.rai@school.np', role: 'teacher', primarySchoolId: 'school-hill' }))
+    expect(staffService.createStaff).toHaveBeenCalledWith(expect.objectContaining({ userId: 'user-9', email: 'sunita.rai@school.example', role: 'teacher', primarySchoolId: 'school-hill' }))
     expect(staffService.createStaff.mock.calls[0][0]).not.toHaveProperty('createUserAccount')
     expect(staffService.createStaffWithUser).not.toHaveBeenCalled()
     expect(toast.success).toHaveBeenCalledWith('Sunita Rai added and linked to their existing login.')

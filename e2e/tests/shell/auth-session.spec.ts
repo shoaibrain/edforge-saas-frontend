@@ -40,6 +40,7 @@ test.describe('Shared device (S1-10, H5)', () => {
       localStorage.setItem('attendance:school-e2e:sec-1:2026-12-06', JSON.stringify({ entries: [], lastSavedAt: 1, dirty: false, owner }))
       localStorage.setItem('exam-marks:ex-1:ec-1:6', JSON.stringify({ edits: { e1: { total: '40' } }, at: Date.now(), owner }))
       sessionStorage.setItem('payment_verified_cs_1', '{}')
+      localStorage.setItem('edforge-theme', JSON.stringify({ state: { theme: 'dark', contrast: 'system', glass: 'clear' }, version: 2 }))
     })
 
     // The e2e tenant may come up in Nepali: match the menu in either language.
@@ -59,7 +60,7 @@ test.describe('Shared device (S1-10, H5)', () => {
       const left = await read()
       return left && { local: left.local, session: left.session }
     }).toEqual({ local: [], session: [] })
-    // The theme store's own key (a device setting) survives.
-    await expect.poll(async () => (await read())?.theme ?? '').toContain('resolvedTheme')
+    // The theme store's own key (a device setting) survives, with the choice in it (#1607).
+    await expect.poll(async () => (await read())?.theme ?? '').toContain('"theme":"dark"')
   })
 })
