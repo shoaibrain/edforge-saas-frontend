@@ -63,7 +63,7 @@ import {
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_TODAY, STUDENT_DAY } from '../fixtures/sample-school/drawn'
-import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY } from '../fixtures/sample-school/money'
+import { LATE_ACCOUNTS, LATE_INVOICES, PAYMENTS_TODAY, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
@@ -641,11 +641,13 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const drawn = DRAWN_RECEIPTS.find((r) => r.payment.id === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : drawn && HttpResponse.json(drawn.receipt)
     }),
-    // Asked about one paper, no message is held and none bounced. Asked about the morning's receipts,
-    // all went but the latest two, as the accountant's Today draws it.
+    // Asked about one paper, no message is held and none bounced, except the drawn invoice. Asked about
+    // the morning's receipts, all went but the latest two, as the accountant's Today draws it.
     http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
-      const ids = (new URL(request.url).searchParams.get('ids') ?? '').split(',')
+      const asked = new URL(request.url).searchParams
+      const ids = (asked.get('ids') ?? '').split(',')
+      if (asked.get('kind') === 'invoice' && ids.includes(DRAWN_INVOICE.id)) return HttpResponse.json({ items: [invoiceDelivery()] })
       const unsent = new Set(PAYMENTS_TODAY.slice(0, 2).map((p) => p.id))
       return HttpResponse.json({ items: ids.length > 1 ? ids.map((id) => ({ kind: 'receipt', id, state: unsent.has(id) ? 'not_sent' : 'delivered', deliveryKnown: true, messages: [] })) : [] })
     }),
@@ -673,6 +675,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/finance/schools/:schoolId/student-accounts', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
+      if (url.searchParams.get('studentId') === DRAWN_INVOICE.studentId) return HttpResponse.json({ items: [drawnAccount()], hasMore: false })
       const sort = url.searchParams.get('sort')
       if (sort !== 'daysLate' && sort !== 'overdueAmount') return undefined
       const rows = sort === 'daysLate' ? LATE_ACCOUNTS : [...LATE_ACCOUNTS].sort((a, b) => b.overdueAmount! - a.overdueAmount!)
