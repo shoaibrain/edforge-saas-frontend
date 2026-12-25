@@ -36,6 +36,6 @@ export function useAbout(schoolId: string, persona: MessagesPersona, conversatio
       child = found && { firstName: found.firstName, grade: found.currentGradeLevel }
     }
     if (!child) return undefined
-    return child.grade && /^\d+$/.test(child.grade) ? t('aboutGrade', { name: child.firstName, grade: child.grade }) : t('about', { name: child.firstName })
+    return child.grade && /^\d+$/.test(child.grade) ? t('aboutGrade', { name: child.firstName, grade: child.grade }) : t('aboutChild', { name: child.firstName })
   }
 }

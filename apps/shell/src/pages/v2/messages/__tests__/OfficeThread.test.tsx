@@ -6,7 +6,7 @@ import type { Conversation } from '@edforge/api-client/hooks'
 import { viewerIn } from '../conversation-model'
 import { ThreadPane } from '../ThreadPane'
 
-const seen = vi.hoisted(() => ({ mark: vi.fn(), readSeq: 0 }))
+const seen = vi.hoisted(() => ({ mark: vi.fn(), readSeq: 0, restricted: false }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => ({
   ...(await orig<typeof Hooks>()),
@@ -15,6 +15,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
       ? {
           state: 'ready',
           data: {
+            ...(seen.restricted ? { guardianContactRestricted: true } : {}),
             items: [
               { seq: 1, sender: { kind: 'guardian', id: 'g1' }, text: 'Can Anna leave early?', sentAt: '2027-02-10T16:00:00Z' },
               { seq: 2, sender: { kind: 'office', id: 'sc' }, sentBy: { kind: 'staff', id: 's14' }, text: 'Yes, at 10:50.', sentAt: '2027-02-10T16:10:00Z' },
@@ -61,6 +62,7 @@ beforeEach(() => {
   cleanup()
   seen.mark.mockClear()
   seen.readSeq = 3
+  seen.restricted = false
 })
 
 describe('an office conversation', () => {
@@ -86,6 +88,21 @@ describe('an office conversation', () => {
     cleanup()
     open(true, 'staff:s14')
     expect(seen.mark).toHaveBeenCalledWith(3)
+  })
+
+  it('warns office staff above the box, before anyone types, when the guardian is marked no contact', () => {
+    seen.restricted = true
+    open(true, 'staff:s14')
+    expect(screen.getByText('This guardian is marked no contact. Check with a leader before you reply.')).toBeTruthy()
+    cleanup()
+    // A family is never told, whatever arrives.
+    open(false, 'guardian:g1')
+    expect(screen.queryByText(/marked no contact/)).toBeNull()
+  })
+
+  it('says nothing about contact when the server sends no mark', () => {
+    open(true, 'staff:s14')
+    expect(screen.queryByText(/marked no contact/)).toBeNull()
   })
 
   it('leaves a colleague conversation as the person’s own', () => {

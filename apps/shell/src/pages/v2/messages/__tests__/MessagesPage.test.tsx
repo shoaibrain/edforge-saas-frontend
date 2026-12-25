@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
@@ -64,11 +64,11 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     useRecipients: (_s: string, o: { canRead: boolean }) => (o.canRead ? { ...pages([{ party: { kind: 'staff', id: 't2' }, kind: 'staff', name: 'Karen Price' }]) } : { ...pages([]), state: 'off' }),
     useStartConversation: (_s: string, role: string) => {
       calls.writes.push(`start:${role}`)
-      return { mutate: calls.started, isPending: false, isError: false }
+      return { mutateAsync: calls.started, isPending: false, isError: false }
     },
     useSendMessage: (_s: string, _c: string, role: string) => {
       calls.writes.push(`send:${role}`)
-      return { mutate: calls.sent }
+      return { mutateAsync: calls.sent }
     },
     useMarkConversationRead: (_s: string, _c: string, role: string) => {
       calls.writes.push(`read:${role}`)
@@ -97,6 +97,7 @@ vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { search: state.search } }),
   Link: ({ children }: { children: React.ReactNode }) => <a href="/messages">{children}</a>,
 }))
+vi.mock('@edforge/identity-services', async (orig) => ({ ...(await orig<object>()), useSchoolBranding: () => ({ data: undefined }) }))
 vi.mock('@edforge/i18n', () => ({ loadNamespaces: () => Promise.resolve() }))
 vi.mock('react-i18next', async () => {
   const en = (await import('../../../../../../../packages/i18n/src/locales/en/messages.json')).default as Record<string, unknown>
@@ -121,15 +122,17 @@ vi.mock('../../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserProfile
 vi.mock('../../../../hooks/useStudentIdentity', () => ({ useStudentIdentity: () => ({ studentId: 'st1' }) }))
 
 import MessagesPage from '../index'
+import { forgetAllUnsent } from '../unsent'
 
 beforeEach(() => {
   state.role = 'parent'
   state.search = {}
   calls.reads.length = 0
   calls.writes.length = 0
-  calls.sent.mockClear()
+  forgetAllUnsent()
+  calls.sent.mockReset().mockResolvedValue({})
   calls.noteRead.mockClear()
-  calls.started.mockClear()
+  calls.started.mockReset().mockResolvedValue({ conversation: { conversationId: 'c9' } })
   calls.navigate.mockClear()
 })
 
@@ -159,10 +162,42 @@ describe('Messages', () => {
     const box = await screen.findByRole('textbox')
     fireEvent.change(box, { target: { value: ' Thank you. ' } })
     fireEvent.click(screen.getByRole('button', { name: 'conversation.send' }))
-    expect(calls.sent).toHaveBeenCalledWith(expect.objectContaining({ text: 'Thank you.' }), expect.anything())
+    expect(calls.sent).toHaveBeenCalledWith(expect.objectContaining({ text: 'Thank you.' }))
     expect(calls.writes).toContain('send:Parent')
     expect(calls.writes).toContain('read:Parent')
     expect(calls.reads).toContain('thread:Parent')
+  })
+
+  it('keeps what was typed and sends nothing while offline', async () => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false)
+    state.search = { view: 'teachers', c: 'c1' }
+    render(<MessagesPage />)
+    const box = await screen.findByRole('textbox')
+    fireEvent.change(box, { target: { value: ' Thank you. ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'conversation.send' }))
+    expect(screen.getByRole('button', { name: 'conversation.send' })).toHaveAttribute('aria-disabled', 'true')
+    expect(box).toHaveValue(' Thank you. ')
+    expect(calls.sent).not.toHaveBeenCalled()
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the unsent text and a failed send when the person looks elsewhere', async () => {
+    state.search = { view: 'teachers', c: 'c1' }
+    let fail: (reason: unknown) => void = () => {}
+    calls.sent.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)))
+    const first = render(<MessagesPage />)
+    const box = (await first.findAllByRole('textbox'))[0]!
+    fireEvent.change(box, { target: { value: 'Thank you.' } })
+    fireEvent.click(first.getAllByRole('button', { name: 'conversation.send' })[0]!)
+    expect(calls.sent).toHaveBeenCalled()
+    fireEvent.change(box, { target: { value: 'One more thing' } })
+    cleanup()
+    // It fails after they have left.
+    await act(async () => fail(new Error('500')))
+    render(<MessagesPage />)
+    expect((await screen.findAllByText('Thank you.')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Didn’t send').length).toBeGreaterThan(0)
+    expect((screen.getAllByRole('textbox')[0] as HTMLTextAreaElement).value).toBe('One more thing')
   })
 
   it('reads a student as the student', async () => {
@@ -180,8 +215,7 @@ describe('Messages', () => {
     fireEvent.change(box, { target: { value: 'Her bus pass is torn.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send to the office' }))
     expect(calls.started).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'direct', parties: [{ kind: 'office', id: 'sc' }], studentId: 'k1', text: 'Her bus pass is torn.' }),
-      expect.anything(),
+      expect.objectContaining({ kind: 'direct', parties: [{ kind: 'office', id: 'sc' }], studentId: 'k1', text: 'Her bus pass is torn.' })
     )
     expect(calls.writes).toContain('start:Parent')
   })
@@ -217,7 +251,7 @@ describe('Messages', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Karen Price' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'First message' }), { target: { value: 'Can you cover period 4?' } })
     fireEvent.click(screen.getByRole('button', { name: 'Message Karen' }))
-    expect(calls.started).toHaveBeenCalledWith(expect.objectContaining({ kind: 'direct', parties: [{ kind: 'staff', id: 't2' }], text: 'Can you cover period 4?' }), expect.anything())
+    expect(calls.started).toHaveBeenCalledWith(expect.objectContaining({ kind: 'direct', parties: [{ kind: 'staff', id: 't2' }], text: 'Can you cover period 4?' }))
   })
 
   it.each([
