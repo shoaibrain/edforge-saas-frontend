@@ -574,10 +574,6 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       })
       return HttpResponse.json({ items, hasMore: false, total: items.length })
     }),
-    http.get(`${A}/students/:studentId/family`, ({ params }) => {
-      const f = SAMPLE.families.find((x) => x.studentIds.includes(params.studentId as string))
-      return HttpResponse.json({ family: f ? familyListItem(f) : null, siblings: [] })
-    }),
 
     // Residence: the school's own staff read it, never a family.
     http.get(`${A}/schools/:schoolId/residences`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json(SAMPLE_RESIDENCES))),
