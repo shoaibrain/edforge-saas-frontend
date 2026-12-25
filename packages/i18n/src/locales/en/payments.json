@@ -859,7 +859,13 @@
       "publicKey": "Public Key",
       "apiKey": "API Key"
     },
-    "notForRole": "Payment gateways are set up by staff who manage billing. Your role can't change them."
+    "notForRole": "Payment gateways are set up by staff who manage billing. Your role can't change them.",
+    "counter": {
+      "title": "At the counter",
+      "cash": "Cash",
+      "cheque": "Cheque",
+      "bank_transfer": "Bank transfer"
+    }
   },
   "studentAccount": {
     "phone": {
