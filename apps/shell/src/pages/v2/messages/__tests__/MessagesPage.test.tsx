@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Hooks from '@edforge/api-client/hooks'
 
 const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string> }))
-const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
+const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), started: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
@@ -44,6 +44,10 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
           }
         : { state: 'off', data: undefined, refetch: vi.fn() }
     },
+    useStartConversation: (_s: string, role: string) => {
+      calls.writes.push(`start:${role}`)
+      return { mutate: calls.started, isPending: false, isError: false }
+    },
     useSendMessage: (_s: string, _c: string, role: string) => {
       calls.writes.push(`send:${role}`)
       return { mutate: calls.sent }
@@ -75,6 +79,9 @@ vi.mock('react-i18next', async () => {
 vi.mock('@edforge/config/dock-place', () => ({ useFramePage: () => undefined }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: unknown) => unknown) => pick({ activeSchoolId: 'sc' }) }))
 vi.mock('../../../../stores/auth.store', () => ({ useAuthStore: (pick: (s: unknown) => unknown) => pick({ user: { id: 'u1' } }) }))
+vi.mock('../../../../hooks/useParentChildren', () => ({
+  useParentChildren: () => ({ children: [{ studentId: 'k1', firstName: 'Anna', lastName: 'Carter' }], isLoading: false, error: null, refetch: vi.fn() }),
+}))
 vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
 vi.mock('../../../../config/nav-v2', () => ({ v2Role: () => state.role }))
 vi.mock('../../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserProfile: () => ({ data: { staffId: 's9' } }) }))
@@ -89,6 +96,7 @@ beforeEach(() => {
   calls.writes.length = 0
   calls.sent.mockClear()
   calls.noteRead.mockClear()
+  calls.started.mockClear()
   calls.navigate.mockClear()
 })
 
@@ -129,5 +137,26 @@ describe('Messages', () => {
     await screen.findAllByText('Anna was marked absent')
     expect(calls.reads).toContain('school:Student')
     expect(screen.queryByRole('tab', { name: /Office/ })).toBeNull()
+  })
+
+  it('starts an office conversation about the chosen child, as the parent', async () => {
+    state.search = { view: 'office', about: '' }
+    render(<MessagesPage />)
+    const box = await screen.findByRole('textbox')
+    fireEvent.change(box, { target: { value: 'Her bus pass is torn.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send to the office' }))
+    expect(calls.started).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'direct', parties: [{ kind: 'office', id: 'sc' }], studentId: 'k1', text: 'Her bus pass is torn.' }),
+      expect.anything(),
+    )
+    expect(calls.writes).toContain('start:Parent')
+  })
+
+  it('offers a student no way to write to the office', async () => {
+    state.role = 'student'
+    state.search = { view: 'school', c: 'n1:2027-02-10T15:00:00Z' }
+    render(<MessagesPage />)
+    await screen.findAllByText('Period 1, today.')
+    expect(screen.queryByRole('button', { name: /Write to the office/ })).toBeNull()
   })
 })

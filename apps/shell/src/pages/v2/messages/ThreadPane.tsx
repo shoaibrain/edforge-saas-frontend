@@ -123,6 +123,7 @@ export function ThreadPane({ schoolId, conversation, segment, role, me, staff, w
   return (
     <ConversationThread
       title={title}
+      notice={role === 'Parent' && segment === 'office' ? <p className="m-0 px-4.5 py-2 text-sm text-[rgb(var(--text-secondary))]">{t('whoReads')}</p> : undefined}
       sub={conversation.kind === 'group' ? t('groupSub', { count: conversation.members.length, names: people.map((p) => p.name).join(', ') }) : undefined}
       members={conversation.kind === 'group' ? people.map((p) => ({ id: partyKey(p.party), name: p.name })) : undefined}
       direct={conversation.kind === 'direct' && about ? { id: partyKey(about.party), name: about.name } : undefined}

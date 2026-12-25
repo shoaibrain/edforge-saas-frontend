@@ -550,6 +550,8 @@ export interface ConversationComposerProps {
   to: string
   value: string
   onChange: (value: string) => void
+  /** The button's word where "Send" is not enough ("Send to the office"). */
+  sendLabel?: string
   onSend: () => void
   /** "Replying to Daniel · Booked. The office…", with a way to stop. */
   replying?: { name: ReactNode; text: ReactNode; onStop: () => void }
@@ -558,7 +560,7 @@ export interface ConversationComposerProps {
   className?: string
 }
 
-export function ConversationComposer({ to, value, onChange, onSend, replying, back, className }: ConversationComposerProps) {
+export function ConversationComposer({ sendLabel, to, value, onChange, onSend, replying, back, className }: ConversationComposerProps) {
   const { t } = useTranslation('common')
   const device = useConversationDevice()
   const phone = device === 'phone'
@@ -631,7 +633,7 @@ export function ConversationComposer({ to, value, onChange, onSend, replying, ba
           className={cn(stateButton.filled, 'flex-none rounded-full px-4.5', device === 'desktop' ? 'min-h-10' : 'touch min-h-11', focusRing)}
         >
           <Send aria-hidden="true" />
-          {t('conversation.send', 'Send')}
+          {sendLabel ?? t('conversation.send', 'Send')}
         </button>
       </div>
     </div>

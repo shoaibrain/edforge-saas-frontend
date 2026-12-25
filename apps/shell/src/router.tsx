@@ -741,9 +741,10 @@ const messagesRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/messages',
   component: placePage('messages', NotFound),
-  validateSearch: (search: Record<string, unknown>): { view?: string; c?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { view?: string; c?: string; about?: string } => ({
     ...(typeof search.view === 'string' ? { view: search.view } : {}),
     ...(typeof search.c === 'string' ? { c: search.c } : {}),
+    ...(typeof search.about === 'string' ? { about: search.about } : {}),
   }),
 })
 

@@ -37,6 +37,7 @@ import { openingSegment, segmentsFor, showsSegmentControl, sortIntoSegments, typ
 import { ThreadPane } from './ThreadPane'
 import { useMyParty } from './useMyParty'
 import { listTime, type When } from './when'
+import { WriteOffice } from './WriteOffice'
 
 export default function MessagesPage() {
   const user = useAuthStore((s) => s.user)
@@ -59,7 +60,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const device = useConversationDevice()
   const phone = device === 'phone'
   const navigate = useNavigate()
-  const search = useRouterState({ select: (s) => s.location.search as { view?: unknown; c?: unknown } })
+  const search = useRouterState({ select: (s) => s.location.search as { view?: unknown; c?: unknown; about?: unknown } })
   const role = contextOf(persona)
   const staff = role === 'Staff'
   const me = useMyParty(persona)
@@ -83,7 +84,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const paging = shown === 'school' ? school : talks
   const [find, setFind] = useState('')
 
-  const go = (next: { view?: string; c?: string }) => void navigate({ to: '/messages', search: next as never, replace: false })
+  const go = (next: { view?: string; c?: string; about?: string }) => void navigate({ to: '/messages', search: next as never, replace: false })
   const open = (c: string) => go({ view: shown, c })
   const back = () => go({ view: shown })
 
@@ -97,6 +98,10 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const selected = openId ?? (phone ? undefined : first)
   const conversation = list.find((c) => c.conversationId === selected)
   const note = notes.find((n) => noteId(n) === selected)
+
+  // A parent writing to the office: `about` holds the child, empty for the first one.
+  const about = persona === 'parent' && typeof search.about === 'string' ? search.about : undefined
+  const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
 
   const bar = showsSegmentControl(persona) ? (
     <div className="mb-4">
@@ -126,9 +131,24 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   if (read.state === 'off') return whole(<EmptyState size="card" title={t(`off.${shown === 'school' ? 'school' : 'talk'}.title`)} description={t(`off.${shown === 'school' ? 'school' : 'talk'}.body`)} />)
   if (read.state === 'failed' || read.state === 'missing') return whole(<ErrorState size="card" title={t('failed')} onRetry={read.refetch} />)
 
+  if (about !== undefined && talks.state === 'ready') {
+    return (
+      <div>
+        <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('office')}</h1>
+        <WriteOffice schoolId={schoolId} conversations={talks.rows} aboutId={about} me={me} when={when} onChoose={(id) => go({ view: 'office', about: id })} onBack={() => go({ view: 'office' })} />
+      </div>
+    )
+  }
+
   const loading = read.state === 'loading'
   const empty = !loading && !q && (shown === 'school' ? notes.length === 0 : list.length === 0)
-  const emptyPane = <ConversationEmpty title={t(`empty.${shown}.title`)} body={t(`empty.${shown}.body`)} />
+  const emptyPane = (
+    <ConversationEmpty
+      title={t(`empty.${shown}.title`)}
+      body={t(`empty.${shown}.body`)}
+      action={shown === 'office' && writeOffice ? { label: t('writeOffice'), onPress: writeOffice } : undefined}
+    />
+  )
   const unreadCount = shown === 'school' ? unreadNotes : list.filter((c) => c.unread > 0).length
   const summary = [unreadCount === 0 ? t('allRead') : null, t('asOf', { time: formatSchoolTime(new Date(), { timeZone: when.timeZone, language: when.language }) })].filter(Boolean).join(' · ')
 
@@ -194,7 +214,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   ) : empty ? (
     emptyPane
   ) : note ? (
-    <NotePane schoolId={schoolId} note={note} role={role} at={listTime(note.deliveredAt, when)} onBack={back} />
+    <NotePane schoolId={schoolId} note={note} role={role} at={listTime(note.deliveredAt, when)} onBack={back} onWriteOffice={writeOffice} />
   ) : conversation ? (
     <ThreadPane key={conversation.conversationId} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
   ) : openId ? (
