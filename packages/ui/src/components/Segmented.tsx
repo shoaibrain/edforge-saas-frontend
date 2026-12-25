@@ -13,6 +13,8 @@ export interface SegmentedOption<V extends string> {
   label: string
   /** The one-letter key that picks it (CL-6), shown in its title and aria-keyshortcuts. */
   key?: string
+  /** Not reached yet: shown, and it can't be chosen. */
+  disabled?: boolean
 }
 
 export interface SegmentedProps<V extends string> {
@@ -66,13 +68,15 @@ export function Segmented<V extends string>({ options, value, onChange, 'aria-la
             tabIndex={pressed || i === current ? 0 : -1}
             title={o.key ? `${o.label} · ${o.key}` : undefined}
             aria-keyshortcuts={o.key}
-            onClick={() => onChange(o.value)}
+            aria-disabled={o.disabled || undefined}
+            onClick={() => (o.disabled ? undefined : onChange(o.value))}
             className={cn(
               'relative h-9 cursor-pointer rounded-[var(--radius-sm)] border-0 bg-transparent text-sm leading-5.5 font-semibold text-text-secondary',
               fit ? 'px-3' : 'min-w-11 px-2.5',
               /* allow-arbitrary-spacing: kit/bundle.css .ef-seg button eases colour, ground and lift together over duration-fast */
               '[transition:color_var(--duration-fast)_var(--ease-out),background-color_var(--duration-fast)_var(--ease-out),box-shadow_var(--duration-fast)]',
               on && CHOSEN,
+              o.disabled && 'cursor-default text-text-tertiary',
               focusRingInset,
             )}
           >
