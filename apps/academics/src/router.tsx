@@ -41,7 +41,7 @@ import { parseTakeAttendanceSearch } from './lib/take-attendance'
 
 // One chunk per area (named below), not one for the whole module: a phone on a slow
 // link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
-const StudentReportsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-student-reports" */ './components/school/students/StudentReportsPage'), 'StudentReportsPage')
+const StudentReportsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-student-reports" */ './components/school/students/StudentReportsRoute'), 'StudentReportsRoute')
 const ImportStudentsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-import-students" */ './components/school/students/ImportStudentsPage'), 'ImportStudentsPage')
 const AddStudentPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-add-student" */ './components/school/students/AddStudentPage'), 'AddStudentPage')
 const LeaveSchoolPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-leave-school" */ './components/school/students/LeaveSchoolPage'), 'LeaveSchoolPage')
