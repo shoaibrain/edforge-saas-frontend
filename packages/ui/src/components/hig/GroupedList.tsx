@@ -256,31 +256,34 @@ export function ListRow({
         ) : (
           initials !== undefined && <RowInitials name={initials} />
         )}
-        <span className="min-w-0 flex-1">
-          <span
-            className={cn(
-              'block text-base leading-snug phone:text-phone-subhead',
-              truncate && 'truncate',
-              selected && 'font-semibold text-[rgb(var(--tint-ink))]',
-              destructive && 'text-[rgb(var(--state-danger-fg))]',
+        {/* The state drops under the words when the row can't fit both (a narrow phone, large text). */}
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="min-w-0 flex-[1_1_7rem]">
+            <span
+              className={cn(
+                'block text-base leading-snug phone:text-phone-subhead',
+                truncate && 'truncate',
+                selected && 'font-semibold text-[rgb(var(--tint-ink))]',
+                destructive && 'text-[rgb(var(--state-danger-fg))]',
+              )}
+            >
+              {title}
+            </span>
+            {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{subtitle}</span>}
+            {disabled && disabledReason && (
+              <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
             )}
-          >
-            {title}
           </span>
-          {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{subtitle}</span>}
-          {disabled && disabledReason && (
-            <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
+          {value !== undefined && value !== null && (
+            <span className="flex-none text-sm text-[rgb(var(--text-secondary))]">{value}</span>
+          )}
+          {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
+          {status && (
+            <StatusBadge tone={status.tone} size="sm" className="flex-none phone:rounded-full phone:px-2.25 phone:py-1 phone:font-semibold">
+              {status.label}
+            </StatusBadge>
           )}
         </span>
-        {value !== undefined && value !== null && (
-          <span className="flex-none text-sm text-[rgb(var(--text-secondary))]">{value}</span>
-        )}
-        {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
-        {status && (
-          <StatusBadge tone={status.tone} size="sm" className="flex-none phone:rounded-full phone:px-2.25 phone:py-1 phone:font-semibold">
-            {status.label}
-          </StatusBadge>
-        )}
         {shown === 'chevron' && (
           <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />
         )}
