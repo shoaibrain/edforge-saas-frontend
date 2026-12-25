@@ -9,6 +9,9 @@ import type { StudentAccount } from '@edforge/types'
 
 const navigate = vi.fn()
 const accounts = vi.hoisted(() => ({ items: [] as Partial<StudentAccount>[] }))
+const who = vi.hoisted(() => ({ personas: ['accountant'], mayCreate: true }))
+
+vi.mock('@edforge/abac', () => ({ usePersonas: () => who.personas, usePermission: () => who.mayCreate }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@edforge/i18n', () => ({
@@ -30,6 +33,8 @@ afterEach(() => {
   cleanup()
   navigate.mockReset()
   accounts.items = []
+  who.personas = ['accountant']
+  who.mayCreate = true
 })
 
 describe('CounterOpen', () => {
@@ -71,5 +76,18 @@ describe('CounterOpen', () => {
     const rows = within(screen.getByRole('region', { name: 'paymentsMonth.counterOpen.expected' })).getAllByRole('link')
     expect(rows[0]).toHaveTextContent('paymentsMonth.counterOpen.promised {"amount":"NPR 2000"}')
     expect(rows[1]).toHaveTextContent('paymentsMonth.counterOpen.promisedFull {"amount":"NPR 7200"}')
+  })
+
+  it.each([
+    ['the vice principal', ['vice-principal'], false],
+    ['someone whose own permission to take money is withdrawn', ['accountant'], false],
+  ])('offers %s no way to take a payment', (_who, personas, mayCreate) => {
+    who.personas = personas
+    who.mayCreate = mayCreate
+    accounts.items = [account('st-1', 'Avery Brooks', { id: 'p1', amount: 2000, promisedDate: TODAY, state: 'pending' })]
+    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} />)
+    expect(screen.getByText('paymentsMonth.counterOpen.noneYet')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })

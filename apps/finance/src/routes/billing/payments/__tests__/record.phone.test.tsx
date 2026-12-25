@@ -36,7 +36,7 @@ const h = vi.hoisted(() => ({
   familiesArgs: [] as unknown[][],
 }))
 
-vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePersonas: () => ['accountant'] }))
+vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), usePermission: () => true, usePersonas: () => ['accountant'] }))
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
