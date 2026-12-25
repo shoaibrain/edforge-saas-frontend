@@ -7,7 +7,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { useAddComment, useClassPosts, usePostComments } from '@edforge/api-client/hooks'
-import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday } from '@edforge/date-utils'
+import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday, weekdayName } from '@edforge/date-utils'
 import { PlainInput } from '@edforge/ui/forms'
 import {
   Button,
@@ -27,6 +27,10 @@ import {
 import type { StreamPostDto } from '@aibrains/shared-types'
 import type { RoleContext } from '@edforge/api-client'
 
+const weekday = (day: string, language: string) => weekdayName(new Date(`${day}T00:00:00Z`).getUTCDay(), language)
+/** "Wednesday, Feb 10": the drawn day, in the school's calendar. */
+const dayWords = (day: string, language: string) => `${weekday(day, language)}, ${formatSchoolDate(day, 'monthDay')}`
+
 export interface ClassTeacher {
   /** The classroom's teacher, named on homework and diary notes. */
   teacherName?: string
@@ -34,7 +38,7 @@ export interface ClassTeacher {
 }
 
 export function ClassStream({ schoolId, sectionId, teacher, role, composer }: { schoolId: string; sectionId: string; teacher: ClassTeacher; role?: RoleContext; composer?: ReactNode }) {
-  const { t } = useTranslation('portal')
+  const { t, i18n } = useTranslation('portal')
   
   const posts = useClassPosts(schoolId, sectionId, { role })
 
@@ -56,13 +60,12 @@ export function ClassStream({ schoolId, sectionId, teacher, role, composer }: { 
     const day = schoolDayOf(post.postedAt) ?? today
     days.set(day, [...(days.get(day) ?? []), post])
   }
-  const dayTitle = (day: string) =>
-    day === today ? t('classroom.today') : day === addIsoDays(today, -1) ? t('classroom.yesterday') : formatSchoolDate(day, 'weekday')
+  const near = (day: string) => (day === today ? t('classroom.today') : day === addIsoDays(today, -1) ? t('classroom.yesterday') : null)
 
   return (
     <StreamFrame composer={composer} end={posts.hasMore ? <StreamMore label={t('classroom.earlier')} onSelect={posts.loadMore} busy={posts.loadingMore} /> : undefined}>
       {[...days].map(([day, rows]) => (
-        <StreamDay key={day} title={dayTitle(day)} date={formatSchoolDate(day, 'monthDay')}>
+        <StreamDay key={day} title={near(day) ?? weekday(day, i18n.language)} date={near(day) ? dayWords(day, i18n.language) : formatSchoolDate(day, 'monthDay')}>
           {rows.map((post) => (
             <Post key={`${post.kind}:${post.postId}`} post={post} schoolId={schoolId} sectionId={sectionId} teacher={teacher} role={role} />
           ))}
@@ -78,7 +81,7 @@ function Post({ post, schoolId, sectionId, teacher, role }: { post: StreamPostDt
   const notice = post.kind === 'notice'
   const kind = notice
     ? t('classroom.notice')
-    : t(post.kind === 'diary' ? 'classroom.diary' : post.classwork?.type === 'material' ? 'classroom.material' : 'classroom.homework', { course: teacher.courseName })
+    : t(`classroom.${post.kind === 'diary' ? 'diary' : post.classwork?.type === 'material' ? 'material' : 'homework'}${teacher.courseName ? '' : 'Alone'}`, { course: teacher.courseName })
   const name = notice ? t('classroom.school') : teacher.teacherName || teacher.courseName
   const due = post.classwork?.dueDate
   return (
@@ -91,7 +94,7 @@ function Post({ post, schoolId, sectionId, teacher, role }: { post: StreamPostDt
       >
         {post.text && <StreamBody className="whitespace-pre-line">{post.text}</StreamBody>}
         {post.diary?.homework && <StreamBody>{post.diary.homework}</StreamBody>}
-        {due && <StreamBody className="font-semibold">{t('classroom.due', { date: formatSchoolDate(due, 'weekday') })}</StreamBody>}
+        {due && <StreamBody className="font-semibold">{t('classroom.due', { date: dayWords(due, i18n.language) })}</StreamBody>}
         {post.classwork?.attachments?.filter((a) => a.fileUrl).map((a) => (
           <StreamAttachment key={a.attachmentId} title={a.fileName} detail={a.fileType.split('/').pop()!.toUpperCase()} href={a.fileUrl} />
         ))}
