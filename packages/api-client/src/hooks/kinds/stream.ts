@@ -4,10 +4,10 @@
  */
 import { apiDelete, apiGet, apiPost, apiPut, type RoleContext } from '../../index'
 import { given, metaFor, seg, useKindPages, useKindWrite, withSchool, type Access, type Id, type ListPage } from './read'
-import type { ClassPost, PostComment, PostKind } from './unpublished'
+import type { StreamCommentDto, StreamPostDto, StreamPostKind } from '@aibrains/shared-types'
 
 export interface PostRef {
-  kind: PostKind
+  kind: StreamPostKind
   postId: string
 }
 
@@ -28,7 +28,7 @@ async function page<Row>(path: string, params: object, role?: RoleContext): Prom
 export function useClassPosts(schoolId: Id, sectionId: Id, { canRead, role }: Access = {}) {
   return useKindPages({
     queryKey: streamKeys.posts(schoolId, sectionId, role),
-    fetch: (cursor) => page<ClassPost>(base(sectionId), { schoolId, cursor }, role),
+    fetch: (cursor) => page<StreamPostDto>(base(sectionId), { schoolId, cursor }, role),
     ready: !!schoolId && !!sectionId, canRead, awaitsRelease: true,
   })
 }
@@ -36,13 +36,13 @@ export function useClassPosts(schoolId: Id, sectionId: Id, { canRead, role }: Ac
 export function usePostComments(schoolId: Id, sectionId: Id, post: PostRef | undefined, { canRead, role }: Access = {}) {
   return useKindPages({
     queryKey: streamKeys.comments(schoolId, sectionId, post, role),
-    fetch: (cursor) => page<PostComment>(commentsOf(sectionId, post), { schoolId, cursor }, role),
+    fetch: (cursor) => page<StreamCommentDto>(commentsOf(sectionId, post), { schoolId, cursor }, role),
     ready: !!schoolId && !!sectionId && !!post, canRead, awaitsRelease: true,
   })
 }
 
 export function useAddComment(schoolId: Id, sectionId: Id, post: PostRef, role?: RoleContext) {
-  return useKindWrite((text: string) => apiPost<PostComment>(withSchool(commentsOf(sectionId, post), schoolId ?? ''), { text }, metaFor(role)), touched(schoolId, sectionId))
+  return useKindWrite((text: string) => apiPost<StreamCommentDto>(withSchool(commentsOf(sectionId, post), schoolId ?? ''), { text }, metaFor(role)), touched(schoolId, sectionId))
 }
 
 /** Takes back a comment the person wrote themselves. */
@@ -53,7 +53,7 @@ export function useDeleteComment(schoolId: Id, sectionId: Id, post: PostRef, rol
 /** A school leader hides a comment from everyone else, or shows it again. */
 export function useHideComment(schoolId: Id, sectionId: Id, post: PostRef) {
   return useKindWrite(
-    ({ commentId, hidden }: { commentId: string; hidden: boolean }) => apiPut<PostComment>(withSchool(`${commentsOf(sectionId, post)}/${seg(commentId)}/visibility`, schoolId ?? ''), { hidden }, metaFor('Staff')),
+    ({ commentId, hidden }: { commentId: string; hidden: boolean }) => apiPut<StreamCommentDto>(withSchool(`${commentsOf(sectionId, post)}/${seg(commentId)}/visibility`, schoolId ?? ''), { hidden }, metaFor('Staff')),
     touched(schoolId, sectionId),
   )
 }
