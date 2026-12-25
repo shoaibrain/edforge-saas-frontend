@@ -136,7 +136,7 @@ export function YearProgressTrack({
                 <span className={`text-xs font-mono tabular-nums text-center max-w-16 truncate ${styles.text}`}>
                   {node.label}
                 </span>
-                <span className="text-xs font-mono tabular-nums text-[rgb(var(--text-tertiary))]">
+                <span className="text-xs font-mono tabular-nums text-center text-[rgb(var(--text-tertiary))] max-[19em]:w-min">
                   {formatCurrency(node.amount)}
                 </span>
               </div>

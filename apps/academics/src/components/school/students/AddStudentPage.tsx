@@ -51,7 +51,8 @@ import { ScreenNoAccess } from '../../common/ScreenNoAccess'
 import { useStudentsData } from './useStudentsData'
 import { ReEnrollDialog } from './ReEnrollDialog'
 import { useAdmitDraft } from './admit/useAdmitDraft'
-import { digits, FamilyStep, usePhoneMatch } from './admit/FamilyStep'
+import { FamilyStep } from './admit/FamilyStep'
+import { digits } from './admit/usePhoneMatch'
 import { ChildStep } from './admit/ChildStep'
 import { ClassStep } from './admit/ClassStep'
 import { PapersStep, HealthStep, ServicesStep } from './admit/ExtraSteps'
@@ -92,11 +93,12 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
     finishId: search.finish,
     siblingId: search.sibling,
     familiesOn: data.familiesOn,
-    familyIdOf: (id) => data.familyOf.get(id)?.familyId,
     t,
   })
   const { draft, phone, linked, admitted } = form
-  const lookup = usePhoneMatch(schoolId, phone)
+  const { lookup, parents } = form
+  const parentsMissing = parents === 'reading' || parents === 'failed'
+  const finishMissing = !!search.finish && !form.finishStudent
 
   // A grade follows from the last grade passed until the office picks another.
   const following = draft.lastGradePassed ? grades[grades.indexOf(draft.lastGradePassed) + 1] : undefined
@@ -148,7 +150,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const [reEnrolling, setReEnrolling] = useState<{ studentId: string; name: string } | null>(null)
 
   const hasParent = draft.guardians.some((g) => g.firstName.trim())
-  const family = digits(phone).length >= 7 && (lookup.asked || !!search.finish) && (!lookup.match || linked !== null) && hasParent
+  const family = digits(phone).length >= 7 && (lookup.asked || !!search.finish) && (!lookup.match || linked !== null) && hasParent && !parentsMissing && !finishMissing
   const child = draft.firstName.trim().length >= 2 && draft.lastName.trim().length >= 2 && !!draft.dateOfBirth && !!draft.gender
   const placed = !!draft.gradeLevel && (sections.length === 0 ? !allSections.isLoading : !!section)
   const current = opened ?? (!family ? 1 : !child ? 2 : !placed ? 3 : 0)
@@ -171,7 +173,8 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const born = draft.dateOfBirth ? formatDate(new Date(`${draft.dateOfBirth.slice(0, 10)}T12:00:00Z`), { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }) : ''
   const primary = draft.guardians.find((g) => g.isPrimary && g.firstName)
   const contact = primary ? `${primary.firstName} ${primary.lastName}, ${t(`school.students.relationship.${primary.relationship}`)}` : null
-  const linkedChild = draft.siblingId ? form.siblingData ?? data.students.find((s) => s.studentId === draft.siblingId) : undefined
+  const phoneShown = !form.withheld(phone) ? phone : primary && !form.withheld(primary.phone) ? primary.phone : ''
+  const linkedChild = draft.siblingId && !parentsMissing ? form.siblingData ?? data.students.find((s) => s.studentId === draft.siblingId) : undefined
   const linkedTo = linkedChild ? `${linkedChild.firstName} ${linkedChild.lastName}` : null
   const brand = brandFromSchool(profile ?? { name: '' }, PAPER_INK)
 
@@ -189,7 +192,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
             : null
 
   const sideChecks: TaskCheck[] = []
-  if (lookup.match) sideChecks.push({ id: 'family', lead: checkLead(false), title: t('school.students.admit.check.familyFound'), detail: lookup.match.parent })
+  if (lookup.match) sideChecks.push({ id: 'family', lead: checkLead(false), title: t('school.students.admit.check.familyFound'), detail: [lookup.match.parent, lookup.match.restricted ? t('school.students.report.contactRestricted') : null].filter(Boolean).join(' · ') })
   else sideChecks.push({ id: 'lookup', lead: checkLead(false), title: t('school.students.admit.check.lookup'), detail: t('school.students.admit.check.lookupDetail') })
   if (current !== 1 && form.duplicatesAsked && !duplicateOpen && !data.loading.roster)
     sideChecks.push({ id: 'duplicate', lead: checkLead(false), title: t('school.students.admit.check.noOther', { name, born }), detail: t('school.students.admit.check.against', { count: data.students.length }) })
@@ -289,13 +292,13 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
             contact={contact}
             section={section}
             linkedTo={linkedTo}
-            phoneShown={family ? phone : ''}
+            phoneShown={family ? phoneShown : ''}
             checks={phoneLayout ? [] : sideChecks}
             invoice={invoice}
           />
         }
       >
-        {step(1, 'family', [contact, phone, linkedTo ? t('school.students.admit.siblingOf', { name: linkedTo }) : null].filter(Boolean).join(' · '), <FamilyStep form={form} match={lookup.match} failed={lookup.failed} />)}
+        {step(1, 'family', [contact, phoneShown, linkedTo ? t('school.students.admit.siblingOf', { name: linkedTo }) : null].filter(Boolean).join(' · '), <FamilyStep form={form} match={lookup.match} failed={lookup.failed} />)}
         {step(
           2,
           'child',
@@ -318,6 +321,12 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
         {docsOn && step(5, 'papers', docs.filter((d) => d.tag !== 'photo').map((d) => t(`school.students.admit.paper.${d.tag}`)).join(', ') || t('school.students.admit.noPapers'), <PapersStep docs={docs} transfer={draft.joinedAs === 'transfer_in'} onPick={pickDoc} />)}
         {step(docsOn ? 6 : 5, 'health', [draft.allergies, draft.conditions, draft.medicines, draft.bloodType].map((v) => v.trim()).filter(Boolean).join(' · ') || t('school.students.admit.noHealth'), <HealthStep form={form} />)}
 
+        {form.finishFailed && (
+          <div role="alert" className="mb-3 flex flex-col gap-2 rounded-[var(--radius-lg)] bg-[rgb(var(--state-warning-bg))] p-4 text-sm text-[rgb(var(--state-warning-fg))]">
+            <span>{t('school.students.admit.finishFailed')}</span>
+            <Button size="sm" variant="gray" className="self-start" onClick={form.readFinishAgain}>{t('school.students.admit.tryAgain')}</Button>
+          </div>
+        )}
         {form.possible && (
           <div role="alert" className="mb-3 flex flex-col gap-2 rounded-[var(--radius-lg)] bg-[rgb(var(--state-warning-bg))] p-4 text-sm text-[rgb(var(--state-warning-fg))]">
             <b>{t('school.students.add.possibleTitle')}</b>
@@ -340,7 +349,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
         failed={form.refusal ? t('school.students.admit.failed', { name: first, reason: form.refusal }) : undefined}
         busy={form.busy ? t('school.students.admit.admitting') : undefined}
         wayOut={{ label: t('school.students.admit.cancel'), onPress: back.onPress }}
-        quiet={search.finish || phoneLayout ? undefined : { label: t('school.students.admit.later'), shortLabel: t('school.students.admit.laterShort'), enabled: canSavePending(draft) && !form.busy, onPress: () => void form.saveForLater() }}
+        quiet={search.finish || phoneLayout ? undefined : { label: t('school.students.admit.later'), shortLabel: t('school.students.admit.laterShort'), enabled: canSavePending(draft) && !form.busy && !parentsMissing && !finishMissing, onPress: () => void form.saveForLater() }}
         commit={{ label: t('school.students.admit.commit', { name: first }), onPress: () => void form.admit(form.finishStudent) }}
       />
 
