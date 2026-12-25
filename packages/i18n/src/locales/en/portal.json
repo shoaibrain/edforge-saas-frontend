@@ -283,6 +283,7 @@
     "loading": "Loading today…"
   },
   "studentToday": {
+    "allDay": "All day",
     "loading": "Loading today…",
     "yourDay": "Your day",
     "timetableError": "Couldn't load your timetable. The rest of Today is up to date.",

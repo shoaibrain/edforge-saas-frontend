@@ -22,8 +22,9 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { z } from 'zod'
+import { readApiError } from '@edforge/api-client/errors'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
-import { Button, InlineAlert, PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone } from '@edforge/ui'
+import { Button, InlineAlert, PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState, Skeleton } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
 import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/useStaff'
@@ -81,18 +82,15 @@ const TAB_SIGNATURE: Partial<Record<ClassroomDetailTab, IconName>> = {
 
 function SectionSkeleton() {
   return (
-    <div className="animate-pulse space-y-6">
-      <div className="flex items-center gap-4">
-        <div className="h-12 w-12 rounded-xl bg-surface-secondary" />
-        <div className="space-y-2">
-          <div className="h-6 w-48 rounded bg-surface-secondary" />
-          <div className="h-4 w-32 rounded bg-surface-secondary" />
-        </div>
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-6 w-48 rounded-md" />
+        <Skeleton className="h-4 w-32 rounded-md" />
       </div>
-      <div className="h-10 w-64 rounded bg-surface-secondary" />
+      <Skeleton className="h-10 w-64 rounded-md" />
       <div className="space-y-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-16 rounded-lg bg-surface-secondary" />
+          <Skeleton key={i} className="h-16 rounded-lg" />
         ))}
       </div>
     </div>
@@ -168,7 +166,7 @@ export function ClassroomDetailPage() {
     [ownScreen, queryClient, sectionId],
   )
 
-  const { data: section, isLoading, error } = useSection({
+  const { data: section, isLoading, error, fetchStatus, refetch } = useSection({
     sectionId,
     schoolId,
     enabled: isValidId && !!schoolId,
@@ -208,8 +206,18 @@ export function ClassroomDetailPage() {
     return <div className="min-h-full p-6"><SectionSkeleton /></div>
   }
 
+  // A failed or offline read says so; only the server's own answer says there is no such classroom.
+  const gone = !isValidId || [403, 404].includes(readApiError(error).status ?? 0)
+  if (!gone && !section && (error || fetchStatus === 'paused')) {
+    return (
+      <div className="min-h-full flex items-center justify-center p-6">
+        <ErrorState onRetry={() => void refetch()} />
+      </div>
+    )
+  }
+
   // Not found
-  if (!isValidId || error || !section) {
+  if (gone || !section) {
     return (
       <div className="min-h-full flex items-center justify-center p-6">
         <div className="text-center">

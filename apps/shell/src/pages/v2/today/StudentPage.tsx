@@ -4,7 +4,7 @@
  * yet.
  */
 import { useMemo, useState } from 'react'
-import { BookOpen, FileText, Presentation } from 'lucide-react'
+import { FileText, Presentation } from 'lucide-react'
 import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { localDigits, schoolToday } from '@edforge/date-utils'
@@ -81,7 +81,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
             title={t('studentToday.yourDay')}
             summary={view.day.summary}
             rows={(wholeDay ? view.day.all : view.day.rows).map((r) => ({ key: r.key, date: r.time ? { day: r.time, date: r.per, now: r.now } : undefined, title: r.title, sub: r.sub, href: seeDay ?? undefined }))}
-            foot={view.day.more > 0 ? { text: wholeDay ? undefined : t('studentToday.moreToday', { count: view.day.more, n: words.n(view.day.more) }), label: wholeDay ? t('studentToday.showLess') : t('studentToday.seeDay'), onSelect: () => setWholeDay((open) => !open) } : undefined}
+            foot={view.day.more > 0 ? { text: wholeDay ? undefined : t('studentToday.moreToday', { count: view.day.more, n: words.n(view.day.more) }), label: wholeDay ? t('studentToday.showLess') : t('studentToday.seeDay'), href: seeDay ?? undefined, onSelect: () => setWholeDay((open) => !open) } : undefined}
           />
         )}
         {scores.state === 'failed' && (
@@ -115,7 +115,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         <OverviewSection
           title={t('familyToday.comingUp')}
           summary={due.days.length ? undefined : t('studentToday.nothingDue')}
-          rows={due.days.map((d) => ({ key: d.date, lead: <BookOpen aria-hidden="true" className="h-4.5 w-4.5" />, title: d.title, sub: `${dateText(d.date, language, { weekday: 'long' })}, ${dateText(d.date, language, { month: 'short', day: 'numeric' })} · ${d.sub}`, href: seeDay ?? undefined }))}
+          rows={due.days.map((d) => ({ key: d.date, date: { day: t('studentToday.allDay'), date: dateText(d.date, language, { weekday: 'long' }) }, title: d.title, sub: d.sub, href: seeDay ?? undefined }))}
         />
       )}
     </>
