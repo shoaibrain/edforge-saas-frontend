@@ -14,6 +14,22 @@ interface Graded {
   items: { currentGradeLevel?: string }[]
 }
 
+export interface Child {
+  name: string
+  grade?: string
+}
+
+interface Named {
+  items: { firstName: string; currentGradeLevel?: string }[]
+}
+
+/** A parent's children, from the read the page already makes; none for anyone else. */
+export async function ownChildren(client: QueryClient, schoolId: string, personas: readonly string[]): Promise<Child[]> {
+  if (!personas.includes('parent') || isFor(personas, LEADERS)) return []
+  const children = await client.fetchQuery({ queryKey: ['parent-children', schoolId], queryFn: async () => (await apiGet<Named>('/academics/students', { schoolId, limit: 50 }, roleRequest('Parent'))).items ?? [], staleTime: TEN_MINUTES })
+  return children.map((child) => ({ name: child.firstName, grade: child.currentGradeLevel }))
+}
+
 export async function ownGrades(client: QueryClient, schoolId: string, personas: readonly string[]): Promise<string[] | null> {
   if (isFor(personas, LEADERS)) return null
   const reads: Promise<(string | undefined)[]>[] = []

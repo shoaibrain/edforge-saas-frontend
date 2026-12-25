@@ -130,15 +130,26 @@ export interface EventViewer {
   staffId?: string
   /** The grades the person teaches, is in or has a child in; null for whoever sees them all. */
   grades: readonly string[] | null
+  /** A parent's children: with more than one, each row says whose it is. */
+  children?: readonly { name: string; grade?: string }[]
 }
 
-export function dayEventItems(events: readonly DatedEvent[], { personas, staffId, grades }: EventViewer): CalendarItem[] {
+/** "Ethan", "Ethan and Anna" or "Whole school"; nothing for a family with one child. */
+function whoseOf({ gradeLevelScope }: DayEvent, children: EventViewer['children'] = []): string | undefined {
+  if (children.length < 2) return undefined
+  if (!gradeLevelScope?.length) return 'Whole school'
+  const names = children.filter(({ grade }) => grade && gradeLevelScope.includes(grade)).map(({ name }) => name)
+  return names.join(' and ') || undefined
+}
+
+export function dayEventItems(events: readonly DatedEvent[], { personas, staffId, grades, children }: EventViewer): CalendarItem[] {
   return events.flatMap((event, i): CalendarItem[] => {
     const { date, description, startTime, endTime, location, notes, unseenCount } = event
     // An all-day one with no kind is the day's own name, which the year's blocks and closures give.
     if (!ON.has(event.eventType) || (event.isAllDay ? !addedAs(event) : !startTime) || !description || !isTheirs(event, personas, staffId) || isOtherGrades(event, personas, grades)) return []
     const short = shortOf(description)
     const who = whoOf(event)
+    const whose = whoseOf(event, children)
     return [
       {
         id: `day-event:${date}:${event.eventKey ?? i}`,
@@ -149,6 +160,7 @@ export function dayEventItems(events: readonly DatedEvent[], { personas, staffId
         ...(!event.isAllDay && startTime && { startMinute: minutesOf(startTime), ...(endTime && { endMinute: minutesOf(endTime) }) }),
         ...(location && { where: location }),
         ...(who && { who }),
+        ...(whose && { whose }),
         ...(notes && { say: notes }),
         ...(isMine(event, personas, staffId) && { mine: true }),
         // Only leaders and whoever runs it are told, so the word is for the person who can act.

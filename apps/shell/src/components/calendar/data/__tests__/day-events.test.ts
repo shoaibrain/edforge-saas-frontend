@@ -6,6 +6,13 @@ const titles = (events: DatedEvent[], personas: string[], grades: string[] | nul
 const one = (more: Partial<DatedEvent>, viewer: { personas: string[]; staffId?: string; grades?: string[] | null }) => dayEventItems([event(more)], { grades: null, ...viewer })[0]
 
 describe('dayEventItems', () => {
+  it('says whose each one is only to a parent with two or more children', () => {
+    const children = [{ name: 'Ethan', grade: '8' }, { name: 'Anna', grade: '5' }]
+    const events = [event({ description: 'Science', gradeLevelScope: ['8'] }), event({ description: 'Assembly' })]
+    expect(dayEventItems(events, { personas: ['parent'], grades: ['8', '5'], children }).map((item) => item.whose)).toEqual(['Ethan', 'Whole school'])
+    expect(dayEventItems(events, { personas: ['parent'], grades: ['8'], children: children.slice(0, 1) }).map((item) => item.whose)).toEqual([undefined, undefined])
+  })
+
   it('leaves out what has no hour or no name, for the year already says it', () => {
     expect(titles([event({}), event({ isAllDay: true }), event({ startTime: undefined }), event({ description: undefined }), event({ eventType: 'holiday' })], ['admin'])).toEqual(['Assembly'])
   })

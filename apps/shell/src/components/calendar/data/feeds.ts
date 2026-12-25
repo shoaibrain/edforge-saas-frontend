@@ -17,7 +17,7 @@ import { closuresOf, isClosure, spanOf, type YearBlock } from './closures'
 import { datedEvents, dayEventItems, withPlaces, type DatedEvent } from './day-events'
 import { examsOf, examTermsOf, examWindowsOf, isExamBlock } from './exams'
 import { billItems, openBills } from './family-fees'
-import { ownGrades } from './own-grades'
+import { ownChildren, ownGrades } from './own-grades'
 import { schoolYearOf, type SchoolYear } from './school-year'
 import { EXAMS, EXAMS_LAYER, FEES, GRADES_DUE, HEALTH_LAYER, isFamily, isFor, isPaying, LEADERS, MEETINGS, REPORT_CARDS, SCHOOL_EVENTS } from './who-sees'
 
@@ -173,15 +173,16 @@ export function calendarFeeds(client: QueryClient): CalendarFeed[] {
     if (!(await schoolYearOf(client, schoolId))) return []
     const months = monthsAround(range)
     const read = { family: isFamily(personas), detailed: await isFeatureOn(client, 'acadCalendarEventDetail') }
-    const [events, grades] = await Promise.all([
+    const [events, grades, children] = await Promise.all([
       client.fetchQuery({
         queryKey: ['calendar', 'day-events', schoolId, months.from, months.to, read],
         queryFn: ({ signal }) => eventsOf(schoolId, months, read, signal),
         staleTime: FIVE_MINUTES,
       }),
       ownGrades(client, schoolId, personas),
+      ownChildren(client, schoolId, personas),
     ])
-    return dayEventItems(events, { personas, staffId, grades })
+    return dayEventItems(events, { personas, staffId, grades, children })
   }
   return [
     { id: 'school.closures', kinds: ['holiday'], read: (_range, { schoolId }) => fromYear(schoolId, (year) => year, closureItems) },

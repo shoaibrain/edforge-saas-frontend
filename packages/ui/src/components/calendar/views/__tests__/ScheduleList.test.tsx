@@ -77,14 +77,24 @@ describe('ScheduleList', () => {
     expect(document.querySelector('[data-item="b"]')).toHaveAttribute('aria-current', 'true')
   })
 
-  it('asks for the next week as the end comes near', () => {
-    vi.stubGlobal('IntersectionObserver', FakeObserver)
+  it('reads the next week only when the person moves on, once, by wheel or by finger', () => {
     const onLater = vi.fn()
     list({ onLater })
-    const end = watchers.find((watcher) => !(watcher.el as HTMLElement).dataset.date)!
-    act(() => end.fire(false))
     expect(onLater).not.toHaveBeenCalled()
-    act(() => end.fire(true))
+    fireEvent.wheel(window, { deltaY: -40 })
+    expect(onLater).not.toHaveBeenCalled()
+    fireEvent.wheel(window, { deltaY: 40 })
+    fireEvent.wheel(window, { deltaY: 40 })
+    expect(onLater).toHaveBeenCalledTimes(1)
+  })
+
+  it('hears a swipe up on a list too short to scroll', () => {
+    const onLater = vi.fn()
+    list({ onLater })
+    fireEvent.touchStart(window, { touches: [{ clientY: 400 }] })
+    fireEvent.touchMove(window, { touches: [{ clientY: 390 }] })
+    expect(onLater).not.toHaveBeenCalled()
+    fireEvent.touchMove(window, { touches: [{ clientY: 300 }] })
     expect(onLater).toHaveBeenCalledTimes(1)
   })
 

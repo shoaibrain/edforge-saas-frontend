@@ -40,6 +40,8 @@ export interface ScheduleListProps {
 const REACH = 800
 /** How near the end of the list the next week is asked for. */
 const NEAR = 200
+/** A finger has to travel this far before it counts as a move. */
+const SWIPE = 24
 
 export function ScheduleList({ days, items, kinds, today, bell = [], finding, selected, onSelect, hrefFor, onEarlier, onLater, formatTime, words = SCHEDULE_WORDS, className }: ScheduleListProps) {
   const list = useRef<HTMLDivElement>(null)
@@ -66,9 +68,9 @@ interface WeeksInput {
 }
 
 /**
- * Asks for the next week as the end comes near, and for the one before when the
- * person scrolls up to the start. A week added above moves the scroll by its own
- * height, so what is being read stays where it is.
+ * Asks for the next week, or the one before, only when the person moves that way:
+ * a short week at rest reads nothing more. A week added above moves the scroll by
+ * its own height, so what is being read stays where it is.
  */
 function useWeeks({ list, end, first, last, onEarlier, onLater }: WeeksInput) {
   const ask = useRef({ onEarlier, onLater })
@@ -77,45 +79,51 @@ function useWeeks({ list, end, first, last, onEarlier, onLater }: WeeksInput) {
   const before = !!onEarlier
 
   useEffect(() => {
-    const el = end.current
-    if (!el || !more || typeof IntersectionObserver === 'undefined') return
-    const watch = new IntersectionObserver((seen) => seen.some((entry) => entry.isIntersecting) && ask.current.onLater?.(), {
-      root: scrollContainerOf(el),
-      rootMargin: `0px 0px ${NEAR}px 0px`,
-    })
-    watch.observe(el)
-    return () => watch.disconnect()
-  }, [end, last, more])
-
-  useEffect(() => {
     const el = list.current
-    if (!el || !before) return
+    if (!el || (!before && !more)) return
     const scroller = scrollContainerOf(el)
     const target: HTMLElement | Window = scroller ?? window
     const place = () => scroller?.scrollTop ?? window.scrollY
+    const frame = () => scroller?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight }
     let at = place()
-    let asked = false
-    const near = () => {
-      const top = el.getBoundingClientRect().top - (scroller?.getBoundingClientRect().top ?? 0)
-      if (asked || top < -REACH) return
-      asked = true
-      ask.current.onEarlier?.()
+    let touched: number | undefined
+    const asked = { earlier: false, later: false }
+    // One week each way per gesture: a week is asked for again only once the days have changed.
+    const toward = (by: number) => {
+      if (by < 0 && !asked.earlier && el.getBoundingClientRect().top - frame().top >= -REACH) {
+        asked.earlier = true
+        ask.current.onEarlier?.()
+      }
+      if (by > 0 && !asked.later && end.current && end.current.getBoundingClientRect().top - frame().bottom <= NEAR) {
+        asked.later = true
+        ask.current.onLater?.()
+      }
     }
     const onScroll = () => {
       const now = place()
-      if (now < at) near()
+      toward(now - at)
       at = now
     }
-    const onWheel = (event: Event) => {
-      if ((event as WheelEvent).deltaY < 0) near()
+    // A list shorter than the screen doesn't scroll, so the wheel and the finger are heard as well.
+    const onWheel = (event: Event) => toward((event as WheelEvent).deltaY)
+    const onTouchStart = (event: Event) => {
+      touched = (event as TouchEvent).touches[0]?.clientY
     }
-    target.addEventListener('scroll', onScroll, { passive: true })
-    target.addEventListener('wheel', onWheel, { passive: true })
+    const onTouchMove = (event: Event) => {
+      const y = (event as TouchEvent).touches[0]?.clientY
+      if (touched !== undefined && y !== undefined && Math.abs(touched - y) > SWIPE) toward(touched - y)
+    }
+    const heard = [
+      ['scroll', onScroll],
+      ['wheel', onWheel],
+      ['touchstart', onTouchStart],
+      ['touchmove', onTouchMove],
+    ] as const
+    for (const [name, on] of heard) target.addEventListener(name, on, { passive: true })
     return () => {
-      target.removeEventListener('scroll', onScroll)
-      target.removeEventListener('wheel', onWheel)
+      for (const [name, on] of heard) target.removeEventListener(name, on)
     }
-  }, [list, first, before])
+  }, [list, end, first, last, before, more])
 
   const drawn = useRef(first)
   useLayoutEffect(() => {

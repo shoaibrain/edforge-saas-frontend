@@ -110,8 +110,8 @@ describe('calendarFeeds', () => {
       answers[BILLS] = () => ({ items: [bill({}), bill({ id: 'i2', invoiceNumber: 'INV-2027-0031', studentName: 'Anna Sullivan', dueDate: '2027-02-28', amountDue: 3600.5, billingPeriod: '2027-02' }), bill({ id: 'i3', amountDue: 0 })], hasMore: false })
       const { items, layer } = await fees(['parent'])
       expect(items).toEqual([
-        { id: 'bill:i1', kind: 'fees', title: 'Ethan’s January tuition is 11 days late', short: 'Ethan: $4,500 late', start: '2027-02-10', status: { word: '$4,500', tone: 'warning' }, who: 'INV-2026-0412', whose: 'Ethan' },
-        { id: 'bill:i2', kind: 'fees', title: 'Anna’s tuition is due', short: 'Anna: $3,600.50 due', start: '2027-02-28', dayWord: 'Due', status: { word: '$3,600.50' }, who: 'INV-2027-0031', whose: 'Anna' },
+        { id: 'bill:i1', kind: 'fees', title: 'Ethan’s January tuition is 11 days late', short: 'Ethan: $4,500 late', start: '2027-02-10', status: { word: '$4,500', tone: 'warning' }, who: 'INV-2026-0412' },
+        { id: 'bill:i2', kind: 'fees', title: 'Anna’s tuition is due', short: 'Anna: $3,600.50 due', start: '2027-02-28', dayWord: 'Due', status: { word: '$3,600.50' }, who: 'INV-2027-0031' },
       ])
       expect(layer).toMatchObject({ count: 2, absent: false, unavailable: false })
       expect(apiGet).toHaveBeenCalledWith(BILLS, { status: 'issued,partially_paid,overdue', limit: 100 }, expect.anything())
