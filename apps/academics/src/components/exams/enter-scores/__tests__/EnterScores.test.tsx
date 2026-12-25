@@ -317,6 +317,78 @@ describe('Enter scores', () => {
     expect(api.apiPatch.mock.calls[0]![1]).toMatchObject({ expectedVersion: 1 })
   })
 
+  const owns = (part: 'theory' | 'practical') => [sheet('theory', part === 'theory' ? {} : { allowed: [] }), sheet('practical', part === 'practical' ? {} : { allowed: [] })]
+  const blake = (componentScores: Record<string, number>, version: number) => ({ ...SAVED[0], examScoreId: 'sc2', enrollmentId: 'en2', rawScore: Object.values(componentScores).reduce((a, b) => a + b, 0), componentScores, version })
+  const holding = (...rows: unknown[]) => {
+    const server = routes()
+    api.apiGet.mockImplementation((url: string) => (url === '/academics/exams/e1/scores' ? Promise.resolve({ items: [SAVED[0], ...rows], hasMore: false }) : server(url)))
+  }
+
+  it('saves a part on its own when another teacher scores the rest, and offers no save it has not made', async () => {
+    sheets.items = owns('theory')
+    api.apiPost.mockImplementation(async () => {
+      holding(blake({ theory: 58 }, 1))
+      return { totalCreated: 1, totalFailed: 0 }
+    })
+    show(user('Teacher'), TEACHER)
+    type(await box('Theory', 'Blake Bennett'), '58')
+    await waitFor(() => expect(api.apiPost).toHaveBeenCalledTimes(1))
+    expect(api.apiPost.mock.calls[0]![1].scores).toEqual([{ examCourseId: 'ec1', enrollmentId: 'en2', rawScore: 58, componentScores: { theory: 58 } }])
+    expect(await screen.findByText('Saved just now')).toBeInTheDocument()
+    expect(screen.queryByText("A part is missing, so it isn't saved")).not.toBeInTheDocument()
+  })
+
+  it('adds the second part beside the first without touching it', async () => {
+    sheets.items = owns('practical')
+    holding(blake({ theory: 58 }, 1))
+    show(user('Teacher'), TEACHER)
+    type(await box('Practical', 'Blake Bennett'), '20')
+    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledTimes(1))
+    expect(api.apiPatch.mock.calls[0]![1]).toMatchObject({ rawScore: 78, componentScores: { theory: 58, practical: 20 }, expectedVersion: 1 })
+  })
+
+  it('joins a part another scorer saved while this one was being typed, with no clash', async () => {
+    sheets.items = owns('practical')
+    api.apiPost.mockImplementationOnce(async () => {
+      holding(blake({ theory: 58 }, 1))
+      throw new Error('someone changed this first')
+    })
+    show(user('Teacher'), TEACHER)
+    type(await box('Practical', 'Blake Bennett'), '20')
+    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledTimes(1))
+    expect(api.apiPatch.mock.calls[0]![1]).toMatchObject({ componentScores: { theory: 58, practical: 20 }, expectedVersion: 1 })
+    expect(screen.queryByText(/changed on another/i)).not.toBeInTheDocument()
+    expect(screen.queryByText("Couldn't save 1 score. It's kept on this computer.")).not.toBeInTheDocument()
+  })
+
+  it('gets both scorers of one split paper onto the server, one after the other, over one store', async () => {
+    const store: Record<string, unknown>[] = [...SAVED]
+    const server = routes()
+    api.apiGet.mockImplementation((url: string) => (url === '/academics/exams/e1/scores' ? Promise.resolve({ items: [...store], hasMore: false }) : server(url)))
+    api.apiPost.mockImplementation(async (_url: string, body: { scores: Record<string, unknown>[] }) => {
+      for (const sc of body.scores) store.push({ ...sc, examScoreId: 'sc-new', status: 'entered', version: 1, updatedAt: '2027-02-10T16:00:00Z' })
+      return { totalCreated: body.scores.length, totalFailed: 0 }
+    })
+    api.apiPatch.mockImplementation(async (_url: string, body: Record<string, unknown>) => {
+      const i = store.findIndex((r) => r.examScoreId === 'sc-new')
+      store[i] = { ...store[i], ...body, version: 2 }
+      return store[i]
+    })
+
+    sheets.items = owns('theory')
+    const first = show(user('Teacher'), TEACHER)
+    type(await box('Theory', 'Blake Bennett'), '58')
+    await waitFor(() => expect(store).toHaveLength(2))
+    first.unmount()
+
+    localStorage.clear() // the other scorer's computer
+    sheets.items = owns('practical')
+    show(user('Teacher'), TEACHER)
+    type(await box('Practical', 'Blake Bennett'), '20')
+    await waitFor(() => expect(store[1]).toMatchObject({ rawScore: 78, componentScores: { theory: 58, practical: 20 } }))
+    expect(await screen.findByText('78')).toBeInTheDocument()
+  })
+
   it('reads only once the paper is sent', async () => {
     sheets.items = [sheet('theory', { state: 'submitted', allowed: [], submittedAt: '2027-02-09T09:00:00Z' }), sheet('practical', { state: 'submitted', allowed: [] })]
     show(user('Principal', 'TenantAdmin'))
