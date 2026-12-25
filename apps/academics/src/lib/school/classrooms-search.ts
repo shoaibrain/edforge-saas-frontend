@@ -30,7 +30,8 @@ export interface ClassroomsModuleSearch {
   /** The desktop list (S8-06): teacher, status (`active` is the default), today's preset, sort, page and size. */
   teacher?: string
   state?: 'closed' | 'all'
-  today?: 'not_marked' | 'marked'
+  /** The Classes presets (not, marked, tofix); not_marked is the older Classrooms tab's. */
+  today?: 'not_marked' | 'marked' | 'not' | 'tofix'
   sort?: string
   page?: number
   size?: 50 | 100
@@ -62,7 +63,7 @@ export function parseClassroomsSearch(search: Record<string, unknown>): Classroo
     filters: opt(z.string().min(1).max(500), search.filters),
     teacher: opt(z.string().min(1).max(64), search.teacher),
     state: opt(z.enum(['closed', 'all']), search.state),
-    today: opt(z.enum(['not_marked', 'marked']), search.today),
+    today: opt(z.enum(['not_marked', 'marked', 'not', 'tofix']), search.today),
     sort: opt(z.string().regex(/^-?(grade|attention|fullest|emptiest|teacher)$/), search.sort),
     page: opt(z.coerce.number().int().min(2), search.page),
     size: opt(z.coerce.number().pipe(z.union([z.literal(50), z.literal(100)])), search.size),

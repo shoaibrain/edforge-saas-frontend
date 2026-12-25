@@ -18,6 +18,7 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { Avatar, GroupedList, ListRow, MobilePageFrame, MoreMenu, Sparkline, lateSeverity, type MoreMenuItem } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { useResourcePermissions } from '@edforge/abac'
+import { useTakesPaymentFromRecord } from '../../../../lib/school/counter'
 import { useSchoolDate, useSchoolSettings } from '@edforge/date-utils'
 import { appLinkClick, navigateApp } from '@edforge/config/school-context-channel'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -49,6 +50,7 @@ export function PhoneStudent({ student, fromFamily, more }: PhoneStudentProps) {
   const push = usePush()
   const schoolId = useActiveSchoolId() || ''
   const canBill = useResourcePermissions('billing').view
+  const takes = useTakesPaymentFromRecord(schoolId)
   const settings = useSchoolSettings()
   const { today, format } = useSchoolDate()
   const k = (key: string, o?: Record<string, unknown>) => t(`studentsModule.phone.student.${key}`, o)
@@ -92,7 +94,7 @@ export function PhoneStudent({ student, fromFamily, more }: PhoneStudentProps) {
           <ActionTile href={`tel:${guardian.phone}`} icon={<Phone className="h-6 w-6" aria-hidden="true" />} label={k('call', { who: relationshipLabel(guardian.relationship, t).toLowerCase() })} />
         )}
         {fam && <ActionTile {...push({ to: '/students', search: { tab: 'families', family: fam.id } })} icon={<House className="h-6 w-6" aria-hidden="true" />} label={k('family')} />}
-        {canBill && <ActionTile href={pay} onClick={appLinkClick(pay)} icon={<CreditCard className="h-6 w-6" aria-hidden="true" />} label={k('takePayment')} />}
+        {canBill && takes && <ActionTile href={pay} onClick={appLinkClick(pay)} icon={<CreditCard className="h-6 w-6" aria-hidden="true" />} label={k('takePayment')} />}
       </nav>
 
       <GroupedList header={g('today')}>
@@ -151,9 +153,11 @@ function FeesRow({ studentId, settings, today }: { studentId: string; settings: 
   const { t, formatNumber, i18n } = useAcademicsI18n()
   const { formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const { loading, owed, late, hasAccount } = useFeesDue(studentId, today)
+  const takes = useTakesPaymentFromRecord(useActiveSchoolId() || '')
   const k = (key: string, o?: Record<string, unknown>) => t(`studentsModule.phone.student.${key}`, o)
   if (loading) return null
-  const pay = `/finance/payments/record?studentId=${encodeURIComponent(studentId)}`
+  // Someone who takes no payment opens the account instead of the counter.
+  const pay = takes ? `/finance/payments/record?studentId=${encodeURIComponent(studentId)}` : `/finance/accounts/${encodeURIComponent(studentId)}`
   return (
     <ListRow
       title={t('studentProfile.glance.feesDue')}

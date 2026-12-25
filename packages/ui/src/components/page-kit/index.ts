@@ -38,6 +38,7 @@ export { ChartFigure, ProgressBarChart, HorizontalBars, ColumnChart, type ChartF
 export { figureAttrs, type FigureName } from './figure-attrs'
 export * from './task'
 export * from './ledger'
+export * from './settings'
 export * from './record'
 // The Paper layout (S1-parts): Print views, a sheet as it comes out of the printer beside what prints
 export * from './paper'
