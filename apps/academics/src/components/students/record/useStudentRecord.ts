@@ -26,6 +26,8 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
     // Without the year's first day the read would take in years the page does not speak of.
     enabled: persona !== 'accountant' && persona !== 'librarian' && !!year?.startDate,
   })
+  // Anything but the list of marks is a read that failed, not a term without marks.
+  const days = Array.isArray(marks.data) ? marks.data : undefined
   const cards = useResultCards({ studentId, schoolId, status: 'published' }, sees.grades)
   const invoices = useInvoices(sees.fees ? schoolId : '', { studentId })
 
@@ -41,8 +43,8 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
     persona,
     sees,
     today,
-    term: marks.data ? term(marks.data) : null,
-    marksFailed: marks.isError,
+    term: days ? term(days) : null,
+    marksFailed: marks.isError || (marks.data !== undefined && !days),
     // Oldest first, so the last one is the latest.
     cards: [...(cards.data?.items ?? [])].sort((a, b) => (a.publishedAt ?? a.updatedAt).localeCompare(b.publishedAt ?? b.updatedAt)),
     money: sees.fees && invoices.data ? money(invoices.data.items, today) : null,

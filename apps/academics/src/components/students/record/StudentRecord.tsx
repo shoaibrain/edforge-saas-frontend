@@ -19,7 +19,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { statusGroup } from '../../../lib/school/students'
-import { homeClassroom } from '../../../lib/school/studentRecord'
+import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRecord'
 import { unexplained, type RecordPageId } from '../../../lib/school/record'
 import { gradeName } from '../../school/curriculum/labels'
 import { RecordSubPage } from './RecordPages'
@@ -118,7 +118,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
         name={fullName}
         personKind="student"
         context={[statusGroup(student.status) === 'left' ? t('school.students.status.left') : '', gradeName(student.currentGradeLevel, t), home?.teacherName ? k('homeroom', { name: home.teacherName }) : ''].filter(Boolean).join(' · ')}
-        line={!sees.family && primary ? k('familyLine', { name: primaryName, relationship: t(`school.students.relationship.${primary.relationship}`) }) : undefined}
+        line={!sees.family && primary ? k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }) : undefined}
         contactLabel={primary ? k('contact', { name: primaryName }) : undefined}
         contact={!sees.family && primary?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${primary.phone}` }] : undefined}
         actions={
