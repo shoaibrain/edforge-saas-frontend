@@ -2116,6 +2116,7 @@
     "noAccess": "You cannot see weekend passes",
     "sub": "{{name}} · {{asking}} asking · {{out}} out now",
     "askingYou": "Asking you",
+    "askingOffice": "For the school office to answer",
     "askingHead": "Asking the residence head",
     "leaving": "Leaving soon",
     "out": "Out now",

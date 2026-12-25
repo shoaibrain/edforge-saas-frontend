@@ -15,13 +15,16 @@ import { usePassWords } from './usePassWords'
 interface PassSheetProps {
   schoolId: string
   pass: ResidentialLeaveResponseDto
+  /** May mark the student out and back. */
   decides: boolean
+  /** May say yes or no to a request. */
+  agrees: boolean
   room?: string
   student?: { firstName?: string; currentGradeLevel?: string; classSection?: string }
   onClose: () => void
 }
 
-export function PassSheet({ schoolId, pass, decides, room, student, onClose }: PassSheetProps) {
+export function PassSheet({ schoolId, pass, decides, agrees, room, student, onClose }: PassSheetProps) {
   const { t } = useTranslation('people')
   const words = usePassWords(useSchoolSettings()?.timezone)
   const decide = useDecidePass(schoolId)
@@ -52,7 +55,7 @@ export function PassSheet({ schoolId, pass, decides, room, student, onClose }: P
   const last = (earlier.data ?? []).filter((p) => p.leaveId !== pass.leaveId && p.status === 'returned').slice(0, 3)
   const grade = student?.currentGradeLevel ? t('rooms.grade', { grade: [student.currentGradeLevel, student.classSection].filter(Boolean).join(' ') }) : ''
 
-  const actions = !decides ? null : pass.status === 'requested' ? (
+  const actions = !decides ? null : pass.status === 'requested' ? agrees && (
     <div className="flex flex-col gap-2">
       <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('passes.sayingYes', { name, when: words.when(pass.expectedReturn) })}</p>
       <div className="flex gap-2">
