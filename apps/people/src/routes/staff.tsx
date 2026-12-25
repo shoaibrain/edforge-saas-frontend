@@ -48,7 +48,7 @@ import {
 import { useDockPlace } from '@edforge/config/dock-place'
 import { navigateApp } from '@edforge/config/school-context-channel'
 import { useActiveSchoolId } from '../stores/app.store'
-import { useMarkStaffAttendance, usePeopleRoster, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useStaffAttendance } from '../hooks/usePeopleData'
+import { useMarkStaffAttendance, usePeopleRoster, useSchoolClosed, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useStaffAttendance } from '../hooks/usePeopleData'
 import { usePresenceSummary } from '../hooks/usePresenceSummary'
 import { invalidatePeople } from '../hooks/useStaff'
 import { useStaffRights } from '../hooks/useStaffRights'
@@ -138,8 +138,12 @@ export default function StaffPage() {
   const { rows: all, today, ready, error, refetch, truncated, leaveMissing, leaves, asOf, classroomsReady } = usePeopleRoster(schoolId, { leave: true, classrooms: true })
   const presence = usePresenceSummary()
   const config = useSchoolConfig(schoolId)
-  const attendanceOn = leader && config.data?.features?.staffAttendance === true
-  const attendance = useStaffAttendance(schoolId, today, today, attendanceOn)
+  const takesAttendance = leader && config.data?.features?.staffAttendance === true
+  const attendance = useStaffAttendance(schoolId, today, today, takesAttendance)
+  // On a day off nobody is "in" or "not in yet", unless a day was saved for it all the same.
+  const closedToday = useSchoolClosed(schoolId, today, leader)
+  const dayOff = closedToday && !attendance.data?.days.some((d) => d.date === today)
+  const attendanceOn = takesAttendance && !dayOff
   const mark = useMarkStaffAttendance(schoolId ?? '')
   const schoolDays = useSchoolDays(schoolId)
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
@@ -323,7 +327,7 @@ export default function StaffPage() {
       ) : null,
     // markIn reads the latest day through state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [placeOf, lines, connected, pending, refused, kept, savedDay],
+    [placeOf, lines, connected, pending, refused, kept, savedDay, dayOff],
   )
 
   const go = useCallback(
@@ -331,11 +335,11 @@ export default function StaffPage() {
     [navigate],
   )
   const presets = useMemo<StaffPreset[]>(
-    () => (leader ? ['in', 'leave', ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
-    [leader, attendanceOn, admin],
+    () => (leader ? [...(dayOff ? [] : (['in', 'leave'] as const)), ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
+    [leader, attendanceOn, admin, dayOff],
   )
   /** The presets plus See all's everyone-who-isn't-in, which has no button of its own (rule 5b). */
-  const filters = useMemo<StaffPreset[]>(() => (leader ? [...presets, NOT_IN_PRESET] : []), [leader, presets])
+  const filters = useMemo<StaffPreset[]>(() => (leader ? [...presets, ...(dayOff ? [] : [NOT_IN_PRESET as StaffPreset])] : []), [leader, presets, dayOff])
   const pressed = raw.show && filters.includes(raw.show as StaffPreset) ? (raw.show as StaffPreset) : undefined
 
   const sheet = useMemo(
@@ -345,6 +349,7 @@ export default function StaffPage() {
         leader,
         admin,
         attendanceOn,
+        dayOff,
         departments,
         jobOf,
         wordOf,
@@ -500,6 +505,11 @@ export default function StaffPage() {
   const searching = !!typed
   const card =
     leader && ready && !error && !empty && !preset && !searching ? (
+      dayOff ? (
+        <section aria-label={t('staffDir.card.label')} data-today-card="day-off" className="rounded-2xl md:-mt-2 bg-[rgb(var(--background-secondary))] px-4.5 py-3">
+          <p className="m-0 text-phone-subhead font-medium leading-5 text-[rgb(var(--text-secondary))]">{t('staffDir.card.noSchool')}</p>
+        </section>
+      ) : (
       <TodayCard
         counts={dayCounts(onStaff, placeOf)}
         rows={todayRows(onStaff, placeOf, awayOf, awayOrder)}
@@ -509,6 +519,7 @@ export default function StaffPage() {
         // A step of its own in history, so Back returns to All.
         onSeeAll={() => void navigate({ to: '/staff', search: ((prev: Record<string, unknown>) => ({ ...prev, show: NOT_IN_PRESET })) as never })}
       />
+      )
     ) : null
   const top = (
     <>
@@ -540,7 +551,7 @@ export default function StaffPage() {
             key={open.id}
             row={open}
             today={today}
-            leader={leader ? { word: wordOf(open), seen: seenOf(open), markIn: canMark ? markInCell(open) : undefined, ...(preset === 'leave' && placeOf(open) === 'away' && { away: words.line(awayOf(open).away, awayOf(open).back), cover: coverOf(open) }) } : undefined}
+            leader={leader ? { word: dayOff ? undefined : wordOf(open), seen: seenOf(open), markIn: canMark ? markInCell(open) : undefined, ...(preset === 'leave' && placeOf(open) === 'away' && { away: words.line(awayOf(open).away, awayOf(open).back), cover: coverOf(open) }) } : undefined}
             active={leader ? undefined : activeOf(open)}
             classesKnown={classroomsReady}
             onClose={closeOpen}
