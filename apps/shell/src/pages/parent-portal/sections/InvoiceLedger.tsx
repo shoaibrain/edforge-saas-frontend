@@ -12,8 +12,8 @@
 import { useState, useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolDate, schoolDayOf, schoolToday } from '@edforge/date-utils'
-import { ContentSection, FilterTabs, StatusWord, DashedDivider, type FilterTab, type StatusWordTone } from '@edforge/ui'
-import type { Invoice } from '@edforge/types'
+import { ContentSection, FilterTabs, Skeleton, StatusWord, DashedDivider, type FilterTab, type StatusWordTone } from '@edforge/ui'
+import { billedChargeOf, type Invoice } from '@edforge/types'
 
 export interface InvoiceLedgerProps {
   invoices: Invoice[]
@@ -31,7 +31,7 @@ const PAYABLE_STATUSES = new Set<string>(['issued', 'partially_paid', 'overdue']
 
 function isInvoiceOverdue(inv: Invoice, todayIso: string): boolean {
   const s = inv.status as string
-  if (s === 'paid' || s === 'void' || s === 'cancelled') return false
+  if (!PAYABLE_STATUSES.has(s)) return false
   if (s === 'overdue') return true
   const dueDay = schoolDayOf(inv.dueDate)
   return dueDay != null && dueDay < todayIso
@@ -45,8 +45,9 @@ function invoiceStatusTone(inv: Invoice, todayIso: string): StatusWordTone {
   return 'neutral'
 }
 
-function invoiceStatusLabel(inv: Invoice, todayIso: string): string {
+function invoiceStatusLabel(inv: Invoice, todayIso: string, t: (key: string) => string): string {
   const s = inv.status as string
+  if (s === 'cancelled' || s === 'written_off') return t(`status.${s}`)
   if (s === 'paid') return 'Paid'
   if (isInvoiceOverdue(inv, todayIso)) return 'Overdue'
   if (s === 'partially_paid') return 'Partial'
@@ -59,7 +60,7 @@ function formatDate(dateStr?: string): string {
 }
 
 export function InvoiceLedger({
-  invoices,
+  invoices: all,
   loading,
   formatCurrency,
   onSelectInvoice,
@@ -67,6 +68,9 @@ export function InvoiceLedger({
   staggerIndex = 3,
 }: InvoiceLedgerProps) {
   const { t } = useTranslation('portal')
+  const { t: tMoney } = useTranslation('payments')
+  // A draft is not a bill yet: the family never sees it.
+  const invoices = useMemo(() => all.filter((i) => i.status !== 'draft'), [all])
   const [activeTab, setActiveTab] = useState<TabKey>('all')
 
   const todayIso = schoolToday()
@@ -103,7 +107,7 @@ export function InvoiceLedger({
       <ContentSection heading={t('fees.invoices')} staggerIndex={staggerIndex}>
         <div className="space-y-2 mt-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-14 rounded-xl v2-skeleton-pulse" style={{ background: 'rgb(var(--background-tertiary))' }} />
+            <Skeleton key={i} className="h-14 rounded-xl" />
           ))}
         </div>
       </ContentSection>
@@ -121,45 +125,30 @@ export function InvoiceLedger({
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-sm py-6" style={{ color: 'rgb(var(--text-tertiary))' }}>
+        <p className="text-sm py-6 text-[rgb(var(--text-tertiary))]">
           {t('empty.noData')}
         </p>
       ) : (
-        <div
-          className="rounded-xl border overflow-hidden"
-          style={{
-            background: 'rgb(var(--background-secondary))',
-            borderColor: 'rgb(var(--border-primary) / 0.35)',
-          }}
-        >
+        <div className="rounded-xl border overflow-hidden bg-[rgb(var(--background-secondary))] border-[rgb(var(--border-primary)/0.35)]">
           {filtered.map((inv, i) => (
             <div key={inv.id}>
               {i > 0 && <DashedDivider className="mx-4 my-0" />}
               <button
                 onClick={() => onSelectInvoice(inv)}
-                className="w-full text-left flex items-center gap-3 px-4 py-3 transition-colors"
-                style={{ background: 'transparent' }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgb(var(--background-tertiary) / 0.7)'
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'transparent'
-                }}
+                className="w-full text-left flex items-center gap-3 px-4 py-3 transition-colors bg-transparent hover:bg-[rgb(var(--background-tertiary)/0.7)]"
               >
                 {/* Invoice info */}
                 <div className="flex-1 min-w-0">
                   <p
-                    className="text-sm font-medium truncate"
-                    style={{ color: 'rgb(var(--text-primary))' }}
+                    className="text-sm font-medium truncate text-[rgb(var(--text-primary))]"
                   >
                     {inv.invoiceNumber}
                     {inv.billingPeriod && (
-                      <span style={{ color: 'rgb(var(--text-tertiary))' }}> — {inv.billingPeriod}</span>
+                      <span className="text-[rgb(var(--text-tertiary))]"> — {inv.billingPeriod}</span>
                     )}
                   </p>
                   <p
-                    className="text-xs"
-                    style={{ color: 'rgb(var(--text-tertiary))' }}
+                    className="text-xs text-[rgb(var(--text-tertiary))]"
                   >
                     {formatDate(inv.dueDate)}
                   </p>
@@ -167,16 +156,15 @@ export function InvoiceLedger({
 
                 {/* Amount */}
                 <span
-                  className="text-sm font-semibold font-mono tabular-nums shrink-0"
-                  style={{ color: 'rgb(var(--text-primary))' }}
+                  className="text-sm font-semibold font-mono tabular-nums shrink-0 text-[rgb(var(--text-primary))]"
                 >
-                  {formatCurrency(inv.grandTotal ?? 0)}
+                  {formatCurrency(billedChargeOf(inv))}
                 </span>
 
                 {/* Status pill */}
                 <StatusWord
                   tone={invoiceStatusTone(inv, todayIso)}
-                  label={invoiceStatusLabel(inv, todayIso)}
+                  label={invoiceStatusLabel(inv, todayIso, tMoney)}
                 />
 
                 {/* Pay button: only where a payment can be taken online */}
@@ -186,11 +174,7 @@ export function InvoiceLedger({
                       e.stopPropagation()
                       onPayInvoice(inv)
                     }}
-                    className="text-xs font-medium px-2.5 py-1 rounded-lg shrink-0 transition-colors"
-                    style={{
-                      background: '#1D9E75',
-                      color: '#fff',
-                    }}
+                    className="text-xs font-medium px-2.5 py-1 rounded-lg shrink-0 transition-colors bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
                   >
                     Pay
                   </button>
