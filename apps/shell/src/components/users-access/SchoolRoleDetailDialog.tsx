@@ -13,7 +13,7 @@ import type { PermissionOverrideDto, RoleAssignmentResponseDto, UpdateRoleDto } 
 import { isCode, isRefusal } from '@edforge/api-client/errors'
 import { useIsTenantAdmin } from '@edforge/abac'
 import { formatSchoolDate } from '@edforge/date-utils'
-import { Button, DateInput, IconButton, InlineAlert, Modal, ModalFooter, Select } from '@edforge/ui'
+import { Button, DateInput, IconButton, InlineAlert, Modal, ModalFooter, NativeSelect, Skeleton } from '@edforge/ui'
 import { useRoleMatrix, useSchoolRole, useUpdateSchoolRole } from '@/hooks/useUsers'
 import { useAuthStore } from '@/stores/auth.store'
 import { useSettings, useTenant } from '@/lib/shell-context'
@@ -68,7 +68,7 @@ export function SchoolRoleDetailDialog({
 
   let body
   if (role.isPending) {
-    body = <div className="h-24 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+    body = <div aria-busy="true"><Skeleton className="h-24 rounded-lg" /></div>
   } else if (role.isError) {
     body = (
       <>
@@ -176,7 +176,7 @@ function RoleDetailForm({
         </section>
 
         <div className="grid grid-cols-2 gap-3">
-          <Select
+          <NativeSelect
             label={t('usersAccess.drawer.roleDetail.department')}
             value={departmentId}
             onChange={(v) => setDepartmentId(v ?? '')}
@@ -267,7 +267,7 @@ function PermissionExceptions({
       )}
       {editable ? (
         <div className="flex flex-wrap items-end gap-2">
-          <Select
+          <NativeSelect
             className="min-w-40 flex-1"
             label={t('usersAccess.drawer.roleDetail.resource')}
             value={resource}
@@ -278,7 +278,7 @@ function PermissionExceptions({
             placeholder={t('usersAccess.drawer.roleDetail.pickResource')}
             options={permissions.map((p) => ({ value: p.resource, label: resourceName(p.resource) }))}
           />
-          <Select
+          <NativeSelect
             className="min-w-32 flex-1"
             label={t('usersAccess.drawer.roleDetail.action')}
             value={action}
@@ -287,7 +287,7 @@ function PermissionExceptions({
             placeholder={t('usersAccess.drawer.roleDetail.pickAction')}
             options={actions.map((a) => ({ value: a, label: actionName(a) }))}
           />
-          <Select
+          <NativeSelect
             aria-label={t('usersAccess.drawer.roleDetail.effect')}
             value={effect}
             onChange={(v) => setEffect((v as 'allow' | 'deny' | null) ?? 'allow')}
