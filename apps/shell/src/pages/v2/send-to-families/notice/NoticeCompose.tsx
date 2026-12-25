@@ -348,6 +348,8 @@ function Compose({ schoolId, role, editId }: { schoolId: string | null; role: V2
 
   // Kept as a draft as they type: on the server when online, on this device always.
   const timer = useRef<number | undefined>(undefined)
+  const createNotice = create.mutateAsync
+  const updateNotice = update.mutateAsync
   const persist = useCallback(
     (next: NoticeDraft, publish: boolean): Promise<NoticeResponseDto | null> => {
       const at = generation.current
@@ -357,8 +359,8 @@ function Compose({ schoolId, role, editId }: { schoolId: string | null; role: V2
         try {
           const res =
             id && version !== undefined
-              ? await update.mutateAsync({ noticeId: id, ...updateBody(next, version, publish, zone) })
-              : await create.mutateAsync(createBody(next, publish, zone))
+              ? await updateNotice({ noticeId: id, ...updateBody(next, version, publish, zone) })
+              : await createNotice(createBody(next, publish, zone))
           serverBody.current = next.body
           record.current = { id: res.noticeId, version: res.version }
           setSaved({ ...record.current, at: new Date() })
@@ -371,7 +373,7 @@ function Compose({ schoolId, role, editId }: { schoolId: string | null; role: V2
       queue.current = run.catch(() => null)
       return run
     },
-    [update.mutateAsync, create.mutateAsync, zone],
+    [updateNotice, createNotice, zone],
   )
 
   useEffect(() => {
