@@ -22,11 +22,13 @@ const state = vi.hoisted(() => ({
   navigate: vi.fn(),
   summaryCalls: [] as unknown[][],
   canReverse: true,
+  moneyRules: false,
+  personas: [] as string[],
   summary: (() => ({ data: undefined, isError: false, refetch: () => {} })) as (period?: { from?: string; to?: string }) => Totals,
 }))
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], useFinanceFlag: () => false, useIsConcessionApprover: () => true, usePermission: () => state.canReverse }))
+vi.mock('@edforge/abac', () => ({ useFinanceFlag: (flag: string) => flag === 'finMoneyApprovals' && state.moneyRules, usePersonas: () => state.personas, useIsConcessionApprover: () => true, usePermission: () => state.canReverse }))
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()
   return {
@@ -126,6 +128,8 @@ beforeEach(() => {
   state.navigate.mockReset()
   state.summaryCalls = []
   state.canReverse = true
+  state.moneyRules = false
+  state.personas = []
   state.summary = (period) => ({ data: period?.from === YEAR.from ? totals(250000, 41) : totals(12950, 4), isError: false, refetch: vi.fn() })
 })
 
@@ -218,6 +222,35 @@ describe('Payments quick look', () => {
     expect(screen.getByRole('complementary', { name: en.paymentsMonth.quick.label })).toBeTruthy()
     expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.void })).toBeNull()
     expect(screen.queryByRole('button', { name: en.paymentsMonth.quick.refund })).toBeNull()
+  })
+})
+
+describe('Payments reversals under the school’s money rule', () => {
+  const offers = (name: string) => screen.queryByRole('button', { name }) !== null
+  const open = (personas: string[], paidAt = base.paidAt) => {
+    state.moneyRules = true
+    state.personas = personas
+    state.rows = [{ ...SHAPES[3], paidAt }]
+    state.search = { sel: 'pay-plain' }
+    renderPage()
+  }
+
+  it('offers the admin only the same-day void, which the server still allows', () => {
+    open(['admin'], '2026-06-02T04:00:00Z')
+    expect(offers(en.paymentsMonth.quick.void)).toBe(true)
+    expect(offers(en.paymentsMonth.quick.refund)).toBe(false)
+  })
+
+  it('offers the admin neither for an earlier day; the receipt asks the principal', () => {
+    open(['admin'])
+    expect(offers(en.paymentsMonth.quick.void)).toBe(false)
+    expect(offers(en.paymentsMonth.quick.refund)).toBe(false)
+  })
+
+  it('offers the principal both', () => {
+    open(['principal'])
+    expect(offers(en.paymentsMonth.quick.void)).toBe(true)
+    expect(offers(en.paymentsMonth.quick.refund)).toBe(true)
   })
 })
 

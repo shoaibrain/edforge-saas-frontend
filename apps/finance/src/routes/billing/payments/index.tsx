@@ -19,13 +19,14 @@ import { useAcademicYears, useCloseDrawer, useExportPaymentsCsv, usePaymentsSumm
 import type { Payment } from '@edforge/types'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
-import { useFinanceFlag, usePermission } from '@edforge/abac'
+import { useFinanceFlag, usePermission, usePersonas } from '@edforge/abac'
 import { CloseDrawerDialog } from '../../../components/billing/payments-month/CloseDrawerDialog'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { YearUnavailable } from '../../../components/shared/YearUnavailable'
+import { decides, isFinancePersona, reversalRight, type Reversal } from '../../../lib/money/rights'
 import { backendPending } from '../../../lib/backend-pending'
 import { paymentSearchText, paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
 import { addIsoDays } from '@edforge/date-utils'
@@ -80,8 +81,21 @@ function DesktopPayments() {
   const exportCsv = useExportPaymentsCsv()
   const actions = usePaymentActions(schoolId)
   // Void and refund undo money already taken: only roles that may delete
-  // billing records (not a Vice Principal), the same rule as the receipt page.
+  // billing records (not a Vice Principal). Once the school's money rule is on,
+  // the server refuses all but what the receipt page offers.
   const canReverse = usePermission('delete', 'billing', schoolId || undefined)
+  const moneyRules = useFinanceFlag('finMoneyApprovals')
+  const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
+  const reverses = (action: Reversal) => {
+    if (!moneyRules) return canReverse || personas.includes('admin')
+    const right = reversalRight(personas, action, moneyRules)
+    return right === 'do' || decides(right)
+  }
+  const voids = (p: Payment) => {
+    const at = p.paidAt ?? p.createdAt
+    const day = at.includes('T') ? new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(at)) : at
+    return reverses(day === schoolToday ? 'void-payment-same-day' : 'void-payment-after-close')
+  }
 
   // A placeholder until settings resolve and the payments load: never a short total.
   const ready = settingsReady && !paymentsQuery.isLoading
@@ -176,7 +190,7 @@ function DesktopPayments() {
     { id: 'send', label: k('selection.send'), applicableIds: pickedRows.filter((p) => !isVoided(p)).map((p) => p.id), onAction: sendPending },
     { id: 'pdf', label: k('selection.pdfs'), applicableIds: pickedRows.map((p) => p.id), onAction: () => actions.exportPdfs(pickedRows, clearPicked) },
     { id: 'export', label: k('selection.export'), applicableIds: pickedRows.map((p) => p.id), onAction: () => exportRows(pickedRows) },
-    ...(canReverse && pair && pair[1]!.status === 'completed'
+    ...(pair && voids(pair[1]!) && pair[1]!.status === 'completed'
       ? [{ id: 'void-twin', label: k('selection.voidOne', { receipt: pair[1]!.receiptNumber ?? '', other: pair[0]!.receiptNumber ?? '' }), applicableIds: [pair[1]!.id], danger: true, onAction: () => actions.void(pair[1]!) }]
       : []),
   ]
@@ -230,7 +244,7 @@ function DesktopPayments() {
   }
 
   return (
-    <div className="flex flex-col gap-5 p-6">
+    <div className="flex flex-col gap-4 p-6">
       <PageHero
         variant="page"
         title={t('paymentsList.title')}
@@ -288,52 +302,55 @@ function DesktopPayments() {
             </p>
           ) : (
             <>
-              <ListToolbar
-                layout="desktop"
-                listName={t('paymentsList.title')}
-                placeholder={k('toolbar.search')}
-                search={search.q ?? ''}
-                onSearch={(q) => set({ q: q || undefined, sel: undefined })}
-                debounceMs={0}
-                minChars={1}
-                chips={[]}
-                onRemoveChip={() => undefined}
-                controls={
-                  <PillSelect
-                    label={k('toolbar.month')}
-                    value={effective.month ?? 'all'}
-                    active={!view.searching && !!effective.month && effective.month !== 'all'}
-                    options={[{ value: 'all', label: k('toolbar.allYear') }, ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${m.year}` }))]}
-                    onChange={(v) => set({ month: v, sel: undefined })}
-                  />
-                }
-                end={
-                  <PillSelect
-                    label={k('toolbar.sort')}
-                    value={search.sort ?? 'newest'}
-                    options={[
-                      { value: 'newest', label: k('toolbar.newest') },
-                      { value: 'largest', label: k('toolbar.largest') },
-                    ]}
-                    onChange={(v) => set({ sort: v === 'largest' ? 'largest' : undefined })}
-                  />
-                }
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                <div role="group" aria-label={k('methods.label')} className="flex flex-wrap gap-2">
-                  {methodChips.map((c) => {
-                    const on = (search.method ?? 'all') === c.id
-                    return (
-                      <button key={c.id} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ method: c.id === 'all' ? undefined : c.id, sel: undefined })}>
-                        {c.label} <b className="font-semibold tabular-nums">{view.methods[c.id]}</b>
-                      </button>
-                    )
-                  })}
-                </div>
-                <span className="flex-1" />
-                <span className="text-xs text-[rgb(var(--text-tertiary))]">
-                  {view.searching ? k('showing.search') : view.picked ? k('showing.month', { month: period }) : k('showing.year', { year: yearLabel })}
-                </span>
+              {/* Search, month, sort and method filter one list: they sit together, and the first row stays above the fold. */}
+              <div className="flex flex-col gap-3">
+                <ListToolbar
+                  layout="desktop"
+                  listName={t('paymentsList.title')}
+                  placeholder={k('toolbar.search')}
+                  search={search.q ?? ''}
+                  onSearch={(q) => set({ q: q || undefined, sel: undefined })}
+                  debounceMs={0}
+                  minChars={1}
+                  chips={[]}
+                  onRemoveChip={() => undefined}
+                  controls={
+                    <PillSelect
+                      label={k('toolbar.month')}
+                      value={effective.month ?? 'all'}
+                      active={!view.searching && !!effective.month && effective.month !== 'all'}
+                      options={[{ value: 'all', label: k('toolbar.allYear') }, ...months.map((m) => ({ value: monthKey(m), label: `${monthName(m, calendar, lang)} ${m.year}` }))]}
+                      onChange={(v) => set({ month: v, sel: undefined })}
+                    />
+                  }
+                  end={
+                    <PillSelect
+                      label={k('toolbar.sort')}
+                      value={search.sort ?? 'newest'}
+                      options={[
+                        { value: 'newest', label: k('toolbar.newest') },
+                        { value: 'largest', label: k('toolbar.largest') },
+                      ]}
+                      onChange={(v) => set({ sort: v === 'largest' ? 'largest' : undefined })}
+                    />
+                  }
+                />
+                <div className="flex flex-wrap items-center gap-2">
+                  <div role="group" aria-label={k('methods.label')} className="flex flex-wrap gap-2">
+                    {methodChips.map((c) => {
+                      const on = (search.method ?? 'all') === c.id
+                      return (
+                        <button key={c.id} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ method: c.id === 'all' ? undefined : c.id, sel: undefined })}>
+                          {c.label} <b className="font-semibold tabular-nums">{view.methods[c.id]}</b>
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <span className="flex-1" />
+                  <span className="text-xs text-[rgb(var(--text-tertiary))]">
+                    {view.searching ? k('showing.search') : view.picked ? k('showing.month', { month: period }) : k('showing.year', { year: yearLabel })}
+                  </span>
+              </div>
               </div>
               {/* Quick look in the page (S6-07): 400 px beside the list at 1280 and up, above it below. */}
               <div ref={listTop} className="scroll-mt-4">
@@ -355,8 +372,8 @@ function DesktopPayments() {
                         returnFocus={() => focusRow(quick.id)}
                         onOpenReceipt={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: quick.id } })}
                         onSend={sendPending}
-                        onRefund={canReverse ? () => actions.refund(quick) : undefined}
-                        onVoid={canReverse ? () => actions.void(quick) : undefined}
+                        onRefund={reverses('refund') ? () => actions.refund(quick) : undefined}
+                        onVoid={voids(quick) ? () => actions.void(quick) : undefined}
                       />
                     )
                   }
