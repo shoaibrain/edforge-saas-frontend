@@ -46,11 +46,18 @@ describe('FilterTabs', () => {
   })
 
   // HQ QA P1-8 (#978): 44 px on touch. jsdom applies no media queries, so this checks the classes.
-  it('gives each tab a 44px target on touch, short labels included', () => {
+  it('keeps each pill its drawn height and takes taps over 44px on touch', () => {
     render(<FilterTabs tabs={tabs} activeTab="all" onTabChange={() => undefined} />)
 
     for (const tab of screen.getAllByRole('tab')) {
-      expect(tab.className.split(/\s+/)).toEqual(expect.arrayContaining(['touch:min-h-11', 'touch:min-w-11']))
+      const classes = tab.className.split(/\s+/)
+      expect(classes).toEqual(expect.arrayContaining(['py-1.5', 'touch:min-w-11']))
+      expect(classes.filter((c) => /^touch:(min-)?h-/.test(c))).toEqual([])
+      expect(classes).toEqual(
+        expect.arrayContaining(['relative', 'touch:after:absolute', 'touch:after:min-h-11', 'touch:after:min-w-11']),
+      )
     }
+    // wrapped rows stand far enough apart that two tap areas never cover each other
+    expect(screen.getByRole('tablist')).toHaveClass('touch:gap-y-4')
   })
 })
