@@ -4,7 +4,7 @@
  * of the same address; the server decides what each sees and who may comment.
  */
 
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from '@edforge/i18n'
 import { useAddComment, useClassPosts, usePostComments } from '@edforge/api-client/hooks'
 import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday } from '@edforge/date-utils'
@@ -106,6 +106,8 @@ function Comments({ post, schoolId, sectionId, role }: { post: StreamPostDto; sc
   const comments = usePostComments(schoolId, sectionId, post.commentCount > 0 ? ref : undefined, { role })
   const add = useAddComment(schoolId, sectionId, ref, role)
   const [text, setText] = useState('')
+  // Enter can arrive again before the button's disabled state is drawn: one send at a time.
+  const sending = useRef(false)
   return (
     <StreamFooter className="flex-col items-stretch">
       {comments.rows.map((c) => (
@@ -123,7 +125,9 @@ function Comments({ post, schoolId, sectionId, role }: { post: StreamPostDto; sc
           className="flex items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            if (text.trim()) add.mutate(text.trim(), { onSuccess: () => setText('') })
+            if (!text.trim() || sending.current) return
+            sending.current = true
+            add.mutate(text.trim(), { onSuccess: () => setText(''), onSettled: () => void (sending.current = false) })
           }}
         >
           <PlainInput

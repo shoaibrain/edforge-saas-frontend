@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import FamilyClassroomPage from '../FamilyClassroomPage'
 
+const sent = vi.hoisted(() => vi.fn())
 const state = { on: true, sections: [] as unknown[], rows: [] as unknown[], seenRole: '' }
 
 vi.mock('@tanstack/react-router', () => ({
@@ -21,7 +22,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
     return { state: 'ready', rows: state.rows, hasMore: false, loadMore: vi.fn() }
   },
   usePostComments: () => ({ rows: [], hasMore: false }),
-  useAddComment: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
+  useAddComment: () => ({ mutate: sent, isPending: false, isError: false }),
 }))
 
 const page = () =>
@@ -43,6 +44,23 @@ describe('a family on a classroom address', () => {
     expect(await screen.findByText('Fractions worksheet')).toBeInTheDocument()
     expect(screen.getByText('Grade 8 B')).toBeInTheDocument()
     expect(state.seenRole).toBe('Parent')
+  })
+
+  it('sends one comment however often Enter is pressed while it is out', async () => {
+    state.rows = [{ ...(state.rows[0] as object), commentsOpen: true, canComment: true }]
+    page()
+    const box = await screen.findByRole('textbox')
+    fireEvent.change(box, { target: { value: 'Thank you' } })
+    const form = box.closest('form')!
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+    expect(sent).toHaveBeenCalledTimes(1)
+  })
+
+  it('names the child, teacher and room at every width', async () => {
+    page()
+    expect((await screen.findAllByText(/childClass · Claire Greene · classroom.room/)).length).toBe(2)
   })
 
   it('stays closed while the stream is off', async () => {
