@@ -102,7 +102,7 @@ describe('Reader', () => {
   it('on a phone: no rail, a Download icon, and Whole page after coming close to a fact', async () => {
     phone = true
     const u = userEvent.setup()
-    render(<Harness docs={[{ kind: 'birth', face: one, title: 'Birth certificate', meta: 'From the county', side: <Facts facts={[['Name', 'Ethan Carter', 'name'], ['Issued by', 'Larimer County']]} /> }]} />)
+    render(<Harness onDownload={vi.fn()} docs={[{ kind: 'birth', face: one, title: 'Birth certificate', meta: 'From the county', side: <Facts facts={[['Name', 'Ethan Carter', 'name'], ['Issued by', 'Larimer County']]} /> }]} />)
     await u.click(screen.getByRole('button', { name: 'Birth certificate' }))
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveClass('phone')
@@ -115,12 +115,24 @@ describe('Reader', () => {
     expect(screen.getByText('Larimer County').closest('.row')).not.toBeNull()
   })
 
+  it('offers no Download where nothing would happen', async () => {
+    const u = userEvent.setup()
+    const docs = [{ kind: 'issued', face: one, title: 'Fall report card' }]
+    for (const small of [true, false]) {
+      phone = small
+      const { unmount } = render(<Harness docs={docs} />)
+      await u.click(screen.getByRole('button', { name: 'Fall report card' }))
+      expect(screen.queryByRole('button', { name: 'Download' })).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+
   it('on a computer: Print before Download in the header; Share only where it is allowed, and only on iPad there', async () => {
     const u = userEvent.setup()
     const onPrint = vi.fn()
     const onShare = vi.fn()
     const docs = [{ kind: 'issued', face: one, title: 'Fall report card' }]
-    const { unmount } = render(<Harness docs={docs} onPrint={onPrint} onShare={onShare} />)
+    const { unmount } = render(<Harness docs={docs} onPrint={onPrint} onShare={onShare} onDownload={vi.fn()} />)
     await u.click(screen.getByRole('button', { name: 'Fall report card' }))
     const names = () => [...screen.getByRole('dialog').querySelectorAll('header button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)
     expect(names()).toEqual(['Whole page', 'Print', 'Download', 'Close'])
@@ -128,7 +140,7 @@ describe('Reader', () => {
     expect(onPrint).toHaveBeenCalledWith(docs[0])
     unmount()
     coarse = true
-    render(<Harness docs={docs} onShare={onShare} />)
+    render(<Harness docs={docs} onShare={onShare} onDownload={vi.fn()} />)
     await u.click(screen.getByRole('button', { name: 'Fall report card' }))
     expect(screen.getByRole('dialog')).toHaveClass('ipad')
     expect(names()).toEqual(['Whole page', 'Print', 'Share', 'Download', 'Close'])
@@ -150,14 +162,14 @@ describe('Reader', () => {
     phone = true
     const u = userEvent.setup()
     const side = <Facts facts={[['Name', 'Ethan Carter']]} />
-    const { unmount } = render(<Harness onShare={() => {}} docs={[{ kind: 'issued', face: one, title: 'Fall report card', side }]} />)
+    const { unmount } = render(<Harness onDownload={() => {}} onShare={() => {}} docs={[{ kind: 'issued', face: one, title: 'Fall report card', side }]} />)
     await u.click(screen.getByRole('button', { name: 'Fall report card' }))
     const foot = () => [...(screen.getByRole('dialog').querySelector('.ed-side .ed-acts')?.querySelectorAll('button') ?? [])].map((b) => b.textContent)
     expect(foot()).toEqual(['Print', 'Share'])
     expect(screen.getByRole('dialog').querySelector('header [aria-label="Download"]')).not.toBeNull()
     unmount()
     const docs = ['Ethan Carter', 'Maya Brooks'].map((n) => ({ kind: 'issued', face: one, title: 'Fall report card', meta: n, side }))
-    render(<Harness docs={docs} />)
+    render(<Harness docs={docs} onDownload={() => {}} />)
     await u.click(screen.getByRole('button', { name: 'Fall report card' }))
     expect(foot()).toEqual(['Download', 'Print'])
   })
