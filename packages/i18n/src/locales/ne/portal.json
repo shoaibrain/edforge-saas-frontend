@@ -274,6 +274,8 @@
     "tomorrow": "भोलि, {{time}}",
     "onDay": "{{day}}, {{time}}",
     "onDate": "{{day}}, {{date}}, {{time}}",
+    "nextDates_one": "विद्यालय पात्रोको अर्को मिति।",
+    "nextDates_other": "विद्यालय पात्रोका अर्का {{n}} मिति।",
     "aStudent": "एक विद्यार्थी",
     "loading": "आज लोड हुँदै…"
   },

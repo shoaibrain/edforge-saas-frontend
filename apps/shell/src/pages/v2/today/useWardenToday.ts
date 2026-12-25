@@ -36,7 +36,8 @@ export function useWardenToday(schoolId: string, today: string, userId: string) 
     // A residence runs through every dated day, so any named event counts, not only those that change staff hours.
     return datesBetween(from, until).flatMap((date) => {
       const day = read.get(date)
-      return (day?.calendarEvents ?? []).filter((e) => !!e.description).map((e, i) => ({ key: `${date}-${i}`, date, title: e.description ?? '', noSchool: !!day?.isHoliday }))
+      const [title, ...others] = (day?.calendarEvents ?? []).flatMap((e) => (e.description ? [e.description] : []))
+      return title ? [{ date, title, others, noSchool: !!day?.isHoliday }] : []
     }).slice(0, 2)
   }, [calendar.data, from, until])
 

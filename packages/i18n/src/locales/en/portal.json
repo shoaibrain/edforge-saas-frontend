@@ -274,6 +274,8 @@
     "tomorrow": "tomorrow, {{time}}",
     "onDay": "{{day}}, {{time}}",
     "onDate": "{{day}}, {{date}}, {{time}}",
+    "nextDates_one": "The next date on the school calendar.",
+    "nextDates_other": "The next {{n}} dates on the school calendar.",
     "aStudent": "A student",
     "loading": "Loading today…"
   },

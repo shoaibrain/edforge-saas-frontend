@@ -112,11 +112,12 @@ export function WardenPage({ schoolId, href }: { schoolId: string; href: Href })
           <OverviewSection
             title={t('familyToday.comingUp')}
             error={coming.failed ? <ErrorState size="inline" title={t('familyToday.calendarError')} onRetry={coming.retry} /> : undefined}
+            summary={coming.failed ? undefined : t('wardenToday.nextDates', { count: coming.rows.length, n: n(coming.rows.length) })}
             rows={coming.rows.map((r) => ({
-              key: r.key,
+              key: r.date,
               date: { day: weekday(r.date), date: date(r.date) },
               title: r.title,
-              sub: r.noSchool ? t('staffToday.noSchool') : undefined,
+              sub: [r.noSchool ? t('staffToday.noSchool') : null, ...r.others].filter(Boolean).join(' · ') || undefined,
             }))}
           />
         )}
