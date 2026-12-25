@@ -76,6 +76,11 @@ case "$step" in
       else echo "gate: no git history; the ratchet above covers the design rules repo-wide"; fi
     else
       pnpm check:guardrails
+      # A release into main: nothing is switched on without an approved place.
+      if [[ "$tier" == "release" ]]; then
+        if base=$(base_ref); then pnpm gate:design --part release --base "$base" --out /tmp/design-gate
+        else echo "gate: a release needs git history to check the approved places" >&2; exit 1; fi
+      fi
     fi
     ;;
   must-never-break)
