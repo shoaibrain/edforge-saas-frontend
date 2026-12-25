@@ -6536,6 +6536,8 @@
     "ql": {
       "label": "Quick look",
       "close": "Close",
+      "recent": "Recent",
+      "absentToday": "Absent today",
       "presentTerm": "present this term",
       "call": "Call",
       "openRecord": "Open record",

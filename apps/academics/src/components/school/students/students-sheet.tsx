@@ -95,7 +95,7 @@ function toCall(r: StudentRow, a: Absence | undefined) {
   return { name, phone, tel: telHref(phone) }
 }
 
-function wordText(a: Absence | undefined, t: Translate): ReactNode {
+export function wordText(a: Absence | undefined, t: Translate): ReactNode {
   if (!a) return null
   if (noWord(a)) return <span className="text-state-warning-fg">{t('studentsList.out.none')}</span>
   return <span data-clarity-mask="true">{a.word ?? t('studentsList.out.excused')}</span>

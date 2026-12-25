@@ -185,6 +185,12 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.getByText(/Mother · \(970\) •••-0110/)).toBeInTheDocument()
   })
 
+  it('the quick look says a student is out today, and what home said', async () => {
+    search.value = { sel: '0412' }
+    await show()
+    expect(screen.getByText(/^Absent today ·/)).toHaveTextContent('Absent today · Fever')
+  })
+
   it('the vice principal fixes and selects but does not admit', async () => {
     who.role = 'VicePrincipal'
     await show()
