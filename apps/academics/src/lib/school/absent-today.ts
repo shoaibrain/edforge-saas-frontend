@@ -31,6 +31,18 @@ export function absencesByStudent(records: readonly AbsenceRecord[]): Map<string
 /** Nobody has said why: the call to make. */
 export const noWord = (a: Absence) => !a.word && !a.excused
 
+/**
+ * The guardian a list row names and whose number it may offer: the primary, else
+ * the first, leaving out any marked no contact (the server's own choice). With
+ * none left the name stays and no number is offered.
+ */
+export function listGuardian<G extends { isPrimary?: boolean; contactRestricted?: boolean }>(guardians: readonly G[] | undefined): { guardian: G | undefined; mayCall: boolean } {
+  const all = guardians ?? []
+  const pick = (list: readonly G[]) => list.find((g) => g.isPrimary) ?? list[0]
+  const open = pick(all.filter((g) => !g.contactRestricted))
+  return { guardian: open ?? pick(all), mayCall: !!open || all.length === 0 }
+}
+
 /** A number to dial; null for a missing or masked one. */
 export function telHref(phone: string | null | undefined): string | null {
   if (!phone || /[•*x]/i.test(phone)) return null
