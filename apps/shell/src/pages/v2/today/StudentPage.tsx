@@ -3,6 +3,7 @@
  * and a boarder's evening are drawn there and have no read yet, so neither is
  * shown.
  */
+import { useState } from 'react'
 import { BookOpen, GraduationCap, Presentation } from 'lucide-react'
 import { ErrorState, OfflineBanner, OverviewBell, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -48,6 +49,8 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   const today = schoolToday(settings.timezone)
   const now = useSchoolClock(settings.timezone)
   const { day, due } = useStudentToday(schoolId, studentId, today, now, settings.timezone ?? undefined)
+  // The student's Calendar lists no classes of their own, so the rest of the day opens here.
+  const [wholeDay, setWholeDay] = useState(false)
   const seeDay = href('calendar/day')
   const view = day.state === 'ready' ? day.view : null
 
@@ -70,8 +73,8 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         <OverviewSection
           title={DAY_TITLE}
           summary={view.day.summary}
-          rows={view.day.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per, now: r.now }, title: r.title, sub: r.sub, href: seeDay ?? undefined }))}
-          foot={view.day.more > 0 && seeDay ? { text: `${view.day.more} more today`, label: 'See the day', href: seeDay } : undefined}
+          rows={(wholeDay ? view.day.all : view.day.rows).map((r) => ({ key: r.key, date: { day: r.time, date: r.per, now: r.now }, title: r.title, sub: r.sub, href: seeDay ?? undefined }))}
+          foot={view.day.more > 0 ? { text: wholeDay ? undefined : `${view.day.more} more today`, label: wholeDay ? 'Show less' : 'See the day', onSelect: () => setWholeDay((open) => !open) } : undefined}
         />
       )}
       <OverviewSection

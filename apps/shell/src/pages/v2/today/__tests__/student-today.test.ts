@@ -37,3 +37,12 @@ describe("a student's Today", () => {
     expect(dueDays(work, '2027-02-10')).toEqual([{ date: '2027-02-11', title: '2 assignments are due', sub: 'Lab write-up · Reading, chapter 7' }])
   })
 })
+
+describe("the rest of a student's day", () => {
+  it('holds every class in order, earlier ones too, behind the four shown', () => {
+    const late = studentToday({ periods, bell, teachers: new Map(), now: '13:10' })
+    expect(late.day?.rows).toHaveLength(2)
+    expect(late.day?.all.map((r) => r.title)).toEqual(['Math', 'History', 'Spanish', 'Science', 'English'])
+    expect(late.day?.more).toBe(3)
+  })
+})

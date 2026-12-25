@@ -1,7 +1,7 @@
 /**
  * Student Portal — Home Page (v2)
  *
- * Content pane: hero greeting → stat strip → today timeline →
+ * Content pane: hero greeting → record rows → today timeline →
  * this week assignments. Shares section components with Parent Home.
  *
  * Enabled by scope exception §1.0 (router.tsx line 631-632 change).
@@ -10,8 +10,7 @@
 
 import { schoolDayOf, useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { WidgetErrorBoundaryV2 } from '@edforge/ui'
-import { StatStrip, type StatStripItem } from '@edforge/ui'
+import { OverviewSection, WidgetErrorBoundaryV2, type OverviewRow } from '@edforge/ui'
 import { useAppStore } from '../../stores/app.store'
 import { v2FrameOn } from '../../config/nav-v2'
 import { hasV2Page } from '../../config/nav-v2-pages'
@@ -53,7 +52,7 @@ export default function StudentHomePage() {
       </WidgetErrorBoundaryV2>
 
       <WidgetErrorBoundaryV2>
-        <StatStripSection
+        <RecordSection
           studentId={studentId}
           schoolId={schoolId}
           academicYearId={activeSchoolYear?.id}
@@ -113,7 +112,7 @@ function HeroSection({
   return <HeroGreeting name={name} contextLine={contextLine} staggerIndex={0} />
 }
 
-function StatStripSection({
+function RecordSection({
   studentId,
   schoolId,
   academicYearId,
@@ -139,41 +138,22 @@ function StatStripSection({
     return dueDay != null && dueDay >= today
   }).length ?? 0
 
-  const items: StatStripItem[] = [
-    {
-      label: t('stats.gpa'),
-      value: grades?.gpa?.cumulativeGpa != null
-        ? grades.gpa.cumulativeGpa.toFixed(2)
-        : '—',
-      subtitle: '/ 4.00',
-      loading: gradesLoading,
-      error: gradesError,
-      onRetry: () => refetchGrades(),
-    },
-    {
-      label: t('stats.attendanceRate'),
-      value: attendance?.attendanceRate != null
-        ? `${Math.round(attendance.attendanceRate)}%`
-        : '—',
-      loading: attendanceLoading,
-      error: attendanceError,
-      onRetry: () => refetchAttendance(),
-    },
-    {
-      label: t('stats.activeCourses'),
-      value: sections ? String(sections.length) : '—',
-      loading: sectionsLoading,
-    },
-    {
-      label: t('stats.openAssignments'),
-      value: String(openAssignments),
-      loading: classworkLoading || sectionsLoading,
-    },
+  const row = (key: string, title: string, value: string, loading: boolean, failed: boolean, retry?: () => void): OverviewRow => ({
+    key,
+    title,
+    value: loading ? '…' : failed ? '—' : value,
+    ...(failed && { sub: t('empty.retry'), onSelect: retry }),
+  })
+  const rows = [
+    row('gpa', t('stats.gpa'), grades?.gpa?.cumulativeGpa != null ? `${grades.gpa.cumulativeGpa.toFixed(2)} / 4.00` : '—', gradesLoading, gradesError, () => void refetchGrades()),
+    row('attendance', t('stats.attendanceRate'), attendance?.attendanceRate != null ? `${Math.round(attendance.attendanceRate)}%` : '—', attendanceLoading, attendanceError, () => void refetchAttendance()),
+    row('courses', t('stats.activeCourses'), sections ? String(sections.length) : '—', sectionsLoading, false),
+    row('assignments', t('stats.openAssignments'), String(openAssignments), classworkLoading || sectionsLoading, false),
   ]
 
   return (
     <div className="animate-fade-in stagger-2">
-      <StatStrip items={items} />
+      <OverviewSection title={t('stats.title')} rows={rows} />
     </div>
   )
 }
