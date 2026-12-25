@@ -24,7 +24,8 @@ import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../../hooks/useYearLabel'
 import { calendarKind, monthName, yearMonths, type BillsSearch } from '../../../lib/finance'
-import { isFinancePersona, moneyRight } from '../../../lib/money/rights'
+import { isFinancePersona } from '../../../lib/money/rights'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { bandMonths, gradeOf, invoiceSignals, monthRange, onceFeeIds, wholeTotals } from '../../../components/billing/invoices-month/invoice-view'
 import { InvoiceQuickLook } from '../../../components/billing/invoices-month/InvoiceQuickLook'
 import { useInvoiceActions } from '../../../components/billing/invoices-month/useInvoiceActions'
@@ -56,8 +57,7 @@ function Bills({ schoolId }: { schoolId: string }) {
 
   const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
   const accountant = personas.includes('accountant')
-  // A user the personas name no Finance role for keeps the buttons; the server decides.
-  const may = (action: 'take-payment' | 'bill-students') => personas.length === 0 || moneyRight(personas, action) === 'do'
+  const may = useCanMoney(schoolId)
   const opensOn = accountant ? 'late' : 'old'
   const preset = raw.preset ?? opensOn
 

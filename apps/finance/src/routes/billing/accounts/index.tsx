@@ -26,7 +26,8 @@ import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import BillsView from './bills'
 import { calendarKind, dayLabel, type AccountsSearch } from '../../../lib/finance'
 import { accountsLens } from '../../../lib/money/accounts'
-import { isFinancePersona, moneyRight } from '../../../lib/money/rights'
+import { isFinancePersona } from '../../../lib/money/rights'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { gradeLabelOf } from '../../../components/billing/generate-invoice/labels'
 import { compareGrades } from '../../../components/billing/generate-invoice/selection'
 import { AccountFamiliesList } from '../../../components/billing/accounts-list/AccountFamiliesList'
@@ -69,8 +70,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
   const accountant = accountsLens(personas).columns === 'parent-phone'
   const lateFrom = accountant ? 30 : 60
-  // A user the personas name no Finance role for keeps Take a payment in the quick look; the server decides.
-  const canTake = personas.length === 0 || moneyRight(personas, 'take-payment') === 'do'
+  const canTake = useCanMoney(schoolId)('take-payment')
   const contract = useFinanceFlag('finS6Contracts')
   const canViewStudents = usePermission('view', 'students', schoolId)
   const isAccountant = useIsSchoolAccountant(schoolId)
