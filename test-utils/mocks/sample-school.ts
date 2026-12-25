@@ -147,6 +147,7 @@ export const SWITCHES_ON = {
   acadPtm: true,
   acadRecordDocuments: true,
   acadResidential: true,
+  acadResidentialFamily: true,
   acadRollCall: true,
   acadResidenceRoomRules: true,
   acadTransport: true,
@@ -502,6 +503,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const found = SAMPLE_OCCUPANCY.find((h) => h.residence.residenceId === params.residenceId)
       return found ? HttpResponse.json(found) : notFound(new URL(request.url).pathname)
     }),
+    // A student's own room (edforge PR 2646): as the approved screen draws it.
+    http.get(`${A}/schools/:schoolId/residential/students/:studentId/room`, () =>
+      HttpResponse.json({ room: { residenceName: 'Girls’ residence', roomName: 'G-12', bed: '1', roommates: [{ firstName: 'Susanna', bed: '2' }, { firstName: 'Lily', bed: '3' }] }, passes: [] })),
     http.get(`${A}/schools/:schoolId/residencies`, ({ request }) => {
       if (family) return refused('PERMISSION_DENIED')
       const q = new URL(request.url).searchParams
