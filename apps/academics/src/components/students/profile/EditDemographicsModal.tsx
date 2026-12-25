@@ -18,16 +18,17 @@
 import { useMemo } from 'react'
 import { useForm, useFieldArray, Controller } from 'react-hook-form'
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox, Textarea } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, Checkbox, Textarea } from '@edforge/ui'
 import {
   getDisplayName,
   listDescriptorUris,
   type DescriptorLocale,
-  type StudentProfileResponseDto,
 } from '@aibrains/shared-types'
+import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { useUpdateStudentDescriptors } from '../../../hooks'
 import type { StudentDescriptorPatchInput } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { isOmitted } from '../../../lib/school/optional-fields'
 
 // ============================================================================
 // PROPS
@@ -74,9 +75,10 @@ function studentToFormDefaults(student: StudentProfileResponseDto): FormShape {
 /**
  * Project the form values back to the PATCH payload. Empty strings become
  * `undefined` (so the backend doesn't receive `""` for optional URIs). Empty
- * disability rows (no descriptor chosen) are dropped.
+ * disability rows (no descriptor chosen) are dropped. A list or flag the page
+ * never received is sent only if the user filled it in.
  */
-function formToPatch(form: FormShape): StudentDescriptorPatchInput {
+function formToPatch(form: FormShape, student: StudentProfileResponseDto): StudentDescriptorPatchInput {
   const patch: StudentDescriptorPatchInput = {}
 
   if (form.sexDescriptor) patch.sexDescriptor = form.sexDescriptor
@@ -87,10 +89,12 @@ function formToPatch(form: FormShape): StudentDescriptorPatchInput {
   const cleanDisabilities = form.disabilities
     .filter((d) => d.descriptor.trim() !== '')
     .map((d) => (d.notes.trim() ? { descriptor: d.descriptor, notes: d.notes } : { descriptor: d.descriptor }))
-  patch.disabilities = cleanDisabilities
+  if (!isOmitted(student, 'disabilities') && (student.disabilities || cleanDisabilities.length > 0)) {
+    patch.disabilities = cleanDisabilities
+  }
 
-  patch.isTransferred = form.isTransferred
-  patch.belowPovertyLine = form.belowPovertyLine
+  if (student.isTransferred !== undefined || form.isTransferred) patch.isTransferred = form.isTransferred
+  if (student.belowPovertyLine !== undefined || form.belowPovertyLine) patch.belowPovertyLine = form.belowPovertyLine
   if (form.belowPovertyLine && form.scholarshipCategory) {
     patch.scholarshipCategory = form.scholarshipCategory
   }
@@ -125,7 +129,7 @@ export function EditDemographicsModal({
   const onSubmit = handleSubmit(async (values) => {
     await mutation.mutateAsync({
       studentId: student.studentId,
-      data: formToPatch(values),
+      data: formToPatch(values, student),
     })
     onClose()
   })
@@ -143,7 +147,7 @@ export function EditDemographicsModal({
       <form onSubmit={onSubmit} className="space-y-5">
         {/* Identity descriptors */}
         <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">
+          <h4 className="text-xs font-semibold text-text-tertiary">
             {t('studentProfile.demographics.identity')}
           </h4>
 
@@ -151,16 +155,15 @@ export function EditDemographicsModal({
             name="sexDescriptor"
             control={control}
             render={({ field }) => (
-              <Select
+              <NativeSelect
                 label={t('studentProfile.demographics.sex')}
                 optionalText={null}
                 value={field.value ?? ''}
                 onChange={(v) => field.onChange(v ?? '')}
                 disabled={isSubmitting}
-                options={[
-                  { value: '', label: t('studentProfile.demographics.notSpecifiedOption') },
-                  ...sexOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) })),
-                ]}
+                clearable
+                placeholder={t('studentProfile.demographics.notSpecifiedOption')}
+                options={sexOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) }))}
               />
             )}
           />
@@ -169,16 +172,15 @@ export function EditDemographicsModal({
             name="languageDescriptor"
             control={control}
             render={({ field }) => (
-              <Select
+              <NativeSelect
                 label={t('studentProfile.demographics.primaryLanguage')}
                 optionalText={null}
                 value={field.value ?? ''}
                 onChange={(v) => field.onChange(v ?? '')}
                 disabled={isSubmitting}
-                options={[
-                  { value: '', label: t('studentProfile.demographics.notSpecifiedOption') },
-                  ...languageOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) })),
-                ]}
+                clearable
+                placeholder={t('studentProfile.demographics.notSpecifiedOption')}
+                options={languageOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) }))}
               />
             )}
           />
@@ -187,16 +189,15 @@ export function EditDemographicsModal({
             name="motherTongueDescriptor"
             control={control}
             render={({ field }) => (
-              <Select
+              <NativeSelect
                 label={t('studentProfile.demographics.motherTongue')}
                 optionalText={null}
                 value={field.value ?? ''}
                 onChange={(v) => field.onChange(v ?? '')}
                 disabled={isSubmitting}
-                options={[
-                  { value: '', label: t('studentProfile.demographics.notSpecifiedOption') },
-                  ...languageOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) })),
-                ]}
+                clearable
+                placeholder={t('studentProfile.demographics.notSpecifiedOption')}
+                options={languageOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) }))}
               />
             )}
           />
@@ -220,72 +221,73 @@ export function EditDemographicsModal({
         </section>
 
         {/* Disabilities */}
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">
-              {t('studentProfile.demographics.disabilities')}
-            </h4>
-            <button
-              type="button"
-              onClick={() => disabilitiesArray.append({ descriptor: '', notes: '' })}
-              data-testid="add-disability"
-              className="inline-flex items-center gap-1 text-xs text-accent-primary hover:underline"
-              disabled={isSubmitting}
-            >
-              <Plus className="w-3 h-3" aria-hidden /> {t('studentProfile.demographics.addDisability')}
-            </button>
-          </div>
-
-          {disabilitiesArray.fields.length === 0 && (
-            <p className="text-xs italic text-text-tertiary py-1">{t('studentProfile.demographics.noDisabilitiesPeriod')}</p>
-          )}
-
-          {disabilitiesArray.fields.map((field, index) => (
-            <div
-              key={field.id}
-              className="grid grid-cols-[1fr,auto] gap-3 items-start border border-border-secondary rounded-lg p-3"
-              data-testid={`disability-row-${index}`}
-            >
-              <div className="space-y-2">
-                <Controller
-                  control={control}
-                  name={`disabilities.${index}.descriptor`}
-                  render={({ field: f }) => (
-                    <Select
-                      aria-label={t('studentProfile.demographics.disability')}
-                      value={f.value ?? ''}
-                      onChange={(v) => f.onChange(v ?? '')}
-                      disabled={isSubmitting}
-                      options={[
-                        { value: '', label: t('studentProfile.demographics.selectDisability') },
-                        ...disabilityOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) })),
-                      ]}
-                    />
-                  )}
-                />
-                <Textarea
-                  {...register(`disabilities.${index}.notes`)}
-                  placeholder={t('studentProfile.demographics.disabilityNotesPlaceholder')}
-                  rows={2}
-                  disabled={isSubmitting}
-                />
-              </div>
+        {!isOmitted(student, 'disabilities') && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-semibold text-text-tertiary">
+                {t('studentProfile.demographics.disabilities')}
+              </h4>
               <button
                 type="button"
-                onClick={() => disabilitiesArray.remove(index)}
-                aria-label={t('studentProfile.demographics.removeDisability')}
-                className="p-2 rounded-md text-text-tertiary hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)] transition-colors self-start"
+                onClick={() => disabilitiesArray.append({ descriptor: '', notes: '' })}
+                data-testid="add-disability"
+                className="inline-flex items-center gap-1 text-xs text-accent-primary hover:underline"
                 disabled={isSubmitting}
               >
-                <Trash2 className="w-4 h-4" aria-hidden />
+                <Plus className="w-3 h-3" aria-hidden /> {t('studentProfile.demographics.addDisability')}
               </button>
             </div>
-          ))}
-        </section>
+
+            {disabilitiesArray.fields.length === 0 && (
+              <p className="text-xs italic text-text-tertiary py-1">{t('studentProfile.demographics.noDisabilitiesPeriod')}</p>
+            )}
+
+            {disabilitiesArray.fields.map((field, index) => (
+              <div
+                key={field.id}
+                className="grid grid-cols-[1fr,auto] gap-3 items-start border border-border-secondary rounded-lg p-3"
+                data-testid={`disability-row-${index}`}
+              >
+                <div className="space-y-2">
+                  <Controller
+                    control={control}
+                    name={`disabilities.${index}.descriptor`}
+                    render={({ field: f }) => (
+                      <NativeSelect
+                        aria-label={t('studentProfile.demographics.disability')}
+                        value={f.value ?? ''}
+                        onChange={(v) => f.onChange(v ?? '')}
+                        disabled={isSubmitting}
+                        clearable
+                        placeholder={t('studentProfile.demographics.selectDisability')}
+                        options={disabilityOptions.map((uri) => ({ value: uri, label: getDisplayName(uri, locale) }))}
+                      />
+                    )}
+                  />
+                  <Textarea
+                    {...register(`disabilities.${index}.notes`)}
+                    placeholder={t('studentProfile.demographics.disabilityNotesPlaceholder')}
+                    rows={2}
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => disabilitiesArray.remove(index)}
+                  aria-label={t('studentProfile.demographics.removeDisability')}
+                  className="p-2 rounded-md text-text-tertiary hover:text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg)/0.18)] transition-colors self-start"
+                  disabled={isSubmitting}
+                >
+                  <Trash2 className="w-4 h-4" aria-hidden />
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
 
         {/* Flags */}
         <section className="space-y-3">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">{t('studentProfile.demographics.flags')}</h4>
+          <h4 className="text-xs font-semibold text-text-tertiary">{t('studentProfile.demographics.flags')}</h4>
 
           <Controller
             name="isTransferred"

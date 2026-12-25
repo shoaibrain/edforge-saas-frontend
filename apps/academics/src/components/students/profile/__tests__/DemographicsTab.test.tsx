@@ -160,4 +160,14 @@ describe('DemographicsTab', () => {
     fireEvent.click(getByTestId('open-edit-demographics'))
     expect(queryByTestId('mock-edit-modal')).not.toBeNull()
   })
+
+  it('handles missing optional fields: listed rows say not shown, not unset or none', () => {
+    const { container } = render(
+      <DemographicsTab
+        student={makeStudent({ withheldFields: ['disabilities', 'belowPovertyLine', 'ethnicityDescriptor'] })}
+      />,
+    )
+    expect(container.textContent?.match(/Not shown to you/g)).toHaveLength(3)
+    expect(container.textContent).not.toMatch(/No disabilities recorded/i)
+  })
 })

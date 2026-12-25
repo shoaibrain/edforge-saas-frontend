@@ -7,16 +7,13 @@
  * payload shape (empty strings become undefined; empty disability rows are
  * dropped).
  *
- * The form controls are @edforge/ui primitives (Select/Input/Checkbox/Textarea),
- * so the dropdowns are Headless UI listboxes — assert via the open-and-pick
- * pattern (`getByRole('button')` → click → `findByRole('option')`), not native
- * `<select>` DOM. Only Modal/ModalFooter/Button are stubbed; the form controls
- * are the real primitives.
+ * The form controls are @edforge/ui primitives (NativeSelect/Input/Checkbox/
+ * Textarea). Only Modal/ModalFooter/Button are stubbed; the form controls are
+ * the real primitives.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react'
 import type * as EdforgeUi from '@edforge/ui'
 import { getDisplayName, listDescriptorUris } from '@aibrains/shared-types'
 
@@ -56,19 +53,16 @@ describe('EditDemographicsModal', () => {
   })
 
   it('populates the sex dropdown from listDescriptorUris("SexDescriptor")', async () => {
-    const user = userEvent.setup()
     render(<EditDemographicsModal student={makeStudent()} onClose={() => {}} />)
-
-    // Open the Sex listbox (the trigger is labelled "Sex" via the Field label).
-    await user.click(screen.getByRole('button', { name: 'Sex' }))
+    const sex = within(screen.getByRole('combobox', { name: /^Sex/ }))
 
     // The "not specified" placeholder leads, followed by each SexDescriptor URI
     // rendered through getDisplayName.
-    expect(await screen.findByRole('option', { name: '— Not specified —' })).toBeInTheDocument()
+    expect(sex.getByRole('option', { name: '— Not specified —' })).toBeInTheDocument()
     const expectedLabels = listDescriptorUris('SexDescriptor').map((uri) => getDisplayName(uri, 'en'))
     expect(expectedLabels.length).toBeGreaterThanOrEqual(1)
     for (const label of expectedLabels) {
-      expect(screen.getByRole('option', { name: label })).toBeInTheDocument()
+      expect(sex.getByRole('option', { name: label })).toBeInTheDocument()
     }
   })
 
@@ -117,9 +111,8 @@ describe('EditDemographicsModal', () => {
       />,
     )
 
-    // Sex select trigger reflects the hydrated descriptor's display name.
-    const sexLabel = getDisplayName('uri://ed-fi.org/SexDescriptor#Male', 'en')
-    expect(screen.getByRole('button', { name: 'Sex' })).toHaveTextContent(sexLabel)
+    // The Sex select holds the hydrated descriptor.
+    expect(screen.getByRole('combobox', { name: /^Sex/ })).toHaveValue('uri://ed-fi.org/SexDescriptor#Male')
 
     // Ethnicity + scholarship inputs hydrate from the student.
     expect(screen.getByDisplayValue('uri://ed-fi.org/EthnicityDescriptor#Dalit')).toBeInTheDocument()
@@ -165,12 +158,45 @@ describe('EditDemographicsModal', () => {
     expect(patch.motherTongueDescriptor).toBeUndefined()
     expect(patch.ethnicityDescriptor).toBeUndefined()
     expect(patch.isTransferred).toBe(true)
-    expect(patch.belowPovertyLine).toBe(false)
+    // Never received and left off, so not sent.
+    expect(patch).not.toHaveProperty('belowPovertyLine')
     expect(patch.scholarshipCategory).toBeUndefined()
-    expect(Array.isArray(patch.disabilities)).toBe(true)
-    // Empty disability row was added but never filled in → dropped.
-    expect(patch.disabilities).toHaveLength(0)
+    // Empty disability row was added but never filled in → nothing to send.
+    expect(patch).not.toHaveProperty('disabilities')
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
+  })
+
+  it('sends flags and an emptied list the page did receive', async () => {
+    const { container } = render(
+      <EditDemographicsModal
+        student={makeStudent({
+          isTransferred: false,
+          belowPovertyLine: false,
+          disabilities: [{ descriptor: 'uri://ed-fi.org/DisabilityDescriptor#Hearing' }],
+        })}
+        onClose={() => {}}
+      />,
+    )
+    fireEvent.click(container.querySelector('button[aria-label="Remove disability"]')!)
+    fireEvent.submit(container.querySelector('form')!)
+
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy.mock.calls[0][0].data).toEqual({
+      isTransferred: false,
+      belowPovertyLine: false,
+      disabilities: [],
+    })
+  })
+
+  it('handles a missing optional list: left out of the sheet and the save', async () => {
+    const { container, queryByTestId } = render(
+      <EditDemographicsModal student={makeStudent({ withheldFields: ['disabilities'] })} onClose={() => {}} />,
+    )
+    expect(queryByTestId('add-disability')).toBeNull()
+    fireEvent.submit(container.querySelector('form')!)
+
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy.mock.calls[0][0].data).not.toHaveProperty('disabilities')
   })
 })

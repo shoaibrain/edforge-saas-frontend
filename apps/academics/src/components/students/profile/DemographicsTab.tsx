@@ -24,9 +24,10 @@ import {
   getDisplayName,
   deriveDescriptorsFromLegacy,
   type DescriptorLocale,
-  type StudentProfileResponseDto,
 } from '@aibrains/shared-types'
+import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { EditDemographicsModal } from './EditDemographicsModal'
+import { isOmitted } from '../../../lib/school/optional-fields'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 // ============================================================================
@@ -99,6 +100,17 @@ function FieldRow({
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+function NotShownRow({ label }: { label: string }) {
+  const { t } = useAcademicsI18n()
+
+  return (
+    <div className="flex items-center justify-between gap-4 py-2.5 border-b border-[rgb(var(--border-primary))] last:border-0">
+      <span className="text-sm text-[rgb(var(--text-tertiary))] min-w-40">{label}</span>
+      <span className="text-sm italic text-[rgb(var(--text-tertiary))]">{t('studentProfile.notShown')}</span>
     </div>
   )
 }
@@ -235,28 +247,52 @@ export function DemographicsTab({ student, canEdit = false, locale = 'en' }: Dem
       </div>
 
       <section className="rounded-lg border border-[rgb(var(--border-primary))] px-4 py-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] py-2">
+        <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] py-2">
           {t('studentProfile.demographics.identity')}
         </h3>
-        <FieldRow label={t('studentProfile.demographics.sex')} display={sex} />
-        <FieldRow label={t('studentProfile.demographics.primaryLanguage')} display={lang} />
-        <FieldRow label={t('studentProfile.demographics.motherTongue')} display={mother} />
-        <FieldRow label={t('studentProfile.demographics.ethnicity')} display={ethnicity} />
+        {isOmitted(student, 'sexDescriptor') ? (
+          <NotShownRow label={t('studentProfile.demographics.sex')} />
+        ) : (
+          <FieldRow label={t('studentProfile.demographics.sex')} display={sex} />
+        )}
+        {isOmitted(student, 'languageDescriptor') ? (
+          <NotShownRow label={t('studentProfile.demographics.primaryLanguage')} />
+        ) : (
+          <FieldRow label={t('studentProfile.demographics.primaryLanguage')} display={lang} />
+        )}
+        {isOmitted(student, 'motherTongueDescriptor') ? (
+          <NotShownRow label={t('studentProfile.demographics.motherTongue')} />
+        ) : (
+          <FieldRow label={t('studentProfile.demographics.motherTongue')} display={mother} />
+        )}
+        {isOmitted(student, 'ethnicityDescriptor') ? (
+          <NotShownRow label={t('studentProfile.demographics.ethnicity')} />
+        ) : (
+          <FieldRow label={t('studentProfile.demographics.ethnicity')} display={ethnicity} />
+        )}
       </section>
 
       <section className="rounded-lg border border-[rgb(var(--border-primary))] px-4 py-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] py-2">
+        <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] py-2">
           {t('studentProfile.demographics.disabilities')}
         </h3>
-        <DisabilitiesBlock disabilities={student.disabilities} locale={locale} />
+        {isOmitted(student, 'disabilities') ? (
+          <div className="py-2.5 text-sm italic text-[rgb(var(--text-tertiary))]">{t('studentProfile.notShown')}</div>
+        ) : (
+          <DisabilitiesBlock disabilities={student.disabilities} locale={locale} />
+        )}
       </section>
 
       <section className="rounded-lg border border-[rgb(var(--border-primary))] px-4 py-2">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))] py-2">
+        <h3 className="text-xs font-semibold text-[rgb(var(--text-tertiary))] py-2">
           {t('studentProfile.demographics.flags')}
         </h3>
         <BooleanRow label={t('studentProfile.demographics.transferredIn')} value={student.isTransferred} />
-        <BooleanRow label={t('studentProfile.demographics.belowPovertyLine')} value={student.belowPovertyLine} />
+        {isOmitted(student, 'belowPovertyLine') ? (
+          <NotShownRow label={t('studentProfile.demographics.belowPovertyLine')} />
+        ) : (
+          <BooleanRow label={t('studentProfile.demographics.belowPovertyLine')} value={student.belowPovertyLine} />
+        )}
         {student.belowPovertyLine && (
           <TextRow label={t('studentProfile.demographics.scholarshipCategory')} value={student.scholarshipCategory} />
         )}
