@@ -107,7 +107,7 @@ function ProfileLoadingState() {
           {[80, 100, 70, 85].map((w, i) => (
             <div key={i} className="px-4 py-3">
               <div
-                className="h-4 rounded animate-pulse bg-[rgb(var(--background-tertiary))]"
+                className="h-4 rounded bg-[rgb(var(--background-tertiary))]"
                 style={{ width: w }}
               />
             </div>
@@ -326,6 +326,8 @@ export function StudentProfilePage() {
     </>
   )
 
+  const leave = () => void navigate({ to: '/students/$studentId/leave', params: { studentId } })
+
   if (isPhone) {
     const p = student as StudentProfileWave1
     const more: MoreMenuItem[] = [
@@ -334,6 +336,9 @@ export function StudentProfilePage() {
       ...(canEdit ? [{ label: t('actions.schoolEnrollment'), onSelect: actions.openEnroll }] : []),
       ...(canEdit && schoolId && p.hasLogin === false ? [{ label: t('school.students.login.action'), onSelect: () => setGivingLogin(true) }] : []),
       ...(canEdit && schoolId && currentYear?.yearId && canReEnroll(student.status) ? [{ label: t('school.students.reEnroll.action'), onSelect: () => setReEnrolling(true) }] : []),
+      ...(canMove && schoolId && currentYear?.yearId && statusGroup(student.status) !== 'left'
+        ? [{ label: t('school.students.leaving.action'), onSelect: leave, danger: true }]
+        : []),
       ...(canMove && schoolId && currentYear?.yearId && statusGroup(student.status) !== 'left'
         ? (['transfer', 'no_show'] as const).map((kind) => ({ label: t(`school.students.move.action.${kind}`), onSelect: () => setMoving(kind), danger: true }))
         : []),
@@ -371,6 +376,7 @@ export function StudentProfilePage() {
             onGiveLogin={canEdit && schoolId && (student as StudentProfileWave1).hasLogin === false ? () => setGivingLogin(true) : undefined}
             onReEnroll={canEdit && schoolId && currentYear?.yearId && canReEnroll(student.status) ? () => setReEnrolling(true) : undefined}
             onMove={canMove && schoolId && currentYear?.yearId && statusGroup(student.status) !== 'left' ? setMoving : undefined}
+            onLeave={canMove && schoolId && currentYear?.yearId && statusGroup(student.status) !== 'left' ? leave : undefined}
             onRemove={canDelete ? () => setRemoving(true) : undefined}
             canEdit={canEdit}
           />

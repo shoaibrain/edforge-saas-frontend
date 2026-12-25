@@ -44,6 +44,7 @@ import { parseTakeAttendanceSearch } from './lib/take-attendance'
 const StudentReportsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/StudentReportsPage'), 'StudentReportsPage')
 const ImportStudentsPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/ImportStudentsPage'), 'ImportStudentsPage')
 const AddStudentPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/AddStudentPage'), 'AddStudentPage')
+const LeaveSchoolPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './components/school/students/LeaveSchoolPage'), 'LeaveSchoolPage')
 const StudentsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './routes/students'), 'StudentsModule')
 const StudentProfilePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './routes/students/$studentId'), 'StudentProfilePage')
 const EnrollmentModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-students" */ './routes/enrollment'), 'EnrollmentModule')
@@ -144,6 +145,12 @@ const studentProfileRoute = createRoute({
         card: z.string().min(1).max(64).optional().catch(undefined).parse(search.card),
         family: z.string().min(1).max(64).optional().catch(undefined).parse(search.family),
     }),
+})
+
+const studentLeaveRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/students/$studentId/leave',
+    component: LeaveSchoolPage,
 })
 
 // ============================================================================
@@ -284,6 +291,7 @@ const routeTree = rootRoute.addChildren([
     studentImportRoute,
     studentReportsRoute,
     studentEnrollmentRoute,
+    studentLeaveRoute,
     studentProfileRoute,
     // Classrooms (nested tree)
     classroomsLayoutRoute.addChildren([

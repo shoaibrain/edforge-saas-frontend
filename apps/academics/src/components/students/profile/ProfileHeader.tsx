@@ -11,7 +11,7 @@
  */
 
 import { useState } from 'react'
-import { Pencil, MoreHorizontal, FileText, GraduationCap, KeyRound, RotateCcw, School, Trash2, UserX } from 'lucide-react'
+import { Pencil, MoreHorizontal, FileText, GraduationCap, KeyRound, RotateCcw, School, Trash2, UserX, LogOut } from 'lucide-react'
 import { Button, Avatar, cn } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { useTranslation } from '@edforge/i18n'
@@ -33,6 +33,8 @@ export interface ProfileHeaderProps {
   onReEnroll?: () => void
   /** Offered only to enrollment editors of a student still at the school. */
   onMove?: (kind: 'transfer' | 'no_show') => void
+  /** The student leaves the school. Offered with the same right as a move. */
+  onLeave?: () => void
   /** Offered only to users with students:delete permission. */
   onRemove?: () => void
   canEdit?: boolean
@@ -59,6 +61,7 @@ function ActionsDropdown({
   onGiveLogin,
   onReEnroll,
   onMove,
+  onLeave,
   onRemove,
   canEdit,
 }: {
@@ -67,6 +70,7 @@ function ActionsDropdown({
   onGiveLogin?: () => void
   onReEnroll?: () => void
   onMove?: (kind: 'transfer' | 'no_show') => void
+  onLeave?: () => void
   onRemove?: () => void
   canEdit?: boolean
 }) {
@@ -129,6 +133,16 @@ function ActionsDropdown({
                 {t('school.students.reEnroll.action')}
               </button>
             )}
+            {onLeave && (
+              <button
+                type="button"
+                onClick={() => { setIsOpen(false); onLeave() }}
+                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-[rgb(var(--text-secondary))] hover:text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-secondary))] transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                {t('school.students.leaving.action')}
+              </button>
+            )}
             {onMove && (['transfer', 'no_show'] as const).map((kind) => (
               <button
                 key={kind}
@@ -179,6 +193,7 @@ export function ProfileHeader({
   onGiveLogin,
   onReEnroll,
   onMove,
+  onLeave,
   onRemove,
   canEdit = true,
 }: ProfileHeaderProps) {
@@ -230,7 +245,7 @@ export function ProfileHeader({
 
       {/* Actions dropdown */}
       <div className="flex-shrink-0 self-start">
-        <ActionsDropdown onEdit={onEdit} onEnroll={onEnroll} onGiveLogin={onGiveLogin} onReEnroll={onReEnroll} onMove={onMove} onRemove={onRemove} canEdit={canEdit} />
+        <ActionsDropdown onEdit={onEdit} onEnroll={onEnroll} onGiveLogin={onGiveLogin} onReEnroll={onReEnroll} onMove={onMove} onLeave={onLeave} onRemove={onRemove} canEdit={canEdit} />
       </div>
     </div>
   )
@@ -243,16 +258,16 @@ export function ProfileHeader({
 export function ProfileHeaderSkeleton() {
   return (
     <div className="flex items-start gap-5 pb-2">
-      <div className="w-16 h-16 rounded-xl bg-[rgb(var(--background-tertiary))] animate-pulse flex-shrink-0" />
+      <div className="w-16 h-16 rounded-xl bg-[rgb(var(--background-tertiary))] flex-shrink-0" />
       <div className="flex-1 min-w-0 space-y-3">
-        <div className="h-7 w-56 bg-[rgb(var(--background-tertiary))] rounded animate-pulse" />
+        <div className="h-7 w-56 bg-[rgb(var(--background-tertiary))] rounded" />
         <div className="flex items-center gap-3">
-          <div className="h-4 w-32 bg-[rgb(var(--background-tertiary))] rounded animate-pulse" />
-          <div className="h-4 w-20 bg-[rgb(var(--background-tertiary))] rounded animate-pulse" />
-          <div className="h-5 w-16 bg-[rgb(var(--background-tertiary))] rounded-full animate-pulse" />
+          <div className="h-4 w-32 bg-[rgb(var(--background-tertiary))] rounded" />
+          <div className="h-4 w-20 bg-[rgb(var(--background-tertiary))] rounded" />
+          <div className="h-5 w-16 bg-[rgb(var(--background-tertiary))] rounded-full" />
         </div>
       </div>
-      <div className="h-10 w-10 bg-[rgb(var(--background-tertiary))] rounded-lg animate-pulse" />
+      <div className="h-10 w-10 bg-[rgb(var(--background-tertiary))] rounded-lg" />
     </div>
   )
 }
