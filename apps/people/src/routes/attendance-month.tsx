@@ -306,7 +306,8 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
 
   if (phone) {
     return (
-      <MobilePageFrame title={title} chrome="root">
+      // The shell's page is already this colour.
+      <MobilePageFrame title={title} chrome="root" className="bg-transparent">
         <p className="-mt-3 -mb-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>
         {body}
       </MobilePageFrame>
