@@ -248,7 +248,7 @@ describe('settings page (drawn)', () => {
     expect(screen.getByRole('link', { name: /Second floor/ })).toHaveTextContent('102')
     expect(screen.getByRole('link', { name: /Other classrooms/ })).toHaveTextContent('B-1')
     expect(screen.queryByRole('button', { name: 'Add room' })).not.toBeInTheDocument()
-    expect(screen.queryByText('An organization admin changes these.')).not.toBeInTheDocument()
+    expect(screen.queryByText(/A principal or an organization admin can change them/)).not.toBeInTheDocument()
   })
 
   it('offers the first room to someone who can add it', async () => {
@@ -260,6 +260,6 @@ describe('settings page (drawn)', () => {
   it('reads only for someone who cannot change rooms', async () => {
     perms.granted = new Set(['view:scheduling'])
     renderPage()
-    expect(await screen.findByText('An organization admin changes these.')).toBeInTheDocument()
+    expect(await screen.findByText(/A principal or an organization admin can change them/)).toBeInTheDocument()
   })
 })
