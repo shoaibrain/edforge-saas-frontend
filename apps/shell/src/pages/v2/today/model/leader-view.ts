@@ -41,21 +41,21 @@ export function runName(from: string, through: string): string {
 }
 
 /** `quiet`: by row key, what a row with nothing on it says instead (its reads found nothing). */
-export function leaderRows(day: HungDay<LeaderItem>, now: string, breakLines: Readonly<Record<string, string>> = {}, quiet: Readonly<Record<string, string>> = {}): LeaderRowView[] {
+export function leaderRows(day: HungDay<LeaderItem>, now: string, breakLines: Readonly<Record<string, string>> = {}, quiet: Readonly<Record<string, string>> = {}, timeless = false): LeaderRowView[] {
   return day.rows.map((r) => {
     const isNow = r.st === 'now'
     const timedItems = r.items.map((it) => {
       // An item shows its own time only on a row that isn't already that time.
-      const own = it.at && it.at !== r.start && r.st !== 'end' && !it.periodId ? clock(it.at) : undefined
+      const own = !timeless && it.at && it.at !== r.start && r.st !== 'end' && !it.periodId ? clock(it.at) : undefined
       return { key: it.key, title: it.title, sub: it.sub, tone: it.tone, action: it.action, at: own }
     })
     return {
       key: r.key,
-      time: clock(r.start),
+      time: timeless ? '' : clock(r.start),
       name: r.st === 'end' ? 'Dismissal' : r.through ? runName(r.name, r.through) : r.name,
       st: r.st,
       p: r.p,
-      now: isNow && r.bellIn != null ? { time: clock(now), bell: `Bell in ${r.bellIn} min` } : undefined,
+      now: !timeless && isNow && r.bellIn != null ? { time: clock(now), bell: `Bell in ${r.bellIn} min` } : undefined,
       quiet: r.items.length ? undefined : r.isBreak ? breakLines[r.name] : r.through ? QUIET_FOLD : quiet[r.key],
       items: timedItems,
     }

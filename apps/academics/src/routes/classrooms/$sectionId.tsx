@@ -22,9 +22,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { z } from 'zod'
+import { readApiError } from '@edforge/api-client/errors'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
-import { Button, InlineAlert, PageHero, Skeleton, Tabs, type TabItem, ConfirmSheet, useIsPhone } from '@edforge/ui'
+import { Button, InlineAlert, PageHero, Skeleton, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
 import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/useStaff'
@@ -172,7 +173,7 @@ export function ClassroomDetailPage() {
     [ownScreen, queryClient, sectionId],
   )
 
-  const { data: section, isLoading, error } = useSection({
+  const { data: section, isLoading, error, fetchStatus, refetch } = useSection({
     sectionId,
     schoolId,
     enabled: isValidId && !!schoolId,
@@ -212,8 +213,18 @@ export function ClassroomDetailPage() {
     return <div className="min-h-full p-6"><SectionSkeleton /></div>
   }
 
+  // A failed or offline read says so; only the server's own answer says there is no such classroom.
+  const gone = !isValidId || [403, 404].includes(readApiError(error).status ?? 0)
+  if (!gone && !section && (error || fetchStatus === 'paused')) {
+    return (
+      <div className="min-h-full flex items-center justify-center p-6">
+        <ErrorState onRetry={() => void refetch()} />
+      </div>
+    )
+  }
+
   // Not found
-  if (!isValidId || error || !section) {
+  if (gone || !section) {
     return (
       <div className="min-h-full flex items-center justify-center p-6">
         <div className="text-center">

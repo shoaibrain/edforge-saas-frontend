@@ -5,13 +5,13 @@
  * the address stays closed to families as before.
  */
 
-import { Link, useParams } from '@tanstack/react-router'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useQueries } from '@tanstack/react-query'
 import { ClassStream } from '@edforge/academics/class-stream'
 import type { RoleContext } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useTranslation } from '@edforge/i18n'
-import { PageHero, StreamError, StreamLoading, StreamNoAccess } from '@edforge/ui'
+import { MobilePageFrame, PageHero, StreamError, StreamLoading, StreamNoAccess, useIsPhone } from '@edforge/ui'
 import { useParentChildren } from '../../hooks/useParentChildren'
 import { useStudentIdentity } from '../../hooks/useStudentIdentity'
 import type { StudentSection } from '../../hooks/useStudentSections'
@@ -27,6 +27,8 @@ export default function FamilyClassroomPage() {
   const on = switches.isOn('acadClassroomStream')
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const { activeSchoolYear } = useShell()
+  const phone = useIsPhone()
+  const navigate = useNavigate()
   const parent = useParentChildren()
   const student = useStudentIdentity()
 
@@ -84,10 +86,23 @@ export default function FamilyClassroomPage() {
     room ? t('classroom.room', { room }) : undefined,
   ].filter(Boolean).join(' · ')
 
+  const name = section.sectionName || section.courseName
+  const stream = <ClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ teacherName: section.teacherName, courseName: section.courseName }} />
+  // On a phone the class is its own screen under its own name, with the way back to Today.
+  if (phone) {
+    return (
+      <MobilePageFrame chrome="pushed" title={name} back={{ label: t('classroom.today'), onPress: () => void navigate({ to: '/home' }) }}>
+        <div className="flex flex-col gap-4">
+          <p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{subtitle}</p>
+          {stream}
+        </div>
+      </MobilePageFrame>
+    )
+  }
   return (
     <div className="mx-auto flex w-full max-w-160 flex-col gap-4 p-4 lg:p-6">
-      <PageHero variant="page" title={section.sectionName || section.courseName} description={subtitle} summary={<p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{subtitle}</p>} className="pb-0 md:pb-0" />
-      <ClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ teacherName: section.teacherName, courseName: section.courseName }} />
+      <PageHero variant="page" title={name} description={subtitle} summary={<p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{subtitle}</p>} className="pb-0 md:pb-0" />
+      {stream}
     </div>
   )
 }
