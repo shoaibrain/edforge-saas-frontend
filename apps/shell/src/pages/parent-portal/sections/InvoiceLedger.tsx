@@ -150,7 +150,7 @@ export function InvoiceLedger({
                 onClick={() => onSelectInvoice(inv)}
                 // The card clips anything outside the row, so the focus ring is drawn inside it.
                 style={{ outlineOffset: -2 }}
-                className="w-full text-left flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 px-4 py-3 transition-colors bg-transparent hover:bg-[rgb(var(--background-tertiary)/0.7)]"
+                className="w-full text-left flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-1 px-4 py-3 max-[19em]:px-2 transition-colors bg-transparent hover:bg-[rgb(var(--background-tertiary)/0.7)]"
               >
                 {/* Invoice info */}
                 <div className="w-full sm:w-auto sm:flex-1 min-w-0">
@@ -171,7 +171,7 @@ export function InvoiceLedger({
 
                 {/* Amount */}
                 <span
-                  className="text-sm font-semibold font-mono tabular-nums shrink-0 text-[rgb(var(--text-primary))]"
+                  className="text-sm font-semibold font-mono tabular-nums shrink-0 max-[19em]:shrink text-[rgb(var(--text-primary))]"
                 >
                   {formatCurrency(billedChargeOf(inv))}
                 </span>
