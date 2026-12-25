@@ -194,7 +194,7 @@ describe('v2Lit: which dock a page draws, and what it lights (app/host.js litFor
     ['nurse', '/academics/students/stu-1', { place: 'students' }],
     ['accountant', '/finance/accounts/stu-1', { place: 'accounts' }],
     ['accountant', '/finance/invoices', { place: 'accounts' }],
-    ['accountant', '/finance', { place: 'collections' }],
+    ['accountant', '/finance/reports/collections', { place: 'collections' }],
     // Payments is the accountant's own, under the rule: their dock, nothing in it lit.
     ['accountant', '/finance/payments', { place: 'payments' }],
     ['parent', '/parent-portal', { place: 'today' }],

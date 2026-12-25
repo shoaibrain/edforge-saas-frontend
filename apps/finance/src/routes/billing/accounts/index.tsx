@@ -77,17 +77,14 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const contract = useFinanceFlag('finS6Contracts')
   const canViewStudents = usePermission('view', 'students', schoolId)
   const isAccountant = useIsSchoolAccountant(schoolId)
-  // A phone sends an accountant from the Finance page to Today, so the pages that page links to, and no tab of theirs holds, are linked here.
-  const ways = [
-    ...(canViewStudents ? [{ href: STUDENTS_HREF, label: l('students') }] : []),
-    ...(isAccountant
-      ? [
-          { href: '/finance/invoices', label: t('overviewPage.hero.links.invoices') },
-          { href: '/finance/agreements', label: t('overviewPage.hero.links.agreements') },
-          { href: '/finance/configuration/discount-rules', label: t('overviewPage.hero.links.discounts') },
-        ]
-      : []),
-  ]
+  // The money pages an accountant has no place for are linked here.
+  const moneyWays = isAccountant
+    ? [
+        { href: '/finance/invoices', label: t('overviewPage.hero.links.invoices') },
+        { href: '/finance/agreements', label: t('overviewPage.hero.links.agreements') },
+        { href: '/finance/configuration/discount-rules', label: t('overviewPage.hero.links.discounts') },
+      ]
+    : []
 
   const view = accountsViewOf(raw)
   const query = raw.q?.trim() ?? ''
@@ -332,20 +329,23 @@ function Accounts({ schoolId }: { schoolId: string }) {
     </>
   )
 
+  const waysRow = (ways: { href: string; label: string }[]) =>
+    ways.length > 0 && (
+      <div className="flex flex-wrap gap-x-5">
+        {ways.map((way) => (
+          <a key={way.href} href={way.href} onClick={appLinkClick(way.href)} className={`inline-flex min-h-11 items-center gap-1 font-medium text-[rgb(var(--tint-ink))] ${phone ? 'text-phone-subhead' : 'text-sm'}`}>
+            {way.label}
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </a>
+        ))}
+      </div>
+    )
+
   if (phone) {
     return (
       <MobilePageFrame title={l('title')} chrome="root">
         {subtitle && <p className="-mt-3 -mb-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{subtitle}</p>}
-        {ways.length > 0 && (
-          <div className="flex flex-wrap gap-x-5">
-            {ways.map((way) => (
-              <a key={way.href} href={way.href} onClick={appLinkClick(way.href)} className="inline-flex min-h-11 items-center gap-1 text-phone-subhead font-medium text-[rgb(var(--tint-ink))]">
-                {way.label}
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-            ))}
-          </div>
-        )}
+        {waysRow(canViewStudents ? [{ href: STUDENTS_HREF, label: l('students') }, ...moneyWays] : moneyWays)}
         {body}
       </MobilePageFrame>
     )
@@ -392,6 +392,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
           />
         }
       />
+      {waysRow(moneyWays)}
       {body}
     </div>
   )

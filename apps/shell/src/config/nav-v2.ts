@@ -119,15 +119,9 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
 
 /**
  * A role's own pages on uat: a family's Today is the family overview, and its
- * calendar isn't there yet (/calendar sends a parent to attendance). The
- * accountant has no Finance page among their places, so until the report is
- * built their Collections opens it: it carries what was collected, and the
- * links to the other money pages.
+ * calendar isn't there yet (/calendar sends a parent to attendance).
  */
-const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = {
-  accountant: { collections: '/finance' },
-  parent: { today: '/parent-portal', calendar: null },
-}
+const ROLE_ON_UAT: Partial<Record<V2Role, Readonly<Record<string, string | null>>>> = { parent: { today: '/parent-portal', calendar: null } }
 
 /** Routes on uat that no design place names, and the place that owns them until their pages go. */
 const OWNED_ON_UAT: Readonly<Record<string, string>> = {
@@ -215,7 +209,7 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   'bill-students': { labelKey: 'billStudents', icon: FileText, permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
   'fee-setup': { labelKey: 'feeSetup', icon: CreditCard, permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
   'family-fees': { labelKey: 'fees', icon: Wallet, permission: { action: 'view', resource: 'parent-portal:fees' } },
-  // On uat only for the accountant, at the Finance page (ROLE_ON_UAT), which asks for billing.
+  // The Collections report asks for billing.
   collections: { labelKey: 'collections', icon: LayoutGrid, permission: BILLING_VIEW },
   // No page on uat yet (ON_UAT null): drawn only for the capture build's sample school, so none asks for a permission.
   'sick-bay': { labelKey: 'healthRoom', icon: HeartPulse },
@@ -385,8 +379,6 @@ export function placeAtPath(pathname: string, role: V2Role): string | null {
       score = s
     }
   }
-  // A role's own pages first: the same path can be another role's place (the accountant's Collections).
-  for (const [id, route] of Object.entries(ROLE_ON_UAT[role] ?? {})) consider(id, route)
   // Where every place is drawn, a page not on uat yet is lit at its design route.
   const every = drawsEveryPlace()
   for (const id of Object.keys(ROUTES)) consider(id, routeOnUat(id, role) ?? (every ? ROUTES[id] : null))

@@ -102,8 +102,8 @@ describe('the ways in from Accounts', () => {
     expect(link('accountsList.students')).toBeNull()
   })
 
-  it('gives an accountant the money pages their phone has no tab for, and nobody else', () => {
-    h.phone = true
+  it.each([false, true])('gives an accountant the money pages they have no place for, and nobody else (phone: %s)', (phone) => {
+    h.phone = phone
     render(<Page />)
     expect(link('overviewPage.hero.links.invoices')).toBeNull()
     cleanup()
