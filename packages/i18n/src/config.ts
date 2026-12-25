@@ -123,6 +123,36 @@ const lazyNamespaceBackend: BackendModule = {
   },
 };
 
+/**
+ * The words only the Settings, school setup and roles pages use, kept out of
+ * the first load. They join the `settings` namespace, so keys don't change;
+ * the router loads them with those pages (loadSettingsWords).
+ */
+const SETTINGS_PAGE_LOADERS: Record<SupportedLanguage, Loader> = {
+  en: () => import("./locales/en/settings-pages.json"),
+  ne: () => import("./locales/ne/settings-pages.json"),
+};
+let followingLanguage = false;
+
+async function addSettingsWords(language: string | undefined): Promise<void> {
+  const known: SupportedLanguage = language?.startsWith("ne") ? "ne" : "en";
+  const words = await SETTINGS_PAGE_LOADERS[known]();
+  i18n.addResourceBundle(known, "settings", words.default, true, false);
+}
+
+/** Await before rendering a page that shows them; a later language change brings its own. */
+export function loadSettingsWords(): Promise<void> {
+  if (!followingLanguage) {
+    followingLanguage = true;
+    i18n.on("languageChanged", (language) => {
+      if (i18n.getResource(i18n.resolvedLanguage ?? language, "settings", "wizard")) return;
+      // Announce the language again once its words are in, so the page redraws.
+      void addSettingsWords(language).then(() => i18n.emit("languageChanged", language));
+    });
+  }
+  return ready.then(() => addSettingsWords(i18n.resolvedLanguage));
+}
+
 let bundledResources: Record<string, Record<string, ResourceLanguage>> = CORE_RESOURCES;
 let ready: Promise<unknown> = Promise.resolve();
 
