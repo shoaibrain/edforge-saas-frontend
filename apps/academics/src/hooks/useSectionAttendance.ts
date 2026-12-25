@@ -99,6 +99,7 @@ export function useRecordSectionAttendance() {
       })
       // The Classrooms list reads the day's attendance from the sections summary (NET-1).
       queryClient.invalidateQueries({ queryKey: sectionsSummaryKeys.all })
+      queryClient.invalidateQueries({ queryKey: sectionsSummaryKeys.shared })
       toast.success('Attendance recorded')
     },
     onError: (error) => {
@@ -128,6 +129,7 @@ export function useRecordBulkSectionAttendance({ quiet = false }: { quiet?: bool
       })
       // The Classrooms list reads the day's attendance from the sections summary (NET-1).
       queryClient.invalidateQueries({ queryKey: sectionsSummaryKeys.all })
+      queryClient.invalidateQueries({ queryKey: sectionsSummaryKeys.shared })
       // F2.T2 — surface the present/absent/excused breakdown the teacher just saved
       // (Story 1: "✓ recorded for 70 students (68 present, 2 absent, 1 excused)").
       // Tardy is attending, but a teacher who just marked someone tardy expects to see it named.
@@ -190,6 +192,7 @@ export function useUpdateSectionAttendance() {
       })
       // The Classrooms list reads the day's attendance from the sections summary (NET-1).
       queryClient.invalidateQueries({ queryKey: sectionsSummaryKeys.all })
+      queryClient.invalidateQueries({ queryKey: sectionsSummaryKeys.shared })
       toast.success('Attendance updated')
     },
     onError: (error, variables) => {
@@ -223,6 +226,7 @@ export function useClearSectionAttendance() {
       queryClient.invalidateQueries({ queryKey: sectionAttendanceKeys.records(v.sectionId, v.schoolId, v.date) })
       queryClient.invalidateQueries({ queryKey: attendanceKeys.all })
       queryClient.invalidateQueries({ queryKey: sectionsSummaryKeys.all })
+      queryClient.invalidateQueries({ queryKey: sectionsSummaryKeys.shared })
     },
   })
 }
