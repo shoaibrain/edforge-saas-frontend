@@ -5,7 +5,7 @@ import { useGiveBed, useStudentList } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
 import { useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, Sheet } from '@edforge/ui'
+import { Avatar, Sheet, SearchPill } from '@edforge/ui'
 import { bedCandidates, type Room } from '../../lib/care-transport/rooms'
 
 interface Props {
@@ -49,15 +49,8 @@ export function GiveBedSheet({ schoolId, residenceId, room, bed, taken, onClose 
         </button>
       }
     >
-      <label className="block text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]" htmlFor="give-bed-search">{t('rooms.whoGets')}</label>
-      <input
-        id="give-bed-search"
-        type="search"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={t('rooms.typeName')}
-        className="mt-1 min-h-11 w-full rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3 text-phone-body text-[rgb(var(--text-primary))]"
-      />
+      <p className="m-0 mb-1 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">{t('rooms.whoGets')}</p>
+      <SearchPill value={search} onChange={setSearch} label={t('rooms.whoGets')} placeholder={t('rooms.typeName')} />
       <ul role="list" className="m-0 mt-3 flex list-none flex-col gap-1 p-0">
         {list.map(({ student, suits }) => (
           <li key={student.studentId}>
