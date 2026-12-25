@@ -1,6 +1,6 @@
 /**
- * OfflineBanner (#717 spec §10.4): says what is true — the work is kept on this
- * phone — and nothing more. Renders only while the browser is offline.
+ * OfflineBanner (#717 spec §10.4): promises nothing about saving, because most
+ * pages don't keep changes. Renders only while the browser is offline.
  */
 import { WifiOff } from 'lucide-react'
 import { cn } from '../../utils'

@@ -148,6 +148,7 @@ import type {
   CourseUsageResponse,
   CreateSectionBody,
   DuplicateCandidatesResponse,
+  FamilySearchItem,
   FamilySearchPage,
   GenericImportJob,
   GenericImportJobAck,
@@ -2860,10 +2861,16 @@ export interface FamilyListParams {
   cursor?: string
   /** NET-2 (#752): each family's member student ids in the list (`memberStudentIds`). */
   includeMembers?: boolean
+  /** `members`: each family carries its children and guardians. */
+  include?: 'members'
 }
 
 /** A listed family; `memberStudentIds` is there when the list asked `includeMembers`. */
-export type FamilyListItem = FamilyResponse & { memberStudentIds?: string[] }
+export type FamilyListItem = FamilyResponse & {
+  memberStudentIds?: string[]
+  children?: FamilySearchItem['children']
+  guardians?: FamilySearchItem['guardians']
+}
 
 export interface FamilyListResponse {
   items: FamilyListItem[]
@@ -2901,6 +2908,7 @@ export async function listFamilies(
   if (params?.limit) queryParams.limit = params.limit
   if (params?.cursor) queryParams.cursor = params.cursor
   if (params?.includeMembers) queryParams.includeMembers = true
+  if (params?.include) queryParams.include = params.include
   return apiGet<FamilyListResponse>(
     `/academics/schools/${schoolId}/families`,
     queryParams,

@@ -12,16 +12,25 @@
 import { useMemo, useState } from 'react'
 import { Avatar, AvatarStack, Button, EmptyState, GroupedList, ListRow, MobilePageFrame, SearchBar } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
+import { familyContactId } from '@edforge/types'
 import { useAcademicsI18n, usePhoneNumber } from '../../../../lib/i18n'
 import { useActiveSchoolId } from '../../../../stores/app.store'
 import { useCanListFamilies, useFamilies, useFamilySearch } from '../../../../hooks/useFamily'
 import { useDebounce } from '../../../../hooks/useDebounce'
-import { childGrades, familySearchViews } from '../../../../lib/school/families'
+import { childGrades, familyContact, familySearchViews } from '../../../../lib/school/families'
 import { gradesLabel } from '../../../../lib/school/classrooms'
+import type { FamilyListItem } from '../../../../services/academics.service'
+import { GuardianContactMarker } from '../../../students/profile/GuardianContactMarker'
 import { usePush } from './push'
 
-export const FAMILY_LIST = { limit: 200 } as const
+export const FAMILY_LIST = { limit: 200, include: 'members' } as const
 const WARN = 'text-[rgb(var(--state-warning-fg))]'
+
+function ContactPhone({ family, noPhone }: { family: FamilyListItem; noPhone: string }) {
+  if (!family.primaryContact.phone) return <span className={WARN}>{noPhone}</span>
+  const contact = familyContact(family.primaryContact, familyContactId(family), family.guardians, family.children?.length ?? 0)
+  return contact.phone ?? <GuardianContactMarker guardian={contact.restricted ?? { contactMasked: contact.masked }} />
+}
 
 export function PhoneFamilies() {
   const { t } = useAcademicsI18n()
@@ -103,7 +112,7 @@ export function PhoneFamilies() {
                 <>
                   {f.primaryContact.name}
                   {f.primaryContact.name && ' · '}
-                  {f.primaryContact.phone ? f.primaryContact.phone : <span className={WARN}>{k('noPhone')}</span>}
+                  <ContactPhone family={f} noPhone={k('noPhone')} />
                 </>
               }
               {...push({ to: '/students', search: { tab: 'families', family: f.id } })}

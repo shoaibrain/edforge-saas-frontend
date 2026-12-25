@@ -492,6 +492,7 @@
         "phone": "Phone",
         "email": "Email",
         "family": "Family",
+        "notShown": "Not shown",
         "notRecorded": "Not recorded",
         "notLinked": "Not linked",
         "linked": "Linked"
