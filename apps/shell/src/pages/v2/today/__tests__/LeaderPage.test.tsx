@@ -23,7 +23,7 @@ vi.mock('@edforge/finance-services', async () => {
     usePaymentsSummary: (_s: string, p: { from: string; to: string }) =>
       p.from === p.to && counterRead.failed
         ? { data: undefined, isError: true, refetch: counterRead.refetch }
-        : { data: p.from === p.to ? { totalCount: 14, netCollected: 38400 } : { totalCount: 60, netCollected: 273200 } },
+        : { data: p.from === p.to ? { totalCount: 16, netCollected: 38400, completed: { count: 14 }, partiallyRefunded: { count: 0 } } : { totalCount: 60, netCollected: 273200 } },
     useLateBills: () => ({ count: known(24), amount: known(143280) }),
   }
 })

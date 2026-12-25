@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { known, UNAVAILABLE } from '@edforge/api-client/hooks'
-import { counterWords, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs } from '../leader-page'
+import { counterWords, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, latestAtCounter, paymentsTaken } from '../leader-page'
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 
@@ -48,5 +48,20 @@ describe('examsToWriteNeed', () => {
   it('offers no Assign when every paper has a writer, and nothing once the exam has begun', () => {
     expect(examsToWriteNeed([{ ...winter, papersWithoutWriter: 0 }], '2027-02-10')?.action).toBeUndefined()
     expect(examsToWriteNeed([winter], '2027-02-13')).toBeNull()
+  })
+})
+
+describe('the counter', () => {
+  const paid = (id: string, status: string, paidAt: string) => ({ id, status, paidAt, studentName: 'Ethan Carter', amount: 100, gateway: 'cash' }) as never
+
+  it('counts only money taken, not voided, failed or waiting payments', () => {
+    expect(paymentsTaken({ completed: { count: 0 }, partiallyRefunded: { count: 0 } })).toBe(0)
+    expect(paymentsTaken({ completed: { count: 14 }, partiallyRefunded: { count: 1 } })).toBe(15)
+  })
+
+  it('lists only today’s taken payments, on the school’s calendar', () => {
+    const rows = latestAtCounter([paid('v', 'cancelled', '2027-02-10T17:00:00Z'), paid('y', 'completed', '2027-02-10T06:00:00Z'), paid('a', 'completed', '2027-02-10T17:30:00Z')], '2027-02-10', 'America/Denver')
+    // 06:00Z on the 10th is still the 9th in Denver.
+    expect(rows.map((r) => [r.paymentId, r.at])).toEqual([['a', '10:30']])
   })
 })
