@@ -32,7 +32,7 @@ export interface SubjectTests {
   tests: Test[]
 }
 
-export type LookReason =
+type LookReason =
   | { kind: 'away'; days: number; weekday?: { weekday: number; days: number } }
   | { kind: 'falling'; subject: string; scores: number[]; percent: boolean }
   | { kind: 'late'; times: number }
