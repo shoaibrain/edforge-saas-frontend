@@ -13,6 +13,7 @@ import { LeaderPage, type PlaceHref } from './LeaderPage'
 import { AccountantPage } from './AccountantPage'
 import { ParentPage } from './ParentPage'
 import { units } from './roles'
+import { StaffPage } from './StaffPage'
 import { StudentPage } from './StudentPage'
 import { StudentRoomPage } from './StudentRoomPage'
 import { TeacherPage } from './TeacherPage'
@@ -24,6 +25,7 @@ function lensOf(role: V2Role, schoolId: string) {
   if (role === 'student') return <StudentPage schoolId={schoolId} href={href} />
   if (role === 'accountant') return <AccountantPage schoolId={schoolId} href={href} />
   if (role === 'parent') return <ParentPage schoolId={schoolId} href={href} />
+  if (role === 'staff') return <StaffPage schoolId={schoolId} href={(to) => placeHref(to, role)} />
   return null
 }
 
