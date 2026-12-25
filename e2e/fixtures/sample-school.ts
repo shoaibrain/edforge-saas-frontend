@@ -21,6 +21,7 @@ import { PAID_RECEIPT, WAITING_RECEIPT } from '../../test-utils/fixtures/sample-
 import { UNIT_TEST, WINTER_EXAM } from '../../test-utils/fixtures/sample-school/exam-sheets'
 import { SAMPLE_EXAMS } from '../../test-utils/fixtures/sample-school/exams'
 import { PERIOD_ROLL } from '../../test-utils/fixtures/sample-school/drawn'
+import { LATE_INVOICES } from '../../test-utils/fixtures/sample-school/money'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
 import { serveHandlers } from './msw-route'
 import { AUTH_STORAGE_KEY } from './role-data.mjs'
