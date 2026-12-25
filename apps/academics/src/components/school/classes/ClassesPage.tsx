@@ -39,6 +39,7 @@ import {
   type ListSearch,
   type ListStateKind,
 } from '@edforge/ui'
+import { useAcadFlag } from '@edforge/abac'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useDownloadRosterPdf } from '../../../hooks/useSections'
 import { useSchoolDays } from '../../../hooks/useSchoolDays'
@@ -47,6 +48,7 @@ import { rosterFileName } from '../../../lib/roster'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import { classGroups, gradeRank, gradeWord, matchesPreset, matchesSearch, type ClassRow } from './classes-model'
 import { classesSheet } from './classes-sheet'
+import { gradeChoices } from './add-section/model'
 import { ClassQuickLook } from './ClassQuickLook'
 import { ClassesEmpty, ClassesError, ClassesLoading, ClassesNoAccess } from './ClassesStates'
 import { TeacherClasses, teacherCards, teacherSubtitle } from './TeacherClasses'
@@ -67,7 +69,10 @@ export function ClassesPage() {
 
   const loading = data.loading || (persona === 'teacher' && data.staffLoading)
   const empty = !loading && !data.error && rows.length === 0 && persona !== 'teacher'
-  const addSection = () => void navigate({ to: '/classrooms/create' })
+  // The one-save page copies a class the school already has; with none, or the switch off, today's form.
+  const oneSave = useAcadFlag('acadAddClass')
+  const canCopy = useMemo(() => oneSave && gradeChoices(data.sections, data.rows).length > 0, [oneSave, data.sections, data.rows])
+  const addSection = () => void navigate({ to: '/classrooms/create', ...(canCopy && { search: { add: 'section' } as never }) })
   const title = persona === 'teacher' ? t('classes.teacherTitle') : t('classes.title')
   const sub = persona === 'teacher' ? teacherSubtitle(cards, t, num) || undefined : (c.termName ?? undefined)
   // The approved frame draws Add a section for the admin and the principal once the list is in: not while loading, on the error card or when empty.

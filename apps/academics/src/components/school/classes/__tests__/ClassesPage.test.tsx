@@ -211,6 +211,12 @@ describe('Classes', () => {
     expect(actions.value).toBeNull()
   })
 
+  it('opens the one-save page from Add a section when its switch is on and a class can be copied', () => {
+    renderPage()
+    ;(actions.value as { onPress: () => void }[])[0]!.onPress()
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/create', search: { add: 'section' } })
+  })
+
   it('shows under To fix who is enrolled in another grade', () => {
     search.value = { today: 'tofix' }
     renderPage()

@@ -50,6 +50,8 @@ export const ACAD_UI_FLAGS = {
   acadPhoneReads: 'internal',
   acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
+  // Add a section in one save (edforge#2661); waits for the server switch.
+  acadAddClass: 'internal',
   /** Students on the Leave page: a request has no page to be answered on yet. */
   acadStudentLeaveQueue: 'sample',
   /** Asking for your own leave, and taking a request back: neither has a page yet. */

@@ -170,8 +170,10 @@ const classroomsCreateRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
     path: '/create',
     component: SectionCreatePage,
-    validateSearch: (search: Record<string, unknown>): { grade?: string } =>
-        typeof search.grade === 'string' && search.grade.trim() ? { grade: search.grade.trim() } : {},
+    validateSearch: (search: Record<string, unknown>): { grade?: string; add?: 'section' } => ({
+        ...(typeof search.grade === 'string' && search.grade.trim() && { grade: search.grade.trim() }),
+        ...(search.add === 'section' && { add: 'section' as const }),
+    }),
 })
 
 // Detail: /classrooms/$sectionId

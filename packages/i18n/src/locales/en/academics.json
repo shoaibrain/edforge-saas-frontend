@@ -6858,6 +6858,84 @@
     },
     "offline": "You're offline. Showing what was saved at {{time}}.",
     "offlineNoTime": "You're offline. Showing what was saved last.",
-    "reminded": "Reminded {{time}}"
+    "reminded": "Reminded {{time}}",
+    "add": {
+      "title": "Add a section",
+      "sub_one": "Academic year {{year}} · {{count}} class",
+      "sub_other": "Academic year {{year}} · {{count}} classes",
+      "loading": "Loading grades and teachers",
+      "loadError": "Grades and teachers couldn't load",
+      "deny": {
+        "what": "Sections are set up by the office",
+        "who": "Your principal or school admin can add a section."
+      },
+      "later": "Choose later",
+      "grade": {
+        "label": "Grade",
+        "hint_one": "{{count}} student in {{classes}}.",
+        "hint_other": "{{count}} students in {{classes}}.",
+        "full_one": "{{class}} has {{students}} of {{count}} seat taken.",
+        "full_other": "{{class}} has {{students}} of {{count}} seats taken."
+      },
+      "letter": {
+        "label": "Section",
+        "next": "Next after {{class}}.",
+        "taken": "{{grade}} already has a {{class}}.",
+        "free": "The next free letter is {{letter}}.",
+        "invalid": "Use letters or numbers, up to 10."
+      },
+      "teacher": {
+        "label": "Homeroom teacher",
+        "later": "You can choose one later.",
+        "has": "Already the homeroom teacher of {{class}}.",
+        "teaches": "Teaches {{what}}, no homeroom yet.",
+        "none": "No classes or homeroom yet."
+      },
+      "seats": {
+        "label": "Seats",
+        "same": "The same as {{classes}}.",
+        "invalid": "Enter a number from 1 to {{max}}."
+      },
+      "room": {
+        "label": "Room",
+        "none": "Choose one later, or add a room in Settings.",
+        "allTaken": "Every room has a class this year. Choose one later, or add a room in Settings."
+      },
+      "subjects": {
+        "title": "Subjects",
+        "same": "The same as {{class}}",
+        "sub": "{{subjects}}, with {{class}}'s teachers. Change any of them after saving.",
+        "teachers": "With {{class}}'s teachers. Change any of them after saving."
+      },
+      "note": "{{class}} starts with no students. Move students in from {{classes}} once it's saved.",
+      "noteAny": "The new section starts with no students. Move students in from {{classes}} once it's saved.",
+      "newClass": "{{grade}} {{letter}}",
+      "seatCount_one": "{{count}} seat",
+      "seatCount_other": "{{count}} seats",
+      "commit": "Add {{class}}",
+      "pickLetter": "Choose a free letter to add the section",
+      "offline": "No internet. A new section is saved once you're back.",
+      "error": {
+        "refused": "Couldn't add {{class}}. Nothing was saved.",
+        "unknown": "Couldn't confirm {{class}} was added. Trying again won't add it twice.",
+        "course": "A subject in {{class}} is no longer offered, so it can't be copied.",
+        "source": "{{class}} has no open classroom to copy.",
+        "room": "That room is no longer there. Choose another."
+      },
+      "done": {
+        "ready": "{{class}} is ready.",
+        "readyWith": "{{class}} is ready, with {{teacher}} as homeroom teacher.",
+        "next": "What happens next",
+        "students": "Move students in",
+        "studentsSub": "Choose them from {{grade}}.",
+        "studentsJob": "Move students",
+        "periods": "Give {{class}} its periods",
+        "periodsSub": "Set {{class}}'s week on the timetable.",
+        "periodsJob": "Open timetable",
+        "teacherSub": "{{class}} is now one of {{teacher}}'s classes, with attendance from the first day it has students.",
+        "savedAt": "Saved at {{time}}",
+        "open": "Open {{class}}"
+      }
+    }
   }
 }
