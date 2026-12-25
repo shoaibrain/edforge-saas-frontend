@@ -13,6 +13,8 @@ import { useTranslation } from '@edforge/i18n'
 import { WidgetErrorBoundaryV2 } from '@edforge/ui'
 import { StatStrip, type StatStripItem } from '@edforge/ui'
 import { useAppStore } from '../../stores/app.store'
+import { v2FrameOn } from '../../config/nav-v2'
+import { hasV2Page } from '../../config/nav-v2-pages'
 import { useShell } from '../../lib/shell-context'
 import { useStudentPortal } from './StudentPortalLayout'
 import { usePortalStudentGrades } from '../../hooks/usePortalStudentGrades'
@@ -36,6 +38,8 @@ export default function StudentHomePage() {
   const { activeSchoolYear } = useShell()
 
   const schoolId = activeSchoolId ?? studentProfile.schoolId
+  // Where the new Today is served, it holds the day. This page is then the record it links to, with no second timetable.
+  const dayIsOnToday = v2FrameOn() && hasV2Page('today', 'student')
 
   return (
     <div className="px-7 py-8 space-y-10 max-w-5xl mx-auto">
@@ -56,14 +60,16 @@ export default function StudentHomePage() {
         />
       </WidgetErrorBoundaryV2>
 
-      <WidgetErrorBoundaryV2>
-        <TodaySection
-          studentId={studentId}
-          schoolId={schoolId}
-          academicYearId={activeSchoolYear?.id}
-          gradeLevel={studentProfile.gradeLevel}
-        />
-      </WidgetErrorBoundaryV2>
+      {!dayIsOnToday && (
+        <WidgetErrorBoundaryV2>
+          <TodaySection
+            studentId={studentId}
+            schoolId={schoolId}
+            academicYearId={activeSchoolYear?.id}
+            gradeLevel={studentProfile.gradeLevel}
+          />
+        </WidgetErrorBoundaryV2>
+      )}
 
       <WidgetErrorBoundaryV2>
         <AssignmentsSection
