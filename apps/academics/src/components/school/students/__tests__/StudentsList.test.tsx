@@ -330,8 +330,15 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(screen.queryByText('No one is absent today')).not.toBeInTheDocument()
   })
 
+  it('is not a preset on the list as it opens, which reads nothing for it', async () => {
+    await show()
+    expect(preset(/Absent today/)).not.toBeInTheDocument()
+    expect(absent.asked.every((asked) => !asked)).toBe(true)
+  })
+
   it('is not offered to the vice principal, who reads nothing for it', async () => {
     who.role = 'VicePrincipal'
+    search.value = { show: 'today' }
     await show()
     expect(preset(/Absent today/)).not.toBeInTheDocument()
     expect(absent.asked.every((asked) => !asked)).toBe(true)
