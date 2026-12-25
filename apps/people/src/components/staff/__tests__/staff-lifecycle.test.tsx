@@ -117,6 +117,18 @@ describe('EmploymentStatusDialog', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('says so when the open classes did not load, instead of showing no warning', async () => {
+    const user = userEvent.setup()
+    mock(apiGet).mockImplementation(async (url: string) => {
+      if (url === '/academics/sections') throw new Error('500')
+      return url === '/schools' ? { items: [] } : {}
+    })
+    mock(apiPatch).mockImplementation(async (...args: unknown[]) => (isDryRun(args) ? { outcome: 'planned', plan: plan() } : STAFF))
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+    await choose(user, 'Resigned')
+        expect(await screen.findByText(/open classes didn’t load/)).toBeInTheDocument()
+  })
+
   it('warns, without blocking, that the open classes Asha leads (every page) keep her until the school picks someone else (#1736)', async () => {
     const user = userEvent.setup()
     mock(apiGet).mockImplementation(async (url: string, params?: Record<string, unknown>) => {

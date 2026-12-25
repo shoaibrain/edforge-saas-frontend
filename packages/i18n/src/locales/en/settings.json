@@ -2306,6 +2306,7 @@
     },
     "noAccess": "You don't have access to this school's settings. Ask an organization admin if you need it.",
     "profile": {
+      "unread": "Didn’t load. Try again",
       "lead": "Who the school is and how it shows on receipts, report cards and other documents.",
       "groups": {
         "identity": "Identity",

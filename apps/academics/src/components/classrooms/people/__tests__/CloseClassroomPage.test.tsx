@@ -14,6 +14,7 @@ const apiPost = vi.fn()
 let students: Array<{ studentId: string; studentName: string; currentGradeLevel: string; enrolledAt: string }> = []
 let courseGrades = ['ECD']
 let otherClassrooms = true
+let rosterFails = false
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
 vi.mock('@edforge/config/school-context-channel', () => ({
@@ -30,7 +31,7 @@ vi.mock('../../../../lib/api', () => ({
 vi.mock('../../../../hooks/useCourses', () => ({ useCourse: () => ({ data: { gradeLevels: courseGrades }, isLoading: false }) }))
 vi.mock('../../../../hooks/useSections', async () => ({
   ...(await vi.importActual<object>('../../../../hooks/useSections')),
-  useSectionRoster: () => ({ data: { students }, isLoading: false }),
+  useSectionRoster: () => (rosterFails ? { data: undefined, isError: true } : { data: { students }, isLoading: false }),
   useAllSchoolSections: () => ({
     sections: otherClassrooms ? [
       { sectionId: 'sec-1', courseId: 'c-ecd', academicYearId: 'y-2083', sectionNumber: 'UKG Section A', primaryTeacherId: 't1', maxEnrollment: 30, currentEnrollment: 4 },
@@ -98,15 +99,23 @@ describe('CloseClassroomPage', () => {
   it('offers classrooms of the course with enough seats, the first by default', async () => {
     const user = userEvent.setup()
     renderClose()
-    const select = screen.getByRole('button', { name: /Move them to/ })
-    expect(select).toHaveTextContent('UKG Section B · Sita Reed')
+    const select = screen.getByRole('combobox', { name: /Move them to/ })
+    expect(select).toHaveDisplayValue(/UKG Section B · Sita Reed/)
     expect(screen.queryByText(/optional/)).toBeNull()
-    await user.click(select)
     expect(screen.getByRole('option', { name: /UKG Section B · Sita Reed/ })).toHaveTextContent('18 seats free')
-    expect(screen.getByRole('option', { name: /UKG Section D/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('option', { name: /UKG Section D/ })).toBeDisabled()
     expect(screen.getByRole('option', { name: /UKG Section D/ })).toHaveTextContent('Not enough seats (1 free)')
-    await user.click(screen.getByRole('option', { name: "Don't move: end their place here" }))
-    expect(screen.getByRole('button', { name: /Move them to/ })).toHaveTextContent("Don't move: end their place here")
+    await user.selectOptions(select, "Don't move: end their place here")
+    expect(select).toHaveDisplayValue("Don't move: end their place here")
+  })
+
+  it('a roster that did not load is not an empty classroom, and nothing can be closed', () => {
+    rosterFails = true
+    renderClose()
+    expect(screen.queryByText('No students are here')).toBeNull()
+    expect(screen.getByText('The students and classrooms didn’t load, so nothing can be closed yet.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Close classroom today' })).toBeDisabled()
+    rosterFails = false
   })
 
   it('names the group by the grades its students are in, and skips the choice with nowhere to move', () => {
@@ -114,7 +123,7 @@ describe('CloseClassroomPage', () => {
     otherClassrooms = false
     renderClose()
     expect(screen.getByText('2 ECD students')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Move them to/ })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: /Move them to/ })).toBeNull()
     expect(screen.getByText('There is no other classroom of this course this year, so their place here ends.')).toBeInTheDocument()
   })
 
@@ -141,8 +150,7 @@ describe('CloseClassroomPage', () => {
     apiPost.mockResolvedValue({ section, moved: 0, ended: 4 })
     const user = userEvent.setup()
     const { onCancel, onClosed } = renderClose()
-    await user.click(screen.getByRole('button', { name: /Move them to/ }))
-    await user.click(screen.getByRole('option', { name: "Don't move: end their place here" }))
+    await user.selectOptions(screen.getByRole('combobox', { name: /Move them to/ }), "Don't move: end their place here")
     await user.click(screen.getByRole('radio', { name: 'Made by mistake' }))
     await user.click(screen.getByRole('button', { name: 'Close classroom today' }))
     await waitFor(() => expect(onClosed).toHaveBeenCalled())
