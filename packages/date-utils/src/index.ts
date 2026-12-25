@@ -49,7 +49,7 @@ export {
 
 // React hooks
 export { useDateFormatter } from './hooks/useDateFormatter'
-export { useSchoolDate, useSchoolSettings, useSchoolToday } from './hooks/useSchoolToday'
+export { useDualDates, useSchoolDate, useSchoolSettings, useSchoolToday } from './hooks/useSchoolToday'
 
 // The school's day and calendar
 export {
@@ -81,6 +81,7 @@ export {
   DAY_NAMES_EN,
   DAY_NAMES_NE,
   adMonthShort,
+  adMonthName,
   bsMonthName,
   weekdayName,
   bsMonthMatrix,
@@ -113,3 +114,4 @@ export type {
   TimetableSection,
   NowPeriod,
 } from './calendar'
+export { billingPeriodName, type BilledPeriod } from './billing-period'
