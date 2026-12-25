@@ -198,7 +198,6 @@ function DesktopStudentAccounts() {
         placeholder={k('toolbar.search')}
         search={search.q ?? ''}
         onSearch={(q) => set({ q: q || undefined, sel: undefined, flag: undefined })}
-        debounceMs={0}
         minChars={1}
         chips={[]}
         onRemoveChip={() => undefined}

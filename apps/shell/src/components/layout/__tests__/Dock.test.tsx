@@ -435,7 +435,7 @@ describe('fitDock (DK-13)', () => {
 
   it.each([
     [true, 'dk-tight'],
-    [false, 'dk-fold'],
+    [false, 'dk-tight dk-fold'],
   ])('a row that runs past the screen tightens, and folds its words when tight is not enough (fits tight: %s)', (fitsTight, cls) => {
     const restore = narrow(fitsTight)
     at('/home')
@@ -443,6 +443,25 @@ describe('fitDock (DK-13)', () => {
     expect(row()).toHaveClass(cls)
     expect(row()).not.toHaveClass('dk-measure')
     restore()
+  })
+
+  it('measures again when the text size changes', () => {
+    let resized = () => {}
+    const Observer = window.ResizeObserver
+    window.ResizeObserver = class extends Observer {
+      constructor(cb: ResizeObserverCallback) {
+        super(cb)
+        resized = () => cb([], this)
+      }
+    }
+    at('/home')
+    renderDock()
+    expect(row().className).not.toMatch(/dk-/)
+    const restore = narrow(false)
+    act(() => resized())
+    expect(row()).toHaveClass('dk-tight dk-fold')
+    restore()
+    window.ResizeObserver = Observer
   })
 
   it('a row that fits stays as drawn, and an iPad never measures', () => {
