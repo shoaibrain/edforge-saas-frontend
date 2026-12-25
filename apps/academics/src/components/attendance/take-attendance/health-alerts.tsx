@@ -42,7 +42,7 @@ export function HealthAlertLine({ state, lines, onRetry }: { state: 'ready' | 'f
           </>
         ) : (
           lines.map((line) => (
-            <span key={line.id} className="block">
+            <span key={line.id} className="block [&+span]:mt-1.5">
               <b>{line.name}</b> · {line.alert}
             </span>
           ))
