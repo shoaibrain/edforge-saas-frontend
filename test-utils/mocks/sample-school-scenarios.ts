@@ -8,7 +8,7 @@
  */
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
-import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
+import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, studentNamed, studentsOf } from '../fixtures/sample-school'
 import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
@@ -17,6 +17,9 @@ import { secondRecords, studentListItem, studentsListed } from '../fixtures/samp
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PAID_RECEIPT, refundedPayment, voidedPayment } from '../fixtures/sample-school/receipts'
 import { scoresAsked } from './sample-school'
+import { schoolDto } from '../fixtures/sample-school'
+import { courseDto } from '../fixtures/sample-school/day'
+import { LESSONS } from '../fixtures/sample-school/drawn'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -298,6 +301,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:grade-picked`]: [],
   [`${CLASSES}:offline`]: [],
   [`${CLASSES}:reminded`]: reminders,
+  // As drawn: 42 courses, and a school that offers Grades 6 to 10.
+  ['academics-curriculum-add-course:default']: [
+    http.get('/api/schools/:schoolId', () => HttpResponse.json({ ...schoolDto(), enabledGradeLevels: GRADE_LEVEL_OPTIONS.filter((o) => /^Grade ([6-9]|10)$/.test(o.label)).map((o) => o.value) })),
+    http.get('/api/academics/courses', () => HttpResponse.json({ items: Array.from({ length: 42 }, (_, i) => ({ ...courseDto(LESSONS[i % LESSONS.length]), courseId: `course-${i}`, courseCode: `C${i + 100}` })), hasMore: false, total: 42 })),
+  ],
   [`${CLASSES}:empty`]: [classes(() => HttpResponse.json({ items: [], hasMore: false, total: 0 })), http.get('/api/academics/courses', () => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
   [`${CLASSES}:error`]: [classes(failed('Classes'))],
   [`${CLASSES}:no-access`]: noClasses,
