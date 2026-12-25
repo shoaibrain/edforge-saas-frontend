@@ -58,3 +58,13 @@ test('a self-signed school with no country reaches Today from the first-run wiza
   await page.getByRole('button', { name: 'Go to Dashboard' }).click()
   await expect(page).toHaveURL(/\/home$/)
 })
+
+test('an admin who confirmed the workspace and has no school comes back to the school step', async ({ page }) => {
+  const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+  await page.route(`**/api/tenants/${E2E_TENANT.tenantId}/settings**`, (r) =>
+    r.fulfill(json({ workspaceConfirmedAt: '2026-12-24T00:00:00.000Z', regional: { defaultCurrency: 'USD', defaultTimezone: 'America/New_York', defaultCalendarSystem: 'gregorian' }, lockHolders: [] })))
+  await page.route('**/api/schools?**', (r) => r.fulfill(json({ items: [], hasMore: false })))
+  await page.goto('/home')
+  await expect(page).toHaveURL(/\/onboarding$/)
+  await expect(page.getByRole('heading', { name: 'Create Your First School' })).toBeVisible()
+})

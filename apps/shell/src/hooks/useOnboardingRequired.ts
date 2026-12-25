@@ -5,7 +5,8 @@
  * 1. Non-TenantAdmin roles never see onboarding
  * 2. Check localStorage cache first (fast path to avoid redirect flash)
  * 3. Check onboardingCompletedAt from server (source of truth)
- * 4. Backward compat: workspaceConfirmedAt without onboardingCompletedAt → treat as complete
+ * 4. Backward compat: workspaceConfirmedAt without onboardingCompletedAt, with a school → complete.
+ *    With no school the admin left the wizard early and goes back to it.
  * 5. Otherwise, onboarding is required
  */
 
@@ -17,7 +18,7 @@ export function useOnboardingRequired(): {
   onboardingRequired: boolean
   isLoading: boolean
 } {
-  const { user, isLoading, onboardingCompletedAt, workspaceConfirmedAt, workspaceSettings, workspaceSettingsError } = useShell()
+  const { user, isLoading, onboardingCompletedAt, workspaceConfirmedAt, workspaceSettings, workspaceSettingsError, availableSchools, schoolsLoadFailed } = useShell()
 
   // Non-admin roles never see onboarding
   if (!user || user.globalRole !== 'TenantAdmin') {
@@ -25,11 +26,13 @@ export function useOnboardingRequired(): {
   }
 
   const localKey = onboardingCompletedKey(user.tenantId)
+  // Only a read that succeeded says there is no school.
+  const noSchool = !isLoading && !schoolsLoadFailed && availableSchools.length === 0
 
   // Fast path: check localStorage cache (before any loading gate so a
   // completed tenant never waits on the settings fetch)
   try {
-    if (localStorage.getItem(localKey)) {
+    if (!noSchool && localStorage.getItem(localKey)) {
       return { onboardingRequired: false, isLoading: false }
     }
   } catch {
@@ -59,7 +62,7 @@ export function useOnboardingRequired(): {
   }
 
   // Backward compat: pre-existing tenant confirmed workspace before onboarding existed
-  if (workspaceConfirmedAt) {
+  if (workspaceConfirmedAt && !noSchool) {
     try {
       localStorage.setItem(localKey, workspaceConfirmedAt)
     } catch {
