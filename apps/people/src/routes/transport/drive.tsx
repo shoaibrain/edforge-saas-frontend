@@ -16,10 +16,10 @@ import { useTranslation } from '@edforge/i18n'
 import { useSchoolSettings } from '@edforge/date-utils'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
-import { Navigate } from '@tanstack/react-router'
 import { apiGet } from '@edforge/api-client'
 import { schoolProfileKey } from '@edforge/api-client/school-reads'
 import { useFramePage } from '@edforge/config/dock-place'
+import { GoHome } from '../../components/care-transport/GoHome'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import {
   ConfirmSheet,
@@ -283,5 +283,5 @@ export default function DriveRoute() {
   const { status } = useFeatureSwitches()
   if (on) return <DrivePage />
   // The school's switches are still on their way: a deep link waits for the answer.
-  return status === 'loading' ? <LiveSkeleton /> : <Navigate to={"/home" as never} replace />
+  return status === 'loading' ? <LiveSkeleton /> : <GoHome />
 }

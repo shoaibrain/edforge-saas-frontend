@@ -23,7 +23,8 @@ vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<Record<string, 
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('../../../lib/care-transport/useDrive', () => ({ useDrive: () => drive.value }))
 
-vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()), Navigate: ({ to }: { to: string }) => <p>went to {to}</p> }))
+vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()) }))
+vi.mock('../../../components/care-transport/GoHome', () => ({ GoHome: () => <p>went to /home</p> }))
 const gate = vi.hoisted(() => ({ on: true, status: 'ready' }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: () => gate.on }))
 vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: gate.status }) }))
