@@ -92,6 +92,7 @@ const EducationOrgDetailPage = lazyRouteComponent(() => import('./pages/settings
 const UsersAccessPage = lazyRouteComponent(() => import('./pages/people/access'))
 const AuditTrailPage = lazyRouteComponent(() => import('./pages/settings/audit'))
 const StudentPortalLayout = lazyRouteComponent(() => import('./pages/student-portal/StudentPortalLayout'))
+const FamilyClassroomPage = lazyRouteComponent(() => import('./pages/portal-shared/FamilyClassroomPage'))
 const StudentHomePage = lazyRouteComponent(() => import('./pages/student-portal/StudentHomePage'))
 const StudentScoresPage = lazyRouteComponent(() => import('./pages/student-portal/StudentScoresPage'))
 const ParentScoresPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentScoresPage'))
@@ -730,6 +731,20 @@ const academicsRoute = createRoute({
   component: AcademicsRemote,
 })
 
+// One classroom, one address: staff get the academics app, a family gets its own view of the class.
+const academicsClassroomRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/classrooms/$sectionId',
+  errorComponent: RouteErrorBoundary,
+  component: () => (
+    <RequirePermission action="view" resource="staff" fallback={<FamilyClassroomPage />}>
+      <Suspense fallback={<LoadingScreen />}>
+        <AcademicsModule />
+      </Suspense>
+    </RequirePermission>
+  ),
+})
+
 // The school calendar (#717 CA-01): a shell page every module links to.
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -970,6 +985,7 @@ const routeTree = rootRoute.addChildren([
     academicsRoomsRoute,
     academicsSetupRoute,
     academicsYearRoute,
+    academicsClassroomRoute,
     academicsRoute,
     calendarRoute,
     financeRoute,
