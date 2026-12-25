@@ -156,6 +156,11 @@ describe('student record', () => {
     expect(screen.queryByText('studentRecord.nothingRecorded')).not.toBeInTheDocument()
   })
 
+  it('does not say nothing is recorded when only medications are', () => {
+    show('nurse', null, { ...(student as object), medicalInfo: { conditions: [], allergies: [], medications: ['Inhaler'] } } as never)
+    expect(screen.queryByText('studentRecord.nothingRecorded')).not.toBeInTheDocument()
+  })
+
   it('counts only finished papers', () => {
     papers.items = [
       { documentId: 'a', documentType: 'other', documentTitle: 'Consent form', status: 'ready' },

@@ -255,7 +255,11 @@ function healthLine(student: StudentProfileResponseDto, k: Words): string | unde
   if (isOmitted(student, 'medicalInfo')) return undefined
   const m = student.medicalInfo
   const allergies = m?.allergies?.join(', ')
-  return [m?.conditions?.join(', '), allergies ? k('allergyLine', { names: allergies }) : ''].filter(Boolean).join(' · ') || k('nothingRecorded')
+  const line = [m?.conditions?.join(', '), allergies ? k('allergyLine', { names: allergies }) : ''].filter(Boolean).join(' · ')
+  if (line) return line
+  // Something else may be recorded (medications, a plan, a doctor): then the row says nothing.
+  const recorded = Object.values(m ?? {}).some((v) => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.values(v).some(Boolean) : v))
+  return recorded ? undefined : k('nothingRecorded')
 }
 
 /** The newest entry on the What changed page. */
@@ -282,7 +286,8 @@ function PapersRow({ student, family, onPress }: { student: StudentProfileRespon
           : ready.length === 1
             ? name
             : k('papersAndMore', { first: name, count: ready.length - 1 })
-  return <RecordRow title={k('papers')} sub={sub} onPress={onPress} />
+  // A custom title is the school's own words, so it stays out of session replay.
+  return <RecordRow title={k('papers')} sub={sub && <span data-clarity-mask="true">{sub}</span>} onPress={onPress} />
 }
 
 function attendanceLine(data: StudentRecordData, k: Words, day: (date: string) => string): string | undefined {
