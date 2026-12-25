@@ -5,7 +5,7 @@
  * issue only their drafts.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type * as FinanceServices from '@edforge/finance-services'
 import { state, reset, invoice, navigate, serverList } from './invoices-page-harness'
@@ -98,11 +98,11 @@ describe('Invoices quick look', () => {
     expect(lastSearch()).toEqual({ sel: undefined })
   })
 
-  it('offers Issue on a draft', () => {
+  it('offers Issue on a draft', async () => {
     state.invoices = [invoice({ id: 'd', status: 'draft' })]
     state.search = { sel: 'd' }
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'invoicesMonth.quick.issue' }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'invoicesMonth.quick.issue' })) })
     expect(issueMock).toHaveBeenCalledWith('d')
   })
 })

@@ -3,7 +3,7 @@
  * the language picker and the receipt preview.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within, act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 vi.mock('@edforge/i18n', async (importOriginal) => ({
@@ -131,7 +131,7 @@ describe('Settings parts', () => {
     expect(onSave).toHaveBeenCalledTimes(1)
   })
 
-  it('language picker: English and Nepali only, native name first', () => {
+  it('language picker: English and Nepali only, native name first', async () => {
     const onChange = vi.fn()
     render(<LanguagePicker value="en" onChange={onChange} label="Language" />)
     fireEvent.click(screen.getByRole('button', { name: 'Language: English' }))
@@ -143,6 +143,7 @@ describe('Settings parts', () => {
     expect(options[1]).toHaveAttribute('lang', 'ne')
     fireEvent.click(options[1])
     expect(onChange).toHaveBeenCalledWith('ne')
+    await act(async () => {})
   })
 
   it('receipt preview: labelled as a sample, with the amount as formatted', () => {
