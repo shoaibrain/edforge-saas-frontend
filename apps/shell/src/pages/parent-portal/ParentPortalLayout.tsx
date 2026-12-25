@@ -95,9 +95,7 @@ export default function ParentPortalLayout() {
     return (
       <div className="min-h-96 flex items-center justify-center p-6">
         <div className="text-center max-w-md">
-          <div className="w-16 h-16 rounded-2xl bg-[rgb(var(--state-warning-bg))] flex items-center justify-center mx-auto mb-6">
-            <AlertTriangle className="w-8 h-8 text-[rgb(var(--state-warning-fg))]" />
-          </div>
+          <AlertTriangle className="w-8 h-8 mx-auto mb-4 text-[rgb(var(--state-warning-fg))]" aria-hidden="true" />
           <h1 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">{t('noChildren.title')}</h1>
           <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">{t('noChildren.body')}</p>
           <Button onClick={() => (window.location.href = '/home')}>{t('noChildren.home')}</Button>
