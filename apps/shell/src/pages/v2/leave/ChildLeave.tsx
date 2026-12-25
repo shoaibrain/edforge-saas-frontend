@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { Button, EmptyState, ErrorState, NoAccess, Sheet, Skeleton, cn, useConfirm } from '@edforge/ui'
+import { Input, Textarea } from '@edforge/ui/forms'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useAskStudentLeave, useDecideStudentLeave, useStudentLeave } from '@edforge/api-client/hooks'
 import type { StudentLeaveResponseDto } from '@aibrains/shared-types'
@@ -21,7 +22,6 @@ const CATEGORIES = ['sick', 'family', 'travel', 'other'] as const
 const MAX_DAYS = 31
 const card = 'rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] shadow-raised dark:shadow-none dark:border-[.5px] dark:border-[rgb(var(--separator))]'
 const quiet = 'text-[rgb(var(--text-secondary))]'
-const field = 'w-full rounded-[var(--radius-md)] border border-[rgb(var(--separator))] bg-transparent p-3 text-base text-[rgb(var(--text-primary))]'
 
 const span = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1
 
@@ -157,17 +157,17 @@ function Ask({ schoolId, kid, onDone }: { schoolId: string; kid: ChildProfile; o
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {t('leave.from')}
-          <input type="date" value={from} min={days.today} onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value) }} className={field} />
+          <Input type="date" value={from} min={days.today} onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value) }} size="lg" />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {t('leave.to')}
-          <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className={field} />
+          <Input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} size="lg" />
         </label>
       </div>
       {long && <p role="alert" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('leave.tooLong', { days: span(from, to), max: MAX_DAYS })}</p>}
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {t('leave.reason')}
-        <textarea rows={3} maxLength={500} value={reason} data-clarity-mask="true" onChange={(e) => setReason(e.target.value)} className={cn(field, 'font-normal')} />
+        <Textarea rows={3} maxLength={500} value={reason} data-clarity-mask="true" onChange={(e) => setReason(e.target.value)} className="font-normal" />
       </label>
       <p className={cn('m-0 text-sm', quiet)}>{t('leave.who')}</p>
       {tried && !reason.trim() && <p role="alert" className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('leave.needReason')}</p>}
