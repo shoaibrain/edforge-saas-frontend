@@ -79,7 +79,11 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
       return own ? all(own.map((studentId) => studentDto(sampleStudent(studentId)))) : undefined
     }),
     // Only a parent's sign-in is answered with a family's own bills.
-    http.get('/api/finance/schools/:schoolId/invoices', () => (persona === 'parent' ? all(empty ? [] : familyInvoices()) : undefined)),
+    http.get('/api/finance/schools/:schoolId/invoices', () => {
+      if (persona !== 'parent') return undefined
+      if (state === 'error') return HttpResponse.json({ message: 'Unavailable' }, { status: 503 })
+      return all(empty ? [] : familyInvoices())
+    }),
   ]
 }
 
