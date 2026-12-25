@@ -195,6 +195,7 @@ describe('AccountMenu: the desktop menu', () => {
 
 describe('AccountSheet: Display (A-15)', () => {
   afterEach(() => {
+    cleanup()
     useThemeStore.getState().setContrast('standard')
     useThemeStore.getState().setGlass('clear')
   })
