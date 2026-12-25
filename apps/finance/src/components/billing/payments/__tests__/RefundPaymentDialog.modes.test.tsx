@@ -14,7 +14,7 @@ vi.mock('@edforge/finance-services', () => ({
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettings: () => ({ currency: 'NPR', dateFormat: 'YYYY-MM-DD', calendarSystem: 'gregorian', locale: 'en-US' }),
 }))
-vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n: number) => `NPR ${n}` }) }))
+vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n: number) => `NPR ${n}`, formatWhole: (n: number) => `NPR ${n}` }) }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 const approver = vi.hoisted(() => ({ value: true }))
 vi.mock('@edforge/abac', () => ({ useIsConcessionApprover: () => approver.value }))

@@ -569,8 +569,8 @@
     "date": "मिति",
     "voidPayment": "रसिद रद्द गर्नुहोस्",
     "refundSheet": {
-      "taken": "{{date}} मा {{method}} बाट {{amount}}",
-      "takenFrom": "{{date}} मा {{payer}} बाट {{method}} मार्फत {{amount}}",
+      "taken": "{{method}} बाट {{amount}}",
+      "takenFrom": "{{payer}} बाट {{method}} मार्फत {{amount}}",
       "upTo": "बढीमा {{amount}}, यो रसिदमा बाँकी रकम।",
       "why": "किन (रसिदमा रहन्छ)",
       "amount": "रकम ({{currency}})",

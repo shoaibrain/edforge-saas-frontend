@@ -15,7 +15,7 @@
  *   school or a TenantAdmin (a concession).
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button, ConfirmSheet, Modal, RadioGroup, useOnlineStatus } from '@edforge/ui'
 import { PlainInput, PlainTextarea } from '@edforge/ui/forms'
@@ -24,7 +24,6 @@ import type { CreateRefundDto, Payment, RefundMode } from '@edforge/types'
 import { usePayment } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { formatDate } from '../../../utils/format-date'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
 import { extractApiErrorBody, extractApiErrorCode, extractApiMessage } from '../../../lib/api-validation-errors'
 import { formatPaymentGateway } from '../invoice-detail/gateway-label'
@@ -73,7 +72,9 @@ export function RefundPaymentDialog({
 }) {
   const { t } = useTranslation('payments')
   const settings = useFinanceSettings()
-  const { format } = useCurrency(settings)
+  const money = useCurrency(settings)
+  // Whole amounts read without cents, as the drawing has them.
+  const format = useCallback((n: number) => (Number.isInteger(n) ? money.formatWhole(n) : money.format(n)), [money.format, money.formatWhole]) // eslint-disable-line react-hooks/exhaustive-deps
   const fresh = usePayment(listed.id, schoolId)
   const payment = fresh.data ?? listed
   const totalRefunded = roundMoney(payment.amount - refundableOf(payment))
@@ -165,8 +166,7 @@ export function RefundPaymentDialog({
     }
   }
 
-  const method = formatPaymentGateway(payment.gateway, t)
-  const taken = payment.paidAt ?? payment.createdAt
+  const method = formatPaymentGateway(payment.gateway, t).toLocaleLowerCase()
   const named = payment.payerName
   const amountText = format(parsedAmount > 0 ? parsedAmount : maxRefundable)
   const title = t(ask ? 'receiptPage.askRefund' : 'paymentsList.refundPayment')
@@ -196,7 +196,6 @@ export function RefundPaymentDialog({
           amount: format(payment.amount),
           method,
           payer: named,
-          date: taken ? formatDate(taken, settings) : '-',
         }),
       ]
         .filter(Boolean)

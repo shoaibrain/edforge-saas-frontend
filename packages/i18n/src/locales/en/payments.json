@@ -569,8 +569,8 @@
     "date": "Date",
     "voidPayment": "Void receipt",
     "refundSheet": {
-      "taken": "{{amount}} by {{method}} on {{date}}",
-      "takenFrom": "{{amount}} by {{method}} from {{payer}} on {{date}}",
+      "taken": "{{amount}} by {{method}}",
+      "takenFrom": "{{amount}} by {{method}} from {{payer}}",
       "upTo": "Up to {{amount}}, what is left of this receipt.",
       "why": "Why (kept on the receipt)",
       "amount": "Amount ({{currency}})",
