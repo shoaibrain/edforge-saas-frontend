@@ -126,5 +126,5 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
         }
       : undefined
     return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet), offClock: hung.offClock, inSession, attendanceFailed }
-  }, [register.state, register.data, register.refetch, classes.refetch, timetable.state, timetable.data, bell.isLoading, bell.data, classes.state, classes.data, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, teaches])
+  }, [register, timetable.state, timetable.data, bell.isLoading, bell.data, classes, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, teaches])
 }

@@ -55,5 +55,5 @@ export function useStaffAway(schoolId: string, today: string, { canRead }: { can
       inToday: s && s.notSignedInToday !== undefined ? { in: s.total - s.notSignedInToday, of: s.total } : undefined,
     })
     return { state: 'ready', view }
-  }, [canRead, away, marks, staff.state, staff.rows, staff.refetch, summary, days.data, today, returnTimes])
+  }, [canRead, away, marks, staff, summary, days.data, today, returnTimes])
 }

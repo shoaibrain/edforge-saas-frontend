@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import type { KindPages, ReadState } from '@edforge/api-client/hooks'
 
 /**
@@ -9,9 +9,12 @@ export function useAllRows<Row>({ state, rows, hasMore, loadingMore, moreFailed,
   useEffect(() => {
     if (hasMore && !loadingMore && !moreFailed) loadMore()
   }, [hasMore, loadingMore, moreFailed, loadMore])
-  return {
-    state: moreFailed ? 'failed' : state === 'ready' && hasMore ? 'loading' : state,
-    rows,
-    refetch: moreFailed ? loadMore : refetch,
-  }
+  return useMemo(
+    () => ({
+      state: moreFailed ? 'failed' : state === 'ready' && hasMore ? 'loading' : state,
+      rows,
+      refetch: moreFailed ? loadMore : refetch,
+    }),
+    [state, rows, hasMore, moreFailed, loadMore, refetch],
+  )
 }

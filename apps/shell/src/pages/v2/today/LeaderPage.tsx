@@ -127,6 +127,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
 
   const year = useHomeAcademicYear(schoolId)
   const yearId = year.data?.yearId
+  const { isError: yearFailed, refetch: askYear } = year
   const enrolled = useStudentsEnrolled(schoolId, yearId)
   const attendance = useAttendanceToday(schoolId, yearId, today)
   const staff = useStaffToday(schoolId, { canRead: canStaff })
@@ -177,7 +178,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const exams = persona !== 'admin' && toWrite ? examsToWriteNeed(toWrite, today) : null
     // Nothing on the day asks anything of the leader, and every exam paper is known to be written.
     // With no current year read, the overview is never asked, so a failed year read is a failed attendance read.
-    const attendanceRetry = year.isError ? () => void year.refetch() : day.attendanceFailed
+    const attendanceRetry = yearFailed ? () => void askYear() : day.attendanceFailed
     const calm = !!toWrite && !exams && !attendanceRetry && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
@@ -216,7 +217,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
     }
-  }, [year.isLoading, year.isError, year.refetch, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href, quiet, onDock, absentToday])
+  }, [year.isLoading, yearFailed, askYear, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, settings.timezone, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href, quiet, onDock, absentToday])
 
   return (
     <>
