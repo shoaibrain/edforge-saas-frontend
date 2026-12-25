@@ -4647,6 +4647,7 @@
     "longestFirst": "Longest late first.",
     "lateFailed": "The late families didn’t load",
     "figuresFailed": "This term’s figures didn’t load",
+    "figuresSafe": "Payments and invoices are safe. Only this summary is missing.",
     "paymentsFailed": "Today’s payments didn’t load",
     "stillToCome": "{{amount}} still to come in",
     "age": {

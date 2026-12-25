@@ -240,7 +240,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
           {task}
           {jobs}
           <div className="mb-5.5">
-            <ErrorState size="inline" title={k('figuresFailed')} onRetry={() => void summary.refetch()} />
+            <ErrorState size="inline" title={k('figuresFailed')} description={k('figuresSafe')} onRetry={() => void summary.refetch()} />
           </div>
           {today}
         </>
