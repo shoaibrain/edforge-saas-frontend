@@ -266,7 +266,9 @@
       "current": "{{period}}, <b>{{course}}</b> {{staff}}सँग · {{minutes}} मिनेटमा घण्टी",
       "next": "त्यसपछि <b>{{course}}</b>, {{staff}}",
       "week": "हप्ता",
-      "cover": " · सट्टा"
+      "cover": " · सट्टा",
+      "currentAlone": "{{period}}, <b>{{course}}</b> · {{minutes}} मिनेटमा घण्टी",
+      "nextAlone": "त्यसपछि <b>{{course}}</b>"
     },
     "week": {
       "eachCourse": "हरेक विषय, दिनको घण्टी",

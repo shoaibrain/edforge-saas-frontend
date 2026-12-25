@@ -52,7 +52,7 @@ export function ClassComingUp({ section, schoolId }: { section: SectionResponseD
     if (slots.length === 0) return ''
     const from = slots.map((s) => s.startTime).sort()[0]
     const until = slots.map((s) => s.endTime).sort().at(-1)!
-    const hours = `${periodClockLabel(from, i18n.language)} – ${periodClockLabel(until, i18n.language)}`
+    const hours = t('classroom.coming.hours', { from: periodClockLabel(from, i18n.language), to: periodClockLabel(until, i18n.language) })
     const students = roster.data?.students
     if (!students?.length) return hours
     return `${hours} · ${t('classroom.coming.booked', { booked: studentsBooked(slots, students.map((s) => s.studentId)), count: students.length })}`
@@ -91,7 +91,7 @@ export function ClassComingUp({ section, schoolId }: { section: SectionResponseD
           ...(open && { onSelect: () => open(d.open!) }),
         }
       })}
-      footnote={later ? t('classroom.coming.also', { date: dayWords(later.date, i18n.language), name: title(later) }) : undefined}
+      footnote={later ? t(later.title ? 'classroom.coming.alsoNoSchool' : 'classroom.coming.alsoNoSchoolBare', { date: dayWords(later.date, i18n.language), name: later.title }) : undefined}
     />
   )
 }

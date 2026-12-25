@@ -1,9 +1,9 @@
 /**
  * The class's day and week for the schedule bar. A school leader reads the
  * school's timetable, which knows the day's own bell and who is covering. The
- * server does not let a teacher read other teachers' periods, so theirs is the
- * bell's periods and what the classrooms meet in, shown only when the server
- * says the day runs on the usual bell. No cover is said there.
+ * server does not let a teacher read other teachers' periods, so theirs has a
+ * bar only when their own classrooms fill the whole week (a self-contained
+ * class) and the day runs on the usual bell. No cover is said there.
  */
 
 import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
@@ -13,7 +13,7 @@ import { useAcademicsI18n } from '../../../lib/i18n'
 import { DAY_IDS } from '../../../lib/classroom-rules'
 import { useSchoolClassPeriods } from '../../../hooks/useScheduleResources'
 import { useSchoolDays } from '../../../hooks/useSchoolDays'
-import { classPeriods, periodsUsed, taughtOn, weekCourses, type BellPeriod, type TaughtPeriod } from './classTimetable'
+import { classPeriods, periodsUsed, taughtOn, weekCourses, wholeWeek, type BellPeriod, type TaughtPeriod } from './classTimetable'
 import { useClassGroup } from './useClassGroup'
 
 const fromServer = (p: TimetablePeriodDto): TaughtPeriod => {
@@ -55,7 +55,7 @@ export function useClassTimetable(section: SectionResponseDto, schoolId: string)
     const unique = [...new Map(skeleton.map((p) => [p.periodId, p])).values()]
     const used = ownBell ? new Set(mine.map((p) => p.classPeriodId)) : new Set([...periodsUsed(group.rows, week), ...mine.map((p) => p.classPeriodId)])
     periods = classPeriods(unique, used, mine.map(fromServer), i18n.language)
-  } else if (ready && !ownBell) {
+  } else if (ready && !ownBell && wholeWeek(items, group.rows, week)) {
     periods = classPeriods(items, periodsUsed(group.rows, week), taughtOn(group.rows, weekday), i18n.language)
   }
 

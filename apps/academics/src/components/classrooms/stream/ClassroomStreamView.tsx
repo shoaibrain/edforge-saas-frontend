@@ -8,7 +8,7 @@ import { useContext } from 'react'
 import { Bell, BookOpen } from 'lucide-react'
 import { ABACContext } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
-import { StreamComposer } from '@edforge/ui'
+import { StreamComposer, useIsPhone } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { ClassComingUp } from './ClassComingUp'
 import { clock, useNowMinutes } from './ClassSchedule'
@@ -25,6 +25,7 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
   const { t, i18n } = useTranslation('portal')
   const navigate = useNavigate()
   const user = useContext(ABACContext)?.user
+  const isPhone = useIsPhone()
   const kinds = usePostKinds(section)
   const open = (tab: 'people' | 'classwork') => navigate({ search: { tab } as never })
   const compose = (post?: string) => navigate({ search: { mode: 'post', ...(post && { post }) } as never })
@@ -44,7 +45,8 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
         now={day.periods.length > 0 ? clock(minutes, i18n.language) : undefined}
         teacher={{ teacherName: section.primaryTeacherName, courseName: section.courseName ?? '' }}
         composer={
-          !closed && kinds.length > 0 ? (
+          // A phone posts from the dock, so the stream starts at what is coming.
+          !isPhone && !closed && kinds.length > 0 ? (
             <StreamComposer author={{ name: user?.name ?? '' }} prompt={t('classroom.tell', { name: section.sectionName ?? section.courseName })} onCompose={compose} jobs={jobs} />
           ) : undefined
         }

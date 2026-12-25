@@ -66,6 +66,18 @@ export function periodsUsed(rows: readonly ClassroomRowLike[], schoolDays: reado
   return new Set(schoolDays.flatMap((day) => taughtOn(rows, day).map((p) => p.periodId)))
 }
 
+/** Whether what is in hand fills every teaching period of every school day, so nothing is left out of a day drawn from it. */
+export function wholeWeek(bell: readonly BellPeriod[], rows: readonly ClassroomRowLike[], schoolDays: readonly number[]): boolean {
+  const teaching = bell.filter((p) => p.isAcademic !== false)
+  return (
+    teaching.length > 0 &&
+    schoolDays.every((day) => {
+      const taught = new Set(taughtOn(rows, day).map((p) => p.periodId))
+      return teaching.every((p) => taught.has(p.periodId))
+    })
+  )
+}
+
 /** Each subject with its periods a day across the school week, most first. */
 export function weekCourses(rows: readonly ClassroomRowLike[], schoolDays: readonly number[]): WeekCourse[] {
   const courses = new Map<string, WeekCourse>()

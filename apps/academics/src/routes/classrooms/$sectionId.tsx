@@ -20,12 +20,16 @@ import {
   TrendingUp,
   AlertTriangle,
   type LucideIcon,
+  Archive,
+  FileDown,
+  Pencil,
+  Trash2,
 } from 'lucide-react'
 import { z } from 'zod'
 import { readApiError } from '@edforge/api-client/errors'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
-import { Button, InlineAlert, PageHero, SegmentedControl, Skeleton, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState } from '@edforge/ui'
+import { Button, InlineAlert, MobilePageFrame, PageHero, SegmentedControl, Skeleton, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
 import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/useStaff'
@@ -322,6 +326,14 @@ export function ClassroomDetailPage() {
       canDelete={section.currentEnrollment === 0}
     />
   ) : undefined
+  const moreItems = !schedPerms.edit
+    ? []
+    : [
+        !closed && { label: t('classrooms.actions.editSection'), icon: Pencil, onPress: () => void navigate({ to: `/classrooms/${sectionId}/edit` }) },
+        { label: t('classrooms.actions.printRoster'), icon: FileDown, onPress: () => void navigate({ search: { tab: 'people', mode: 'roster' } as never }) },
+        offerClose && { label: t('classrooms.actions.closeClassroom'), icon: Archive, destructive: true, onPress: () => void navigate({ search: { tab: activeTab, mode: 'close' } as never }) },
+        schedPerms.delete && section.currentEnrollment === 0 && { label: t('classrooms.actions.deleteClassroom'), icon: Trash2, destructive: true, onPress: () => setConfirmDelete(true) },
+      ].flatMap((item) => (item ? [item] : []))
   // Taking the roll is a task screen of its own (P-5 roll call): no classroom head, no tabs.
   if (search.mode === 'attendance' && !showClose) {
     return (
@@ -333,8 +345,8 @@ export function ClassroomDetailPage() {
       </div>
     )
   }
-  return (
-    <div className="flex min-h-full flex-col gap-4 p-4 lg:p-5">
+  const page = (
+    <>
       {streamOn ? (
         <ClassPageHead
           section={section}
@@ -343,6 +355,7 @@ export function ClassroomDetailPage() {
           markable={markable}
           state={closed ? t('classrooms.closed.status') : section.isActive ? undefined : t('status.inactive')}
           menu={actions}
+          more={moreItems}
           onTakeAttendance={canTakeAttendance && !closed ? () => navigate({ search: { tab: 'progress', mode: 'attendance' } as never }) : undefined}
           onPost={() => navigate({ search: { mode: 'post' } as never })}
         />
@@ -461,6 +474,15 @@ export function ClassroomDetailPage() {
       )}
 
       {deleteSheet}
-    </div>
+    </>
   )
+  // The stream's own head is the page's title on a phone, with no bar above it.
+  if (streamOn && isPhone) {
+    return (
+      <MobilePageFrame chrome="pushed" titleDisplay="content" title={title}>
+        {page}
+      </MobilePageFrame>
+    )
+  }
+  return <div className="flex min-h-full flex-col gap-4 p-4 lg:p-5">{page}</div>
 }

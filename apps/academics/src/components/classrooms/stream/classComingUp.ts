@@ -4,7 +4,7 @@
  * words them, this picks and orders.
  */
 
-export const NO_SCHOOL = new Set(['holiday', 'break', 'non_instructional_day', 'student_holiday', 'weather_day', 'conference_day'])
+export const NO_SCHOOL = new Set(['holiday', 'break', 'non_instructional_day', 'student_holiday', 'weather_day', 'conference_day', 'teacher_only', 'in_service'])
 export const AHEAD_DAYS = 28
 const SHOWN = 3
 
@@ -20,7 +20,7 @@ export interface Dated {
 export interface ComingSources {
   homework: readonly { postId: string; title: string; due?: string }[]
   exams: readonly { examId: string; examName: string; startDate?: string; gradeLevels?: readonly string[] }[]
-  events: readonly { eventKey: string; eventType: string; description?: string; date: string; gradeLevelScope?: readonly string[] }[]
+  events: readonly { eventKey: string; eventType: string; description?: string; isAllDay?: boolean; date: string; gradeLevelScope?: readonly string[] }[]
   meetings: readonly { ptmId: string; title: string; date: string; status: string; gradeLevels?: readonly string[]; sectionIds?: readonly string[] }[]
 }
 
@@ -31,7 +31,8 @@ export function classComingUp(sources: ComingSources, { today, to, grade, sectio
   // A break is one row, on its first day.
   for (const e of [...sources.events].sort((a, b) => a.date.localeCompare(b.date))) {
     const name = `${e.eventType}|${e.description ?? ''}`
-    if (NO_SCHOOL.has(e.eventType) && ahead(e.date) && forGrade(e.gradeLevelScope) && !noSchool.has(name)) {
+    // An afternoon of parent meetings on a conference day leaves the school day standing.
+    if (NO_SCHOOL.has(e.eventType) && e.isAllDay !== false && ahead(e.date) && forGrade(e.gradeLevelScope) && !noSchool.has(name)) {
       noSchool.set(name, { id: `${e.date}-${e.eventKey}`, date: e.date, kind: 'noSchool', title: e.description ?? '' })
     }
   }
