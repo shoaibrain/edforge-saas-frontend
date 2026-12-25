@@ -24,7 +24,7 @@ interface Around {
   context: TeacherContext
 }
 
-export type TeacherToday = { state: 'loading' } | { state: 'no-school' } | ({ state: 'failed'; retry: () => void } & Around) | ({ state: 'ready'; view: TeacherTodayView } & Around)
+export type TeacherToday = { state: 'loading' } | { state: 'no-school'; noClasses: boolean } | ({ state: 'failed'; retry: () => void } & Around) | ({ state: 'ready'; view: TeacherTodayView; noClasses: boolean } & Around)
 
 function hhmm(iso: string, timeZone: string | undefined): string {
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
@@ -54,7 +54,9 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
   return useMemo<TeacherToday>(() => {
     if (own.state === 'loading' || bellLoading) return { state: 'loading' }
     const timetable = own.state === 'ready' ? own.data : undefined
-    if (timetable?.isSchoolDay === false) return { state: 'no-school' }
+    // A teacher nobody has given a class yet: said on the page, which would otherwise be blank.
+    const teachesNone = classes.state === 'ready' && classes.data?.items.length === 0
+    if (timetable?.isSchoolDay === false) return { state: 'no-school', noClasses: teachesNone }
     const periods = timetable?.periods ?? []
     const slots = withDatedTimes(bellData?.items ?? [], periods).map((p) => ({ periodId: p.periodId, name: p.classPeriodName, startTime: p.startTime, endTime: p.endTime, pause: PAUSES.has(p.periodType) }))
     const attendance = new Map<string, ClassAttendance>(
@@ -82,6 +84,6 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
     }
     const around = { homeroom: home && view ? { sectionId: home.sectionId, view } : null, context }
     if (!timetable) return { state: 'failed', retry: () => { own.refetch(); void refetchBell() }, ...around }
-    return { state: 'ready', view: teacherToday({ periods, bell: slots, attendance, now, lessons, coverUnavailable: timetable.coverUnavailable, timeless }), ...around }
+    return { state: 'ready', noClasses: teachesNone && periods.length === 0, view: teacherToday({ periods, bell: slots, attendance, now, lessons, coverUnavailable: timetable.coverUnavailable, timeless }), ...around }
   }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons, timeless])
 }
