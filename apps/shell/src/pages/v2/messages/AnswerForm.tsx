@@ -136,7 +136,7 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
             {form.questions.map((q) => (
               <div key={q.id}>
                 <dt className={cn('text-sm', quiet)}>{q.label}</dt>
-                <dd className="m-0">{said(q, earlier.answers[q.id], t)}</dd>
+                <dd className="m-0">{said(earlier.answers[q.id], t)}</dd>
               </div>
             ))}
           </dl>
@@ -215,7 +215,7 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
         <div className={card}>
           <label className="block">
             <span className="font-semibold">{t('form.sign')}</span>
-            <input value={name} maxLength={150} autoComplete="name" placeholder={t('form.yourName')} data-clarity-mask="true" onChange={(e) => setName(e.target.value)} className="ef-display mt-2 w-full border-0 border-b border-[rgb(var(--separator))] bg-transparent px-0 py-2 text-2xl text-[rgb(var(--text-primary))]" />
+            <input value={name} maxLength={150} autoComplete="name" placeholder={t('form.yourName')} data-clarity-mask="true" onChange={(e) => setName(e.target.value)} className="mt-2 w-full border-0 border-b border-[rgb(var(--separator))] bg-transparent px-0 py-2 text-2xl text-[rgb(var(--text-primary))]" />
           </label>
           <p className={cn('m-0 mt-1 text-sm', quiet)}>{t('form.signing', { name: who })}</p>
           {tried && unsigned && <p className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('form.signNeeded')}</p>}
@@ -232,7 +232,7 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
   )
 }
 
-function said(q: Question, answer: boolean | string | undefined, t: (key: string) => string) {
+function said(answer: boolean | string | undefined, t: (key: string) => string) {
   if (answer === undefined || answer === '') return t('form.blank')
   if (typeof answer === 'boolean') return t(answer ? 'form.yes' : 'form.no')
   return answer
