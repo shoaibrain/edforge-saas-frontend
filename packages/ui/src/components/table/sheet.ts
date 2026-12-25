@@ -95,6 +95,8 @@ export interface SheetPresets {
   after?: readonly SheetChoice[]
   /** Presets that are work waiting (Needs review, Late): while one has a count and is not shown, the phone's Show button carries a dot. */
   waiting?: readonly string[]
+  /** So many presets that the screen draws a shorter search and closer words, to keep each one whole. */
+  tight?: boolean
 }
 
 /** A dropdown filter pill (D-17): grade, class, school, role. */

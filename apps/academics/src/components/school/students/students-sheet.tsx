@@ -140,6 +140,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       ...(sees.bulk && ctx.toFix > 0 ? [{ value: 'tofix', label: t('studentsList.preset.tofix') }] : []),
     ],
     ...(ctx.attendanceOn && { alert: { value: 'absent', label: t('studentsList.preset.absent') } }),
+    ...(callsAbsent(persona) && ctx.attendanceOn && { tight: true }),
   }
   const presets: SheetPresets | undefined = teacher ? (ctx.classes.length > 1 ? { key: 'class', all: t('studentsList.preset.myClasses'), choices: ctx.classes } : undefined) : schoolPresets
   const gradeFilter = { key: 'grade', label: t('studentsList.grade'), all: t('studentsList.preset.all'), choices: ctx.grades }
