@@ -60,10 +60,10 @@ const CARD = 'rounded-2xl bg-[rgb(var(--background-secondary))] dark:border-[0.5
 const GROUP = 'overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))] dark:border-[0.5px] dark:border-[rgb(var(--separator))] [&>li+li]:border-t [&>li+li]:border-[rgb(var(--separator))]'
 const HEAD = 'flex items-baseline gap-3 px-4 pb-1.5 text-phone-footnote font-semibold leading-4.5 text-text-secondary'
 const TIMES = 'ml-auto grid grid-cols-[4.75rem] gap-x-3 text-right tabular-nums whitespace-nowrap md:grid-cols-[4.75rem_4.75rem]'
-/** The Today pill and the day stepper's round buttons (kit `.ef-pill.on-page`, `.pcirc`). */
+/** The Today pill and the day stepper's round buttons (kit `.ef-pill.on-page`, `.pcirc`). The next arrow is drawn at full strength on today. */
 const PILL =
   'h-9 touch:h-11 rounded-full bg-background-secondary text-sm font-medium leading-5.5 text-text-primary shadow-[inset_0_0_0_0.5px_rgb(var(--separator))] hover:bg-background-tertiary'
-const ROUND = 'ef-glass-clear-control ef-press relative grid h-9 w-9 flex-none place-items-center rounded-full border-0 text-[rgb(var(--text-primary))] after:absolute after:-inset-1 after:content-[""] disabled:opacity-50'
+const ROUND = 'ef-glass-clear-control ef-press relative grid h-9 w-9 flex-none place-items-center rounded-full border-0 text-[rgb(var(--text-primary))] after:absolute after:-inset-1 after:content-[""]'
 const STAFF_MORNING = { from: 390, to: 600 }
 const STUDENT_MORNING = { from: 510, to: 600 }
 
@@ -230,7 +230,7 @@ function Gate({ schoolId, on, asking }: { schoolId: string; on: boolean; asking:
         <button type="button" className={cn(PILL, 'px-4')} onClick={() => set({ date: undefined })}>
           {date === today ? t('gateTimes.today') : shortDay(date)}
         </button>
-        <button type="button" className={ROUND} aria-label={t('gateTimes.nextDay')} disabled={date >= today} onClick={() => set({ date: next === today ? undefined : next })}>
+        <button type="button" className={ROUND} aria-label={t('gateTimes.nextDay')} aria-disabled={date >= today || undefined} onClick={() => date < today && set({ date: next === today ? undefined : next })}>
           <ChevronRight aria-hidden="true" className="h-5 w-5" />
         </button>
       </span>
