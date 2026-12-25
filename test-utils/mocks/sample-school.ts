@@ -15,6 +15,7 @@ import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
 import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, Payment, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
 import {
+  classByKey,
   SAMPLE,
   academicYearDto,
   departmentDtos,
@@ -61,9 +62,10 @@ import {
   absences,
 } from '../fixtures/sample-school/day'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
+import { classroomComments, classroomGradebook, classroomPosts, classroomNoticeReaders } from '../fixtures/sample-school/stream'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
-import { FAMILY_BILLS_PAID, LATE_ACCOUNTS, LATE_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE, DRAWN_INVOICE, drawnAccount, invoiceDelivery } from '../fixtures/sample-school/money'
+import { accountOf, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
@@ -167,6 +169,9 @@ export const SWITCHES_ON = {
   acadTransferCertificate: true,
   acadStudentDocuments: true,
   acadStaffMessages: true,
+  // The classroom page's stream and its notices.
+  acadClassroomStream: true,
+  acadNotices: true,
   // Proposed for backend release 2 (edforge #2426, #2546, #2547, #2479, #2534, #2403): the approved screens draw them.
   acadExamWriters: true,
   acadLeaveReturnTime: true,
@@ -338,7 +343,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const items = []
       for (let at = Date.parse(`${from}T00:00:00Z`); at <= Date.parse(`${to}T00:00:00Z`); at += 86_400_000) {
         const date = new Date(at).toISOString().slice(0, 10)
-        items.push(...dayEvents(date).map((e) => ({ date, ...e })))
+        // A closed day holds its own event, as the server's calendar does.
+        const closed = isSchoolDay(date) ? [] : calendarDate(date).calendarEvents.filter((e) => e.eventType !== 'non_instructional_day')
+        items.push(...closed.map((e) => ({ date, eventKey: `${e.eventType}.${date.replaceAll('-', '')}00.0`, ...e })), ...dayEvents(date).map((e) => ({ date, ...e })))
       }
       return HttpResponse.json({ schoolId: params.schoolId, from, to, items })
     }),
@@ -346,6 +353,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [{ routeId: 'bus-3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] })),
     http.get(`${A}/notices/:noticeId/readers`, ({ params, request }) => {
       if (family) return refused('NOTICE_READERS_STAFF_ONLY')
+      const posted = classroomNoticeReaders(String(params.noticeId))
+      if (posted) return HttpResponse.json(posted)
       const readers = noticeReaders(String(params.noticeId))
       return readers ? HttpResponse.json({ ...readers, requiresAck: false, read: [], notRead: [] }) : notFound(new URL(request.url).pathname)
     }),
@@ -472,6 +481,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const s = sectionById(params.sectionId)
       return s ? HttpResponse.json(rosterDto(s)) : notFound(new URL(request.url).pathname)
     }),
+    http.get(`${A}/sections/:sectionId/stream`, ({ params }) => HttpResponse.json({ sectionId: params.sectionId, items: params.sectionId === classByKey('8B').id ? classroomPosts(persona) : [] })),
+    http.get(`${A}/sections/:sectionId/stream/:kind/:postId/comments`, ({ params }) => HttpResponse.json({ items: classroomComments(String(params.postId)) })),
+    // The quizzes on the class page, read by the homeroom teacher and leaders. Nothing is shared from them yet.
+    http.get(`${A}/grades/section/:sectionId`, ({ params, request }) =>
+      params.sectionId !== classByKey('8B').id ? notFound(new URL(request.url).pathname) : family ? refused('FORBIDDEN') : HttpResponse.json(classroomGradebook())),
+    http.get(`${A}/grades/section/:sectionId/shares`, ({ params, request }) => (params.sectionId !== classByKey('8B').id ? notFound(new URL(request.url).pathname) : HttpResponse.json({ items: [] }))),
     http.get(`${A}/sections/:sectionId/lessons`, ({ params }) => {
       const s = sectionById(params.sectionId)
       return s && !family ? HttpResponse.json(lessonList(s)) : refused('FORBIDDEN')
@@ -680,6 +695,20 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (url.searchParams.get('kind') === 'invoice' && csv(url, 'ids').includes(DRAWN_INVOICE.id)) return HttpResponse.json({ items: [invoiceDelivery()] })
       return HttpResponse.json({ items: url.searchParams.get('kind') === 'receipt' ? csv(url, 'ids').flatMap(receiptDelivery) : [] })
     }),
+    // The counter's brothers and sisters.
+    http.get(`${A}/students/:studentId/family`, ({ params }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const household = SAMPLE.families.find((f) => f.studentIds.includes(String(params.studentId)))
+      if (!household) return HttpResponse.json({ family: null, siblings: [] })
+      const { children, memberStudentIds: _members, ...family } = familyListItem(household)
+      return HttpResponse.json({ family: { ...family, updatedAt: STAMPED }, siblings: (children ?? []).filter((c) => c.studentId !== params.studentId).map((c) => ({ studentId: c.studentId, studentName: `${c.firstName} ${c.lastName}`, gradeLevel: c.gradeLevel, status: c.status })) })
+    }),
+    // What the families expected today said, as written on their accounts.
+    http.get('/api/finance/schools/:schoolId/collection-notes', ({ request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const notes = expectedNotes(new URL(request.url).searchParams.get('studentId'))
+      return notes.length ? HttpResponse.json({ items: notes, hasMore: false }) : undefined
+    }),
     http.get('/api/finance/flags/my', () => (readsMoney(persona) ? HttpResponse.json({ switches: { finRemindSend: false, finDeliveryStatus: true } }) : refused('FORBIDDEN'))),
     // Who took back a payment. Only February's void is drawn; no other record's history is held here.
     http.get('/api/finance/schools/:schoolId/audit', ({ request }) => {
@@ -706,7 +735,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
         return HttpResponse.json(page([...LATE_INVOICES, ...FAMILY_BILLS_PAID.map((b) => b.invoice)].filter((i) => i.studentId === student), url))
       }
       if (!readsMoney(persona)) return refused('FORBIDDEN')
-      if (url.searchParams.get('status') !== 'overdue') return undefined
+      const status = url.searchParams.get('status')
+      // One student's bills are all held; of the school's, only the late ones.
+      if (student && !status) return HttpResponse.json(page([...LATE_INVOICES, ...OPEN_INVOICES].filter((i) => i.studentId === student), url))
+      if (status !== 'overdue') return undefined
       return HttpResponse.json(page(LATE_INVOICES.filter((i) => !student || i.studentId === student), url))
     }),
     http.get('/api/finance/schools/:schoolId/invoices/:invoiceId', ({ params }) => {
@@ -722,10 +754,17 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/finance/schools/:schoolId/student-accounts', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
-      if (url.searchParams.get('studentId') === DRAWN_INVOICE.studentId) return HttpResponse.json({ items: [drawnAccount()], hasMore: false })
+      const student = url.searchParams.get('studentId')
+      if (student === DRAWN_INVOICE.studentId) return HttpResponse.json({ items: [drawnAccount()], hasMore: false })
+      if (student) {
+        const account = accountOf(student)
+        return HttpResponse.json({ items: account ? [account] : [], hasMore: false })
+      }
       const sort = url.searchParams.get('sort')
       if (sort !== 'daysLate' && sort !== 'overdueAmount') return undefined
-      const rows = sort === 'daysLate' ? LATE_ACCOUNTS : [...LATE_ACCOUNTS].sort((a, b) => b.overdueAmount! - a.overdueAmount!)
+      // Three families said they would pay today: their accounts carry that promise.
+      const late = LATE_ACCOUNTS.map((a) => EXPECTED_ACCOUNTS.find((e) => e.studentId === a.studentId) ?? a)
+      const rows = sort === 'daysLate' ? late : late.sort((a, b) => b.overdueAmount! - a.overdueAmount!)
       return HttpResponse.json({ items: rows.slice(0, Number(url.searchParams.get('limit') ?? 20)), hasMore: false })
     }),
   ]

@@ -15,10 +15,10 @@ import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
-import { EXPECTED_ACCOUNTS, PAYMENTS_TODAY, expectedNotes, DRAWN_INVOICE, askedVoid, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
+import { DRAWN_INVOICE, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, drawnAccount, expectedNotes, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
-import { cashTodayOf, moneyDashboard, paymentsSummaryOf, SWITCHES_ON, scoresAsked } from './sample-school'
+import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked } from './sample-school'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -491,6 +491,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${PAYMENTS}:empty`]: noPayments,
   [`${PAYMENTS}:error`]: [earlierPaymentsFail],
   [`${PAYMENTS}:loading`]: [http.get(`${F}/payments`, held), http.get(`${F}/payments/summary`, held), http.get(`${F}/dashboard/summary`, held)],
+
   [`${FINANCE_HOME}:default`]: homeAs(DRAWN_MONEY.usual),
   [`${FINANCE_HOME}:big`]: homeAs(DRAWN_MONEY.big),
   // The capture cuts the network once the page is read.

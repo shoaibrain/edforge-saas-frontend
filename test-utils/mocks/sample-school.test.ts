@@ -204,11 +204,11 @@ describe('Today', () => {
     const left = o.sectionCompletion.sections.filter((s) => s.expected && !s.isComplete)
     expect(left.map((s) => s.sectionId)).toEqual([classByKey('7A').id, classByKey('9B').id])
   })
-  it('26 classes are in session in every period, with today\u2019s four covers', async () => {
+  it('26 classes are in session in every period, with today\u2019s five covers', async () => {
     const t = sectionTimetableResponseSchema.parse(await leader(`/api/academics/sections?view=timetable&scope=school&date=${TODAY}`))
     for (let order = 1; order <= 8; order++) expect(t.periods.filter((p) => p.order === order)).toHaveLength(26)
     expect(t.periods.filter((p) => p.cover).map((p) => [p.order, p.sectionName, p.cover!.substituteName])).toEqual([
-      [1, 'Grade 5 A', 'Kyle Lindgren'], [1, 'Grade 10 A', 'Paige Young'], [1, 'Grade 11 B', 'Angelina Turner'], [2, 'Grade 11 B', 'Walter Lawson'],
+      [1, 'Grade 5 A', 'Kyle Lindgren'], [1, 'Grade 10 A', 'Paige Young'], [1, 'Grade 11 B', 'Angelina Turner'], [2, 'Grade 11 B', 'Walter Lawson'], [8, 'Grade 8 B', 'Kyle Lindgren'],
     ])
     expect(t.periods.find((p) => p.cover?.substituteName === 'Walter Lawson')).toMatchObject({ courseName: 'Science', room: 'Room 303' })
   })
