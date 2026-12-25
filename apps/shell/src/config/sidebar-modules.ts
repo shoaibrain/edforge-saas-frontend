@@ -13,6 +13,7 @@
  * The home module is dynamically selected based on the user's role in their active school.
  */
 
+import type { FeatureKey } from '@edforge/api-client/features'
 import {
   GraduationCap,
   GalleryVerticalEnd,
@@ -83,6 +84,9 @@ export interface NavItem {
 
   // Shown only while the active school has this module switch on (`features.<name>`)
   requiresSchoolFeature?: 'staffAttendance'
+
+  // Shown only while this server switch is on
+  requiresFeature?: FeatureKey
 
   // Badge for notifications/counts
   badge?: number | string
@@ -336,6 +340,15 @@ const settingsModule: ModuleConfig = {
           href: '/settings/school',
           permission: { action: 'view', resource: 'settings:school' },
           requiresActiveSchool: true,
+        },
+        {
+          id: 'who-can',
+          label: 'Who can do what',
+          icon: UserCheck,
+          href: '/settings/school/who-can',
+          requiresActiveSchool: true,
+          requiresFeature: 'acadSchoolAccessChoices',
+          visibleTo: canSeeActivity,
         },
       ],
     },

@@ -5,6 +5,7 @@
  * and school context requirements.
  */
 
+import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useAuthStore } from '../stores/auth.store'
@@ -26,6 +27,8 @@ function useNavItemVisible(): (item: NavItem) => boolean {
     enabled: false,
   }).data as { features?: Record<string, boolean | undefined> } | undefined
 
+  const { isOn } = useFeatureSwitches()
+
   return useCallback(
     (item: NavItem) => {
       if (!user) return false
@@ -42,12 +45,13 @@ function useNavItemVisible(): (item: NavItem) => boolean {
       }
 
       if (item.visibleTo && !item.visibleTo(user, activeSchoolId)) return false
+      if (item.requiresFeature && !isOn(item.requiresFeature)) return false
       if (item.requiresSchoolFeature && schoolConfig?.features?.[item.requiresSchoolFeature] !== true) return false
 
       // Check school context requirement
       return !(item.requiresActiveSchool && !activeSchoolId)
     },
-    [user, activeSchoolId, checkPermission, schoolConfig]
+    [user, activeSchoolId, checkPermission, schoolConfig, isOn]
   )
 }
 

@@ -25,6 +25,7 @@ export const settings: SearchModule = {
       next: 'search.next.openSetting',
     }),
     setting('school-profile', 'sidebar.school-overview', School, '/settings/school', { requiresActiveSchool: true }),
+    setting('who-can', 'sidebar.who-can', UserCheck, '/settings/school/who-can', { requiresActiveSchool: true, requiresFeature: 'acadSchoolAccessChoices' }),
     setting('organization', 'sidebar.organization', Network, '/settings/organization'),
     setting('access', 'sidebar.users-access', UserCheck, '/settings/organization/access', { words: 'search.words.access' }),
     setting('activity', 'sidebar.audit-trail', History, '/settings/audit'),

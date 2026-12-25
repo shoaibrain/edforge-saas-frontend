@@ -52,6 +52,7 @@ vi.mock('../../hooks/useSecureNavItems', () => ({
           const user = state.user!
           if (item.permission && !state.granted.has(`${item.permission.resource}:${item.permission.action}`)) return false
           if (item.tenantRoles && !item.tenantRoles.includes(user.globalRole)) return false
+          if (item.requiresFeature) return false // no server switch is on here
           return !item.visibleTo || item.visibleTo(user, SCHOOLS.scoggins.id)
         }),
       }))

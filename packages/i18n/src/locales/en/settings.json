@@ -2401,5 +2401,49 @@
     "turnedOn": "Staff attendance is on. It shows in People › Attendance.",
     "turnedOff": "Staff attendance is off.",
     "failed": "Staff attendance could not be changed. Try again."
+  },
+  "whoCan": {
+    "title": "Who can do what",
+    "back": "Settings",
+    "default": "Default",
+    "group": {
+      "signIns": "Sign-ins",
+      "school": "School"
+    },
+    "lead": {
+      "staffSignIns": "Staff sign-ins are given by",
+      "results": "Exam results are published by",
+      "notices": "Notices go to families from"
+    },
+    "job": {
+      "staffSignIns": "give staff their sign-ins",
+      "results": "publish exam results",
+      "notices": "send notices to families"
+    },
+    "choice": {
+      "adminsOnly": "admins only",
+      "principal": "admins or the principal",
+      "vicePrincipal": "admins, the principal or the vice principal",
+      "staff": "admins, the principal, the vice principal, or office, library, IT, support and contract staff"
+    },
+    "role": {
+      "Principal": "principal",
+      "VicePrincipal": "vice principal",
+      "Staff": "office staff"
+    },
+    "nobody": "No one is in this job yet: {{jobs}}.",
+    "footer": "Someone with two jobs can do what either job allows. Everything else follows the person’s job.",
+    "accountant": "Only an organization admin can add an accountant.",
+    "readOnly": "An organization admin changes these.",
+    "loses": "{{who}} will no longer {{job}}.",
+    "effect": "Takes effect within 5 minutes.",
+    "saved": "Saved. Takes effect within 5 minutes.",
+    "saveFailed": "Couldn’t save. Try again.",
+    "changedElsewhere": "Someone else changed this. Check it and save again.",
+    "subject": {
+      "Principal": "The principal",
+      "VicePrincipal": "The vice principal",
+      "Staff": "Office staff"
+    }
   }
 }

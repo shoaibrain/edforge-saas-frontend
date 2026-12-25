@@ -101,6 +101,7 @@ export const FEATURE_KEYS = [
   'acadAttendanceNudge',
   'acadCalendarEventDetail',
   'acadCoarseActivity',
+  'acadSchoolAccessChoices',
   'acadResidenceRoomRules',
   'acadTransportRiderDays',
   'acadNoticeReaders',
