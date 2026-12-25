@@ -59,11 +59,13 @@ function renderPage(Page: ComponentType) {
   )
 }
 
-const yearCalls = () => h.apiGet.mock.calls.filter(([url]) => url === YEARS_URL).length
+// The overview reads the current year, as the frame does; the other pages read the list.
+const isYearRead = (url: unknown) => url === YEARS_URL || url === `${YEARS_URL}/current`
+const yearCalls = () => h.apiGet.mock.calls.filter(([url]) => isYearRead(url)).length
 
 beforeEach(() => {
   h.apiGet.mockReset()
-  h.apiGet.mockImplementation((url: string) => (url === YEARS_URL ? Promise.reject(h.yearsResponse) : new Promise(() => {})))
+  h.apiGet.mockImplementation((url: string) => (isYearRead(url) ? Promise.reject(h.yearsResponse) : new Promise(() => {})))
   h.yearsResponse = refused
 })
 
