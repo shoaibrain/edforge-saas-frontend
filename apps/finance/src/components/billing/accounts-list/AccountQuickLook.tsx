@@ -68,7 +68,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
         <div className="flex flex-wrap gap-2">
           {row.owed > 0 && onPay && <Button onClick={onPay} className="flex-1">{k('quick.pay')}</Button>}
           <Button variant="secondary" onClick={onOpen}>{k('quick.open')}</Button>
-          {onRemind && onPromise && <FollowUpActions name={row.name} t={t} onRemind={onRemind} onPromise={onPromise} />}
+          {onPromise && <FollowUpActions name={row.name} t={t} onRemind={onRemind} onPromise={onPromise} />}
         </div>
       }
     >
@@ -85,7 +85,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
           )}
         </p>
       )}
-      {onRemind && <FollowUpCell account={row.account} t={t} dayLabel={(iso) => dayLabel(iso, calendar, lang)} />}
+      {onPromise && <FollowUpCell account={row.account} t={t} dayLabel={(iso) => dayLabel(iso, calendar, lang)} />}
       <div>
         <p className="mb-1.5 text-sm font-semibold text-[rgb(var(--text-secondary))]">{k('quick.oldest')}</p>
         <ul className="flex flex-col gap-1.5 text-sm">

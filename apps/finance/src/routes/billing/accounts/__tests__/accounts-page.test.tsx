@@ -27,6 +27,7 @@ const h = vi.hoisted(() => ({
   payablesArgs: [] as unknown[][],
   personas: ['admin'] as string[],
   summaryArgs: [] as unknown[][],
+  contract: false,
 }))
 
 vi.mock('@edforge/finance-services', async () => ({
@@ -46,7 +47,7 @@ vi.mock('@edforge/finance-services', async () => ({
   },
   useStudentFamily: () => ({ data: { family: { id: 'f', name: 'Ansel' }, siblings: [] } }),
 }))
-vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas, useFinanceFlag: () => false, usePermission: () => true, useIsSchoolAccountant: () => h.personas.includes('accountant') }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas, useFinanceFlag: () => h.contract, usePermission: () => true, useIsSchoolAccountant: () => h.personas.includes('accountant') }))
 vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => false }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-21' }))
@@ -77,6 +78,7 @@ beforeEach(() => {
   h.summaryArgs = []
   h.hasMore = false
   h.personas = ['admin']
+  h.contract = false
 })
 afterEach(cleanup)
 
@@ -89,6 +91,17 @@ describe('Accounts', () => {
     expect(listCalls()[0]).toEqual({ sort: 'daysLate', include: 'payerContact', enrollment: 'active' })
     expect(shown()).toEqual(['Aahil Ansel', 'Rita Gurung'])
     expect(screen.queryByText('Sita Ansel')).toBeNull()
+  })
+
+  it('with the contract on, the late presets read the list that carries follow-up, in either order', () => {
+    h.contract = true
+    render(<Page />)
+    expect(listCalls()[0]).toEqual({ sort: 'followUp', late: true, include: 'payerContact', enrollment: 'active' })
+    cleanup()
+    h.listArgs = []
+    h.search = { order: 'amount' }
+    render(<Page />)
+    expect(listCalls()[0]).toEqual({ sort: 'owed', late: true, include: 'payerContact', enrollment: 'active' })
   })
 
   it('the accountant opens on 30 days or more late, and can call the parent from the quick look', () => {

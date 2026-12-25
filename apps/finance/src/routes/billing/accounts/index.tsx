@@ -8,7 +8,7 @@
  * table (`?sel=`); a phone opens the account. The address holds the view.
  * Route: /finance/accounts.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronRight, Download } from 'lucide-react'
 import { carryName } from '@edforge/config/carried-name'
@@ -108,6 +108,12 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const loaded = useMemo(() => loadedAccountsView(all.items, view.grade, compareGrades, { ranked: searching }), [all.items, view.grade, searching])
   const rows = onLate ? lateRows.filter((r) => inPreset(r, view.chip as 'late' | 'promised')) : loaded.rows
   const grades = useMemo(() => [...new Set([...all.items, ...late.items].flatMap((a) => (a.gradeLevel ? [a.gradeLevel] : [])))].sort(compareGrades), [all.items, late.items])
+  // A page can hold nobody late enough for the preset while later pages do.
+  const readOn = onLate && rows.length === 0 && late.hasMore && !late.isLoading && !late.isFetchingNextPage && !late.error
+  const loadMoreLate = late.loadMore
+  useEffect(() => {
+    if (readOn) void loadMoreLate()
+  }, [readOn, loadMoreLate])
   // A count over part of the accounts would read as the whole, so it is left out.
   const lateKnown = !late.isLoading && !late.hasMore && !late.partial && !late.error
   const counts: Record<string, number> = {
@@ -148,7 +154,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const notes = useCreateCollectionNote(schoolId)
 
   const failed = !!list.error && list.items.length === 0
-  const state: ListStateKind | null = failed ? 'error' : !settingsReady || (list.isLoading && list.items.length === 0) ? 'loading' : rows.length === 0 ? (url.narrowed || view.chip !== 'all' ? 'filtered' : 'empty') : null
+  const state: ListStateKind | null = failed ? 'error' : !settingsReady || (list.isLoading && list.items.length === 0) || readOn ? 'loading' : rows.length === 0 ? (url.narrowed || view.chip !== 'all' ? 'filtered' : 'empty') : null
 
   // Every row of the view, once every page is loaded: an export of a part would read as the whole.
   const exportRows = () => {
@@ -186,7 +192,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const more = [
     ...shows.filter(([value]) => value !== view.show).map(([value, label]) => ({ label, onSelect: () => go({ show: value, sel: undefined }) })),
     { label: enrolledOnly ? k('withLeavers') : k('enrolledOnly'), onSelect: () => go({ status: enrolledOnly ? 'all' : undefined, sel: undefined }) },
-    ...(onLate ? [{ label: view.order === 'amount' ? k('byDays') : k('byAmount'), onSelect: () => go({ order: view.order === 'amount' ? undefined : 'amount' }) }] : []),
+    ...(onLate ? [{ label: view.order === 'amount' ? k(contract ? 'byFollowUp' : 'byDays') : k('byAmount'), onSelect: () => go({ order: view.order === 'amount' ? undefined : 'amount' }) }] : []),
     ...(contract ? [{ label: k('byFamily'), onSelect: () => go({ group: 'family', sel: undefined }) }] : []),
   ]
   const narrowedBy = [
@@ -231,7 +237,9 @@ function Accounts({ schoolId }: { schoolId: string }) {
             returnFocus={() => undefined}
             onPay={canTake ? () => pay(selected) : undefined}
             onOpen={() => openAccount(selected)}
-            {...(contract && selected.account.followUp ? { onRemind: () => setRemind(selected), onPromise: () => setPromise(selected) } : {})}
+            {...(contract && selected.account.followUp ? { onPromise: () => setPromise(selected) } : {})}
+            // Nobody may be contacted for this student: nothing to send.
+            {...(contract && selected.account.followUp && selected.contact !== null ? { onRemind: () => setRemind(selected) } : {})}
           />
         ) : undefined
       }
@@ -249,7 +257,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
         stateView={state === 'error' ? <ErrorState title={l('empty.error')} onRetry={() => void list.refetch()} /> : undefined}
         note={note}
         more={phone ? undefined : more}
-        foot={onLate ? k('foot') : undefined}
+        foot={onLate ? k(view.chip === 'promised' ? 'footPromised' : contract && view.order !== 'amount' ? 'footFollowUp' : 'foot') : undefined}
         onEndReached={list.hasMore ? () => list.loadMore() : undefined}
       />
     </TableBeside>
