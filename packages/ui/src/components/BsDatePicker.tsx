@@ -10,7 +10,7 @@
  * when there is no value (a birthday opens years back, not on this month).
  */
 
-import { useState, useMemo, useCallback, useRef, useEffect, useId } from 'react'
+import { useState, useMemo, useCallback, useRef, useEffect, useId, useLayoutEffect } from 'react'
 import { Portal } from '@headlessui/react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -426,20 +426,32 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
     return () => window.removeEventListener('resize', onResize)
   }, [showPicker])
 
+  // The panel's own height, measured so it is placed where all of it can be reached.
+  const [popupHeight, setPopupHeight] = useState(0)
+  useLayoutEffect(() => {
+    const height = showPicker ? (popupRef.current?.scrollHeight ?? 0) : 0
+    if (height !== popupHeight) setPopupHeight(height)
+  })
+
   // Calculate popup position
   const getPopupStyle = (): React.CSSProperties => {
     if (!triggerRef.current) return { position: 'fixed', top: 0, left: 0 }
     const rect = triggerRef.current.getBoundingClientRect()
-    const spaceBelow = window.innerHeight - rect.bottom
-    const openAbove = spaceBelow < 320
     // The panel is 20rem, or on a phone up to 22rem and never wider than the screen less 1rem; keep 8px clear on both sides.
     const width = window.innerWidth < 768 ? Math.min(352, window.innerWidth - 16) : 320
+    // Under the field if it fits there, else above it, else over it from as low as it fits; a screen
+    // shorter than the panel gets a panel that scrolls.
+    const lowest = window.innerHeight - 8 - popupHeight
+    const below = rect.bottom + 4
+    const above = rect.top - 4 - popupHeight
+    const top = below <= lowest ? below : above >= 8 ? above : Math.max(8, lowest)
 
     return {
       position: 'fixed',
       left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
-      top: openAbove ? undefined : rect.bottom + 4,
-      bottom: openAbove ? window.innerHeight - rect.top + 4 : undefined,
+      top,
+      maxHeight: window.innerHeight - 16,
+      overflowY: 'auto',
       zIndex: 9999,
     }
   }

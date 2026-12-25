@@ -240,3 +240,30 @@ describe('DateInput on phones, in both calendars (#976 QA P1-2)', () => {
     phoneSized(typed)
   })
 })
+
+describe('DateInput popup on a short screen', () => {
+  const open = (triggerTop: number, screenHeight: number) => {
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: triggerTop, bottom: triggerTop + 40, left: 100 } as DOMRect)
+    const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(440)
+    vi.stubGlobal('innerHeight', screenHeight)
+    render(<DateInput calendarSystem="bikram_sambat" label="Starts" onChange={vi.fn()} today="2027-02-10" />)
+    fireEvent.click(screen.getByRole('button', { name: /Starts/ }))
+    const style = screen.getByRole('dialog').parentElement!.style
+    rect.mockRestore()
+    height.mockRestore()
+    vi.unstubAllGlobals()
+    return style
+  }
+
+  it.each([
+    ['under the field when it fits', 100, 900, '144px'],
+    ['above it when only that fits', 600, 720, '156px'],
+    ['over it, all on screen, when neither does', 360, 720, '272px'],
+    ['from the top when the screen is shorter than the panel', 200, 400, '8px'],
+  ])('places it %s', (_, triggerTop, screenHeight, top) => {
+    const style = open(triggerTop, screenHeight)
+    expect(style.top).toBe(top)
+    expect(style.maxHeight).toBe(`${screenHeight - 16}px`)
+    expect(style.overflowY).toBe('auto')
+  })
+})
