@@ -6809,6 +6809,7 @@
     "cardCount_one": "{{value}} विद्यार्थी",
     "cardCount_other": "{{value}} विद्यार्थी",
     "nearlyFull": "लगभग भरिएको",
+    "noneToday": "आज हाजिरी छैन",
     "noTeacher": "कक्षा शिक्षक छैन",
     "mismatchLine": "{{name}} {{grade}} मा भर्ना छन्",
     "remind": "सम्झाउनुहोस्",
