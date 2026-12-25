@@ -44,6 +44,26 @@ export const LATE_INVOICES: readonly Invoice[] = LATE_BILLS.flatMap(({ student, 
   })
 }).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
 
+/** What the office last did about each long-late account (FIGURES.md, the accounts screen). */
+const CONTACT: Record<string, Pick<BillingAccount, 'lastNotice'> | { promised: string }> = {
+  'Alexandra Kowalski-Brennan': { lastNotice: { sentAt: at('2027-02-08', '15:00'), channel: 'phone' } },
+  'Grace Sullivan': { promised: '2027-02-12' },
+  'Dylan Brooks': { lastNotice: { sentAt: at('2027-02-01', '09:00'), channel: 'whatsapp' } },
+  'Rosa Shepherd': { lastNotice: { sentAt: at('2027-02-03', '11:00'), channel: 'phone' } },
+  'Brady Miller': { lastNotice: { sentAt: at('2027-02-01', '09:00'), channel: 'whatsapp' } },
+  'Nina Turner': { promised: '2027-02-11' },
+  'Seth Chavez': { promised: '2027-02-12' },
+}
+const contactOf = (student: string, owed: number): Pick<BillingAccount, 'lastNotice' | 'promise'> => {
+  const last = CONTACT[student]
+  if (!last) return {}
+  return 'promised' in last ? { promise: { id: relatedId(studentNamed(student).id, 'd4000000'), amount: owed, promisedDate: last.promised, state: 'pending' } } : last
+}
+const payerOf = (studentId: string): BillingAccount['payerContact'] => {
+  const [g] = sampleFamily(sampleStudent(studentId).familyId).guardians
+  return { name: name(g), relationship: g.relation, phone: g.phone, source: 'guardian' }
+}
+
 /** The 14 accounts with something late, the longest late first. */
 export const LATE_ACCOUNTS: readonly BillingAccount[] = LATE_BILLS.map(({ student, months }): BillingAccount => {
   const s = studentNamed(student)
@@ -54,6 +74,7 @@ export const LATE_ACCOUNTS: readonly BillingAccount[] = LATE_BILLS.map(({ studen
     balance: owed, totalPaid: (BILLS_SENT - months.length) * mine[0].grandTotal, lastPaymentDate: { Nov: '2026-10-28', Dec: '2026-11-30', Jan: '2026-12-30' }[months[0]],
     overdueAmount: owed, openInvoiceCount: mine.length, oldestDueDate: mine[0].dueDate, daysLate: daysLate(mine[0].dueDate),
     createdAt: at(SAMPLE.year.startDate, '08:00'), updatedAt: at(TODAY, '08:00'),
+    payerContact: payerOf(s.id), ...contactOf(student, owed),
   }
 }).sort((a, b) => b.daysLate! - a.daysLate! || b.overdueAmount! - a.overdueAmount!)
 

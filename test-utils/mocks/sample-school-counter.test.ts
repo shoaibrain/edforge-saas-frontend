@@ -15,7 +15,7 @@ const F = `/finance/schools/${SAMPLE.school.id}`
 describe('the counter sample data', () => {
   it('marks the three accounts whose families said they would pay today', async () => {
     const { items } = await get(`${F}/student-accounts?sort=daysLate&limit=50`)
-    expect(items.filter((a: { promise?: unknown }) => a.promise).map((a: { studentName: string }) => a.studentName).sort()).toEqual(['Chloe Greene', 'Kyle Rivera', 'Summer Porter'])
+    expect(items.filter((a: { promise?: { promisedDate: string } }) => a.promise?.promisedDate === '2027-02-10').map((a: { studentName: string }) => a.studentName).sort()).toEqual(['Chloe Greene', 'Kyle Rivera', 'Summer Porter'])
   })
   it('holds one student’s bills and the sister’s bill not yet due', async () => {
     const family = await get(`/academics/students/${id('Ethan Carter')}/family`)
