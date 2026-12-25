@@ -423,7 +423,8 @@
       "exam": "Create an exam",
       "payment": "Take a payment",
       "invoices": "Bill students",
-      "event": "Add to the calendar"
+      "event": "Add to the calendar",
+      "sendReceipts": "Send receipts"
     },
     "module": {
       "home": "Today",

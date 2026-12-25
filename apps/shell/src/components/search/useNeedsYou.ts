@@ -78,7 +78,7 @@ export function useNeedsYou(role: V2Role | null, enabled: boolean): { needs: Sea
     if (role === 'accountant' && unsent) {
       const n = unsent.ids.length
       const href = '/home?receipts=send'
-      jobs.push({ key: 'job:sendReceipts', kind: 'action', title: portal('accountantToday.sendReceipts', { count: n, n }), href, icon: Send })
+      jobs.push({ key: 'job:sendReceipts', kind: 'action', title: t('search.action.sendReceipts'), href, icon: Send })
       out.push({
         key: 'need:receipts',
         kind: 'page',

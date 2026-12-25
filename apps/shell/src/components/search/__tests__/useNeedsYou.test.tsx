@@ -30,7 +30,7 @@ describe('the accountant’s search before typing', () => {
   it('offers to send the receipts that haven’t gone, first under Needs you', async () => {
     const { result } = renderHook(() => useNeedsYou('accountant', true), { wrapper })
     await waitFor(() => expect(result.current.jobs).toHaveLength(1), { timeout: 5000 })
-    expect(result.current.jobs[0]).toMatchObject({ title: 'Send 2 receipts', href: '/home?receipts=send' })
+    expect(result.current.jobs[0]).toMatchObject({ title: 'Send receipts', href: '/home?receipts=send' })
     expect(result.current.needs[0]).toMatchObject({ title: '2 payments need a receipt', detail: '$13,050, this morning' })
   })
 })
