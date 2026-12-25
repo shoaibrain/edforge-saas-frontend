@@ -42,3 +42,15 @@ describe('thisWeek', () => {
     expect(thisWeek({ today: '2027-02-10', exams: [], events: part, gradeSize: SIZE })).toBeNull()
   })
 })
+
+describe('the calendar’s day markers', () => {
+  it('draws no row for them and counts none', () => {
+    const e = (eventKey: string, eventType: string, description: string) => ({ eventKey, eventType, description })
+    const view = thisWeek({
+      today: '2026-12-25', exams: [], gradeSize: new Map(),
+      events: new Map([['2026-12-27', [e('a', 'instructional_day', ''), e('s', 'school_program', 'Sports day')]], ['2026-12-28', [e('b', 'instructional_day', '')]]]),
+    })
+    expect(view?.rows.map((r) => r.title)).toEqual(['Sports day'])
+    expect(view?.foot.text).toBe('1 event in the next 7 days')
+  })
+})
