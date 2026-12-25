@@ -108,8 +108,9 @@ export function WhoCanContent({ schoolId, canChange }: { schoolId: string; canCh
     const names = [...new Set([...(holders.admins ?? []), ...roles.flatMap((role) => holders.jobs[role] ?? [])])]
     return [vacant.length > 0 ? t('whoCan.nobody', { jobs: vacant.join(', ') }) : '', names.join(', ')].filter(Boolean).join(' ')
   }
-  const losers = loss?.roles.flatMap((role) => (holders.jobs[role]?.length ? holders.jobs[role] : [t(`whoCan.subject.${role}`)])) ?? []
-  const lossLine = loss && t('whoCan.loses', { who: losers.join(', '), job: t(`whoCan.job.${loss.question}`) })
+  // A vacant job loses nothing; a job whose people we can't list is named by the job.
+  const losers = loss?.roles.flatMap((role) => holders.jobs[role] ?? [t(`whoCan.subject.${role}`)]) ?? []
+  const lossLine = loss && losers.length > 0 && t('whoCan.loses', { who: losers.join(', '), job: t(`whoCan.job.${loss.question}`) })
 
   return (
     <SettingsFrame title={title} back={back} width="narrow" lead={activeSchool?.name}>

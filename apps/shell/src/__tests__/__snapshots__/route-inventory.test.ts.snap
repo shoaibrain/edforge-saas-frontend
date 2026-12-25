@@ -132,6 +132,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /settings/school/attendance  → /settings/school
 /settings/school/grades  → /academics/setup/classes
 /settings/school/rooms  → /academics/setup/rooms
+/settings/school/who-can
 /settings/school/year  → /academics/setup/year
 /settings/security
 /settings/security-policies  → /settings/organization/access?tab=roles
