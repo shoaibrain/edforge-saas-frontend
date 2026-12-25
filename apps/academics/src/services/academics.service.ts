@@ -602,8 +602,9 @@ export interface StudentDescriptorPatchInput {
 export async function updateStudentDescriptors(
   studentId: string,
   data: StudentDescriptorPatchInput,
+  schoolId: string,
 ): Promise<StudentResponseDto> {
-  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors`, data)
+  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors?schoolId=${encodeURIComponent(schoolId)}`, data)
 }
 
 /**
@@ -789,8 +790,8 @@ export async function startIemisImport(
  * Returns the full record. Frontend should call this every 2s while
  * `status` is `queued` or `running`, and stop on `succeeded` / `failed`.
  */
-export async function getIemisImportJob(jobId: string): Promise<IemisImportJob> {
-  return apiGet<IemisImportJob>(`/academics/students/import/iemis/jobs/${jobId}`)
+export async function getIemisImportJob(jobId: string, schoolId: string): Promise<IemisImportJob> {
+  return apiGet<IemisImportJob>(`/academics/students/import/iemis/jobs/${jobId}`, { schoolId })
 }
 
 // ============================================================================
