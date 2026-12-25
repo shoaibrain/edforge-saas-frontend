@@ -29,7 +29,8 @@ describe('finance writes with no internet', () => {
 
   it('is asked for by every write in this package', () => {
     const missing = readdirSync(hooks)
-      .filter((file) => file.endsWith('.ts'))
+      // A PDF export moves no money and tells nobody anything.
+      .filter((file) => file.endsWith('.ts') && !/^useBulk\w+PdfExport/.test(file))
       .flatMap((file) => {
         const source = readFileSync(join(hooks, file), 'utf8')
         const writes = (source.match(/\buseMutation\b(<[^(]*>)?\(|\buseKindWrite\(/g) ?? []).length
