@@ -29,6 +29,7 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { usePresenceSummary } from '../../../hooks/usePresenceSummary'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
+import { callablePhone } from '../../../lib/school/students'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
 
 // ============================================================================
@@ -63,6 +64,7 @@ export function groupGuardianRows(guardians: Guardian[]): { guardian: Guardian; 
     }
     if (g.relationship && !existing.relationships.includes(g.relationship)) existing.relationships.push(g.relationship)
     if (g.isPrimary) existing.guardian = { ...existing.guardian, isPrimary: true }
+    if (g.contactRestricted) existing.guardian = { ...existing.guardian, contactRestricted: true }
   }
   return [...groups.values()]
 }
@@ -111,6 +113,9 @@ function GuardianRow({
   const canRepair = canEdit && !!onRepairLink && !!guardian.guardianId && !!guardian.email && status !== 'linked' && status !== 'invited'
   const coarseBand = presence ? presenceBandOf(presence) : null
   const guardianName = `${guardian.firstName} ${guardian.lastName}`.trim()
+  const callPhone = callablePhone(guardian)
+  // A contact-restricted guardian is a name and the mark: no link, and no number a phone would turn into one.
+  const shown = guardian.contactRestricted ? undefined : guardian
 
   return (
     <div className="py-4 first:pt-0 last:pb-0 border-b border-border-tertiary last:border-0">
@@ -138,10 +143,10 @@ function GuardianRow({
           <div className="flex flex-wrap items-center gap-1.5 mt-2">
             {status && <GuardianLinkBadge status={status} failureCode={guardian.linkFailureCode} />}
             {coarseBand && <PresenceDot online={false} label={t(`guardianPresence.${coarseBand}`)} />}
-            {guardian.phone && coarseBand === 'never' && (
+            {callPhone && coarseBand === 'never' && (
               <a
                 href={whatsappHref(
-                  guardian.phone,
+                  callPhone,
                   t('guardianPresence.whatsappMessage', { name: guardianName, student: studentName ?? '' }),
                 )}
                 target="_blank"
@@ -170,20 +175,20 @@ function GuardianRow({
 
         {/* Right: Quick contact + expand */}
         <div className="flex items-center gap-2 flex-shrink-0">
-          {guardian.phone && (
+          {callPhone && (
             <a
-              href={`tel:${guardian.phone}`}
+              href={`tel:${callPhone}`}
               className="p-1.5 text-text-tertiary hover:text-text-primary hover:bg-surface-secondary rounded-lg transition-colors"
-              title={guardian.phone}
+              title={callPhone}
             >
               <Phone className="w-4 h-4" />
             </a>
           )}
-          {guardian.email && (
+          {shown?.email && (
             <a
-              href={`mailto:${guardian.email}`}
+              href={`mailto:${shown.email}`}
               className="p-1.5 text-text-tertiary hover:text-text-primary hover:bg-surface-secondary rounded-lg transition-colors"
-              title={guardian.email}
+              title={shown.email}
             >
               <Mail className="w-4 h-4" />
             </a>
@@ -202,32 +207,32 @@ function GuardianRow({
       {/* Expanded details */}
       {expanded && (
         <div className="mt-3 ml-0 pl-0 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
-          {guardian.phone && (
+          {shown?.phone && (
             <div>
-              <span className="text-xs text-text-tertiary uppercase tracking-wide">{t('fields.phone')}</span>
+              <span className="text-xs text-text-tertiary">{t('fields.phone')}</span>
               <p className="text-text-primary mt-0.5">
-                {guardian.phone}
-                {guardian.phoneType && (
-                  <span className="text-text-tertiary capitalize ml-1">({guardian.phoneType})</span>
+                {shown.phone}
+                {shown.phoneType && (
+                  <span className="text-text-tertiary capitalize ml-1">({shown.phoneType})</span>
                 )}
               </p>
             </div>
           )}
-          {guardian.alternatePhone && (
+          {shown?.alternatePhone && (
             <div>
-              <span className="text-xs text-text-tertiary uppercase tracking-wide">{t('fields.altPhone')}</span>
-              <p className="text-text-primary mt-0.5">{guardian.alternatePhone}</p>
+              <span className="text-xs text-text-tertiary">{t('fields.altPhone')}</span>
+              <p className="text-text-primary mt-0.5">{shown.alternatePhone}</p>
             </div>
           )}
-          {guardian.email && (
+          {shown?.email && (
             <div>
-              <span className="text-xs text-text-tertiary uppercase tracking-wide">{t('fields.email')}</span>
-              <p className="text-text-primary mt-0.5 truncate">{guardian.email}</p>
+              <span className="text-xs text-text-tertiary">{t('fields.email')}</span>
+              <p className="text-text-primary mt-0.5 truncate">{shown.email}</p>
             </div>
           )}
           {(guardian.occupation || guardian.employer) && (
             <div>
-              <span className="text-xs text-text-tertiary uppercase tracking-wide">{t('fields.occupation')}</span>
+              <span className="text-xs text-text-tertiary">{t('fields.occupation')}</span>
               <p className="text-text-primary mt-0.5 flex items-center gap-1.5">
                 <Briefcase className="w-3.5 h-3.5 text-text-tertiary" />
                 {guardian.occupation}

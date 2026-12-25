@@ -13,9 +13,9 @@ import { useFramePage } from '@edforge/config/dock-place'
 import { localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
-import { useSettings } from '../../../lib/shell-context'
 import { useAuthStore } from '../../../stores/auth.store'
 import { longDay } from '../long-day'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
 import { drawerOf, methodOf } from './model/accountant-today'
 import { clock } from './model/words'
@@ -82,12 +82,12 @@ function Loading() {
 export function AccountantPage({ schoolId, href }: { schoolId: string; href: Href }) {
   useFramePage()
   const { t, i18n } = useTranslation('portal')
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
-  const now = useSchoolClock(settings.timezone)
+  const { zone } = useSchoolZone()
+  const today = schoolToday(zone)
+  const now = useSchoolClock(zone)
   const term = useTermName(schoolId, today)
   const money = useWholeMoney()
-  const { dayOf, timeOf } = useStamps(settings.timezone ?? undefined)
+  const { dayOf, timeOf } = useStamps(zone)
   const check = usePermissionCheck()
   const canMoney = check({ action: 'view', resource: 'billing', schoolId })
   const userId = useAuthStore((s) => s.user?.id)

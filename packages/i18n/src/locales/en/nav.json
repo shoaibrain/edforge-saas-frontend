@@ -448,8 +448,7 @@
     },
     "words": {
       "twoStep": "2FA, MFA, code, authenticator, password",
-      "access": "users, roles, permissions, invite",
-      "appearance": "dark, light, theme"
+      "access": "users, roles, permissions, invite"
     },
     "settingUnder": "Settings › {{page}}",
     "noneHelpV2": "Check the spelling, or try a phone number or a class like 8B.",

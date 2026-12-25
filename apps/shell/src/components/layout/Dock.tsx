@@ -42,7 +42,7 @@ import { useBadgeWords } from '../../hooks/useNavBadges'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
 import { preloadFor } from '../../hooks/useTabLayout'
 import { DOCK_HOLD_MS, dockTapAllowed } from '../../lib/tab-bar'
-import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, pushedFor, pushedParentV2, type DockModel, type DockPlace } from '../../lib/phone-dock'
+import { deriveDock, deriveDockV2, dockDrawsStaffCount, dockNavGroups, placeAt, familyParent, pushedFor, pushedParentV2, type DockModel, type DockPlace } from '../../lib/phone-dock'
 import { routeOnUat, v2FrameOn, v2NavGroups, v2Role, type V2Role } from '../../config/nav-v2'
 import { contextDock, type ContextBase, type ContextDock } from '../../lib/phone-context-dock'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
@@ -454,13 +454,15 @@ export function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefine
   const persona = phonePersona(user, schoolId)
   // The head must not offer a way back over a place the v2 dock already shows.
   useAssigned()
-  const parent = v2FrameOn() && v2Role(user, schoolId) ? pushedParentV2(pathname) : pushedFor(pathname, persona)
+  const routeParent = v2FrameOn() && v2Role(user, schoolId) ? pushedParentV2(pathname) : pushedFor(pathname, persona)
+  const parent = familyParent(routeParent, !!portalPersona(user, schoolId))
   const goBack = useGoBack(parent)
   const own = chrome?.chrome === 'pushed' || chrome?.taskDone ? chrome.pageBack : undefined
   if (own) return own
   if (!parent) return undefined
   const place = placeAt(parent, persona)
-  return { label: place ? t(`phoneTabs.${place.labelKey}`) : parent === '/settings' ? t('settings') : t('dock.back'), onPress: goBack }
+  const named = parent === '/settings' ? t('settings') : parent === '/home' ? t('phoneTabs.today') : t('dock.back')
+  return { label: place ? t(`phoneTabs.${place.labelKey}`) : named, onPress: goBack }
 }
 
 function PushedDock({ parent, device }: { parent: string; device: DockDevice }) {
@@ -839,10 +841,11 @@ export function Dock({ device, onFinding }: {
   )
   // In the v2 frame a page that says it is pushed, with its way back, is a pushed screen on any route (design 2.0.2).
   const pagePushed = !!role && chrome?.chrome === 'pushed' && !!chrome.pageBack
-  const model = useMemo<DockModel>(
-    () => (derived.level !== 'hidden' && (selecting || (pagePushed && derived.level !== 'pushed')) ? { level: 'pushed', parent: pathname } : derived),
-    [selecting, pagePushed, derived, pathname],
-  )
+  const family = !!portalPersona(user, schoolId)
+  const model = useMemo<DockModel>(() => {
+    if (derived.level !== 'hidden' && (selecting || (pagePushed && derived.level !== 'pushed'))) return { level: 'pushed', parent: pathname }
+    return derived.level === 'pushed' ? { level: 'pushed', parent: familyParent(derived.parent, family)! } : derived
+  }, [selecting, pagePushed, derived, pathname, family])
   // A v2 list or record lays its own pieces in the dock (DK-16); a page that says nothing keeps the places dock.
   const page = useDockPlaceValue()
   const place = useMemo(() => (role && page && page.shape !== 'task' ? heldToRules(page, role, device) : null), [role, page, device])
