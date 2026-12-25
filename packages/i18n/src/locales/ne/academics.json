@@ -212,6 +212,13 @@
     }
   },
   "studentProfile": {
+    "staffMustKnow": {
+      "title": "कर्मचारीले जान्नैपर्ने",
+      "fromRecord": "एलर्जी सूचीबाट, नर्सले नलेखेसम्म",
+      "loadFailed": "यो लोड हुन सकेन।",
+      "retry": "फेरि प्रयास गर्नुहोस्"
+    },
+    "notShown": "तपाईंलाई देखाइएको छैन",
     "tabsAria": "Student profile sections",
     "overview": {
       "attendanceTrendAria": "Student attendance trend",
@@ -6724,5 +6731,155 @@
       "ahead": "अझै आएको छैन",
       "closed": "कक्षा बन्द"
     }
+  },
+  "classes": {
+    "title": "कक्षाहरू",
+    "teacherTitle": "तपाईंका कक्षाहरू",
+    "noun": "कक्षाहरू",
+    "addSection": "सेक्सन थप्नुहोस्",
+    "addSectionShort": "सेक्सन थप्नुहोस्",
+    "facts": {
+      "grades_one": "कक्षा तह",
+      "grades_other": "कक्षा तह",
+      "classes_one": "कक्षा",
+      "classes_other": "कक्षा",
+      "students_one": "विद्यार्थी",
+      "students_other": "विद्यार्थी",
+      "notMarked": "आज हाजिरी नभएका",
+      "asOf": "{{time}} सम्मको"
+    },
+    "search": "कक्षा वा शिक्षक",
+    "searchLabel": "कक्षा खोज्नुहोस्",
+    "col": {
+      "class": "कक्षा",
+      "teacher": "कक्षा शिक्षक",
+      "students": "विद्यार्थी",
+      "today": "आजको हाजिरी"
+    },
+    "grade": {
+      "label": "कक्षा तह",
+      "all": "सबै",
+      "NUR": "नर्सरी",
+      "PG": "प्ले ग्रुप",
+      "LKG": "एलकेजी",
+      "UKG": "युकेजी",
+      "ECD": "ईसीडी",
+      "PPC": "पीपीसी",
+      "PK": "प्रि-के",
+      "K": "किन्डरगार्टेन",
+      "number": "कक्षा {{grade}}",
+      "other": "अन्य कक्षाहरू"
+    },
+    "section": "{{grade}} {{letter}}",
+    "presets": {
+      "all": "सबै",
+      "marked": "हाजिरी भयो",
+      "notMarked": "हाजिरी भएन",
+      "toFix": "मिलाउनुपर्ने"
+    },
+    "group": {
+      "range": "{{from}} देखि {{to}}",
+      "classes_one": "{{value}} कक्षा",
+      "classes_other": "{{value}} कक्षा",
+      "sections_one": "एउटा सेक्सन",
+      "sections_other": "{{value}} सेक्सन",
+      "students_one": "{{value}} विद्यार्थी",
+      "students_other": "{{value}} विद्यार्थी",
+      "notMarked_one": "{{value}} हाजिरी भएन",
+      "notMarked_other": "{{value}} हाजिरी भएन"
+    },
+    "present": "{{total}} मध्ये {{present}}",
+    "presentWord": "उपस्थित",
+    "marked": "हाजिरी भयो",
+    "notMarked": "हाजिरी भएको छैन",
+    "ofCapacity": "/ {{capacity}}",
+    "cardSize": "{{capacity}} मध्ये {{students}} विद्यार्थी",
+    "cardCount_one": "{{value}} विद्यार्थी",
+    "cardCount_other": "{{value}} विद्यार्थी",
+    "nearlyFull": "लगभग भरिएको",
+    "noTeacher": "कक्षा शिक्षक छैन",
+    "mismatchLine": "{{name}} {{grade}} मा भर्ना छन्",
+    "remind": "सम्झाउनुहोस्",
+    "remindLabel": "{{name}} लाई {{class}} बारे सम्झाउनुहोस्",
+    "bulk": {
+      "remind": "कक्षा शिक्षकलाई सम्झाउनुहोस्",
+      "remindNone": "यी कुनै पनि कक्षा कक्षा शिक्षकको हाजिरी पर्खिरहेका छैनन्",
+      "print": "कक्षा सूची छाप्नुहोस्",
+      "export": "निर्यात गर्नुहोस्"
+    },
+    "csv": {
+      "class": "कक्षा",
+      "grade": "कक्षा तह",
+      "teacher": "कक्षा शिक्षक",
+      "room": "कोठा",
+      "students": "विद्यार्थी",
+      "capacity": "क्षमता",
+      "today": "आजको हाजिरी",
+      "file": "classes"
+    },
+    "filtered": {
+      "match": "“{{q}}” सँग मिल्ने कुनै कक्षा वा शिक्षक छैन।",
+      "clear": "खोज हटाउनुहोस्",
+      "grade": "यहाँ यो कक्षा तहमा कुनै कक्षा छैन।",
+      "allGrades": "सबै कक्षा तह देखाउनुहोस्",
+      "none": "यहाँ कुनै कक्षा छैन।",
+      "showAll": "सबै कक्षा देखाउनुहोस्"
+    },
+    "ql": {
+      "homeroom": "कक्षा शिक्षक {{name}}",
+      "noTeacherYet": "अझै कक्षा शिक्षक छैन",
+      "presentToday": "आज उपस्थित",
+      "notIn": "आजको हाजिरी भएको छैन।",
+      "notInAfter": "आजको हाजिरी भएको छैन। पहिलो घण्टी {{time}} मा सकियो।",
+      "week": "यो हप्ताको उपस्थिति",
+      "size": "आकार",
+      "sizeLine": "{{capacity}} जनाको कोठामा {{students}} विद्यार्थी।",
+      "sizeNoCapacity_one": "{{value}} विद्यार्थी।",
+      "sizeNoCapacity_other": "{{value}} विद्यार्थी।",
+      "nearlyFull": "लगभग भरिएको: नयाँ भर्ना अर्को सेक्सनमा जान्छ।",
+      "choose": "कक्षा शिक्षक छान्नुहोस्",
+      "remindTeacher": "{{name}} लाई सम्झाउनुहोस्",
+      "open": "कक्षा खोल्नुहोस्",
+      "mismatch": "कक्षा तह मिलेन",
+      "studentId": "आईडी {{number}}",
+      "mismatchBody": "भर्नामा {{enrolled}} लेखिएको छ, तर विद्यार्थी {{class}} मा बस्छन् र {{grade}} का विषय पढ्छन्। रिपोर्ट कार्ड र राज्यको प्रतिवेदन भर्ना पढ्छन्, त्यसैले दुईमध्ये एउटा गलत छ।",
+      "remindedAt": "{{time}} मा सम्झाइयो"
+    },
+    "teacher": {
+      "yourClass": "तपाईंको कक्षा",
+      "students_one": "{{value}} विद्यार्थी",
+      "students_other": "{{value}} विद्यार्थी",
+      "alsoTeach": "तपाईं यहाँ {{subject}} पनि पढाउनुहुन्छ",
+      "scores": "{{exam}} अंक:",
+      "scoresCount": "{{total}} मध्ये {{entered}}",
+      "enterScores": "अंक भर्नुहोस्",
+      "homeroomOf": "{{name}} को कक्षा शिक्षक",
+      "classes_one": "{{value}} कक्षा",
+      "classes_other": "{{value}} कक्षा",
+      "next": "अर्को:",
+      "now": "{{subject}}, अहिले",
+      "soon_one": "{{subject}}, {{value}} मिनेटमा",
+      "soon_other": "{{subject}}, {{value}} मिनेटमा",
+      "at": "{{subject}}, {{time}}",
+      "tomorrow": "{{subject}}, भोलि",
+      "onDay": "{{subject}}, {{day}}",
+      "take": "हाजिरी लिनुहोस्",
+      "presentToday": "आज {{total}} मध्ये {{present}} उपस्थित",
+      "none": "यो वर्ष तपाईंको कुनै कक्षा छैन",
+      "noneBody": "विद्यालयले तपाईंलाई कक्षामा राखेपछि तपाईंले पढाउने कक्षाहरू यहाँ देखिन्छन्।"
+    },
+    "empty": {
+      "title": "अझै कुनै कक्षा छैन",
+      "body": "आफ्ना कक्षा तहहरू थप्नुहोस्, किन्डरगार्टेनदेखि कक्षा १२ वा तपाईंले पढाउने तहहरू, त्यसपछि प्रत्येकका सेक्सन र प्रत्येक सेक्सनका लागि कक्षा शिक्षक। विद्यार्थी र हाजिरी यहीँबाट सुरु हुन्छन्।",
+      "action": "कक्षा तह र सेक्सन थप्नुहोस्"
+    },
+    "error": "कक्षाहरू लोड हुन सकेनन्",
+    "deny": {
+      "what": "कक्षाहरू शिक्षण कर्मचारीका लागि हुन्",
+      "who": "तपाईं विद्यार्थीमा कुनै पनि विद्यार्थी भेट्टाउन सक्नुहुन्छ। तपाईंको विद्यालय एडमिनले थप पहुँच दिन सक्नुहुन्छ।"
+    },
+    "offline": "तपाईं अफलाइन हुनुहुन्छ। {{time}} मा सेभ भएको देखाइँदैछ।",
+    "offlineNoTime": "तपाईं अफलाइन हुनुहुन्छ। पछिल्लो पटक सेभ भएको देखाइँदैछ।",
+    "reminded": "{{time}} मा सम्झाइयो"
   }
 }
