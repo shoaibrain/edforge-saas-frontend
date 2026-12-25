@@ -135,7 +135,9 @@ buttons, tabs, segments, fields, columns, lists, status words) and the ones it b
 as another control, on computer and phone, in under a minute a page. Sample people
 and numbers don't count. It reports only; it holds nothing. It reads the one state
 the map entry reaches, so a part that needs certain data or a later step is listed
-too. It needs `DESIGN_SOURCE_DIR`, as parity does.
+too. It needs `DESIGN_SOURCE_DIR`, as parity does. A part absent on purpose goes in
+`scripts/design-parity/parts-known.json` with its reason; take the line out when the
+part lands.
 
 `pnpm design:parity [outDir]` puts each approved design-review screen next to
 its React route — `scripts/design-parity/map.json` maps screen id → route,

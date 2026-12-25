@@ -171,19 +171,24 @@ export function compareParts(design, app, names = []) {
   return { drawn: want.length, missing, other, worded, extra, ...(failedRead ? { failedRead } : {}) }
 }
 
-export function partsReport(rows) {
+/** `known` (parts-known.json): screen id -> part name -> why it is absent, so only an unexplained part stands out. */
+export function partsReport(rows, known = {}) {
   const line = (label, list, say) => (list.length ? [`  ${label}: ${list.map(say).join('; ')}`] : [])
   return rows
     .flatMap((r) => {
       if (r.error) return [`${r.id} (${r.device}): not checked, ${r.error}`]
-      const c = r.parts
+      const why = known[r.id.split('@')[0]] ?? {}
+      const absent = [...r.parts.missing, ...r.parts.other]
+      const explained = absent.filter((p) => why[p.name])
+      const c = { ...r.parts, missing: r.parts.missing.filter((p) => !why[p.name]), other: r.parts.other.filter((p) => !why[p.name]) }
       const n = c.missing.length + c.other.length
       return [
-        `${r.id} (${r.device}): ${n ? `${n} of ${c.drawn} drawn parts missing or built as something else` : `all ${c.drawn} drawn parts are there`}`,
+        `${r.id} (${r.device}): ${n ? `${n} of ${c.drawn} drawn parts absent or built as something else, with no known reason` : explained.length ? 'nothing unexplained' : `all ${c.drawn} drawn parts are there`}`,
         ...(c.failedRead ? ['  The page showed a failed read ("Try again"): give it its sample data before trusting the lines below.'] : []),
         ...line('Missing', c.missing, (p) => `${p.kind} "${p.name}"`),
         ...line('Built as another control', c.other, (p) => `${p.kind} "${p.name}" is ${p.as}`),
         ...line('Worded differently', c.worded, (p) => `${p.kind} "${p.name}" reads "${p.as}"`),
+        ...line('Absent for a known reason', explained, (p) => `"${p.name}" (${why[p.name]})`),
         ...line('Not in the drawing', c.extra, (p) => `${p.kind} "${p.name}"`),
       ]
     })

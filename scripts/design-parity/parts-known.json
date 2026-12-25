@@ -1,0 +1,11 @@
+{
+  "academics-classes-marks": {
+    "bring scores in": "waits in #1940",
+    "absent": "the server gives no absent reason yet"
+  },
+  "people-staff-add-staff": {
+    "residence head": "the server has no such role yet",
+    "driver": "the server has no such role yet",
+    "bus aide": "the server has no such role yet"
+  }
+}

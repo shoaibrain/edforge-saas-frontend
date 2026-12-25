@@ -30,4 +30,11 @@ describe('the parts check', () => {
     const c = compareParts(side([{ kind: 'heading', name: 'Closing note' }]), side([{ kind: 'button', name: 'Try again' }]))
     expect(partsReport([{ id: 'leave', device: 'phone', parts: c }])).toContain('failed read')
   })
+
+  it('sets apart a part absent for a known reason', () => {
+    const c = compareParts(side([{ kind: 'button', name: 'Export the list' }]), side([]))
+    const text = partsReport([{ id: 'marks', device: 'phone', parts: c }], { marks: { 'export the list': 'waits in #1' } })
+    expect(text).toContain('nothing unexplained')
+    expect(text).toContain('"export the list" (waits in #1)')
+  })
 })

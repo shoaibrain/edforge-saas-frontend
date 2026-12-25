@@ -196,7 +196,8 @@ const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
 const strip = (t) => String(t ?? '').replace(ANSI, '')
 if (mode === 'parts') {
   const { partsReport } = await import('./parts.mjs')
-  const text = partsReport(rows('parts.jsonl').sort((a, b) => a.id.localeCompare(b.id) || a.device.localeCompare(b.device)))
+  const known = JSON.parse(readFileSync(new URL('./parts-known.json', import.meta.url), 'utf8'))
+  const text = partsReport(rows('parts.jsonl').sort((a, b) => a.id.localeCompare(b.id) || a.device.localeCompare(b.device)), known)
   writeFileSync(join(OUT, 'parts.md'), text + '\n')
   console.log(`\n${text || 'No capture matched --screens.'}\n\n[design-parity] → ${join(OUT, 'parts.md')}`)
 } else if (mode === 'parity') {
