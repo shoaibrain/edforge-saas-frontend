@@ -223,7 +223,7 @@ function Family({ student, data, canEdit, onOpen }: RecordSubPageProps) {
                 key={g.guardianId ?? `${g.firstName} ${g.lastName}`}
                 title={`${g.firstName} ${g.lastName}`}
                 // A contact-restricted guardian never gets Call.
-                sub={[relationshipLabel(g.relationship, t), may === 'restricted' ? k('contactRestricted') : phone].filter(Boolean).join(' · ')}
+                sub={[relationshipLabel(g.relationship, t), may === 'restricted' ? k('contactRestricted') : may === 'unchecked' ? k('askOffice') : phone].filter(Boolean).join(' · ')}
                 job={!data.sees.family && phone ? { label: k('call'), icon: <Phone aria-hidden="true" />, onPress: () => window.location.assign(`tel:${phone}`) } : undefined}
               />
             )

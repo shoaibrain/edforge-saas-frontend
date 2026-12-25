@@ -172,6 +172,7 @@ function GuardianRow({
               </span>
             )}
             <GuardianContactMarker guardian={may === 'restricted' ? { ...guardian, contactRestricted: true } : guardian} />
+            {may === 'unchecked' && <span className="text-xs text-text-secondary">{t('guardian.askOffice')}</span>}
           </div>
           </div>
         </div>

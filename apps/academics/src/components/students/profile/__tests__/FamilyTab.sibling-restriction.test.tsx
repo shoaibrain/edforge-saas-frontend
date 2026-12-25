@@ -8,10 +8,10 @@ vi.mock('../FamilyGroupPanel', () => ({ FamilyGroupPanel: () => null }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('../../../../hooks/usePresenceSummary', () => ({ usePresenceSummary: () => ({ data: undefined }) }))
 vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: { siblings: [{ studentId: 's-2' }] } }) }))
-const reads = vi.hoisted(() => ({ guardians: [] as object[], in: true }))
+const reads = vi.hoisted(() => ({ guardians: [] as object[], in: true, failed: false }))
 vi.mock('../../../../hooks/useContactReach', async () => {
   const { mayReachContact } = await import('@edforge/types')
-  return { useContactReach: () => ({ known: reads.in, mayReach: (c: object) => mayReachContact(c, reads.guardians) }) }
+  return { useContactReach: () => ({ known: reads.in, failed: reads.failed, mayReach: (c: object) => mayReachContact(c, reads.guardians) }) }
 })
 
 import { FamilyTab } from '../FamilyTab'
@@ -29,6 +29,7 @@ afterEach(() => {
   cleanup()
   reads.guardians = []
   reads.in = true
+  reads.failed = false
 })
 
 const contacts = (container: HTMLElement) => container.querySelectorAll('a[href^="tel:"], a[href^="mailto:"], a[href^="https://wa.me"]')
@@ -45,6 +46,15 @@ describe('FamilyTab and the brothers’ and sisters’ records', () => {
     reads.in = false
     const { container } = render(<FamilyTab student={student} canEdit={false} />)
     expect(contacts(container)).toHaveLength(0)
+    expect(screen.queryByText('guardian.contactRestricted')).not.toBeInTheDocument()
+  })
+
+  it('says to ask the office when a record can’t be read', () => {
+    reads.in = false
+    reads.failed = true
+    const { container } = render(<FamilyTab student={student} canEdit={false} />)
+    expect(contacts(container)).toHaveLength(0)
+    expect(screen.getByText('guardian.askOffice')).toBeInTheDocument()
     expect(screen.queryByText('guardian.contactRestricted')).not.toBeInTheDocument()
   })
 
