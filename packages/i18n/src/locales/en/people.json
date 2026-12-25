@@ -2135,7 +2135,7 @@
       "readers": "Readers are added by an organization admin",
       "meanwhile": "Staff attendance works as before meanwhile."
     },
-    "error": "Couldn’t load today’s gate times",
+    "error": "Couldn't load today’s gate times",
     "errorPast": "Couldn’t load the gate times",
     "errorBody": "Check your connection and try again. Nothing you saved is lost."
   }
