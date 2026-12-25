@@ -17,7 +17,7 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { BookOpen, Building2, CalendarDays, CheckCircle2, ChevronRight, Circle, History, type LucideIcon } from 'lucide-react'
+import { BookOpen, Building2, CalendarDays, CheckCircle2, ChevronRight, Circle, History, type LucideIcon, BadgeCheck } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
 import { localDigits } from '@edforge/date-utils'
@@ -210,6 +210,7 @@ function SetUpInAcademics({ school, schoolId, language }: { school: SchoolRecord
   const { t } = useTranslation('settings')
   const { t: tNav } = useTranslation('nav')
   const canSetUp = usePermission('edit', 'scheduling', schoolId)
+  const canSeeGrades = usePermission('view', 'grades', schoolId)
   const year = useCachedYearLabel(school, schoolId, language)
   const grades = school.enabledGradeLevels?.length ?? 0
   const academics = tNav('academics')
@@ -236,6 +237,9 @@ function SetUpInAcademics({ school, schoolId, language }: { school: SchoolRecord
           where={academics}
         />
         <AreaCard to="/academics/setup/rooms" icon={Building2} title={t('schoolPages.overview.areas.rooms')} summary={t('schoolPages.overview.areas.roomsSub')} where={academics} />
+        {canSeeGrades && (
+          <AreaCard to="/academics/grading" icon={BadgeCheck} title={t('schoolPages.overview.areas.grading')} summary={t('schoolPages.overview.areas.gradingSub')} where={academics} />
+        )}
       </div>
     </section>
   )

@@ -19,6 +19,7 @@ export interface ClassroomsModuleSearch {
   check?: 'blank' | 'zero'
   gview?: 'insights'
   mode?: 'edit' | 'new' | 'report'
+  from?: 'settings'
   policy?: string
   date?: string
   tgroup?: 'grade' | 'teacher'
@@ -53,6 +54,8 @@ export function parseClassroomsSearch(search: Record<string, unknown>): Classroo
     check: opt(z.enum(['blank', 'zero']), search.check),
     gview: opt(z.enum(['insights']), search.gview),
     mode: opt(z.enum(['edit', 'new', 'report']), search.mode),
+    // The policy editor opened from the Grading settings page returns there.
+    from: opt(z.enum(['settings']), search.from),
     policy: opt(z.string().min(1).max(64), search.policy),
     date: opt(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), search.date),
     tgroup: opt(z.enum(['grade', 'teacher']), search.tgroup),

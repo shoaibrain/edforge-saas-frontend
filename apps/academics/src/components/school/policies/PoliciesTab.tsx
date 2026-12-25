@@ -40,7 +40,7 @@ export function PoliciesTab() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const schoolId = useActiveSchoolId() || ''
-  const search = useSearch({ strict: false }) as { mode?: 'edit' | 'new'; policy?: string }
+  const search = useSearch({ strict: false }) as { mode?: 'edit' | 'new'; policy?: string; from?: 'settings' }
   const perms = useResourcePermissions('grades')
   const policiesQuery = useGradingPolicies(schoolId)
   const year = useCurrentAcademicYear(schoolId)
@@ -63,7 +63,7 @@ export function PoliciesTab() {
         policy={editing}
         policies={policies}
         classrooms={classrooms}
-        onDone={() => setSearch({ mode: undefined, policy: undefined })}
+        onDone={() => (search.from === 'settings' ? void navigate({ to: '/grading' } as never) : setSearch({ mode: undefined, policy: undefined }))}
       />
     )
   }

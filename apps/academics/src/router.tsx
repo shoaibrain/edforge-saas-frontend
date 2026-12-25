@@ -56,6 +56,7 @@ const ExamEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "acade
 const CourseDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId'), 'CourseDetailPage')
 const CourseCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/create'), 'CourseCreatePage')
 const CourseEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-curriculum" */ './routes/curriculum/$courseId.edit'), 'CourseEditPage')
+const DrawnGrading = lazyRouteComponent(() => import(/* webpackChunkName: "academics-grading" */ './components/school/policies/DrawnGrading'), 'DrawnGrading')
 const ClassroomsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms'), 'ClassroomsModule')
 const ClassroomDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId'), 'ClassroomDetailPage')
 const SectionCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/create'), 'SectionCreatePage')
@@ -83,6 +84,13 @@ const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
     component: Overview,
+})
+
+// Grading policies and promotion rules, as a settings page
+const gradingRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/grading',
+    component: DrawnGrading,
 })
 
 // Students
@@ -279,6 +287,7 @@ const courseEditRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
     indexRoute,
+    gradingRoute,
     studentsRoute,
     studentNewRoute,
     studentImportRoute,
