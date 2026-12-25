@@ -10,7 +10,7 @@ import { Check, Download, Printer } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useFinanceFlag } from '@edforge/abac'
 import { isoDateInTimeZone } from '@edforge/date-utils'
-import { Button, cn, focusRingInset, InlineAlert, Skeleton, useIsPhone } from '@edforge/ui'
+import { Button, cn, focusRingInset, InlineAlert, NativeSelect, Skeleton, useIsPhone } from '@edforge/ui'
 import { useAcademicYears, useDashboardSummary } from '@edforge/finance-services'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
@@ -228,13 +228,13 @@ export function CollectionsPage() {
           {canFilter && (
             <label className="flex items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
               {c('fee')}
-              {/* eslint-disable-next-line edforge-design-system/prefer-ui-select -- a short native filter, the same on phone and desktop */}
-              <select value={feeType} onChange={(e) => setFeeType(e.target.value)} className="min-h-11 rounded-[var(--radius-md)] border-0 bg-[rgb(var(--background-secondary))] px-3 text-[rgb(var(--text-primary))]">
-                <option value="">{c('everyFee')}</option>
-                {summary.byFeeType.map((f) => (
-                  <option key={f.feeType} value={f.feeType}>{feeName(f.feeType)}</option>
-                ))}
-              </select>
+              <NativeSelect
+                aria-label={c('fee')}
+                value={feeType || 'every'}
+                onChange={(v) => setFeeType(!v || v === 'every' ? '' : v)}
+                options={[{ value: 'every', label: c('everyFee') }, ...summary.byFeeType.map((f) => ({ value: f.feeType, label: feeName(f.feeType) }))]}
+                selectClassName="min-h-11"
+              />
             </label>
           )}
         </div>
