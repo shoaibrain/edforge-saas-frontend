@@ -107,7 +107,7 @@ function Lead({ reports }: { reports: (Report | undefined)[] }) {
   const left = known.filter((r) => !r.tonight.done && r.boarders > 0).map((r) => r.name)
   const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(left)
   const lead = missing ? t('care.missing', { count: missing }) : left.length ? t('care.toTake', { names: list }) : t('care.allIn')
-  return <h2 className="text-phone-title-3 font-semibold">{lead}</h2>
+  return <h2 className="ef-display m-0 max-w-[32rem] text-2xl font-semibold leading-8 text-[rgb(var(--text-primary))]">{lead}</h2>
 }
 
 interface RowProps {
