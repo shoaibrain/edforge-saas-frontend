@@ -28,11 +28,12 @@ import {
   useNotice,
   usePeopleGroups,
   usePeopleTags,
+  useSaveNotice,
   useSectionsSummary,
-  useUpdateNotice,
 } from '@edforge/api-client/hooks'
 import { schoolProfileKey } from '@edforge/api-client/school-reads'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { draftOwner, isOwnDraft, noticeDraftKey } from '@edforge/config/user-storage'
 import {
   Field,
   Input,
@@ -99,7 +100,6 @@ const WHEN = [
   { id: 'later', label: 'Later' },
 ] as const
 
-const DRAFT_KEY = (schoolId: string) => `ef-notice-draft:${schoolId}`
 const SAVE_AFTER_MS = 1200
 
 interface SchoolProfile extends SchoolBrandSource {
@@ -108,11 +108,12 @@ interface SchoolProfile extends SchoolBrandSource {
 
 const timeOf = (at: Date, zone: string) => at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone })
 
-function readStored(schoolId: string | null): { draft: NoticeDraft; id?: string; version?: number } | null {
-  if (!schoolId) return null
+function readStored(key: string | null): { draft: NoticeDraft; id?: string; version?: number } | null {
+  if (!key) return null
   try {
-    const raw = window.localStorage.getItem(DRAFT_KEY(schoolId))
-    return raw ? (JSON.parse(raw) as { draft: NoticeDraft; id?: string; version?: number }) : null
+    const raw = window.localStorage.getItem(key)
+    const stored: unknown = raw ? JSON.parse(raw) : null
+    return stored && isOwnDraft(stored) ? (stored as { draft: NoticeDraft; id?: string; version?: number }) : null
   } catch {
     return null
   }
@@ -258,7 +259,9 @@ function Compose({ schoolId, role, editId }: { schoolId: string | null; role: V2
   const sections = useSectionsSummary(schoolId)
   const existing = useNotice(schoolId, editId)
 
-  const stored = useMemo(() => (editId ? null : readStored(schoolId)), [editId, schoolId])
+  const userId = useAuthStore((s) => s.user?.id)
+  const draftKey = userId && schoolId ? noticeDraftKey(userId, schoolId) : null
+  const stored = useMemo(() => (editId ? null : readStored(draftKey)), [editId, draftKey])
   const [draft, setDraft] = useState<NoticeDraft>(stored?.draft ?? EMPTY_DRAFT)
   const [saved, setSaved] = useState<Saved>(stored ? { id: stored.id, version: stored.version, local: true } : {})
   const [conflict, setConflict] = useState<{ at: Date; before: string } | null>(null)
@@ -269,7 +272,14 @@ function Compose({ schoolId, role, editId }: { schoolId: string | null; role: V2
   const picker = usePicker<Exclude<Narrow, 'all'>>()
 
   const create = useCreateNotice(schoolId)
-  const update = useUpdateNotice(schoolId, saved.id ?? editId)
+  const update = useSaveNotice(schoolId)
+  // Saves run one at a time, each on the version the one before it got back: two
+  // in flight would conflict with each other, or create the notice twice.
+  const record = useRef<Pick<Saved, 'id' | 'version'>>({ id: saved.id, version: saved.version })
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  // Raised by a conflict, so saves already waiting never write over the latest.
+  const generation = useRef(0)
+  const sent = useRef(false)
   // The body as the server last had it from this page: a conflict marks what changed since.
   const serverBody = useRef('')
 
@@ -277,7 +287,8 @@ function Compose({ schoolId, role, editId }: { schoolId: string | null; role: V2
     if (loaded || existing.state !== 'ready' || !existing.data) return
     setDraft(draftOf(existing.data, zone))
     serverBody.current = existing.data.body
-    setSaved({ id: existing.data.noticeId, version: existing.data.version, at: new Date(existing.data.updatedAt) })
+    record.current = { id: existing.data.noticeId, version: existing.data.version }
+    setSaved({ ...record.current, at: new Date(existing.data.updatedAt) })
     setPublished(existing.data.status === 'published' ? existing.data : null)
     setLoaded(true)
   }, [existing.state, existing.data, loaded, zone])
@@ -338,43 +349,55 @@ function Compose({ schoolId, role, editId }: { schoolId: string | null; role: V2
   // Kept as a draft as they type: on the server when online, on this device always.
   const timer = useRef<number | undefined>(undefined)
   const persist = useCallback(
-    async (next: NoticeDraft, publish: boolean): Promise<NoticeResponseDto | null> => {
-      if (isBlank(next)) return null
-      if (saved.id && saved.version !== undefined) {
-        const res = await update.mutateAsync(updateBody(next, saved.version, publish, zone))
-        serverBody.current = next.body
-        setSaved({ id: res.noticeId, version: res.version, at: new Date() })
-        return res
-      }
-      const res = await create.mutateAsync(createBody(next, publish, zone))
-      serverBody.current = next.body
-      setSaved({ id: res.noticeId, version: res.version, at: new Date() })
-      return res
+    (next: NoticeDraft, publish: boolean): Promise<NoticeResponseDto | null> => {
+      const at = generation.current
+      const run = queue.current.then(async () => {
+        if (at !== generation.current || isBlank(next)) return null
+        const { id, version } = record.current
+        try {
+          const res =
+            id && version !== undefined
+              ? await update.mutateAsync({ noticeId: id, ...updateBody(next, version, publish, zone) })
+              : await create.mutateAsync(createBody(next, publish, zone))
+          serverBody.current = next.body
+          record.current = { id: res.noticeId, version: res.version }
+          setSaved({ ...record.current, at: new Date() })
+          return res
+        } catch (err) {
+          if (statusOf(err) === 409) generation.current += 1
+          throw err
+        }
+      })
+      queue.current = run.catch(() => null)
+      return run
     },
-    [saved.id, saved.version, update, create, zone],
+    [update.mutateAsync, create.mutateAsync, zone],
   )
 
   useEffect(() => {
-    if (!schoolId || editing || !loaded) return
+    if (!draftKey || editing || !loaded || sent.current) return
     try {
-      window.localStorage.setItem(DRAFT_KEY(schoolId), JSON.stringify({ draft, id: saved.id, version: saved.version }))
+      window.localStorage.setItem(draftKey, JSON.stringify({ draft, id: saved.id, version: saved.version, owner: draftOwner() }))
     } catch {
       // A full or blocked store keeps the draft in the page only.
     }
-  }, [draft, saved.id, saved.version, schoolId, editing, loaded])
+  }, [draft, saved.id, saved.version, draftKey, editing, loaded])
 
   const onConflict = useCallback(async () => {
+    window.clearTimeout(timer.current)
     const before = serverBody.current
-    await queryClient.invalidateQueries({ queryKey: noticeKeys.record(schoolId, saved.id ?? editId) })
+    const noticeId = record.current.id ?? editId
+    await queryClient.invalidateQueries({ queryKey: noticeKeys.record(schoolId, noticeId) })
     const latest = await queryClient.fetchQuery({
-      queryKey: noticeKeys.record(schoolId, saved.id ?? editId),
-      queryFn: () => apiGet<NoticeResponseDto>(`/academics/notices/${encodeURIComponent(saved.id ?? editId ?? '')}`, { schoolId }),
+      queryKey: noticeKeys.record(schoolId, noticeId),
+      queryFn: () => apiGet<NoticeResponseDto>(`/academics/notices/${encodeURIComponent(noticeId ?? '')}`, { schoolId }),
     })
     setDraft(draftOf(latest, zone))
-    setSaved({ id: latest.noticeId, version: latest.version, at: new Date(latest.updatedAt) })
+    record.current = { id: latest.noticeId, version: latest.version }
+    setSaved({ ...record.current, at: new Date(latest.updatedAt) })
     serverBody.current = latest.body
     setConflict({ at: new Date(latest.updatedAt), before })
-  }, [queryClient, schoolId, saved.id, editId, zone])
+  }, [queryClient, schoolId, editId, zone])
 
   const change = (patch: Partial<NoticeDraft>) => {
     const next = { ...draft, ...patch }
@@ -402,7 +425,9 @@ function Compose({ schoolId, role, editId }: { schoolId: string | null; role: V2
     setFailed(false)
     try {
       const res = await persist(draft, !editing)
-      if (schoolId) window.localStorage.removeItem(DRAFT_KEY(schoolId))
+      if (!res) return
+      sent.current = true
+      if (draftKey) window.localStorage.removeItem(draftKey)
       toast({ message: editing ? 'Notice saved' : later ? `Notice scheduled for ${whenWords}` : 'Notice published' })
       goBoard(res)
     } catch (err) {

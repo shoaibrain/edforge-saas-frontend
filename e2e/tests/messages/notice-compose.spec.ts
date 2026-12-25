@@ -7,7 +7,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect, type E2ERole } from '../../fixtures/test'
 import { mockSampleSchool } from '../../fixtures/sample-school'
-import { SAMPLE, workspaceSettingsDto } from '../../../test-utils/fixtures/sample-school'
+import { SAMPLE, samplePersona, workspaceSettingsDto } from '../../../test-utils/fixtures/sample-school'
 import { BUS_2_GROUP, BUS_RIDERS_TAG, sampleTags, savedNotice } from '../../../test-utils/fixtures/sample-school/notices'
 
 const PROTO = process.env.PROTO_URL
@@ -50,7 +50,10 @@ async function openBuild(page: Page, state: string, persona: string) {
   if (state === 'loading') await page.route('**/api/tenants/my/settings*', () => new Promise(() => {}))
   if (state === 'too-large') await page.route(`**/api/academics/schools/${S}/tags*`, (r) => r.fulfill({ json: sampleTags(3240) }))
   const draft = DRAFTS[state]
-  if (draft) await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [`ef-notice-draft:${S}`, JSON.stringify({ draft })] as const)
+  if (draft) {
+    const owner = { userId: samplePersona(persona).userId, tenantId: SAMPLE.tenant.id }
+    await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [`ef-notice-draft:${owner.userId}:${S}`, JSON.stringify({ draft, owner })] as const)
+  }
   await page.goto('/messages/send?view=notice')
   if (state === 'offline') {
     await expect(page.getByRole('heading', { level: 3, name: 'The notice' })).toBeVisible({ timeout: 30_000 })
@@ -160,6 +163,31 @@ for (const target of TARGETS) {
           await commit(page, 'Publish to the families of 38 students').click({ timeout: 30_000 })
           await expect(page.getByText(/Didn’t publish\.\s*EdForge couldn’t be reached\. The notice is still a draft, so no one has it\./)).toBeVisible()
           await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+        })
+
+        test('a slow save never races the next one, and typing is kept', async ({ page }) => {
+          await open(page, target, device, 'empty')
+          const sent: { method: string; body: Record<string, unknown> }[] = []
+          let saved: ReturnType<typeof savedNotice> | undefined
+          await page.route(NOTICES, async (r) => {
+            const method = r.request().method()
+            if (method !== 'POST' && method !== 'PATCH') return r.fallback()
+            const body = r.request().postDataJSON() as Record<string, unknown>
+            sent.push({ method, body })
+            await new Promise((done) => setTimeout(done, 4_000))
+            saved = { ...savedNotice(body, SAMPLE.now.iso, saved), version: sent.length }
+            return r.fulfill({ status: method === 'POST' ? 201 : 200, json: saved })
+          })
+          await page.getByRole('textbox', { name: 'Title' }).fill(STAFF.title, { timeout: 30_000 })
+          const notice = page.getByRole('textbox', { name: 'Notice' })
+          await notice.fill('one two')
+          await expect.poll(() => sent.length).toBe(1)
+          await notice.fill('one two three four five')
+          await expect.poll(() => sent.length, { timeout: 15_000 }).toBe(2)
+          expect(sent.map((x) => x.method)).toEqual(['POST', 'PATCH'])
+          expect(sent[1]!.body).toMatchObject({ body: 'one two three four five', version: 1 })
+          await expect(notice).toHaveValue('one two three four five')
+          await expect(page.getByText(/Someone changed this notice/)).toHaveCount(0)
         })
 
         test('publish sends the notice as written and says so', async ({ page }) => {

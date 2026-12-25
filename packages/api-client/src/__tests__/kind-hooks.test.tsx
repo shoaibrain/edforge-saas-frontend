@@ -238,6 +238,13 @@ const meeting = [
   write('useCancelMeetingTime', () => kinds.useCancelMeetingTime(S, 'm1'), 'u1~1300', 'POST', `${P}/m1/slots/u1~1300/cancel?schoolId=${S}`),
 ]
 
+const G = `/academics/schools/${S}`
+const people = [
+  read('usePeopleTags', () => kinds.usePeopleTags(S), `${G}/tags`),
+  read('usePeopleGroups', () => kinds.usePeopleGroups(S), `${G}/groups`),
+  read('usePeopleGroupMembers', () => kinds.usePeopleGroupMembers(S, 'g1'), `${G}/groups/g1/members`),
+]
+
 const N = '/academics/notices'
 const F = '/academics/forms'
 const notice = [
@@ -246,6 +253,7 @@ const notice = [
   read('useNoticeReceipts', () => kinds.useNoticeReceipts(S, 'n1'), `${N}/n1/receipts`, { schoolId: S }),
   write('useCreateNotice', () => kinds.useCreateNotice(S), { title: 'Snow day' }, 'POST', `${N}?schoolId=s1`, { title: 'Snow day' }),
   write('useUpdateNotice', () => kinds.useUpdateNotice(S, 'n1'), { title: 'Snow day' }, 'PATCH', `${N}/n1?schoolId=s1`, { title: 'Snow day' }),
+  write('useSaveNotice', () => kinds.useSaveNotice(S), { noticeId: 'n1', title: 'Snow day' }, 'PATCH', `${N}/n1?schoolId=s1`, { title: 'Snow day' }),
   write('useAcknowledgeNotice', () => kinds.useAcknowledgeNotice(S), 'n1', 'POST', `${N}/n1/acknowledge?schoolId=s1`),
   read('useForms', () => kinds.useForms(S), F, { schoolId: S }),
   read('useForm', () => kinds.useForm(S, 'g1'), `${F}/g1`, { schoolId: S }),
@@ -351,7 +359,7 @@ const NEXT_RELEASE: Row[] = [
   write('useDismissDuplicate', () => kinds.useDismissDuplicate(S), ['st1', 'st2'], 'POST', '/academics/students/duplicate-candidates/dismiss', { schoolId: S, studentIds: ['st1', 'st2'] }),
 ]
 
-const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document].flat()
+const ROWS: Row[] = [timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document, ...people].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
 function mount<T>(use: () => T, on: Record<string, boolean> = switches(true)) {
