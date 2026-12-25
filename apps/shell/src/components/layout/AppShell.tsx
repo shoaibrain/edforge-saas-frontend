@@ -12,6 +12,7 @@ import { TopBar } from './TopBar'
 import { TaskTitleBar } from './TaskTitleBar'
 import { Dock } from './Dock'
 import { PageSchoolLines } from './PageSchoolLines'
+import { ParentBillsRead } from './ParentBillsRead'
 import { SkipLink } from './SkipLink'
 import { SchoolTransitionOverlay } from './SchoolTransitionOverlay'
 import { SignOutGuard } from './SignOutGuard'
@@ -250,6 +251,7 @@ export function AppShell({ children }: AppShellProps) {
       {isPhone && !onTaskScreen && <PhoneInstallBanner dockVisible={showDock} />}
       {showDock && <Dock device={dockDevice} onFinding={setFinding} />}
       <PageSchoolLines />
+      <ParentBillsRead />
       <GlobalSearch />
     </div>
   )
