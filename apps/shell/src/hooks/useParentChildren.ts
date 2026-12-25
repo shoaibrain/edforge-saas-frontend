@@ -16,7 +16,7 @@ export interface ChildProfile {
   studentId: string
   firstName: string
   lastName: string
-  email?: string
+  email: string
   gradeLevel?: string
   enrollmentStatus?: string
   schoolId: string
@@ -39,7 +39,8 @@ export function useParentChildren() {
         { schoolId: activeSchoolId, limit: 50 },
         roleRequest('Parent'),
       )
-      return (response.items ?? []).map((child): ChildProfile => ({ ...child, gradeLevel: child.currentGradeLevel }))
+      // The list sends the grade as `currentGradeLevel`, and no email; nothing here reads one.
+      return (response.items ?? []).map((child): ChildProfile => ({ email: '', ...child, gradeLevel: child.currentGradeLevel }))
     },
     enabled: !!activeSchoolId && isParent,
     staleTime: 10 * 60 * 1000,

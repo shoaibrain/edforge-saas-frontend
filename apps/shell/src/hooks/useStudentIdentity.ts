@@ -16,7 +16,7 @@ interface StudentProfile {
   studentId: string
   firstName: string
   lastName: string
-  email?: string
+  email: string
   gradeLevel?: string
   enrollmentStatus?: string
   schoolId: string
@@ -37,7 +37,8 @@ export function useStudentIdentity() {
         roleRequest('Student'),
       )
       const own = response.items?.[0]
-      return own ? { ...own, gradeLevel: own.currentGradeLevel } satisfies StudentProfile : null
+      // The list sends the grade as `currentGradeLevel`, and no email; nothing here reads one.
+      return own ? ({ email: '', ...own, gradeLevel: own.currentGradeLevel } satisfies StudentProfile) : null
     },
     enabled: !!activeSchoolId && isStudent,
     staleTime: 10 * 60 * 1000,

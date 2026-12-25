@@ -29,7 +29,7 @@ interface StudentPortalContextValue {
     studentId: string
     firstName: string
     lastName: string
-    email?: string
+    email: string
     gradeLevel?: string
     enrollmentStatus?: string
     schoolId: string
