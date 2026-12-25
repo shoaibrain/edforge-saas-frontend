@@ -16,7 +16,7 @@ import { useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, PillSelect, RecordColumns, RecordGroup, RecordRow, StatusWord } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { rtAccess } from '../../lib/care-transport/access'
+import { officeTakesIt, rtAccess } from '../../lib/care-transport/access'
 import { groupPasses } from '../../lib/care-transport/passes'
 import { PassSheet } from './PassSheet'
 import { useRoll } from './useRoll'
@@ -35,7 +35,8 @@ export default function OutPassesView() {
   const own = open.find((r) => !!staffId && r.wardenStaffIds?.includes(staffId))
   const [picked, setPicked] = useState<string>()
   const residence = open.find((r) => r.residenceId === picked) ?? own ?? open[0]
-  const access = rtAccess('care/out-passes', usePersonas({ warden: !!own }))
+  const personas = usePersonas({ warden: !!own })
+  const access = rtAccess('care/out-passes', personas)
   const title = t('passes.title')
 
   const page = (body: React.ReactNode) => (
@@ -60,6 +61,8 @@ export default function OutPassesView() {
       others={open.length > 1 ? open : []}
       onResidence={setPicked}
       decides={access === 'act' && (admin || !!(staffId && residence.wardenStaffIds?.includes(staffId)))}
+      // Saying yes or no is the administration's on the server; out and back are the residence head's too.
+      agrees={access === 'act' && officeTakesIt(admin, personas)}
     />
   )
 }
@@ -70,9 +73,10 @@ interface PassesProps {
   others: readonly { residenceId: string; name: string }[]
   onResidence: (residenceId: string) => void
   decides: boolean
+  agrees: boolean
 }
 
-function Passes({ schoolId, residence, others, onResidence, decides }: PassesProps) {
+function Passes({ schoolId, residence, others, onResidence, decides, agrees }: PassesProps) {
   const { t } = useTranslation('people')
   const read = usePasses(schoolId, {})
   const rooms = useResidenceRooms(schoolId, residence.residenceId)
@@ -142,7 +146,7 @@ function Passes({ schoolId, residence, others, onResidence, decides }: PassesPro
   const coming = (
     <>
       {group(
-        decides ? t('passes.askingYou') : t('passes.askingHead'),
+        agrees ? t('passes.askingYou') : decides ? t('passes.askingOffice') : t('passes.askingHead'),
         groups.asking.length,
         groups.asking.length ? groups.asking.map((p) => row(p, `${where(p)} · ${words.span(p.expectedOut, p.expectedReturn)}`, words.asked(p.createdAt))) : <RecordRow title={t('passes.noAsk')} />,
       )}
@@ -166,7 +170,7 @@ function Passes({ schoolId, residence, others, onResidence, decides }: PassesPro
     <>
       <RecordColumns start={coming} end={away} />
       {open && (
-        <PassSheet schoolId={schoolId} pass={open} decides={decides} room={roomOf(open.studentId)} student={students.get(open.studentId)} onClose={() => setOpen(undefined)} />
+        <PassSheet schoolId={schoolId} pass={open} decides={decides} agrees={agrees} room={roomOf(open.studentId)} student={students.get(open.studentId)} onClose={() => setOpen(undefined)} />
       )}
     </>,
   )

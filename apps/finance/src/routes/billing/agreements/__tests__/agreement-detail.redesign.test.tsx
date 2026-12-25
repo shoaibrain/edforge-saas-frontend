@@ -48,7 +48,7 @@ const ACTIVE = {
   actorNames: { 'u-admin': 'Asha Admin' },
 }
 
-const h = vi.hoisted(() => ({ agreement: {} as Record<string, unknown> }))
+const h = vi.hoisted(() => ({ agreement: {} as Record<string, unknown>, personas: undefined as string[] | undefined }))
 
 vi.mock('@edforge/finance-services', () => ({
   useAgreement: () => ({ data: h.agreement, isLoading: false, isPending: false, error: null, refetch: vi.fn() }),
@@ -60,7 +60,7 @@ vi.mock('@edforge/finance-services', () => ({
   usePaymentsOfStudents: () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn() }),
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, startDate: '2026-04-14', endDate: '2027-04-13' }] }),
 }))
-vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false, useIsTenantAdmin: () => true, usePermission: () => true }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => (h.personas ?? ['admin']), useFinanceFlag: () => false, useIsTenantAdmin: () => true, usePermission: () => true }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('../../../../stores/app.store', () => ({
   useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }),
@@ -97,6 +97,7 @@ import AgreementDetailPage from '../$agreementId'
 afterEach(() => {
   cleanup()
   h.agreement = {}
+  h.personas = undefined
   vi.useRealTimers()
 })
 
@@ -117,6 +118,13 @@ describe('Agreement page — redesign', () => {
     expect(screen.getAllByRole('button', { name: /agreementPage\.kids\.take/ })).toHaveLength(1)
     expect(screen.getByText('agreement.page.students.paidInFull')).toBeInTheDocument()
     for (const link of screen.getAllByRole('link', { name: 'Aadesh Chaudhary' })) expect(link).toHaveAttribute('href', '/accounts/stu-a')
+  })
+
+  it('offers the vice principal no money action', () => {
+    h.agreement = { ...ACTIVE }
+    h.personas = ['vice-principal']
+    render(<AgreementDetailPage />)
+    expect(screen.queryByRole('button', { name: /agreementPage\.kids\.take|agreementPage\.actions\.pay|agreementPage\.actions\.end/ })).toBeNull()
   })
 
   it('separates an invoice\'s other fees from the agreement share', () => {

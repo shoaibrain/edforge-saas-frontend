@@ -17,7 +17,7 @@ import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/d
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, PillSelect, SearchPill, Segmented, type PageHeroPrimary } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { rtAccess } from '../../lib/care-transport/access'
+import { officeTakesIt, rtAccess } from '../../lib/care-transport/access'
 import { byFloor, countPlan, findRooms, gradeSpan, previewFrom, roomPlan, suitsWho, tapBed, type Bed, type Room } from '../../lib/care-transport/rooms'
 import { GiveBedSheet } from './GiveBedSheet'
 import RoomView from './room'
@@ -64,7 +64,7 @@ function Rooms() {
   if (residences.state !== 'ready') return shell(<ErrorState title={t('rooms.error')} onRetry={() => void residences.refetch()} />)
   if (!residence || !schoolId) return shell(<EmptyState title={t('rooms.none')} />)
 
-  const canGive = access === 'act' && (admin || (!!staffId && !!residence.wardenStaffIds?.includes(staffId)))
+  const canGive = access === 'act' && officeTakesIt(admin, personas)
   return (
     <Plan
       key={residence.residenceId}
@@ -74,6 +74,8 @@ function Rooms() {
       onResidence={setPicked}
       canGive={canGive}
       opensRoom={rtAccess('rooms/room', personas) !== 'none'}
+      // A residence head the server does not yet admit is told who does it for now.
+      givenBy={access === 'act' ? 'rooms.officeGives' : 'rooms.headsGive'}
       sample={isSampleCapture(() => user?.tenantId)}
       shell={shell}
     />
@@ -87,6 +89,7 @@ interface PlanProps {
   onResidence: (residenceId: string) => void
   canGive: boolean
   opensRoom: boolean
+  givenBy: 'rooms.officeGives' | 'rooms.headsGive'
   /** The capture of the sample school, which draws what no read answers yet. */
   sample: boolean
   shell: (body: React.ReactNode, sub?: string, primary?: PageHeroPrimary) => React.ReactElement
@@ -95,7 +98,7 @@ interface PlanProps {
 /** "June": a stay's end is named by its month. */
 const monthName = (day: string, language: string) => new Intl.DateTimeFormat(language, { month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
 
-function Plan({ schoolId, residence, others, onResidence, canGive, opensRoom, sample, shell }: PlanProps) {
+function Plan({ schoolId, residence, others, onResidence, canGive, givenBy, opensRoom, sample, shell }: PlanProps) {
   const { residenceId, name } = residence
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
@@ -189,7 +192,7 @@ function Plan({ schoolId, residence, others, onResidence, canGive, opensRoom, sa
       {byFloor(shown).map(({ floor: f, rooms: list }) => (
         <Floor key={f} floor={f} rooms={list} fixed={search ? [] : fixedOn(f)} students={students} canGive={canGive && !later} onBed={open} onRoom={opensRoom ? openRoom : undefined} />
       ))}
-      {!canGive && <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('rooms.headsGive')}</p>}
+      {!canGive && <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t(givenBy)}</p>}
       {giving && (
         <GiveBedSheet
           schoolId={schoolId}

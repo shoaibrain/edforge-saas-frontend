@@ -17,7 +17,7 @@ import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/d
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, RecordColumns, RecordGroup, RecordRow } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
-import { rtAccess } from '../../lib/care-transport/access'
+import { officeTakesIt, rtAccess } from '../../lib/care-transport/access'
 import { firstFreeBed, gradeSpan, roomPlan, suitsWho, type Room } from '../../lib/care-transport/rooms'
 import { GiveBedSheet } from './GiveBedSheet'
 import { useRoll } from './useRoll'
@@ -33,7 +33,8 @@ export default function RoomView({ residenceId, roomId }: { residenceId: string;
   const residences = useResidences(schoolId)
   const residence = residences.data?.find((r) => r.residenceId === residenceId && r.isActive)
   const headed = !!staffId && !!residence?.wardenStaffIds?.includes(staffId)
-  const access = rtAccess('rooms/room', usePersonas({ warden: headed }))
+  const personas = usePersonas({ warden: headed })
+  const access = rtAccess('rooms/room', personas)
   const occupancy = useResidenceRooms(schoolId, residence && access !== 'none' ? residenceId : undefined)
   const stays = useResidencies(schoolId, { residenceId }, { canRead: access !== 'none' })
 
@@ -63,6 +64,7 @@ export default function RoomView({ residenceId, roomId }: { residenceId: string;
       room={room}
       taken={new Set(rooms.flatMap((r) => r.beds.flatMap((b) => (b.studentId ? [b.studentId] : []))))}
       canGive={access === 'act' && (admin || headed)}
+      startsStays={officeTakesIt(admin, personas)}
       sample={isSampleCapture(() => user?.tenantId)}
     />
   )
@@ -74,6 +76,7 @@ interface RoomRecordProps {
   room: Room
   taken: ReadonlySet<string>
   canGive: boolean
+  startsStays: boolean
   /** The capture of the sample school, which draws what no read answers yet. */
   sample: boolean
 }
@@ -81,7 +84,7 @@ interface RoomRecordProps {
 /** The day before a `YYYY-MM-DD` day. */
 const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
 
-function RoomRecord({ schoolId, residence, room, taken, canGive, sample }: RoomRecordProps) {
+function RoomRecord({ schoolId, residence, room, taken, canGive, startsStays, sample }: RoomRecordProps) {
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
   const today = useSchoolToday()
@@ -96,7 +99,7 @@ function RoomRecord({ schoolId, residence, room, taken, canGive, sample }: RoomR
 
   const sleepers = room.beds.filter((b) => b.studentId)
   const free = firstFreeBed(room)
-  const give = canGive && free ? () => setGiving(true) : undefined
+  const give = canGive && startsStays && free ? () => setGiving(true) : undefined
   const back = () => void navigate({ href: '/people/residence/rooms' })
   useDockPlace({
     shape: 'record',

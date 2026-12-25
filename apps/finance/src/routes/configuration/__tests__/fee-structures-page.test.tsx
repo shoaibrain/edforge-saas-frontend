@@ -5,7 +5,7 @@
  * never billed; with no or a partial summary, Retire and no billed figure).
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Page from '../fee-structures'
 
 const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][] }))
@@ -103,7 +103,7 @@ describe('Fee structures', () => {
     fireEvent.click(screen.getByRole('button', { name: 'feesPage.dialog.retireConfirm' }))
     expect(screen.getByRole('alert')).toHaveTextContent('feesPage.dialog.reasonRequired')
     fireEvent.change(screen.getByLabelText(/feesPage\.dialog\.reason/), { target: { value: 'Replaced by the new rate card' } })
-    fireEvent.click(screen.getByRole('button', { name: 'feesPage.dialog.retireConfirm' }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'feesPage.dialog.retireConfirm' })) })
     await vi.waitFor(() => expect(h.update).toHaveBeenCalledWith({ id: 'pri', data: { isActive: false, reason: 'Replaced by the new rate card' } }))
   })
 

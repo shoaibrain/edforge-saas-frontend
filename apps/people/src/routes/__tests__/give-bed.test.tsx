@@ -34,7 +34,7 @@ describe('Give a bed', () => {
     await initI18n().changeLanguage('en')
   })
   beforeEach(() => {
-    Object.assign(state, { personas: ['warden'], admin: false, staffId: 'st-head', saved: [] })
+    Object.assign(state, { personas: ['admin'], admin: true, staffId: 'st-head', saved: [] })
   })
 
   it('offers the room that suits the grade first and names the result on the button', async () => {
@@ -55,5 +55,12 @@ describe('Give a bed', () => {
     render(<GiveBedView studentId="s9" />)
     expect(screen.getByText('You cannot give beds')).toBeInTheDocument()
     expect(screen.queryByText(/Scarlett/)).not.toBeInTheDocument()
+  })
+
+  // The server takes a new stay from the administration only.
+  it('refuses a residence head who is nothing else', () => {
+    Object.assign(state, { personas: ['teacher', 'warden'], admin: false })
+    render(<GiveBedView studentId="s9" />)
+    expect(screen.queryByRole('button', { name: /give .* bed/i })).not.toBeInTheDocument()
   })
 })

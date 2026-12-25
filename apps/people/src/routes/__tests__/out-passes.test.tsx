@@ -37,12 +37,21 @@ describe('Weekend passes: who sees what', () => {
     Object.assign(state, { personas: ['warden'], admin: false, staffId: 'st-head', decided: [] })
   })
 
-  it('lets the residence head agree to a pass', async () => {
+  it('lets the organization admin agree to a pass', async () => {
+    Object.assign(state, { personas: ['admin'], admin: true })
     render(<OutPassesView />)
     expect(screen.getByText('Late back')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Rosa Shepherd'))
     fireEvent.click(await screen.findByRole('button', { name: 'Let Rosa go' }))
     await waitFor(() => expect(state.decided).toEqual([{ leaveId: 'p1', decision: 'approve' }]))
+  })
+
+  // The server admits the administration only when a request is decided.
+  it('lets a residence head mark students back but offers no yes or no', async () => {
+    render(<OutPassesView />)
+    fireEvent.click(screen.getByText('Rosa Shepherd'))
+    expect(await screen.findByText('Weekend pass')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /let|say no/i })).not.toBeInTheDocument()
   })
 
   it('shows the principal the passes with no decision to make', async () => {
