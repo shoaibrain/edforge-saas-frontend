@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import FamilyClassroomPage from '../FamilyClassroomPage'
 
@@ -92,5 +92,15 @@ describe('a family on a classroom address', () => {
     state.view = 'homework'
     page()
     expect(await screen.findByText('Fractions worksheet')).toBeInTheDocument()
+  })
+
+  it('offline with nothing kept, never says the class is not theirs or that there is no homework', async () => {
+    const lost = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    onlineManager.setOnline(false)
+    page()
+    expect(await screen.findByRole('alert')).toHaveTextContent('classroom.failed')
+    expect(screen.queryByText('classroom.notYours')).not.toBeInTheDocument()
+    onlineManager.setOnline(true)
+    lost.mockRestore()
   })
 })
