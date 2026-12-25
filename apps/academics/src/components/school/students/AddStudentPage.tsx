@@ -15,7 +15,7 @@
  * certificates chosen here upload once the student is admitted, with their
  * progress on the welcome.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, ArrowLeft, Camera, Check, Clock, Droplet, FileText, HeartPulse, Home, Pill, Plus, Search, ShieldCheck, Users } from 'lucide-react'
 import { toast } from 'sonner'
@@ -23,7 +23,7 @@ import { Button, Checkbox, DateInput, InlineAlert, Input, Modal, ModalFooter, Ra
 import { useFeeStructures } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useTenantContext } from '@edforge/forms'
-import { useAcadFlag, usePermission } from '@edforge/abac'
+import { ABACContext, useAcadFlag, usePermission } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { isCode, readApiError } from '@edforge/api-client/errors'
@@ -64,6 +64,7 @@ import {
   type ServerDuplicate,
 } from '../../../lib/school/admission'
 import { ageOn, statusGroup } from '../../../lib/school/students'
+import { createsStudents, studentsPersona } from '../../../lib/school/students-list'
 import { gradeName } from '../curriculum/labels'
 import { useStudentsData } from './useStudentsData'
 import { ScreenNoAccess } from '../../common/ScreenNoAccess'
@@ -126,7 +127,8 @@ function Field({ label, hint, error, optional, full, children, htmlFor }: { labe
 
 export function AddStudentPage() {
   const schoolId = useActiveSchoolId() || ''
-  const canCreate = usePermission('create', 'students', schoolId)
+  const persona = studentsPersona(useContext(ABACContext)?.user, schoolId)
+  const canCreate = usePermission('create', 'students', schoolId) && createsStudents(persona)
 
   if (!canCreate) return <ScreenNoAccess screen="admit" />
 

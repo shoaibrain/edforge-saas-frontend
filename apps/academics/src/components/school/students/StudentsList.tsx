@@ -35,7 +35,7 @@ import { isRefusal, readApiError } from '@edforge/api-client/errors'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import { normalizeName, statusGroup } from '../../../lib/school/students'
-import { classCode, inPreset, isLeader, studentsPersona, type ClassSection, type PresetRow, type StudentsPreset } from '../../../lib/school/students-list'
+import { classCode, createsStudents, inPreset, isLeader, studentsPersona, type ClassSection, type PresetRow, type StudentsPreset } from '../../../lib/school/students-list'
 import type { StudentsModuleSearch } from '../../../lib/school/students-search'
 import { sortGradeCodes } from '../../../schemas/course.form'
 import { gradeName } from '../curriculum/labels'
@@ -237,7 +237,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
 
   // The approved frame's error card stands alone: no head actions while the list couldn't load.
   // Admit a student is the admin's and the principal's; Import students sits beside it on a desktop.
-  const admit = perms.create && (persona === 'admin' || persona === 'principal') && !empty && !denied && !failed
+  const mayCreate = perms.create && createsStudents(persona)
+  const admit = mayCreate && !empty && !denied && !failed
   const toImport = () => void navigate({ to: '/students/import' })
   const toAdmit = () => void navigate({ to: '/students/new', search: {} as never })
   const barActions: BarAction[] | null = admit && !docked
@@ -282,7 +283,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
           title={t('studentsList.emptyTitle')}
           description={t('studentsList.emptyBody')}
           action={
-            perms.create ? (
+            mayCreate ? (
               // The frame keeps both on one line at 390px, past the card's padding.
               <span className="flex flex-wrap items-center justify-center gap-2 max-sm:-mx-3">
                 <Button variant="filled" onClick={toImport}>

@@ -33,7 +33,15 @@ vi.mock('../../../../lib/api', () => ({
 }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype }) }))
 const canCreate = vi.hoisted(() => ({ value: true }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: canCreate.value }) }))
+const who = vi.hoisted(() => ({ role: 'Principal' }))
+vi.mock('@edforge/abac', async () => ({
+  useResourcePermissions: () => ({ create: canCreate.value }),
+  ABACContext: (await import('react')).createContext({
+    get user() {
+      return { id: 'u1', globalRole: 'User', assignments: { 'school-1': who.role } }
+    },
+  }),
+}))
 vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../lib/school/classrooms', () => ({ downloadCsv: (...a: unknown[]) => download(...a) }))
@@ -284,6 +292,19 @@ describe('ImportStudentsPage', () => {
     await waitFor(() => expect(screen.getByText('1 student added')).toBeInTheDocument())
     expect(screen.getByText('1 admitted into 2083')).toBeInTheDocument()
     expect(screen.getByText('1 row could not be added')).toBeInTheDocument()
+  })
+
+  it('refuses a vice principal who holds students:create, and reads nothing', async () => {
+    await initI18n().changeLanguage('en')
+    who.role = 'VicePrincipal'
+    apiGet.mockClear()
+    try {
+      render(<ImportStudentsPage />)
+      expect(screen.getByRole('heading', { level: 2, name: 'Only the office imports students' })).toBeInTheDocument()
+      expect(apiGet).not.toHaveBeenCalled()
+    } finally {
+      who.role = 'Principal'
+    }
   })
 
   it("refuses someone who cannot add students in the review's words, under the page title, and reads nothing (FS-11)", async () => {

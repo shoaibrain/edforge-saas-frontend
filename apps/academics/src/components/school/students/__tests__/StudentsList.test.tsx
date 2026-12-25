@@ -261,6 +261,24 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(navigate).toHaveBeenLastCalledWith({ to: '/students/new', search: {} })
   })
 
+  it('the vice principal sees no Import or Admit on an empty school, even holding students:create', async () => {
+    who.role = 'VicePrincipal'
+    data.value = list([], [])
+    await show()
+    expect(screen.getByRole('heading', { name: 'No students yet' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Import a spreadsheet/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Admit one student' })).not.toBeInTheDocument()
+    expect(actions.value).toBeNull()
+  })
+
+  it('the organization admin keeps both on an empty school', async () => {
+    who.admin = true
+    data.value = list([], [])
+    await show()
+    expect(screen.getByRole('button', { name: /Import a spreadsheet/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Admit one student' })).toBeInTheDocument()
+  })
+
   it('offline, the saved list stays with one neutral line about it', async () => {
     data.value = { ...list(ROWS), stale: true, error: new Error('network') }
     await show()

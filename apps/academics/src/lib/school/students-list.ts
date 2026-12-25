@@ -23,6 +23,11 @@ export function studentsPersona(user: Pick<UserIdentity, 'globalRole' | 'assignm
   return ROLE_PERSONA.find(([role]) => roles.has(role))?.[1] ?? null
 }
 
+/** Admitting and importing are the organization admin's and the principal's, whatever else a role is granted. */
+export function createsStudents(persona: StudentsPersona | null): boolean {
+  return persona === 'admin' || persona === 'principal'
+}
+
 /** What a reader's sheet shows. A parent's phone is masked unless they are a leader or the office (D-19). */
 export function personaSees(persona: StudentsPersona): { fullPhone: boolean; bulk: boolean } {
   return {

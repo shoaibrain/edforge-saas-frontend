@@ -23,6 +23,7 @@ const apiGet = vi.fn()
 const apiPost = vi.fn()
 let flags: Record<string, boolean> = {}
 let canCreateStudent = true
+const who = vi.hoisted(() => ({ role: 'Principal' }))
 let feeStructures: Array<Record<string, unknown>> = []
 const useFeeStructuresSpy = vi.fn(() => ({ data: feeStructures }))
 
@@ -41,7 +42,12 @@ vi.mock('@edforge/ui', async (importOriginal) => {
   return { ...ui, DateInput: ({ value, onChange, defaultYear }: { value: string; onChange: (v: string) => void; defaultYear?: number }) => <ui.Input data-testid="date" data-default-year={defaultYear} value={value} onChange={(e) => onChange(e.target.value)} /> }
 })
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
-vi.mock('@edforge/abac', () => ({
+vi.mock('@edforge/abac', async () => ({
+  ABACContext: (await import('react')).createContext({
+    get user() {
+      return { id: 'u1', globalRole: 'User', assignments: { 'school-1': who.role } }
+    },
+  }),
   useAcadFlag: (flag: string) => flags[flag] ?? false,
   usePermission: () => canCreateStudent,
 }))
@@ -95,6 +101,7 @@ beforeEach(() => {
   search = {}
   flags = {}
   canCreateStudent = true
+  who.role = 'Principal'
   feeStructures = []
   useFeeStructuresSpy.mockClear()
   for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily, linkContact, apiGet, apiPost]) m.mockReset()
@@ -484,6 +491,15 @@ describe('AddStudentPage', () => {
     await confirmAdmit(user)
     expect(await screen.findByText('Use 100 characters or fewer')).toBeInTheDocument()
     expect(screen.queryByText(/shorter than or equal to/)).not.toBeInTheDocument()
+  })
+
+  it('refuses a vice principal who holds students:create: only the admin and the principal admit', async () => {
+    await initI18n().changeLanguage('en')
+    who.role = 'VicePrincipal'
+    render(<AddStudentPage />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Only the office admits students' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('First name')).not.toBeInTheDocument()
+    expect(useFeeStructuresSpy).not.toHaveBeenCalled()
   })
 
   it("refuses in the review's words instead of the form and skips fee-structure reads when lacking students:create (#1142, FS-11)", async () => {

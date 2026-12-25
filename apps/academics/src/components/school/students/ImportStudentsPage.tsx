@@ -11,13 +11,14 @@
  * students into the year, imports as a background job; the latest jobs and
  * their status show on the first step.
  */
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, Check, Download, FileSpreadsheet, Landmark, Table2 } from 'lucide-react'
 import { Button, Checkbox, InlineAlert, Select, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
-import { useResourcePermissions } from '@edforge/abac'
+import { ABACContext, useResourcePermissions } from '@edforge/abac'
 import { ScreenNoAccess } from '../../common/ScreenNoAccess'
+import { createsStudents, studentsPersona } from '../../../lib/school/students-list'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { readApiError } from '@edforge/api-client/errors'
 import { schoolDateParts } from '@edforge/date-utils'
@@ -137,7 +138,10 @@ function StepStrip({ step, t }: { step: Step; t: Translate }) {
 }
 
 export function ImportStudentsPage() {
-  if (!useResourcePermissions('students').create) return <ScreenNoAccess screen="import" />
+  const schoolId = useActiveSchoolId() || ''
+  const persona = studentsPersona(useContext(ABACContext)?.user, schoolId)
+  const { create } = useResourcePermissions('students')
+  if (!create || !createsStudents(persona)) return <ScreenNoAccess screen="import" />
   return <ImportStudents />
 }
 
