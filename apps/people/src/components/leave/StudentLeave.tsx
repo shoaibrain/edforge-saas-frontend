@@ -15,6 +15,8 @@ import { useDockPlace } from '@edforge/config/dock-place'
 import { navigateApp } from '@edforge/config/school-context-channel'
 import { EmptyLine, EmptyState, ErrorState, OfflineLine, QueueLead, QueueListSkeleton, QueueMonthSkeleton, QueueRow, QueueSection, QueueSplit, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useSchoolDays } from '../../hooks/usePeopleData'
+import { useHomerooms } from '../../hooks/useHomerooms'
+import { RecordStudentLeave } from './RecordStudentLeave'
 import { useStudentLeavePlace } from '../../hooks/useStudentLeavePlace'
 import { calendarKindOf, leaveClasses, monthLabel, onDay, othersByClass, schoolMonthOf, studentLead, weekdayOf, type LeaveSearch, type StudentLeaveRow } from '../../lib/people'
 import { LeaveFrame, type WhoseChoice } from './LeaveFrame'
@@ -85,9 +87,12 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
   }
   const time = read.asOf && formatSchoolTime(new Date(read.asOf), { language })
 
-  // Recording leave for a student has no drawn form yet, so neither button opens anything.
-  const recordButton = (label: string, look: string) => (
-    <button type="button" className={`ef-btn touch:text-base touch:leading-5.5 ${look}`}>
+  const rooms = useHomerooms(schoolId, !leads)
+  const canRecord = leads || !!rooms?.length
+  const recording = !!search.rec && canRecord
+  const setRec = (rec: true | undefined) => void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, rec }), replace: true })
+  const recordButton = (label: string, look: string) => canRecord && (
+    <button type="button" className={`ef-btn touch:text-base touch:leading-5.5 ${look}`} disabled={!online} onClick={() => setRec(true)}>
       <Plus aria-hidden="true" />
       {label}
     </button>
@@ -175,5 +180,10 @@ export function StudentLeave({ schoolId, whose }: { schoolId: string; whose: Who
   }
 
   const records = !phone && !isError && !isLoading && !nothing
-  return <LeaveFrame sub={sub()} action={records && recordButton(t('leaveBoard.record.open'), 'plain mt-3')} whose={whose}>{body()}</LeaveFrame>
+  return (
+    <LeaveFrame sub={sub()} action={records && recordButton(t('leaveBoard.record.open'), 'plain mt-3')} whose={whose}>
+      {body()}
+      {recording && <RecordStudentLeave schoolId={schoolId} rooms={leads ? undefined : rooms} onClose={() => setRec(undefined)} />}
+    </LeaveFrame>
+  )
 }
