@@ -108,12 +108,16 @@ export interface ContactLabels {
 
 const phoneKey = (studentId: string, guardianId: string) => `${studentId}|${guardianId}`
 
-/** Each guardian row's phone from the guardian directory, by student and guardian row; masked contacts are left out. */
-export function directoryPhones(items: readonly GuardianDirectoryItemDto[]): Map<string, string> {
-  const out = new Map<string, string>()
+/**
+ * Each guardian row's phone from the guardian directory, by student and guardian
+ * row; masked contacts are left out, and a restricted contact is held as null.
+ */
+export function directoryPhones(items: readonly GuardianDirectoryItemDto[]): Map<string, string | null> {
+  const out = new Map<string, string | null>()
   for (const g of items) {
-    if (g.contactMasked || !g.phone) continue
-    for (const s of g.students) if (s.guardianId) out.set(phoneKey(s.studentId, s.guardianId), g.phone)
+    const phone = g.contactRestricted ? null : g.contactMasked ? undefined : g.phone || undefined
+    if (phone === undefined) continue
+    for (const s of g.students) if (s.guardianId) out.set(phoneKey(s.studentId, s.guardianId), phone)
   }
   return out
 }
@@ -122,18 +126,20 @@ export function directoryPhones(items: readonly GuardianDirectoryItemDto[]): Map
  * One row per guardian of each current student, by grade. A phone comes only
  * from that guardian's own record (or the directory's entry for that same
  * guardian row): never from another contact matched by name, which could put
- * a restricted or masked guardian's number on the list. Restricted guardians
- * are flagged.
+ * a restricted or masked guardian's number on the list. A restricted guardian
+ * is flagged and listed without a number.
  */
-export function guardianContactsCsv(students: readonly StudentLike[], labels: ContactLabels, phones: ReadonlyMap<string, string> = new Map()): { csv: string; withoutPhone: number } {
+export function guardianContactsCsv(students: readonly StudentLike[], labels: ContactLabels, phones: ReadonlyMap<string, string | null> = new Map()): { csv: string; withoutPhone: number } {
   const rows: string[][] = [[...labels.headers]]
   let withoutPhone = 0
   for (const s of byGradeThenName(current(students))) {
     const guardians = s.guardians ?? []
     if (guardians.length === 0) rows.push([labels.grade(s.currentGradeLevel), `${s.firstName} ${s.lastName}`, '', '', '', '', ''])
     for (const g of guardians) {
-      const phone = g.phone ?? (g.guardianId ? phones.get(phoneKey(s.studentId, g.guardianId)) : undefined) ?? ''
-      if (!phone) withoutPhone++
+      const listed = g.guardianId ? phones.get(phoneKey(s.studentId, g.guardianId)) : undefined
+      const restricted = !!g.contactRestricted || listed === null
+      const phone = restricted ? '' : (g.phone ?? listed ?? '')
+      if (!phone && !restricted) withoutPhone++
       rows.push([
         labels.grade(s.currentGradeLevel),
         `${s.firstName} ${s.lastName}`,
@@ -141,7 +147,7 @@ export function guardianContactsCsv(students: readonly StudentLike[], labels: Co
         labels.relationship(g.relationship),
         phone,
         g.isPrimary ? labels.primary : '',
-        g.contactRestricted ? labels.restricted : '',
+        restricted ? labels.restricted : '',
       ])
     }
   }
