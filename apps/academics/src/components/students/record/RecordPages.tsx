@@ -190,6 +190,25 @@ function Attendance({ data, onAddReason }: RecordSubPageProps) {
   )
 }
 
+/** What is ahead for this student. Nothing is drawn when nothing is. */
+export function ComingUp({ data, onOpen }: { data: RecordSubPageProps['data']; onOpen?: () => void }) {
+  const { k, formatDate, formatNumber } = useRecordFormat()
+  if (!data.upcoming.length) return null
+  return (
+    <RecordGroup heading={k('comingUp')}>
+      {data.upcoming.map((e) => (
+        <RecordRow
+          key={e.examId}
+          title={e.examName}
+          sub={e.papersTotal ? k('papersCount', { count: e.papersTotal, n: formatNumber(e.papersTotal) }) : undefined}
+          value={formatDate(e.startDate.slice(0, 10), { weekday: 'short', month: 'short', day: 'numeric' })}
+          onPress={onOpen}
+        />
+      ))}
+    </RecordGroup>
+  )
+}
+
 function Grades({ student, data }: RecordSubPageProps) {
   const { k, fullDay, formatNumber } = useRecordFormat()
   const card = data.cards[data.cards.length - 1]
@@ -197,7 +216,7 @@ function Grades({ student, data }: RecordSubPageProps) {
   const print = usePrintReportCard(data.sees.family ? undefined : card, student.schoolId)
   const prints = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
   if (data.cardsFailed) return <Note>{k('loadFailed')}</Note>
-  if (!card) return <Note>{k('gradesNone')}</Note>
+  if (!card) return <><Note>{k('gradesNone')}</Note><ComingUp data={data} /></>
   return (
     <>
     <RecordGroup heading={card.publishedAt ? k('published', { date: fullDay(card.publishedAt) }) : undefined} aria-label={k('grades')}>
@@ -224,6 +243,7 @@ function Grades({ student, data }: RecordSubPageProps) {
           {k('reportCard')}
         </button>
       )}
+      <ComingUp data={data} />
     </>
   )
 }

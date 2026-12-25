@@ -7139,6 +7139,17 @@
     }
   },
   "studentRecord": {
+    "remind": "सम्झाउनुहोस्",
+    "remindSent": "परिवारलाई सम्झना पठाइयो",
+    "remindAlready": "त्यो सम्झना परिवारलाई पहिले नै गइसकेको छ",
+    "remindWaiting": "सम्झना विद्यालयको WhatsApp सूचीमा छ। परिवारसम्म अझै पुगेको छैन।",
+    "remindTooSoon": "हालै सम्झना गएको थियो। अर्को {{date}} मा पठाउन सकिन्छ।",
+    "remindOff": "यस विद्यालयमा सन्देश बन्द छ, त्यसैले सम्झना गएन।",
+    "remindNotSent": "सम्झना पठाइएन।",
+    "remindFailed": "सम्झना पठाउन सकिएन। फेरि प्रयास गर्नुहोस्।",
+    "comingUp": "आउँदै",
+    "papersCount_one": "{{n}} पत्र",
+    "papersCount_other": "{{n}} पत्र",
     "absentIn": "{{month}} मा अनुपस्थित",
     "lateIn": "{{month}} मा ढिलो",
     "inAt": "{{time}} मा आएको",
