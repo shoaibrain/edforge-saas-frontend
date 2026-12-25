@@ -41,7 +41,14 @@ function hrefOf(row: SearchRow): string | null {
 interface Words {
   money: (amount: number) => string
   late: (days: number) => string
+  status: (status: string) => string
 }
+
+/** The statuses the server writes after a student's class, as stored ("8 B · pending"). */
+const STUDENT_STATUS = new Set(['inactive', 'pending', 'graduated', 'transferred', 'withdrawn', 'suspended'])
+
+const studentWords = (subtitle: string | undefined, w: Words) =>
+  subtitle?.split(' · ').map((part) => (STUDENT_STATUS.has(part) ? w.status(part) : part)).join(' · ')
 
 /** An invoice reads as its student and period, then what is owed, how late, and its number; without facts, as the server wrote it. */
 function invoiceWords(row: SearchRow, w: Words): Pick<SearchHit, 'title' | 'detail' | 'tone'> | null {
@@ -93,7 +100,7 @@ function hitOf(row: SearchRow, w: Words): SearchHit | null {
   const href = hrefOf(row)
   if (!kind || !href) return null
   const personal = kind === 'student' || kind === 'contact' || kind === 'staff'
-  return { key: `${kind}:${row.id}`, kind, title: row.title, detail: row.subtitle, ...(kind === 'invoice' ? invoiceWords(row, w) : null), href, ...(personal ? { person: {} } : {}) }
+  return { key: `${kind}:${row.id}`, kind, title: row.title, detail: kind === 'student' ? studentWords(row.subtitle, w) : row.subtitle, ...(kind === 'invoice' ? invoiceWords(row, w) : null), href, ...(personal ? { person: {} } : {}) }
 }
 
 export interface SchoolRecords {
@@ -130,6 +137,7 @@ export function useSchoolRecords(about: Understood, enabled: boolean, again: str
   const search = useSchoolSearch(schoolId, about.term, { groups: searched, limit: 4 })
   const wider = useSchoolSearch(schoolId, again ?? '', { groups: again ? searched : [], limit: 20 })
   const { t } = useTranslation('nav')
+  const { t: academics } = useTranslation('academics')
   const money = useWholeMoney()
 
   return useMemo(() => {
@@ -143,7 +151,7 @@ export function useSchoolRecords(about: Understood, enabled: boolean, again: str
       const group = s.groups.students
       const allStudents = group?.state === 'ready' && !group.hasMore
       return found.flatMap((r) => {
-        const hit = hitOf(r, { money, late: (count) => t('search.daysLate', { count }) })
+        const hit = hitOf(r, { money, late: (count) => t('search.daysLate', { count }), status: (status) => academics(`status.${status}`) })
         if (!hit) return []
         const parent = foundThrough(r, contacts, students, allStudents, plain(asked))
         return parent ? { ...hit, detail: [hit.detail, t('search.viaParent', { name: parent })].filter(Boolean).join(' · ') } : hit
@@ -164,5 +172,5 @@ export function useSchoolRecords(about: Understood, enabled: boolean, again: str
       failed: search.asked && groups.some((g) => g.state === 'unavailable'),
       retry: search.refetch,
     }
-  }, [searched, search, wider, again, about.term, money, t])
+  }, [searched, search, wider, again, about.term, money, t, academics])
 }

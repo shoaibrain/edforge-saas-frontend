@@ -13,7 +13,7 @@ describe('the lock screen shows the title and nothing else', () => {
     )
     expect(screen.title).toBe('On the bus')
     expect(JSON.stringify(screen)).not.toContain('Aarav')
-    expect(screen.options).toEqual({ tag: 'send-1', renotify: false, data: { url: '/messages' } })
+    expect(screen.options).toEqual({ tag: 'send-1', renotify: false, icon: '/icon-192.png', data: { url: '/messages' } })
   })
   it('a malformed or empty payload still shows a generic title', () => {
     expect(lockScreenOf('not json').title).toBe('EdForge')
@@ -26,16 +26,16 @@ describe('the lock screen shows the title and nothing else', () => {
 })
 
 describe('a tap opens a screen that exists', () => {
-  it('a conversation opens its thread (either server path); everything else opens the inbox', () => {
+  it('a conversation opens on Messages (either server path); everything else opens Messages', () => {
     expect(tapTarget(`/messages/${ID}`)).toBe(`/messages?c=${ID}`)
     expect(tapTarget(`/messages/conversations/${ID}?x=1`)).toBe(`/messages?c=${ID}`)
-    expect(tapTarget('/notices/abc')).toBe('/messages')
+    expect(tapTarget('/incidents/abc?studentId=x')).toBe('/messages')
     expect(tapTarget('https://evil.test/')).toBe('/messages')
     expect(tapTarget(undefined)).toBe('/messages')
   })
 })
 
-function scopeWith(clients: Array<{ url: string; navigate?: () => Promise<unknown>; focus?: () => Promise<unknown> }>) {
+function scopeWith(clients: Array<{ url: string; postMessage?: (m: unknown) => void; focus?: () => Promise<unknown> }>) {
   const handlers: Record<string, (e: unknown) => void> = {}
   const showNotification = vi.fn(async () => undefined)
   const openWindow = vi.fn(async () => undefined)
@@ -63,18 +63,20 @@ describe('the worker', () => {
   it('shows a push as its title', async () => {
     const { fire, showNotification } = scopeWith([])
     await fire('push', { data: { text: () => JSON.stringify({ title: 'Second term exams begin Friday', body: 'secret' }) } })
-    expect(showNotification).toHaveBeenCalledWith('Second term exams begin Friday', { data: { url: '/messages' } })
+    expect(showNotification).toHaveBeenCalledWith('Second term exams begin Friday', { icon: '/icon-192.png', data: { url: '/messages' } })
   })
-  it('a tap focuses an open tab on the target, or opens one', async () => {
-    const navigate = vi.fn(async () => undefined)
+  it('a tap asks an open window to go there, and never reloads it', async () => {
+    const postMessage = vi.fn()
     const focus = vi.fn(async () => undefined)
     const close = vi.fn()
-    const withTab = scopeWith([{ url: `${ORIGIN}/home`, navigate, focus }])
-    await withTab.fire('notificationclick', { notification: { close, data: { url: `/messages/conversations/${ID}` } } })
+    const open = scopeWith([{ url: `${ORIGIN}/home`, postMessage, focus }])
+    await open.fire('notificationclick', { notification: { close, data: { url: `/messages?c=${ID}` } } })
     expect(close).toHaveBeenCalled()
-    expect(navigate).toHaveBeenCalledWith(`${ORIGIN}/messages/conversations/${ID}`)
     expect(focus).toHaveBeenCalled()
-
+    expect(postMessage).toHaveBeenCalledWith({ type: 'OPEN_NOTICE', url: `/messages?c=${ID}` })
+    expect(open.openWindow).not.toHaveBeenCalled()
+  })
+  it('opens the app when no window is open', async () => {
     const none = scopeWith([])
     await none.fire('notificationclick', { notification: { close: vi.fn(), data: null } })
     expect(none.openWindow).toHaveBeenCalledWith(`${ORIGIN}/messages`)
