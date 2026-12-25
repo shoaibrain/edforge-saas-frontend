@@ -422,7 +422,7 @@ export function QueueMonthNav({ title, previous, next, today, end, compact = fal
     )
   }
   return (
-    <div className={cn('mb-3 flex items-center', compact ? 'min-h-11 gap-2.5' : 'gap-2 py-2.5', className)}>
+    <div className={cn('mb-3 flex flex-wrap items-center', compact ? 'min-h-11 gap-2.5' : 'gap-2 py-2.5', className)}>
       {steps}
       {todayPill}
       {end && <span className="ms-auto flex items-center gap-2">{end}</span>}
