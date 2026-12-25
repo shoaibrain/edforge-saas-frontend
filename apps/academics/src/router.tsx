@@ -57,6 +57,7 @@ const ExamEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "acade
 const CourseDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-course-detail" */ './routes/curriculum/$courseId'), 'CourseDetailPage')
 const CourseCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-course-create" */ './routes/curriculum/create'), 'CourseCreatePage')
 const CourseEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-course-edit" */ './routes/curriculum/$courseId.edit'), 'CourseEditPage')
+const EnterScoresPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-enter-scores" */ './routes/classrooms/$sectionId.marks'), 'EnterScoresPage')
 const ClassroomsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms'), 'ClassroomsModule')
 const ClassroomDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classroom-detail" */ './routes/classrooms/$sectionId'), 'ClassroomDetailPage')
 const SectionCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-section-create" */ './routes/classrooms/create'), 'SectionCreatePage')
@@ -195,6 +196,15 @@ const classroomEditRoute = createRoute({
     validateSearch: parseClassroomGuide,
 })
 
+// Enter scores: /classrooms/$sectionId/marks?exam=. A sibling of the detail route, as the edit page is.
+const classroomMarksRoute = createRoute({
+    getParentRoute: () => classroomsLayoutRoute,
+    path: '/$sectionId/marks',
+    component: EnterScoresPage,
+    validateSearch: (search: Record<string, unknown>): { exam?: string } =>
+        typeof search.exam === 'string' && search.exam.trim() ? { exam: search.exam.trim() } : {},
+})
+
 // Take attendance: /classrooms/$sectionId/attendance, a sibling of the detail route like edit.
 const takeAttendanceRoute = createRoute({
     getParentRoute: () => classroomsLayoutRoute,
@@ -295,6 +305,7 @@ const routeTree = rootRoute.addChildren([
         classroomsIndexRoute,
         classroomsCreateRoute,
         classroomEditRoute,
+        classroomMarksRoute,
         takeAttendanceRoute,
         classroomDetailRoute,
     ]),
