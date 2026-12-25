@@ -78,7 +78,7 @@ const withSettingsWords = <T,>(load: () => Promise<T>) => () => loadSettingsWord
 const SettingsPage = lazyRouteComponent(withSettingsWords(() => import('./pages/SettingsPage')))
 const AccountPage = lazyRouteComponent(() => import('./pages/settings/account'))
 const SecurityPage = lazyRouteComponent(() => import('./pages/settings/security'))
-const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/preferences'))
+const PreferencesPage = lazyRouteComponent(() => import('./pages/settings/preferences-route'))
 const WorkspaceSettingsPage = lazyRouteComponent(() => import('./pages/settings/workspace'))
 const SchoolLegacyLink = lazyRouteComponent(() => import('./pages/settings/school/legacy-link'))
 const SchoolOverviewPage = lazyRouteComponent(() => import('./pages/settings/school/overview'))
@@ -577,7 +577,7 @@ const settingsPreferencesRoute = createRoute({
   path: '/preferences',
   component: PreferencesPage,
   // Phones push the notification topics as their own screen (G2).
-  validateSearch: (search: Record<string, unknown>): { view?: 'topics' } => (search.view === 'topics' ? { view: 'topics' } : {}),
+  validateSearch: (search: Record<string, unknown>): { view?: 'topics' | 'notifications' } => (search.view === 'topics' || search.view === 'notifications' ? { view: search.view } : {}),
 })
 
 const settingsSecurityRoute = createRoute({
