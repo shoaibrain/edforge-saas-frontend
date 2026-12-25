@@ -18,6 +18,8 @@ import type { Page } from '@playwright/test'
 import { FEW_SCHOOLS, SAMPLE, classByKey, schoolDto, sessionPermissions, sessionPersona, sessionProfile, staffNamed, studentNamed } from '../../test-utils/fixtures/sample-school'
 import { lessonSectionDto, lessonsOf } from '../../test-utils/fixtures/sample-school/day'
 import { PAID_RECEIPT, WAITING_RECEIPT } from '../../test-utils/fixtures/sample-school/receipts'
+import { UNIT_TEST, WINTER_EXAM } from '../../test-utils/fixtures/sample-school/exam-sheets'
+import { SAMPLE_EXAMS } from '../../test-utils/fixtures/sample-school/exams'
 import { PERIOD_ROLL } from '../../test-utils/fixtures/sample-school/drawn'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
 import { serveHandlers } from './msw-route'
@@ -37,6 +39,9 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   ['finance-payments-receipt', () => ({ paymentId: PAID_RECEIPT.payment.id })],
   ['academics-classes-rollcall--period', () => ({ sectionId: lessonId(PERIOD_ROLL.classKey, PERIOD_ROLL.subject) })],
   ['academics-classes-marks', () => ({ sectionId: lessonId('10A', 'Science') })],
+  ['academics-exams-exam', () => ({ examId: WINTER_EXAM.examId })],
+  ['academics-exams-results', () => ({ examId: SAMPLE_EXAMS.find((e) => e.examName === 'Fall term exams')!.examId })],
+  ['academics-exams-', () => ({ examId: UNIT_TEST.examId })],
   // Drawn on Preston Sullivan, whom the design's data file does not have: left unfilled until it does.
   ['pending-leaving-leave-school', () => ({ studentId: '$studentId' })],
   ['people-staff-give-login', () => ({ staffId: staffNamed('Rebecca Sanders').id })],
@@ -48,7 +53,7 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
 
 /**
  * A capture's route with its record filled in: Grade 8 B, Ethan Carter and his family, Claire Greene,
- * unless the screen draws another. A record the sample school doesn't hold yet (an exam, an invoice, a
+ * unless the screen draws another. A record the sample school doesn't hold yet (an invoice, a
  * bus route) stays as written, so its page says the record is missing.
  */
 export function sampleRoute(screen: string, route: string): string {
