@@ -3,14 +3,16 @@
  * two or more colleagues make a group, which needs a name. The first message
  * goes with the start, so a conversation is never empty.
  */
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Avatar, Button, Checkbox, Input, Sheet, Textarea, useOnlineStatus } from '@edforge/ui'
 import { useStartConversation, type Recipient } from '@edforge/api-client/hooks'
 import { partyKey } from './conversation-model'
+import { forget, readUnsent, unsentKey, useUnsent } from './unsent'
 
 export interface NewConversationProps {
   schoolId: string
+  me: string
   /** Who can be picked: the recipients of the segment it was opened from. */
   people: readonly Recipient[]
   /** A group is for colleagues only. */
@@ -21,45 +23,64 @@ export interface NewConversationProps {
 
 const keyOf = (r: Recipient) => `${partyKey(r.party)}:${r.about?.studentId ?? ''}`
 
-export function NewConversation({ schoolId, people, groups, onClose, onStarted }: NewConversationProps) {
+interface NewUnsent {
+  picked: Recipient[]
+  title: string
+  text: string
+  /** One id for one message: trying again cannot send it twice. */
+  clientMessageId: string | null
+  status: 'writing' | 'sending' | 'failed'
+}
+
+const NOTHING_NEW: NewUnsent = { picked: [], title: '', text: '', clientMessageId: null, status: 'writing' }
+
+export function NewConversation({ schoolId, me, people, groups, onClose, onStarted }: NewConversationProps) {
   const { t } = useTranslation('messages')
   const start = useStartConversation(schoolId, 'Staff')
   const online = useOnlineStatus()
-  const [picked, setPicked] = useState<Recipient[]>([])
-  const [title, setTitle] = useState('')
-  const [text, setText] = useState('')
+  const key = unsentKey('new', schoolId, me, groups ? 'colleagues' : 'families')
+  const [{ picked, title, text, status }, setUnsent] = useUnsent(key, NOTHING_NEW)
   const [find, setFind] = useState('')
-  // One id for one message: trying again cannot send it twice.
-  const sending = useRef<string | null>(null)
+  const open = useRef(true)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+    }
+  }, [])
 
-  const changed = () => {
-    sending.current = null
-  }
+  /** An edit makes it a new message, with a new id. */
+  const edit = (change: Partial<NewUnsent>) => setUnsent((now) => ({ ...now, ...change, clientMessageId: null, status: 'writing' }))
   const toggle = (r: Recipient) => {
-    changed()
     const has = picked.some((p) => keyOf(p) === keyOf(r))
-    setPicked(has ? picked.filter((p) => keyOf(p) !== keyOf(r)) : groups ? [...picked, r] : [r])
+    edit({ picked: has ? picked.filter((p) => keyOf(p) !== keyOf(r)) : groups ? [...picked, r] : [r] })
   }
   const group = picked.length > 1
-  const ready = online && picked.length > 0 && text.trim() !== '' && (!group || title.trim() !== '')
+  const ready = online && status !== 'sending' && picked.length > 0 && text.trim() !== '' && (!group || title.trim() !== '')
   const q = find.trim().toLocaleLowerCase()
   const shown = people.filter((r) => !q || r.name.toLocaleLowerCase().includes(q) || r.about?.name.toLocaleLowerCase().includes(q))
 
   const send = () => {
-    if (!ready || start.isPending) return
-    sending.current ??= crypto.randomUUID()
+    if (!ready) return
+    const clientMessageId = readUnsent<NewUnsent>(key)?.clientMessageId ?? crypto.randomUUID()
+    setUnsent((now) => ({ ...now, clientMessageId, status: 'sending' }))
     const about = picked[0].about?.studentId
-    start.mutate(
-      {
+    start
+      .mutateAsync({
         kind: group ? 'group' : 'direct',
         parties: picked.map((p) => p.party),
         ...(group ? { title: title.trim() } : {}),
         ...(about && !group ? { studentId: about } : {}),
         text: text.trim(),
-        clientMessageId: sending.current,
-      },
-      { onSuccess: (r) => onStarted(r.conversation.conversationId) },
-    )
+        clientMessageId,
+      })
+      .then(
+        (r) => {
+          forget(key)
+          if (open.current) onStarted(r.conversation.conversationId)
+        },
+        () => setUnsent((now) => ({ ...now, status: 'failed' })),
+      )
   }
 
   return (
@@ -68,7 +89,7 @@ export function NewConversation({ schoolId, people, groups, onClose, onStarted }
       onClose={onClose}
       title={t('newConversation')}
       footer={
-        <Button variant="filled" className="w-full" disabled={!ready || start.isPending} onClick={send}>
+        <Button variant="filled" className="w-full" disabled={!ready} onClick={send}>
           {group ? t('startGroup', { count: picked.length + 1 }) : picked.length === 1 ? t('messageOne', { name: picked[0].name.split(' ')[0] }) : t('send')}
         </Button>
       }
@@ -94,10 +115,7 @@ export function NewConversation({ schoolId, people, groups, onClose, onStarted }
             aria-label={t('groupName')}
             placeholder={t('groupName')}
             value={title}
-            onChange={(e) => {
-              changed()
-              setTitle(e.target.value)
-            }}
+            onChange={(e) => edit({ title: e.target.value })}
           />
         )}
         <Textarea
@@ -105,17 +123,14 @@ export function NewConversation({ schoolId, people, groups, onClose, onStarted }
           placeholder={t('firstMessage')}
           rows={3}
           value={text}
-          onChange={(e) => {
-            changed()
-            setText(e.target.value)
-          }}
+          onChange={(e) => edit({ text: e.target.value })}
         />
         {!online && (
           <p role="status" className="m-0 text-sm text-[rgb(var(--text-secondary))]">
             {t('offlineSend')}
           </p>
         )}
-        {start.isError && (
+        {status === 'failed' && (
           <p role="alert" className="m-0 text-sm">
             {t('notSent')}
           </p>

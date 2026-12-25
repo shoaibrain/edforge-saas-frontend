@@ -76,6 +76,8 @@
   "officeAbout": "the office about {{name}}",
   "whoReads": "Office staff and the school’s leaders read this, not teachers. Replies come from the school office.",
   "sendToOffice": "Send to the office",
+  "rowFailed": "Didn’t send",
+  "rowDraft": "Draft: {{text}}",
   "notSent": "It didn’t send.",
   "tryAgain": "Try again",
   "childrenFailed": "Couldn’t load your children",
