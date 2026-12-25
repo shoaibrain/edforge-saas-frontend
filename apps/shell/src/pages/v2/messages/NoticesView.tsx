@@ -20,6 +20,7 @@ import {
   useConversationDevice,
   type SchoolBrandSource,
 } from '@edforge/ui'
+import { useSchoolBranding } from '@edforge/identity-services'
 import { useAcknowledgeNotice, useNotice, useNotices } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
 import type { NoticeResponseDto } from '@aibrains/shared-types'
@@ -149,16 +150,17 @@ function NoticePane({ schoolId, noticeId, school, role, when, onBack }: { school
   return (
     <section aria-label={notice.title} data-clarity-mask="true" className="flex flex-col">
       {back}
-      <Paper notice={notice} school={school} when={when} />
+      <Paper schoolId={schoolId} notice={notice} school={school} when={when} />
       <Acknowledge key={notice.noticeId} schoolId={schoolId} notice={notice} role={role} when={when} />
     </section>
   )
 }
 
 /** The school's circular: its own crest and colour, never an app card. */
-function Paper({ notice, school, when }: { notice: NoticeResponseDto; school: SchoolBrandSource; when: When }) {
+function Paper({ schoolId, notice, school, when }: { schoolId: string; notice: NoticeResponseDto; school: SchoolBrandSource; when: When }) {
   const { t } = useTranslation('messages')
-  const brand = brandFromSchool(school, PAPER.ink)
+  const branding = useSchoolBranding(schoolId).data?.branding ?? undefined
+  const brand = brandFromSchool({ ...school, branding }, PAPER.ink)
   const colors = paperColors(brand)
   const name = brand.name.en ?? brand.name.ne ?? school.name
   const vars = { '--sp-brand': colors.fill, '--sp-on': colors.onFill, '--sp-ink': colors.ink, '--sp-rule': colors.rule, '--sp-paper': PAPER.paper, background: PAPER.paper, color: PAPER.ink } as React.CSSProperties
