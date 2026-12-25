@@ -824,7 +824,6 @@ describe('ClassroomFormPage, edit', () => {
       { staffId: 't-resigned', firstName: 'Ram', lastSurname: 'Karki', employmentStatus: 'resigned' },
       { staffId: 't-terminated', firstName: 'Hari', lastSurname: 'Poudel', employmentStatus: 'terminated' },
     ]
-    const user = userEvent.setup()
     render(<ClassroomFormPage mode="create" />)
     expect(within(screen.getByRole('combobox', { name: /^Teacher of record/ })).getByRole('option', { name: 'Sita Sharma' })).toBeInTheDocument()
     expect(within(screen.getByRole('combobox', { name: /^Teacher of record/ })).getByRole('option', { name: 'Maya Lama' })).toBeInTheDocument()
