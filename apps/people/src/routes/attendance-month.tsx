@@ -49,7 +49,7 @@ import {
   monthLabel,
   monthLines,
   monthName,
-  schoolDaysIn,
+  monthSchoolDays,
   schoolMonthOf,
   type AttendanceSearch,
   type MonthLine,
@@ -108,7 +108,7 @@ function Month({ schoolId, today, month }: { schoolId: string; today: string; mo
 
   const input = useMemo(() => ({ days, dates: month.days, today, openWeekdays, closed }), [days, month.days, today, openWeekdays, closed])
   const all = useMemo(() => monthLines({ ...input, rows: roster.rows, leaves: leave.data?.items ?? [] }), [input, roster.rows, leave.data])
-  const schoolDayCount = useMemo(() => schoolDaysIn(input).length, [input])
+  const schoolDayCount = useMemo(() => monthSchoolDays(input).length, [input])
 
   const jobOf = (r: PersonRow) => jobWords(t(jobKey(r.staff.role), { defaultValue: r.staff.role }), r.staff.title, r.staff.role)
   const count = (v: number) => <span className="tabular-nums">{n(v)}</span>

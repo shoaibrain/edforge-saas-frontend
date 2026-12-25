@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { monthLines, schoolDaysIn, type PersonRow } from '../../lib/people'
+import { monthLines, monthSchoolDays, type PersonRow } from '../../lib/people'
 
 const row = (id: string, name: string, over: Partial<{ hireDate: string; leftOn: string; suspended: boolean }> = {}) =>
   ({
@@ -21,8 +21,8 @@ const base = { dates, today: '2027-02-05', openWeekdays: [1, 2, 3, 4, 5], closed
 
 describe('a month of staff attendance', () => {
   it('counts school days up to today, without weekends or holidays, but keeps a closed day somebody was marked on', () => {
-    expect(schoolDaysIn({ ...base, days: [] })).toEqual(['2027-02-01', '2027-02-02', '2027-02-04', '2027-02-05'])
-    expect(schoolDaysIn({ ...base, days: [day('2027-02-03', [['a', 'present']])] })).toContain('2027-02-03')
+    expect(monthSchoolDays({ ...base, days: [] })).toEqual(['2027-02-01', '2027-02-02', '2027-02-04', '2027-02-05'])
+    expect(monthSchoolDays({ ...base, days: [day('2027-02-03', [['a', 'present']])] })).toContain('2027-02-03')
   })
 
   it('counts in without late, takes leave from the record or the approval, and never assumes anyone in', () => {
