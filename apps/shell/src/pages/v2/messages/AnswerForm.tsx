@@ -31,7 +31,9 @@ const card = 'rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p
 const quiet = 'text-[rgb(var(--text-secondary))]'
 const choice = 'flex min-h-13 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border-[1.5px] border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3.5 text-base text-[rgb(var(--text-primary))]'
 const chosen = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]'
-const answer = 'justify-center text-lg font-semibold'
+const answer = 'justify-center text-[1.0625rem] font-semibold'
+const question = 'text-[1.0625rem] leading-6 font-semibold'
+const signature = 'font-[family-name:"Snell_Roundhand","Segoe_Script","Brush_Script_MT",cursive] text-3xl leading-10'
 const answered = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]'
 
 export function AnswerForm({ schoolId, formId, childId, when, onOpen }: AnswerFormProps) {
@@ -81,14 +83,25 @@ export function AnswerForm({ schoolId, formId, childId, when, onOpen }: AnswerFo
       {kids.length > 1 && (
         <div role="radiogroup" aria-label={t('aboutWhich')} className="flex flex-wrap gap-2">
           {kids.map((k) => (
-            <button key={k.studentId} type="button" role="radio" aria-checked={k.studentId === kid.studentId} data-clarity-mask="true" onClick={() => onOpen(form.formId, k.studentId)} className={cn(choice, k.studentId === kid.studentId && chosen)}>
+            <button key={k.studentId} type="button" role="radio" aria-checked={k.studentId === kid.studentId} data-clarity-mask="true" onClick={() => onOpen(form.formId, k.studentId)} className={cn(choice, 'min-h-11 gap-2 rounded-full ps-1.5 text-sm font-semibold', k.studentId === kid.studentId && chosen)}>
+              <Initials kid={k} />
               {t(asked.find((c) => c.studentId === k.studentId)?.submittedAt ? 'form.kidSent' : 'form.kidNot', { name: k.firstName })}
+              {!!asked.find((c) => c.studentId === k.studentId)?.submittedAt && <Check aria-hidden="true" className="size-4 text-[rgb(var(--state-success-fg))]" />}
             </button>
           ))}
         </div>
       )}
       <ForChild key={`${form.formId}:${kid.studentId}`} schoolId={schoolId} form={form} kid={kid} when={when} />
     </>,
+  )
+}
+
+function Initials({ kid }: { kid: ChildProfile }) {
+  return (
+    <span aria-hidden="true" className={cn('grid size-8 flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-xs font-semibold', quiet)}>
+      {kid.firstName.slice(0, 1)}
+      {kid.lastName.slice(0, 1)}
+    </span>
   )
 }
 
@@ -129,10 +142,7 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
 
   const heading = (
     <div className="flex items-center gap-2.5" data-clarity-mask="true">
-      <span aria-hidden="true" className={cn('grid size-8 flex-none place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-xs font-semibold', quiet)}>
-        {kid.firstName.slice(0, 1)}
-        {kid.lastName.slice(0, 1)}
-      </span>
+      <Initials kid={kid} />
       <div>
         <p className="m-0 font-semibold">{t('form.for', { name: kid.gradeLevel && /^\d+$/.test(kid.gradeLevel) ? t('form.childGrade', { name: kid.firstName, grade: kid.gradeLevel }) : kid.firstName })}</p>
         <p className={cn('m-0 text-sm', quiet)}>{open ? t('form.by', { day: due }) : t('form.closed')}</p>
@@ -164,7 +174,7 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
         )}
         {earlier?.signature && (
           <div data-clarity-mask="true">
-            <p className="ef-display m-0 border-b-2 border-[rgb(var(--text-primary))] px-1 pb-1 text-3xl">{earlier.signature.name}</p>
+            <p className={cn(signature, 'm-0 border-b-2 border-[rgb(var(--text-primary))] px-1 pb-1')}>{earlier.signature.name}</p>
             <p className={cn('m-0 mt-1 flex items-center gap-1.5 text-sm', quiet)}>
               <PenLine aria-hidden="true" className="size-4" />
               {t('form.signed', { name: full, at: moment(earlier.signature.signedAt) })}
@@ -219,15 +229,15 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
       )}
       {form.questions.map((q) => (
         <fieldset key={q.id} className={cn(card, 'm-0 flex min-w-0 flex-col gap-2 border-0', changed(q) && 'ring-[1.5px] ring-inset ring-[rgb(var(--tint))]')}>
-          <legend className="float-left mb-2 w-full p-0 text-lg font-semibold">
+          <legend className={cn('float-left mb-2 w-full p-0', question)}>
             {q.label}
-            {!q.required && <span className={cn('ml-1.5 font-normal', quiet)}>{t('form.optional')}</span>}
+            {!q.required && <span className={cn('ml-1.5 text-sm font-normal', quiet)}>{t('form.optional')}</span>}
             {changed(q) && <span className="ml-2 rounded-full bg-[rgb(var(--tint-soft))] px-2 py-0.5 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('form.changed')}</span>}
           </legend>
           {q.type === 'text' ? (
             <PlainTextarea aria-label={q.label} data-clarity-mask="true" rows={3} maxLength={2000} placeholder={t('form.writeHere')} value={String(answers[q.id] ?? '')} onChange={(e) => set(q.id, e.target.value)} className="w-full resize-y rounded-[var(--radius-md)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-3 text-base text-[rgb(var(--text-primary))] focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))]" />
           ) : (
-            <div role="radiogroup" aria-label={q.label} className={q.type === 'yes_no' ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-2'}>
+            <div role="radiogroup" aria-label={q.label} className={q.type === 'yes_no' ? 'grid grid-cols-2 gap-2.5' : 'flex flex-col gap-2'}>
               {(q.type === 'yes_no' ? [true, false] : (q.options ?? [])).map((v) => (
                 <button key={String(v)} type="button" role="radio" aria-checked={answers[q.id] === v} onClick={() => set(q.id, v)} className={cn(choice, q.type === 'yes_no' ? cn(answer, answers[q.id] === v && answered) : answers[q.id] === v && chosen)}>
                   {q.type === 'choice' ? (
@@ -246,8 +256,8 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
       {form.requiresSignature && (
         <div className={card}>
           <label className="block">
-            <span className="font-semibold">{t('form.sign')}</span>
-            <PlainInput value={name} maxLength={150} autoComplete="name" placeholder={t('form.yourName')} data-clarity-mask="true" onChange={(e) => setName(e.target.value)} className="mt-2 w-full border-0 border-b-2 border-[rgb(var(--text-primary))] bg-transparent px-1 py-2 text-3xl text-[rgb(var(--text-primary))] focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))]" />
+            <span className={question}>{t('form.sign')}</span>
+            <PlainInput value={name} maxLength={150} autoComplete="name" placeholder={t('form.yourName')} data-clarity-mask="true" onChange={(e) => setName(e.target.value)} className={cn(signature, 'mt-2 w-full border-0 border-b-2 bg-transparent px-1 py-2 text-[rgb(var(--text-primary))] placeholder:text-base focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))]', name ? 'border-[rgb(var(--text-primary))]' : 'border-[rgb(var(--border-primary))]')} />
           </label>
           <p className={cn('m-0 mt-1 text-sm', quiet)}>{t('form.signing', { name: who })}</p>
           {tried && unsigned && <p className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('form.signNeeded')}</p>}
