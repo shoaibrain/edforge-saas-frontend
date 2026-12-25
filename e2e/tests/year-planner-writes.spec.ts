@@ -109,7 +109,8 @@ async function pickBs(scope: Locator, label: string, y: number, m: number, d: nu
   const picker = scope.page().getByRole('dialog', { name: /^Bikram Sambat calendar/ }).or(scope.page().locator('[aria-label^="Bikram Sambat calendar"]')).first()
   await picker.getByRole('combobox', { name: 'Year' }).selectOption(String(y))
   await picker.getByRole('combobox', { name: 'Month' }).selectOption(String(m))
-  await picker.getByRole('button', { name: new RegExp(`^${d} \\S+ ${y}$`) }).click()
+  // The grid also draws the next month's first days, disabled.
+  await picker.getByRole('button', { name: new RegExp(`^${d} \\S+ ${y}$`), disabled: false }).click()
 }
 
 /** Writes only (the recorder never logs a GET), waited for until `count` have landed. */

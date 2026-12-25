@@ -40,7 +40,7 @@ beforeEach(() => {
 
 describe('before typing', () => {
   it.each([
-    ['TenantAdmin', 'Academics', 'Students, classes and exams', ['Admit a student', 'Bill students', 'Approve leave']],
+    ['TenantAdmin', 'Calendar', 'Classes, exams and school events', ['Admit a student', 'Bill students', 'Approve leave']],
     ['Principal', 'Finance', 'Payments, invoices and accounts', ['Approve leave']],
     ['Accountant', 'Payments', 'Finance', ['Take a payment', 'Bill students']],
   ])('%s gets the place that left their dock, and their usual jobs', (role, place, line, jobs) => {
@@ -113,6 +113,12 @@ describe('what a role can find', () => {
       const { entries, first } = index()
       for (const h of [...entries, ...(first ? [first] : [])]) for (const text of [h.title, h.detail, h.say, h.next?.label, ...(h.words ?? [])]) expect(text ?? 'x').not.toMatch(/^(search|sidebar|phoneTabs|settings)[.:]/)
     }
+  })
+  it.each(['TenantAdmin', 'Principal', 'VicePrincipal', 'Teacher', 'Staff', 'Accountant', 'Nurse', 'Counselor', 'Parent', 'Student'])('offers %s Leave only as a leader or office staff', (role) => {
+    signIn(role)
+    const { entries, find } = index()
+    const theirs = ['TenantAdmin', 'Principal', 'VicePrincipal', 'Staff']
+    for (const hits of [entries, find('leave').hits]) expect(hits.some((h) => h.href === '/people/leave')).toBe(theirs.includes(role))
   })
   it('has nothing for someone who is not signed in', () => {
     state.user = null

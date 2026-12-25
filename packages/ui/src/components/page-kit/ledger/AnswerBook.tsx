@@ -9,6 +9,7 @@ import { ChevronRight, Search } from "lucide-react";
 import { cn } from "../../../utils";
 import { PlainInput } from "../../forms/Plain";
 import { Avatar } from "../../Avatar";
+import { Button } from "../../Button";
 
 export interface ExamNumberFieldProps {
   placeholder: string;
@@ -79,24 +80,24 @@ export function AnswerBook({
         </span>
         <span className="flex-1" />
         {reason ? (
-          <button
+          <Button
+            variant="plain"
             type="button"
             aria-haspopup="menu"
             onClick={(e) => reason.onPress(e.currentTarget)}
-            className="ef-press inline-flex h-10 cursor-pointer items-center rounded-[var(--radius-md)] border-0 bg-transparent px-4 text-sm font-semibold text-[rgb(var(--tint))]"
           >
             {reason.label}
-          </button>
+          </Button>
         ) : null}
-        <button
+        <Button
+          variant="gray"
           type="button"
           data-answer-book-next=""
           onClick={next.onPress}
-          className="ef-press inline-flex h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border-0 bg-[rgb(var(--background-tertiary))] px-4 text-sm font-semibold text-[rgb(var(--text-primary))]"
         >
           {next.label}
-          <ChevronRight aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={1.75} />
-        </button>
+          <ChevronRight aria-hidden="true" strokeWidth={1.75} />
+        </Button>
       </div>
     </div>
   );
@@ -170,7 +171,7 @@ export function BookList({ rows, onOpen, className }: BookListProps) {
           <Avatar name={r.name} decorative className="h-9 w-9" />
           <span className="min-w-0 flex-1 text-phone-subhead leading-5 font-medium">
             {r.name}
-            <span className="block text-phone-footnote leading-4.5 font-normal text-[rgb(var(--text-tertiary))]">
+            <span className="block text-phone-footnote leading-4.5 font-medium text-[rgb(var(--text-tertiary))]">
               {r.line}
             </span>
           </span>

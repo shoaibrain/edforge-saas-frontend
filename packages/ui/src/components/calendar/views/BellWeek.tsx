@@ -5,7 +5,7 @@
  * 60px column with the school's items beside them. It draws what it is given;
  * who may see an item is its feed's answer.
  */
-import { useId, useMemo, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { cn, focusRing } from '../../../utils'
 import {
   CALENDAR_LAYERS,
@@ -45,8 +45,8 @@ export interface BellWeekProps {
   /** Minutes from midnight in the school's own words ("10:15 AM"). */
   formatTime: (minute: number) => string
   words?: WeekWords
-  /** Drawn over the grid: the quick look. */
-  children?: ReactNode
+  /** The quick look of the selected item (`QuickLookPopover`), placed beside it. */
+  look?: ReactNode
   className?: string
 }
 
@@ -57,7 +57,7 @@ const HAIR = 'border-separator'
 const PILL_LIFT = 'shadow-[0_0_0_0.5px_rgb(var(--separator)),var(--shadow-pill)]'
 const OFF_GROUND = 'bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_45%,transparent)]'
 
-export function BellWeek({ days, bell, items, own = [], kinds, now, selected, onSelect, formatTime, words = WEEK_WORDS, children, className }: BellWeekProps) {
+export function BellWeek({ days, bell, items, own = [], kinds, now, selected, onSelect, formatTime, words = WEEK_WORDS, look, className }: BellWeekProps) {
   const id = useId()
   const grid = useRef<HTMLDivElement>(null)
   const bands = useMemo(() => bandsOf(bell), [bell])
@@ -69,14 +69,11 @@ export function BellWeek({ days, bell, items, own = [], kinds, now, selected, on
   const columns: CSSProperties = { gridTemplateColumns: `64px ${days.map((d) => (d.off ? '64px' : 'minmax(0, 1fr)')).join(' ')}` }
   const today = now && days.some((d) => d.date === now.date) ? now : undefined
 
+  const place = look && selected !== undefined ? placeLook(selected, { days, items: sorted, own, bands }) : undefined
+
   return (
-    <div
-      ref={grid}
-      role="grid"
-      aria-label={words.week}
-      onKeyDown={(event) => moveFocus(event, grid.current)}
-      className={cn('relative text-sm leading-5.5 text-text-primary', className)}
-    >
+    <div className={cn('relative text-sm leading-5.5 text-text-primary', className)}>
+    <div ref={grid} role="grid" aria-label={words.week} onKeyDown={(event) => moveFocus(event, grid.current)}>
       <div role="row" style={columns} className={cn('grid border-b-[0.5px]', HAIR)}>
         <span aria-hidden="true" />
         {days.map((day) => (
@@ -127,8 +124,73 @@ export function BellWeek({ days, bell, items, own = [], kinds, now, selected, on
             )}
           </div>
         ))}
-        {children}
       </div>
+    </div>
+    {place && (
+      <LookPlace height={height} {...place}>
+        {look}
+      </LookPlace>
+    )}
+    </div>
+  )
+}
+
+interface Placed {
+  /** The item's top in the grid. */
+  top: number
+  /** The day it is drawn beside: gray columns and school days before it. */
+  offBefore: number
+  openBefore: number
+  /** Width of its own column when the quick look stands to the right of it. */
+  off: boolean
+  offs: number
+  opens: number
+}
+
+function placeLook(selected: string, { days, items, own, bands }: { days: readonly BellWeekDay[]; items: readonly CalendarItem[]; own: readonly OwnPeriod[]; bands: readonly Band[] }): Placed | undefined {
+  const item = items.find((each) => each.id === selected)
+  const period = own.find((each) => each.id === selected)
+  const date = item?.start ?? period?.date
+  const start = item?.startMinute ?? period?.start
+  if (date === undefined) return undefined
+  const at = days.findIndex((day) => day.date >= date)
+  if (at < 0) return undefined
+  const before = days.slice(0, at)
+  return {
+    top: start === undefined ? 0 : yOf(start, bands) + 1,
+    offBefore: before.filter((day) => day.off).length,
+    openBefore: before.filter((day) => !day.off).length,
+    off: !!days[at]!.off,
+    offs: days.filter((day) => day.off).length,
+    opens: days.filter((day) => !day.off).length,
+  }
+}
+
+/** The room a quick look is given at the foot of the grid, whatever it says. */
+const LOOK_ROOM = 380
+const LOOK_WIDTH = 336
+const EDGE = 64
+
+/** Beside its item: to the right in the first half of the week, to the left after it, and never past the grid's ends. */
+function LookPlace({ height, top, offBefore, openBefore, off, offs, opens, children }: Placed & { height: number; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [room, setRoom] = useState(LOOK_ROOM)
+  useLayoutEffect(() => setRoom(Math.max(LOOK_ROOM, ref.current?.offsetHeight ?? 0)), [children])
+  const right = openBefore < Math.floor(opens / 2)
+  const gray = EDGE * (1 + offBefore + (right && off ? 1 : 0))
+  const open = openBefore + (right && !off ? 1 : 0)
+  const y = Math.max(8, Math.min(height - room - 8, top - 24))
+  return (
+    <div
+      ref={ref}
+      // allow-presentation-style: it stands beside an item whose place only the bell knows
+      style={{
+        left: `calc(${gray}px + (100% - ${EDGE * (1 + offs)}px) * ${open / opens} ${right ? '+ 8px' : `- ${LOOK_WIDTH + 8}px`})`,
+        top: `calc(100% - ${height - y}px)`,
+      }}
+      className="absolute z-[8]"
+    >
+      {children}
     </div>
   )
 }
@@ -231,15 +293,16 @@ function AllDay({ days, items, kinds, columns, selected, onSelect, words }: AllD
         const absent = layer === 'leave'
         const when = long ? words.span(days[from]!.weekday, days[to]!.weekday) : days[from]!.weekday
         const title = long ? item.title : (item.short ?? item.title)
-        const on = item.id === selected
+        const opens = item.opens ?? item.id
+        const on = opens === selected
         return (
           <div key={item.id} role="gridcell" style={{ gridColumn: `${from + 2} / span ${to - from + 1}`, gridRow: lane + 1 }} className="relative z-[1] mx-0.75 flex min-w-0">
             <button
               type="button"
-              data-item={item.id}
+              data-item={opens}
               aria-label={[title, when, words.allDaySpoken, item.status?.word].filter(Boolean).join(', ')}
               aria-expanded={onSelect ? on : undefined}
-              onClick={() => onSelect?.(item.id)}
+              onClick={() => onSelect?.(opens)}
               className={cn(
                 'flex min-h-6 min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-[7px] border-0 px-2 py-0.75 text-left text-xs font-semibold leading-4',
                 LAYER_VALUES[layer],

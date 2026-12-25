@@ -98,7 +98,7 @@ describe('feed contract', () => {
     expect(exams).toMatchObject({ count: 2, hidden: true, absent: false })
   })
 
-  it('finds by title, where and who, ignoring case and accents, and counts what it found', async () => {
+  it('finds by title, where and who, ignoring case and accents, and leaves the counts alone', async () => {
     const engine = createCalendarEngine(createKindRegistry())
     engine.register(feed('b', ['school', 'health'], [
       item('b1', 'school', '2027-02-10', { title: 'Science fair set-up', where: 'Lab' }),
@@ -109,7 +109,15 @@ describe('feed contract', () => {
     expect((await engine.read(week, viewer, { find: 'holloway' })).items.map((i) => i.id)).toEqual(['b2'])
     const cafe = await engine.read(week, viewer, { find: 'cafe' })
     expect(cafe.items.map((i) => i.id)).toEqual(['b3'])
-    expect(cafe.layers.find((l) => l.id === 'health')!.count).toBe(0)
+    expect(cafe.layers.find((l) => l.id === 'health')!.count).toBe(1)
+  })
+
+  it('counts an item once when an all-day line stands for it', async () => {
+    const engine = createCalendarEngine(createKindRegistry())
+    engine.register(feed('a', ['exam'], [item('a1', 'exam', '2027-02-12', { startMinute: 600 }), item('begin', 'exam', '2027-02-12', { opens: 'a1' })]))
+    const read = await engine.read(week, viewer)
+    expect(read.items).toHaveLength(2)
+    expect(read.layers.find((l) => l.id === 'exams')!.count).toBe(1)
   })
 
   it('leaves out a layer the viewer may not see, and names one that failed instead of drawing it empty', async () => {
@@ -125,6 +133,17 @@ describe('feed contract', () => {
     expect(read.failed).toEqual([{ feed: 'leave', reason: 'timeout' }, { feed: 'exams', reason: 'offline' }])
   })
 
+  it('shows an unlisted feed’s items without offering their layer, unless another feed offers it', async () => {
+    const engine = createCalendarEngine(createKindRegistry())
+    engine.register({ id: 'dates', kinds: ['exam'], read: async () => ({ state: 'ready', items: [item('Winter term exams', 'exam', '2027-02-12')], unlisted: true }) })
+    const exams = async () => {
+      const { items, layers } = await engine.read(week, viewer)
+      return [items.length, layers.find((l) => l.id === 'exams')!.absent]
+    }
+    expect(await exams()).toEqual([1, true])
+    engine.register(feed('exams', ['exam'], []))
+    expect(await exams()).toEqual([1, false])
+  })
   it('names a layer unavailable when only one of its feeds failed, and still shows what the other gave', async () => {
     const engine = createCalendarEngine(createKindRegistry())
     engine.register(feed('exams', ['exam'], [item('a1', 'exam', '2027-02-12')]))

@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { Check, Download } from "lucide-react";
 import { cn } from "../../../utils";
 import { Avatar } from "../../Avatar";
+import { Button } from "../../Button";
 
 export interface PaperStagesProps {
   steps: readonly string[];
@@ -82,16 +83,16 @@ export function LedgerStrip({ facts, fresh, bring }: LedgerStripProps) {
       <span className="flex-1" />
       {fresh}
       {bring ? (
-        <button
+        <Button
+          variant="plain"
           type="button"
           id="ledger-bring"
           aria-haspopup="menu"
           onClick={(e) => bring.onPress(e.currentTarget)}
-          className="ef-press inline-flex h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border-0 bg-transparent px-4 text-sm font-semibold text-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-soft))] hover:text-[rgb(var(--tint-ink))]"
         >
-          <Download aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={1.75} />
+          <Download aria-hidden="true" strokeWidth={1.75} />
           {bring.label}
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -258,7 +259,7 @@ export interface LedgerLookProps {
 export function LedgerLook({ name, line, onPress }: LedgerLookProps) {
   return (
     <div className="flex items-start gap-2.5 border-t-[0.5px] border-[rgb(var(--separator))] py-2.5 text-sm leading-5 text-[rgb(var(--text-primary))] first-of-type:border-t-0">
-      <Avatar name={name} decorative size="sm" className="flex-none" />
+      <Avatar name={name} decorative size="sm" className="flex-none md:touch:h-8 md:touch:w-8" />
       <div className="flex-1">
         <button
           type="button"

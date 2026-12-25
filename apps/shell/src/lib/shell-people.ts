@@ -40,7 +40,8 @@ export function roleLineOf(user: UserIdentity, activeSchoolId: string | null, sc
   if (user.globalRole === 'TenantAdmin') return t('settings:usersAccess.globalRole.TenantAdmin')
   const role = activeSchoolId ? user.assignments[activeSchoolId] : undefined
   if (!role) return t('settings:usersAccess.globalRole.StandardUser')
-  const roleLabel = t(`settings:usersAccess.schoolRole.${role}`)
+  // The design titles this role's holder "School nurse"; the access role stays "Nurse" where roles are given out.
+  const roleLabel = t(role === 'Nurse' ? 'userMenu.schoolNurse' : `settings:usersAccess.schoolRole.${role}`)
   return schoolName ? t('userMenu.roleAt', { role: roleLabel, school: schoolName }) : roleLabel
 }
 

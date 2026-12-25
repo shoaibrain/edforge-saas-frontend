@@ -327,7 +327,7 @@ export function LedgerResult({ value, line, fail }: LedgerResultProps) {
 
 export function LedgerHint({ children }: { children?: ReactNode }) {
   return (
-    <p className="m-0 px-1 py-2.5 text-phone-footnote leading-4.5 text-[rgb(var(--text-tertiary))]">
+    <p className="m-0 px-1 pt-5.75 pb-2.5 touch:pt-5.5 text-phone-footnote leading-4.5 text-[rgb(var(--text-tertiary))]">
       {children}
     </p>
   );

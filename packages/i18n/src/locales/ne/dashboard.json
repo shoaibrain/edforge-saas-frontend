@@ -1,37 +1,16 @@
 {
   "phone": {
     "today": {
-      "titleLabel": "आज, {{school}}",
-      "chooseSchool": "{{school}}। विद्यालय छान्नुहोस्",
-      "openSchool": "{{school}}। तपाईंको विद्यालय खोल्नुहोस्",
       "chooseTitle": "विद्यालय छान्नुहोस्",
-      "nowAttendance": "अहिले · हाजिरी",
       "today": "आज",
-      "nowExams": "अहिले · परीक्षा",
-      "openTitle": "{{total}} मध्ये {{taken}} कक्षाको हाजिरी भयो",
       "present": "{{rate}}% उपस्थित",
-      "presentUsually": "{{rate}}% उपस्थित · सामान्यतया {{usual}}%",
-      "ringLabel": "{{total}} मध्ये {{taken}} कक्षाको हाजिरी भयो",
       "seeClasses_one": "{{n}} कक्षा हेर्नुहोस्",
       "seeClasses_other": "{{n}} कक्षा हेर्नुहोस्",
-      "doneTitle": "आज {{rate}}% उपस्थित",
-      "doneAllMarked": "सबै {{n}} कक्षाको हाजिरी भयो",
       "usually": "सामान्यतया {{usual}}%",
       "seeBoard": "आजको हाजिरी हेर्नुहोस्",
-      "marksTitle": "{{exam}} को अङ्क: {{total}} मध्ये {{entered}} प्रविष्ट",
-      "quietTitle": "अहिले तपाईंले हेर्नुपर्ने केही छैन",
       "quietSub": "आज कुनै कक्षाको हाजिरी लिनुपर्ने छैन।",
-      "trendLabel": "पछिल्ला ३० दिनको हाजिरी, सामान्यतया {{rate}}%",
-      "alsoNowLoading": "अरू के हेर्नुपर्छ, जाँच्दै",
-      "alsoNow": "अहिले यो पनि",
-      "yearSoFar": "यो वर्ष अहिलेसम्म",
-      "feesCollected": "शुल्क संकलन",
-      "feesOfBilled": "बिल गरिएको {{billed}} मध्ये {{collected}}",
       "overdue": "{{amount}} ढिलो",
-      "students": "विद्यार्थी",
-      "inClassrooms_one": "{{n}} कक्षामा",
-      "inClassrooms_other": "{{n}} कक्षामा",
-      "attendance30": "३० दिनमा {{rate}}% हाजिरी"
+      "students": "विद्यार्थी"
     },
     "live": {
       "label": "हाजिरी",
@@ -40,9 +19,7 @@
       "open": "हाजिरी खुला छ",
       "classes": "{{total}} मध्ये {{taken}} कक्षा",
       "soFar": "अहिलेसम्म {{rate}}% उपस्थित",
-      "notMarked": "हाजिरी बाँकी",
-      "openClasses_one": "{{n}} कक्षा खोल्नुहोस्",
-      "openClasses_other": "{{n}} कक्षा खोल्नुहोस्"
+      "notMarked": "हाजिरी बाँकी"
     },
     "schools": {
       "search": "विद्यालय खोज्नुहोस्",
@@ -97,7 +74,6 @@
         "colFees": "यो वर्ष तिरिएको शुल्क",
         "colNeeds": "तपाईंले हेर्नुपर्ने",
         "week": "पछिल्ला ७ दिन",
-        "ring": "कक्षाकोठा",
         "footnote": "तपाईंले हेर्नुपर्ने पहिले, त्यसपछि नामअनुसार। तिरिएको शुल्क रकमअनुसार, यो शैक्षिक वर्ष।",
         "organization": "संस्था",
         "inSettings": "{{schools}} · सेटिङमा",
@@ -140,9 +116,6 @@
   },
   "quickAction": {
     "grades": "ग्रेडहरू",
-    "viewPerformance": "प्रदर्शन हेर्नुहोस्",
-    "schedule": "तालिका",
-    "upcomingClasses": "आगामी कक्षाहरू",
     "children": "बालबालिका",
     "viewProgress": "प्रगति हेर्नुहोस्",
     "academicReports": "शैक्षिक प्रतिवेदनहरू",
@@ -151,13 +124,11 @@
   },
   "phoneToday": {
     "loading": "आजको जानकारी लोड हुँदैछ",
-    "noSchool": "आज विद्यालय बिदा छ",
     "noSchoolSub": "पात्रोअनुसार आज पढाइ हुने दिन होइन।",
     "attendanceUnavailable": "आजको हाजिरी लोड गर्न सकिएन।",
     "unavailable": "उपलब्ध छैन",
     "teacher": {
       "takeAttendance": "हाजिरी लिनुहोस्",
-      "allMarked": "तपाईंका सबै कक्षाको हाजिरी भयो",
       "allMarkedSub": "आजको हाजिरी पूरा भयो।",
       "noClasses": "अहिलेसम्म कुनै कक्षाकोठा छैन",
       "noClassesSub": "प्रधानाध्यापकले कक्षाकोठा तोकेपछि यहाँ देखिन्छ।"
@@ -316,20 +287,7 @@
     }
   },
   "homeV2": {
-    "selectSchoolTeacher": "तपाईंको ड्यासबोर्ड हेर्न साइडबारबाट विद्यालय छान्नुहोस्।",
-    "student": {
-      "welcomeTitle": "तपाईंको पोर्टलमा स्वागत छ",
-      "welcomeDescription": "आफ्नो शैक्षिक प्रगति ट्र्याक गर्नुहोस्, असाइनमेन्टहरू हेर्नुहोस्, र अद्यावधिक रहनुहोस्।",
-      "grades": "ग्रेडहरू",
-      "gradesDesc": "आफ्नो शैक्षिक प्रदर्शन हेर्नुहोस्",
-      "attendanceLink": "उपस्थिति",
-      "attendanceDesc": "आफ्नो उपस्थिति रेकर्ड जाँच गर्नुहोस्",
-      "schedule": "तालिका",
-      "scheduleDesc": "आफ्नो कक्षा तालिका हेर्नुहोस्"
-    },
-    "errors": {
-      "unableToLoadDashboard": "ड्यासबोर्ड लोड गर्न असमर्थ"
-    }
+    "selectSchoolTeacher": "तपाईंको ड्यासबोर्ड हेर्न साइडबारबाट विद्यालय छान्नुहोस्।"
   },
   "todayWide": {
     "periodsLabel": "आजका तपाईंका पिरियड",

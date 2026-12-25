@@ -37,6 +37,7 @@ import { validateExamsSearch, validateExamDetailSearch, validateExamFormSearch }
 import { parseClassroomsSearch } from './lib/school/classrooms-search'
 import { parseClassroomSearch } from './lib/classroom-search'
 import { parseClassroomGuide } from './lib/school/classroom-guide'
+import { parseTakeAttendanceSearch } from './lib/take-attendance'
 
 // One chunk per area (named below), not one for the whole module: a phone on a slow
 // link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
@@ -59,6 +60,7 @@ const EnterScoresPage = lazyRouteComponent(() => import(/* webpackChunkName: "ac
 const ClassroomsModule = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms'), 'ClassroomsModule')
 const ClassroomDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId'), 'ClassroomDetailPage')
 const SectionCreatePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/create'), 'SectionCreatePage')
+const TakeAttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './components/attendance/take-attendance/TakeAttendancePage'), 'TakeAttendancePage')
 const SectionEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "academics-classrooms" */ './routes/classrooms/$sectionId.edit'), 'SectionEditPage')
 
 // ============================================================================
@@ -199,6 +201,14 @@ const classroomMarksRoute = createRoute({
         typeof search.exam === 'string' && search.exam.trim() ? { exam: search.exam.trim() } : {},
 })
 
+// Take attendance: /classrooms/$sectionId/attendance, a sibling of the detail route like edit.
+const takeAttendanceRoute = createRoute({
+    getParentRoute: () => classroomsLayoutRoute,
+    path: '/$sectionId/attendance',
+    component: TakeAttendancePage,
+    validateSearch: parseTakeAttendanceSearch,
+})
+
 // Old academics URLs (scheduling, gradebooks, courses…) are answered by the
 // shell's legacy table (apps/shell/src/router/legacy-redirects.ts, S2-02).
 
@@ -291,6 +301,7 @@ const routeTree = rootRoute.addChildren([
         classroomsCreateRoute,
         classroomEditRoute,
         classroomMarksRoute,
+        takeAttendanceRoute,
         classroomDetailRoute,
     ]),
     examsRoute,

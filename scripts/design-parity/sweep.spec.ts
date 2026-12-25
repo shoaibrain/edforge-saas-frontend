@@ -58,7 +58,7 @@ async function load(page: Page, s: Screen, d: Device, theme: string, lang: strin
   await page.emulateMedia({ colorScheme: theme.startsWith('dark') ? 'dark' : 'light', contrast: theme.endsWith('more-contrast') ? 'more' : 'no-preference' })
   if (TARGET === 'design') {
     const url = designUrl(s, d, theme, lang)
-    await openDesign(page, url)
+    await openDesign(page, url, s)
     return url
   }
   await mockAndOpen(page, lang === 'en' ? s : { ...s, expect: undefined }, d)

@@ -16,6 +16,10 @@ import type { Page } from '@playwright/test'
 import { expect } from '../../e2e/fixtures/test'
 import { mockSchoolAtScale } from '../../e2e/fixtures/scale'
 import { reviewScenario } from '../../e2e/fixtures/review-school'
+import { SIGNAL_LOST } from '../../test-utils/mocks/sample-school-scenarios'
+import { SWITCHES_ON } from '../../test-utils/mocks/sample-school'
+import { ACAD_UI_FLAGS } from '../../packages/config/src/acad-flags'
+import { FINANCE_UI_FLAGS } from '../../packages/config/src/finance-flags'
 import { mockSampleSchool, sampleRoute } from '../../e2e/fixtures/sample-school'
 import { serveHandlers } from '../../e2e/fixtures/msw-route'
 import { freezeSchoolDay, SCHOOL_DAY } from '../../e2e/fixtures/core-routes'
@@ -26,6 +30,8 @@ export type Device = 'phone' | 'ipad' | 'desktop'
 export interface MapEntry {
   status: 'mapped' | 'partial' | 'not built yet'
   design: string
+  /** <place>/<view> in places.json (design 2 captures). */
+  place?: string
   devices: Device[]
   route?: string
   persona?: string
@@ -36,6 +42,12 @@ export interface MapEntry {
   open?: { role: 'button' | 'link' | 'tab'; name: string }
   /** After `open`: more clicks, or typing into a field found by its label, in order. */
   steps?: Step[]
+  /**
+   * Other personas this state is also judged as (not locked): the lock gives a screen's states for its
+   * default persona only, and a role whose unit is on is judged in every state (scripts/design-gate/reach.mjs).
+   * Each persona has its own status and runs as `<id>@<persona>`, the design drawn for that persona.
+   */
+  as?: Record<string, 'mapped' | 'partial' | 'not built yet'>
   /**
    * Elements the frame draws that the backend cannot supply yet. Each selector must match exactly one
    * element on its side; both captures paint it out in the same grey, the rest is still scored, and the
@@ -59,6 +71,11 @@ export interface MapEntry {
    * placeholders (a loading state) instead of settled; the report shows it beside the design.
    */
   score?: false
+  /**
+   * A saving or sending state: the scenario holds the write, so the page never settles after the last
+   * step. It is captured, and scored, while that request is still in flight; if none is, it fails.
+   */
+  held?: true
   /** coverage.mjs: "built", or the manifest states this entry's screen has built. */
   coverage?: 'built' | string[]
 }
@@ -67,14 +84,43 @@ export interface MapEntry {
  * A step after `open`. `selector` (CSS) finds the element whatever the language; `name` and
  * `label` are matched as written, so a screen captured in Nepali needs `selector`.
  */
-export type Step =
+export type Step = (
   | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
   | { fill: ({ label: string } | { selector: string }) & { text: string } }
+  /** The signal goes, after what came before: the page keeps what it read and hears the browser's offline event. */
+  | { offline: true }
+) & {
+  /** Only on these devices: a step the frame draws on some widths (a quick look beside the list, never on a phone). */
+  devices?: Device[]
+}
+
+/** Takes the browser offline the way a lost signal does: requests fail, navigator.onLine is false, `offline` fires. */
+export async function goOffline(page: Page): Promise<void> {
+  await page.context().setOffline(true)
+  await page.evaluate(() => {
+    if (navigator.onLine === false) window.dispatchEvent(new Event('offline'))
+  })
+  await page.waitForTimeout(400)
+}
 
 export interface Gap {
   design: string
   react: string
   reason: string
+}
+
+/**
+ * The flags a capture ran with. The mocked build turns the sample school's "internal" flags on
+ * (scripts/capture-flags.mjs writes capture-flags.json beside it); any other build leaves them off.
+ */
+let BUILD_FLAGS: Promise<boolean> | undefined
+export async function captureFlags(page: Page, s: Pick<Screen, 'school'>): Promise<{ internal: 'on' | 'off'; flags: string[]; switches: string[] }> {
+  BUILD_FLAGS ??= page.request.get(new URL('/capture-flags.json', page.url()).href).then(async (r) => r.ok() && (await r.json().catch(() => ({}))).sampleSchoolInternal === true).catch(() => false)
+  const internal = s.school === 'review' && (await BUILD_FLAGS)
+  const all = { ...ACAD_UI_FLAGS, ...FINANCE_UI_FLAGS } as Record<string, string>
+  const flags = Object.keys(all).filter((k) => all[k] === 'all' || (internal && (all[k] === 'internal' || all[k] === 'sample'))).sort()
+  const switches = s.school === 'review' ? Object.keys(SWITCHES_ON).sort() : []
+  return { internal: internal ? 'on' : 'off', flags, switches }
 }
 
 export const MASK_COLOR = '#808080'
@@ -127,13 +173,16 @@ export function screens(opts: { design?: boolean } = {}): Screen[] {
   const devs = list(process.env.DESIGN_PARITY_DEVICES)
   const out: Screen[] = []
   for (const [id, e] of Object.entries(MAP.screens)) {
-    if (!opts.design && (e.status === 'not built yet' || !e.route || !e.persona)) continue
+    if (!e.route || !e.persona) continue
     if (rx && !rx.test(id)) continue
     const devices = devs.length ? e.devices.filter((d) => devs.includes(d)) : e.devices
     if (!devices.length) continue
     const personas = list(process.env.DESIGN_PARITY_PERSONAS)
-    for (const persona of personas.length ? personas : [e.persona]) {
-      out.push({ ...e, id: personas.length ? `${id}@${persona}` : id, devices, route: e.route ?? '/', persona: persona ?? 'admin', role: MAP.personas[persona ?? 'admin'] ?? 'TenantAdmin' })
+    const built = (status: string) => opts.design || status !== 'not built yet'
+    const judged = personas.length ? (built(e.status) ? personas : []) : [...(built(e.status) ? [e.persona] : []), ...Object.entries(e.as ?? {}).filter(([, st]) => built(st)).map(([p]) => p)]
+    for (const persona of judged) {
+      const own = !personas.length && persona === e.persona
+      out.push({ ...e, id: own ? id : `${id}@${persona}`, devices, route: e.route ?? '/', persona: persona ?? 'admin', role: MAP.personas[persona ?? 'admin'] ?? 'TenantAdmin' })
     }
   }
   return out
@@ -155,9 +204,69 @@ export function designUrl(s: Screen, d: Device, theme: string, lang: string): st
   return `${DESIGN_ORIGIN}/${s.design}?${q}`
 }
 
-/** sweep.js's settle: load, two frames, SETTLE ms (default 200), plus webfonts. */
-export async function openDesign(page: Page, url: string): Promise<void> {
-  await page.goto(url, { waitUntil: 'load', timeout: 20_000 })
+/**
+ * The prototype's own navigation, the way its walk-through shows a screen (app/host.js): the screen opens
+ * with chrome=off, so its kit leaves the sidebar and dock as empty slots, and the host fills them from
+ * places/nav.json with a second copy of the kit, as the walk page's own kit does. A screen opened alone
+ * would draw the kit's older list of places instead (E-24). Kits, and people with no places of their own,
+ * keep the screen's own chrome, as the walk page does. Self-contained (it is serialized).
+ */
+export const hostNavigation = async ({ key, persona, device, theme, size }: { key: string; persona: string; device: string; theme: string; size: string }): Promise<string> => {
+  const libUrl = '/lib.js'
+  const hostUrl = '/host.js'
+  const fetchFn = window.fetch
+  window.fetch = (u, o) => fetchFn(u === 'app.json' ? '/app.json' : u, o)
+  try {
+    localStorage.setItem('ef-design-2', JSON.stringify({ theme }))
+    const lib = await import(libUrl)
+    await lib.loadData()
+    const v = lib.D.byKey[key]
+    if (!v) return 'own'
+    const asked = Object.entries((v.personaParam ?? {}) as Record<string, string>).find(([, p]) => p === persona)?.[0] ?? persona
+    // fitCase clamps a view that lists no sizes to one school; the sidebar keeps the size the screen was asked at.
+    const c = { ...lib.fitCase(v, { persona: asked, size, state: 'default', device }), view: v, device, size }
+    if (v.place.kit || !lib.D.nav.personas[c.persona]?.dock.length) return 'own'
+    const at = location.href
+    history.replaceState(null, '', location.pathname + location.search.replace(/([?&])chrome=off(&|$)/, '$1').replace(/[?&]$/, ''))
+    await new Promise((ok, no) => {
+      const el = document.createElement('script')
+      el.src = '/ds/shell.js?host'
+      el.onload = ok
+      el.onerror = no
+      document.head.append(el)
+    })
+    history.replaceState(null, '', at)
+    const { Frame } = await import(hostUrl)
+    new Frame(document.createElement('div')).wire({ contentDocument: document, contentWindow: window }, c)
+    return 'hosted'
+  } finally {
+    window.fetch = fetchFn
+  }
+}
+
+/**
+ * The reference corrected where the prototype leaks a page style into the kit: the dock's place names take
+ * their tab's size and colour (14px on iPad, 12px on a phone; the current place in tint ink, DK-3), but a
+ * page's own `.nm` (a row name, 15px primary ink in Academics) reaches the kit's `.nm` label inside a tab.
+ */
+const REFERENCE_FIXES = '.dock .cap .tab > .nm { font-size: inherit !important; line-height: inherit !important; color: inherit !important; }'
+
+/** sweep.js's settle: load, two frames, SETTLE ms (default 200), plus webfonts. With the capture, the screen
+ * is shown as the prototype's walk-through shows it (hostNavigation). */
+export async function openDesign(page: Page, url: string, s?: Pick<Screen, 'place' | 'persona'>): Promise<void> {
+  const q = new URL(url).searchParams
+  if (s?.place) {
+    const host = async () => {
+      await page.goto(url + '&chrome=off', { waitUntil: 'load', timeout: 20_000 })
+      return page.evaluate(hostNavigation, { key: s.place!, persona: s.persona, device: q.get('device') ?? 'desktop', theme: q.get('theme') ?? 'light', size: q.get('size') ?? 'few' })
+    }
+    // One more try when the host's modules fail to load (a busy machine); a second failure stands.
+    const how = await host().catch(() => host())
+    if (how !== 'hosted') await page.goto(url, { waitUntil: 'load', timeout: 20_000 })
+  } else {
+    await page.goto(url, { waitUntil: 'load', timeout: 20_000 })
+  }
+  await page.addStyleTag({ content: REFERENCE_FIXES })
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))))).catch(() => undefined)
   await page.evaluate(() => document.fonts.ready.then(() => undefined)).catch(() => undefined)
   await page.waitForTimeout(Number(process.env.SETTLE || 200))
@@ -263,6 +372,14 @@ const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
  * school's countdown, reading, questions, first morning and first week). Keyed `<screen>:<state>`.
  */
 export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
+  // Classes is drawn as of 10:20 AM, and at 10:48 AM only once the late classes are asked for (not-marked, reminded). A teacher's cards count to 11:00 AM from 10:48.
+  ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),
+  'academics-classes-list:default:teacher': '2027-02-10T17:48:00.000Z',
+  // Grade 8 B's roll before its 9:41 AM save, as Owen Wright comes in late; then Simon Myers coming in at 10:46 AM.
+  'academics-classes-rollcall:cancel-ask': '2027-02-10T16:36:00.000Z',
+  'academics-classes-rollcall:saving': '2027-02-10T16:36:00.000Z',
+  'academics-classes-rollcall:save-error': '2027-02-10T16:36:00.000Z',
+  'academics-classes-rollcall:changing': '2027-02-10T17:46:00.000Z',
   'shell-today-new-school:default': '2026-08-21T17:20:00.000Z',
   'shell-today-new-school:loading': '2026-08-21T17:20:00.000Z',
   'shell-today-new-school:error': '2026-08-21T17:20:00.000Z',
@@ -271,21 +388,44 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'shell-today-new-school:questions': '2026-08-12T17:10:00.000Z',
   'shell-today-new-school:first-morning': '2026-08-24T16:18:00.000Z',
   'shell-today-new-school:first-week': '2026-08-27T16:48:00.000Z',
+  // Bus 2's morning (modules/people/_source/screens/transport__driver-trip.js): on the way to Mill Creek plaza, at it, before leaving, at school.
+  'people-transport-driver-trip:default': '2027-02-10T15:20:00.000Z',
+  'people-transport-driver-trip:delay': '2027-02-10T15:20:00.000Z',
+  'people-transport-driver-trip:stand-in': '2027-02-10T15:20:00.000Z',
+  'people-transport-driver-trip:offline': '2027-02-10T15:20:00.000Z',
+  'people-transport-driver-trip:error': SIGNAL_LOST.driver.now,
+  'people-transport-driver-trip:loading': '2027-02-10T15:20:00.000Z',
+  'people-transport-driver-trip:stopped': '2027-02-10T15:24:00.000Z',
+  'people-transport-driver-trip:before': '2027-02-10T14:42:00.000Z',
+  'people-transport-driver-trip:done': '2027-02-10T15:56:00.000Z',
+  // The same morning as Ethan's mother reads it (transport__parent-bus.js), and 4:42 PM.
+  'people-transport-parent-bus:default': '2027-02-10T15:04:00.000Z',
+  'people-transport-parent-bus:late': '2027-02-10T15:04:00.000Z',
+  'people-transport-parent-bus:not-riding': '2027-02-10T15:04:00.000Z',
+  'people-transport-parent-bus:two-children': '2027-02-10T15:04:00.000Z',
+  'people-transport-parent-bus:offline': '2027-02-10T15:04:00.000Z',
+  'people-transport-parent-bus:loading': '2027-02-10T15:04:00.000Z',
+  'people-transport-parent-bus:error': SIGNAL_LOST.parent.now,
+  'people-transport-parent-bus:on-board': '2027-02-10T15:13:00.000Z',
+  'people-transport-parent-bus:afternoon': '2027-02-10T23:42:00.000Z',
 }
 
-/** The pinned moment for a capture (ISO, UTC); undefined is the sample school's own `now`. */
-export function sampleDay(screen: string, state?: string): string | undefined {
-  return SAMPLE_DAYS[`${screen}:${state ?? 'default'}`] ?? (screen === 'shell-today-new-school' ? SAMPLE_DAYS['shell-today-new-school:default'] : undefined)
+/** The pinned moment for a capture (ISO, UTC), for one persona where the design draws theirs at another time; undefined is the sample school's own `now`. */
+export function sampleDay(screen: string, state?: string, persona?: string): string | undefined {
+  const drawn = `${screen}:${state ?? 'default'}`
+  return SAMPLE_DAYS[`${drawn}:${persona}`] ?? SAMPLE_DAYS[drawn] ?? (screen === 'shell-today-new-school' ? SAMPLE_DAYS['shell-today-new-school:default'] : undefined)
 }
 
 const APP_ORIGIN = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000').origin
 
 export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?: boolean } = {}): Promise<string | undefined> {
+  // The sweep opens one page many times: an offline state before this one must not leave it offline.
+  await page.context().setOffline(false)
   // On the context, so a popup the page opens is held to it too; service workers are blocked in playwright.config.ts.
   await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
     const screen = s.id.replace(/@.*$/, '').replace(/--.*$/, '')
-    await mockSampleSchool(page, { persona: SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state) })
+    await mockSampleSchool(page, { persona: SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona) })
     // A state's own handlers (an error, a hold, an empty list) answer first; the school answers the rest.
     const own = (s.state ?? 'default') === 'default' && !s.scenario ? [] : (reviewScenario(s.scenario ?? `${screen}:${s.state}`) ?? [])
     if (own.length) await serveHandlers(page, own, { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
@@ -297,7 +437,14 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.setViewportSize(viewport(d))
   // The kit's iPad is the tablet in the hand: touch, no hover, so the shell draws the dock, not the rail.
   if (d === 'ipad') await (await page.context().newCDPSession(page)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+  // The design prints a Mac's shortcuts (⌘K); the runner is Linux, where the app would print Ctrl. A phone has no keys.
+  if (d !== 'phone') await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel', configurable: true }))
   trackRequests(page)
+  if (s.persona === 'driver') {
+    // Drive reads the bus's position; the sample school's bus stands at BUS_PLACE (test-utils/fixtures/sample-school/transport.ts).
+    await page.context().grantPermissions(['geolocation'])
+    await page.context().setGeolocation({ latitude: 39.74, longitude: -104.99 })
+  }
   await page.goto(s.school === 'review' ? sampleRoute(s.id, s.route) : s.route)
   if (s.score === false) {
     await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
@@ -317,21 +464,35 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   // then check again: a later stage (a lazy chunk, a dependent query) may have started loading.
   await page.waitForTimeout(600)
   await settle(page, s.expect)
+  // The offline states are drawn on what the page had read before the signal went.
+  if (s.state === 'offline' && s.school === 'review' && !s.steps?.some((step) => 'offline' in step)) await goOffline(page)
   const steps: Step[] = [...(s.open ? [{ click: s.open }] : []), ...(s.steps ?? [])]
-  for (const step of steps) {
+  for (const [i, step] of steps.entries()) {
+    if (step.devices && !step.devices.includes(d)) continue
     try {
-      if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
+      if ('offline' in step) await goOffline(page)
+      else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
       else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
       await page.waitForTimeout(400)
     } catch {
+      if ('offline' in step) return 'could not take the page offline'
       return 'click' in step
         ? `could not open: ${'selector' in step.click ? step.click.selector : `${step.click.role} /${step.click.name}/`}`
         : `could not type into ${'selector' in step.fill ? step.fill.selector : `/${step.fill.label}/`}`
     }
-    await settle(page)
-    await page.waitForTimeout(300)
+    if (s.held && i === steps.length - 1) await stillHeld(page)
+    else {
+      await settle(page)
+      await page.waitForTimeout(300)
+    }
   }
   return undefined
+}
+
+/** Passes while the page is still waiting for a request it sent (see Screen.held). */
+export async function stillHeld(page: Page): Promise<void> {
+  await page.waitForTimeout(CALIBRATION.settle.stableMs)
+  if (!inflight.get(page)?.size) throw new Error('FAILED (load): "held" is set but no request is in flight after the last step')
 }
 
 /** The gap masks for one side: each selector's locator and how many elements it matched (it must be 1). */

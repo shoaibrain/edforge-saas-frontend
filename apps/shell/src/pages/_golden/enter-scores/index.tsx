@@ -38,6 +38,7 @@ import {
   AnswerBookField,
   AnswerBookReadOnly,
   BookList,
+  Button,
   ChoiceMenu,
   Drawer,
   EmptyListShape,
@@ -604,7 +605,7 @@ export default function EnterScoresGolden() {
       />
     );
   };
-  const shapeCard = reexam ? null : (
+  const shapeCard = reexam && dev !== "ipad" ? null : (
     <LedgerCard title={`${theory.en} so far`}>{shape()}</LedgerCard>
   );
 
@@ -833,7 +834,7 @@ export default function EnterScoresGolden() {
           Just entered
         </h2>
         <BookList rows={recent.map(bookRow)} onOpen={(id) => { setCur(Number(id)); setView("books"); }} />
-        <p className="m-0 px-1 py-3 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
+        <p className="m-0 px-1 pt-6.25 pb-3 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
           {`${c.n} of ${c.all} answer books in`}
         </p>
       </>
@@ -935,6 +936,7 @@ export default function EnterScoresGolden() {
         onClose={() => setDrawer(null)}
         title={nameOf(hRow)}
         description="Theory · history"
+        icon={<Avatar name={nameOf(hRow)} decorative size="md" />}
         size="sm"
         className="max-w-100"
         presentation="auto"
@@ -955,12 +957,9 @@ export default function EnterScoresGolden() {
         sheetHeight="auto"
       >
         <AskChange />
-        <button
-          type="button"
-          className="ef-press inline-flex min-h-10 w-full cursor-pointer items-center justify-center rounded-[var(--radius-md)] border-0 bg-[rgb(var(--tint))] px-4 text-sm font-semibold text-[rgb(var(--on-tint))]"
-        >
+        <Button variant="filled" type="button" className="w-full">
           Send to Daniel Okafor
-        </button>
+        </Button>
       </Drawer>
     </>
   );
@@ -990,6 +989,8 @@ export default function EnterScoresGolden() {
   );
 
   const cancel = { label: "Cancel", onPress: () => undefined };
+  // On touch a state without a paper still keeps the way out.
+  const stateFoot = dev === "desktop" ? null : <TaskCommit wayOut={cancel} />;
 
   if (st === "loading")
     return frame(
@@ -998,6 +999,7 @@ export default function EnterScoresGolden() {
         <div className="h-5" />
         <SkeletonRows rows={9} className="rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]" />
       </div>,
+      stateFoot,
     );
   if (st === "error")
     return frame(
@@ -1007,34 +1009,38 @@ export default function EnterScoresGolden() {
         onRetry={() => setSt("default")}
         size="card"
       />,
+      stateFoot,
     );
   if (st === "no-access")
     return frame(
       <NoAccess
         title="Scores are entered by the teachers who score the paper"
         who="Results reach you on the report card once the school publishes them."
-        back={{ label: "Back to Today", href: "/today" }}
+        back={{ label: "Back to Today", href: "/home" }}
       />,
+      stateFoot,
     );
 
   const touchFoot = (() => {
     if (dev === "desktop") return null;
     if (st === "empty") return <TaskCommit wayOut={cancel} />;
-    if (!sb) return <TaskCommit wayOut={cancel} outcome={`${c.n} of ${c.all} in · reading`} />;
-    if (st === "locked" || st === "history")
+    if (!sb) return <TaskCommit wayOut={cancel} footnote outcome={`${c.n} of ${c.all} in · reading`} />;
+    if (st === "locked")
       return (
         <TaskCommit
           wayOut={cancel}
+          footnote
           outcome="Locked Feb 9"
           quiet={{ label: sb.label, onPress: () => setDrawer("ask") }}
         />
       );
-    if (st === "submitted") return <TaskCommit wayOut={cancel} outcome={sb.label} />;
+    if (st === "submitted") return <TaskCommit wayOut={cancel} footnote outcome={sb.label} />;
     return (
       <TaskCommit
         wayOut={cancel}
+        footnote
         outcome={`${c.n} of ${c.all} answer books in`}
-        commit={{ label: "Send", onPress: () => undefined, enabled: sb.on }}
+        commit={{ label: "Send", onPress: () => undefined, enabled: st === "history" || sb.on }}
       />
     );
   })();
@@ -1055,13 +1061,10 @@ export default function EnterScoresGolden() {
             title="No scores entered yet"
             description="Science · 10 A was sat on Thursday, Jan 28. Scores close today at 4:00 PM. You can print a blank score sheet and fill it as you score."
             action={
-              <button
-                type="button"
-                className="ef-press inline-flex h-10 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border-0 bg-transparent px-4 text-sm font-semibold text-[rgb(var(--tint))]"
-              >
-                <Printer aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={1.75} />
+              <Button variant="plain" type="button">
+                <Printer aria-hidden="true" strokeWidth={1.75} />
                 Print a blank score sheet
-              </button>
+              </Button>
             }
           />
         </EmptyListShape>
@@ -1128,13 +1131,10 @@ function AskChange() {
         <span className="text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">
           Photo of the answer book page (helps him decide)
         </span>
-        <button
-          type="button"
-          className="ef-press inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] border-0 bg-[rgb(var(--background-tertiary))] px-4 text-sm font-semibold text-[rgb(var(--text-primary))]"
-        >
-          <Camera aria-hidden="true" className="h-4.5 w-4.5" strokeWidth={1.75} />
+        <Button variant="gray" type="button">
+          <Camera aria-hidden="true" strokeWidth={1.75} />
           Add a photo
-        </button>
+        </Button>
       </div>
     </>
   );

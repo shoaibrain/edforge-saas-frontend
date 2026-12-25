@@ -90,7 +90,7 @@ import { currentAcademicYearKey } from '@/services/home.service'
 const SCHOOL = (status: string) => ({
   id: 'school-sm',
   name: 'Scoggins Middle School',
-  code: 'DPPSW',
+  code: 'ARS',
   status,
   calendarSystem: 'bikram_sambat',
   type: 'private',
@@ -143,7 +143,7 @@ describe('School overview', () => {
     renderPage(PERSONAS.orgAdmin)
     expect(await screen.findByRole('heading', { name: 'Scoggins Middle School' })).toBeInTheDocument()
     expect(screen.getByText('Open')).toBeInTheDocument()
-    expect(screen.getAllByText(/DPPSW/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/ARS/).length).toBeGreaterThan(0)
     expect(screen.queryByLabelText('Not available yet')).not.toBeInTheDocument()
     expect(screen.queryByText('Students')).not.toBeInTheDocument()
     expect(screen.queryByText(/school days to go/)).not.toBeInTheDocument()
@@ -182,9 +182,9 @@ describe('School overview', () => {
     renderPage(PERSONAS.orgAdmin)
     fireEvent.click(await screen.findByRole('button', { name: 'Edit address and contact' }))
     const panel = await screen.findByRole('dialog')
-    fireEvent.change(within(panel).getByLabelText('Email'), { target: { value: 'office@scoggins.edu.np' } })
+    fireEvent.change(within(panel).getByLabelText('Email'), { target: { value: 'office@alderridge.example' } })
     fireEvent.click(within(panel).getByRole('button', { name: 'Save' }))
-    await vi.waitFor(() => expect(svc.updateSchool).toHaveBeenCalledWith('school-sm', { email: 'office@scoggins.edu.np' }))
+    await vi.waitFor(() => expect(svc.updateSchool).toHaveBeenCalledWith('school-sm', { email: 'office@alderridge.example' }))
     expect(svc.updateSchoolConfiguration).not.toHaveBeenCalled()
   })
 
