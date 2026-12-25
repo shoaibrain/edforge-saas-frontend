@@ -30,9 +30,6 @@ export interface SchoolGradeOptions {
   source: 'enabledGradeLevels' | 'gradeRange' | 'fallback'
   /** The school's own names for its grades, by code then locale, as saved. */
   labels: Record<string, Record<string, string>>
-  /** The school didn't answer (error, or offline with nothing kept): `options` is a stand-in, never a base to save from. */
-  failed: boolean
-  retry: () => void
 }
 
 /**
@@ -42,7 +39,7 @@ export interface SchoolGradeOptions {
  *   3. else (no school yet, or no data) → the full catalog, so a picker is never empty.
  */
 export function useSchoolEnabledGradeOptions(schoolId: string | null): SchoolGradeOptions {
-  const { data: profile, isLoading, refetch } = useQuery<SchoolGradeProfile, Error>({
+  const { data: profile, isLoading } = useQuery<SchoolGradeProfile, Error>({
     queryKey: schoolProfileKey(schoolId),
     queryFn: () => apiGet<SchoolGradeProfile>(`/schools/${schoolId}`),
     enabled: !!schoolId,
@@ -77,7 +74,5 @@ export function useSchoolEnabledGradeOptions(schoolId: string | null): SchoolGra
         ? 'gradeRange'
         : 'fallback'
 
-  const failed = !!schoolId && !profile && !isLoading
-
-  return { options, isLoading, source, labels: profile?.gradeLevelLabels ?? NO_LABELS, failed, retry: () => void refetch() }
+  return { options, isLoading, source, labels: profile?.gradeLevelLabels ?? NO_LABELS }
 }
