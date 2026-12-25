@@ -35,3 +35,41 @@ test('a parent on a small phone can read each bill and its totals', async ({ pag
     expect(box.x + box.width).toBeLessThanOrEqual(320)
   }
 })
+
+// Settings > larger text, on the narrowest phone.
+const twiceTheText = 'html { font-size: 200% !important }'
+
+test('at 200% text a failed payment keeps its words and buttons on screen', async ({ page }) => {
+  await page.route('**/finance/payments/**verify**', (route) => route.fulfill({ json: { status: 'failed' } }))
+  await page.goto('/payments/callback?sessionId=s-failed&status=failed')
+  await page.addStyleTag({ content: twiceTheText })
+
+  const retry = page.getByRole('button', { name: 'Try Again' })
+  await expect(retry).toBeVisible()
+  for (const part of [retry, page.getByRole('button', { name: /Invoices/ }), page.getByText('Payment Failed', { exact: false }).first()]) {
+    const box = (await part.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(320)
+  }
+  await page.screenshot({ path: '/tmp/large-text/failed.png' })
+})
+
+test('at 200% text the issued and due dates of a bill do not print over each other', async ({ page }) => {
+  await page.route('**/academics/students?*', (route) =>
+    route.fulfill({ json: { items: [{ studentId: 'stu-aarav', firstName: 'Ava', lastName: 'Hernandez', email: '', schoolId: 's' }] } }),
+  )
+  await page.route('**/finance/schools/*/invoices?*', (route) => route.fulfill({ json: { items: [bill], hasMore: false } }))
+  await page.goto('/parent-portal/fees')
+  await page.getByText('INV-2027-0002').click()
+  await expect(page.locator('table')).toBeVisible()
+  await page.addStyleTag({ content: twiceTheText })
+
+  const due = page.getByText('Due Date').locator('xpath=..')
+  const issued = page.getByText('Issue', { exact: false }).first().locator('xpath=..')
+  const [a, b] = [(await issued.boundingBox())!, (await due.boundingBox())!]
+  expect(a.x + a.width <= b.x || a.y + a.height <= b.y).toBe(true)
+  const name = (await page.getByText('EdForge E2E Secondary School').first().boundingBox())!
+  expect(name.x + name.width).toBeLessThanOrEqual(320)
+  for (const el of [issued, due]) expect(await el.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1)
+  await page.screenshot({ path: '/tmp/large-text/invoice.png' })
+})
