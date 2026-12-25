@@ -4,6 +4,7 @@
  * account or the student's record.
  */
 import { test, expect } from '../../fixtures/test'
+import { invoice, mockFinanceApi } from '../../fixtures/finance'
 
 test.use({ role: 'VicePrincipal' })
 
@@ -18,9 +19,9 @@ for (const path of ['/finance', '/finance/accounts']) {
 }
 
 test('an invoice offers the vice principal no money action', async ({ page }) => {
-  await page.goto('/finance/invoices')
-  await page.locator('a[href*="/finance/invoices/"]:not([href$="/generate"]):not([href$="/repeats"])').first().click()
-  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  await mockFinanceApi(page, { invoices: [invoice({ id: 'inv-1', amountDue: 2000 })] })
+  await page.goto('/finance/invoices/inv-1')
+  await expect(page.getByRole('heading', { level: 1, name: /INV-/ })).toBeVisible()
   await page.waitForTimeout(1500)
-  await expect(page.getByRole('button', { name: /Take a payment|Record payment|Record the first payment/i })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Take a payment|Record payment|Record the first payment|Send reminder/i })).toHaveCount(0)
 })

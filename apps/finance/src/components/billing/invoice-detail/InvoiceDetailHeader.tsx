@@ -24,12 +24,13 @@ import { isPayable } from './invoice-detail-utils'
 export interface InvoiceDetailHeaderProps {
   invoice: Invoice
   schoolId: string
-  onIssue: () => void
+  /** Each job is absent for people who may not do it. */
+  onIssue?: () => void
   issuePending: boolean
-  onCancel: () => void
+  onCancel?: () => void
   /** Absent for people who take no payments. */
   onRecordPayment?: () => void
-  onSendReminder: () => void
+  onSendReminder?: () => void
   /** Present only when the user may lower this invoice's charge (FIN-5.9). */
   onAdjustCharge?: () => void
   /** Present only when the user may apply one of the student's credit notes to this invoice. */
@@ -54,6 +55,7 @@ export function InvoiceDetailHeader({
 
   const menuItems: ActionsMenuItem[] = []
   if (invoice.status === 'draft') {
+    if (onCancel)
     menuItems.push({
       label: t('invoiceDetail.actions.cancelDraft'),
       icon: <XCircle className="h-4 w-4" />,
@@ -75,6 +77,7 @@ export function InvoiceDetailHeader({
         onClick: onApplyCreditNote,
       })
     }
+    if (onCancel)
     menuItems.push({
       label: t('invoices.cancelInvoice'),
       icon: <XCircle className="h-4 w-4" />,
@@ -115,7 +118,7 @@ export function InvoiceDetailHeader({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 print:hidden">
-        {payable && (
+        {payable && onSendReminder && (
           <Button variant="outline" onClick={onSendReminder}>
             <Send className="mr-1.5 h-4 w-4" />
             {t('invoiceDetail.actions.sendReminder')}
@@ -140,7 +143,7 @@ export function InvoiceDetailHeader({
           }
         />
         {/* A draft is never payable, so the bill has one filled action. */}
-        {(invoice.status === 'draft' || (payable && onRecordPayment)) && (
+        {(invoice.status === 'draft' ? onIssue : payable && onRecordPayment) && (
           <Button onClick={invoice.status === 'draft' ? onIssue : onRecordPayment} disabled={invoice.status === 'draft' && issuePending}>
             {invoice.status !== 'draft' ? (
               <Wallet className="mr-1.5 h-4 w-4" />

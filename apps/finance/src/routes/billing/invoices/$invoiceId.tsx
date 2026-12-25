@@ -85,7 +85,8 @@ export default function InvoiceDetailPage() {
   const [showCancelDialog, setShowCancelDialog] = useState(false)
   const [coversDraft, setCoversDraft] = useState<AgreementCoversDraftError | null>(null)
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false)
-  const takePayment = useCanMoney(schoolId)('take-payment') ? () => setRecordPaymentOpen(true) : undefined
+  const can = useCanMoney(schoolId)
+  const takePayment = can('take-payment') ? () => setRecordPaymentOpen(true) : undefined
   const [adjustOpen, setAdjustOpen] = useState(false)
   const [applyOpen, setApplyOpen] = useState(false)
   // Per invoice on this page until a success, so a reopened dialog replays.
@@ -190,9 +191,9 @@ export default function InvoiceDetailPage() {
         <InvoiceDetailHeader
           invoice={invoice}
           schoolId={schoolId ?? ''}
-          onIssue={() => handleIssue()}
+          onIssue={can('bill-students') ? () => handleIssue() : undefined}
           issuePending={issueMutation.isPending}
-          onCancel={() => setShowCancelDialog(true)}
+          onCancel={can(invoice.status === 'draft' ? 'bill-students' : 'void-invoice') ? () => setShowCancelDialog(true) : undefined}
           onAdjustCharge={
             adjustmentsOn && approver && (invoice.amountDue ?? 0) > 0 ? () => setAdjustOpen(true) : undefined
           }
@@ -200,8 +201,10 @@ export default function InvoiceDetailPage() {
             adjustmentsOn && canManage && (invoice.amountDue ?? 0) > 0 ? () => setApplyOpen(true) : undefined
           }
           onRecordPayment={takePayment}
-          onSendReminder={() =>
-            backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
+          onSendReminder={
+            can('remind-from-accounts')
+              ? () => backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
+              : undefined
           }
         />
 
