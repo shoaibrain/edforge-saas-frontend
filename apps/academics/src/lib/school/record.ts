@@ -50,6 +50,9 @@ export interface DayMark {
   status: string
   sectionId?: string
   notes?: string
+  excuseReason?: string
+  /** The classroom whose register owns the day. */
+  ownerSectionId?: string
   checkInTime?: string
 }
 
@@ -57,6 +60,8 @@ export interface TermDay {
   date: string
   status: 'present' | 'absent' | 'late' | 'excused'
   note?: string
+  reason?: string
+  sectionId?: string
   /** When a late student came in, as the register wrote it. */
   at?: string
 }
@@ -85,6 +90,8 @@ export function term(records: readonly DayMark[]): Term {
       date: r.date,
       status: r.status === 'absent' || r.status === 'excused' ? r.status : r.status === 'late' ? 'late' : 'present',
       note: r.notes?.trim() || undefined,
+      reason: r.excuseReason?.trim() || undefined,
+      sectionId: r.ownerSectionId ?? r.sectionId,
       ...(r.status === 'late' && r.checkInTime && { at: r.checkInTime }),
     }))
   const absent = days.filter((d) => AWAY.has(d.status))
@@ -98,7 +105,7 @@ export function term(records: readonly DayMark[]): Term {
 
 /** Absences nobody gave a reason for, newest first. */
 export function unexplained(t: Term): TermDay[] {
-  return t.absent.filter((d) => d.status === 'absent' && !d.note).reverse()
+  return t.absent.filter((d) => d.status === 'absent' && !d.note && !d.reason).reverse()
 }
 
 export interface Bill {

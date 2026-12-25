@@ -4,15 +4,17 @@
  * guardian never gets Call.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { recordSees } from '../../../../lib/school/record'
+import { recordSees, term } from '../../../../lib/school/record'
 import type { StudentRecordData } from '../useStudentRecord'
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), Link: ({ children }: { children: ReactNode }) => <a>{children}</a> }))
 vi.mock('../../../../lib/i18n', () => ({
   useAcademicsI18n: () => ({ t: (key: string) => key, i18n: { t: (key: string) => key, language: 'en' }, formatDate: (d: string) => d, formatNumber: (n: number) => String(n), locale: 'en' }),
 }))
+const absence = vi.hoisted(() => ({ homeroom: false, saving: false, save: vi.fn() }))
+vi.mock('../useAbsenceReason', () => ({ useAbsenceReason: () => absence }))
 vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: undefined }) }))
 
 import { StudentRecord } from '../StudentRecord'
@@ -102,5 +104,20 @@ describe('student record', () => {
     show('principal', 'family')
     expect(screen.getAllByRole('button', { name: /studentRecord.call/ })).toHaveLength(1)
     expect(screen.queryByText(/555-0101/)).not.toBeInTheDocument()
+  })
+
+  it('offers the homeroom teacher a reason for an unexplained absence, and saves the one chosen', () => {
+    const missed = term([{ date: '2027-01-20', status: 'absent' }])
+    const teacher = () => render(<StudentRecord student={student} data={{ ...data('teacher'), term: missed }} page={null} actions={[]} canEdit={false} />)
+    const other = teacher()
+    expect(screen.queryByText('studentRecord.addReason')).not.toBeInTheDocument()
+    other.unmount()
+    absence.homeroom = true
+    teacher()
+    fireEvent.click(screen.getByRole('button', { name: 'studentRecord.addReason' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'studentRecord.reasons.appointment' }))
+    fireEvent.click(screen.getByRole('button', { name: 'studentRecord.saveReason' }))
+    expect(absence.save).toHaveBeenCalledWith(expect.objectContaining({ date: '2027-01-20', status: 'absent' }), 'appointment', expect.any(Function))
+    absence.homeroom = false
   })
 })

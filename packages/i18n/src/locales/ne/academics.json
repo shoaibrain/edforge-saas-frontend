@@ -6961,6 +6961,17 @@
     "bloodType": "रक्त समूह",
     "physician": "चिकित्सक",
     "insurance": "बिमा",
-    "editDemographics": "जनसांख्यिक विवरण सम्पादन"
+    "editDemographics": "जनसांख्यिक विवरण सम्पादन",
+    "addReason": "कारण थप्नुहोस्",
+    "whyAbsent": "{{name}} {{date}} मा किन अनुपस्थित हुनुहुन्थ्यो?",
+    "familySeesReason": "परिवारले {{name}} को हाजिरीमा यो कारण देख्छ।",
+    "saveReason": "सुरक्षित गर्नुहोस्",
+    "reasons": {
+      "sick": "बिरामी",
+      "appointment": "स्वास्थ्य जाँच",
+      "family": "पारिवारिक कारण",
+      "other": "अन्य",
+      "bus": "बस"
+    }
   }
 }

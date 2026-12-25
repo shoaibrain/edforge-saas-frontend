@@ -1274,6 +1274,8 @@ export interface AttendanceRecord extends Pick<AttendanceResponseDto, 'legacyCon
   date: string
   status: AttendanceStatus
   notes?: string
+  excuseReason?: string
+  ownerSectionId?: string
   sectionId?: string
   version?: number
   createdAt?: string

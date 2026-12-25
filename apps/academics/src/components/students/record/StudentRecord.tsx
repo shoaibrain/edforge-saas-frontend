@@ -5,13 +5,13 @@
  * "Not shown to you", never "No" or "None".
  *
  * Not drawn here, for want of a read or a write: Coming up (homework and exam
- * dates for one student), the class teacher's "Add a reason", the nurse's
- * alert editing, the ID card and the Remind job.
+ * dates for one student), the nurse's alert
+ * editing, the ID card and the Remind job.
  */
 import { useTakesPaymentFromRecord } from '../../../lib/school/counter'
-import { useContext, useEffect } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Banknote, Phone, Wallet, type LucideIcon } from 'lucide-react'
+import { Banknote, Pencil, Phone, Wallet, type LucideIcon } from 'lucide-react'
 import { ABACContext } from '@edforge/abac'
 import { RecordColumns, RecordGroup, RecordMore, RecordPageHead, RecordRow, recordButton } from '@edforge/ui'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
@@ -25,6 +25,8 @@ import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRec
 import { unexplained, type RecordPageId } from '../../../lib/school/record'
 import { gradeName } from '../../school/curriculum/labels'
 import { RecordSubPage } from './RecordPages'
+import { AbsenceReasonSheet } from './AbsenceReasonSheet'
+import { useAbsenceReason } from './useAbsenceReason'
 import type { StudentRecordData } from './useStudentRecord'
 
 /** One entry of the record's More menu; the dock and the desktop menu draw it. */
@@ -71,7 +73,7 @@ function allowedPage(page: RecordPageId | null, sees: StudentRecordData['sees'],
 
 export function StudentRecord({ student, data, page: asked, actions, canEdit }: StudentRecordProps) {
   const navigate = useNavigate()
-  const { k, t, money, day } = useRecordFormat()
+  const { k, t, money, day, fullDay } = useRecordFormat()
   const { sees } = data
   const page = allowedPage(asked, sees, canEdit)
   useFramePage()
@@ -97,13 +99,22 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
         : ({ to: '/finance/payments/record', search: { studentId: student.studentId } } as never),
     )
   const job = pays && (!page || page === 'fees')
+  const missed = data.sees.reason && data.term ? unexplained(data.term)[0] : undefined
+  const absence = useAbsenceReason({
+    studentId: student.studentId,
+    schoolId: student.schoolId,
+    classroomId: homeClassroom(student.classrooms)?.classroomId,
+    enabled: data.persona === 'teacher' && !!missed,
+  })
+  const asks = absence.homeroom && !!missed && (!page || page === 'attendance')
+  const [asking, setAsking] = useState(false)
 
   useDockPlace({
     shape: 'record',
     kind: 'Student',
-    state: job ? 'owes' : 'default',
+    state: job ? 'owes' : asks ? 'absence-no-reason' : 'default',
     values: { amount: money(owing), name: student.firstName },
-    jobs: job ? { [takeWords]: { onPress: take, style: 'filled' } } : undefined,
+    jobs: job ? { [takeWords]: { onPress: take, style: 'filled' } } : asks ? { 'Add a reason': { onPress: () => setAsking(true), style: 'filled' } } : undefined,
     more: page ? undefined : actions.map((m) => ({ label: m.label, icon: m.icon, onPress: m.onSelect, destructive: m.destructive })),
     moreLook: 'record',
     back: page
@@ -129,8 +140,30 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
       : k('you')
     : guardians.map((g) => `${named(g)}, ${relationshipLabel(g.relationship, t).toLocaleLowerCase()}`).join(' · ')
 
+  const sheet = asking && missed && (
+    <AbsenceReasonSheet
+      name={student.firstName}
+      day={fullDay(missed.date)}
+      saving={absence.saving}
+      onSave={(reason) => absence.save(missed, reason, () => setAsking(false))}
+      onClose={() => setAsking(false)}
+    />
+  )
+  const askButton = asks && (
+    <button type="button" className={recordButton.filled} onClick={() => setAsking(true)}>
+      <Pencil aria-hidden="true" />
+      {k('addReason')}
+    </button>
+  )
+
   if (page) {
-    return <RecordSubPage page={page} student={student} data={data} canEdit={canEdit} onBack={() => open(null)} onOpen={open} />
+    return (
+      <>
+        <RecordSubPage page={page} student={student} data={data} canEdit={canEdit} onBack={() => open(null)} onOpen={open} />
+        {askButton}
+        {sheet}
+      </>
+    )
   }
 
   return (
@@ -144,6 +177,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
         contact={!sees.family && primary?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${primary.phone}` }] : undefined}
         actions={
           <>
+            {askButton}
             {pays && (
               <button type="button" className={recordButton.filled} onClick={take}>
                 {data.persona === 'parent' ? <Wallet aria-hidden="true" /> : <Banknote aria-hidden="true" />}
@@ -187,6 +221,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
           </>
         }
       />
+      {sheet}
     </>
   )
 }

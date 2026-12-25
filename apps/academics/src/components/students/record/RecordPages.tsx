@@ -10,6 +10,7 @@ import { isNgScore } from '../../../lib/exams/cards'
 import { isOmitted } from '../../../lib/school/optional-fields'
 import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRecord'
 import { unexplained, termMonths, type StripCell, type RecordPageId, type TermDay } from '../../../lib/school/record'
+import { ABSENT_REASONS, LATE_REASONS } from '../../attendance/take-attendance/ReasonSheet'
 import { useStudentFamily } from '../../../hooks/useFamily'
 import { gradeName } from '../../school/curriculum/labels'
 import { FamilyTab } from '../profile/FamilyTab'
@@ -30,6 +31,8 @@ export interface RecordSubPageProps {
   onBack: () => void
   onOpen: (page: RecordPageId) => void
 }
+
+const REASONS = new Set<string>([...ABSENT_REASONS, ...LATE_REASONS])
 
 const TITLE: Record<RecordPageId, string> = {
   attendance: 'attendance',
@@ -117,6 +120,8 @@ function Attendance({ data }: RecordSubPageProps) {
   if (!t.days.length) return <Note>{k('notMarkedYet')}</Note>
   const noReason = new Set(data.sees.reason ? unexplained(t).map((d) => d.date) : [])
   const month = (date: string) => formatDate(date.slice(0, 10), { month: 'long' })
+  // A note says more than the reason it was filed under.
+  const reasonWords = (d: TermDay) => d.note ?? (d.reason ? (REASONS.has(d.reason) ? k(`reasons.${d.reason}`) : d.reason) : undefined)
   // Newest month first, each under its own name.
   const byMonth = (days: readonly TermDay[], heading: string, line: (d: TermDay) => string) =>
     [...new Set([...days].reverse().map((d) => d.date.slice(0, 7)))].map((m) => (
@@ -167,8 +172,8 @@ function Attendance({ data }: RecordSubPageProps) {
       }
       end={
         <>
-          {byMonth(t.absent, 'absentIn', (d) => d.note ?? (noReason.has(d.date) ? k('noReason') : k(d.status === 'excused' ? 'excused' : 'absentWord')))}
-          {byMonth(t.late, 'lateIn', (d) => d.note ?? (d.at ? k('inAt', { time: clock(d.at) }) : k('lateWord')))}
+          {byMonth(t.absent, 'absentIn', (d) => reasonWords(d) ?? (noReason.has(d.date) ? k('noReason') : k(d.status === 'excused' ? 'excused' : 'absentWord')))}
+          {byMonth(t.late, 'lateIn', (d) => reasonWords(d) ?? (d.at ? k('inAt', { time: clock(d.at) }) : k('lateWord')))}
           {!t.absent.length && !t.late.length && <Note>{k('noAbsences')}</Note>}
         </>
       }

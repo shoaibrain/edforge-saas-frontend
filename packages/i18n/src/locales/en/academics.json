@@ -6961,6 +6961,17 @@
     "bloodType": "Blood type",
     "physician": "Doctor",
     "insurance": "Insurance",
-    "editDemographics": "Edit demographics"
+    "editDemographics": "Edit demographics",
+    "addReason": "Add a reason",
+    "whyAbsent": "Why was {{name}} absent on {{date}}?",
+    "familySeesReason": "The family sees the reason on {{name}}'s attendance.",
+    "saveReason": "Save",
+    "reasons": {
+      "sick": "Sick",
+      "appointment": "Medical appointment",
+      "family": "Family reason",
+      "other": "Other",
+      "bus": "Bus"
+    }
   }
 }
