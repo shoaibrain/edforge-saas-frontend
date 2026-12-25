@@ -8,6 +8,7 @@
  * dates for one student), the class teacher's "Add a reason", the nurse's
  * alert editing, the ID card and the Remind job.
  */
+import { useTakesPaymentFromRecord } from '../../../lib/school/counter'
 import { useContext, useEffect } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Banknote, Phone, Wallet, type LucideIcon } from 'lucide-react'
@@ -85,7 +86,9 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
 
   const reader = useContext(ABACContext)?.user
   const owing = data.money?.owing ?? 0
-  const pays = owing > 0 && (sees.takePayment || data.persona === 'parent')
+  // Who takes money from a record: the admin and the accountant (the principal at the counter).
+  const takes = useTakesPaymentFromRecord(student.schoolId)
+  const pays = owing > 0 && ((sees.takePayment && takes) || data.persona === 'parent')
   const takeWords = data.persona === 'parent' ? 'Pay {amount}' : 'Take {amount}'
   const take = () =>
     void navigate(
