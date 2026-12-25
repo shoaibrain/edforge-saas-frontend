@@ -158,6 +158,17 @@
     "calendarError": "The calendar couldn’t load just now."
   },
   "parentToday": {
+    "pages": "{{name}}'s pages",
+    "page": {
+      "attendance": "Attendance",
+      "grades": "Grades",
+      "timetable": "Timetable"
+    },
+    "pageOf": {
+      "attendance": "{{name}}'s attendance",
+      "grades": "{{name}}'s grades",
+      "timetable": "{{name}}'s timetable"
+    },
     "today": "today",
     "atSchool": "At school today",
     "atSchoolSince": "At school since {{time}}",
