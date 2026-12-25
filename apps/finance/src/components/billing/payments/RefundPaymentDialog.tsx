@@ -17,8 +17,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { Button, ConfirmSheet, Modal, RadioGroup, useOnlineStatus } from '@edforge/ui'
-import { PlainInput, PlainTextarea } from '@edforge/ui/forms'
+import { Button, ConfirmSheet, RadioGroup, Sheet, useOnlineStatus } from '@edforge/ui'
+import { Field, Input } from '@edforge/ui/forms'
 import { useTranslation } from '@edforge/i18n'
 import type { CreateRefundDto, Payment, RefundMode } from '@edforge/types'
 import { usePayment } from '@edforge/finance-services'
@@ -45,6 +45,9 @@ const REFUSAL_KEYS: Record<string, string> = {
 
 
 const REFUND_MODES: readonly RefundMode[] = ['return_money', 'price_reduced']
+
+// The drawn sheet's field: filled, with no line until it has the focus.
+const FILLED_FIELD = 'min-h-11 border-transparent bg-[rgb(var(--background-tertiary))] rounded-[var(--radius-md)]'
 
 export function refundableOf(payment: Pick<Payment, 'amount' | 'refunds'>): number {
   const refunded = (payment.refunds ?? [])
@@ -75,6 +78,7 @@ export function RefundPaymentDialog({
   const money = useCurrency(settings)
   // Whole amounts read without cents, as the drawing has them.
   const format = useCallback((n: number) => (Number.isInteger(n) ? money.formatWhole(n) : money.format(n)), [money.format, money.formatWhole]) // eslint-disable-line react-hooks/exhaustive-deps
+  const currencySign = money.formatWhole(0).replace(/\s*[0-9०-९].*$/, '')
   const fresh = usePayment(listed.id, schoolId)
   const payment = fresh.data ?? listed
   const totalRefunded = roundMoney(payment.amount - refundableOf(payment))
@@ -184,11 +188,11 @@ export function RefundPaymentDialog({
   }
 
   return (
-    <Modal
+    <Sheet
       open
       onClose={onCancel}
       closeDisabled={isPending}
-      presentation="auto"
+      className="ef-sheet--card"
       title={title}
       description={[
         payment.receiptNumber,
@@ -200,31 +204,35 @@ export function RefundPaymentDialog({
       ]
         .filter(Boolean)
         .join(' · ')}
-      size="md"
     >
       <div>
         <div className="space-y-4">
           <div>
-            <label htmlFor="refund-amount" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('paymentsList.refundSheet.amount', { currency: settings.currency })}
-            </label>
-            <PlainInput
-              id="refund-amount"
-              type="text"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => {
-                amountTouched.current = true
-                setAmountNotice(null)
-                setAmount(sanitizeAmountInput(e.target.value, amount))
-              }}
-              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-              autoFocus
-            />
-            <p className="mt-1.5 text-xs text-[rgb(var(--text-secondary))]">
-              {t('paymentsList.refundSheet.upTo', { amount: format(maxRefundable) })}
-              {totalRefunded > 0 && ` ${t('paymentsList.refundSheet.already', { amount: format(totalRefunded) })}`}
-            </p>
+            <Field
+              controlId="refund-amount"
+              optionalText={null}
+              label={t('paymentsList.refundSheet.amount')}
+              helperText={[
+                t('paymentsList.refundSheet.upTo', { amount: format(maxRefundable) }),
+                totalRefunded > 0 ? t('paymentsList.refundSheet.already', { amount: format(totalRefunded) }) : null,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <Input
+                type="text"
+                inputMode="decimal"
+                prefix={currencySign}
+                className={FILLED_FIELD}
+                value={amount}
+                onChange={(e) => {
+                  amountTouched.current = true
+                  setAmountNotice(null)
+                  setAmount(sanitizeAmountInput(e.target.value, amount))
+                }}
+                autoFocus
+              />
+            </Field>
             {amountNotice && (
               <p role="status" className="mt-1.5 text-xs text-[rgb(var(--state-info-fg))]">
                 {amountNotice}
@@ -232,19 +240,14 @@ export function RefundPaymentDialog({
             )}
           </div>
 
-          <div>
-            <label htmlFor="refund-reason" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('paymentsList.refundSheet.why')}
-            </label>
-            <PlainTextarea
-              id="refund-reason"
+          <Field controlId="refund-reason" optionalText={null} label={t('paymentsList.refundSheet.why')}>
+            <Input
+              className={FILLED_FIELD}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              rows={3}
               placeholder={t('paymentsList.refundReasonPlaceholder')}
-              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
             />
-          </div>
+          </Field>
 
           {adjustmentsOn && !ask ? (
             <div>
@@ -321,6 +324,6 @@ export function RefundPaymentDialog({
           onConfirm={() => void submit()}
         />
       </div>
-    </Modal>
+    </Sheet>
   )
 }

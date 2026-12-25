@@ -574,7 +574,7 @@
       "takenFrom": "{{amount}} by {{method}} from {{payer}}",
       "upTo": "Up to {{amount}}, what is left of this receipt.",
       "why": "Why (kept on the receipt)",
-      "amount": "Amount ({{currency}})",
+      "amount": "Amount",
       "already": "{{amount}} already refunded.",
       "refund": "Refund {{amount}}",
       "ask": "Ask to refund {{amount}}",
