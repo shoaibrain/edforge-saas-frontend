@@ -4604,7 +4604,12 @@
     "print": "प्रिन्ट",
     "asOf": "{{date}} सम्म",
     "showAll": "सबै देखाउनुहोस्",
-    "file": {"month": "महिना", "bills": "ढिलो बिल", "days": "ढिला दिन", "amount": "रकम"},
+    "file": {
+      "month": "महिना",
+      "bills": "ढिलो बिल",
+      "days": "ढिला दिन",
+      "amount": "रकम"
+    },
     "title": "Collections",
     "sub": "{{year}} · what is billed and what has come in",
     "failed": "The figures didn’t load.",
@@ -4641,6 +4646,9 @@
     "billed": "Billed",
     "out": "Still out",
     "who": "Who is late",
-    "showing": "Showing {{shown}} of {{total}}, most still out first."
+    "showing": "Showing {{shown}} of {{total}}, most still out first.",
+    "year": "शैक्षिक वर्ष",
+    "stillOutFrom": "यस वर्षका बिलको {{amount}} अझै आउन बाँकी छ, सबै {{from}} देखि {{to}} सम्मको।",
+    "paidThrough": "{{from}} देखि {{to}} सम्म पूरा तिरिएको छ।"
   }
 }

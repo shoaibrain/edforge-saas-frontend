@@ -4604,7 +4604,12 @@
     "print": "Print",
     "asOf": "As of {{date}}",
     "showAll": "Show all",
-    "file": {"month": "Month", "bills": "Bills late", "days": "Days late", "amount": "Amount"},
+    "file": {
+      "month": "Month",
+      "bills": "Bills late",
+      "days": "Days late",
+      "amount": "Amount"
+    },
     "title": "Collections",
     "sub": "{{year}} · what is billed and what has come in",
     "failed": "The figures didn’t load.",
@@ -4641,6 +4646,9 @@
     "billed": "Billed",
     "out": "Still out",
     "who": "Who is late",
-    "showing": "Showing {{shown}} of {{total}}, most still out first."
+    "showing": "Showing {{shown}} of {{total}}, most still out first.",
+    "year": "School year",
+    "stillOutFrom": "{{amount}} of this year’s bills is still out, all of it from {{from}} to {{to}}.",
+    "paidThrough": "{{from}} to {{to}} are paid in full."
   }
 }
