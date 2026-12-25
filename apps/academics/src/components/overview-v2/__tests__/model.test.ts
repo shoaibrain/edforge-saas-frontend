@@ -22,7 +22,7 @@ describe('leader overview model', () => {
   })
 
   it('draws a day a cell from today to the day after the last paper', () => {
-    expect(track(winter, today)).toEqual({ days: 15, exam: [3, 14], says: 'Winter term exams, Friday Feb 12 to Monday Feb 22' })
+    expect(track(winter, today)).toEqual({ days: 15, exam: [3, 14], says: 'Winter term exams, Friday Feb 12 to Monday Feb 22', brief: 'Exams, Feb 12 to 22' })
   })
 
   it('names only the classes due to take attendance', () => {
