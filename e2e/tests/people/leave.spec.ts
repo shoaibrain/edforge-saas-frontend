@@ -27,14 +27,22 @@ test.describe('People › Leave', () => {
     await expect(page.getByRole('grid')).toHaveCount(0)
   })
 
-  test('a request opens beside the month, and turning it down goes to the person\'s own leave', async ({ page }) => {
+  test('a request opens beside the month, and is turned down there with a reason', async ({ page }) => {
+    const sent: unknown[] = []
+    await page.route('**/api/staff/*/leave/*/reject', (r) => {
+      sent.push(r.request().postDataJSON())
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ leaveId: 'lv-dipak', status: 'rejected' }) })
+    })
     await page.goto('/people/leave')
     await page.getByRole('region', { name: /^Waiting for you/ }).getByRole('link', { name: /Dipak Basnet/ }).click()
     const panel = page.getByRole('dialog', { name: 'Leave request from Dipak Basnet' })
     await expect(panel).toContainText('Casual leave')
     await expect(panel).toContainText("Sister's wedding")
     await panel.getByRole('button', { name: 'Turn down' }).click()
-    await expect(page).toHaveURL(/\/people\/staff\/staff-dipak\?tab=leave/)
+    await panel.getByRole('textbox', { name: /^Why/ }).fill('Exams that week')
+    await panel.getByRole('button', { name: 'Turn down' }).click()
+    await expect.poll(() => sent).toEqual([{ rejectionReason: 'Exams that week' }])
+    await expect(panel).toHaveCount(0)
   })
 })
 
