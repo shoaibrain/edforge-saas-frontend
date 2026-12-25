@@ -417,6 +417,8 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'people-transport-parent-bus:default': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:late': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:not-riding': '2027-02-10T15:04:00.000Z',
+  // The night count is drawn at 8 PM at school: a pass due at 5 PM reads late.
+  'people-residence-warden-roll-call:default': '2027-02-11T03:00:00.000Z',
   'people-transport-parent-bus:two-children': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:offline': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:loading': '2027-02-10T15:04:00.000Z',
