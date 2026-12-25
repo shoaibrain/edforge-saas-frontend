@@ -51,13 +51,18 @@ export function PageHead({
           </button>
         )
       ) : null}
-      <div className="mt-2 mb-5 flex items-start gap-3">
+      <div
+        className={cn(
+          "mt-2 mb-5 flex items-start gap-3",
+          sub ? "phone:mb-4" : undefined,
+        )}
+      >
         <div className="min-w-0 flex-1">
-          <h1 className="large-title m-0 text-[rgb(var(--text-primary))]">
+          <h1 className="large-title m-0 text-[rgb(var(--text-primary))] md:touch:text-2xl md:touch:leading-7.5">
             {title}
           </h1>
           {sub ? (
-            <p className="mt-0.5 mb-0 text-sm leading-5 text-[rgb(var(--text-secondary))]">
+            <p className="mt-1 mb-0 text-sm leading-5 text-[rgb(var(--text-secondary))] phone:mt-3.5 phone:text-phone-subhead phone:leading-5.5">
               {sub}
             </p>
           ) : null}
