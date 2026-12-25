@@ -36,7 +36,7 @@ export function HealthAlertLine({ state, lines, onRetry }: { state: 'ready' | 'f
         {state === 'failed' ? (
           <>
             {t('takeAttendance.alerts.failed')}{' '}
-            <button type="button" onClick={onRetry} className="font-semibold text-[rgb(var(--tint))]">
+            <button type="button" onClick={onRetry} className="rounded-[var(--radius-md)] font-semibold text-[rgb(var(--tint))] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]">
               {t('common:states.tryAgain')}
             </button>
           </>
