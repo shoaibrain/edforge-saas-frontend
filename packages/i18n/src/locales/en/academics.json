@@ -6942,6 +6942,7 @@
     "removeAlert": "Remove the alert for {{name}}?",
     "removeAlertHint": "Staff stop seeing it now. The health record stays as it is, and the change is kept in the record's history.",
     "keepAlert": "Keep it",
+    "isLeaving": "{{name}} is leaving the school",
     "classAverage": "Class average {{value}}",
     "notGraded": "Not scored",
     "billDue": "Due {{date}}",

@@ -111,7 +111,14 @@ function Loaded({ student, schoolId }: { student: StudentProfileResponseDto; sch
 
   return (
     <>
-      <StudentRecord student={student} data={data} page={(tab as RecordPageId | undefined) ?? null} actions={more} canEdit={canEdit} />
+      <StudentRecord
+        student={student}
+        data={data}
+        page={(tab as RecordPageId | undefined) ?? null}
+        actions={more}
+        canEdit={canEdit}
+        onLeave={canMove && yearOpen && statusGroup(student.status) !== 'left' ? () => setOpen('move-transfer') : undefined}
+      />
       {open === 'move-transfer' && <TransferSchoolDialog student={movingStudent(student)} schoolId={schoolId} onClose={close} />}
       {open === 'move-no_show' && <NoShowDialog student={movingStudent(student)} schoolId={schoolId} onClose={close} />}
       {canEdit && (

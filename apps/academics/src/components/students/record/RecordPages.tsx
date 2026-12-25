@@ -1,9 +1,9 @@
 /** A record's pages, one level down (design 2.0, academics/students/record). */
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
-import { ChevronLeft, Phone, Printer } from 'lucide-react'
+import { ChevronLeft, Phone, Printer, Pencil } from 'lucide-react'
 import { formatSchoolTime } from '@edforge/date-utils'
-import { RecordColumns, RecordGroup, RecordRow, recordButton } from '@edforge/ui'
+import { RecordColumns, RecordGroup, RecordRow, recordButton, type RecordRowJob } from '@edforge/ui'
 import { useDockOwnsBack } from '@edforge/config/dock-place'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { isNgScore } from '../../../lib/exams/cards'
@@ -31,6 +31,9 @@ export interface RecordSubPageProps {
   canEdit: boolean
   onBack: () => void
   onOpen: (page: RecordPageId) => void
+  onLeave?: () => void
+  /** The homeroom teacher's job on an absence with no reason. */
+  onAddReason?: () => void
 }
 
 const REASONS = new Set<string>([...ABSENT_REASONS, ...LATE_REASONS])
@@ -108,7 +111,7 @@ const CELL: Record<StripCell, string> = {
   ahead: 'shadow-[inset_0_0_0_1px_rgb(var(--separator))] opacity-60',
 }
 
-function Attendance({ data }: RecordSubPageProps) {
+function Attendance({ data, onAddReason }: RecordSubPageProps) {
   const { k, day, formatDate, i18n } = useRecordFormat()
   // A register's clock time is the school's already; a full timestamp is read in the school's zone.
   const clock = (at: string) =>
@@ -124,7 +127,7 @@ function Attendance({ data }: RecordSubPageProps) {
   // A note says more than the reason it was filed under.
   const reasonWords = (d: TermDay) => d.note ?? (d.reason ? (REASONS.has(d.reason) ? k(`reasons.${d.reason}`) : d.reason) : undefined)
   // Newest month first, each under its own name.
-  const byMonth = (days: readonly TermDay[], heading: string, line: (d: TermDay) => string) =>
+  const byMonth = (days: readonly TermDay[], heading: string, line: (d: TermDay) => string, job?: (d: TermDay) => RecordRowJob | undefined) =>
     [...new Set([...days].reverse().map((d) => d.date.slice(0, 7)))].map((m) => (
       <RecordGroup key={m} heading={k(heading, { month: month(`${m}-01`) })}>
         {days.filter((d) => d.date.startsWith(m)).map((d) => (
@@ -137,10 +140,14 @@ function Attendance({ data }: RecordSubPageProps) {
               </span>
             }
             light
+            job={job?.(d)}
           />
         ))}
       </RecordGroup>
     ))
+  // One question at a time, the latest first.
+  const asked = data.sees.reason ? unexplained(t)[0]?.date : undefined
+  const reasonJob = (d: TermDay) => (onAddReason && d.date === asked ? { label: k('addReason'), icon: <Pencil aria-hidden="true" />, onPress: onAddReason } : undefined)
   return (
     <RecordColumns
       start={
@@ -173,7 +180,7 @@ function Attendance({ data }: RecordSubPageProps) {
       }
       end={
         <>
-          {byMonth(t.absent, 'absentIn', (d) => reasonWords(d) ?? (noReason.has(d.date) ? k('noReason') : k(d.status === 'excused' ? 'excused' : 'absentWord')))}
+          {byMonth(t.absent, 'absentIn', (d) => reasonWords(d) ?? (noReason.has(d.date) ? k('noReason') : k(d.status === 'excused' ? 'excused' : 'absentWord')), reasonJob)}
           {byMonth(t.late, 'lateIn', (d) => reasonWords(d) ?? (d.at ? k('inAt', { time: clock(d.at) }) : k('lateWord')))}
           {!t.absent.length && !t.late.length && <Note>{k('noAbsences')}</Note>}
         </>
@@ -368,12 +375,13 @@ function Health({ student, data }: RecordSubPageProps) {
   )
 }
 
-function Details({ student, data }: RecordSubPageProps) {
+function Details({ student, data, onLeave }: RecordSubPageProps) {
   const { k, t, fullDay } = useRecordFormat()
   const hidden = (field: string) => (isOmitted(student, field) ? k('notShown') : undefined)
   const home = homeClassroom(student.classrooms)
   const current = student.currentEnrollment
   return (
+    <>
     <RecordColumns
       start={
         <>
@@ -402,6 +410,12 @@ function Details({ student, data }: RecordSubPageProps) {
         </>
       }
     />
+    {onLeave && (
+      <button type="button" className={`${recordButton.plain} text-state-danger-fg!`} onClick={onLeave}>
+        {k('isLeaving', { name: student.firstName })}
+      </button>
+    )}
+    </>
   )
 }
 

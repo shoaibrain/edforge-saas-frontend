@@ -42,6 +42,8 @@ export interface StudentRecordProps {
   page: RecordPageId | null
   actions: RecordAction[]
   canEdit: boolean
+  /** Starts "leaving the school"; left out for a reader who may not move the student. */
+  onLeave?: () => void
 }
 
 export function useRecordFormat() {
@@ -70,7 +72,7 @@ function allowedPage(page: RecordPageId | null, sees: StudentRecordData['sees'],
   return closed ? null : page
 }
 
-export function StudentRecord({ student, data, page: asked, actions, canEdit }: StudentRecordProps) {
+export function StudentRecord({ student, data, page: asked, actions, canEdit, onLeave }: StudentRecordProps) {
   const navigate = useNavigate()
   const { k, t, money, day, fullDay } = useRecordFormat()
   const { sees } = data
@@ -86,6 +88,10 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
   }, [page])
 
   const reader = useContext(ABACContext)?.user
+  const crumb = student.fullName ?? `${student.firstName} ${student.lastName}`
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: student.studentId, label: crumb } }))
+  }, [student.studentId, crumb])
   const owing = data.money?.owing ?? 0
   // Who takes money from a record: the admin and the accountant (the principal at the counter).
   const takes = useTakesPaymentFromRecord(student.schoolId)
@@ -105,7 +111,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
     classroomId: homeClassroom(student.classrooms)?.classroomId,
     enabled: data.persona === 'teacher' && !!missed,
   })
-  const asks = absence.homeroom && !!missed && (!page || page === 'attendance')
+  const asks = absence.homeroom && !!missed && !page
   const [asking, setAsking] = useState(false)
 
   useDockPlace({
@@ -148,18 +154,20 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
       onClose={() => setAsking(false)}
     />
   )
-  const askButton = asks && (
-    <button type="button" className={recordButton.filled} onClick={() => setAsking(true)}>
-      <Pencil aria-hidden="true" />
-      {k('addReason')}
-    </button>
-  )
 
   if (page) {
     return (
       <>
-        <RecordSubPage page={page} student={student} data={data} canEdit={canEdit} onBack={() => open(null)} onOpen={open} />
-        {askButton}
+        <RecordSubPage
+          page={page}
+          student={student}
+          data={data}
+          canEdit={canEdit}
+          onBack={() => open(null)}
+          onOpen={open}
+          onLeave={onLeave}
+          onAddReason={absence.homeroom ? () => setAsking(true) : undefined}
+        />
         {sheet}
       </>
     )
@@ -176,7 +184,12 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
         contact={!sees.family && primary?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${primary.phone}` }] : undefined}
         actions={
           <>
-            {askButton}
+            {asks && (
+              <button type="button" className={recordButton.filled} onClick={() => setAsking(true)}>
+                <Pencil aria-hidden="true" />
+                {k('addReason')}
+              </button>
+            )}
             {pays && (
               <button type="button" className={recordButton.filled} onClick={take}>
                 {data.persona === 'parent' ? <Wallet aria-hidden="true" /> : <Banknote aria-hidden="true" />}
@@ -248,7 +261,8 @@ function TermStrip({ data }: { data: StudentRecordData }) {
 }
 
 function Attention({ data, onOpen }: { data: StudentRecordData; onOpen: (page: RecordPageId) => void }) {
-  const { k, money, day } = useRecordFormat()
+  const { k, money, day, formatDate } = useRecordFormat()
+  const weekday = (date: string) => formatDate(date.slice(0, 10), { weekday: 'long' })
   const late = data.money?.late
   const missing = data.sees.reason && data.term ? unexplained(data.term)[0] : undefined
   if (!late && !missing) return null
@@ -257,7 +271,7 @@ function Attention({ data, onOpen }: { data: StudentRecordData; onOpen: (page: R
       {late && (
         <RecordRow title={k('feeLate', { count: late.days })} sub={k('dueOn', { amount: money(late.bill.amountDue), date: day(late.bill.dueDate) })} subTone="warn" onPress={() => onOpen('fees')} />
       )}
-      {missing && <RecordRow title={k('absenceNoReason', { date: day(missing.date) })} subTone="warn" onPress={() => onOpen('attendance')} />}
+      {missing && <RecordRow title={k('absenceNoReason', { date: day(missing.date) })} sub={weekday(missing.date)} subTone="warn" onPress={() => onOpen('attendance')} />}
     </RecordGroup>
   )
 }

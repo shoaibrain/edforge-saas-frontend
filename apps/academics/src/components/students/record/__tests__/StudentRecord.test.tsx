@@ -122,4 +122,18 @@ describe('student record', () => {
     expect(absence.save).toHaveBeenCalledWith(expect.objectContaining({ date: '2027-01-20', status: 'absent' }), 'appointment', expect.any(Function))
     absence.homeroom = false
   })
+
+  it('asks on the absence row of the attendance page, and offers leaving at the foot of Details', () => {
+    const missed = term([{ date: '2027-01-20', status: 'absent' }])
+    absence.homeroom = true
+    const attendance = render(<StudentRecord student={student} data={{ ...data('teacher'), term: missed }} page="attendance" actions={[]} canEdit={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'studentRecord.addReason' }))
+    expect(screen.getByRole('radio', { name: 'studentRecord.reasons.sick' })).toBeInTheDocument()
+    attendance.unmount()
+    absence.homeroom = false
+    const leave = vi.fn()
+    render(<StudentRecord student={student} data={data('admin')} page="details" actions={[]} canEdit onLeave={leave} />)
+    fireEvent.click(screen.getByRole('button', { name: 'studentRecord.isLeaving' }))
+    expect(leave).toHaveBeenCalled()
+  })
 })
