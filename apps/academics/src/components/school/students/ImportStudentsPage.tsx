@@ -762,6 +762,8 @@ function ImportStudents() {
                 onLeaveAllOut={() => setLeft((l) => [...l, ...toFix.map((r) => r.rowNumber)])}
               />
               {notSent && <ImportNotice tone="warning">{tr(notSent)}</ImportNotice>}
+              {/* The server matches a register file by register ID only. */}
+              {register && <ImportNotice tone="warning">{tr('registerNotChecked')}</ImportNotice>}
               {doubles.length > 0 && (
                 <ImportNotice tone="warning" action={{ label: tr(addDoubles ? 'doubles.leave' : 'doubles.add', { count: doubles.length }), onSelect: () => setAddDoubles((v) => !v) }}>
                   {tr(addDoubles ? 'doubles.adding' : 'doubles.held', { count: doubles.length, n: number(doubles.length) })}
@@ -801,6 +803,7 @@ function ImportStudents() {
       return (
         <>
           {(register ? registerJob.isError : job.isError) && <ImportNotice tone="warning">{tr('jobUnreadable')}</ImportNotice>}
+          {notSent && <ImportNotice tone="warning">{tr(notSent)}</ImportNotice>}
           <AddProgress
             title={stopped ? tr('stopped', { done: number(outcome.studentsCreated), total: number(total) }) : tr('adding', { count: total, n: number(total) })}
             done={done}
@@ -824,6 +827,7 @@ function ImportStudents() {
     const notAdded = filled.filter((r) => !going.some((g) => g.row === r.row) && r.kind !== 'skip')
     return (
       <>
+        {notSent && <ImportNotice tone="warning">{tr(notSent)}</ImportNotice>}
         {undoFailed && <ImportNotice tone="warning">{tr('undo.failed', { message: undoFailed })}</ImportNotice>}
         <AddResult
           title={failed ? tr('partial', { added: number(added), failed: number(failed) }) : tr('added', { count: added, n: number(added) })}

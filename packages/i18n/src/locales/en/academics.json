@@ -5681,6 +5681,7 @@
             "failed": "Stopped"
           }
         },
+        "registerNotChecked": "Repeats and near matches aren't checked for a register file. Look through it before you add.",
         "jobUnreadable": "The import's progress couldn't be read. It keeps running; see Recent imports later.",
         "bring": {
           "title": "Bring your list",

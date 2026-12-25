@@ -349,6 +349,19 @@ describe('ImportStudentsPage', () => {
     expect(within(recent).getByText('280 students added')).toBeInTheDocument()
   })
 
+  it('says on the outcome why a retry sent nothing', async () => {
+    job = finished({ status: 'succeeded', studentsCreated: 1, failed: 1, rowOutcomes: [{ row: 1, outcome: 'new', studentId: 'n1', reasons: [] }, { row: 2, outcome: 'fix', reasons: [] }] })
+    render(page())
+    await drop(FILE)
+    await userEvent.click(await screen.findByRole('button', { name: /Add 2/ }))
+    const retry = await screen.findByRole('button', { name: /Try th/ })
+    jobs = [finished({ status: 'running', createdAt: new Date().toISOString() })]
+    const sent = bodies().length
+    await userEvent.click(retry)
+    expect(await screen.findByText(/still running/)).toBeInTheDocument()
+    expect(bodies()).toHaveLength(sent)
+  })
+
   it('uses the register dry run and import job for its archetype', async () => {
     archetype = 'PABSON'
     parseRegister.mockResolvedValue({ fileName: 'register.xlsx', rowCount: 2, rows: [{ FullName: 'Sujal Shrestha', 'Student Id': '1', DOB: '2071-09-04', CurrentClass: '6' }, { FullName: 'Ritesh Yadav', 'Student Id': '2', DOB: '2090-03-31', CurrentClass: '2' }], mappedColumns: ['FullName'], extraColumns: [], missingRequired: [], detectedColumns: [], missingColumns: [] })
@@ -357,6 +370,7 @@ describe('ImportStudentsPage', () => {
     const view = render(page())
     await userEvent.upload(screen.getByTestId('import-register'), csv('register.xlsx', 'x'))
     expect(await screen.findByText(/DOB is in the future/)).toBeInTheDocument()
+    expect(screen.getByText(/Repeats and near matches aren't checked for a register file/)).toBeInTheDocument()
     expect(preview).toHaveBeenCalledWith({ students: expect.any(Array), schoolId: 'school-1' })
     await userEvent.click(screen.getByLabelText('Admit new students into 2083 in their grade'))
     await userEvent.click(screen.getByRole('button', { name: /Add 1/ }))
