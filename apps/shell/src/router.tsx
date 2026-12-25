@@ -425,7 +425,6 @@ const authCallbackRoute = createRoute({
 // ONBOARDING ROUTE — child of rootRoute (no AppShell wrapper)
 // ============================================================================
 
-const ChildLeave = lazy(() => import('./pages/v2/leave/ChildLeave'))
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 
 const onboardingRoute = createRoute({
@@ -510,16 +509,6 @@ const TodayPlace = placePage('today', HomePage)
 function HomeRoute() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const { leave } = homeRoute.useSearch()
-  const navigate = useNavigate()
-  // A parent asks for a child's leave here (place today/ask-child-leave).
-  if (leave !== undefined && v2FrameOn()) {
-    return (
-      <Suspense fallback={<LoadingScreen />}>
-        <ChildLeave childId={leave || undefined} onChild={(id) => void navigate({ to: '/home', search: { leave: id }, replace: true })} />
-      </Suspense>
-    )
-  }
   const to = todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
   return to ? <Navigate to={to} replace /> : <TodayPlace />
 }
@@ -527,7 +516,6 @@ function HomeRoute() {
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  validateSearch: (search: Record<string, unknown>): { leave?: string } => (typeof search.leave === 'string' ? { leave: search.leave } : {}),
   component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
 })
 
