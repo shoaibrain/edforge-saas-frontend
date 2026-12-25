@@ -210,7 +210,12 @@
     "labelWithRole": "तपाईंको खाता, {{name}}, {{role}}",
     "roleAt": "{{role}} · {{school}}",
     "schoolNurse": "विद्यालय नर्स",
-    "languageSaveFailed": "तपाईंको भाषा यो उपकरणमा राखियो, तर खातामा सुरक्षित गर्न सकिएन।"
+    "languageSaveFailed": "तपाईंको भाषा यो उपकरणमा राखियो, तर खातामा सुरक्षित गर्न सकिएन।",
+    "assigned": {
+      "warden": "आवास प्रमुख",
+      "driver": "बस चालक",
+      "helper": "बस सहयोगी"
+    }
   },
   "schoolSwitcher": {
     "label": "{{school}}, विद्यालय बदल्नुहोस्",
@@ -272,7 +277,10 @@
     "print": "प्रिन्ट",
     "trips": "यात्राहरू",
     "buses": "बसहरू",
-    "documents": "कागजातहरू"
+    "documents": "कागजातहरू",
+    "night": "राति",
+    "drive": "चलाउनुहोस्",
+    "trip": "यात्रा"
   },
   "dock": {
     "needYou_one": "{{label}} {{n}}, तपाईंले हेर्नुपर्ने",
