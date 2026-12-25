@@ -1,6 +1,6 @@
 /**
  * A family asks a school for a place (design final-inquiries-public-form), at
- * /public-inquiries/<token>. No sign-in and no app frame: the school's name and
+ * /inquire/<token>. No sign-in and no app frame: the school's name and
  * crest, one form, and a slip of what was sent. Nothing typed is ever cleared by
  * a failed send, and only a 404 says the link no longer works.
  */

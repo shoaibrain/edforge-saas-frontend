@@ -67,6 +67,6 @@ describe('public inquiry form', () => {
   })
 
   it('keeps the token out of analytics', () => {
-    expect(scrubAddress({ url: 'https://x.test/public-inquiries/abc_123?a=1' }).url).toBe('https://x.test/public-inquiries/[token]?a=1')
+    expect(scrubAddress({ url: 'https://x.test/inquire/abc_123?a=1' }).url).toBe('https://x.test/inquire/[token]?a=1')
   })
 })

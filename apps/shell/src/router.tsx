@@ -417,7 +417,8 @@ const securityLandingRoute = createRoute({
 // A school's public inquiry link: outside the app frame, no sign-in.
 const publicInquiryRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/public-inquiries/$token',
+  // The approved route (`/inquire/$schoolSlug`); what stands there is the school's link token.
+  path: '/inquire/$token',
   component: lazyRouteComponent(() => import('./pages/inquiry/InquiryPage')),
   errorComponent: PublicErrorBoundary,
 })
