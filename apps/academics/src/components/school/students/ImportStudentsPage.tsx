@@ -129,6 +129,10 @@ function classAsWritten(grade: string, section: string): string {
   return grade.toUpperCase().endsWith(section.toUpperCase()) ? grade : `${grade} ${section}`
 }
 
+/** A child who may already be here, or who is on the list twice: not added until the person says so. */
+const MAY_BE_DOUBLE = new Set(['possibleDuplicate', 'possibleDuplicateAny', 'sameInFile'])
+/** A job older than this that still says running has died; it must not block the school's imports. */
+const RUNNING_JOB_MS = 30 * 60 * 1000
 const FIELD_OF: Record<string, FixField> = { firstName: 'name', lastName: 'name', birthDate: 'birthDate', gender: 'gender', gradeLevel: 'grade', guardianPhone: 'guardianPhone' }
 const NOTE_FIELD: Record<string, FixField> = { name: 'name', birthday: 'birthDate', gender: 'gender', grade: 'grade' }
 
@@ -189,6 +193,8 @@ function ImportStudents() {
   const [picking, setPicking] = useState<number | null>(null)
   const [dry, setDry] = useState<{ sent: ReadRow[]; result: GenericImportResult } | null>(null)
   const [left, setLeft] = useState<number[]>([])
+  const [addDoubles, setAddDoubles] = useState(false)
+  const [stillRunning, setStillRunning] = useState(false)
   const [selected, setSelected] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [checkError, setCheckError] = useState<string | null>(null)
@@ -231,6 +237,8 @@ function ImportStudents() {
     setChoices(c)
     setStep('check')
     setCheckError(null)
+    setAddDoubles(false)
+    setStillRunning(false)
     const sent = read(s, c)
     const enroll = c.admit && year?.yearId ? year.yearId : undefined
     try {
@@ -342,7 +350,9 @@ function ImportStudents() {
     ...[...unknownSections].flatMap(([key, { rows }]) => (choices?.sections[key] === LEAVE ? rows : [])),
   ])
   const filled = checked.filter((r) => !(r.kind === 'skip' && r.notes[0]?.key === 'empty'))
-  const going = filled.filter((r) => (r.kind === 'new' || r.kind === 'update') && !out.has(r.row))
+  const ready = filled.filter((r) => (r.kind === 'new' || r.kind === 'update') && !out.has(r.row))
+  const doubles = ready.filter((r) => r.notes.some((n) => MAY_BE_DOUBLE.has(n.key)))
+  const going = addDoubles ? ready : ready.filter((r) => !doubles.includes(r))
   const alreadyHere = filled.filter((r) => r.kind === 'skip').length
   const fixRows = filled.filter((r) => r.kind === 'fix' && !out.has(r.row))
 
@@ -537,6 +547,13 @@ function ImportStudents() {
       }
       return
     }
+    // Two imports running at once each miss what the other is adding.
+    setStillRunning(false)
+    const latest = await recent.refetch()
+    if (latest.data?.items.some((j) => (j.status === 'queued' || j.status === 'running') && Date.now() - Date.parse(j.createdAt) < RUNNING_JOB_MS)) {
+      setStillRunning(true)
+      return
+    }
     const rows = new Set(going.map((r) => r.row))
     await send((dry?.sent ?? []).filter((r) => rows.has(r.row)), !!choices?.admit)
   }
@@ -704,6 +721,17 @@ function ImportStudents() {
                 onLeaveOut={leaveOut}
                 onLeaveAllOut={() => setLeft((l) => [...l, ...toFix.map((r) => r.rowNumber)])}
               />
+              {stillRunning && <ImportNotice tone="warning">{tr('stillRunning')}</ImportNotice>}
+              {doubles.length > 0 && (
+                <ImportNotice tone="warning" action={{ label: tr(addDoubles ? 'doubles.leave' : 'doubles.add', { count: doubles.length }), onSelect: () => setAddDoubles((v) => !v) }}>
+                  {tr(addDoubles ? 'doubles.adding' : 'doubles.held', { count: doubles.length, n: number(doubles.length) })}
+                  <ul className="m-0 mt-1 list-none p-0">
+                    {doubles.map((r) => (
+                      <li key={r.row}>{tr('rowError', { row: r.row, message: `${r.name} · ${notesText(r)}` })}</li>
+                    ))}
+                  </ul>
+                </ImportNotice>
+              )}
               {register && fixRows.length > 0 && (
                 <ImportNotice tone="warning" action={{ label: tr('downloadFixes', { count: fixRows.length }), onSelect: () => downloadLeftOut(fixRows) }}>
                   <ul className="m-0 list-none p-0">

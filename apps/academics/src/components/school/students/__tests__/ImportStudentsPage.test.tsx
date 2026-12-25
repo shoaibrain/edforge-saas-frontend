@@ -173,6 +173,28 @@ describe('ImportStudentsPage', () => {
     expect(download.mock.calls[0][0]).toContain('Kabita Rai')
   })
 
+  it('does not add a child who may already be here, or the second of two rows for one child, until told to', async () => {
+    apiPost.mockImplementationOnce(async () => result(true, [{ row: 1, outcome: 'new', reasons: [] }, { row: 2, outcome: 'new', reasons: [{ code: 'possible_duplicate', message: 'm', studentIds: ['p'] }] }, { row: 3, outcome: 'new', reasons: [{ code: 'repeated_in_file', message: 'm', otherRow: 1 }] }]))
+    job = finished()
+    render(page())
+    await drop(`${TEMPLATE}\nSujal,Shrestha,2014-12-19,M,6,,,,\nPriya,Adhikary,2015-08-28,F,6,,,,\nSujal,Shrestha,2014-12-19,M,6,,,,`)
+    expect(await screen.findByRole('button', { name: /Add 1/ })).toBeInTheDocument()
+    expect(screen.getByText(/Priya Adhikary · May already be here as S-267/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Add them anyway' }))
+    expect(screen.getByRole('button', { name: /Add 3/ })).toBeInTheDocument()
+  })
+
+  it('does not start a second import while one is still running', async () => {
+    render(page())
+    await drop(FILE)
+    const add = await screen.findByRole('button', { name: /Add 2/ })
+    jobs = [finished({ status: 'running', createdAt: new Date().toISOString() })]
+    const sent = bodies().length
+    await userEvent.click(add)
+    expect(await screen.findByText(/still running/)).toBeInTheDocument()
+    expect(bodies()).toHaveLength(sent)
+  })
+
   it('checks again with the answer to a grade question', async () => {
     render(page())
     await drop(FILE)

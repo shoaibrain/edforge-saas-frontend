@@ -5717,6 +5717,17 @@
         "addShort": "Add {{n}}",
         "checkShort": "Check",
         "leftByYou": "Left out",
+        "stillRunning": "An import for this school is still running. Add these rows when it ends.",
+        "doubles": {
+          "held": "{{n}} row may be a child who is already here or listed twice. It is not being added.",
+          "held_other": "{{n}} rows may be children who are already here or listed twice. They are not being added.",
+          "adding": "{{n}} row that may be a double will be added.",
+          "adding_other": "{{n}} rows that may be doubles will be added.",
+          "add": "Add it anyway",
+          "add_other": "Add them anyway",
+          "leave": "Leave it out",
+          "leave_other": "Leave them out"
+        },
         "rowAsSent": "Row {{row}} as sent",
         "cancel": "Cancel",
         "adding": "Adding {{n}} student",
