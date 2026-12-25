@@ -2,7 +2,7 @@ import type * as AbacModule from '@edforge/abac'
 import { render, screen } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
-import RoomRoute from '../residence/room'
+import RoomView from '../residence/room'
 
 const state = vi.hoisted(() => ({ personas: ['admin'] as string[], admin: true, staffId: 'st-head' as string }))
 const ready = <T,>(data: T) => ({ state: 'ready', data, refetch: vi.fn() })
@@ -27,19 +27,19 @@ vi.mock('@edforge/api-client/hooks', () => ({
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10', useSchoolSettings: () => undefined, useSchoolDate: () => ({ format: (d: string) => d }) }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useParams: () => ({ residenceId: 'r1', roomId: 'g12' }) }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
 
 describe('A room: who sees what', () => {
   // The words are asserted, so they have to be the real ones.
   beforeAll(async () => {
-    await initI18n({ lng: 'en' })
+    await initI18n().changeLanguage('en')
   })
   beforeEach(() => {
     Object.assign(state, { personas: ['admin'], admin: true, staffId: 'st-head' })
   })
 
   it('shows the admin the sleepers, last night and the free bed to give', () => {
-    render(<RoomRoute />)
+    render(<RoomView residenceId="r1" roomId="g12" />)
     expect(screen.getByText('Katherine Miller')).toBeInTheDocument()
     expect(screen.getByText('All 1 were in last night')).toBeInTheDocument()
     expect(screen.getByText('Bed 2 is free')).toBeInTheDocument()
@@ -47,7 +47,7 @@ describe('A room: who sees what', () => {
 
   it('shows the principal the room with no bed to give', () => {
     Object.assign(state, { personas: ['principal'], admin: false, staffId: 'st-other' })
-    render(<RoomRoute />)
+    render(<RoomView residenceId="r1" roomId="g12" />)
     expect(screen.getByText('Katherine Miller')).toBeInTheDocument()
     expect(screen.queryByText('Bed 2 is free')).not.toBeInTheDocument()
     expect(screen.getByText('Free tonight')).toBeInTheDocument()
@@ -55,12 +55,12 @@ describe('A room: who sees what', () => {
 
   it.each(['vice-principal', 'teacher', 'parent', 'student', 'nurse'])('gives a %s nothing about who sleeps here', (persona) => {
     Object.assign(state, { personas: [persona], admin: false, staffId: 'st-other' })
-    render(<RoomRoute />)
+    render(<RoomView residenceId="r1" roomId="g12" />)
     expect(screen.queryByText('Katherine Miller')).not.toBeInTheDocument()
   })
 
   it('says nothing the school has not told it', () => {
-    render(<RoomRoute />)
+    render(<RoomView residenceId="r1" roomId="g12" />)
     expect(screen.queryByText('Repairs')).not.toBeInTheDocument()
     expect(screen.queryByText(/are waiting/)).not.toBeInTheDocument()
   })

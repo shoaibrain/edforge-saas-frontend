@@ -1,5 +1,6 @@
 /**
- * People › Residence › A room (/people/residence/$residenceId/rooms/$roomId).
+ * People › Residence › A room, one level down from Rooms and beds
+ * (/people/residence/rooms?residence=…&room=…).
  *
  * One room read like a contact card: a free bed first, then who sleeps here,
  * the night and the room. The residence head and the organization admin give
@@ -7,7 +8,7 @@
  * nothing.
  */
 import { useContext, useState } from 'react'
-import { useNavigate, useParams } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { BedDouble } from 'lucide-react'
 import { ABACContext, isSampleCapture, useIsTenantAdmin, usePersonas } from '@edforge/abac'
 import { useNightAttendance, useOwnAccount, usePasses, useResidenceRooms, useResidences, useResidencies, useStaffList } from '@edforge/api-client/hooks'
@@ -21,10 +22,9 @@ import { firstFreeBed, gradeSpan, roomPlan, suitsWho, type Room } from '../../li
 import { GiveBedSheet } from './GiveBedSheet'
 import { useRoll } from './useRoll'
 
-export default function RoomRoute() {
+export default function RoomView({ residenceId, roomId }: { residenceId: string; roomId: string }) {
   const { t } = useTranslation('people')
   useFramePage()
-  const { residenceId, roomId } = useParams({ strict: false }) as { residenceId: string; roomId: string }
   const schoolId = useActiveSchoolId()
   const user = useContext(ABACContext)?.user
   const account = useOwnAccount(user?.id)

@@ -8,7 +8,7 @@
  * have an end are over.
  */
 import { useContext, useMemo, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { BedDouble, BookOpen, KeyRound, Plus } from 'lucide-react'
 import { ABACContext, isSampleCapture, useIsTenantAdmin, usePersonas } from '@edforge/abac'
 import { useOwnAccount, useResidenceRooms, useResidences, useResidencies, useStaffList } from '@edforge/api-client/hooks'
@@ -20,9 +20,16 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
 import { byFloor, countPlan, findRooms, gradeSpan, previewFrom, roomPlan, suitsWho, tapBed, type Bed, type Room } from '../../lib/care-transport/rooms'
 import { GiveBedSheet } from './GiveBedSheet'
+import RoomView from './room'
 import { useRoll } from './useRoll'
 
 export default function RoomsRoute() {
+  // A room is a view of this place, not a place of its own.
+  const { residence, room } = useSearch({ strict: false }) as { residence?: string; room?: string }
+  return residence && room ? <RoomView key={room} residenceId={residence} roomId={room} /> : <Rooms />
+}
+
+function Rooms() {
   const { t } = useTranslation('people')
   useFramePage()
   const schoolId = useActiveSchoolId()
@@ -149,7 +156,7 @@ function Plan({ schoolId, residence, others, onResidence, canGive, opensRoom, sa
     if (tap.open === 'give-bed') setGiving({ room, bed: tap.bed })
   }
 
-  const openRoom = (room: Room) => void navigate({ href: `/people/residence/${residenceId}/rooms/${room.roomId}` })
+  const openRoom = (room: Room) => void navigate({ href: `/people/residence/rooms?residence=${encodeURIComponent(residenceId)}&room=${encodeURIComponent(room.roomId)}` })
   return shell(
     <>
       <h2 className="ef-display m-0 max-w-[32ch] text-phone-title3 leading-7 font-[650] tracking-[-.01em] md:text-phone-title2 md:leading-8">{lead}</h2>

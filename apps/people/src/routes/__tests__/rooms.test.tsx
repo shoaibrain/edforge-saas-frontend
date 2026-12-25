@@ -31,12 +31,12 @@ vi.mock('@edforge/api-client/hooks', () => ({
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10', useSchoolDate: () => ({ format: (d: string) => d }) }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => ({}) }))
 
 describe('Rooms and beds: who sees what', () => {
   // The words are asserted, so they have to be the real ones.
   beforeAll(async () => {
-    await initI18n({ lng: 'en' })
+    await initI18n().changeLanguage('en')
   })
   beforeEach(() => {
     Object.assign(state, { personas: ['admin'], admin: true, staffId: 'st-head' })
