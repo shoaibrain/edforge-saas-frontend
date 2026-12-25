@@ -195,6 +195,46 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.getByText(/Mother · \(970\) •••-0110/)).toBeInTheDocument()
   })
 
+  it('the quick look says a student is out today, and what home said', async () => {
+    search.value = { sel: '0412' }
+    await show()
+    expect(screen.getByText(/^Absent today ·/)).toHaveTextContent('Absent today · Fever')
+    // Reading it for the quick look doesn't add the list's own view.
+    expect(preset(/^Absent today/)).toBeNull()
+  })
+
+  it('the quick look never calls a restricted parent: it names and calls another, or nobody', async () => {
+    const mother = { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', phone: '(970) 555-0110', contactRestricted: true }
+    const father = { isPrimary: false, relationship: 'father', firstName: 'Owen', lastName: 'Carter', phone: '(970) 555-0199' }
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians: [mother, father] })])
+    search.value = { sel: '0412' }
+    const { unmount } = await show()
+    expect(screen.getByRole('link', { name: /Call/ })).toHaveAttribute('href', 'tel:9705550199')
+    expect(screen.getByText('Owen Carter')).toBeInTheDocument()
+    unmount()
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians: [mother] })])
+    for (const role of ['Principal', 'Counselor']) {
+      who.role = role
+      const view = await show()
+      expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+      expect(screen.queryByText(/0110/)).toBeNull()
+      expect(screen.getByText('Restricted')).toBeInTheDocument()
+      view.unmount()
+    }
+  })
+
+  it('never shows or calls a number the row gives as a restricted parent’s', async () => {
+    const guardians = [
+      { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', contactRestricted: true },
+      { relationship: 'father', firstName: 'Owen', lastName: 'Carter' },
+    ]
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians, guardianName: 'Ruth Carter', guardianPhone: '(970) 555-0110' })])
+    search.value = { sel: '0412' }
+    await show()
+    expect(screen.queryByText(/0110/)).toBeNull()
+    expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+  })
+
   it('a vice principal without students:create fixes and selects but is offered no admit or import', async () => {
     who.role = 'VicePrincipal'
     who.create = false
@@ -321,6 +361,19 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(screen.getByText(/1 has no word from home · 1 class hasn’t taken attendance · As of/)).toBeInTheDocument()
   })
 
+  it('with no contact on the day, names the person whose number it dials, never a restricted parent', async () => {
+    search.value = { show: 'today' }
+    const guardians = [
+      { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter', contactRestricted: true },
+      { relationship: 'father', firstName: 'Omar', lastName: 'Carter' },
+    ]
+    data.value = list([row('0412', 'Ethan', 'Carter', '8', 'B', {}, { guardians, guardianName: 'Omar Carter', guardianPhone: '(970) 555-0199' })])
+    absent.byStudent = new Map([['0412', { word: null, excused: false, guardian: null }]])
+    await show()
+    expect(screen.getByRole('link', { name: 'Call Omar Carter' })).toHaveAttribute('href', 'tel:9705550199')
+    expect(screen.queryByText(/Ruth/)).not.toBeInTheDocument()
+  })
+
   it('says when no attendance has been taken yet, never that everyone is in', async () => {
     search.value = { show: 'today' }
     absent.byStudent = new Map()
@@ -330,8 +383,15 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(screen.queryByText('No one is absent today')).not.toBeInTheDocument()
   })
 
+  it('is not a preset on the list as it opens, which reads nothing for it', async () => {
+    await show()
+    expect(preset(/Absent today/)).not.toBeInTheDocument()
+    expect(absent.asked.every((asked) => !asked)).toBe(true)
+  })
+
   it('is not offered to the vice principal, who reads nothing for it', async () => {
     who.role = 'VicePrincipal'
+    search.value = { show: 'today' }
     await show()
     expect(preset(/Absent today/)).not.toBeInTheDocument()
     expect(absent.asked.every((asked) => !asked)).toBe(true)

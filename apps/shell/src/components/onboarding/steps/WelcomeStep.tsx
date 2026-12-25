@@ -43,7 +43,7 @@ export function WelcomeStep({ onNext }: OnboardingStepProps) {
         initial={{ scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.1 }}
-        className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[rgb(var(--tint))] to-[rgb(var(--tint-hover))] flex items-center justify-center mb-8 shadow-lg shadow-teal-500/20 relative z-10"
+        className="w-16 h-16 rounded-2xl bg-[rgb(var(--tint))] flex items-center justify-center mb-8 shadow-lg relative z-10"
       >
         <span className="text-[rgb(var(--on-tint))] font-bold text-2xl">E</span>
       </motion.div>
@@ -54,7 +54,7 @@ export function WelcomeStep({ onNext }: OnboardingStepProps) {
         transition={{ duration: 0.4, delay: 0.2 }}
         className="text-3xl font-bold text-[rgb(var(--text-primary))] mb-3 relative z-10"
       >
-        Welcome to EdForge, {firstName}
+        Set up your school, {firstName}
       </motion.h1>
 
       <motion.p
@@ -63,7 +63,7 @@ export function WelcomeStep({ onNext }: OnboardingStepProps) {
         transition={{ duration: 0.4, delay: 0.3 }}
         className="text-base text-[rgb(var(--text-secondary))] mb-2 max-w-sm relative z-10"
       >
-        Let&apos;s get your workspace ready. We&apos;ll walk you through a few quick steps to set up your organization.
+        A few short steps get your school ready to use.
       </motion.p>
 
       <motion.p
@@ -72,7 +72,7 @@ export function WelcomeStep({ onNext }: OnboardingStepProps) {
         transition={{ duration: 0.3, delay: 0.4 }}
         className="text-xs text-[rgb(var(--text-tertiary))] mb-5 relative z-10"
       >
-        6 steps &middot; about 5 minutes
+        5 steps &middot; about 5 minutes
       </motion.p>
 
       {/* Feature preview pills */}
@@ -99,7 +99,7 @@ export function WelcomeStep({ onNext }: OnboardingStepProps) {
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
         onClick={onNext}
-        className="px-8 py-3 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-base transition-colors hover:shadow-lg hover:shadow-teal-500/25 relative z-10"
+        className="px-8 py-3 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-base transition-colors hover:shadow-lg relative z-10"
       >
         Get Started
       </motion.button>
