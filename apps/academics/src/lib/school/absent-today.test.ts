@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { absencesByStudent, attendanceTaken, noWord, telHref } from './absent-today'
+import { absencesByStudent, attendanceTaken, listGuardian, noWord, telHref } from './absent-today'
 
 describe('absent today', () => {
   it('takes what home said from the reason, else the note, and knows who nobody has explained', () => {
@@ -17,6 +17,14 @@ describe('absent today', () => {
     expect(telHref('+977 98-4100-0000')).toBe('tel:+9779841000000')
     expect(telHref('(970) •••-0110')).toBeNull()
     expect(telHref(null)).toBeNull()
+  })
+
+  it('never offers the number of a guardian marked no contact', () => {
+    const marked = { id: 'a', isPrimary: true, contactRestricted: true }
+    const other = { id: 'b', isPrimary: false }
+    expect(listGuardian([marked, other])).toEqual({ guardian: other, mayCall: true })
+    expect(listGuardian([marked])).toEqual({ guardian: marked, mayCall: false })
+    expect(listGuardian(undefined)).toEqual({ guardian: undefined, mayCall: true })
   })
 
   it('counts the classes due today and those still to take attendance', () => {

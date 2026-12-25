@@ -23,6 +23,9 @@ export interface GuardianDraft {
   canPickup: boolean
   /** Sent once the backend has the field (shoaibrain/edforge#1261). */
   isLegalGuardian?: boolean
+  isLocalGuardian?: boolean
+  isEmergencyContact?: boolean
+  contactRestricted?: boolean
   /** Carried over from a sibling's record. */
   fromFamily?: boolean
   /** Carried over without a phone, so the page asks for one. */
@@ -254,16 +257,40 @@ export function findFamilies<S extends StudentLike>(students: readonly S[], fami
   return [...hits.values()].slice(0, limit)
 }
 
+type SiblingGuardian = GuardianLike & {
+  phone?: string | null
+  isLegalGuardian?: boolean
+  isLocalGuardian?: boolean
+  isEmergencyContact?: boolean
+  contactMasked?: boolean
+}
+
+/** The pickup, restriction and custody fields. When one can't be read, the guardian is restricted and may not pick up. */
+function guardianRights(g: SiblingGuardian) {
+  const restriction: unknown = g.contactRestricted
+  const unread = g.contactMasked === true || typeof g.canPickup !== 'boolean' || (restriction !== undefined && typeof restriction !== 'boolean')
+  return {
+    canPickup: !unread && g.canPickup === true,
+    ...((unread || g.contactRestricted !== undefined) && { contactRestricted: unread || g.contactRestricted }),
+    ...(g.isLegalGuardian !== undefined && { isLegalGuardian: g.isLegalGuardian }),
+    ...(g.isLocalGuardian !== undefined && { isLocalGuardian: g.isLocalGuardian }),
+    ...(g.isEmergencyContact !== undefined && { isEmergencyContact: g.isEmergencyContact }),
+  }
+}
+
 /** Guardians to carry onto the new child from a sibling's full record, primary first. */
-export function guardiansFromSibling(guardians: readonly (GuardianLike & { phone?: string | null })[]): GuardianDraft[] {
-  const primaryIndex = Math.max(0, guardians.findIndex((g) => g.isPrimary))
+export function guardiansFromSibling(guardians: readonly SiblingGuardian[]): GuardianDraft[] {
+  // A guardian marked no-contact is first contact only when the sibling has nobody else.
+  const open = guardians.map((g) => !guardianRights(g).contactRestricted)
+  const theirs = guardians.findIndex((g) => g.isPrimary)
+  const primaryIndex = theirs >= 0 && open[theirs] ? theirs : open.includes(true) ? open.indexOf(true) : Math.max(0, theirs)
   return guardians.map((g, i) => ({
     firstName: g.firstName,
     lastName: g.lastName,
     relationship: g.relationship,
     phone: g.phone ?? '',
     isPrimary: i === primaryIndex,
-    canPickup: g.canPickup !== false,
+    ...guardianRights(g),
     fromFamily: true,
     askPhone: !g.phone,
     include: true,
@@ -327,11 +354,17 @@ export function studentPayload({ draft: d, schoolId, address }: StudentPayloadIn
     .map((g) => {
       const out: Record<string, unknown> = { firstName: g.firstName.trim(), lastName: g.lastName.trim(), relationship: g.relationship, isPrimary: g.isPrimary, canPickup: g.canPickup, hasPortalAccess: false }
       if (g.phone.trim()) out.phone = g.phone.trim()
+      for (const field of ['contactRestricted', 'isLegalGuardian', 'isLocalGuardian', 'isEmergencyContact'] as const) {
+        if (g[field] !== undefined) out[field] = g[field]
+      }
       return out
     })
   const has = (rel: string) => guardians.some((g) => g.relationship === rel)
-  if (d.fatherName.trim() && !has('father')) guardians.push({ ...split(d.fatherName), relationship: 'father', isPrimary: false, canPickup: false, hasPortalAccess: false })
-  if (d.motherName.trim() && !has('mother')) guardians.push({ ...split(d.motherName), relationship: 'mother', isPrimary: false, canPickup: false, hasPortalAccess: false })
+  // A parent left out of the rows but named here keeps their restriction.
+  const restricted = (rel: string) => d.guardians.some((g) => g.relationship === rel && g.contactRestricted) && { contactRestricted: true }
+  for (const [rel, name] of [['father', d.fatherName], ['mother', d.motherName]] as const) {
+    if (name.trim() && !has(rel)) guardians.push({ ...split(name), relationship: rel, isPrimary: false, canPickup: false, hasPortalAccess: false, ...restricted(rel) })
+  }
 
   const notes: string[] = []
   if (d.duplicateReason) notes.push(d.duplicateReason === 'twin' ? 'Duplicate check: a twin of a current student.' : 'Duplicate check: same name as another student, a different child.')

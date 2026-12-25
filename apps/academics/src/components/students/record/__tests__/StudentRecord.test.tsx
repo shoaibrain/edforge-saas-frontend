@@ -38,9 +38,9 @@ const data = (persona: StudentRecordData['persona']): StudentRecordData => ({
   term: null,
   marksFailed: false,
   cards: [],
+  cardsFailed: false,
   money: null,
   moneyFailed: false,
-  cardsFailed: false,
   alert: null,
   alertFailed: false,
 })
