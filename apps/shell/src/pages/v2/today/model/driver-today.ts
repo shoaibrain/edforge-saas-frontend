@@ -7,7 +7,7 @@ export interface DrivenRoute {
   riders: readonly { pickupStopId: string; dropStopId: string }[]
 }
 
-export interface LegStop {
+interface LegStop {
   stopId: string
   name: string
   time: string
