@@ -591,6 +591,18 @@ describe('Hidden', () => {
 })
 
 describe('Students and parents', () => {
+  for (const [who, user] of [['parent', PARENT], ['student', STUDENT]] as const) {
+    for (const v2 of [true, false]) {
+      it(`a ${who} on a class opened by its address goes back to Today, never the staff list (v2 frame ${v2 ? 'on' : 'off'})`, () => {
+        at('/academics/classrooms/sec-1', user, { v2 })
+        renderDock()
+        fireEvent.click(screen.getByRole('button', { name: v2 ? 'Back to Today' : 'Back' }))
+        expect(router.navigate).toHaveBeenCalledWith({ to: '/home' })
+        expect(screen.queryByRole('button', { name: /Classes/ })).toBeNull()
+      })
+    }
+  }
+
   const glyphOf = (link: HTMLElement) => link.querySelector('svg.ef-dg')
   it('a parent: Today, Fees, Calendar with their glyphs, then search and you; no More, no Messages', () => {
     at('/parent-portal/fees', PARENT)
@@ -761,6 +773,19 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
     expect(names()).toEqual(['Today', 'Academics', 'Admit a student', 'Search', 'Your account, Grace Principal'])
     expect(screen.getByRole('button', { name: 'Admit a student' }).querySelector('svg')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Your account, Grace Principal' })).toHaveAttribute('data-dock-roomy')
+  })
+
+  it('a phone pill carries the job\'s glyph only where the page\'s phone button is drawn with one', () => {
+    v2('/academics/students', PRINCIPAL)
+    says({ shape: 'list', kind: 'Student', jobs: { 'Admit a student': { onPress: () => {}, icon: Check } } })
+    renderDock()
+    expect(screen.getByRole('button', { name: 'Admit a student' }).querySelector('svg')).toBeNull()
+    cleanup()
+    place?.release()
+    v2('/academics/students', PRINCIPAL)
+    says({ shape: 'list', kind: 'Conversation', places: false, back: { label: 'Today' }, jobs: { 'New conversation': { onPress: () => {}, icon: Check, phoneGlyph: true } } })
+    renderDock()
+    expect(screen.getByRole('button', { name: 'New conversation' }).querySelector('svg')).not.toBeNull()
   })
 
   it('a record: Back named with where it goes, the page\'s pair with its values, More; Back goes where the page says', () => {
