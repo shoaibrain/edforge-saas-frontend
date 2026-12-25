@@ -1,6 +1,6 @@
 /**
  * /academics/exams: the year's exams on the five stages (design v2 exams/list), one page for every width.
- * The earlier table stays at `?view=table` on wide screens until export, bulk status and filters have a new home.
+ * The earlier table still answers at `?view=table` on wide screens; the drawing has no way to it, so the list shows none.
  */
 import { useSearch } from '@tanstack/react-router'
 import { useIsPhone } from '@edforge/ui'

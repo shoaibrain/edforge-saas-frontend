@@ -43,7 +43,7 @@ function DateLead({ row }: { row: ExamRow }) {
       )}
     >
       {row.day && <b className={cn('text-lg font-bold leading-5.5 tabular-nums', !row.filled && 'text-text-primary')}>{row.day}</b>}
-      <span className="text-2xs">{row.month}</span>
+      <span className="text-2xs leading-[1.45]">{row.month}</span>
     </span>
   )
 }
@@ -137,7 +137,7 @@ export function YearExams() {
 
   let body
   if (list.state === 'denied') body = <NoAccess level={2} title={t('examsList.deny.what')} who={t('examsList.deny.who')} />
-  else if (list.state === 'error') body = <ErrorState title={t('examsList.error')} onRetry={list.retry} />
+  else if (list.state === 'error') body = <ErrorState title={t('examsList.error')} description={t('examsList.errorBody')} onRetry={list.retry} />
   else if (list.state === 'loading') body = <SkeletonRows rows={6} />
   else if (list.state === 'empty')
     body = (
@@ -214,11 +214,6 @@ export function YearExams() {
             />
           ))}
         </RecordGroup>
-        {!phone && (
-          <Button variant="plain" className="mt-3 self-start" onClick={() => void navigate({ to: '/exams', search: { view: 'table' } as never })}>
-            {t('examsList.oldTable')}
-          </Button>
-        )}
       </>
     )
 

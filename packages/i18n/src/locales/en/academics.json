@@ -6704,7 +6704,6 @@
     }
   },
   "examsList": {
-    "oldTable": "Export, bulk changes and filters",
     "title": "Exams",
     "sub": "Academic year {{year}} · {{count}} exams",
     "subEmpty": "Academic year {{year}}",
@@ -6751,6 +6750,7 @@
       "body": "Plan the first one: pick the classes and dates, and the papers come from each class's courses."
     },
     "error": "Exams couldn't load",
+    "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
     "earlier": {
       "title": "Earlier years",
       "year": "Academic year {{year}}",

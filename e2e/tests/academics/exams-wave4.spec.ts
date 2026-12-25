@@ -24,12 +24,10 @@ test.describe('Exams wave 4 — TenantAdmin', () => {
     await expectNoConsoleErrors(errors.filter((e) => !e.includes('Failed to load resource')))
   })
 
-  test('list: the earlier table is one press away, for export and bulk changes', async ({ page }) => {
+  test('list: the earlier table still answers at its address, for export and bulk changes', async ({ page }) => {
     await mockAcademicsApi(page)
     await mockExamsApi(page)
-    await page.goto('/academics/exams')
-    await page.getByRole('button', { name: 'Export, bulk changes and filters' }).click()
-    await expect(page).toHaveURL(/view=table/)
+    await page.goto('/academics/exams?view=table')
     await expect(page.getByRole('region', { name: 'Exams this year' })).toBeVisible()
     await expect(page.getByRole('row', { name: /Second Terminal Exam/ })).toBeVisible()
   })
