@@ -146,6 +146,15 @@ describe('Settings parts', () => {
     await act(async () => {})
   })
 
+  it.each([
+    ['https://files.example.test/logo.png?sig=1', true],
+    ['https://files.example.test/logo.webp', true],
+    ['https://files.example.test/logo.svg?sig=1', false],
+  ])('the receipt preview draws a logo only when it prints: %s', (logoUrl, shown) => {
+    const { container } = render(<ReceiptPreview name="Alder Ridge School" amount="$120.00" logoUrl={logoUrl} />)
+    expect(container.querySelector('img') !== null).toBe(shown)
+  })
+
   it('receipt preview: labelled as a sample, with the amount as formatted', () => {
     render(<ReceiptPreview name="Scoggins Middle School" amount="रू 12,500.00" date="7 Mangsir 2083" />)
     const receipt = screen.getByRole('figure', { name: 'parts.receipt.label' })
