@@ -13,7 +13,7 @@ import { cn, focusRingInset } from '../../utils'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { SegmentedControl } from '../Tabs'
 import { useCalendarKitText } from './kit'
-import { CalendarToolbar } from './CalendarToolbar'
+import { CalendarToolbar, CONTROL_HIT } from './CalendarToolbar'
 import { CalendarPanelTriggerContext } from './panel-context'
 
 export type CalendarPhoneView = 'schedule' | 'day' | 'month'
@@ -119,8 +119,9 @@ export function CalendarShell({
       }}
       data-calendar-panel-trigger=""
       className={cn(
-        'flex h-10 touch:h-11 shrink-0 items-center gap-2 rounded-lg border border-[rgb(var(--border-primary))] px-3 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
+        'flex h-10 shrink-0 items-center gap-2 rounded-lg border border-[rgb(var(--border-primary))] px-3 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
         popover && 'bg-[rgb(var(--background-tertiary))]',
+        CONTROL_HIT,
         focusRingInset,
       )}
     >

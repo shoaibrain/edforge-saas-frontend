@@ -42,6 +42,16 @@ export interface CalendarToolbarProps {
 
 const ALL_VIEWS: readonly CalendarView[] = ['day', 'week', 'month', 'year', 'schedule']
 
+// The toolbar's buttons keep their drawn size; on touch an unseen area around them takes taps
+// out to 44px.
+export const CONTROL_HIT =
+  "relative touch:after:absolute touch:after:left-1/2 touch:after:top-1/2 touch:after:size-full touch:after:min-h-11 touch:after:min-w-11 touch:after:-translate-x-1/2 touch:after:-translate-y-1/2 touch:after:content-['']"
+// Previous and next stand side by side, so each one's area grows away from the other.
+const PREVIOUS_HIT =
+  "relative touch:after:absolute touch:after:-inset-y-0.5 touch:after:-start-1 touch:after:end-0 touch:after:content-['']"
+const NEXT_HIT =
+  "relative touch:after:absolute touch:after:-inset-y-0.5 touch:after:start-0 touch:after:-end-1 touch:after:content-['']"
+
 export function CalendarToolbar({
   month,
   term,
@@ -72,7 +82,7 @@ export function CalendarToolbar({
       .filter(Boolean)
       .join(' · ')
   const navButton = cn(
-    'flex h-10 w-10 touch:h-11 touch:w-11 items-center justify-center rounded-full text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
+    'flex h-10 w-10 items-center justify-center rounded-full text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))] hover:text-[rgb(var(--text-primary))]',
     focusRingInset,
   )
   const trigger = useCalendarPanelTrigger()
@@ -92,17 +102,18 @@ export function CalendarToolbar({
           type="button"
           onClick={onToday}
           className={cn(
-            'h-10 touch:h-11 rounded-lg border border-[rgb(var(--border-primary))] px-4 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
+            'h-10 rounded-lg border border-[rgb(var(--border-primary))] px-4 text-base font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
+            CONTROL_HIT,
             focusRingInset,
           )}
         >
           {text.t('today', 'Today')}
         </button>
         <div className="flex items-center">
-          <button type="button" onClick={onPrevious} aria-label={text.t('previous', 'Previous')} className={navButton}>
+          <button type="button" onClick={onPrevious} aria-label={text.t('previous', 'Previous')} className={cn(navButton, PREVIOUS_HIT)}>
             <ChevronLeft aria-hidden="true" className="h-5 w-5 rtl:rotate-180" />
           </button>
-          <button type="button" onClick={onNext} aria-label={text.t('next', 'Next')} className={navButton}>
+          <button type="button" onClick={onNext} aria-label={text.t('next', 'Next')} className={cn(navButton, NEXT_HIT)}>
             <ChevronRight aria-hidden="true" className="h-5 w-5 rtl:rotate-180" />
           </button>
         </div>

@@ -1,7 +1,7 @@
 /**
- * HQ QA P1-8 (#978): the calendar toolbar's controls are 44 px on touch (below
- * 1024 px, or a coarse pointer). jsdom applies no media queries, so this checks
- * the classes.
+ * HQ QA P1-8 (#978): the calendar toolbar's controls take taps over 44 px on
+ * touch (below 1024 px, or a coarse pointer) and are drawn no bigger. jsdom
+ * applies no media queries, so this checks the classes.
  */
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
@@ -18,7 +18,7 @@ afterEach(() => resetViewport())
 const classes = (name: string) => screen.getByRole('button', { name }).className.split(/\s+/)
 
 describe('calendar toolbar touch targets', () => {
-  it('sizes Calendars, Today, previous and next for touch, keeping the desktop size', () => {
+  it('keeps Calendars, Today, previous and next their drawn size and grows only the tap area', () => {
     setDesktop({ width: 820, height: 1180 })
     render(
       <CalendarShell
@@ -31,10 +31,20 @@ describe('calendar toolbar touch targets', () => {
       </CalendarShell>,
     )
 
-    expect(classes('Calendars')).toEqual(expect.arrayContaining(['h-10', 'touch:h-11']))
-    expect(classes('Today')).toEqual(expect.arrayContaining(['h-10', 'touch:h-11']))
-    for (const name of ['Previous', 'Next']) {
-      expect(classes(name)).toEqual(expect.arrayContaining(['h-10', 'w-10', 'touch:h-11', 'touch:w-11']))
+    for (const name of ['Calendars', 'Today', 'Previous', 'Next']) {
+      expect(classes(name)).toContain('h-10')
+      expect(classes(name).filter((c) => /^touch:(min-)?[hw]-/.test(c))).toEqual([])
+      expect(classes(name)).toEqual(expect.arrayContaining(['relative', 'touch:after:absolute']))
     }
+    for (const name of ['Calendars', 'Today']) {
+      expect(classes(name)).toEqual(expect.arrayContaining(['touch:after:min-h-11', 'touch:after:min-w-11']))
+    }
+    // 40px buttons: 2px above and below, 4px to the outer side, none towards each other
+    expect(classes('Previous')).toEqual(
+      expect.arrayContaining(['w-10', 'touch:after:-inset-y-0.5', 'touch:after:-start-1', 'touch:after:end-0']),
+    )
+    expect(classes('Next')).toEqual(
+      expect.arrayContaining(['w-10', 'touch:after:-inset-y-0.5', 'touch:after:start-0', 'touch:after:-end-1']),
+    )
   })
 })
