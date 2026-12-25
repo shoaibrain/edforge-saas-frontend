@@ -78,7 +78,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const calendar: PlanCalendar = workspaceCalendar === 'gregorian' ? 'gregorian' : 'bikram_sambat'
   const isAdmin = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin')
   const { canEditCalendar } = useSchedulingAccess(schoolId)
-  const canPromote = usePermission('edit', 'grades', schoolId)
+  const canPromote = usePermission('edit', 'enrollment', schoolId)
   const canCloseEnrollment = usePermission('edit', 'enrollment', schoolId)
   const data = usePlannerData(schoolId, calendar, search.year)
   const [changingWeek, setChangingWeek] = useState(false)
@@ -146,6 +146,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     const startYear = canEditCalendar ? () => setView('start') : null
     const empty = (
       <div className="mx-auto mt-14 flex max-w-sm flex-col items-center gap-3 px-6 text-center">
+        {/* guardrail-allow style/icon-in-tile-head: first-run empty state mark, as built to the year planner frame */}
         <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-2xl bg-[rgb(var(--area-academics))] text-[rgb(var(--text-inverted))]">
           <CalendarDays className="h-7.5 w-7.5" />
         </span>
