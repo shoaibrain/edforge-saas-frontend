@@ -52,7 +52,7 @@ export function validateExamsSearch(s: Record<string, unknown>): ExamsSearch {
   }
 }
 
-export const DETAIL_TABS = ['overview', 'subjects', 'marks', 'cards'] as const
+const DETAIL_TABS = ['overview', 'subjects', 'marks', 'cards'] as const
 export type DetailTab = (typeof DETAIL_TABS)[number]
 
 export interface ExamDetailSearch {
