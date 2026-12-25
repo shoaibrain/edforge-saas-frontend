@@ -15,6 +15,8 @@ export interface YearSearch {
   select?: string
   /** The phone's year at a glance (PhoneYearGlance), or the form that starts a school's first year (SET-B3). */
   view?: 'glance' | 'start'
+  /** The planner itself, opened from the drawn settings page. */
+  manage?: true
 }
 
 const SELECT = /^(term:.+|holiday:.+|event:.+|month:(?:[1-9]|1[0-2]))$/
@@ -25,6 +27,7 @@ export function validateYearSearch(search: Record<string, unknown>): YearSearch 
   if (typeof search.panel === 'string' && (YEAR_PANELS as readonly string[]).includes(search.panel)) out.panel = search.panel as YearPanel
   if (typeof search.select === 'string' && SELECT.test(search.select)) out.select = search.select
   if (search.view === 'glance' || search.view === 'start') out.view = search.view
+  if (search.manage) out.manage = true
   return out
 }
 
