@@ -15,6 +15,8 @@ export interface EmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   action?: ReactNode
   /** One Lucide symbol; drawn at 36px in `text-secondary`. */
   icon?: ReactNode
+  /** The person's own photo, drawn in place of the symbol where the page is about them. */
+  face?: ReactNode
   /**
    * `card` and `page` draw the kit's state card. `inline` draws the same block
    * without its own card, for a list or card that already is one (no card inside a card).
@@ -34,11 +36,11 @@ export function StateCircle({ children }: { children: ReactNode }) {
 }
 
 export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(
-  ({ className, title, description, action, icon, size = 'card', level = 2, ...props }, ref) => {
+  ({ className, title, description, action, icon, face, size = 'card', level = 2, ...props }, ref) => {
     const Title = level === 2 ? 'h2' : 'h3'
     return (
       <div ref={ref} className={cn('ef-state', size === 'inline' && 'bg-transparent', className)} {...props}>
-        <StateCircle>{icon ?? <Inbox />}</StateCircle>
+        {face ?? <StateCircle>{icon ?? <Inbox />}</StateCircle>}
         <Title>{title}</Title>
         {description ? <p>{description}</p> : null}
         {action ?? null}

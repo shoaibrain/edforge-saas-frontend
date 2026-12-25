@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 vi.mock('@edforge/api-client', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
 
 import { apiGet, apiPost } from '@edforge/api-client'
-import { useFinanceSwitches, usePaperDelivery, useSendFeeReminders, useSendPapers, type PaperToSend } from '../index'
+import { useFinanceSwitches, usePaperDelivery, useSendFeeReminders, useSendPapers, type PaperToSend, type ReminderResult } from '../index'
 
 const post = vi.mocked(apiPost)
 const get = vi.mocked(apiGet)
@@ -34,6 +34,22 @@ it('reminds one family and refreshes the notes on their account', async () => {
   expect(post.mock.calls[0]?.[0]).toBe('/finance/schools/s1/fee-reminders')
   expect(sent()).toEqual([{ studentIds: ['st1'], idempotencyKey: expect.stringMatching(/^[\w.:-]{8,100}$/) }])
   expect(refreshed).toHaveBeenCalledWith({ queryKey: ['collection-notes', 's1'] })
+})
+
+it('keeps a reminder still waiting on the WhatsApp list apart from a sent one', async () => {
+  const note = { noteId: 'n1', sentAt: '2026-12-01T00:00:00.000Z', sentBy: 'u1', totalPaisa: 100, bills: [] }
+  const results: ReminderResult[] = [
+    { studentId: 'st1', status: 'sent', ...note },
+    { studentId: 'st2', status: 'waiting', ...note },
+    { studentId: 'st3', status: 'not_delivered', reason: 'no_consent' },
+  ]
+  post.mockResolvedValue({ quietDays: 7, results })
+  const { result } = mount(() => useSendFeeReminders('s1'))
+  await act(async () => {
+    const answered = (await result.current.mutateAsync(['st1', 'st2', 'st3'])).results
+    expect(answered.flatMap((r) => (r.status === 'sent' ? [r.studentId] : []))).toEqual(['st1'])
+    expect(answered.flatMap((r) => (r.status === 'waiting' ? [[r.studentId, r.noteId]] : []))).toEqual([['st2', 'n1']])
+  })
 })
 
 it('sends a long selection in batches, and a retry repeats the keys already used', async () => {
