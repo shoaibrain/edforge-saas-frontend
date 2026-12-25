@@ -68,7 +68,7 @@ import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, shee
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
-import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES, SCIENCE_SHEET } from '../fixtures/sample-school/scores'
+import { GRADING_POLICY, SCIENCE_PAPER, SCIENCE_SCORES, SCIENCE_SHEET, sciencePracticalSheet } from '../fixtures/sample-school/scores'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
 const A = '/api/academics'
@@ -356,7 +356,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return params.examId === SCIENCE_PAPER.examId ? HttpResponse.json(scoresAsked(SCIENCE_SCORES, new URL(request.url))) : undefined
     }),
     http.get(`${A}/exams/:examId/score-sheets`, ({ params }) =>
-      !readsExams(persona) ? refused('FORBIDDEN') : HttpResponse.json({ examId: params.examId, examStatus: 'in_progress', items: params.examId === SCIENCE_PAPER.examId ? [SCIENCE_SHEET] : [] }),
+      !readsExams(persona) ? refused('FORBIDDEN') : HttpResponse.json({ examId: params.examId, examStatus: 'in_progress', items: params.examId === SCIENCE_PAPER.examId ? [SCIENCE_SHEET, sciencePracticalSheet(persona)] : [] }),
     ),
     http.get(`${A}/grading-policies`, () => (readsExams(persona) || family ? HttpResponse.json([GRADING_POLICY]) : refused('FORBIDDEN'))),
     // The exam itself. Its timetable and progress (`view`) belong to the exam's own screens and are not answered here.

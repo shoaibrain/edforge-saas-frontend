@@ -6947,7 +6947,10 @@
     "missingTitle_other": "Send with {{count}} scores missing?",
     "missingBody": "A student with no score reads as absent on this paper, never as zero.",
     "sendAnyway": "Send",
-    "keepEntering": "Keep entering"
+    "keepEntering": "Keep entering",
+    "notSaved": "Not saved",
+    "partial": "A part is missing, so it isn't saved",
+    "exams": "Exams"
   },
   "examScoring": {
     "title": "Exam",
