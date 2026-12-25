@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
 import { ArrowRightLeft, Download } from 'lucide-react'
 import { Avatar, Who, type SheetBulkAction, type SheetChoice, type SheetColumn, type SheetColumns, type SheetPresets, type TableSheet } from '@edforge/ui'
-import { statusGroup } from '../../../lib/school/students'
+import { guardianToShow, statusGroup } from '../../../lib/school/students'
 import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
 import type { StudentRow } from './useStudentsList'
 
@@ -68,19 +68,33 @@ function attendanceText(r: StudentRow, t: Translate, formatNumber: (n: number) =
   return rate < LIST_LOW ? <span className="tabular-nums text-state-warning-fg">{t('studentsList.low', { pct })}</span> : <span className="tabular-nums">{t('studentsList.pct', { pct })}</span>
 }
 
+/**
+ * The parent's number a list row carries: beside the guardians, never on them, and already masked for some readers
+ * (flag acadStudentListPhone). `shown` is how it reads masked; a record still under duplicate review has none.
+ */
+export function rowPhone(r: StudentRow): { number: string; masked: boolean; shown: string; name?: string; relationship?: string } | undefined {
+  // The published types do not yet carry whose number it is.
+  const row = r.student as StudentResponseDto & Pick<StudentListItemDto, 'guardianPhone' | 'guardianPhoneMasked'> & { guardianName?: string; guardianRelationship?: string }
+  const number = r.pair ? undefined : row.guardianPhone
+  if (!number) return undefined
+  const masked = !!row.guardianPhoneMasked
+  return { number, masked, shown: masked ? `•••-${number.replace(/\D/g, '')}` : maskPhone(number), name: row.guardianName, relationship: row.guardianRelationship }
+}
+
 function parentText(r: StudentRow, t: Translate): ReactNode {
-  const g = r.student.guardians?.find((x) => x.isPrimary) ?? r.student.guardians?.[0]
+  // A name beside a number is that number's guardian; a row that doesn't say whose it is shows the number alone.
+  const phone = rowPhone(r)
+  if (phone) {
+    return (
+      <>
+        {phone.name && `${phone.name} · `}
+        <span className="tabular-nums">{phone.shown}</span>
+      </>
+    )
+  }
+  const g = guardianToShow(r.student.guardians)
   if (!g) return <span className="text-text-tertiary">{t('studentsList.noGuardian')}</span>
-  const name = [g.firstName, g.lastName].filter(Boolean).join(' ')
-  // A list row carries the number beside the guardians, never on them, and already masked for some readers (flag acadStudentListPhone).
-  const row = r.student as StudentResponseDto & Pick<StudentListItemDto, 'guardianPhone' | 'guardianPhoneMasked'>
-  const phone = r.pair ? undefined : row.guardianPhone
-  return (
-    <>
-      {name}
-      {phone && <span className="tabular-nums"> · {row.guardianPhoneMasked ? `•••-${phone.replace(/\D/g, '')}` : maskPhone(phone)}</span>}
-    </>
-  )
+  return [g.firstName, g.lastName].filter(Boolean).join(' ')
 }
 
 export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContext): TableSheet<StudentRow> {
