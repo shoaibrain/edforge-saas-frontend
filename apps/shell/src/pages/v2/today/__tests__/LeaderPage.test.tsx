@@ -183,7 +183,7 @@ describe('LeaderPage (principal)', () => {
   it('says it is offline under the title and keeps the day', () => {
     const line = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
-    expect(screen.getByRole('status', { name: '' }).textContent).toBe('No internet. Changes wait on this device and send by themselves.')
+    expect(screen.getByRole('status', { name: '' }).textContent).toBe("No internet. Some things won't load or save until you are back online.")
     expect(screen.getByText('Grade 9 B and Grade 7 A didn’t take attendance')).toBeInTheDocument()
     line.mockRestore()
   })
