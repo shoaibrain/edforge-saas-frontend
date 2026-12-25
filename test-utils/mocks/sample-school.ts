@@ -187,6 +187,17 @@ const lateBills = (): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 't
 
 const ownSections = () => STUDENT_DAY.map((c, i) => ({ sectionId: `own-${i + 1}`, sectionName: c.subject, courseId: `own-course-${i + 1}`, courseName: c.subject, teacherName: c.teacher }))
 
+/** The fall term's final marks, published at its end; the winter term's are not final yet. */
+const ownGrades = (studentId: string) => ({
+  studentId,
+  academicYearId: SAMPLE.year.id,
+  gpa: null,
+  grades: ownSections().slice(0, 2).map((s, i) => ({
+    courseId: s.courseId, courseName: s.courseName, termId: SAMPLE.year.terms[0]!.id, isFinal: true,
+    letterGrade: i === 0 ? 'A−' : 'B+', publishedAt: `2026-12-${18 - i}T17:00:00.000Z`,
+  })),
+})
+
 /** The design's two assignments due tomorrow, in the student's Science and English classes. */
 function dueSoon() {
   return [['Science', 'Science lab write-up'], ['English', 'English reading, chapter 7']].flatMap(([subject, title], i) => {
@@ -346,6 +357,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/students/:studentId/sections`, ({ params, request }) =>
       self && params.studentId === self.id
         ? HttpResponse.json(ownSections())
+        : notFound(new URL(request.url).pathname)),
+    http.get(`${A}/students/:studentId/grades`, ({ params, request }) =>
+      self && params.studentId === self.id
+        ? HttpResponse.json(ownGrades(self.id))
         : notFound(new URL(request.url).pathname)),
     http.get(`${A}/classwork`, ({ request }) => {
       const url = new URL(request.url)
