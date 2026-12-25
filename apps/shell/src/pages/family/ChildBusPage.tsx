@@ -45,6 +45,8 @@ import { useParentChildren } from '../../hooks/useParentChildren'
 import { busPhase, busStops, directionOf } from '../../lib/child-bus/child-bus'
 import { schoolPhone, type SchoolPhones } from '../../lib/child-bus/school-phone'
 
+const REFRESH_MS = 15_000
+
 // touch: is emitted after phone:, so the phone values are chosen in code.
 
 function Head({ title, sub }: { title: string; sub?: string }) {
@@ -105,6 +107,19 @@ function ChildBus() {
   useEffect(() => {
     if (read.data) setReadAt(new Date())
   }, [read.data])
+
+  // A parent may sit on this page: read again, so got on, got off and the trip ending arrive.
+  const { refetch } = read
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    if (!own || !family.isParent) return
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      setTick((n) => n + 1)
+      refetch()
+    }, REFRESH_MS)
+    return () => window.clearInterval(timer)
+  }, [own, family.isParent, refetch])
 
   const name = own?.firstName
   const title = name ? t('childBus.title', { name }) : t('childBus.titleNone')

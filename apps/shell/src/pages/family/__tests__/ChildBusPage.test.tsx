@@ -187,3 +187,15 @@ describe('the page switch', () => {
     expect(screen.queryByText('went to /home')).not.toBeInTheDocument()
   })
 })
+
+describe('a page left open', () => {
+  it('reads the bus again on an interval', () => {
+    vi.useRealTimers()
+    vi.useFakeTimers()
+    const refetch = vi.fn()
+    m.bus = { ...ready(busView()), refetch }
+    renderPage()
+    vi.advanceTimersByTime(31_000)
+    expect(refetch).toHaveBeenCalledTimes(2)
+  })
+})
