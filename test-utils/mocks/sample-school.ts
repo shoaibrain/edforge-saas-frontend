@@ -326,11 +326,11 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return s ? HttpResponse.json(studentDto(s)) : notFound(new URL(request.url).pathname)
     }),
 
-    // The record: a parent or the student reads their own children's or their own, nobody else's.
+    // The record: a parent or the student reads their own children's or their own; anyone else's is not found.
     http.get(`${A}/students/:studentId/profile`, ({ params, request }) => {
       const s = students.find((x) => x.id === params.studentId)
       if (!s) return notFound(new URL(request.url).pathname)
-      if (ownChildren && !ownChildren.has(s.id)) return refused('FORBIDDEN')
+      if (ownChildren && !ownChildren.has(s.id)) return HttpResponse.json({ code: 'STUDENT_NOT_FOUND', message: 'No such student at this school' }, { status: 404 })
       return HttpResponse.json(studentProfileDto(s, { health: family || ['admin', 'principal', 'nurse'].includes(persona ?? '') }))
     }),
     http.get(`${A}/students/:studentId/family`, ({ params, request }) => {
