@@ -8,7 +8,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Page from '../fee-structures'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][] }))
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][], yearsFailed: false, extra: [] as unknown[] }))
 const fee = (id: string, over: Record<string, unknown> = {}) => ({
   id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 1000, currency: 'NPR', taxRate: 0, taxType: 'none',
   frequency: 'monthly', gradeLevels: [], isActive: true, effectiveFrom: '2026-04-14', createdAt: '2026-04-01T00:00:00Z', updatedAt: '', ...over,
@@ -27,8 +27,8 @@ const USAGE = () => ({
 })
 
 vi.mock('@edforge/finance-services', () => ({
-  useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active' }] }),
-  useFeeStructures: () => ({ data: FEES, isSuccess: true, isError: false }),
+  useAcademicYears: () => (h.yearsFailed ? { isError: true, isSuccess: false, refetch: vi.fn() } : { data: [{ yearId: 'y', name: '2083', isCurrent: true, status: 'active' }], isSuccess: true, isError: false, refetch: vi.fn() }),
+  useFeeStructures: () => ({ data: [...FEES, ...h.extra], isSuccess: true, isError: false, refetch: vi.fn() }),
   useFeeStructureUsage: (...args: unknown[]) => (h.usageArgs.push(args), { data: h.usage, isLoading: false, isError: false }),
   useFeeStructureVersions: () => ({ data: undefined }),
   useCreateFeeStructure: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -56,6 +56,8 @@ beforeEach(() => {
   h.search = {}
   h.usage = USAGE()
   h.usageArgs = []
+  h.yearsFailed = false
+  h.extra = []
 })
 afterEach(cleanup)
 
@@ -145,6 +147,22 @@ describe('Fee setup by grade', () => {
     expect(names_()).toEqual(['adm', 'spt', 'pri'])
     fireEvent.click(screen.getByRole('button', { name: /Tuition · Primary/ }))
     expect(h.navigate.mock.calls[0]![0].search({})).toEqual({ sel: 'pri' })
+  })
+
+  it('does not add an opt-in tuition to the grade’s monthly tuition', () => {
+    h.search = { view: undefined }
+    h.extra = [fee('extra', { name: 'Extra tuition', amount: 500, gradeLevels: ['1'], assignmentMode: 'opt_in' })]
+    render(<Page />)
+    expect(document.body.textContent).toContain('2,800')
+    expect(document.body.textContent).not.toContain('3,300')
+  })
+
+  it('shows no figure when the school years cannot be read', () => {
+    h.search = { view: undefined }
+    h.yearsFailed = true
+    render(<Page />)
+    expect(screen.getByText('feesPage.empty.error')).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('2,800')
   })
 
   it('leaves another grade’s tuition out', () => {

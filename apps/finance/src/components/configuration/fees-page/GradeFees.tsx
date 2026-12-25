@@ -25,8 +25,9 @@ export interface GradeFeesProps {
 const feesOfGrade = (entries: readonly CatalogEntry[], grade: string) =>
   entries.filter((e) => e.fee.isActive && e.standing !== 'test' && appliesToGrade(e.fee, grade))
 
+/** What every student of the grade is billed each month: an opt-in tuition is only some of theirs. */
 const monthlyTuition = (entries: readonly CatalogEntry[], grade: string) =>
-  roundMoney(feesOfGrade(entries, grade).reduce((n, e) => (e.fee.feeType === 'tuition' && e.fee.frequency === 'monthly' ? n + perBill(e.fee) : n), 0))
+  roundMoney(feesOfGrade(entries, grade).reduce((n, e) => (e.fee.feeType === 'tuition' && e.fee.frequency === 'monthly' && e.fee.assignmentMode !== 'opt_in' ? n + perBill(e.fee) : n), 0))
 
 const CARD = 'overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]'
 const ROW = cn('ef-press flex w-full items-center gap-3 border-b border-[rgb(var(--separator))] px-4 py-2.5 text-left last:border-b-0', focusRingInset)

@@ -74,7 +74,8 @@ export default function FeeStructuresPage() {
 
   const [action, setAction] = useState<{ row: CatalogEntry; action: Exclude<FeeAction, 'edit' | 'price' | 'assign'> } | null>(null)
 
-  const ready = settingsReady && feesQuery.isSuccess && (!year || !usageQuery.isLoading)
+  // Until the school year is known, a sum would add every year's fees together.
+  const ready = settingsReady && feesQuery.isSuccess && yearsQuery.isSuccess && (!year || !usageQuery.isLoading)
   const money = (n: number) => (ready ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
   const short = (n: number) => (ready ? formatCompact(n) : '—')
 
@@ -109,13 +110,13 @@ export default function FeeStructuresPage() {
 
 
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
-  if (feesQuery.isError) {
+  if (feesQuery.isError || yearsQuery.isError) {
     return (
       <SetupFrame title={k('title')}>
         <InlineAlert variant="danger">
           <span className="flex flex-wrap items-center gap-3">
             {k('empty.error')}
-            <button type="button" className="font-semibold underline" onClick={() => void feesQuery.refetch()}>{k('empty.retry')}</button>
+            <button type="button" className="font-semibold underline" onClick={() => void Promise.all([feesQuery.refetch(), yearsQuery.refetch()])}>{k('empty.retry')}</button>
           </span>
         </InlineAlert>
       </SetupFrame>
