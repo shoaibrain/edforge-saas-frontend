@@ -129,6 +129,14 @@ describe('Agreement page — redesign', () => {
     expect(screen.queryByRole('button', { name: /agreementPage\.kids\.take|agreementPage\.actions\.pay|agreementPage\.actions\.end/ })).toBeNull()
   })
 
+  it.each([ACTIVE, { ...ACTIVE, status: 'draft' }])('offers the vice principal no change, cancel or activate ($status)', (agreement) => {
+    h.agreement = agreement
+    h.personas = ['vice-principal']
+    render(<AgreementDetailPage />)
+    expect(screen.queryByRole('link', { name: 'agreementPage.actions.change' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /menu\.cancelDraft|actions\.activate/ })).toBeNull()
+  })
+
   it('separates an invoice\'s other fees from the agreement share', () => {
     h.agreement = { ...ACTIVE }
     render(<AgreementDetailPage />)
