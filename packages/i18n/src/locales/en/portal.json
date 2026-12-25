@@ -39,6 +39,7 @@
     "childGrades": "{{name}}'s Progress"
   },
   "stats": {
+    "title": "Your record",
     "gpa": "GPA",
     "attendanceRate": "Attendance",
     "activeCourses": "Courses",
@@ -158,6 +159,17 @@
     "loading": "Loading today…"
   },
   "parentToday": {
+    "pages": "{{name}}'s pages",
+    "page": {
+      "attendance": "Attendance",
+      "grades": "Grades",
+      "timetable": "Timetable"
+    },
+    "pageOf": {
+      "attendance": "{{name}}'s attendance",
+      "grades": "{{name}}'s grades",
+      "timetable": "{{name}}'s timetable"
+    },
     "today": "today",
     "atSchool": "At school today",
     "atSchoolSince": "At school since {{time}}",
@@ -183,6 +195,30 @@
     "childFailed": "Couldn't load {{name}}’s day. The rest of Today is up to date.",
     "loading": "Loading today…",
     "payAmount": "Pay {{amount}}"
+  },
+  "classroom": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "earlier": "Earlier posts",
+    "failed": "The class couldn't open",
+    "first": "Homework and notices from this class's teachers show here, newest first.",
+    "notice": "Notice",
+    "school": "School",
+    "homework": "{{course}} · homework",
+    "material": "{{course}} · material",
+    "diary": "{{course}} · class diary",
+    "due": "Due {{date}}",
+    "someone": "Someone",
+    "moreComments": "More comments",
+    "comment": "Write a comment",
+    "send": "Send",
+    "sendFailed": "Couldn't send it. Try again.",
+    "notYours": "Class pages are for the class's teachers, students and families",
+    "notYoursHint": "Your school admin can give you access if you need it.",
+    "back": "Back to Today",
+    "childClass": "{{name}}'s class",
+    "yourClass": "Your class",
+    "room": "Room {{room}}"
   },
   "accountantToday": {
     "counter": "Counter",

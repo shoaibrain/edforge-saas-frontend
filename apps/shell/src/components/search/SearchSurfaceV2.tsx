@@ -14,26 +14,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useNavigate } from '@tanstack/react-router'
 import { FileText, Presentation, ReceiptText } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import {
-  Avatar,
-  JobChip,
-  SearchBusy,
-  SearchField,
-  SearchJobs,
-  SearchMore,
-  SearchNone,
-  SearchOption,
-  SearchRecent,
-  SearchRecentChip,
-  SearchResults,
-  SearchSection,
-  SearchSurface,
-  highlight,
-  selectedIndex,
-  useIsPhone,
-  useOnlineStatus,
-  useSearchList,
-} from '@edforge/ui'
+import { Avatar, JobChip, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { SearchBusy, SearchField, SearchJobs, SearchMore, SearchNone, SearchOption, SearchRecent, SearchRecentChip, SearchResults, SearchSection, SearchSurface, selectedIndex, useSearchList, highlight } from '@edforge/ui/components/page-kit/search/index'
 import { v2Role } from '../../config/nav-v2'
 import { useAppStore } from '../../stores/app.store'
 import { useAuthStore } from '../../stores/auth.store'
