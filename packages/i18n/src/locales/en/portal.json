@@ -182,5 +182,25 @@
     "childFailed": "Couldn't load {{name}}’s day. The rest of Today is up to date.",
     "loading": "Loading today…",
     "payAmount": "Pay {{amount}}"
+  },
+  "myScores": {
+    "title": "Your scores",
+    "childTitle": "{{name}}'s scores",
+    "back": "Today",
+    "private": "Only you and your family see these.",
+    "privateChild": "Only {{name}} and their family see these.",
+    "shared": "Shared by teachers",
+    "sharedEmpty": "No scores yet this year. A quiz or test shows here once a teacher shares it.",
+    "sharedError": "Shared scores couldn't load",
+    "cards": "Report cards",
+    "cardsEmpty": "No report card is published yet.",
+    "cardsError": "Report cards couldn't load",
+    "published": "Published {{date}}",
+    "subject": "Subject",
+    "of": "{{score}} of {{max}}",
+    "excused": "Excused",
+    "missing": "Missing",
+    "noScore": "No score",
+    "loading": "Loading scores"
   }
 }

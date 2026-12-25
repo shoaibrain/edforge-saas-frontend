@@ -93,6 +93,8 @@ const UsersAccessPage = lazyRouteComponent(() => import('./pages/people/access')
 const AuditTrailPage = lazyRouteComponent(() => import('./pages/settings/audit'))
 const StudentPortalLayout = lazyRouteComponent(() => import('./pages/student-portal/StudentPortalLayout'))
 const StudentHomePage = lazyRouteComponent(() => import('./pages/student-portal/StudentHomePage'))
+const StudentScoresPage = lazyRouteComponent(() => import('./pages/student-portal/StudentScoresPage'))
+const ParentScoresPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentScoresPage'))
 const ParentPortalLayout = lazyRouteComponent(() => import('./pages/parent-portal/ParentPortalLayout'))
 const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentOverviewPage'))
 const ParentGradesPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentGradesPage'))
@@ -799,6 +801,13 @@ const studentPortalIndexRoute = createRoute({
   errorComponent: RouteErrorBoundary,
 })
 
+const studentPortalScoresRoute = createRoute({
+  getParentRoute: () => studentPortalRoute,
+  path: '/scores',
+  component: StudentScoresPage,
+  errorComponent: RouteErrorBoundary,
+})
+
 const studentPortalGradesRoute = createRoute({
   getParentRoute: () => studentPortalRoute,
   path: '/grades',
@@ -841,6 +850,13 @@ const parentPortalGradesRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/grades',
   component: ParentGradesPage,
+  errorComponent: RouteErrorBoundary,
+})
+
+const parentPortalScoresRoute = createRoute({
+  getParentRoute: () => parentPortalRoute,
+  path: '/scores',
+  component: ParentScoresPage,
   errorComponent: RouteErrorBoundary,
 })
 
@@ -962,6 +978,7 @@ const routeTree = rootRoute.addChildren([
     paymentCallbackRoute,
     studentPortalRoute.addChildren([
       studentPortalIndexRoute,
+      studentPortalScoresRoute,
       studentPortalGradesRoute,
       studentPortalAttendanceRoute,
       studentPortalScheduleRoute,
@@ -969,6 +986,7 @@ const routeTree = rootRoute.addChildren([
     parentPortalRoute.addChildren([
       parentPortalIndexRoute,
       parentPortalGradesRoute,
+      parentPortalScoresRoute,
       parentPortalAttendanceRoute,
       parentPortalScheduleRoute,
       parentPortalFeesRoute,

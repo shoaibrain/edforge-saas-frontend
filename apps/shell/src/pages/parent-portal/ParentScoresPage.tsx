@@ -1,0 +1,19 @@
+/** A child's scores, as their family reads them. */
+import { useNavigate } from '@tanstack/react-router'
+import { usePortalCurrentAcademicYear } from '../../hooks/usePortalCurrentAcademicYear'
+import { useAppStore } from '../../stores/app.store'
+import { useShell } from '../../lib/shell-context'
+import { MyScores } from '../portal-shared/MyScores'
+import { NoActiveChild } from '../portal-shared/NoActiveChild'
+import { useParentPortal } from './ParentPortalLayout'
+
+export default function ParentScoresPage() {
+  const { activeChild } = useParentPortal()
+  const activeSchoolId = useAppStore((s) => s.activeSchoolId)
+  const { activeSchoolYear } = useShell()
+  const schoolId = activeSchoolId ?? activeChild?.schoolId ?? ''
+  const { data: year } = usePortalCurrentAcademicYear(schoolId)
+  const navigate = useNavigate()
+  if (!activeChild) return <NoActiveChild />
+  return <MyScores studentId={activeChild.studentId} childName={activeChild.firstName} schoolId={schoolId} academicYearId={activeSchoolYear?.id ?? year?.id} onBack={() => void navigate({ to: '/parent-portal' })} />
+}

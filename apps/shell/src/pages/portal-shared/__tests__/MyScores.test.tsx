@@ -1,0 +1,39 @@
+/** A student's scores: only what the server shares, and a failed read never passing as none. */
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { MyScores } from '../MyScores'
+
+const reads = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
+vi.mock('../../../hooks/usePortalScores', () => ({ usePortalScores: () => reads.current }))
+vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string, o?: { score?: number; max?: number }) => (o?.score !== undefined ? `${o.score} of ${o.max}` : key) }) }))
+
+const ok = (items: unknown[]) => ({ data: { items }, isError: false, refetch: vi.fn() })
+const show = () => render(<MyScores studentId="s" schoolId="c" academicYearId="y" onBack={vi.fn()} />)
+
+describe('MyScores', () => {
+  it('lists shared scores and published report cards as the server grades them', () => {
+    reads.current = {
+      sharing: true,
+      shared: ok([{ sectionId: 'a', assignmentId: '1', name: 'Math quiz, ratios', earnedPoints: 18, possiblePoints: 20 }]),
+      cards: ok([{ cardId: 'k', courseScores: [{ examCourseId: 'e', courseName: 'History', grade: 'B−' }] }]),
+    }
+    show()
+    expect(screen.getByText('18 of 20')).toBeInTheDocument()
+    expect(screen.getByText('B−')).toBeInTheDocument()
+  })
+
+  it('says a failed read failed, not that there is nothing', () => {
+    reads.current = { sharing: true, shared: { isError: true, refetch: vi.fn() }, cards: { isError: true, refetch: vi.fn() } }
+    show()
+    expect(screen.getByText('myScores.sharedError')).toBeInTheDocument()
+    expect(screen.queryByText('myScores.sharedEmpty')).not.toBeInTheDocument()
+    expect(screen.queryByText('myScores.cardsEmpty')).not.toBeInTheDocument()
+  })
+
+  it('leaves shared scores out while the school has not turned sharing on', () => {
+    reads.current = { sharing: false, shared: ok([]), cards: ok([]) }
+    show()
+    expect(screen.queryByText('myScores.shared')).not.toBeInTheDocument()
+    expect(screen.getByText('myScores.cardsEmpty')).toBeInTheDocument()
+  })
+})
