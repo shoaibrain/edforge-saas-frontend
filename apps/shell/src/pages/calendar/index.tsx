@@ -60,6 +60,7 @@ import { shiftMonth, useCalendarMonths, useCalendarYear, useYearLedger, type BsM
 import { usePageText } from './text'
 import { SubscribeDialog } from '../../components/calendar/SubscribeDialog'
 import { dayMarks } from './marks'
+import { useDayEvents } from './useDayEvents'
 import { ledgerCovers, schoolDaysIn, schoolDaysInRange } from './status'
 import { DayClasses } from './DayClasses'
 
@@ -176,19 +177,27 @@ export default function CalendarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the months' numbers are their identity
     [view, month.year, month.month, weekKey, cal],
   )
-  // A phone's Term view has no previous/next control, so the months either side are never stepped to.
-  const calendar = useCalendarMonths(source, schoolId, months, shown, text.words, { prefetchNeighbours: !(isPhone && view === 'schedule'), rangeOf: cal.range })
+  // Only a step by a month reaches the months either side: Day and Week read a new month when they get there, and a
+  // phone's Term view has no previous/next control.
+  const prefetchNeighbours = view === 'month' || (view === 'schedule' && !isPhone)
+  const calendar = useCalendarMonths(source, schoolId, months, shown, text.words, { prefetchNeighbours, rangeOf: cal.range })
   const currentYear = useQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId ?? ''), enabled: false }).data
   const yearRead = useCalendarYear(source, schoolId, view === 'year' ? date.year : null, shown, text.words, cal.range)
   const yearLedger = useYearLedger(source, schoolId, date.year, view === 'day' && shown.includes('closures'), cal.range)
-  const first = view === 'year' ? yearRead.data : calendar.data[0]
+  const dayEvents = useDayEvents(schoolId, view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : view === 'month' ? (calendar.data[0]?.range ?? null) : null)
+  // One list for every view: the hours' events join the first range read, which each view reads.
+  const ranges = useMemo(() => {
+    const own = dayEvents.events.filter((e) => shown.includes(e.layer))
+    return own.length === 0 ? calendar.data : calendar.data.map((d, i) => (i === 0 ? { ...d, events: [...d.events, ...own] } : d))
+  }, [calendar.data, dayEvents.events, shown])
+  const first = view === 'year' ? yearRead.data : ranges[0]
   const daysOff = first?.schoolWeek ? [0, 1, 2, 3, 4, 5, 6].filter((d) => !first.schoolWeek!.includes(d)) : [6]
   const span = view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : first?.range
   const term = first && span ? termFor(first.terms, view === 'schedule' ? today : span.start, span) : undefined
   // Month names the terms that cover the month shown (two across a term change, none outside the terms).
   const termName = view === 'month' ? (first && span ? text.list(termsIn(first.terms, span).map((x) => x.name)) || undefined : undefined) : term?.name
-  const loading = calendar.isLoading || yearRead.isLoading
-  const failed = calendar.isError || yearRead.isError
+  const loading = calendar.isLoading || yearRead.isLoading || dayEvents.isLoading
+  const failed = calendar.isError || yearRead.isError || dayEvents.isError
 
   const go = (patch: Partial<CalendarSearch>, replace = false) =>
     void navigate({ to: '/calendar', search: { ...search, ...patch }, replace })
@@ -225,7 +234,7 @@ export default function CalendarPage() {
     if (!hasAny && user && schoolId) writeStoredLayers(user.id, schoolId, chosen)
     go({ lens: next, layers: formatLayers(chosen) })
   }
-  const loaded = view === 'year' ? (yearRead.data?.events ?? []) : calendar.data.flatMap((d) => d.events)
+  const loaded = view === 'year' ? (yearRead.data?.events ?? []) : ranges.flatMap((d) => d.events)
   const openEvent = search.event ? (loaded.find((e) => e.id === search.event) ?? null) : null
 
   const layers: CalendarLayer[] = inLens.map((id) => ({
@@ -377,6 +386,7 @@ export default function CalendarPage() {
         onClick={() => {
           calendar.retry()
           yearRead.retry()
+          dayEvents.retry()
         }}
         className="min-h-11 rounded-lg px-2 font-semibold">
         {t('error.retry')}
@@ -393,7 +403,7 @@ export default function CalendarPage() {
       {view === 'month' ? (
         <MonthPane
           month={month}
-          data={calendar.data[0]}
+          data={ranges[0]}
           today={today}
           selected={selectedAd}
           daysOff={daysOff}
@@ -409,7 +419,7 @@ export default function CalendarPage() {
           mode={view}
           day={selectedAd}
           week={week}
-          months={calendar.data}
+          months={ranges}
           yearDays={yearLedger?.days}
           today={today}
           daysOff={daysOff}
