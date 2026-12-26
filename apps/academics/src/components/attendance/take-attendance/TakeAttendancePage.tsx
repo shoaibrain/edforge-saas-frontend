@@ -540,6 +540,15 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
       : savedAt
         ? t('takeAttendance.changing', { time: timeOf(savedAt) })
         : undefined
+  // Someone saved as absent who has come in since: the line says why they now show as late.
+  const cameIn = changeNote && !past
+    ? entries.flatMap((e) => {
+        const at = arrivals[e.personId]
+        return at && roll.server.get(e.personId)?.status === 'absent' && roll.entries[e.personId]?.status === 'late'
+          ? [t('takeAttendance.cameInNote', { name: e.name, time: timeOf(Date.parse(at)) })]
+          : []
+      })
+    : []
   const alertLines = entries.flatMap((e) => {
     const alert = alerts.byStudent.get(e.personId)
     return alert ? [{ id: e.personId, name: e.name, alert }] : []
@@ -594,7 +603,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         onMark={mark}
         label={name}
         saveLabel={t(changing ? 'takeAttendance.saveChanges' : 'takeAttendance.save')}
-        changeNote={changeNote}
+        changeNote={changeNote && [changeNote, ...cameIn].join(' ')}
         notes={notes.length ? notes : undefined}
         hint={blank ? t('takeAttendance.hintBlank') : changing && canEdit ? t(desktop ? 'takeAttendance.hintClearDesktop' : 'takeAttendance.hintClearTouch') : undefined}
         saveBlocked={(blank && roll.changedIds.length === 0) || roll.conflicts.length > 0}

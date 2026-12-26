@@ -110,6 +110,25 @@ describe('Take attendance', () => {
     { studentId: 's2', status: 'absent', version: 1, updatedAt: '2027-02-09T16:44:00Z', updatedBy: 'u1' },
   ]
 
+  it('changing today, someone who has come in is said to be late, not absent', async () => {
+    search.value = { saved: 1 }
+    records.value = savedDay.map((r) => ({ ...r, updatedAt: '2027-02-10T16:41:00Z' }))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const page = () => (
+      <QueryClientProvider client={client}>
+        <TakeAttendancePage />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(page())
+    await userEvent.click(screen.getAllByRole('button', { name: 'Change attendance' })[0])
+    // The router drops ?saved=1; the mock does it by hand.
+    search.value = {}
+    rerender(page())
+    expect(screen.queryByText(/came in at/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /^Came in/ }))
+    expect(screen.getByText(/^Changing the .* save\. Simon Myers came in at .*, so they show as late, not absent\.$/)).toBeInTheDocument()
+  })
+
   it('a past day opens as the saved page, saying who saved it', () => {
     search.value = { day: '2027-02-09', saved: 1 }
     records.value = savedDay

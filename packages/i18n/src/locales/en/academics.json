@@ -6402,6 +6402,7 @@
     "savedBy": "{{name}} saved this day at {{time}}.",
     "savedDay": "This day was saved at {{time}}.",
     "changingDay": "Changing the attendance saved for {{day}}. Families aren't sent a new message about a past day.",
+    "cameInNote": "{{name}} came in at {{time}}, so they show as late, not absent.",
     "hintBlank": "Nothing is saved for this day yet. Only the students you mark are saved.",
     "hintClearTouch": "Tap a face to change it. Touch and hold a face to clear its saved mark.",
     "hintClearDesktop": "Tap a face to change it. Right-click a face to clear its saved mark.",
