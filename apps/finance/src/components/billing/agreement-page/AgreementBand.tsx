@@ -19,13 +19,15 @@ export interface AgreementBandProps {
   ending: boolean
   totals: AgreementTotals | null
   standard: PageStandard
+  /** The school's fees did not load, so there is nothing to compare against. */
+  standardUnknown?: boolean
   calendar: CalendarKind
   lang: 'en' | 'ne'
   today: string
   money: (n: number) => string
 }
 
-export function AgreementBand({ detail, term, standing, ending, totals, standard, calendar, lang, today, money }: AgreementBandProps) {
+export function AgreementBand({ detail, term, standing, ending, totals, standard, standardUnknown, calendar, lang, today, money }: AgreementBandProps) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`agreementPage.${key}`, o)
   const day = (iso: string) => dayLabel(iso, calendar, lang)
@@ -56,7 +58,7 @@ export function AgreementBand({ detail, term, standing, ending, totals, standard
         tone="violet"
         label={k('band.standard')}
         value={off.percent === null ? undefined : money(Math.abs(off.off))}
-        unit={off.percent === null ? k('band.standardNone') : off.off >= 0 ? k('band.standardUnit', { percent: off.percent }) : k('band.standardAbove')}
+        unit={standardUnknown ? undefined : off.percent === null ? k('band.standardNone') : off.off >= 0 ? k('band.standardUnit', { percent: off.percent }) : k('band.standardAbove')}
         caption={off.percent === null ? undefined : k('band.standardCaption', { standard: money(standard.standard) })}
       >
         {off.percent !== null && (
