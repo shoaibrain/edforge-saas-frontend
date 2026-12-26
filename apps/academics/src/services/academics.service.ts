@@ -566,7 +566,7 @@ export async function getStudentProfile(studentId: string, schoolId?: string): P
  */
 export async function updateStudent(
   studentId: string,
-  data: UpdateStudentDto,
+  data: UpdateStudentDto & { expectedVersion?: number },
   schoolId?: string,
 ): Promise<StudentResponseDto> {
   const url = schoolId
