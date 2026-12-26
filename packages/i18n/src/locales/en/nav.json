@@ -97,9 +97,12 @@
     "view-attendance": "Attendance",
     "view-schedule": "Schedule",
     "school-overview": "School profile",
+    "student-photos": "Student photos",
+    "transport-rules": "Transport rules",
     "academics-setup": "School setup",
     "school-attendance": "Attendance policy",
-    "agreements": "Agreements"
+    "agreements": "Agreements",
+    "school-setup": "School setup"
   },
   "group": {
     "main": "MAIN",
@@ -232,6 +235,8 @@
     "manageSchools": "Manage schools",
     "createSchool": "Create a school",
     "noSchool": "No school assigned",
+    "loadFailed": "Schools didn't load",
+    "retry": "Try again",
     "loading": "Loading schools",
     "switching": "Switching…",
     "choose": "Choose a school",
@@ -348,12 +353,7 @@
     "title": "Search",
     "try": "Try {{example}}",
     "examples": {
-      "name": "a name",
-      "number": "a student number",
-      "teacher": "a teacher",
-      "invoice": "an invoice number",
-      "job": "something to do",
-      "setting": "a setting"
+      "name": "a name"
     },
     "cancel": "Cancel",
     "clearScope": "Search everything",
@@ -389,11 +389,9 @@
       "invoice": "invoices"
     },
     "next": {
-      "takePayment": "Take payment",
       "openSetting": "Open the setting"
     },
     "say": {
-      "payForm": "Opens the payment form with {{name}} filled in.",
       "twoStep": "Ask for a code from the phone as well as the password. On for admins."
     },
     "group": {
@@ -411,16 +409,6 @@
       "invoiceNumber": "Invoice {{number}}"
     },
     "needs": {
-      "classesNotMarked_one": "{{n}} class hasn’t taken attendance",
-      "classesNotMarked_other": "{{n}} classes haven’t taken attendance",
-      "staffCantSignIn_one": "{{n}} staff member can’t sign in",
-      "staffCantSignIn_other": "{{n}} staff can’t sign in",
-      "examsToPublish_one": "Results for {{n}} exam are ready to publish",
-      "examsToPublish_other": "Results for {{n}} exams are ready to publish",
-      "accountsOverdue30_one": "{{n}} account is more than 30 days late",
-      "accountsOverdue30_other": "{{n}} accounts are more than 30 days late",
-      "invoicesToIssue_one": "{{n}} invoice is waiting to be sent",
-      "invoicesToIssue_other": "{{n}} invoices are waiting to be sent",
       "leave_one": "{{count}} leave request is waiting",
       "leave_other": "{{count}} leave requests are waiting",
       "leaveWho": "{{staff}} staff and {{students}} students",
@@ -431,18 +419,17 @@
       "inFinance": "Finance · {{amount}}",
       "and": "{{a}} and {{b}}",
       "andMore_one": "{{count}} more",
-      "andMore_other": "{{count}} more"
+      "andMore_other": "{{count}} more",
+      "thisMorning": "{{amount}}, this morning"
     },
     "action": {
+      "staffGate": "Staff gate times",
       "leave": "Approve leave",
       "attendance": "Take attendance",
       "admit": "Admit a student",
-      "import": "Import students",
-      "classroom": "New classroom",
-      "exam": "Create an exam",
       "payment": "Take a payment",
       "invoices": "Bill students",
-      "event": "Add to the calendar"
+      "sendReceipts": "Send receipts"
     },
     "module": {
       "home": "Today",
@@ -456,7 +443,8 @@
     },
     "about": {
       "calendar": "Classes, exams and school events",
-      "finance": "Payments, invoices and accounts"
+      "finance": "Payments, invoices and accounts",
+      "payments": "Every payment and its receipt"
     },
     "words": {
       "twoStep": "2FA, MFA, code, authenticator, password",
@@ -514,6 +502,8 @@
       "moreContrast": "more contrast",
       "tintedGlass": "tinted glass",
       "solidGlass": "solid glass"
-    }
+    },
+    "picture": "Your picture",
+    "pictureAdd": "Add your own"
   }
 }

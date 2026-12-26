@@ -77,7 +77,6 @@
       "title": "School week",
       "range": "{{from}} to {{to}}",
       "off": "{{days}} off",
-      "readOnly": "Only organization admins change the school week.",
       "change": "Change",
       "sheetTitle": "School week",
       "foot": "The days the school is open. School days and attendance follow it.",
@@ -164,7 +163,8 @@
       "stale": "Someone else changed this holiday. Reload the page to see the latest, then make your change again.",
       "refused": "Your role can't make this change.",
       "conflict": "The server refused this change.",
-      "failed": "This change wasn't saved. Try again."
+      "failed": "This change wasn't saved. Try again.",
+      "unanswered": "No answer came back, so this may have been saved. Check before trying again."
     },
     "holidays": {
       "title": "Holidays and breaks",
@@ -486,6 +486,7 @@
         "partTitle": "{{year}} is saved, but not everything else is",
         "yearSaved": "The year {{year}} is saved.",
         "terms": "{{saved}} of {{total}} terms saved.",
+        "holidays_one": "{{added}} of {{total}} holiday or break added.",
         "holidays": "{{added}} of {{total}} holidays and breaks added.",
         "holidaysSkipped": "Holidays and breaks weren't added, because a term didn't save.",
         "notAdded": "Not added: {{names}}.",
@@ -555,23 +556,7 @@
     "loadFailed": "The periods couldn't be loaded.",
     "edit": "Edit",
     "bellSet": {
-      "newTitle": "Add bell set",
-      "editTitle": "Edit {{name}}",
-      "startFrom": "Start from",
-      "from": {
-        "academic": "School day",
-        "exam_day": "Exam day",
-        "blank": "Blank"
-      },
-      "name": "Name",
-      "makeDefault": "Make it the default",
-      "isDefault": "Default bell set",
-      "save": "Save bell set",
-      "delete": "Delete bell set",
-      "created": "{{name}} added",
-      "saved": "{{name}} saved",
-      "deleted": "{{name}} deleted",
-      "conflict": "Another bell set clashes with this one. Check the name and try again."
+      "name": "Name"
     },
     "write": {
       "cancel": "Cancel",

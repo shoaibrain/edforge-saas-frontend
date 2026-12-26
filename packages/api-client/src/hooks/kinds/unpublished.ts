@@ -3,7 +3,16 @@
  * edforge PR and commit named above it. They leave this file when
  * `unpublished-types.test.ts` says @aibrains/shared-types has them.
  */
-import type { CalendarEventDto } from '@aibrains/shared-types'
+import type {
+  CalendarEventDto,
+  CoverFreeResponseDto,
+  CoverFreeStaffDto,
+  CoverOfferActionDto,
+  CoverOfferListResponseDto,
+  CoverOfferResponseDto,
+  CoverPeriodDto,
+  CreateCoverOfferDto,
+} from '@aibrains/shared-types'
 
 /** The events shapes are the server's own at edforge 4491d2290e1f9952d92aacd8deabe47d996e72b8 (release 2). */
 export interface DayEventDetail {
@@ -87,3 +96,48 @@ export interface StaffActivity {
   /** By the school's calendar day; `earlier` also when they never signed in. Left out until the school uses it, so say nothing. */
   activityBand?: 'now' | 'today' | 'yesterday' | 'earlier'
 }
+
+/**
+ * Cover a class (#2392). The server's contract is published; what's added here is the fields
+ * and actions the frontend asked for on #2392 for the drawn sheet. The page reads each field only
+ * when the server sends it.
+ */
+export type { CoverOfferStatus, CoverSignInSource } from '@aibrains/shared-types'
+
+export type CoverFreeStaff = CoverFreeStaffDto & {
+  /** Asked: the end of the person's free run that day (HH:mm). */
+  freeUntil?: string | null
+  /** Asked: how the person knows the class: teaches this class, or this grade. */
+  knows?: 'section' | 'grade' | null
+  /** Asked: what they teach that makes them know it ("Grade 6 A Science", "Grade 6 Music"). */
+  teaches?: string | null
+  /** Asked: their main subject, for everyone else ("History"). */
+  subject?: string | null
+}
+
+export type CoverPeriod = CoverPeriodDto
+
+export type CoverFree = Omit<CoverFreeResponseDto, 'period' | 'free'> & {
+  period: CoverPeriod & {
+    /** Asked: the class's teacher that day, and (leaders who assign cover only) whether they have signed in. */
+    teacher?: { staffId: string; name: string | null } | null
+    teacherSignedIn?: boolean | null
+    /** Asked: the period whose attendance was last taken for the class today, or null. */
+    attendanceTakenIn?: string | null
+  }
+  /** In the server's order: who knows the class first (asked). */
+  free: CoverFreeStaff[]
+}
+
+export type CoverOffer = CoverOfferResponseDto & {
+  /** Asked: the last time the ask went out again. */
+  remindedAt?: string | null
+}
+
+export type CoverOffers = Omit<CoverOfferListResponseDto, 'items'> & { items: CoverOffer[] }
+
+/** `assign` (asked): a leader gives the period to this person at once (the offer is created taken). */
+export type CreateCoverOffer = CreateCoverOfferDto & { assign?: string }
+
+/** `accept`, `withdraw` and `release` are published; `assign` and `remind` are asked. */
+export type CoverOfferAction = CoverOfferActionDto | { action: 'remind' } | { action: 'assign'; staffId: string }

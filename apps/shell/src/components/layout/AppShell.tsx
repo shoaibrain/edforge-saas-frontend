@@ -87,9 +87,10 @@ function ShellTaskBar({ variant, chrome, v2 }: { variant: 'phone' | 'tablet'; ch
   const pageTitle = usePageHeading(!chrome?.task?.title && !chrome?.title)
   const title = chrome?.task?.title || chrome?.title || pageTitle
   const ownHead = usePagePart('[data-page-head]', v2)
+  const flushHead = usePagePart('[data-page-head="flush"]', v2)
   // A v2 task (the page said so through the dock place): the title alone; its foot carries Cancel. A page that draws
   // its own head (the task kit's PageHead on a phone or a tablet) is not named twice.
-  if (v2) return <TaskTitleBar variant={variant} title={ownHead ? null : title} />
+  if (v2) return <TaskTitleBar variant={variant} title={ownHead ? null : title} flush={flushHead} />
   const done = chrome?.task?.done
   return (
     <TaskBar
@@ -244,8 +245,8 @@ export function AppShell({ children }: AppShellProps) {
             : `flex flex-col h-dvh ${rail ? 'ml-[var(--shell-sidebar-w-collapsed)]' : 'ml-[var(--shell-sidebar-w)]'}`
         }
       >
-        {/* One offline notice for every tablet and desktop page (S13-09, audit X9): the page's own line when it draws one, else this one. Phone screens keep theirs. */}
-        {!isPhone && !ownOfflineLine && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] my-2 rounded-xl" />}
+        {/* One offline notice for every tablet and desktop page (S13-09, audit X9): the page's own line when it draws one, else this one. Phone screens keep theirs, and so does a task, whose frame words what waits for the connection. */}
+        {!isPhone && !v2Task && !ownOfflineLine && <OfflineBanner message={t('hig.offlineWide')} className="mx-[var(--shell-cp-gap)] my-2 rounded-xl" />}
         <div className={!wide ? 'h-full' : 'flex-1 min-h-0'}>{main}</div>
       </div>
       {showDock && <Dock device={dockDevice} onFinding={setFinding} />}

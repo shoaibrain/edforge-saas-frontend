@@ -142,7 +142,7 @@ describe('deriveDock: spec §4.2, one row per persona and route', () => {
     ['/academics/classrooms/cls-1', { mode: 'attendance' }],
     ['/academics/classrooms/cls-1', { mode: 'marks' }],
     ['/academics/exams/exam-1', { tab: 'marks' }],
-    ['/finance/payments/record', {}],
+    ['/finance/counter', {}],
     ['/people/attendance', { mode: 'mark' }],
     ['/academics/students/new', {}],
     ['/academics/classrooms/create', {}],
@@ -449,7 +449,7 @@ describe('deriveDockV2: the design app\'s docks (app/host.js on 2.0.1)', () => {
   })
 
   it('the counter and a task have no dock; nor does an open keyboard or a page that hides it', () => {
-    expect(v2('/finance/payments/record', 'accountant').level).toBe('hidden')
+    expect(v2('/finance/counter', 'accountant').level).toBe('hidden')
     expect(v2('/home', 'admin', undefined, { keyboardOpen: true }).level).toBe('hidden')
     expect(v2('/home', 'admin', undefined, { hideTabBar: true }).level).toBe('hidden')
   })

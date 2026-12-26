@@ -49,6 +49,8 @@ vi.mock('@edforge/ui', async (orig) => ({
     actions.value = a
   },
 }))
+// The mark across brothers and sisters has its own tests; here only this record's own.
+vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : 'allowed') }))
 vi.mock('../useStudentsList', () => ({ useStudentsList: () => data.value }))
 vi.mock('../../../../hooks/useStudents', () => ({ useStudent: () => ({ data: undefined }) }))
 
@@ -256,6 +258,7 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     await show()
     expect(screen.queryByRole('button', { name: /Import a spreadsheet/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Admit one student' })).toBeNull()
+    expect(screen.getByText("Students show here once they're admitted.")).toBeInTheDocument()
   })
 
   it('hides To fix at zero', async () => {
@@ -269,6 +272,12 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     await show()
     expect(preset(/^To fix\d/)).toBeNull()
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+  })
+
+  it('a teacher reads the class letter even where they teach the grade’s only section they can see', async () => {
+    who.role = 'Teacher'
+    await show()
+    expect(preset(/^Grade 10 A\d/)).toBeInTheDocument()
   })
 
   it('a teacher gets their classes as presets and no grade pill', async () => {
@@ -309,6 +318,13 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     navigate.mockClear()
     act(() => getDockPlace()!.find!.onChange('Ava'))
     expect(navigate).toHaveBeenCalled()
+  })
+
+  it('while pages are still coming, says how many are loaded and puts no totals on the presets', async () => {
+    data.value = { ...list(ROWS), total: 2000, loading: true }
+    await show()
+    expect(screen.getByText('6 of 2,000 students loaded')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^All\s*\d/ })).toBeNull()
   })
 
   it('with no list to search, the dock keeps its own Search name', async () => {

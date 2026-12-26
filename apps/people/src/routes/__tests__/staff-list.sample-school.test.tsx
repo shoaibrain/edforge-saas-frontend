@@ -308,6 +308,19 @@ describe('the sample day adds up', () => {
   })
 })
 
+describe('A day off', () => {
+  // The Saturday after the sample day, and the Monday holiday after that.
+  it.each([['a weekend', 3], ['a holiday', 5]])('says there is no school on %s and counts nobody in or not yet in', async (_, days) => {
+    vi.setSystemTime(Date.parse(SAMPLE.now.iso) + days * 86_400_000)
+    renderAs('admin')
+    await ready()
+    await waitFor(() => expect(card()?.textContent).toBe('No school today.'), { timeout: 5000 })
+    expect(preset(/^In today/)).toBeNull()
+    expect(preset(/^Not marked/)).toBeNull()
+    expect(heads()).not.toContain('Today')
+  })
+})
+
 describe('Mark in', () => {
   for (const id of LEADERS) {
     it(`${id} marks Paige Lawson in with one tap; the counts move at once and Undo puts the day back`, async () => {
@@ -376,6 +389,34 @@ describe('Mark in', () => {
     await waitFor(() => expect(preset(/^In today\s*45$/)).toBeTruthy(), { timeout: 5000 })
     expect(preset(/^Not marked\s*0$/)).toBeTruthy()
     expect(queuedSaves()).toHaveLength(0)
+  })
+
+  it.each(['online', 'offline'])('the first mark of a day goes as version 0 (%s), so a day saved meanwhile is refused', async (mode) => {
+    server.use(http.get('/api/schools/:schoolId/staff-attendance', () => HttpResponse.json({ enabled: true, days: [] })))
+    search.value = { show: 'unmarked' }
+    renderAs('principal')
+    const btn = await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 })
+    if (mode === 'offline') {
+      act(() => setOnline(false))
+      await screen.findByText(/· offline · changes save on this phone$/)
+    }
+    fireEvent.click(btn)
+    if (mode === 'offline') act(() => setOnline(true))
+    await waitFor(() => expect(puts).toHaveLength(1), { timeout: 5000 })
+    expect(puts[0].expectedVersion).toBe(0)
+  })
+
+  it('a day saved by someone else first is read again, and Try again adds to theirs', async () => {
+    server.use(http.put('/api/schools/:schoolId/staff-attendance/:date', () => HttpResponse.json({ message: 'Version conflict', code: 'STAFF_ATTENDANCE_VERSION_CONFLICT' }, { status: 409 }), { once: true }))
+    search.value = { show: 'unmarked' }
+    renderAs('principal')
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark Paige Lawson in' }, { timeout: 5000 }))
+    const alert = await screen.findByRole('alert', {}, { timeout: 5000 })
+    expect(alert.textContent).toBe('Couldn’t mark Paige Lawson in. Someone else saved today first.')
+    fireEvent.click(within(row(/Paige Lawson/)!).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(puts).toHaveLength(1), { timeout: 5000 })
+    expect(puts[0].expectedVersion).toBe(3)
+    expect(toasts.error).not.toHaveBeenCalled()
   })
 
   it('a kept mark the server refuses says so beside its button, which becomes Try again', async () => {
