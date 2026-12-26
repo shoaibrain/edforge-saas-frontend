@@ -107,7 +107,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
     void navigate(
       data.persona === 'parent'
         ? { to: '/parent-portal/fees' as never }
-        : ({ to: '/finance/payments/record', search: { studentId: student.studentId } } as never),
+        : ({ to: '/finance/counter', search: { studentId: student.studentId } } as never),
     )
   const job = pays && (!page || page === 'fees')
   // The admin and the accountant remind from a record, as drawn.

@@ -155,6 +155,7 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   const line = useBarLine()
   // A student's record opens on the student: the approved frame names no section above it.
   const record = /^\/academics\/students\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pathname)
+  const onRecord = useDockPlaceValue()?.shape === 'record'
   // A page that draws the school after its own line has the bar leave the name out (kit Finance `.f-school`).
   const pageNamesSchool = useSchoolLinePlaces().some((place) => place.dataset.pageSchoolLine === 'plain')
   const actions = published && <BarActionButtons actions={published.actions} variant="phone" />
@@ -194,7 +195,8 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   if (moduleId === 'settings' && pathname !== '/settings') {
     return <PhoneBar title={sections?.section ?? ''} titled back={backToSettings(t('root.back'))} trailing={trailing} />
   }
-  if (!sections && !trailing) return null
+  // A record page names itself and the dock goes back, so nothing sits over it.
+  if (!trailing && (!sections || onRecord)) return null
   // A page that declares nothing draws its own bar; the shell names the section above it, as words, not a menu:
   // the dock carries the module's places (SH-4).
   return (
