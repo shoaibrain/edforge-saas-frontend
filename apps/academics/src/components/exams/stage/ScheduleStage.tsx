@@ -13,7 +13,7 @@ import { FileText, Printer } from 'lucide-react'
 import { useFramePage } from '@edforge/config/dock-place'
 import type { DockPlace } from '@edforge/config/dock-place'
 import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDateRangeParts } from '@edforge/date-utils'
-import { Button, ConfirmSheet, EmptyState, ErrorState, FactsLine, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, Segmented, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
+import { Button, ConfirmSheet, EmptyState, ErrorState, FactsLine, Modal, MoreMenu, NoAccess, OfflineBanner, PageHead, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import { useExamSchedule } from '../../../hooks/useExamSchedule'
 import { useDeleteExam, useTransitionExamStatus } from '../../../hooks/useExams'
@@ -28,7 +28,7 @@ import { backStatus, nextStatus, transitionCopyKey } from '../../../lib/exams/st
 import type { ExamDay, ScheduledPaper } from '../../../lib/exams/schedule'
 import { examPdf } from '../../../services/exam-papers.service'
 import { saveFile } from '../../../lib/download'
-import { ExamDock, Title, useExamTrail } from './ExamHead'
+import { ExamDock, Stages, Title, useExamTrail } from './ExamHead'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
 const TOUCH = '(pointer: coarse)'
@@ -85,7 +85,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
   const parts = schoolDateRangeParts(exam.startDate, exam.endDate, 'monthDay', { calendar: ctx.calendar, language: ctx.lang })
   // "Feb 12 to 22": the month once where both ends share it.
   const sameMonth = ctx.calendar === 'gregorian' && ctx.lang.startsWith('en') && exam.startDate.slice(0, 7) === exam.endDate?.slice(0, 7) && exam.startDate !== exam.endDate
-  const range = sameMonth ? k('span', { from: day(exam.startDate, 'monthDay'), to: Number(exam.endDate.slice(8, 10)) }) : parts?.primary
+  const range = exam.startDate === exam.endDate ? day(exam.startDate, 'monthDay') : sameMonth ? k('span', { from: day(exam.startDate, 'monthDay'), to: Number(exam.endDate.slice(8, 10)) }) : parts?.primary
   const opens = exam.endDate ? addIsoDays(exam.endDate, 1) : ''
   // The day after the last paper, unless that falls on a weekend: then no day is promised.
   const weekend = opens ? [0, 6].includes(new Date(`${opens}T00:00:00Z`).getUTCDay()) : true
@@ -228,21 +228,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
       )}
       {online ? null : <OfflineBanner offline message={k('offline')} className="mb-3.5" />}
       {printFailed ? <p role="alert" className="mb-3 text-phone-footnote text-state-danger-fg">{k('printFailed')}</p> : null}
-      {staff ? (
-        <div className="mb-5 flex flex-wrap items-center gap-3">
-          <Segmented
-            aria-label={k('stage')}
-            value="schedule"
-            onChange={(to) => { if (to === 'scoring') void navigate({ to: '/exams/$examId', params: { examId } }) }}
-            options={[
-              { value: 'schedule', label: k('schedule') },
-              { value: 'scoring', label: k('scoring'), disabled: exam.status !== 'in_progress' },
-              { value: 'results', label: k('results'), disabled: true },
-            ]}
-          />
-          <span className="text-phone-footnote text-text-secondary">{note}</span>
-        </div>
-      ) : null}
+      {staff ? <Stages at="schedule" words={k} note={note || undefined} onScoring={exam.status === 'in_progress' ? () => void navigate({ to: '/exams/$examId', params: { examId } }) : undefined} /> : null}
       {body}
       <ConfirmSheet
         open={ask === 'next' || ask === 'back'}

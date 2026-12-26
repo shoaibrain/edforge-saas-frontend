@@ -13,7 +13,7 @@ import { expectNoTable, expectTapTargets } from '../../fixtures/hig'
 test.describe('Settings on phones — organization admin', () => {
   test.use({ role: 'TenantAdmin' })
 
-  test('the root is a grouped list of nine rows, each at least 44px, no link twice @phone', async ({ page }) => {
+  test('the root is a grouped list of ten rows, each at least 44px, no link twice @phone', async ({ page }) => {
     await page.goto('/settings')
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeAttached()
     for (const group of ['YOU', 'THIS SCHOOL', 'ORGANIZATION']) {
@@ -26,6 +26,7 @@ test.describe('Settings on phones — organization admin', () => {
       '/settings/preferences',
       '/settings/security',
       '/settings/school',
+      '/settings?view=student-photos',
       '/academics/setup',
       '/settings/workspace',
       '/settings/organization',

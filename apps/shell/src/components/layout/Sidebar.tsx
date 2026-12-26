@@ -38,6 +38,7 @@ import { roleLineOf } from '../../lib/shell-people'
 import { AccountMenu } from './AccountMenu'
 import { SidebarSchoolHead } from './SchoolSwitcher'
 import './sidebar.css'
+import { navTarget } from '@/lib/nav-target'
 
 function PlaceIcon({ item, on }: { item: NavItem; on: boolean }) {
   if (item.glyph && hasPlaceGlyph(item.glyph)) return <PlaceGlyph id={item.glyph} on={on} />
@@ -62,7 +63,7 @@ function Named({ folded, label, children }: { folded: boolean; label: string; ch
  * selected; here only `on` says which row is the page.
  */
 function SideLink({ to, on, ...rest }: Omit<ComponentProps<'a'>, 'href'> & { to: string; on: boolean }) {
-  const { 'aria-current': _routerCurrent, 'data-status': _routerStatus, className: _routerClass, ...link } = useLinkProps({ to }) as ComponentProps<'a'> & { 'data-status'?: string }
+  const { 'aria-current': _routerCurrent, 'data-status': _routerStatus, className: _routerClass, ...link } = useLinkProps(navTarget(to) as never) as ComponentProps<'a'> & { 'data-status'?: string }
   return <a {...link} {...rest} aria-current={on ? 'page' : undefined} />
 }
 

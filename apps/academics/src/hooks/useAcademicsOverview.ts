@@ -261,7 +261,7 @@ export interface AttendanceTrendPoint {
 export function useAtRiskStudents(
   schoolId: string | null,
   academicYearId: string | undefined,
-): { students: AttendanceAlert[]; totalAtRiskCount?: number; isLoading: boolean } {
+): { students: AttendanceAlert[]; totalAtRiskCount?: number; isLoading: boolean; isRead: boolean; isError: boolean; retry: () => void } {
   const today = useSchoolToday()
   const enabled = !!schoolId && !!academicYearId
   const canViewAttendance = usePermission('view', 'attendance', schoolId ?? undefined)
@@ -269,7 +269,7 @@ export function useAtRiskStudents(
   const yearStart = useCurrentAcademicYear(schoolId ?? '', enabled).data?.startDate
   const span = periods.isPending ? null : atRiskWindow(today, periods.data, yearStart)
 
-  const { data, isLoading } = useQuery<AttendanceAlertsResult, Error>({
+  const { data, isLoading, isError, refetch } = useQuery<AttendanceAlertsResult, Error>({
     queryKey: [...overviewKeys.all, 'alerts-attendance', schoolId, span?.from],
     queryFn: () => getAttendanceAlerts(schoolId!, academicYearId!, LOW_ATTENDANCE_THRESHOLD, span!.from, span!.to),
     enabled: enabled && canViewAttendance && !!span,
@@ -289,5 +289,5 @@ export function useAtRiskStudents(
         : [],
     [data],
   )
-  return { students, totalAtRiskCount: data?.totalAtRiskCount, isLoading }
+  return { students, totalAtRiskCount: data?.totalAtRiskCount, isLoading, isRead: !!data, isError, retry: () => void refetch() }
 }

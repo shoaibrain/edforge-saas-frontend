@@ -229,7 +229,7 @@ export function ResultCardsTab({ ctx, exam, abilities, search, set, schoolName }
   )
 }
 
-function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onClose }: { ctx: ExamsContext; exam: ExamResponseDto; card: ResultCardResponseDto; canEdit: boolean; schoolName?: string; onClose: () => void }) {
+export function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onClose }: { ctx: ExamsContext; exam: ExamResponseDto; card: ResultCardResponseDto; canEdit: boolean; schoolName?: string; onClose: () => void }) {
   const { t, formatNumber } = useAcademicsI18n()
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.cards.quick.${key}`, o)
   const policyLine = (c: ResultCardResponseDto) => (c.gradingPolicyName ? (typeof c.minimumPassingGrade === 'number' ? k('policyPass', { name: c.gradingPolicyName, min: c.minimumPassingGrade }) : c.gradingPolicyName) : '')

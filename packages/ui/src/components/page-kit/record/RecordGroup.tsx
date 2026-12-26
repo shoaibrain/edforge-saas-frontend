@@ -4,6 +4,9 @@
  * each row says what matters in one line and, when it opens something, carries
  * a chevron and opens its page one level down. A row that only tells has no
  * chevron and does not react.
+ *
+ * `variant="list"` is the other drawn group, the kit's plain list
+ * (.ef-group of .ef-rowitem, design 2.0.14): the chevron is in the text's ink.
  */
 import { Children, createContext, useContext, useId, type MouseEvent, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
@@ -15,7 +18,11 @@ export const recordFocus = 'outline-none focus-visible:outline-2 focus-visible:o
 /** `now`: Needs attention (tinted, titles bold). `quiet`: paperwork (titles regular). */
 export type RecordGroupTone = 'default' | 'now' | 'quiet'
 
+/** `record`: a record page's rows. `list`: the plain list's, with the chevron in ink. */
+export type RecordGroupVariant = 'record' | 'list'
+
 const ToneContext = createContext<RecordGroupTone>('default')
+const VariantContext = createContext<RecordGroupVariant>('record')
 
 export interface RecordGroupProps {
   /** The small heading over the group. Omit for a group with no heading. */
@@ -25,11 +32,12 @@ export interface RecordGroupProps {
   /** A line under the group (12/16, tertiary). */
   footer?: ReactNode
   tone?: RecordGroupTone
+  variant?: RecordGroupVariant
   className?: string
   children: ReactNode
 }
 
-export function RecordGroup({ heading, 'aria-label': ariaLabel, footer, tone = 'default', className, children }: RecordGroupProps) {
+export function RecordGroup({ heading, 'aria-label': ariaLabel, footer, tone = 'default', variant = 'record', className, children }: RecordGroupProps) {
   const id = useId()
   return (
     <section
@@ -51,6 +59,7 @@ export function RecordGroup({ heading, 'aria-label': ariaLabel, footer, tone = '
       )}
       <ul
         className={cn(
+          variant === 'list' && 'ef-group',
           // Rows carry no hairline between them: the group is one surface and clips its corners.
           'm-0 list-none overflow-hidden rounded-xl p-0',
           tone === 'now'
@@ -58,13 +67,15 @@ export function RecordGroup({ heading, 'aria-label': ariaLabel, footer, tone = '
             : 'bg-background-secondary',
         )}
       >
-        <ToneContext.Provider value={tone}>
-          {Children.toArray(children).map((row, i) => (
-            <li key={(row as { key?: string }).key ?? i}>
-              {row}
-            </li>
-          ))}
-        </ToneContext.Provider>
+        <VariantContext.Provider value={variant}>
+          <ToneContext.Provider value={tone}>
+            {Children.toArray(children).map((row, i) => (
+              <li key={(row as { key?: string }).key ?? i}>
+                {row}
+              </li>
+            ))}
+          </ToneContext.Provider>
+        </VariantContext.Provider>
       </ul>
       {footer && <p className="mx-4 mb-0 mt-1.5 text-xs leading-4 text-text-tertiary">{footer}</p>}
     </section>
@@ -107,6 +118,7 @@ const ROW = 'flex min-h-14 w-full items-center gap-3 border-0 px-4 py-2 text-lef
 
 export function RecordRow({ title, sub, subTone, lead, after, value, strongValue, job, href, onPress, light, className }: RecordRowProps) {
   const tone = useContext(ToneContext)
+  const list = useContext(VariantContext) === 'list'
   const opens = href !== undefined || onPress !== undefined
   const body = (
     <>
@@ -157,7 +169,7 @@ export function RecordRow({ title, sub, subTone, lead, after, value, strongValue
     'focus-visible:-outline-offset-2! focus-visible:rounded-md!',
     className,
   )
-  const chevron = <ChevronRight aria-hidden="true" className="h-5 w-5 flex-none text-text-tertiary" />
+  const chevron = <ChevronRight aria-hidden="true" className={cn('flex-none', list ? 'h-4.5 w-4.5 text-text-primary' : 'h-5 w-5 text-text-tertiary')} />
   if (href !== undefined) {
     const onClick = onPress
       ? (e: MouseEvent<HTMLAnchorElement>) => {

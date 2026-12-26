@@ -8,6 +8,8 @@ import type { PlaceInTime } from './usePlaceInTime'
 /** What every view of the page draws from. */
 export interface Scene {
   role: V2Role
+  /** Cover a class is switched on, so a class with no teacher offers its sheet. */
+  findCover: boolean
   phone: boolean
   today: string
   clock: SchoolClock
@@ -20,6 +22,8 @@ export interface Scene {
   items: readonly CalendarItem[]
   kinds: KindRegistry
   bell: readonly BellPeriod[]
+  /** The day `bell` was read for. */
+  bellDate: string
   filters: CalendarFilters
   /** What has its quick look open. */
   selected: string | undefined

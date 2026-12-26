@@ -29,6 +29,7 @@ const pairs = (resource: string, actions: Action[]): Partial<Record<Action, stri
 const FINANCE_STAFF_ROLES: readonly SchoolRole[] = ['Principal', 'VicePrincipal', 'Accountant']
 
 export const SERVER_RULES: Partial<Record<Resource, ServerRule>> = {
+  settings: { actions: pairs('settings', ['manage']) },
   students: { actions: pairs('students', ['view', 'create', 'edit', 'delete']) },
   scheduling: { actions: pairs('scheduling', ['view', 'create', 'edit', 'delete']) },
   calendar: { actions: pairs('calendar', ['view', 'edit']) },

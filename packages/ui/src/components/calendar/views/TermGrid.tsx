@@ -46,7 +46,7 @@ export interface TermGridProps {
 }
 
 const ROW =
-  'grid min-h-11 grid-cols-[112px_repeat(var(--days),40px)_minmax(0,1fr)] items-center gap-x-1.5 rounded-xl px-2 py-1 text-text-primary phone:grid-cols-[72px_repeat(var(--days),minmax(0,1fr))] phone:gap-y-0.5 phone:py-2'
+  'grid min-h-11 grid-cols-[112px_repeat(var(--days),40px)_minmax(0,1fr)] items-center gap-x-1.5 rounded-xl px-2 phone:rounded-none py-1 text-text-primary phone:grid-cols-[72px_repeat(var(--days),minmax(0,1fr))] phone:gap-y-0.5 phone:py-2'
 
 /** The term as its weeks (DR-072), one line each on what shapes it; a row opens that week. */
 export function TermGrid({ term, name, today, weekdays, formatNumber, formatDate, hrefFor, onOpen, words = TERM_GRID_WORDS, className }: TermGridProps) {

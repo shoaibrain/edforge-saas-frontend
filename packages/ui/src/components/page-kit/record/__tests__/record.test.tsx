@@ -131,6 +131,19 @@ describe('record kit', () => {
     expect(container.innerHTML).toBe('')
   })
 
+  it('the plain list draws its chevron in ink; a record group draws it quiet', () => {
+    render(
+      <>
+        <RecordGroup aria-label="Record"><RecordRow title="One" href="/one" /></RecordGroup>
+        <RecordGroup aria-label="Plain" variant="list"><RecordRow title="Two" href="/two" /></RecordGroup>
+      </>,
+    )
+    const chevron = (name: RegExp) => screen.getByRole('link', { name }).querySelector('svg')!
+    expect(chevron(/One/)).toHaveClass('text-text-tertiary')
+    expect(chevron(/Two/)).toHaveClass('text-text-primary')
+    expect(screen.getByRole('region', { name: 'Plain' }).querySelector('.ef-group')).not.toBeNull()
+  })
+
   it('two columns hold the start then the end, in reading order', () => {
     render(<RecordColumns start={<p>first</p>} end={<p>second</p>} />)
     const [a, b] = screen.getAllByText(/first|second/)

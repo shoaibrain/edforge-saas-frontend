@@ -31,10 +31,11 @@ import {
   PickerSheet,
   SearchBar,
   SegmentedControl,
-  StatusBadge,
+  StatusWord,
   StickySaveBar,
   cn,
 } from '@edforge/ui'
+import { Input } from '@edforge/ui/forms'
 import { personPicture } from '@edforge/ui/avatar'
 import type { ExamsContext } from '../../../../hooks/useExamsContext'
 import { useAcademicsI18n } from '../../../../lib/i18n'
@@ -58,7 +59,7 @@ export interface PhoneMarkEntryProps {
 
 export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntryProps) {
   const { t, formatNumber, i18n } = useAcademicsI18n()
-  const { k, paper, mp, parts, papers, sections, rows, evals, edits, counts, guarded, set, inSection, othersChanged, canType, diff, dirty, saving, cursors, setCursors, roster } = sheet
+  const { k, paper, mp, parts, papers, sections, rows, evals, edits, counts, guarded, set, inSection, othersChanged, canType, diff, dirty, saving, roster, pageOf, pager } = sheet
   const n = formatNumber
   const p = (key: string, o?: Record<string, unknown>) => t(`examModule.phone.${key}`, o)
   const [open, setOpen] = useState<null | 'paper' | 'class' | 'grade'>(null)
@@ -80,7 +81,8 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refreshed when the segment, the page, the seeded marks or a save change, never while typing
   }, [segment, rowsKey, Object.keys(sheet.edits).length, sheet.saved.size])
   const byId = useMemo(() => new Map(evals.map((x) => [x.e.enrollmentId, x])), [evals])
-  const visible = (members ?? sheet.shown.map((x) => x.e.enrollmentId)).map((id) => byId.get(id)).filter((x): x is (typeof evals)[number] => !!x)
+  const listed = (members ?? sheet.shown.map((x) => x.e.enrollmentId)).map((id) => byId.get(id)).filter((x): x is (typeof evals)[number] => !!x)
+  const visible = pageOf(listed)
 
   if (!paper || !mp) return null
 
@@ -111,9 +113,9 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
     scrollToField(el)
   }
 
-  const pickPaper = (v: string) => guarded(() => { set({ paper: v, section: undefined }); setCursors([undefined]); sheet.setChip('todo') })
+  const pickPaper = (v: string) => guarded(() => { set({ paper: v, section: undefined }); sheet.setChip('todo') })
   const pickClass = (v: string) => guarded(() => set({ section: v || undefined }))
-  const pickGrade = (v: string) => guarded(() => { set({ grade: v, section: undefined }); setCursors([undefined]) })
+  const pickGrade = (v: string) => guarded(() => { set({ grade: v, section: undefined }) })
 
   const entered = counts.done
   const pct = counts.all > 0 ? Math.round((entered / counts.all) * 100) : 0
@@ -200,7 +202,7 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
       {sheet.notInSection > 0 && <InlineAlert variant="info">{k('notInSection', { count: sheet.notInSection })}</InlineAlert>}
 
       {counts.all > SEARCH_FROM && (
-        <SearchBar value={sheet.q} onChange={(v) => guarded(() => { sheet.setQ(v); setCursors([undefined]) })} placeholder={k('search')} />
+        <SearchBar value={sheet.q} onChange={(v) => guarded(() => { sheet.setQ(v) })} placeholder={k('search')} />
       )}
 
       {sheet.canRoster && (
@@ -209,8 +211,8 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
             <GroupedList aria-label={p('listLabel')}>
               {Array.from({ length: 5 }, (_, i) => (
                 <li key={i} aria-hidden="true" className="flex min-h-15 items-center gap-3 px-4 py-2.5">
-                  <span className="h-10 w-10 flex-none animate-pulse rounded-full bg-[rgb(var(--background-tertiary))]" />
-                  <span className="h-3.5 w-1/2 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
+                  <span className="h-10 w-10 flex-none rounded-full bg-[rgb(var(--background-tertiary))]" />
+                  <span className="h-3.5 w-1/2 rounded bg-[rgb(var(--background-tertiary))]" />
                 </li>
               ))}
             </GroupedList>
@@ -244,15 +246,15 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
                     className="flex min-h-11 min-w-20 items-center justify-end gap-1 rounded-xl border border-[rgb(var(--border-primary)/0.3)] bg-transparent px-3 text-base tabular-nums text-[rgb(var(--text-primary))]"
                     aria-label={p('partsAria', { name })}
                   >
-                    {notTaking ? <StatusBadge tone="info">{p('notTakingBadge')}</StatusBadge> : row && row.state !== 'notMarked' ? <StatusBadge tone={row.state === 'passed' ? 'success' : row.state === 'belowPart' ? 'warning' : 'danger'}>{row.total ?? '—'}/{paper.maxMarks}</StatusBadge> : p('enter')}
+                    {notTaking ? <StatusWord tone="neutral" label={p('notTakingBadge')} /> : row && row.state !== 'notMarked' ? <StatusWord tone={row.state === 'passed' ? 'success' : row.state === 'belowPart' ? 'warning' : 'danger'} label={`${row.total ?? '—'}/${paper.maxMarks}`} /> : p('enter')}
                   </button>
                 ) : (
                   <span className="flex items-center gap-1.5">
                     {notTaking ? (
-                      <StatusBadge tone="info">{p('notTakingBadge')}</StatusBadge>
+                      <StatusWord tone="neutral" label={p('notTakingBadge')} />
                     ) : (
                       <>
-                        <input
+                        <Input
                           type="text"
                           inputMode="numeric"
                           enterKeyHint="next"
@@ -315,10 +317,10 @@ export function PhoneMarkEntry({ ctx, exam, mine, sheet, onBack }: PhoneMarkEntr
         </div>
       )}
 
-      {(cursors.length > 1 || !!roster.data?.next) && (
+      {(pager(listed.length).hasPrev || pager(listed.length).hasNext) && (
         <GroupedList aria-label={k('pages')}>
-          {cursors.length > 1 && <ListRow title={p('prevPage')} onPress={() => guarded(() => setCursors((c) => c.slice(0, -1)))} />}
-          {!!roster.data?.next && <ListRow title={p('nextPage')} onPress={() => guarded(() => setCursors((c) => [...c, roster.data?.next]))} />}
+          {pager(listed.length).hasPrev && <ListRow title={p('prevPage')} onPress={pager(listed.length).prev} />}
+          {pager(listed.length).hasNext && <ListRow title={p('nextPage')} onPress={pager(listed.length).next} />}
         </GroupedList>
       )}
 

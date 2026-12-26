@@ -94,7 +94,7 @@ export function CourseDetailView({ course: dto, schoolId, tab, onTab, onToggleAc
         <span aria-hidden="true" className={cn('absolute -bottom-16 right-24 h-36 w-36 rounded-full', CIRCLE[hue])} />
         <div className="relative flex flex-wrap items-start gap-4">
           <div className="min-w-0 grow basis-64">
-            <button type="button" className="mb-2 text-sm font-medium opacity-80 hover:underline" onClick={() => navigate({ to: '/curriculum', search: { tab: 'courses' } as never })}>
+            <button type="button" className="mb-2 text-sm font-medium hover:underline" onClick={() => navigate({ to: '/curriculum', search: { tab: 'courses' } as never })}>
               ← {k('back')}
             </button>
             <span className="mb-2 inline-flex rounded-md bg-[rgb(var(--background-secondary)/0.7)] px-2 py-0.5 font-mono text-xs font-semibold">{course.courseCode}</span>

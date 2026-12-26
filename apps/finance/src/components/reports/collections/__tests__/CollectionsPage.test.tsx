@@ -21,15 +21,16 @@ const SUMMARY = {
   byFeeType: [{ feeType: 'tuition' }, { feeType: 'transport' }],
 } as unknown as CollectionsSummary
 
-const h = vi.hoisted(() => ({ summary: undefined as unknown, failed: false, navigate: vi.fn(), download: vi.fn(), narrowed: undefined as unknown }))
+const h = vi.hoisted(() => ({ summary: undefined as unknown, failed: false, navigate: vi.fn(), download: vi.fn(), narrowed: undefined as unknown, phone: false, terms: [] as unknown[] }))
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ getQueriesData: () => [[['schools', 't'], [{ id: 's', name: 'Alder Ridge School' }]]] }) }))
 vi.mock('../../../billing/audit/audit-export', () => ({ downloadCsv: h.download }))
 vi.mock('@edforge/finance-services', () => ({
   useAcademicYears: () => ({ data: [{ yearId: 'y', name: '2026-27', isCurrent: true }], isSuccess: true, isError: false, refetch: vi.fn() }),
+  useGradingPeriods: () => ({ data: h.terms }),
   useDashboardSummary: (_s: string, f: { feeType?: string }) => ({ data: h.failed ? undefined : f.feeType && h.narrowed ? h.narrowed : h.summary, isError: h.failed, refetch: vi.fn() }),
 }))
 vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => true }))
-vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<typeof Ui>()), useIsPhone: () => false }))
+vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<typeof Ui>()), useIsPhone: () => h.phone }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({
   useFinanceSettingsReady: () => true,
@@ -51,6 +52,8 @@ vi.mock('@edforge/i18n', () => {
 beforeEach(() => {
   h.summary = SUMMARY
   h.failed = false
+  h.phone = false
+  h.terms = []
   h.navigate.mockReset()
   h.download.mockReset()
   h.narrowed = undefined
@@ -66,6 +69,11 @@ describe('the model', () => {
   })
 })
 
+const chooseFee = (name: RegExp) => {
+  fireEvent.click(screen.getByRole('button', { name: /^Fee:/ }))
+  fireEvent.click(screen.getByRole('option', { name }))
+}
+
 describe('the page', () => {
   it('leads with what is still out and opens a class’s accounts', () => {
     render(<CollectionsPage />)
@@ -73,7 +81,31 @@ describe('the page', () => {
     expect(screen.getAllByText('3 bills').length).toBeGreaterThan(0)
     fireEvent.click(document.querySelector('[data-row-id="10|"]')!)
     expect(h.navigate).toHaveBeenCalledWith({ to: '/accounts', search: { grade: '10' } })
-    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Fee:/ })).toBeNull()
+  })
+
+  it('saves the report in one tap on a phone, with no menu and no print', () => {
+    h.phone = true
+    render(<CollectionsPage />)
+    expect(screen.queryByRole('button', { name: 'Print' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+    expect(h.download).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('says how most of it arrives, in the school’s money', () => {
+    render(<CollectionsPage />)
+    expect(screen.getByText('Most of it arrives by bank transfer. Cash is 14 in every 100 dollars.')).toBeTruthy()
+  })
+
+  it('shows the whole year’s classes on a phone, with no filters', () => {
+    h.phone = true
+    h.terms = [{ termId: 't1', name: 'Term 1', startDate: '2000-01-01', endDate: '2000-03-01' }, { termId: 't2', name: 'Term 2', startDate: '2000-03-02', endDate: '2999-01-01' }]
+    h.summary = { ...SUMMARY, notDueByFee: [], bySection: [{ gradeLevel: '9', section: 'A', totalInvoiced: 600, outstanding: 100 }] }
+    render(<CollectionsPage />)
+    expect(screen.queryByRole('button', { name: /^Fee:/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Term 2' })).toBeNull()
+    expect(document.querySelector('[data-row-id="9|A"]')).not.toBeNull()
   })
 
   it('shows no figure when the read fails', () => {
@@ -104,7 +136,7 @@ describe('the page', () => {
     h.summary = { ...SUMMARY, notDueByFee: [], bySection: [{ gradeLevel: '9', section: 'A', totalInvoiced: 600, outstanding: 100 }] }
     h.narrowed = { ...(h.summary as object), truncated: true, bySectionFeeType: 'transport' }
     render(<CollectionsPage />)
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'transport' } })
+    chooseFee(/transport/i)
     expect(screen.getByText('There are too many records to read at once, so no totals can be shown here.')).toBeTruthy()
     expect(document.querySelector('[data-row-id]')).toBeNull()
     expect((screen.getByRole('button', { name: 'Export' }) as HTMLButtonElement).disabled).toBe(true)
@@ -125,7 +157,7 @@ describe('the page', () => {
   it('never shows every fee’s figures under one fee’s name', () => {
     h.summary = { ...SUMMARY, notDueByFee: [], bySection: [{ gradeLevel: '9', section: 'A', totalInvoiced: 600, outstanding: 100 }] }
     render(<CollectionsPage />)
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'transport' } })
+    chooseFee(/transport/i)
     expect(screen.getByText('This fee can’t be shown on its own yet.')).toBeTruthy()
   })
   it('puts the screen’s own words and figures in the file, with the school and the date', () => {

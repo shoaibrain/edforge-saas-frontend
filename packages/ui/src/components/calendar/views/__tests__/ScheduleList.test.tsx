@@ -22,7 +22,7 @@ const bell: BellPeriod[] = [{ id: 'p1', name: 'Period 1', start: 570, end: 615 }
 const kinds = createKindRegistry()
 const formatTime = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${m >= 720 ? 'PM' : 'AM'}`
 const item = (id: string, kind: string, start: string, more: Partial<CalendarItem> = {}): CalendarItem => ({ id, kind, title: id, start, ...more })
-const base = { items: [], kinds, today: '2027-02-10', bell, formatTime }
+const base = { items: [], kinds, today: '2027-02-10', bell, bellDate: '2027-02-10', formatTime }
 const list = (props: Partial<ScheduleListProps> = {}) => render(<ScheduleList {...base} days={week().slice(3)} {...props} />)
 
 /** happy-dom has no layout, so a test says what is on screen. */
@@ -181,5 +181,14 @@ describe('PhoneWeek', () => {
     fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key: 'ArrowLeft' })
     expect(screen.getByRole('tab', { description: 'Tuesday, February 9' })).toHaveFocus()
     expect(screen.getByRole('tab', { selected: true })).toHaveAccessibleDescription('Tuesday, February 9')
+  })
+})
+
+describe('period names', () => {
+  it('names periods only on the day the bell was read for, since a half or exam day rings differently', () => {
+    const days = week().slice(3)
+    const on = days.map((day, i) => item(`lesson ${i}`, 'school', day.date, { startMinute: 580 }))
+    list({ days, items: on, bellDate: days[0]!.date })
+    expect(screen.getAllByText('Period 1')).toHaveLength(1)
   })
 })

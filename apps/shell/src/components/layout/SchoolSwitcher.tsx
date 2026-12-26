@@ -23,7 +23,7 @@ import { Menu, MenuButton, MenuItems, MenuItem, Transition } from '@headlessui/r
 import { Search, Check, Plus, AlertCircle, Network, ChevronsUpDown, LayoutGrid } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
-import { Monogram as UiMonogram, useSheetNavigation } from '@edforge/ui'
+import { Button, Monogram as UiMonogram, useSheetNavigation } from '@edforge/ui'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { cn } from '../../lib/utils'
 import { monogramOf } from '../../lib/shell-people'
@@ -257,10 +257,21 @@ export function SchoolMenuPanel({ label }: { label: string }) {
 export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
   const { t, i18n } = useTranslation('nav')
   const { t: tSettings } = useTranslation('settings')
-  const { user, schools, hasAnySchool, activeSchool, isTenantAdmin, isStudentOrParent, isLoading, isTransitioning, roleLabel } = useSchoolChoices()
+  const { user, schools, hasAnySchool, activeSchool, isTenantAdmin, isStudentOrParent, isLoading, loadFailed, retry, isTransitioning, roleLabel } = useSchoolChoices()
   const { onHub } = useHubChoice()
 
   if (!user) return null
+
+  if (loadFailed) {
+    return (
+      <div className="flex min-h-10 items-center gap-2 px-2" role="alert">
+        <span className="text-xs text-[color:var(--shell-text-3)]">{t('schoolSwitcher.loadFailed')}</span>
+        <Button variant="ghost" size="sm" onClick={retry}>
+          {t('schoolSwitcher.retry')}
+        </Button>
+      </div>
+    )
+  }
 
   if (!isLoading && !hasAnySchool) {
     if (isTenantAdmin) {

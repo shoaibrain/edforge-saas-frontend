@@ -103,4 +103,15 @@ describe('Bring scores in', () => {
     expect(await screen.findByText('1 Score cell is not a score')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /add/i })).toBeDisabled()
   })
+
+  it('says a name two students share is shared, not that the student is missing', async () => {
+    const rows = state.rows
+    state.rows = [...rows, { enrollmentId: 'e3', studentId: 's3', name: 'Ava Brooks', studentNumber: '1003' }]
+    render(<BringScores sectionId="sec1" />)
+    bring('Name,Score\nAva Brooks,80\n')
+    expect(await screen.findByText('Two students are named Ava Brooks')).toBeInTheDocument()
+    expect(screen.getByText(/Row 2 has no number that tells them apart/)).toBeInTheDocument()
+    expect(screen.queryByText(/is not in this class/)).not.toBeInTheDocument()
+    state.rows = rows
+  })
 })

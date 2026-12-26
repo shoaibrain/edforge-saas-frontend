@@ -60,7 +60,7 @@ test.describe('Role-flavored home — Parent', () => {
     await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
     await expect(page).toHaveURL(/\/home$/)
     const links = page.getByRole('complementary', { name: 'Navigation', exact: true }).getByRole('link')
-    await expect(links).toHaveText(['Today', 'Fees', 'Calendar', 'Settings'])
+    await expect(links).toHaveText(['Today', 'Fees', 'Messages', 'Calendar', 'Settings'])
   })
 
   test('a parent’s day: Today, then Fees, then the bill that is due', async ({ page }) => {

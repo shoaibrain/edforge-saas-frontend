@@ -26,7 +26,7 @@ export function CheckCounts({ ready, total, questions, rowsToFix, alreadyHere, c
         <b className="font-semibold">{n(ready)}</b> {t('importKit.check.ofReady', { total: n(total) })}
       </span>
       {(questions > 0 || rowsToFix > 0) && (
-        <span>{t('importKit.check.questionsThenRows', { count: rowsToFix, questions: n(questions), rows: n(rowsToFix) })}</span>
+        <span>{t(`importKit.check.${questions === 0 ? 'rowsLeft' : rowsToFix === 0 ? 'questionsOnly' : questions === 1 ? 'questionThenRows' : 'questionsThenRows'}`, { count: rowsToFix === 0 ? questions : rowsToFix, questions: n(questions), rows: n(rowsToFix) })}</span>
       )}
       {alreadyHere > 0 && <span className="text-[rgb(var(--text-secondary))]">{t('importKit.check.alreadyHere', { count: alreadyHere, n: n(alreadyHere) })}</span>}
     </p>

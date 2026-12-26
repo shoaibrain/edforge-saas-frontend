@@ -179,7 +179,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
     <>
       <PageTitle today title={t('familyToday.title')} line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
       <div data-page-offline="" className="contents">
-        <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
+        <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
       </div>
       {loading ? <Loading /> : (
         <>
@@ -226,8 +226,8 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
                 <p className="m-0 mb-1.5 mt-0.5 text-phone-footnote leading-4.5 text-text-secondary">
                   {[
                     t('accountantToday.inPayments', { count: paidCount, n: n(paidCount) }),
-                    read.complete && drawer.by.length ? drawer.by.map((b) => t(`accountantToday.by.${b.method}`, { n: n(b.count) })).join(', ') : undefined,
-                    read.complete && drawer.since ? t('accountantToday.since', { time: timeOf(drawer.since) }) : undefined,
+                    drawer.by.length ? drawer.by.map((b) => t(`accountantToday.by.${b.method}`, { n: n(b.count) })).join(', ') : undefined,
+                    drawer.since ? t('accountantToday.since', { time: timeOf(drawer.since) }) : undefined,
                   ].filter(Boolean).join(' · ')}
                 </p>
                 {drawerCloses && to.payments && (

@@ -3,7 +3,6 @@
  * academics/overview). One sentence, the line to the exams, what needs someone
  * and what waits. Attendance is here only while a class keeps someone waiting.
  */
-import { navigateApp } from '@edforge/config/school-context-channel'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
@@ -12,7 +11,7 @@ import { useFeature } from '@edforge/api-client/features'
 import { figureValue, useApprovalsInbox, useInquirySummary, useRemindAttendance, useSectionsSummary, useStudentsEnrolled } from '@edforge/api-client/hooks'
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import { readApiError } from '@edforge/api-client'
-import { ErrorState, MobilePageFrame, NoAccess, OfflineBanner, Skeleton, SkeletonRow, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { ErrorState, MobilePageFrame, NoAccess, OfflineBanner, PageSchoolLine, Skeleton, SkeletonRow, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { NoCurrentAcademicYearEmptyState } from '../common'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useAttendanceOverview } from '../../hooks/useAttendance'
@@ -62,8 +61,6 @@ export function LeaderOverview() {
   const schoolId = useActiveSchoolId() || ''
   const today = useSchoolToday()
   const canAttendance = usePermission('view', 'attendance', schoolId || undefined)
-  const canSetUpSchool = usePermission('view', 'settings:school', schoolId || undefined)
-  const canSetUpYear = usePermission('edit', 'scheduling', schoolId || undefined)
   const examPerms = useExamPermissions(schoolId)
 
   const year = useCurrentAcademicYear(schoolId, !!schoolId)
@@ -124,11 +121,12 @@ export function LeaderOverview() {
 
   const results = (inbox.data?.items ?? []).filter((i) => i.kind === 'results_publish')
   const waiting = openInquiries(inquiries.data?.byStage ?? {})
+  const oldest = inquiries.data?.oldestOpenCreatedOn
   const examNamed = (id: string) => exams.data?.items.find((e) => e.examId === id)?.examName
   const also: Need[] = [
     ...results.map((r) => ({ key: r.id, title: examNamed(r.id) ? `${examNamed(r.id)} results are ready to publish` : r.title, sub: r.since ? `Waiting since ${weekdayOf(r.since.slice(0, 10))}` : undefined, action: { label: 'Check and publish', onPress: () => void navigate({ to: '/exams/$examId', params: { examId: r.id } } as never) } })),
     ...(waiting
-      ? [{ key: 'inquiries', title: waiting === 1 ? '1 enrollment application' : `${waiting} enrollment applications` }]
+      ? [{ key: 'inquiries', title: waiting === 1 ? '1 enrollment application' : `${waiting} enrollment applications`, sub: oldest ? `Oldest is from ${shortDate(oldest)}` : undefined }]
       : []),
   ]
 
@@ -157,7 +155,7 @@ export function LeaderOverview() {
     <FirstSteps students={enrolled === undefined || enrolled === null ? undefined : enrolled > 0} exam={exams.data ? exams.data.items.length > 0 : undefined} onAddClasses={open('/classrooms/create')} />
   ) : (
     <>
-      <h2 className="ef-display mb-4 mt-1 text-3xl font-bold leading-9 tracking-[-0.02em] max-md:mt-0 max-md:text-2xl max-md:leading-7.5">{headline(needs.length, exam, today, canAttendance && !unavailable)}</h2>
+      <h2 className="ef-display mb-4 mt-1 text-3xl font-bold leading-9 tracking-[-0.02em] max-md:mb-3 max-md:mt-0 max-md:text-2xl max-md:leading-7.5">{headline(needs.length, exam, today, canAttendance && !unavailable)}</h2>
       {unchecked.length > 0 && (
         <p role="status" className="mb-4 mt-0 text-phone-footnote text-text-secondary">
           Couldn’t check just now: {new Intl.ListFormat('en-US').format(unchecked).replace(/^./, (c) => c.toUpperCase())}.
@@ -166,18 +164,6 @@ export function LeaderOverview() {
       {exam && <ExamLine line={track(exam, today)} from={today} brief={phone} />}
       {needs.length > 0 && <NeedList title="Needs you" rows={needs} lead />}
       {also.length > 0 && <NeedList title="Also waiting" rows={also} />}
-      {(canSetUpSchool || canSetUpYear) && (
-        <a
-          href="/academics/setup"
-          className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-tint no-underline"
-          onClick={(e) => {
-            e.preventDefault()
-            navigateApp('/academics/setup')
-          }}
-        >
-          School setup
-        </a>
-      )}
     </>
   )
 
@@ -185,15 +171,19 @@ export function LeaderOverview() {
   if (phone) {
     return (
       <MobilePageFrame title="Academics" chrome="root">
-        <p className="m-0 text-phone-subhead leading-5.5 text-text-secondary">{line}</p>
-        {banner}
-        {body}
+        {/* One block: the frame spaces its children apart, the drawing spaces these itself. */}
+        <div className="-mt-2">
+          <p className="mb-3 mt-0 text-phone-subhead leading-5.5 text-text-secondary">{line}</p>
+          {banner}
+          {body}
+        </div>
       </MobilePageFrame>
     )
   }
   return (
     <div data-page="academics-overview" className="min-h-full px-8 pb-8 pt-2">
       <h1 className="ef-display m-0 text-3xl font-[650] leading-9 touch:text-2xl touch:leading-7.5">Academics</h1>
+      <PageSchoolLine />
       <p className="mb-5 mt-1 text-sm text-text-secondary">{line}</p>
       {banner}
       {body}

@@ -14,6 +14,8 @@
  */
 
 import {
+  Bus,
+  Camera,
   GraduationCap,
   GalleryVerticalEnd,
   Users,
@@ -85,6 +87,9 @@ export interface NavItem {
 
   // Shown only while the active school has this module switch on (`features.<name>`)
   requiresSchoolFeature?: 'staffAttendance'
+
+  // Shown only while this frontend flag is on for the school
+  requiresAcadFlag?: 'acadTransportRules'
 
   // Badge for notifications/counts
   badge?: number | string
@@ -336,6 +341,25 @@ const settingsModule: ModuleConfig = {
           href: '/settings/school',
           permission: { action: 'view', resource: 'settings:school' },
           requiresActiveSchool: true,
+        },
+        {
+          id: 'student-photos',
+          label: 'Student photos',
+          icon: Camera,
+          href: '/settings?view=student-photos',
+          permission: { action: 'view', resource: 'settings' },
+          visibleTo: canSeeActivity,
+          requiresActiveSchool: true,
+        },
+        {
+          id: 'transport-rules',
+          label: 'Transport rules',
+          icon: Bus,
+          href: '/settings?view=transport-rules',
+          permission: { action: 'view', resource: 'settings' },
+          visibleTo: canSeeActivity,
+          requiresActiveSchool: true,
+          requiresAcadFlag: 'acadTransportRules',
         },
         {
           // The new frame's Academics places carry no Setup, so it is reached from Settings there.

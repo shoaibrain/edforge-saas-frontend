@@ -200,3 +200,23 @@ describe('SchoolSwitcher', () => {
     expect(within(menu).getByRole('menuitem', { name: 'विद्यालयहरू व्यवस्थापन' })).toBeInTheDocument()
   })
 })
+
+describe('when the schools do not load', () => {
+  it('the header says so with Try again, never "No school assigned" or New school', async () => {
+    getSchools.mockRejectedValue(new Error('down'))
+    state.user = PERSONAS.orgAdmin
+    state.activeSchoolId = null
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SchoolSwitcher />
+      </QueryClientProvider>,
+    )
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent("Schools didn't load")
+    expect(screen.queryByText('No school assigned')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    getSchools.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: /Try again/ }))
+    await vi.waitFor(() => expect(getSchools).toHaveBeenCalled())
+  })
+})

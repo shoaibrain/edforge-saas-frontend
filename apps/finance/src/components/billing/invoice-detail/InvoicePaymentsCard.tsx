@@ -12,7 +12,7 @@ import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
-import { amountAppliedToInvoice, bsSubOf, isPayable } from './invoice-detail-utils'
+import { amountAppliedToInvoice, adSubOf, isPayable } from './invoice-detail-utils'
 import { formatPaymentGateway } from './gateway-label'
 
 export interface InvoicePaymentsCardProps {
@@ -68,7 +68,7 @@ export function InvoicePaymentsCard({
         <div className="divide-y divide-[rgb(var(--border-primary))]">
           {payments.map((payment) => {
             const paidDate = payment.paidAt ?? payment.createdAt
-            const bs = bsSubOf(paidDate, settings)
+            const ad = adSubOf(paidDate, settings)
             const note =
               typeof payment.metadata?.notes === 'string' ? payment.metadata.notes : undefined
             const applied = amountAppliedToInvoice(payment, invoice.id)
@@ -95,7 +95,7 @@ export function InvoicePaymentsCard({
                       gateway: formatPaymentGateway(payment.gateway, t),
                     })}
                     {paidDate && <> · {formatDate(paidDate, settings)}</>}
-                    {bs && <> (BS {bs})</>}
+                    {ad && <> ({ad})</>}
                   </p>
                   {note && (
                     <p className="mt-0.5 text-xs italic text-[rgb(var(--text-secondary))]">

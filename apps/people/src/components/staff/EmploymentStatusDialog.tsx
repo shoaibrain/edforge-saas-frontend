@@ -251,6 +251,12 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
             </div>
           ) : plan ? (
             <div className="flex flex-col gap-3">
+              {stopsWorking && led.isError && (
+                <Callout tone="warning">
+                  {t('statusChange.classesUnread', { name })}{' '}
+                  <button type="button" className="font-semibold underline" onClick={() => void led.refetch()}>{t('lifecycle.plan.retry')}</button>
+                </Callout>
+              )}
               {classes.length > 0 && (
                 <Callout tone="warning">
                   {t('statusChange.leadsClasses', { name, count: classes.length, list: moreClasses > 0 ? t('statusChange.classesMore', { list: classList, count: moreClasses }) : classList })}

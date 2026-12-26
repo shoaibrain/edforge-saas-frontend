@@ -9,19 +9,20 @@
  *   detail, so /settings opens on Your profile (as System Settings opens on
  *   the account pane).
  */
-import { lazy, Suspense } from 'react'
 import { useBreakpoint } from '@edforge/ui'
 import { Navigate, Outlet, useLocation } from '@tanstack/react-router'
 import { PhoneSettingsRoot } from './settings/phone/PhoneSettingsRoot'
+import StudentPhotosPage from './StudentPhotosPage'
+import TransportRulesPage from './TransportRulesPage'
 
-const YourPicturePage = lazy(() => import('./YourPicturePage'))
 
 export default function SettingsPage() {
   const location = useLocation()
   const layout = useBreakpoint()
   if (location.pathname.replace(/\/$/, '') !== '/settings') return <Outlet />
   // The student-photos place (design: settings/student-photos), at the Settings address.
-  if ((location.search as { view?: string } | undefined)?.view === 'student-photos') return <Suspense fallback={null}><YourPicturePage /></Suspense>
+  if ((location.search as { view?: string } | undefined)?.view === 'student-photos') return <StudentPhotosPage />
+  if ((location.search as { view?: string } | undefined)?.view === 'transport-rules') return <TransportRulesPage />
   if (layout === 'phone') return <PhoneSettingsRoot />
   return <Navigate to="/settings/account" replace />
 }

@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import { Input, NativeSelect } from '@edforge/ui'
+import { Button, Input, NativeSelect } from '@edforge/ui'
 import type { GlobalRole } from '@edforge/types'
 import { IdempotencyKeys } from '@edforge/api-client/idempotency'
 import { usersService } from '../../../services/users.service'
@@ -133,15 +133,12 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
             aria-label="Role"
             className="flex-1 sm:w-40 sm:flex-none"
             value={role}
-            onChange={(v) => setRole(v ?? '')}
+            onChange={(v) => setRole(v ?? 'StandardUser')}
             options={ROLE_OPTIONS}
           />
-          <button
-            onClick={handleAdd}
-            className="px-4 py-2.5 rounded-xl bg-[rgb(var(--background-tertiary))] text-sm font-medium text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors"
-          >
+          <Button variant="secondary" onClick={handleAdd}>
             Add
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -151,11 +148,11 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
 
       {/* Invitee list */}
       {invitees.length > 0 && (
-        <div className="space-y-2 mb-6 max-h-40 overflow-y-auto">
+        <div className="mb-6 max-h-40 overflow-y-auto divide-y divide-[rgb(var(--border-primary))]">
           {invitees.map((inv) => (
             <div
               key={inv.email}
-              className="flex items-center justify-between px-3 py-2 rounded-xl bg-[rgb(var(--background-tertiary))]"
+              className="flex items-center justify-between py-2"
             >
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-full bg-[rgb(var(--tint))]/15 flex items-center justify-center">
@@ -169,10 +166,12 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs px-2 py-0.5 rounded-full bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))]">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
                   {ROLE_OPTIONS.find((r) => r.value === inv.globalRole)?.label}
                 </span>
                 <button
+                  type="button"
+                  aria-label={`Remove ${inv.firstName} ${inv.lastName}`}
                   onClick={() => handleRemove(inv.email)}
                   className="text-[rgb(var(--text-tertiary))] hover:text-[rgb(var(--state-danger-fg))] transition-colors"
                 >
@@ -196,7 +195,7 @@ export function InviteTeamStep({ data, setData, onNext, onBack }: OnboardingStep
         <p className="text-xs text-[rgb(var(--state-danger-fg))] mb-4">{error}</p>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <button
             onClick={onBack}

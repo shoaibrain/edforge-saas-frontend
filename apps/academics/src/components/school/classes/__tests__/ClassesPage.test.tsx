@@ -228,6 +228,12 @@ describe('Classes', () => {
     expect(actions.value).toBeNull()
   })
 
+  it('opens the one-save page from Add a section when its switch is on and a class can be copied', () => {
+    renderPage()
+    ;(actions.value as { onPress: () => void }[])[0]!.onPress()
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/create', search: { add: 'section' } })
+  })
+
   it('lists every class holding a classroom with no classwork, and says both numbers', () => {
     Object.assign(classwork, { k: false, g1: true, '9b': true, '9b-math': false })
     search.value = { today: 'nowork' }
