@@ -40,6 +40,8 @@ const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessons
 const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<string, string>]> = [
   ['pending-forms-answer--two-children', () => ({ formId: PHOTO_FORM.formId, studentId: studentNamed('Anna Carter').id })],
   ['pending-forms-answer', () => ({ formId: TRIP_FORM.formId })],
+  // The public inquiry link: any token opens the sample school's form.
+  ['final-inquiries-public-form', () => ({ schoolSlug: 'sample' })],
   ['finance-payments-receipt--waiting', () => ({ paymentId: WAITING_RECEIPT.payment.id })],
   ['finance-payments-receipt', () => ({ paymentId: PAID_RECEIPT.payment.id })],
   ['finance-billing-invoice', () => ({ invoiceId: LATE_INVOICES.find((i) => i.invoiceNumber === 'INV-2026-0412')!.id })],

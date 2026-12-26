@@ -4,6 +4,7 @@
  * every other role keeps the live page.
  */
 import { useAssigned } from '../../../config/place-assignments'
+import { useAcadFlag } from '@edforge/abac'
 import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { placeHref, v2Role, type V2Role } from '../../../config/nav-v2'
@@ -15,8 +16,8 @@ import { StaffPage } from './StaffPage'
 import { StudentPage } from './StudentPage'
 import { TeacherPage } from './TeacherPage'
 
-function lensOf(role: V2Role, schoolId: string) {
-  const href: PlaceHref = (to, params) => placeHref(to, role, params)
+function lensOf(role: V2Role, schoolId: string, busPages: boolean) {
+  const href: PlaceHref = (to, params) => placeHref(to, role, params, busPages)
   if (role === 'admin' || role === 'principal' || role === 'vice-principal') return <LeaderPage persona={role} schoolId={schoolId} href={href} />
   if (role === 'teacher') return <TeacherPage schoolId={schoolId} href={href} />
   if (role === 'student') return <StudentPage schoolId={schoolId} href={href} />
@@ -31,8 +32,9 @@ export default function TodayV2() {
   const schoolId = useAppStore((s) => s.activeSchoolId)
   useAssigned()
   const role = v2Role(user, schoolId)
+  const busPages = useAcadFlag('acadBusPages')
   if (!schoolId || !role) return null
   const unit = Object.entries(units).find(([, list]) => list.includes(role))?.[0]
   // Several views share this address: the root names the one drawn here, which the design gate reads.
-  return <div data-unit={unit}>{lensOf(role, schoolId)}</div>
+  return <div data-unit={unit}>{lensOf(role, schoolId, busPages)}</div>
 }
