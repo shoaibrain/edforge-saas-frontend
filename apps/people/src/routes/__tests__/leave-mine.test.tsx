@@ -42,12 +42,12 @@ vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<Record<string, unknown>
 
 import LeavePage from '../leave'
 
-function open(persona: string, { roles, handlers = [] }: { roles?: Partial<Record<string, SchoolRole>>; handlers?: RequestHandler[] } = {}) {
+function open(persona: string, { roles, handlers = [], students = true }: { roles?: Partial<Record<string, SchoolRole>>; handlers?: RequestHandler[]; students?: boolean } = {}) {
   const { persona: me, globalRole, schoolRole } = sessionPersona(persona)
   server.use(...handlers, ...sampleSchoolHandlers({ persona }))
   const user = { id: me.userId, email: 'me@school.example', name: 'Me', globalRole, tenantId: SAMPLE.tenant.id, assignments: roles ?? (schoolRole ? { [SCHOOL]: schoolRole } : {}) }
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(featureSwitchesKey(), { acadStudentLeave: true })
+  client.setQueryData(featureSwitchesKey(), { acadStudentLeave: students })
   const Providers = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <ABACContext.Provider value={{ user, activeSchoolId: SCHOOL, permissionsBySchool: null } as never}>{children}</ABACContext.Provider>
@@ -71,7 +71,7 @@ beforeEach(() => {
   setDesktop({ width: 1440, height: 900 })
   route.search = {}
   net.online = true
-  flags.on = ['acadStudentLeaveQueue', 'acadLeaveAsk']
+  flags.on = ['acadLeaveAsk']
 })
 afterEach(async () => {
   cleanup()
@@ -123,8 +123,7 @@ describe('who has My leave', () => {
   })
 
   it('with Students not switched on, a teacher has their own leave alone', async () => {
-    flags.on = []
-    open('teacher')
+    open('teacher', { students: false })
     expect(await lead(LEAD)).toBeInTheDocument()
     expect(screen.queryByRole('radio')).toBeNull()
   })

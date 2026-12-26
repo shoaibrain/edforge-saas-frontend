@@ -139,7 +139,7 @@ interface ItemProps {
   formatMoney: (amount: number) => string
 }
 
-function Item({ row, schoolId, decision, save, online, href, formatMoney }: ItemProps) {
+export function Item({ row, schoolId, decision, save, online, href, formatMoney }: ItemProps) {
   const [declining, setDeclining] = useState(false)
   const [note, setNote] = useState('')
   const noteId = useId()
