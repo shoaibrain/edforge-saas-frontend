@@ -17,6 +17,8 @@ const tabs = enNav.phoneTabs as Record<string, string>
 const capture = vi.hoisted(() => ({ on: false }))
 vi.mock('@edforge/abac', async (actual) => ({ ...(await actual<object>()), isSampleCapture: () => capture.on }))
 
+import { setAssigned } from '../place-assignments'
+
 describe('nav-v2.json', () => {
   it('is the copy from the locked design', () => {
     // 2.0.14; the design pin moves with its own change.
@@ -43,6 +45,15 @@ describe('v2Role', () => {
     ['Student', 'student'],
   ])('%s at the school sees the %s places', (role, expected) => {
     expect(v2Role(user(role), 's1')).toBe(expected)
+  })
+
+  it('a bus’s crew get the helper’s places once their bus says they help on it, and nothing before', () => {
+    expect(v2Role(user('TransportCrew'), 's1')).toBeNull()
+    setAssigned('s1', ['driver'])
+    expect(v2Role(user('TransportCrew'), 's1')).toBeNull()
+    setAssigned('s1', ['helper'])
+    expect(v2Role(user('TransportCrew'), 's1')).toBe('helper')
+    setAssigned(null, [])
   })
 
   it('an organization admin is the admin, school or not; anyone else needs a school', () => {
