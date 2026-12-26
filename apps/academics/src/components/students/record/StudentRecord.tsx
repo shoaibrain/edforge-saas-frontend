@@ -11,8 +11,7 @@
 import { useTakesPaymentFromRecord } from '../../../lib/school/counter'
 import { useEffect } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Banknote, MessageSquare, Phone, Wallet, type LucideIcon } from 'lucide-react'
-import { useRecipients } from '@edforge/api-client/hooks'
+import { Banknote, Phone, Wallet, type LucideIcon } from 'lucide-react'
 import { RecordColumns, RecordGroup, RecordMore, RecordPageHead, RecordRow, recordButton } from '@edforge/ui'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
@@ -112,12 +111,6 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
   })
 
   const home = homeClassroom(student.classrooms)
-  // A parent may write to the homeroom teacher from here. Offered only when the
-  // server lists exactly one teacher of that name for this child.
-  const teachers = useRecipients(data.schoolId, { role: 'Parent', canRead: data.persona === 'parent' })
-  const named = teachers.rows.filter((r) => r.party.kind === 'staff' && r.about?.studentId === student.studentId && r.name === home?.teacherName)
-  const teacher = data.persona === 'parent' && named.length === 1 ? named[0] : undefined
-  const write = teacher && (() => void navigate({ to: '/messages' as never, search: { view: 'teachers', to: teacher.party.id, about: student.studentId } as never }))
   const allowed = student.guardians?.filter((g) => reach(g) === 'allowed') ?? []
   const callable = allowed.find((g) => g.isPrimary) ?? allowed[0]
   const own = student.guardians?.filter((g) => !g.contactRestricted) ?? []
@@ -137,14 +130,8 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
         personKind="student"
         context={[statusGroup(student.status) === 'left' ? t('school.students.status.left') : '', gradeName(student.currentGradeLevel, t), home?.teacherName ? k('homeroom', { name: home.teacherName }) : ''].filter(Boolean).join(' · ')}
         line={!sees.family && primary ? [k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }), askOffice ? k('askOffice') : ''].filter(Boolean).join(' · ') : undefined}
-        contactLabel={teacher ? k('contactSchool') : primary ? k('contact', { name: primaryName }) : undefined}
-        contact={
-          teacher
-            ? [{ label: k('message', { name: teacher.name }), icon: <MessageSquare aria-hidden="true" />, onPress: write, wide: true }]
-            : !sees.family && callable?.phone
-              ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${callable.phone}` }]
-              : undefined
-        }
+        contactLabel={primary ? k('contact', { name: primaryName }) : undefined}
+        contact={!sees.family && callable?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${callable.phone}` }] : undefined}
         actions={
           <>
             {pays && (

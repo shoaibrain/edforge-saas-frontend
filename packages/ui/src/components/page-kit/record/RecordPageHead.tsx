@@ -15,8 +15,6 @@ export interface RecordContact {
   icon: ReactNode
   href?: string
   onPress?: () => void
-  /** The one tile a family gets: its icon beside its words, as wide as they need. */
-  wide?: boolean
 }
 
 export interface RecordPageHeadProps {
@@ -96,7 +94,6 @@ function ContactTile({ contact }: { contact: RecordContact }) {
     'text-xs font-semibold leading-4 text-tint-ink no-underline [&_svg]:h-5 [&_svg]:w-5 phone:max-w-30 phone:flex-1',
     'transition-colors duration-150 hover:bg-[color-mix(in_srgb,rgb(var(--tint))_8%,rgb(var(--background-secondary)))]',
     recordFocus,
-    contact.wide && 'min-h-11 flex-row gap-2 px-5 phone:max-w-none phone:flex-none',
   )
   if (contact.href !== undefined) {
     return (

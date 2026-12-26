@@ -6687,8 +6687,6 @@
     "students": "Students",
     "opening": "Opening the record…",
     "homeroom": "Homeroom teacher {{name}}",
-    "contactSchool": "Contact the school",
-    "message": "Message {{name}}",
     "familyLine": "Family: {{name}}, {{relationship}}",
     "contact": "Contact {{name}}",
     "call": "Call",

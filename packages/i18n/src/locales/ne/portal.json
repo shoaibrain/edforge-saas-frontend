@@ -230,6 +230,7 @@
     "loading": "तपाईंको शुल्क लोड हुँदैछ"
   },
   "classroom": {
+    "message": "{{name}} लाई सन्देश",
     "today": "आज",
     "yesterday": "हिजो",
     "earlier": "पहिलेका पोस्ट",
