@@ -344,6 +344,41 @@
         "changed": "यो रकम अरू कसैले परिवर्तन गरेको छ। अझै बदल्नुपर्ने भए फेरि लेख्नुहोस्।"
       }
     },
+    "notSaved": {
+      "title": "केही विवरण सुरक्षित भएनन्",
+      "fields": {
+        "firstName": "पहिलो नाम",
+        "middleName": "बीचको नाम",
+        "lastName": "थर",
+        "dateOfBirth": "जन्म मिति",
+        "gender": "लिङ्ग",
+        "sexDescriptor": "लिङ्ग",
+        "currentGradeLevel": "कक्षा",
+        "contactInfo": "सम्पर्क विवरण",
+        "address": "ठेगाना",
+        "guardians": "अभिभावक",
+        "emergencyContacts": "आपतकालीन सम्पर्क",
+        "medicalInfo": "स्वास्थ्य जानकारी",
+        "disabilities": "अपाङ्गता",
+        "accommodations": "विशेष सहयोग",
+        "specialPrograms": "कार्यक्रम",
+        "notes": "टिप्पणी",
+        "demographics": "जनसांख्यिक विवरण",
+        "ethnicity": "जातीयता",
+        "ethnicityDescriptor": "जातीयता",
+        "primaryLanguage": "मुख्य भाषा",
+        "homeLanguage": "घरको भाषा",
+        "languageDescriptor": "मुख्य भाषा",
+        "motherTongueDescriptor": "मातृभाषा",
+        "countryOfBirth": "जन्म भएको देश",
+        "isTransferred": "सरुवा अवस्था",
+        "belowPovertyLine": "गरिबीको अवस्था",
+        "povertyStatus": "गरिबीको अवस्था",
+        "scholarship": "छात्रवृत्ति",
+        "scholarshipCategory": "छात्रवृत्ति",
+        "other": "अन्य विवरण"
+      }
+    },
     "editStudent": {
       "unsavedTitle": "परिवर्तनहरू छोड्ने?",
       "unsavedMessage": "तपाईंका परिवर्तनहरू सुरक्षित भएका छैनन्। सुरक्षित नगरी बन्द गर्ने?",
