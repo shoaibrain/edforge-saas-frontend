@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Check, ChevronLeft, Lock, PenLine } from 'lucide-react'
-import { Button, EmptyState, ErrorState, NoAccess, SaveBar, SaveBarRoom, Skeleton, cn, useIsPhone } from '@edforge/ui'
+import { Button, EmptyState, ErrorState, NoAccess, SaveBar, SaveBarRoom, Skeleton, cn, useIsPhone, PageSchoolLine } from '@edforge/ui'
 import { PlainInput, PlainTextarea } from '@edforge/ui/forms'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useNavigate } from '@tanstack/react-router'
@@ -13,6 +13,7 @@ import { useForm, useFormResponse, useForms, useSendForm } from '@edforge/api-cl
 import type { GuardianFormResponseDto, GuardianFormStudentResponseDto } from '@aibrains/shared-types'
 import { formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { useParentChildren, type ChildProfile } from '../../../hooks/useParentChildren'
+import { PortalAccessError } from '../../portal-shared/PortalAccessError'
 import type { When } from './when'
 
 type Question = GuardianFormResponseDto['questions'][number]
@@ -29,7 +30,7 @@ export interface AnswerFormProps {
 const column = 'flex w-full max-w-xl flex-col gap-3'
 const card = 'rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 shadow-raised dark:shadow-none dark:border-[.5px] dark:border-[rgb(var(--separator))]'
 const quiet = 'text-[rgb(var(--text-secondary))]'
-const choice = 'flex min-h-13 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border-[1.5px] border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3.5 text-base text-[rgb(var(--text-primary))]'
+const choice = 'flex min-h-13 cursor-pointer items-center gap-3 rounded-[var(--radius-md)] border-[1.5px] border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3.5 text-base leading-[1.4] text-[rgb(var(--text-primary))]'
 const chosen = 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] font-semibold text-[rgb(var(--tint-ink))]'
 const answer = 'justify-center text-[1.0625rem] font-semibold'
 const question = 'text-[1.0625rem] leading-6 font-semibold'
@@ -40,6 +41,7 @@ export function AnswerForm({ schoolId, formId, childId, when, onOpen }: AnswerFo
   const { t } = useTranslation('messages')
   useFramePage({ wide: false })
   useDockPlace({ shape: 'task', kind: 'GuardianForm', places: false, back: { label: t('today'), href: '/home' } })
+  const phone = useIsPhone()
   const family = useParentChildren()
   // With no form named, the next one still open for a child without an answer.
   const all = useForms(schoolId, { role: 'Parent', canRead: !formId && family.isParent })
@@ -49,10 +51,14 @@ export function AnswerForm({ schoolId, formId, childId, when, onOpen }: AnswerFo
   const read = useForm(schoolId, id, { role: 'Parent', canRead: family.isParent })
 
   if (!family.isLoading && !family.isParent) return <NoAccess page={t('form.title')} />
+  if (!family.isLoading && family.error) return <PortalAccessError error={family.error} portal="parent" onRetry={family.refetch} />
+  if (!family.isLoading && !family.children.length) return <ErrorState size="page" title={t('noChildren')} />
 
+  // Every line here can carry a child's name, so the page is masked for session replay whole.
   const shell = (title: string, body: React.ReactNode) => (
-    <div className={column}>
+    <div className={column} data-clarity-mask="true">
       <h1 className="ef-display m-0 text-3xl leading-9 font-[650]">{title}</h1>
+      {phone && <PageSchoolLine />}
       {body}
     </div>
   )
@@ -228,12 +234,12 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
         </p>
       )}
       {form.questions.map((q) => (
-        <fieldset key={q.id} className={cn(card, 'm-0 flex min-w-0 flex-col gap-2 border-0', changed(q) && 'ring-[1.5px] ring-inset ring-[rgb(var(--tint))]')}>
-          <legend className={cn('float-left mb-2 w-full p-0', question)}>
+        <div key={q.id} role="group" aria-labelledby={`q-${q.id}`} className={cn(card, 'flex min-w-0 flex-col gap-2', changed(q) && 'ring-[1.5px] ring-inset ring-[rgb(var(--tint))]')}>
+          <p id={`q-${q.id}`} className={cn('m-0 mb-2', question)}>
             {q.label}
             {!q.required && <span className={cn('ml-1.5 text-sm font-normal', quiet)}>{t('form.optional')}</span>}
             {changed(q) && <span className="ml-2 rounded-full bg-[rgb(var(--tint-soft))] px-2 py-0.5 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('form.changed')}</span>}
-          </legend>
+          </p>
           {q.type === 'text' ? (
             <PlainTextarea aria-label={q.label} data-clarity-mask="true" rows={3} maxLength={2000} placeholder={t('form.writeHere')} value={String(answers[q.id] ?? '')} onChange={(e) => set(q.id, e.target.value)} className="w-full resize-y rounded-[var(--radius-md)] border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-3 text-base text-[rgb(var(--text-primary))] focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))]" />
           ) : (
@@ -251,7 +257,7 @@ function Sheet({ schoolId, form, kid, earlier, when, onRead }: { schoolId: strin
             </div>
           )}
           {tried && missing(q) && <p className="m-0 text-sm text-[rgb(var(--state-danger-fg))]">{t('form.needed')}</p>}
-        </fieldset>
+        </div>
       ))}
       {form.requiresSignature && (
         <div className={card}>

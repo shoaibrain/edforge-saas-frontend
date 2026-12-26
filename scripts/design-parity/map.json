@@ -21524,6 +21524,9 @@
             "label": "Sign by typing",
             "text": "Sarah Carter"
           }
+        },
+        {
+          "top": true
         }
       ]
     },

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
 
-const state = vi.hoisted(() => ({ earlier: undefined as unknown, status: 'published', role: '' as string, roles: [] as string[], sent: vi.fn() }))
+const state = vi.hoisted(() => ({ earlier: undefined as unknown, status: 'published', role: '' as string, roles: [] as string[], sent: vi.fn(), family: {} as Record<string, unknown> }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
@@ -31,7 +31,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     useSendForm: (_s: string, _f: string, _c: string, role: string) => (state.roles.push(role), { mutate: state.sent, isPending: false, isPaused: false, isError: false }),
   }
 })
-vi.mock('../../../../hooks/useParentChildren', () => ({ useParentChildren: () => ({ children: [{ studentId: 's1', firstName: 'Ethan', lastName: 'Carter', gradeLevel: '8' }], isParent: true, isLoading: false, refetch: vi.fn() }) }))
+vi.mock('../../../../hooks/useParentChildren', () => ({ useParentChildren: () => ({ children: [{ studentId: 's1', firstName: 'Ethan', lastName: 'Carter', gradeLevel: '8' }], isParent: true, isLoading: false, refetch: vi.fn(), ...state.family }) }))
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: vi.fn(), useFramePage: vi.fn() }))
 
 import { AnswerForm } from '../AnswerForm'
@@ -43,9 +43,24 @@ describe('AnswerForm', () => {
     state.earlier = undefined
     state.status = 'published'
     state.roles = []
+    state.family = {}
     state.sent.mockReset()
   })
   afterEach(cleanup)
+
+  it('says so when the children cannot be read or none is linked, and masks the name for replay', () => {
+    state.family = { children: [], error: new Error('down') }
+    draw()
+    expect(screen.getByRole('button', { name: /try again|access\.retry/i })).toBeTruthy()
+    cleanup()
+    state.family = { children: [] }
+    draw()
+    expect(screen.getByText(/no child is linked|noChildren/i)).toBeTruthy()
+    cleanup()
+    state.family = {}
+    draw()
+    expect(screen.getByRole('heading', { level: 1 }).closest('[data-clarity-mask="true"]')).toBeTruthy()
+  })
 
   it('sends nothing until every needed answer and the signature are there, then sends as a parent', () => {
     draw()
