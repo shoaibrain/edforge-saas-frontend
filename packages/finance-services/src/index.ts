@@ -520,3 +520,4 @@ export {
 } from './hooks/useMoneyRequests'
 
 export { useContactReach } from './hooks/useContactReach'
+export { useChildReach, type ChildReach } from './hooks/useChildReach'
