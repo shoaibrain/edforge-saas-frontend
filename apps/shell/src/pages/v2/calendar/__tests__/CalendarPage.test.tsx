@@ -130,6 +130,15 @@ describe('moving through time', () => {
   })
 })
 
+describe('the period under a time', () => {
+  it.each(['week', 'month', 'schedule'])('is named in a phone’s %s list on the day whose bell was read', async (view) => {
+    setPhone()
+    open('principal', `?view=${view}`)
+    await ready()
+    await waitFor(() => expect([...document.querySelectorAll('[data-item]')].some((each) => /Period \d/.test(each.textContent ?? ''))).toBe(true))
+  })
+})
+
 describe('looking and hiding', () => {
   it('opens a quick look and closes it on the same tap', async () => {
     open('admin', '?view=week')

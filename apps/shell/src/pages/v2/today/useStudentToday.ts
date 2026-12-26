@@ -4,6 +4,7 @@
  * their classes' published classwork and
  * their final marks this school year.
  */
+import { schoolDayOf } from '@edforge/date-utils'
 import { useMemo } from 'react'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { usePortalTimetable } from '../../../hooks/usePortalTimetable'
@@ -21,10 +22,7 @@ export interface StudentToday {
   scores: { state: 'loading' | 'failed' } | { state: 'ready'; rows: ScoreRow[] }
 }
 
-function dayIn(value: string, timeZone: string | undefined): string {
-  if (value.length === 10) return value
-  return new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date(value))
-}
+const dayIn = (value: string, timeZone: string | undefined) => schoolDayOf(value, timeZone) ?? ''
 
 export function useStudentToday(schoolId: string, studentId: string, today: string, now: string, timeZone?: string, timeless = false): StudentToday {
   const timetable = usePortalTimetable(schoolId, today, today, { enabled: true })
