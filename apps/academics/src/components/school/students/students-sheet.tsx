@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { isRestrictedContact } from '@edforge/types'
+import { familyMarksOf } from './useStudentsData'
 import type { StudentListItemDto, StudentResponseDto } from '@aibrains/shared-types'
 import { ArrowRightLeft, Download, Phone } from 'lucide-react'
 import { Avatar, JobChip, Who, type SheetBulkAction, type SheetChoice, type SheetColumn, type SheetColumns, type SheetPresets, type TableSheet } from '@edforge/ui'
@@ -81,7 +83,7 @@ const fullName = (g: { firstName?: string; lastName?: string }) => [g.firstName,
 export function rowPhone(r: StudentRow): { number: string; masked: boolean; shown: string; name?: string; relationship?: string } | undefined {
   // The published types do not yet carry whose number it is.
   const row = r.student as StudentResponseDto & Pick<StudentListItemDto, 'guardianPhone' | 'guardianPhoneMasked'> & { guardianName?: string; guardianRelationship?: string }
-  const number = r.pair ? undefined : row.guardianPhone
+  const number = r.pair || familyMarksOf(r.student) ? undefined : row.guardianPhone
   if (!number) return undefined
   const guardians = row.guardians ?? []
   if (guardians.some((g) => g.contactRestricted) && !guardians.some((g) => !g.contactRestricted && fullName(g) === row.guardianName)) return undefined
@@ -102,6 +104,7 @@ function parentText(r: StudentRow, t: Translate): ReactNode {
   }
   const { guardian: g } = listGuardian(r.student.guardians)
   if (!g) return <span className="text-text-tertiary">{t('studentsList.noGuardian')}</span>
+  if (familyMarksOf(r.student) === 'failed') return `${fullName(g)} · ${t('studentRecord.askOffice')}`
   return fullName(g)
 }
 
@@ -109,8 +112,8 @@ function parentText(r: StudentRow, t: Translate): ReactNode {
 function toCall(r: StudentRow, a: Absence | undefined) {
   const { guardian: g, mayCall } = listGuardian(r.student.guardians)
   const named = { name: g ? fullName(g) : null, phone: null, tel: null }
-  if (!mayCall) return named
-  const restricted = r.student.guardians?.some((x) => x.contactRestricted && fullName(x) === a?.guardian?.name)
+  if (!mayCall || familyMarksOf(r.student)) return named
+  const restricted = a?.guardian && isRestrictedContact(a.guardian, r.student.guardians ?? [])
   if (a?.guardian && !restricted) return { name: a.guardian.name, phone: a.guardian.phone, tel: telHref(a.guardian.phone) }
   const row = rowPhone(r)
   if (!row) return named
@@ -175,6 +178,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       return (
         <>
           <span className="block">{classNameOf(r)}{who.name && <> · {who.name}</>}</span>
+          {familyMarksOf(r.student) === 'failed' && <span className="block">{t('studentRecord.askOffice')}</span>}
           <span className="block">{wordText(out.get(r.id), t)}</span>
         </>
       )
@@ -200,6 +204,7 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
         <span data-clarity-mask="true">
           {who.name}
           {(ctx.wide || !who.name) && who.phone && <span className="tabular-nums">{who.name && ' · '}{who.phone}</span>}
+          {familyMarksOf(r.student) === 'failed' && <span className="block">{t('studentRecord.askOffice')}</span>}
         </span>
       )
     },

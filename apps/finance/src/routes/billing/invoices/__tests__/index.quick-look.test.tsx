@@ -12,7 +12,7 @@ import { state, reset, invoice, navigate, serverList, serverTotals } from './inv
 
 const { issueMock, cancelMock, bulkIssueMock, toastError } = vi.hoisted(() => ({ issueMock: vi.fn(), cancelMock: vi.fn(), bulkIssueMock: vi.fn(), toastError: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { error: (...a: unknown[]) => toastError(...a), success: vi.fn(), info: vi.fn(), dismiss: vi.fn() } }))
-vi.mock('@edforge/abac', () => ({ usePersonas: () => ['accountant'], useIsConcessionApprover: () => true }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, usePersonas: () => ['accountant'], useIsConcessionApprover: () => true }))
 
 vi.mock('@edforge/finance-services', async (importOriginal) => {
   const actual = await importOriginal<typeof FinanceServices>()

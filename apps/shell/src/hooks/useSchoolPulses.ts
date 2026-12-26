@@ -24,8 +24,8 @@ import {
   getAttendanceTrend,
   getCurrentAcademicYear,
   getYearClassrooms,
-  type AcademicYearResponse,
-  type AttendanceOverviewResponse,
+  type CurrentAcademicYear,
+  type TodayOverview,
   type DailyAttendanceSummary,
   type YearClassroom,
 } from '../services/home.service'
@@ -82,7 +82,7 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
       ...base,
       staleTime: SCHOOL_READ_STALE_MS,
     })),
-  }) as Array<{ data?: AcademicYearResponse | null; isSuccess: boolean; isError: boolean }>
+  }) as Array<{ data?: CurrentAcademicYear | null; isSuccess: boolean; isError: boolean }>
   const yearOf = (i: number) => years[i]?.data?.yearId
 
   const overviews = useQueries({
@@ -92,7 +92,7 @@ export function useSchoolPulses(schoolIds: readonly string[], seen: ReadonlySet<
       enabled: seen.has(id) && !!yearOf(i),
       ...base,
     })),
-  }) as Array<{ data?: AttendanceOverviewResponse; error: unknown; isError: boolean }>
+  }) as Array<{ data?: TodayOverview; error: unknown; isError: boolean }>
 
   const classrooms = useQueries({
     queries: schoolIds.map((id, i) => ({
