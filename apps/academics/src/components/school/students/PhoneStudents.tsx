@@ -136,7 +136,7 @@ function SchoolStudents() {
   // The list board's one spec (S8-02): the card's title and meta are the table's Student cell.
   const spec = useMemo(() => studentsListSpec({ t, gradeLabel, rowHref: (s) => `/students/${s.studentId}` }), [t, gradeLabel])
 
-  const state = list.isLoading || held ? 'loading' : list.isError && students.length === 0 ? 'error' : students.length === 0 ? 'empty' : 'ready'
+  const state = list.isLoading || held || (list.isPlaceholderData && students.length === 0) ? 'loading' : list.isError && students.length === 0 ? 'error' : students.length === 0 ? 'empty' : 'ready'
   const narrowed = filters.on || term.length >= 2
   const listName = t('phoneLists.students.list')
   // The line says what the server counted: active students by default, not the Academics tile's
@@ -203,7 +203,7 @@ function SchoolStudents() {
           variant="more"
           size={PAGE}
           hasPrev={false}
-          hasNext={!!list.hasNextPage}
+          hasNext={!list.isPlaceholderData && !!list.hasNextPage}
           onPrev={() => undefined}
           onNext={() => void list.fetchNextPage()}
           loading={list.isFetchingNextPage}

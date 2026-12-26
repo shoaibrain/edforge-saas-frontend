@@ -7,7 +7,7 @@
  * Mutations invalidate the agreement cache on success.
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Agreement,
   AgreementDetail,
@@ -35,6 +35,7 @@ import {
 } from '../services/agreements.service'
 import type { AgreementListParams, AgreementListResponse } from '../services/agreements.service'
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
+import { useMoneyMutation } from './useMoneyMutation'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -133,7 +134,7 @@ export function useStudentAgreements(
 
 export function useCreateAgreement(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<Agreement, Error, CreateAgreementDto>({
+  return useMoneyMutation<Agreement, Error, CreateAgreementDto>({
     mutationFn: (data) => createAgreement(schoolId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: agreementKeys.lists(schoolId) })
@@ -149,7 +150,7 @@ export function useCreateAgreement(schoolId: string) {
  */
 export function useActivateAgreement(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<
+  return useMoneyMutation<
     Agreement,
     Error,
     { agreementId: string; data: ActivateAgreementDto }
@@ -170,7 +171,7 @@ export function useActivateAgreement(schoolId: string) {
 
 export function useCancelAgreement(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<
+  return useMoneyMutation<
     Agreement,
     Error,
     { agreementId: string; data: CancelAgreementDto }
@@ -192,7 +193,7 @@ export function useCancelAgreement(schoolId: string) {
 /** Change an agreement's terms: on an active one the server writes version N+1 and supersedes it. */
 export function useUpdateAgreement(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<Agreement, Error, { agreementId: string; data: UpdateAgreementDto }>({
+  return useMoneyMutation<Agreement, Error, { agreementId: string; data: UpdateAgreementDto }>({
     mutationFn: ({ agreementId, data }) => updateAgreement(schoolId, agreementId, data),
     onSuccess: (result, { agreementId }) => {
       queryClient.invalidateQueries({ queryKey: agreementKeys.lists(schoolId) })

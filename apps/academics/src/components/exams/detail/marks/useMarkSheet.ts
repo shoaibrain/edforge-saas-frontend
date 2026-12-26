@@ -72,6 +72,8 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
   // The last save that didn't go through, kept on the sheet until the next edit, save or discard (a toast is easy to miss).
   const [saveFailed, setSaveFailed] = useState<{ saved: number; failed: number; refusal?: ScoreErrorCode | null } | null>(null)
   const seededFrom = useRef<string>('')
+  const seededSheet = useRef<string>('')
+  const seen = useRef(new Map<string, EnrollmentResponseDto>())
 
   const roster = useExamRosterPage({ schoolId: ctx.schoolId, yearId: exam.academicYearId, grade, search: debounced, cursor, enabled: canRoster && !!paper })
   const sectionsQuery = useSections({ schoolId: ctx.schoolId, filters: { courseId: paper?.courseId, academicYearId: exam.academicYearId }, enabled: !!paper })
@@ -106,14 +108,23 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
   // not touched take the new saved value.
   const seedKey = `${paper?.examCourseId}|${grade}|${cursor ?? ''}|${debounced}`
   useEffect(() => {
-    if (!mp || !data.scores.isComplete) return
+    // Rows kept from the last search must not be taken as this search's: its draft would be skipped.
+    if (!mp || !data.scores.isComplete || roster.isPlaceholderData) return
     const fresh = seededFrom.current !== seedKey
+    // A score typed while a search was on its way stays typed when the rows change.
+    const sheetKey = `${paper?.examCourseId}|${grade}`
+    const sameSheet = seededSheet.current === sheetKey
     const kept = fresh && draft ? readDraft(draft) : {}
     setSheet((cur) => {
       // Typed: no longer what the row was filled from, and not what is saved now.
-      const typed = fresh ? new Set<string>() : new Set(dirtyRows(cur.edits, saved, mp).filter((id) => dirtyRows({ [id]: cur.edits[id]! }, cur.base, mp).length > 0))
+      const typed = new Set(sameSheet ? dirtyRows(cur.edits, saved, mp).filter((id) => cur.edits[id] && dirtyRows({ [id]: cur.edits[id]! }, cur.base, mp).length > 0) : [])
       const next: Record<string, MarkEdit> = {}
       const from = new Map<string, SavedScore>()
+      for (const id of typed) {
+        next[id] = cur.edits[id]!
+        const had = cur.base.get(id)
+        if (had) from.set(id, had)
+      }
       for (const e of rows) {
         const id = e.enrollmentId
         const stays = typed.has(id) && !!cur.edits[id]
@@ -124,8 +135,9 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
       return { edits: next, base: from }
     })
     seededFrom.current = seedKey
+    seededSheet.current = sheetKey
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mp is derived from paper, which seedKey names
-  }, [seedKey, rows, saved, data.scores.isComplete])
+  }, [seedKey, rows, saved, data.scores.isComplete, roster.isPlaceholderData])
 
   const dirty = mp ? dirtyRows(edits, saved, mp) : []
 
@@ -153,10 +165,16 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     patch()
   }
 
-  const evals = rows.map((e) => ({ e, row: mp ? markRowState(edits[e.enrollmentId], mp) : null }))
+  // A row with an unsaved score stays on screen even when the search's results leave it out.
+  for (const e of rows) seen.current.set(e.enrollmentId, e)
+  const onPage = new Set(rows.map((e) => e.enrollmentId))
+  const carried = dirty.flatMap((id) => (onPage.has(id) ? [] : (seen.current.get(id) ?? [])))
+  const listed = carried.length > 0 ? [...rows, ...carried] : rows
+
+  const evals = listed.map((e) => ({ e, row: mp ? markRowState(edits[e.enrollmentId], mp) : null }))
   const needsCheck = (s: string | undefined) => s === 'belowPart' || s === 'invalid' || s === 'incomplete'
   const counts = {
-    all: rows.length,
+    all: listed.length,
     todo: evals.filter((x) => x.row?.state === 'notMarked').length,
     done: evals.filter((x) => x.row && x.row.state !== 'notMarked').length,
     below: evals.filter((x) => x.row?.state === 'belowPart').length,
@@ -281,7 +299,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     inSection,
     rostersLoaded,
     saved,
-    rows,
+    rows: listed,
     dirty,
     writable,
     canType,

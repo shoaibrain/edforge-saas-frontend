@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./errors": "./src/errors.ts",
+    "./hosting-guard": "./src/hosting-guard.ts",
     "./idempotency": "./src/idempotency.ts",
     "./request-gate": "./src/request-gate.ts",
     "./request-guard": "./src/request-guard.ts",
@@ -17,7 +18,8 @@
     "./features": "./src/features/index.ts",
     "./photos": "./src/photos.ts",
     "./school-life": "./src/school-life/index.ts",
-    "./keep-while-searching": "./src/keep-while-searching.ts"
+    "./keep-while-searching": "./src/keep-while-searching.ts",
+    "./settled-term": "./src/settled-term.ts"
   },
   "files": ["src"],
   "scripts": {

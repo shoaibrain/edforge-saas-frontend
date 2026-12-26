@@ -3295,6 +3295,9 @@
         },
         "conflict": "Someone else saved this day since you opened it: {{names}}. Your changes are kept.",
         "useTheirs": "Use theirs",
+        "conflictRow": "{{name}}: now {{theirs}}, yours {{mine}}.",
+        "saveMine": "Save mine",
+        "notMarked": "not marked",
         "filterLabel": "Show",
         "chip": {
           "all": "All",
