@@ -111,5 +111,26 @@
       "academics-classes-new-post",
       "final-lessons-lessons"
     ]
+  },
+  {
+    "pr": 2345,
+    "head": "7ae2eb3699eda60dac24d641affda27cb0f56316",
+    "verdict": "PR-2345-7ae2eb3.md",
+    "pages": [
+      "academics-classes-add-section",
+      "academics-classes-classroom-stream",
+      "academics-classes-grading-policies",
+      "academics-classes-homework",
+      "academics-classes-list",
+      "academics-classes-new-post",
+      "academics-classes-rollcall",
+      "final-lessons-lessons",
+      "shell-calendar-day",
+      "shell-calendar-month",
+      "shell-calendar-new-event",
+      "shell-calendar-schedule",
+      "shell-calendar-term",
+      "shell-calendar-week"
+    ]
   }
 ]
