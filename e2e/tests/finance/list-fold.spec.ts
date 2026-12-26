@@ -39,8 +39,8 @@ for (const size of SIZES) {
 
     test('Invoices: the first invoice row', async ({ page }) => {
       await mockFinanceApi(page)
-      await page.goto('/finance/invoices')
-      const first = page.locator('tbody tr').filter({ hasText: /INV-/ }).first()
+      await page.goto('/finance/accounts?view=bills&preset=all')
+      const first = page.locator('tbody tr').filter({ hasText: /Aarav Sharma/ }).first()
       expect(await bottomOf(page, first)).toBeLessThanOrEqual(size.height)
     })
 

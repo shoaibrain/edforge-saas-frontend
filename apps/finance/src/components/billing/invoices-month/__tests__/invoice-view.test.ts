@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { Invoice } from '@edforge/types'
-import { yearMonths } from '../../../../lib/finance'
-import { buildInvoicesView, draftAges, groupByStudent, invoiceSignals, onceFeeIds, sortInvoices } from '../invoice-view'
+import { draftAges, invoiceSignals, onceFeeIds } from '../invoice-view'
 
 const inv = (o: Partial<Invoice> & { gradeLevel?: string }): Invoice =>
   ({
@@ -20,9 +19,7 @@ const inv = (o: Partial<Invoice> & { gradeLevel?: string }): Invoice =>
     ...o,
   }) as Invoice
 
-const months = yearMonths('2026-04-14', 'bs')
 const today = '2026-11-20'
-const base = { months, view: 'due' as const, calendar: 'bs' as const, schoolToday: today }
 
 const year = [
   inv({ id: 'late', dueDate: '2026-11-18', gradeLevel: '2' }),
@@ -32,60 +29,6 @@ const year = [
   inv({ id: 'gone', status: 'cancelled', dueDate: '2026-11-18' }),
   inv({ id: 'ashwin', dueDate: '2026-10-05', amountDue: 20000, grandTotal: 20000, studentId: 's-2', studentName: 'Aarohi Jaiswal' }),
 ]
-
-describe('buildInvoicesView', () => {
-  const signals = invoiceSignals(year, new Set())
-
-  it('scopes rows, chips and the band to the picked month, cancelled left out', () => {
-    const v = buildInvoicesView({ ...base, invoices: year, search: { month: '2083-08' }, signals })
-    expect(v.picked?.key).toBe('2083-08')
-    expect(v.rows.map((r) => r.id).sort()).toEqual(['draft', 'late', 'paid', 'part'])
-    expect(v.chips).toEqual({ all: 4, draft: 1, open: 2, paid: 1, written_off: 0 })
-    expect(v.picked?.figures.billedCount).toBe(3)
-    expect(v.picked?.figures.draftCount).toBe(1)
-  })
-
-  it('counts late across the whole school, whatever month is picked', () => {
-    const v = buildInvoicesView({ ...base, invoices: year, search: { month: '2083-08' }, signals })
-    expect(v.late.count).toBe(2)
-    expect(v.late.owed).toBe(21000)
-    expect(v.lateCount).toBe(1)
-  })
-
-  it('late=true keeps a part-paid invoice past its due date, which status=overdue drops', () => {
-    const invoices = [inv({ id: 'part-late', status: 'partially_paid', amountPaid: 400, amountDue: 600, dueDate: '2026-10-05' })]
-    const rows = (search: { late?: true; status?: 'overdue' }) =>
-      buildInvoicesView({ ...base, invoices, search, signals: invoiceSignals(invoices, new Set()) }).rows.map((r) => r.id)
-    expect(rows({ late: true })).toEqual(['part-late'])
-    expect(rows({ status: 'overdue' })).toEqual([])
-  })
-
-  it('a search finds an invoice in any month of the year, not just the picked one', () => {
-    const v = buildInvoicesView({ ...base, invoices: year, search: { month: '2083-08', q: 'INV-ashwin' }, signals })
-    expect(v.searching).toBe(true)
-    expect(v.rows.map((r) => r.id)).toEqual(['ashwin'])
-    expect(v.picked?.key).toBe('2083-08')
-    expect(buildInvoicesView({ ...base, invoices: year, search: { month: '2083-08', q: '  ' }, signals }).searching).toBe(false)
-  })
-
-  it('applies chip, late, grade and search filters', () => {
-    expect(buildInvoicesView({ ...base, invoices: year, search: { month: 'all', chip: 'open' }, signals }).rows.map((r) => r.id).sort()).toEqual(['ashwin', 'late', 'part'])
-    expect(buildInvoicesView({ ...base, invoices: year, search: { month: 'all', late: true }, signals }).rows.map((r) => r.id).sort()).toEqual(['ashwin', 'late'])
-    expect(buildInvoicesView({ ...base, invoices: year, search: { month: 'all', grade: '8' }, signals }).rows.map((r) => r.id).sort()).toEqual(['draft', 'part'])
-    expect(buildInvoicesView({ ...base, invoices: year, search: { month: 'all', q: 'aarohi' }, signals }).rows.map((r) => r.id)).toEqual(['ashwin'])
-  })
-
-  it('keeps the legacy ?status= link working', () => {
-    expect(buildInvoicesView({ ...base, invoices: year, search: { month: 'all', status: 'draft' }, signals }).rows.map((r) => r.id)).toEqual(['draft'])
-  })
-
-  it('filters by the to-do flags', () => {
-    const dupes = [inv({ id: 'a', lineItems: [{ feeStructureId: 'adm' } as never] }), inv({ id: 'b', issuedDate: '2026-11-05', lineItems: [{ feeStructureId: 'adm' } as never] }), inv({ id: 'c', studentName: 'CP4 probe student' })]
-    const s = invoiceSignals(dupes, new Set())
-    expect(buildInvoicesView({ ...base, invoices: dupes, search: { month: 'all', flag: 'same_fee' }, signals: s }).rows.map((r) => r.id)).toEqual(['b'])
-    expect(buildInvoicesView({ ...base, invoices: dupes, search: { month: 'all', flag: 'test' }, signals: s }).rows.map((r) => r.id)).toEqual(['c'])
-  })
-})
 
 describe('invoiceSignals: repeats by the Review repeats rule', () => {
   const adm = { feeStructureId: 'adm', description: 'Admission', total: 5000 } as never
@@ -119,18 +62,6 @@ describe('invoiceSignals: repeats by the Review repeats rule', () => {
     ], new Set())
     expect(s.extraCopies.size).toBe(0)
     expect(s.repeats.size).toBe(0)
-  })
-})
-
-describe('sort and group', () => {
-  it('puts the most days late first by default', () => {
-    expect(sortInvoices(year.filter((i) => i.status !== 'cancelled'), 'late', today).map((r) => r.id).slice(0, 2)).toEqual(['ashwin', 'late'])
-    expect(sortInvoices(year, 'owed', today)[0]?.id).toBe('ashwin')
-  })
-  it('groups by student, most owed first', () => {
-    const g = groupByStudent(year.filter((i) => i.status !== 'cancelled'))
-    expect(g.map((x) => x.studentName)).toEqual(['Aarohi Jaiswal', 'Aashik Chaudhary'])
-    expect(g[1]?.owed).toBe(6000)
   })
 })
 

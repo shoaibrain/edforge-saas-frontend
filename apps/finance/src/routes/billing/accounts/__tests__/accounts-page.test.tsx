@@ -110,7 +110,7 @@ describe('the ways in from Accounts', () => {
     cleanup()
     h.personas = ['accountant']
     render(<Page />)
-    for (const [name, href] of [['invoices', '/finance/invoices'], ['agreements', '/finance/agreements'], ['discounts', '/finance/configuration/discount-rules']]) {
+    for (const [name, href] of [['invoices', '/finance/accounts?view=bills'], ['agreements', '/finance/agreements'], ['discounts', '/finance/configuration/discount-rules']]) {
       expect(link(`overviewPage.hero.links.${name}`)).toHaveAttribute('href', href)
     }
   })

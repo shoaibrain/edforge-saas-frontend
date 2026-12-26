@@ -161,7 +161,7 @@ export default function InvoiceDetailPage() {
         <div className="mt-4 flex items-center justify-center gap-2">
           <button
             type="button"
-            onClick={() => navigate({ to: '/invoices' })}
+            onClick={() => navigate({ to: '/accounts', search: { view: 'bills' } as never })}
             className="rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 py-2 text-sm font-medium text-[rgb(var(--text-primary))] transition-colors hover:bg-[rgb(var(--background-tertiary))]"
           >
             {t('invoiceDetail.backToInvoices')}
@@ -244,7 +244,7 @@ export default function InvoiceDetailPage() {
         ) : (
           <>
         {/* The shell draws no trail on an invoice, so this page carries its own way back on a computer. */}
-        <button type="button" onClick={() => void navigate({ to: '/invoices' })} className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--tint))] phone:hidden">
+        <button type="button" onClick={() => void navigate({ to: '/accounts', search: { view: 'bills' } as never })} className="inline-flex items-center gap-1.5 text-sm font-medium text-[rgb(var(--tint))] phone:hidden">
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
           {t('invoiceDetail.backToInvoices')}
         </button>
@@ -433,7 +433,7 @@ export default function InvoiceDetailPage() {
     <MobilePageFrame
       title={invoice.invoiceNumber || t('invoiceDetail.backToInvoices')}
       titleDisplay="hidden"
-      back={{ label: t('invoices.title'), onPress: () => void navigate({ to: '/invoices' }) }}
+      back={{ label: t('invoices.title'), onPress: () => void navigate({ to: '/accounts', search: { view: 'bills' } as never }) }}
     >
       <div className="mx-auto max-w-7xl space-y-4 p-6 phone:p-4">{page}</div>
     </MobilePageFrame>

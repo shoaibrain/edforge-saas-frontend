@@ -19,7 +19,7 @@ test.describe('Invoice cancel guard (Accountant)', () => {
   })
 
   test('from the list, a part-paid invoice offers no cancel and an unpaid one asks for a reason @smoke', async ({ page }) => {
-    await page.goto('/finance/invoices')
+    await page.goto('/finance/accounts?view=bills&preset=all')
 
     const quick = page.getByRole('complementary', { name: 'Invoice quick look' })
     await page.getByRole('row').filter({ hasText: 'INV-2082-0007' }).click()
@@ -27,6 +27,7 @@ test.describe('Invoice cancel guard (Accountant)', () => {
     await expect(quick.getByRole('button', { name: /Open the whole invoice/ })).toBeVisible()
     await expect(quick.getByRole('button', { name: 'Cancel invoice' })).toHaveCount(0)
 
+    await quick.getByRole('button', { name: /close/i }).click()
     await page.getByRole('row').filter({ hasText: 'INV-2082-0008' }).click()
     await expect(quick).toContainText('INV-2082-0008')
     await quick.getByRole('button', { name: 'Cancel invoice' }).click()

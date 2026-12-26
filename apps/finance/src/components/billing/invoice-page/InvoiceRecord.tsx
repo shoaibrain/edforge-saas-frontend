@@ -173,7 +173,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   useDockPlace({
     shape: 'record',
     kind: 'Invoice',
-    back: { label: t('invoices.title'), href: '/finance/invoices' },
+    back: { label: t('invoices.title'), href: '/finance/accounts?view=bills' },
     jobs: voidRequest.deciding
       ? {
           [t('receiptPage.decline')]: { onPress: () => setDeclining(true), style: 'quiet', enabled: online },

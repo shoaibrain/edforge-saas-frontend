@@ -17,13 +17,12 @@ import { createRemoteRouter } from '@edforge/config/remote-router'
 import { LOADING_DELAY_MS, LoadingState, MfeNotFoundBoundary, RouteError } from '@edforge/ui'
 import { FinanceLayout } from './layouts/FinanceLayout'
 import { Overview } from './routes/overview'
-import { validateBillsSearch, validateInvoicesSearch, validatePaymentsSearch, type AccountsSearch, type BillsSearch } from './lib/finance/search'
+import { billsFromInvoices, validateBillsSearch, validateInvoicesSearch, validatePaymentsSearch, type AccountsSearch, type BillsSearch } from './lib/finance/search'
 import { validateAccountsSearch, validateAgreementsSearch, validateCreditNotesSearch, validateDiscountRulesSearch, validateFeesSearch, validateNewCreditNoteSearch, validateOverviewSearch, validateRepeatsSearch } from './lib/finance'
 import CreateAgreementPage, { type CreateAgreementSearch } from './routes/billing/agreements/create'
 
 // One chunk per area (named below), not one for the whole module: a phone on a slow
 // link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
-const InvoicesPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/index'))
 const InvoiceDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/$invoiceId'))
 const GenerateInvoicesPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/generate'))
 const RepeatsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/repeats'))
@@ -70,14 +69,15 @@ const indexRoute = createRoute({
     component: Overview,
 })
 
-// Invoices List: the year by month. The URL holds the view (`validateInvoicesSearch`);
-// `status`, `agreementChainId` and `agreementTitle` keep the links batch results
-// and agreement pages already send.
+// The old Invoices list is Accounts by bill now; its addresses still arrive from
+// bookmarks, search and agreement pages.
 const invoicesRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/invoices',
-    component: InvoicesPage,
     validateSearch: validateInvoicesSearch,
+    beforeLoad: ({ search }) => {
+        throw redirect({ to: '/accounts', search: billsFromInvoices(search) as never, replace: true })
+    },
 })
 
 // Invoice Detail. `generated` is set by Generate invoices so the page opens

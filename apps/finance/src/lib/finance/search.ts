@@ -104,11 +104,57 @@ export interface BillsSearch {
   sel?: string
   /** The phone's Show sheet. */
   filters?: string
+  term?: string
+  /** A To do check (the same fee twice, test records): narrows the loaded bills. */
+  flag?: (typeof BILL_CHECKS)[number]
+  /** Months by issue date; absent = by due date. */
+  by?: 'issued'
+  /** Only the bills one agreement priced. */
+  agreement?: string
+  agreementTitle?: string
 }
-const BILL_PRESETS = ['late', 'old', 'due', 'part', 'all', 'void'] as const
+const BILL_PRESETS = ['late', 'old', 'due', 'part', 'all', 'paid', 'draft', 'written', 'void'] as const
+const BILL_CHECKS = ['same_fee', 'test'] as const
 
 export function validateBillsSearch(raw: Raw): BillsSearch {
-  return { view: 'bills', preset: oneOf(raw.preset, BILL_PRESETS), year: str(raw.year), grade: str(raw.grade), month: month(raw.month), q: typed(raw.q), sel: str(raw.sel), filters: filterParam(raw.filters) }
+  return { view: 'bills', preset: oneOf(raw.preset, BILL_PRESETS), year: str(raw.year), grade: str(raw.grade), month: month(raw.month), q: typed(raw.q), sel: str(raw.sel), filters: filterParam(raw.filters), term: str(raw.term), flag: oneOf(raw.flag, BILL_CHECKS), by: oneOf(raw.by, ['issued'] as const), agreement: str(raw.agreement), agreementTitle: str(raw.agreementTitle) }
+}
+
+/** An address of the old Invoices list, as the same view of Accounts by bill. */
+export function billsFromInvoices(s: InvoicesSearch): BillsSearch {
+  const status = s.status ?? (s.flag === 'drafts' || s.filters?.includes('draft') ? 'draft' : s.chip === 'open' ? 'due' : s.chip)
+  const preset: BillsSearch['preset'] =
+    status === 'draft' || status === 'paid'
+      ? status
+      : status === 'written_off'
+        ? 'written'
+        : status === 'cancelled'
+          ? 'void'
+          : status === 'partially_paid'
+            ? 'part'
+            : s.late || status === 'overdue'
+              ? 'late'
+              : status
+                ? 'due'
+                : // A link that narrows the list means every bill; a bare address keeps the opening preset.
+                  s.q || s.sel || s.month || s.grade || s.term || s.flag || s.agreementChainId || s.year
+                  ? 'all'
+                  : undefined
+  const out: BillsSearch = {
+    view: 'bills',
+    preset,
+    year: s.year,
+    month: s.month === 'all' ? undefined : s.month,
+    grade: s.grade,
+    term: s.term,
+    flag: s.flag === 'same_fee' || s.flag === 'test' ? s.flag : undefined,
+    by: s.by === 'issued' ? 'issued' : undefined,
+    q: s.q,
+    sel: s.sel,
+    agreement: s.agreementChainId,
+    agreementTitle: s.agreementTitle,
+  }
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined)) as unknown as BillsSearch
 }
 
 export interface PaymentsSearch {

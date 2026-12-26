@@ -20,7 +20,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Download, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useCanMoney } from '../lib/money/useCanMoney'
-import { BandAction, Button, InlineAlert, MobilePageFrame, OfflineBanner, PageHero, SearchBar, YearChip, encodeFilters, useIsPhone } from '@edforge/ui'
+import { BandAction, Button, InlineAlert, MobilePageFrame, OfflineBanner, PageHero, SearchBar, YearChip, useIsPhone } from '@edforge/ui'
 import { useLocalNumbers } from '../hooks/useLocalNumbers'
 import { OverviewBand } from '../components/overview/OverviewBand'
 import { FinanceLinks, TodayPanel } from '../components/overview/OverviewPanels'
@@ -97,7 +97,6 @@ function OverviewBody({ data }: { data: FinanceOverview }) {
   const navigate = useNavigate()
   const k = (key: string, o?: Record<string, unknown>) => t(`overviewPage.${key}`, vals(o))
   const yearParam = data.year && !data.year.isCurrent ? { year: data.year.yearId } : {}
-  const draftFilters = encodeFilters({ status: ['draft'] })
 
   const band = data.yearSummary.isError ? (
     <InlineAlert variant="danger">
@@ -127,12 +126,12 @@ function OverviewBody({ data }: { data: FinanceOverview }) {
       }
       hrefs={{
         late: '/finance/accounts?chip=late',
-        drafts: `/finance/invoices?${data.year && !data.year.isCurrent ? `year=${encodeURIComponent(data.year.yearId)}&` : ''}filters=${draftFilters}`,
+        drafts: `/finance/accounts?view=bills&preset=draft${data.year && !data.year.isCurrent ? `&year=${encodeURIComponent(data.year.yearId)}` : ''}`,
         dueWeek: '/finance/accounts',
       }}
       go={{
         late: () => void navigate({ to: '/accounts', search: { chip: 'late' } as never }),
-        drafts: () => void navigate({ to: '/invoices', search: { ...yearParam, filters: draftFilters } as never }),
+        drafts: () => void navigate({ to: '/accounts', search: { view: 'bills', preset: 'draft', ...yearParam } as never }),
         dueWeek: () => void navigate({ to: '/accounts' }),
       }}
     />

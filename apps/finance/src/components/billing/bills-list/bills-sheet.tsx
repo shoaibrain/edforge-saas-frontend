@@ -20,6 +20,7 @@ export interface BillsSheetOptions {
   accountant: boolean
   grades: ReadonlyArray<{ value: string; label: string }>
   months: ReadonlyArray<{ value: string; label: string }>
+  terms: ReadonlyArray<{ value: string; label: string }>
   /** Opens the counter with the bill ticked; absent for someone who takes no payments. */
   onTake?: (invoice: Invoice) => void
   /** Absent for someone who does no billing. */
@@ -121,11 +122,18 @@ export function billsSheet(o: BillsSheetOptions): TableSheet<Invoice> {
         { value: 'due', label: k('preset.due') },
         ...(o.accountant ? [{ value: 'part', label: k('preset.part') }] : []),
       ],
-      after: [{ value: 'void', label: k('preset.void') }],
+      after: [
+        { value: 'paid', label: k('preset.paid') },
+        { value: 'draft', label: k('preset.draft') },
+        { value: 'written', label: k('preset.written') },
+        { value: 'void', label: k('preset.void') },
+      ],
     },
     filters: [
       { key: 'grade', label: o.t('invoicesMonth.toolbar.grade'), all: o.t('invoicesMonth.toolbar.all'), choices: o.grades },
       { key: 'month', label: k('month'), all: o.t('invoicesMonth.toolbar.all'), choices: o.months },
+      ...(o.terms.length > 0 ? [{ key: 'term', label: k('term'), all: o.t('invoicesMonth.toolbar.all'), choices: o.terms }] : []),
+      { key: 'flag', label: k('check'), all: o.t('invoicesMonth.toolbar.all'), choices: [{ value: 'same_fee', label: k('checkSameFee') }, { value: 'test', label: k('checkTest') }] },
     ],
     bulk,
     rowTap: 'quick',
