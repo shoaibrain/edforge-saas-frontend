@@ -4,14 +4,17 @@
  * from the signed-in person and the chosen school.
  */
 import { useMemo } from 'react'
-import { keepPreviousData, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { usePersonas } from '@edforge/abac'
+import { addIsoDays } from '@edforge/date-utils'
 import { useSchoolTimetable, useSectionsSummary, useTimetable } from '@edforge/api-client/hooks'
 import type { TimetableOccurrenceDto } from '@aibrains/shared-types'
 import { createCalendarEngine, createKindRegistry, type BellPeriod, type CalendarEngine, type CalendarRange, type CalendarRead, type KindRegistry, type LayerId, type WallClass } from '@edforge/ui'
 import { useCurrentUserProfile } from '../../hooks/useCurrentUserAvatar'
 import { useClassPeriods } from '../../hooks/useClassPeriods'
 import { useShiftProfile } from '../../hooks/useShiftProfile'
+import { shiftProfileKeys } from '../../lib/scheduling/keys'
+import { getShiftProfileRange, SHIFT_PROFILE_DAYS } from '../../services/shift-profile.service'
 import { useSchoolGradeChips } from '../scheduling/useSchoolGradeChips'
 import { useSettings, useShell } from '../../lib/shell-context'
 import { getTimetableRange } from '../../services/timetable.service'
@@ -97,6 +100,54 @@ export function useSchoolBell(date: string): Reading & { bell: BellPeriod[] } {
     return bellOf(periods.filter((period) => period.periodSet === set).map((period) => ({ ...period, id: period.periodId, name: period.classPeriodName })))
   }, [rung, kept.data])
   return { bell, ...reading(day.isSuccess && !rung ? kept : day) }
+}
+
+/**
+ * Each day's own periods between two dates, for the names in a list: a half or
+ * exam day rings differently. One read per 42 days, the most the server answers.
+ * A day that could not be read names none. A family is not told a period that
+ * some grade rings differently.
+ */
+export function useSchoolBells(range: CalendarRange | undefined, anchor: string): Reading & { bells: Record<string, BellPeriod[]> } {
+  const { activeSchoolId } = useShell()
+  const schoolId = activeSchoolId ?? ''
+  const personas = usePersonas()
+  const family = personas.includes('parent') || personas.includes('student')
+  const parts = schoolId && range ? spans(range, anchor) : []
+  const reads = useQueries({
+    queries: parts.map(({ from, to }) => ({
+      queryKey: shiftProfileKeys.range(schoolId, from, to),
+      queryFn: () => getShiftProfileRange(schoolId, from, to),
+      staleTime: 5 * 60 * 1000,
+      refetchOnWindowFocus: false,
+    })),
+  })
+  const days = reads.flatMap((read) => read.data?.items ?? [])
+  const bells: Record<string, BellPeriod[]> = {}
+  for (const { date, bell, gradeBells } of days) {
+    if (!bell) continue
+    const periods = bellOf(bell.periods.map((period) => ({ ...period, id: period.classPeriodId ?? `block:${period.order}` })))
+    const others = family ? (gradeBells ?? []).map((grade) => grade.bell.periods) : []
+    const rung = new Set(periods.map((period) => `${period.name} ${period.start} ${period.end}`))
+    for (const other of others) {
+      const same = new Set(bellOf(other.map((period) => ({ ...period, id: '' }))).map((period) => `${period.name} ${period.start} ${period.end}`))
+      for (const key of rung) if (!same.has(key)) rung.delete(key)
+    }
+    bells[date] = periods.filter((period) => rung.has(`${period.name} ${period.start} ${period.end}`))
+  }
+  return { bells, isLoading: reads[parts.findIndex((part) => part.from === anchor)]?.isLoading ?? false, isError: reads.some((read) => read.isError), retry: () => reads.forEach((read) => void read.refetch()) }
+}
+
+/** Whole 42-day reads counted from the anchor, so a list that grows keeps what it already read. */
+function spans({ from, to }: CalendarRange, anchor: string): CalendarRange[] {
+  let start = anchor
+  while (start > from) start = addIsoDays(start, -SHIFT_PROFILE_DAYS)
+  const parts: CalendarRange[] = []
+  for (; start <= to; start = addIsoDays(start, SHIFT_PROFILE_DAYS)) {
+    const end = addIsoDays(start, SHIFT_PROFILE_DAYS - 1)
+    if (end >= from) parts.push({ from: start, to: end })
+  }
+  return parts
 }
 
 const minuteWords = (minute: number) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(minute * 60_000)
