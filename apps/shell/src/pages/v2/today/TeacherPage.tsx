@@ -91,25 +91,25 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     const ownName = read.context?.homeroom?.name
     const title = home?.view.title ?? (ownName ? `Your class, ${ownName.replace(/^Grade\s+/, '')}` : 'Your class')
     const asking = new Set(asks.rows.map((r) => r.child))
+    const askRows = asks.rows.map((r) => ({
+      key: r.id, title: r.title,
+      body: (
+        <div data-clarity-mask="true">
+          {asks.draw(r)}
+          <p className="m-0 mt-2 text-phone-footnote leading-4.5 text-text-secondary">Approving doesn’t change attendance. It shows the leave beside today’s mark.</p>
+        </div>
+      ),
+    }))
+    const classRows = (home?.view.rows ?? []).filter((r) => !asking.has(r.studentId)).map((r) => ({
+      key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined,
+      href: href('student-record', { studentId: r.studentId }) ?? undefined,
+    }))
     const yourClass = (home || asks.rows.length > 0) && (
       <OverviewSection
         title={title}
         summary={[home?.view.summary, asks.waiting > 0 && `${plural(asks.waiting, 'leave request waits', 'leave requests wait')} for you.`].filter(Boolean).join(' ') || undefined}
-        rows={[
-          ...asks.rows.map((r) => ({
-            key: r.id, title: r.title,
-            body: (
-              <div data-clarity-mask="true">
-                {asks.draw(r)}
-                <p className="m-0 mt-2 text-phone-footnote leading-4.5 text-text-secondary">Approving doesn’t change attendance. It shows the leave beside today’s mark.</p>
-              </div>
-            ),
-          })),
-          ...(home?.view.rows ?? []).filter((r) => !asking.has(r.studentId)).map((r) => ({
-            key: r.key, round: true, lead: <Avatar name={r.name} personKind="student" />, title: r.name, sub: r.sub, subTone: r.warning ? 'warning' as const : undefined,
-            href: href('student-record', { studentId: r.studentId }) ?? undefined,
-          })),
-        ]}
+        // As drawn: the child nobody has explained, then the requests to decide, then the rest.
+        rows={[...classRows.filter((r) => r.subTone), ...askRows, ...classRows.filter((r) => !r.subTone)]}
         foot={home && openClass ? { text: home.view.foot, label: `Open ${title.replace('Your class, ', '')}`, href: openClass } : undefined}
       />
     )
