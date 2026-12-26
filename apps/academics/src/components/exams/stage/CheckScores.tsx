@@ -207,7 +207,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
                 ))}
                 {[...idle.values()].map((x) => (
                   <li key={`${x.name}|${x.course}`} className="flex items-center gap-3 border-b-[0.5px] border-[rgb(var(--separator))] py-3 text-phone-subhead last:border-0">
-                    <Bell aria-hidden="true" className="mx-2.5 h-5 w-5 shrink-0 text-text-secondary" />
+                    <Bell aria-hidden="true" className="mx-3 h-4 w-4 shrink-0 text-text-secondary" />
                     {k('idle', { name: x.name, course: x.course, classes: list.format(x.classes) })}
                   </li>
                 ))}
