@@ -8,6 +8,7 @@ import { render, screen, cleanup, within } from '@testing-library/react'
 import type { AccountStatement, Invoice, StudentAccount } from '@edforge/types'
 
 const h = vi.hoisted(() => ({
+  yearFailed: false,
   accounts: [] as unknown[],
   invoices: [] as unknown[],
   statement: undefined as unknown,
@@ -23,7 +24,7 @@ vi.mock('@edforge/finance-services', async () => ({
   PAYABLE_INVOICE_STATUSES: ['issued', 'partially_paid', 'overdue'],
   useStudentAccounts: () => ({ data: h.accounts, isLoading: false, error: null, refetch: vi.fn() }),
   useStudentInvoiceHistory: () => ({ data: h.invoices, isLoading: false, isError: false, isSuccess: true, refetch: vi.fn() }),
-  useCurrentAcademicYear: () => ({ data: null }),
+  useCurrentAcademicYear: () => (h.yearFailed ? { data: undefined, isError: true, refetch: vi.fn() } : { data: null }),
   useStudentFeeAssignments: () => ({ data: [], isLoading: false, isError: false }),
   useBulkFeeAssignments: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useEndFeeAssignment: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -207,6 +208,13 @@ describe('StudentAccountPage', () => {
       }
     },
   )
+
+  it('says the school year did not load instead of adding up all years', () => {
+    h.yearFailed = true
+    render(<StudentAccountPage />)
+    expect(screen.getByText('loadFailed.year')).toBeInTheDocument()
+    h.yearFailed = false
+  })
 
   it('counts every invoice on the Invoices tab', () => {
     h.search = { tab: 'invoices' }

@@ -36,6 +36,7 @@ import { RepeatsTray } from '../../../components/billing/invoices-month/RepeatsT
 import { toast } from 'sonner'
 import { useInvoiceActions } from '../../../components/billing/invoices-month/useInvoiceActions'
 import { billsSheet } from '../../../components/billing/bills-list/bills-sheet'
+import { ReadFailed } from '../../../components/shared/ReadFailed'
 
 const PAGE = 50
 const UNPAID: InvoiceStatus[] = ['issued', 'partially_paid']
@@ -111,7 +112,8 @@ function Bills({ schoolId }: { schoolId: string }) {
   const listed = useMemo(() => (preset === 'void' ? found : found.filter((i) => i.status !== 'cancelled')), [found, preset])
 
   // Read only where something shows it: the same fee check and a quick look.
-  const structures = useFeeStructures(raw.flag === 'same_fee' || raw.sel ? schoolId : '').data
+  const structuresRead = useFeeStructures(raw.flag === 'same_fee' || raw.sel ? schoolId : '')
+  const structures = structuresRead.data
   const signals = useMemo(() => invoiceSignals(listed, onceFeeIds(structures, today)), [listed, structures, today])
   // The phone offers no term filter; an old link that names one still needs the list.
   const termsQuery = useGradingPeriods(schoolId, !phone || raw.term ? year?.yearId : undefined)
@@ -207,7 +209,8 @@ function Bills({ schoolId }: { schoolId: string }) {
   // No answer at all (failed, or waiting offline) is not the same as a school with no year.
   const yearsFailed = yearsQuery.data === undefined && !yearsQuery.isLoading
   const noYear = !yearsQuery.isLoading && !yearsFailed && !enabled
-  const failed = yearsFailed || (!!list.error && loaded.length === 0)
+  const everyYearFailed = lookElsewhere && !!everyYear.error && found.length === 0
+  const failed = yearsFailed || (!!list.error && loaded.length === 0) || everyYearFailed
   const state: ListStateKind | null = failed ? 'error' : noYear ? 'empty' : !settingsReady || !enabled || (list.isLoading && loaded.length === 0) || (lookElsewhere && everyYear.isLoading) ? 'loading' : rows.length === 0 ? (totals?.count !== 0 && (url.narrowed || preset !== 'all') ? 'filtered' : 'empty') : null
   const subtitle = year ? (totals ? k('subtitle', { year: yearName(year), count: totals.count - (totals.byStatus.find((r) => r.status === 'cancelled')?.count ?? 0) }) : yearName(year)) : undefined
   const more = [
@@ -283,7 +286,7 @@ function Bills({ schoolId }: { schoolId: string }) {
           ) : noYear ? (
             <InlineAlert variant="info">{t('invoicesMonth.noYear')}</InlineAlert>
           ) : state === 'error' ? (
-            <ErrorState title={t('invoicesMonth.error.title')} onRetry={() => void list.refetch()} />
+            <ErrorState title={t(everyYearFailed ? 'loadFailed.otherYears' : 'invoicesMonth.error.title')} onRetry={() => void (everyYearFailed ? everyYear : list).refetch()} />
           ) : undefined
         }
         more={phone ? undefined : more}
@@ -361,6 +364,7 @@ function Bills({ schoolId }: { schoolId: string }) {
         }
       />
       {band}
+      <ReadFailed reads={[structuresRead]} title={t('loadFailed.repeats')} />
       {body}
     </div>
   )
