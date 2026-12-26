@@ -134,7 +134,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         const ready = mine.filter((p) => p.stage === 'submitted')
         const waiting = mine.filter((p) => p.stage === 'entering' && entered(p) === 0).length
         return (
-          <li key={name} className="flex min-h-16 items-center gap-3 border-b border-border-secondary py-2 last:border-0">
+          <li key={name} className="flex min-h-16 items-center gap-3 border-b-[0.5px] border-[rgb(var(--separator))] py-2 last:border-0">
             <button type="button" aria-haspopup="dialog" onClick={() => setClassOpen(name)} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left">
               <span className="w-13 flex-none text-phone-headline font-bold">{name}</span>
               <span className="min-w-0 flex-1">
@@ -166,7 +166,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         </thead>
         <tbody>
           {classes.map((name) => (
-            <tr key={name} className="border-t border-border-secondary">
+            <tr key={name} className="border-t-[0.5px] border-[rgb(var(--separator))]">
               <th scope="row" className="h-14 whitespace-nowrap px-3 text-phone-subhead font-semibold">{name}</th>
               {subjects.map((s) => (
                 <td key={s} className="px-3">{cell(at(name, s))}</td>
@@ -206,7 +206,8 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
                   <ChangeRow key={r.requestId} request={r} schoolId={ctx.schoolId} papers={papers} words={k} onOpen={() => setAsked(r)} />
                 ))}
                 {[...idle.values()].map((x) => (
-                  <li key={`${x.name}|${x.course}`} className="border-b border-border-secondary py-3 text-phone-subhead last:border-0">
+                  <li key={`${x.name}|${x.course}`} className="flex items-center gap-3 border-b-[0.5px] border-[rgb(var(--separator))] py-3 text-phone-subhead last:border-0">
+                    <Avatar name={x.name} decorative size="md" />
                     {k('idle', { name: x.name, course: x.course, classes: list.format(x.classes) })}
                   </li>
                 ))}
@@ -224,7 +225,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
         <Modal open onClose={() => setClassOpen(null)} title={k('papersOf', { name: classOpen })} presentation="auto">
           <ul className="m-0 list-none p-0">
             {subjects.map((s) => at(classOpen, s)).map((p) => (p ? (
-              <li key={p.key} className="border-b border-border-secondary last:border-0">
+              <li key={p.key} className="border-b-[0.5px] border-[rgb(var(--separator))] last:border-0">
                 <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left text-phone-body" onClick={() => { setClassOpen(null); open(p) }}>
                   <span>{p.courseName}</span>
                   <span className="text-phone-footnote text-text-secondary">
@@ -275,7 +276,7 @@ function ChangeRow({ onOpen, ...props }: ChangeProps & { onOpen: () => void }) {
   const day = (at: string) => formatSchoolDate(at, 'monthDay', { timeZone })
   const when = schoolDayOf(request.requestedAt, timeZone) === schoolToday(timeZone) ? formatSchoolTime(request.requestedAt, { timeZone }) : day(request.requestedAt)
   return (
-    <li className="flex flex-wrap items-center gap-3 border-b border-border-secondary py-3 last:border-0">
+    <li className="flex flex-wrap items-center gap-3 border-b-[0.5px] border-[rgb(var(--separator))] py-3 last:border-0">
       {c.who ? <Avatar name={c.who} decorative size="md" /> : null}
       <span className="min-w-0 flex-1 text-phone-subhead">
         {c.who && c.course

@@ -51,7 +51,7 @@ describe('CheckScores', () => {
 
   it('counts what waits and offers each sent paper for checking', () => {
     render(<CheckScores read={read} examId="e1" />)
-    expect(screen.getByText(/1 paper waits for you to check\. 1 of 3 are checked\./)).toBeInTheDocument()
+    expect(screen.getByText(/1 paper waits for you to check\. 1 of 3 are checked,/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Check Math 8A' })).toBeInTheDocument()
     expect(screen.getByText('Not started')).toBeInTheDocument()
   })
