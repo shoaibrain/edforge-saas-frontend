@@ -7,7 +7,7 @@
 import { Printer, Send } from 'lucide-react'
 import { Avatar, Button, Who, type SheetColumns, type SheetChoice, type SheetFilter, type TableSheet } from '@edforge/ui'
 import type { Payment } from '@edforge/types'
-import { NOT_CASH, takenBack, type PaymentPreset, type PaymentRow } from '../../../lib/finance'
+import { NOT_CASH, isVoided, takenBack, type PaymentPreset, type PaymentRow } from '../../../lib/finance'
 
 type T = (key: string, options?: Record<string, unknown>) => string
 
@@ -39,6 +39,8 @@ export interface PaymentsSheetOptions {
   methodOf: (payment: Payment) => string
   /** The time today, the day before today. */
   whenOf: (payment: Payment) => string
+  /** Every payment, or an earlier month: each row names its day, and a void says so. No receipt is printed from here. */
+  dated?: boolean
   dayOf: (iso: string) => string
   staffName: (userId: string) => string
   onPrint: (payment: Payment) => void
@@ -72,11 +74,11 @@ export function paymentsSheet(o: PaymentsSheetOptions): TableSheet<PaymentRow> {
         cell: ({ payment: p }) => (
           <>
             {p!.receiptNumber ?? '—'}
-            <small className="block text-phone-footnote leading-5 tabular-nums text-text-secondary">{o.whenOf(p!)}</small>
+            <small className="block text-phone-footnote leading-5 tabular-nums text-text-secondary">{o.dated && isVoided(p!) ? `${o.whenOf(p!)} · ${k('voided')}` : o.whenOf(p!)}</small>
           </>
         ),
       },
-      { id: 'method', label: k('col.paidBy'), quiet: true, cell: ({ payment: p }) => paid(p!) },
+      { id: 'method', label: k('col.paidBy'), quiet: true, cell: ({ payment: p }) => (o.dated && isVoided(p!) ? o.methodOf(p!) : paid(p!)) },
       amount,
     ],
     reversed: [
@@ -98,7 +100,7 @@ export function paymentsSheet(o: PaymentsSheetOptions): TableSheet<PaymentRow> {
     ],
   }
   const phoneSub: Record<RowsShown, (r: PaymentRow) => string> = {
-    received: ({ payment: p }) => `${paid(p!)} · ${o.whenOf(p!)}`,
+    received: ({ payment: p }) => (o.dated && isVoided(p!) ? `${k('voided')} · ${o.methodOf(p!)} · ${o.whenOf(p!)}` : `${paid(p!)} · ${o.whenOf(p!)}`),
     reversed: (r) => {
       const undone = back(r)
       return undone ? `${k(undone.what)} · ${o.dayOf(undone.at)}` : ''
@@ -140,7 +142,7 @@ export function paymentsSheet(o: PaymentsSheetOptions): TableSheet<PaymentRow> {
     },
     filters,
     action:
-      o.rows !== 'received'
+      o.rows !== 'received' || o.dated
         ? undefined
         : {
             id: 'paper',

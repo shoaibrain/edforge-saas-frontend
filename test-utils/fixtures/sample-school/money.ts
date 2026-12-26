@@ -8,7 +8,7 @@
 import type { BillingAccount, Invoice, Payment, Receipt, RefundRequest } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, sampleStudent, staffNamed, studentNamed } from '.'
 import { at } from './day'
-import { COUNTER_TODAY, EXPECTED_TODAY, FAMILY_PAID, LATEST_RECEIPT, LATE_BILLS, REVERSED_IN_FEBRUARY } from './drawn'
+import { COUNTER_TODAY, EARLIER_PAYMENTS, EXPECTED_TODAY, FAMILY_PAID, LATEST_RECEIPT, LATE_BILLS, REVERSED_IN_FEBRUARY } from './drawn'
 
 const SCHOOL = SAMPLE.school.id
 const TODAY = SAMPLE.now.date
@@ -83,6 +83,12 @@ export const PAYMENTS_REVERSED: readonly Payment[] = REVERSED_IN_FEBRUARY.map((r
   const undone = at(r.day, '14:00')
   if (r.kind === 'voided') return { ...p, status: 'cancelled', updatedAt: undone, metadata: { voidedAt: undone, voidReason: r.why } }
   return { ...p, status: 'refunded', updatedAt: undone, refunds: [{ id: relatedId(p.id, 'c6000000'), paymentId: p.id, amount: r.amount, reason: r.why, status: 'completed', refundedAt: undone, createdAt: undone }] }
+})
+/** The payments of earlier days, the latest first; the one voided was taken back the day it was taken. */
+export const PAYMENTS_EARLIER: readonly Payment[] = EARLIER_PAYMENTS.map((r): Payment => {
+  const p = taken(r.student, r.amount, r.by, at(r.day, '10:00'), r.receipt, 'c4000000')
+  const undone = at(r.day, '14:00')
+  return r.voided ? { ...p, status: 'cancelled', updatedAt: undone, metadata: { voidedAt: undone, voidReason: 'Wrong student chosen' } } : p
 })
 /** Kevin Doyle voided June Jordan's himself, the same day. */
 export const PAYMENTS_AUDIT = PAYMENTS_REVERSED.filter((p) => p.status === 'cancelled').map((p) => ({

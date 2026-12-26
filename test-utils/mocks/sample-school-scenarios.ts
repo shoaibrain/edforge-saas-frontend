@@ -950,6 +950,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${PAYMENTS}:selected`]: [],
   [`${PAYMENTS}:unsent`]: [],
   [`${PAYMENTS}:waiting`]: [],
+  [`${PAYMENTS}:all-payments`]: [],
+  [`${PAYMENTS}:past-month`]: [],
   // The capture cuts the network once the page is read.
   [`${PAYMENTS}:offline`]: [],
   // Its totals only: the approved screen draws the same three payments taken back.
