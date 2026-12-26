@@ -38,6 +38,7 @@ import { printFeeSchedule, sheetModel } from '../../components/configuration/fee
 import { buildFeesView, type FeeChip, type FeeFlag } from '../../components/configuration/fees-page/fees-view'
 import { CHIP, CHIP_OFF, CHIP_SELECTED } from '../../components/shared/chip-styles'
 import { SetupFrame } from '../../components/configuration/SetupFrame'
+import { ReadFailed, readFailed } from '../../components/shared/ReadFailed'
 
 
 
@@ -257,13 +258,14 @@ export default function FeeStructuresPage() {
       ) : (
       <>
 
+      <ReadFailed reads={[usageQuery]} title={t('loadFailed.billedFigures')} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label={k('chips.label')} className="flex flex-wrap gap-2">
           {FEE_CHIPS.map((c) => {
             const on = !searching && !search.flag && chip === c
             return (
               <button key={c} type="button" aria-pressed={on} className={cn(CHIP, on ? CHIP_SELECTED : CHIP_OFF)} onClick={() => set({ chip: c === 'in_use' ? undefined : c, flag: undefined, q: undefined, sel: undefined })}>
-                {k(`chips.${c}`)} <b className="font-semibold tabular-nums">{ready ? view.chips[c] : '—'}</b>
+                {k(`chips.${c}`)} <b className="font-semibold tabular-nums">{ready && !(c === 'never_billed' && readFailed(usageQuery)) ? view.chips[c] : '—'}</b>
               </button>
             )
           })}
@@ -281,7 +283,7 @@ export default function FeeStructuresPage() {
             calendar={calendar}
             lang={lang}
             money={money}
-            short={short}
+            short={readFailed(usageQuery) ? () => '—' : short}
             gradeLabel={gradeLabel}
             selectedId={search.sel}
             compact={!!selected}

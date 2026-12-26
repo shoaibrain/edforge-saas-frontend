@@ -65,10 +65,12 @@ const roleLine = (role: string) => {
 }
 
 for (const p of SAMPLE.personas) {
+  // A bus crew is named by the trips the school answers for them, not by the Staff role.
+  const line = p.id === 'driver' || p.id === 'helper' ? enNav.userMenu.assigned[p.id] : roleLine(p.sessionRole)
   test.describe(`as ${p.id} (${p.job})`, () => {
     test.use({ role: p.sessionRole as E2ERole })
 
-    test(`/home opens as ${p.firstName} ${p.lastName}, ${roleLine(p.sessionRole)}`, async ({ page }) => {
+    test(`/home opens as ${p.firstName} ${p.lastName}, ${line}`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 800 })
       await mockSampleSchool(page, { persona: p.id })
       const me = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/users/me' && r.request().method() === 'GET')
@@ -82,7 +84,7 @@ for (const p of SAMPLE.personas) {
       await expect(page).toHaveURL(/\/home$/)
       const you = page.locator('.acct-tx').first()
       await expect(you.locator('b')).toHaveText(`${p.firstName} ${p.lastName}`, { timeout: 30_000 })
-      await expect(you.locator('small')).toHaveText(roleLine(p.sessionRole))
+      await expect(you.locator('small')).toHaveText(line)
       await expect(page.getByText(SAMPLE.school.name).first()).toBeVisible()
       // The sidebar head is the school switcher for everyone at more than one school (SC-2).
       const switcher = page.getByRole('button', { name: `${SAMPLE.school.name}, switch school` })
