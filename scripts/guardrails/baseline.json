@@ -33,7 +33,7 @@
     "style/decorative-gradient": 10,
     "style/equal-tile-grid": 1,
     "style/icon-in-tile-head": 15,
-    "style/looping-skeleton": 50,
+    "style/looping-skeleton": 48,
     "style/row-icon-tile": 0,
     "style/second-filled-button": 11,
     "style/stat-tiles": 5,
@@ -41,7 +41,7 @@
     "style/uppercase-microlabel": 126,
     "type/display-in-rows": 0,
     "ui/legacy-select": 106,
-    "ui/legacy-status-chip": 13,
+    "ui/legacy-status-chip": 10,
     "voice/first-person": 80,
     "voice/honorifics": 4,
     "voice/roll": 0
