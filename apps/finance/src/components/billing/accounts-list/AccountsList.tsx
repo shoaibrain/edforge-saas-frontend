@@ -27,6 +27,8 @@ export function AccountsList(p: {
   onClear?: () => void
   /** How many are loaded, and the button that loads more. */
   footer?: ReactNode
+  /** The server gave no order, so no column claims one. */
+  unordered?: boolean
 }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`accountsList.${key}`, o)
@@ -46,9 +48,9 @@ export function AccountsList(p: {
         <thead className="border-b border-[rgb(var(--border-secondary))]">
           <tr>
             {p.fields.map((f) => (
-              <th key={f.id} aria-sort={f.id === 'owed' ? 'descending' : undefined} className={cn(TH, end(f))}>
+              <th key={f.id} aria-sort={f.id === 'owed' && !p.unordered ? 'descending' : undefined} className={cn(TH, end(f))}>
                 {f.label}
-                {f.id === 'owed' && <ArrowDown className="ml-1 inline h-3 w-3 align-[-1px]" aria-hidden="true" />}
+                {f.id === 'owed' && !p.unordered && <ArrowDown className="ml-1 inline h-3 w-3 align-[-1px]" aria-hidden="true" />}
               </th>
             ))}
           </tr>

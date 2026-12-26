@@ -7,7 +7,7 @@
 
 import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { keepWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { keepRowsAcrossTerms, keepWhileSearching } from '@edforge/api-client/keep-while-searching'
 import { useInvoicesInfinite } from './useInvoicesInfinite'
 import { useSchoolPaymentsInfinite } from './useSchoolPaymentsInfinite'
 import { useStudentAccountsInfinite } from './useStudentAccountsInfinite'
@@ -1039,8 +1039,10 @@ export const studentKeys = {
 }
 
 export function useSearchStudents(schoolId: string, search: string) {
+  const queryKey = studentKeys.search(schoolId, search)
   return useQuery({
-    queryKey: studentKeys.search(schoolId, search),
+    queryKey,
+    placeholderData: search.length >= 2 ? keepRowsAcrossTerms(queryKey) : undefined,
     // A newer search cancels the read it replaces (S13-14).
     queryFn: ({ signal }) => searchStudents(schoolId, search, undefined, signal),
     enabled: !!schoolId && search.length >= 2,

@@ -57,6 +57,17 @@ describe('installRateLimitBackoff', () => {
     expect(onBusy).not.toHaveBeenCalled()
   })
 
+  it('does not wait or ask again when the hosting check answers 429', async () => {
+    const { instance, sleep, onBusy } = client([])
+    const send = vi.fn<AxiosAdapter>((config) =>
+      Promise.reject(Object.assign(new Error('status 429'), { config, response: { status: 429, data: '', headers: { 'x-vercel-mitigated': 'challenge' }, config } })),
+    )
+    await instance.get('/x', { adapter: send }).catch(() => undefined)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(sleep).not.toHaveBeenCalled()
+    expect(onBusy).not.toHaveBeenCalled()
+  })
+
   it('stops after two retries and says EdForge is busy', async () => {
     const { instance, sleep, onBusy, calls } = client(['429', '429', '429', 'ok'])
     const err = await instance.get('/finance/invoices').catch((e: unknown) => e)
