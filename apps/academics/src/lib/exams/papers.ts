@@ -191,6 +191,8 @@ export interface PaperUpdate {
   maxMarks?: number
   passingMarks?: number
   creditHours?: number
+  /** null removes the parts. */
+  components?: ExamComponentDto[] | null
   /** null clears the field. */
   sittingDate?: string | null
   startTime?: string | null
@@ -201,17 +203,15 @@ export interface PaperDiff {
   create: PaperDraft[]
   update: Array<{ draft: PaperDraft; examCourseId: string; data: PaperUpdate }>
   remove: ExamCourseResponseDto[]
-  /** Parts changed: PATCH drops `components` (B8), so the new paper is created first, then the old one deleted, carrying its learning standards. */
-  replace: Array<{ draft: PaperDraft; old: ExamCourseResponseDto }>
 }
 
-function sameComponents(a: readonly ExamComponentDto[] | undefined, b: readonly ExamComponentDto[] | undefined): boolean {
-  const norm = (c: readonly ExamComponentDto[] | undefined) => JSON.stringify((c ?? []).map((x) => [x.code, x.fullMarks, x.passMarks]))
+export function sameComponents(a: readonly ExamComponentDto[] | null | undefined, b: readonly ExamComponentDto[] | null | undefined): boolean {
+  const norm = (c: readonly ExamComponentDto[] | null | undefined) => JSON.stringify((c ?? []).map((x) => [x.code, x.fullMarks, x.passMarks]))
   return norm(a) === norm(b)
 }
 
 export function diffPapers(saved: readonly ExamCourseResponseDto[], drafts: readonly PaperDraft[]): PaperDiff {
-  const out: PaperDiff = { create: [], update: [], remove: [], replace: [] }
+  const out: PaperDiff = { create: [], update: [], remove: [] }
   const byId = new Map(saved.map((p) => [p.examCourseId, p]))
   const kept = new Set<string>()
   for (const d of drafts) {
@@ -222,11 +222,9 @@ export function diffPapers(saved: readonly ExamCourseResponseDto[], drafts: read
     }
     kept.add(old.examCourseId)
     const t = paperTotals(d)
-    if (!sameComponents(old.components, t.components)) {
-      out.replace.push({ draft: { ...d, learningStandardIds: paperStandards(old) }, old })
-      continue
-    }
     const data: PaperUpdate = {}
+    // Changed in place: removing and adding the paper again would lose its marks.
+    if (!sameComponents(old.components, t.components)) data.components = t.components ?? null
     if (t.maxMarks !== old.maxMarks) data.maxMarks = t.maxMarks
     if (t.passingMarks !== old.passingMarks) data.passingMarks = t.passingMarks
     if (d.creditHours !== undefined && d.creditHours !== old.creditHours) data.creditHours = d.creditHours
