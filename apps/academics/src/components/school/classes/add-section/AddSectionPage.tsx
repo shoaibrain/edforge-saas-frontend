@@ -234,7 +234,7 @@ function Form({ c, choices, staff, rooms }: { c: Classes; choices: GradeChoice[]
       failed={failure}
       busy={save.isPending ? t('common:hig.saving') : undefined}
       wayOut={{ label: t('common:cancel'), onPress: cancel }}
-      commit={{ label: commitLabel, onPress: submit, enabled: ready }}
+      commit={{ label: commitLabel, icon: <Plus className="h-4.5 w-4.5" aria-hidden="true" />, onPress: submit, enabled: ready }}
     />
   ) : null
 
