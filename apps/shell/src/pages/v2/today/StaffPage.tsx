@@ -9,7 +9,7 @@ import { ErrorState, OfflineBanner, OverviewPair, OverviewSection, Skeleton, Ske
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { useSettings } from '../../../lib/shell-context'
+import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { useAuthStore } from '../../../stores/auth.store'
 import { longDay } from '../long-day'
 import { PageTitle } from '../PageTitle'
@@ -37,8 +37,8 @@ export function StaffPage({ schoolId, href }: { schoolId: string; href: Href }) 
   useFramePage()
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
-  const settings = useSettings()
-  const today = schoolToday(settings.timezone)
+  const { zone } = useSchoolZone()
+  const today = schoolToday(zone)
   const term = useTermName(schoolId, today)
   const userId = useAuthStore((s) => s.user?.id) ?? ''
   const { leave, week } = useStaffToday(schoolId, today, userId)
