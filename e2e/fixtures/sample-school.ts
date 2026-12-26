@@ -25,6 +25,7 @@ import { LATE_INVOICES } from '../../test-utils/fixtures/sample-school/money'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
 import { serveHandlers } from './msw-route'
 import { AUTH_STORAGE_KEY } from './role-data.mjs'
+import { fixDate } from './fix-date'
 
 const json = (body: unknown) => ({ contentType: 'application/json', body: JSON.stringify(body) })
 const gets = (page: Page, glob: string, body: () => unknown) => page.route(glob, (route) => (route.request().method() === 'GET' ? route.fulfill(json(body())) : route.fallback()))
@@ -94,19 +95,7 @@ function importDryRun(students: Record<string, string>[], classes: ReadonlySet<s
 export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string }): Promise<void> {
   const school = SAMPLE.school
 
-  // Fix only Date. page.clock also replaces the timers, and in Safari they can stall, so the page never redraws.
-  await page.addInitScript((at) => {
-    const Real = Date
-    class Fixed extends Real {
-      constructor(...args: unknown[]) {
-        super(...((args.length ? args : [at]) as [number]))
-      }
-      static override now() {
-        return at
-      }
-    }
-    globalThis.Date = Fixed as DateConstructor
-  }, new Date(opts.now ?? SAMPLE.now.iso).getTime())
+  await fixDate(page, opts.now ?? SAMPLE.now.iso)
   await serveHandlers(page, sampleSchoolHandlers({ persona: opts.persona, drawn: true, now: opts.now }), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
 
   if (opts.persona === 'visitor') {
