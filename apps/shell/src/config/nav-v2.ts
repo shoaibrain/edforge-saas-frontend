@@ -202,6 +202,7 @@ interface PlaceMeta {
   requiresActiveSchool?: boolean
   requiresSchoolFeature?: NavItem['requiresSchoolFeature']
   requiresAcadFlag?: NavItem['requiresAcadFlag']
+  requiresAnySwitch?: NavItem['requiresAnySwitch']
 }
 
 /** What the frame needs to draw each place that has a page on uat. */
@@ -213,7 +214,7 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   calendar: { labelKey: 'calendar', icon: CalendarDays, permission: { action: 'view', resource: 'calendar' } },
   // Settings opens Your profile, which every role has (pages/SettingsPage), so it asks for no permission.
   settings: { labelKey: 'settings', icon: Settings },
-  messages: { labelKey: 'messages', icon: MessageSquare, requiresActiveSchool: true },
+  messages: { labelKey: 'messages', icon: MessageSquare, requiresActiveSchool: true, requiresAnySwitch: ['acadConversations', 'acadSystemMessages'] },
   'academics-overview': { labelKey: 'overview', icon: LayoutGrid, permission: STUDENTS_VIEW },
   students: { labelKey: 'students', icon: GraduationCap, permission: STUDENTS_VIEW, requiresActiveSchool: true },
   classes: { labelKey: 'classes', icon: Presentation, permission: { action: 'view', resource: 'classes' }, requiresActiveSchool: true },
@@ -263,6 +264,7 @@ export interface V2Place {
   requiresActiveSchool?: boolean
   requiresSchoolFeature?: NavItem['requiresSchoolFeature']
   requiresAcadFlag?: NavItem['requiresAcadFlag']
+  requiresAnySwitch?: NavItem['requiresAnySwitch']
 }
 
 const GLYPHS = new Set<string>([
@@ -301,6 +303,8 @@ function placeOf(entry: NavEntry, role: V2Role, every: boolean): V2Place | null 
     requiresActiveSchool: meta.requiresActiveSchool,
     requiresSchoolFeature: meta.requiresSchoolFeature,
     requiresAcadFlag: meta.requiresAcadFlag,
+    // The capture build's sample school draws every approved place.
+    requiresAnySwitch: drawsEveryPlace() ? undefined : meta.requiresAnySwitch,
   }
 }
 
@@ -483,6 +487,7 @@ function toNavItem(place: V2Place): NavItem {
     requiresActiveSchool: place.requiresActiveSchool,
     requiresSchoolFeature: place.requiresSchoolFeature,
     requiresAcadFlag: place.requiresAcadFlag,
+    requiresAnySwitch: place.requiresAnySwitch,
   }
 }
 
