@@ -217,7 +217,9 @@ function Accounts({ schoolId }: { schoolId: string }) {
         ]
       : []),
   ] as [NonNullable<AccountsSearch['show']>, string][]
+  const toPromises = !accountant && view.chip !== 'promised'
   const more = [
+    ...(toPromises ? [{ label: k('preset.promised'), onSelect: () => go({ chip: 'promised', sel: undefined }) }] : []),
     ...shows.filter(([value]) => value !== view.show).map(([value, label]) => ({ label, onSelect: () => go({ show: value, sel: undefined }) })),
     { label: enrolledOnly ? k('withLeavers') : k('enrolledOnly'), onSelect: () => go({ status: enrolledOnly ? 'all' : undefined, sel: undefined }) },
     ...(onLate ? [{ label: view.order === 'amount' ? k(contract ? 'byFollowUp' : 'byDays') : k('byAmount'), onSelect: () => go({ order: view.order === 'amount' ? undefined : 'amount' }) }] : []),
@@ -258,6 +260,8 @@ function Accounts({ schoolId }: { schoolId: string }) {
     ) : undefined
 
   const footKey = contract && view.order !== 'amount' ? 'footFollowUp' : 'foot'
+  // A count is only said when these rows are all there are.
+  const countable = !moreRows && !lateCut && !late.partial
   const table = (
     <TableBeside
       kind="quick"
@@ -295,7 +299,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
         stateView={state === 'error' ? <ErrorState title={l('empty.error')} onRetry={() => void list.refetch()} /> : undefined}
         note={note}
         more={phone ? undefined : more}
-        foot={onLate && !state ? (view.chip === 'promised' ? k('footPromised') : moreRows ? k(footKey) : k(`${footKey}Counted`, { count: rows.length })) : undefined}
+        foot={onLate && !state ? (view.chip === 'promised' ? k('footPromised') : countable ? k(`${footKey}Counted`, { count: rows.length }) : k(footKey)) : undefined}
         onEndReached={moreRows ? () => list.loadMore() : undefined}
       />
     </TableBeside>
@@ -368,6 +372,12 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const ways = [...(canViewStudents ? [{ href: STUDENTS_HREF, label: l('students') }] : []), ...moneyWays]
   const below = (
     <div className="flex flex-wrap items-center gap-x-5">
+      {phone && toPromises && !byFamily && (
+        <button type="button" onClick={() => go({ chip: 'promised', sel: undefined })} className="inline-flex min-h-11 items-center gap-1 text-phone-subhead font-medium text-[rgb(var(--tint-ink))]">
+          {k('preset.promised')}
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
       {phone && contract && !byFamily && (
         <button type="button" onClick={() => go({ group: 'family', sel: undefined })} className="inline-flex min-h-11 items-center gap-1 text-phone-subhead font-medium text-[rgb(var(--tint-ink))]">
           {k('byFamily')}

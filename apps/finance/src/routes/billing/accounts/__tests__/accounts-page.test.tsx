@@ -7,6 +7,7 @@
 import type * as OwedModule from '../../../../../../../packages/finance-services/src/utils/owed'
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import Page from '../index'
 import { paritySummary } from '../../../../../../../test-utils/fixtures/parity-school'
 
@@ -234,6 +235,41 @@ describe('Accounts', () => {
     render(<Page />)
     expect(screen.queryByRole('button', { name: 'accountsList.quick.pay' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'accountsList.pay' })).toBeNull()
+  })
+})
+
+describe('what the drawing has no pill or count for', () => {
+  const wentTo = () => h.navigate.mock.calls.map((c) => (c[0] as { search: (p: Record<string, unknown>) => unknown }).search({}))
+
+  it('gives a principal or admin the promises view on a phone', () => {
+    h.phone = true
+    render(<Page />)
+    fireEvent.click(screen.getByRole('button', { name: 'accountsFamily.preset.promised' }))
+    expect(wentTo()).toContainEqual(expect.objectContaining({ chip: 'promised' }))
+  })
+
+  it('gives a principal or admin the promises view under More', async () => {
+    render(<Page />)
+    for (const trigger of document.querySelectorAll('[aria-haspopup="menu"]')) {
+      await userEvent.click(trigger)
+      if (screen.queryByText('accountsFamily.preset.promised')) break
+    }
+    expect(screen.getByRole('menuitem', { name: 'accountsFamily.preset.promised' })).toBeInTheDocument()
+    await userEvent.click(screen.getByText('accountsFamily.preset.promised'))
+    expect(wentTo()).toContainEqual(expect.objectContaining({ chip: 'promised' }))
+  })
+
+  it.each([
+    ['all the late rows are here', false, 'footCounted'],
+    ['the amount order stopped at the first page', true, 'foot'],
+  ])('counts the students under the list only when %s', (_name, cut, key) => {
+    h.search = { order: 'amount' }
+    h.items = cut ? Array.from({ length: 50 }, (_, i) => ({ ...ACCOUNTS[1]!, id: `c${i}`, studentId: `c${i}` })) : null
+    h.hasMore = cut
+    render(<Page />)
+    const foot = screen.getByText(new RegExp(`^accountsFamily\\.foot`))
+    expect(foot.textContent).toContain(`accountsFamily.${key}`)
+    expect(foot.textContent?.includes('footCounted')).toBe(!cut)
   })
 })
 
