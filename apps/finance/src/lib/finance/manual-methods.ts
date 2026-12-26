@@ -12,10 +12,9 @@ import { paymentMethod } from './payments'
 
 export type ManualMethod = ManualPaymentGateway
 
-export const OFFLINE_METHODS = ['cash', 'bank_transfer', 'cheque'] as const satisfies readonly ManualMethod[]
+const OFFLINE_METHODS = ['cash', 'bank_transfer', 'cheque'] as const satisfies readonly ManualMethod[]
 export const WALLET_METHODS = ['esewa', 'khalti', 'fonepay', 'connectips'] as const satisfies readonly ManualMethod[]
 
-export type OfflineMethod = (typeof OFFLINE_METHODS)[number]
 export type WalletMethod = (typeof WALLET_METHODS)[number]
 
 /** The methods the counter offers: the wallets only on PABSON schools. */

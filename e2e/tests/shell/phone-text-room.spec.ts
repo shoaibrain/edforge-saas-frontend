@@ -45,7 +45,7 @@ test('a payment gateway’s description has a line to run along', async ({ page 
 })
 
 test('a task’s name is whole beside Cancel', async ({ page }) => {
-  for (const [path, name] of [['/finance/credit-notes/new', 'New credit note'], ['/finance/payments/record', 'Take a payment'], ['/finance/configuration/discount-rules/new', 'New discount rule']] as const) {
+  for (const [path, name] of [['/finance/credit-notes/new', 'New credit note'], ['/finance/configuration/discount-rules/new', 'New discount rule']] as const) {
     await page.goto(path)
     const title = page.locator('[data-task-bar] h1', { hasText: name })
     await expect(title).toBeVisible()
@@ -53,4 +53,12 @@ test('a task’s name is whole beside Cancel', async ({ page }) => {
     const cancel = (await page.locator('[data-task-cancel]').boundingBox())!
     expect(cancel.x + cancel.width).toBeLessThanOrEqual((await title.boundingBox())!.x)
   }
+})
+
+test('the counter’s name is whole, with the way out at the foot', async ({ page }) => {
+  await page.goto('/finance/counter')
+  const title = page.locator('[data-task-title-bar] span', { hasText: 'Take a payment' })
+  await expect(title).toBeVisible()
+  expect(await title.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+  await expect(page.locator('[data-task-way-out]')).toBeVisible()
 })
