@@ -18,7 +18,7 @@ export function NoSchool({ schoolId, today }: { schoolId: string; today: string 
   const { name, line } = closedDay(dates.data?.items ?? [], today)
   return (
     <OverviewTask
-      eyebrow={name && <><span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-md bg-area-academics-soft text-area-academics-ink [&>svg]:h-3.5 [&>svg]:w-3.5"><CalendarDays /></span>{name}</>}
+      eyebrow={name && <><span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2"><CalendarDays /></span>{name}</>}
       title="No school today"
       line={dates.isLoading ? '\u00a0' : line}
     />
