@@ -99,7 +99,9 @@ export function CalendarPage({ role }: { role: V2Role }) {
         return { from: week[0]!.date, to: week[6]!.date }
       case 'schedule': {
         const first = weekStartOf(day, weekStart)
-        return { from: weeks.back ? addIsoDays(first, -7 * weeks.back) : day, to: addIsoDays(first, 6 + 7 * weeks.on) }
+        // A week with under three days left says too little of what is coming, and a short list has nothing to scroll for more.
+        const next = addIsoDays(day, 2) > addIsoDays(first, 6) ? 1 : 0
+        return { from: weeks.back ? addIsoDays(first, -7 * weeks.back) : day, to: addIsoDays(first, 6 + 7 * (weeks.on + next)) }
       }
       default:
         return { from: month[0]!.date, to: month[month.length - 1]!.date }
