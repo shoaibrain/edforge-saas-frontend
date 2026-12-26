@@ -20,6 +20,7 @@ import type {
 } from '@aibrains/shared-types'
 import { apiGet, apiPatch, apiPost } from '../../index'
 import { asStaff, given, metaFor, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id, type ListPage } from './read'
+import { useSettledQuery } from '../../settled-term'
 
 const BASE = '/academics/students'
 
@@ -51,11 +52,12 @@ const touched = [['students'], ['enrollments'], ['families'], ['sections']]
 
 /** The roster, searched and filtered by the server. `total` counts every match, not the rows read so far. */
 export function useStudentList(schoolId: Id, query: StudentListQuery = {}, { canRead, role }: Access = {}) {
-  const { include, ...rest } = query
+  const { query: asked, hold } = useSettledQuery(query)
+  const { include, ...rest } = asked
   return useKindPages({
-    queryKey: studentKindKeys.list(schoolId, query, role),
+    queryKey: studentKindKeys.list(schoolId, asked, role),
     fetch: (cursor) => apiGet<StudentListResponseDto>(BASE, given({ schoolId, ...rest, include: include?.join(','), total: true, cursor }), metaFor(role)),
-    ready: !!schoolId, canRead,
+    ready: !!schoolId && !hold, canRead,
   })
 }
 

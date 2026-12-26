@@ -21,6 +21,8 @@ export interface SpineItem {
   tone?: 'warning'
   /** The item's one button, drawn by the page (filled for the page's one filled button, P-2). */
   action?: ReactNode
+  /** What the card holds in place of its words and button: requests decided on the row. */
+  body?: ReactNode
 }
 
 export interface SpineRowView {
@@ -87,12 +89,14 @@ function Item({ it, st }: { it: SpineItem; st: SpineState }) {
         st === 'now' && '[&+&]:bg-transparent [&+&]:px-4 [&+&]:py-1 [&+&]:shadow-none phone:[&+&]:px-0 phone:[&+&]:py-0.5',
       )}
     >
+      {it.body ? <div className="min-w-0 flex-1">{it.body}</div> : <>
       <div className="min-w-0 flex-1">
         {it.at && <span className="float-right ml-3 text-phone-footnote leading-4.5 tabular-nums text-text-secondary">{it.at}</span>}
         <b className={cn('block text-phone-subhead leading-5.25', flat ? 'font-medium' : 'font-semibold', it.tone === 'warning' && 'text-state-warning-fg')}>{it.title}</b>
         {it.sub && <span className={cn('mt-px block text-phone-footnote leading-4.5', it.tone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{it.sub}</span>}
       </div>
       {it.action && <div className="flex-none phone:[&>*]:w-full phone:[&>*]:justify-center">{it.action}</div>}
+      </>}
     </div>
   )
 }

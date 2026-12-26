@@ -75,6 +75,16 @@ describe('Buses', () => {
     expect(m.navigate).toHaveBeenCalledWith(expect.objectContaining({ search: { bus: 'v2' } }))
   })
 
+  it('sends the trail for one bus, and takes it back on the way out', () => {
+    const sent: unknown[] = []
+    const hear = (e: Event) => sent.push((e as CustomEvent).detail)
+    window.addEventListener('edforge:trail', hear)
+    m.search = { bus: 'v2' }
+    open().unmount()
+    window.removeEventListener('edforge:trail', hear)
+    expect(sent).toEqual([{ path: '/people/transport/buses', items: [{ label: 'Buses', path: '/people/transport/buses' }, { label: 'Bus 2' }] }, {}])
+  })
+
   it('draws no papers for a school without them', () => {
     m.papers = 'off'
     open()

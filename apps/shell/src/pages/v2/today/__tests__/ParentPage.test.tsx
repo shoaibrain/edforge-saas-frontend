@@ -2,6 +2,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
 import { initI18n } from '@edforge/i18n'
 import { server } from '../../../../../../../test-utils/mocks/server'
 import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/sample-school'
@@ -65,7 +66,8 @@ describe('a parent’s Today', () => {
     const anna = await card('Anna')
     expect(anna.getByText('Came in at 10:05 AM, marked late')).toBeInTheDocument()
     expect(anna.getByText('Fees paid up')).toBeInTheDocument()
-    expect(anna.getAllByRole('link')).toHaveLength(3)
+    expect(anna.getAllByRole('link')).toHaveLength(4)
+    expect(anna.getByRole('link', { name: /^Ask for leave for / }).getAttribute('href')).toMatch(/^\/home\?leave=./)
   })
 
   it('opens each child’s own attendance, grades, timetable and fees', async () => {
@@ -89,6 +91,14 @@ describe('a parent’s Today', () => {
     expect(screen.getByText('Parent-teacher meeting, Grade 8 B')).toBeInTheDocument()
     expect(await screen.findByText(/you haven’t booked a time yet/)).toBeInTheDocument()
     expect(screen.getByText('Winter term exams begin')).toBeInTheDocument()
+  })
+
+  it('does not pass a failed classes read off as nothing due', async () => {
+    server.use(http.get('*/academics/students/:studentId/sections', () => HttpResponse.error()))
+    show()
+    const ethan = await card('Ethan')
+    expect(await ethan.findByText("Couldn't load Ethan’s day. The rest of Today is up to date.", undefined, { timeout: 5000 })).toBeInTheDocument()
+    expect(ethan.getByText('$4,500 due')).toBeInTheDocument()
   })
 
   it('says whose day could not be read, and still draws the other', async () => {

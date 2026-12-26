@@ -37,6 +37,8 @@ vi.mock('@edforge/date-utils', async (orig) => {
 })
 vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useOnlineStatus: () => net.online }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+// A school that takes no student leave: only the staff's is drawn here.
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeatureSwitches: () => ({ status: 'ready', isOn: () => false }) }))
 
 import LeavePage from '../leave'
 

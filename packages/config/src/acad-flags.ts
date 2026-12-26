@@ -47,6 +47,8 @@ export const ACAD_UI_FLAGS = {
   acadDayRoutines: 'internal',
   acadStaffReminders: 'internal',
   acadExamReads: 'internal',
+  // Publish-all in one request (edforge#1770): off for real schools until timed on a large exam.
+  acadExamBulkPublish: 'internal',
   acadPhoneReads: 'internal',
   acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
@@ -55,13 +57,13 @@ export const ACAD_UI_FLAGS = {
   // Transport rules settings (edforge#2666) and the recorded handovers its walk-home rule needs.
   acadTransportRules: 'internal',
   acadTransportHandovers: 'internal',
-  /** Students on the Leave page. A request opens in the staff sheet, which no design draws for a student yet. */
-  acadStudentLeaveQueue: 'sample',
+  /** The residence pages' menu entries, on the builds that draw them on trial (nav-v2 TRIAL_ON_UAT). */
+  acadResidential: 'internal',
   /**
-   * Asking for your own leave. The page sends for real, but the school's `acadStaffSelfLeave` must be on, the answer
-   * reaches no notification yet, and a request can be taken back only from the toast.
+   * Asking for your own leave: the test workspace, where the school's `acadStaffSelfLeave` is on. The answer reaches
+   * no notification yet, and a request can be taken back only from the toast.
    */
-  acadLeaveAsk: 'sample',
+  acadLeaveAsk: 'internal',
   // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
   // Classes, To fix: moving a student to another grade's class and correcting the enrolled grade.
   // Each needs one all-or-nothing server write that isn't deployed yet.
@@ -117,6 +119,7 @@ export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
   'acadPortalTimetable',
   'acadDayRoutines',
   'acadExamReads',
+  'acadExamBulkPublish',
   'acadPhoneReads',
   'acadSectionsSetup',
   'acadCalendarBlockPatch',

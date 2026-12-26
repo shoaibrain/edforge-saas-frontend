@@ -25,6 +25,7 @@ const SCHOOL = SAMPLE.school.id
 const TODAY = SAMPLE.now.date
 const route = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 const net = vi.hoisted(() => ({ online: true }))
+/** The school's `acadStudentLeave` switch. */
 const flag = vi.hoisted(() => ({ on: true }))
 const go = vi.hoisted(() => vi.fn())
 vi.mock('@tanstack/react-router', () => ({
@@ -34,7 +35,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: 'GENERIC' }) }))
-vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: () => flag.on }))
+vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: () => true }))
 vi.mock('@edforge/config/school-context-channel', async (orig) => ({ ...(await orig<object>()), navigateApp: go }))
 vi.mock('@edforge/date-utils', async (orig) => {
   const real = await orig<{ useSchoolDate: () => object; formatSchoolTime: (value: string | Date, options?: object) => string }>()
@@ -49,7 +50,7 @@ function open(who: Who) {
   const admin = who === 'TenantAdmin'
   const user = { id: 'me', email: 'me@school.example', name: 'Me', globalRole: admin ? 'TenantAdmin' : 'StandardUser', tenantId: SAMPLE.tenant.id, assignments: admin ? {} : { [SCHOOL]: who } }
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  client.setQueryData(featureSwitchesKey(), { acadStudentLeave: true })
+  client.setQueryData(featureSwitchesKey(), { acadStudentLeave: flag.on })
   const Providers = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <ABACContext.Provider value={{ user, activeSchoolId: SCHOOL, permissionsBySchool: null } as never}>{children}</ABACContext.Provider>
@@ -108,7 +109,7 @@ describe('whose leave each role is offered', () => {
     expect(screen.queryByText('Angelina Turner')).toBeNull()
   })
 
-  it('with the flag off a leader has no control, and no request is read', async () => {
+  it('with the switch off a leader has no control, and no request is read', async () => {
     const asked = vi.fn()
     queue(() => {
       asked()

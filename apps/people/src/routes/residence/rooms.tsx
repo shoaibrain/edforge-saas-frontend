@@ -11,7 +11,8 @@ import { useContext, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { BedDouble, BookOpen, KeyRound, Plus } from 'lucide-react'
 import { ABACContext, isSampleCapture, useIsTenantAdmin, usePersonas } from '@edforge/abac'
-import { useOwnAccount, useResidenceRooms, useResidences, useResidencies, useStaffList } from '@edforge/api-client/hooks'
+import { useOwnAccount, useResidenceRooms, useResidences, useResidencies } from '@edforge/api-client/hooks'
+import { useAllStaff } from '../../hooks/useAllStaff'
 import { useSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
@@ -113,7 +114,7 @@ function Plan({ schoolId, residence, others, onResidence, canGive, givenBy, open
   const [search, setSearch] = useState('')
   const [floor, setFloor] = useState('all')
   const inDock = useDockOwnsSearch()
-  const staff = useStaffList(schoolId, { limit: 200 })
+  const staff = useAllStaff(schoolId)
   const [giving, setGiving] = useState<{ room: Room; bed: string }>()
 
   const from = useMemo(() => previewFrom(stays.data ?? [], today), [stays.data, today])
