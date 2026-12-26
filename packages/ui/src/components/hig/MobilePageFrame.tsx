@@ -293,7 +293,7 @@ export function MobilePageFrame({
 
   const body = (
     // A pushed screen's floating action sits over the bottom of the page: leave room so the last rows can scroll clear of it (#1069).
-    <div className={cn('flex flex-1 flex-col gap-5 px-4', titleDisplay === 'content' ? 'pt-0' : 'pt-3', pushed && (primaryAction || secondaryAction) ? 'pb-28' : 'pb-8')}>
+    <div className={cn('flex flex-1 flex-col gap-5 px-fixed-16', titleDisplay === 'content' ? 'pt-0' : 'pt-3', pushed && (primaryAction || secondaryAction) ? 'pb-28' : 'pb-8')}>
       {state === 'error' ? (
         <ErrorState
           size="card"

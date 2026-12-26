@@ -2261,6 +2261,7 @@
     }
   },
   "heldPayment": {
+    "offline": "Taking a payment needs a connection.",
     "title": "This payment may have been recorded",
     "line": "{{amount}} by {{method}}, dated {{date}}. The connection dropped before the server answered.",
     "sendHelp": "Sending the same payment again records it once at most.",
@@ -3257,7 +3258,9 @@
       "none": "No one to call",
       "named": "{{name}} ({{relationship}})",
       "call": "Call {{name}}, {{phone}}",
-      "noPhone": "No phone recorded"
+      "noPhone": "No phone recorded",
+      "restricted": "Do not contact",
+      "askOffice": "Ask the office before calling"
     },
     "byGrade": {
       "label": "Owed, biggest grades",
