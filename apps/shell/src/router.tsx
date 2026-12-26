@@ -105,6 +105,7 @@ const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-porta
 const ParentGradesPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentGradesPage'))
 const ParentAttendancePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentAttendancePage'))
 const ParentChildPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentChildPage'))
+const NoteLinkPage = lazyRouteComponent(() => import('./pages/parent-portal/NoteLinkPage'))
 const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentSchedulePage'))
 // Payment pages speak the payments namespace, fetched with the page (#711 PR-6).
 const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/parent-portal/FeePaymentPage')))
@@ -814,6 +815,18 @@ const academicsStudentRoute = createRoute({
   ),
 })
 
+// What a health room or incident alert links to.
+const incidentNoteRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/incidents/$noteId',
+  component: NoteLinkPage,
+})
+const healthNoteRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/health-room/$noteId',
+  component: NoteLinkPage,
+})
+
 // The school calendar (#717 CA-01): a shell page every module links to.
 const calendarRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -1067,6 +1080,8 @@ const routeTree = rootRoute.addChildren([
     academicsYearRoute,
     academicsClassroomRoute,
     academicsStudentRoute,
+    incidentNoteRoute,
+    healthNoteRoute,
     absenceNotesRoute,
     academicsRoute,
     calendarRoute,

@@ -32,6 +32,8 @@ import { useParentChildren, type ChildProfile } from '../../hooks/useParentChild
 import { RequirePermission } from '../../components/secure/RequirePermission'
 import { PortalRoleProvider } from '../../lib/portal-role'
 import { PortalAccessError } from '../portal-shared/PortalAccessError'
+import { useChildNotes } from '../../hooks/useChildNotes'
+import { NotesView, useNoteTime, useNotesLine } from './child-notes'
 
 const OPEN = new Set(['issued', 'partially_paid', 'overdue'])
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000)
@@ -91,10 +93,31 @@ function ChildRecord({ child }: { child: ChildProfile }) {
     queryKey: ['portal-child', schoolId, child.studentId],
     queryFn: () => apiGet<StudentResponseDto>(`/academics/students/${child.studentId}`, { schoolId }, request),
   })
+  if (view === 'notes') return <ChildNotes child={child} schoolId={schoolId} />
   if (view === 'family' || view === 'details') {
     return <RecordView child={child} view={view} data={record.data} failed={record.isError} retry={() => void record.refetch()} />
   }
   return <Overview child={child} schoolId={schoolId} data={record.data} failed={record.isError} retry={() => void record.refetch()} />
+}
+
+function useHomeroomTeacher(child: ChildProfile, schoolId: string) {
+  const navigate = useNavigate()
+  const leaveOn = useFeature('acadStudentLeave')
+  const leave = useStudentLeave(schoolId, child.studentId, { role: 'Parent', canRead: leaveOn })
+  const homeroom = (leave.data as { homeroomTeacherName?: string } | undefined)?.homeroomTeacherName
+  const messagesOn = useFeature('acadConversations')
+  const teachers = useRecipients(schoolId, { role: 'Parent', canRead: messagesOn && !!homeroom })
+  const named = teachers.rows.filter((r) => r.party.kind === 'staff' && r.about?.studentId === child.studentId && r.name === homeroom)
+  const teacher = named.length === 1 ? named[0] : undefined
+  const write = teacher
+    ? () => void navigate({ to: '/messages' as never, search: { view: 'teachers', to: teacher.party.id, about: child.studentId } as never })
+    : undefined
+  return { homeroom, teacher, write, leaveOn }
+}
+
+function ChildNotes({ child, schoolId }: { child: ChildProfile; schoolId: string }) {
+  const { teacher, write } = useHomeroomTeacher(child, schoolId)
+  return <NotesView child={child} teacher={teacher?.name} write={write} />
 }
 
 interface ReadState {
@@ -134,16 +157,10 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
   const classwork = useStudentClasswork(sections.data?.map((s) => s.sectionId) ?? [], schoolId)
   const invoices = useAllStudentInvoices(schoolId, child.studentId)
 
-  const leaveOn = useFeature('acadStudentLeave')
-  const leave = useStudentLeave(schoolId, child.studentId, { role: 'Parent', canRead: leaveOn })
-  const homeroom = (leave.data as { homeroomTeacherName?: string } | undefined)?.homeroomTeacherName
-  const messagesOn = useFeature('acadConversations')
-  const teachers = useRecipients(schoolId, { role: 'Parent', canRead: messagesOn && !!homeroom })
-  const named = teachers.rows.filter((r) => r.party.kind === 'staff' && r.about?.studentId === child.studentId && r.name === homeroom)
-  const teacher = named.length === 1 ? named[0] : undefined
-  const write = teacher
-    ? () => void navigate({ to: '/messages' as never, search: { view: 'teachers', to: teacher.party.id, about: child.studentId } as never })
-    : undefined
+  const { homeroom, teacher, write, leaveOn } = useHomeroomTeacher(child, schoolId)
+  const notes = useChildNotes(child.studentId)
+  const notesLine = useNotesLine(notes)
+  const noteTime = useNoteTime()
 
   const open = (invoices.data?.items ?? []).filter((inv) => OPEN.has(inv.status) && (inv.amountDue ?? 0) > 0)
   const feesKnown = !invoices.isLoading && !invoices.error && !invoices.isPartialError
@@ -185,7 +202,7 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
       : others.join(t('familyToday.and'))
   const health = [...(data?.medicalInfo?.conditions ?? []), ...(data?.medicalInfo?.allergies ?? [])].join(' · ')
 
-  const toView = (next: 'family' | 'details') => () =>
+  const toView = (next: 'family' | 'details' | 'notes') => () =>
     void navigate({ to: '/academics/students/$studentId' as never, params: { studentId: child.studentId } as never, search: { view: next } as never })
   const toPage = (to: string) => () => void navigate({ to: to as never, search: { child: child.studentId } as never })
 
@@ -212,14 +229,24 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-5">
-          {late > 0 && oldest && (
+          {(notes.unread.length > 0 || (late > 0 && oldest)) && (
             <GroupedList header={<span className="text-[rgb(var(--state-warning-fg))]">{t('child.needsAttention')}</span>}>
-              <ListRow
-                className="bg-[rgb(var(--state-warning-bg))]"
-                title={t('child.lateTitle', { what: billingPeriodName(oldest, language) || t('familyToday.fees'), count: late, n: n(late) })}
-                subtitle={t('child.lateLine', { amount, day: formatSchoolDate(oldest.dueDate, 'monthDay', { language }) })}
-                onPress={fees}
-              />
+              {notes.unread.length > 0 && (
+                <ListRow
+                  className="bg-[rgb(var(--state-warning-bg))]"
+                  title={<span data-clarity-mask="true">{t('child.notes.card', { count: notes.unread.length, n: n(notes.unread.length), name: child.firstName })}</span>}
+                  subtitle={t('child.notes.sent', { when: noteTime(notes.unread.map((x) => x.toldAt).sort().reverse()[0]) })}
+                  onPress={toView('notes')}
+                />
+              )}
+              {late > 0 && oldest && (
+                <ListRow
+                  className="bg-[rgb(var(--state-warning-bg))]"
+                  title={t('child.lateTitle', { what: billingPeriodName(oldest, language) || t('familyToday.fees'), count: late, n: n(late) })}
+                  subtitle={t('child.lateLine', { amount, day: formatSchoolDate(oldest.dueDate, 'monthDay', { language }) })}
+                  onPress={fees}
+                />
+              )}
             </GroupedList>
           )}
           <GroupedList header={t('child.thisTerm')}>
@@ -246,12 +273,15 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
             </GroupedList>
           )}
         </div>
-        {data && (
-          <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
+          {(data || !notes.off) && (
             <GroupedList header={t(health ? 'child.familyAndHealth' : 'child.family')}>
-              <ListRow title={t('child.family')} subtitle={familyLine && <span data-clarity-mask="true">{familyLine}</span>} onPress={toView('family')} />
+              {data && <ListRow title={t('child.family')} subtitle={familyLine && <span data-clarity-mask="true">{familyLine}</span>} onPress={toView('family')} />}
               {health && <ListRow title={t('child.health')} subtitle={<span data-clarity-mask="true">{health}</span>} />}
+              {!notes.off && <ListRow title={t('child.notes.title')} subtitle={notesLine} onPress={toView('notes')} />}
             </GroupedList>
+          )}
+          {data && (
             <GroupedList header={t('child.record')}>
               <ListRow
                 title={t('child.details')}
@@ -259,9 +289,9 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
                 onPress={toView('details')}
               />
             </GroupedList>
-          </div>
-        )}
-        {!data && !failed && <Skeleton className="h-40" />}
+          )}
+          {!data && !failed && <Skeleton className="h-40" />}
+        </div>
       </div>
     </div>
   )
