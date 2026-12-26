@@ -59,6 +59,10 @@ class AppQueryClient extends QueryClient {
   }) as unknown as QueryClient['defaultQueryOptions']
 }
 
+setNoAnswerWords((kind) =>
+  String(i18n.t(kind === 'offline' ? 'common:needsConnection' : kind === 'write' ? 'common:unanswered' : 'common:unreachable')),
+)
+
 export const queryClient = new AppQueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
