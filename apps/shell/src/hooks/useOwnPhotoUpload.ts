@@ -61,7 +61,8 @@ export function useStudentPhotoGate(): StudentPhotoGate {
   const gate = useStudentPhotoRule()
   if (gate === 'no') return 'no'
   if (switches.isLoading) return 'loading'
-  return documentsOn ? gate : 'no'
+  // Switches that couldn't be read offer nothing, not even on what was read before.
+  return documentsOn && !switches.isError ? gate : 'no'
 }
 
 export function useOwnPhotoUploadAllowed(): boolean {

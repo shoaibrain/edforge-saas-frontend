@@ -16,13 +16,17 @@ const state = vi.hoisted(() => ({
   dateOfBirth: undefined as string | undefined,
   hasRecord: true,
   documentsOn: true,
+  listed: false,
 }))
 const getSchoolConfiguration = vi.hoisted(() => vi.fn())
+const readSwitches = vi.hoisted(() => vi.fn())
 
 vi.mock('@edforge/abac', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useAcadFlag: (flag: string) => flag === 'acadStudentDocuments' && state.documentsOn,
+  isListedSchool: () => state.listed,
 }))
+vi.mock('@edforge/api-client/features', () => ({ featureSwitchesQuery: () => ({ queryKey: ['features'], queryFn: readSwitches }) }))
 
 vi.mock('../../stores/auth.store', () => ({ useAuthStore: (select: (s: unknown) => unknown) => select({ user: state.user }) }))
 vi.mock('../../stores/app.store', () => ({ useAppStore: (select: (s: unknown) => unknown) => select({ activeSchoolId: state.activeSchoolId }) }))
@@ -49,6 +53,8 @@ beforeEach(() => {
   state.dateOfBirth = '2011-03-02'
   state.hasRecord = true
   state.documentsOn = true
+  state.listed = false
+  readSwitches.mockReset()
 })
 
 describe('useStudentPhotoGate', () => {
@@ -61,6 +67,16 @@ describe('useStudentPhotoGate', () => {
     const off = withClient(() => useStudentPhotoGate())
     await settle()
     expect(off.result.current).toBe('no')
+  })
+
+  it('offers nothing when the server’s switches can’t be read', async () => {
+    state.user = PERSONAS.student
+    state.listed = true
+    readSwitches.mockRejectedValue(new Error('down'))
+    getSchoolConfiguration.mockResolvedValue({ schoolId: SCHOOLS.scoggins.id, features: { studentSelfPhotoUpload: true } })
+    const { result } = withClient(() => useStudentPhotoGate())
+    await waitFor(() => expect(result.current).toBe('no'))
+    expect(readSwitches).toHaveBeenCalled()
   })
 })
 
