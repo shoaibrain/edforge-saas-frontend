@@ -40,7 +40,7 @@ export interface PaymentsListProps {
   onSize: (size: number) => void
 }
 
-const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+const TH = 'px-3 py-2.5 text-left text-xs font-semibold text-[rgb(var(--text-secondary))]'
 const TD = 'px-3 py-3 align-middle'
 /** Column widths, by field id; Quick look narrows the table to its key columns. */
 const WIDTH: Record<string, [wide: string, narrow: string]> = {
@@ -89,12 +89,12 @@ export function PaymentsList(p: PaymentsListProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-      <table className="w-full table-fixed">
+    <div className="@container overflow-x-auto rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
+      <table className="w-full table-fixed @max-[36rem]:table-auto @max-[36rem]:min-w-max">
         <colgroup>
           <col className="w-10" />
           {p.fields.map((f) => (
-            <col key={f.id} className={WIDTH[f.id]?.[narrow ? 1 : 0]} />
+            <col key={f.id} className={cn(WIDTH[f.id]?.[narrow ? 1 : 0], '@max-[36rem]:w-auto!')} />
           ))}
         </colgroup>
         <thead className="bg-[rgb(var(--background-primary))]">

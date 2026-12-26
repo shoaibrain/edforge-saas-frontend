@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { initI18n } from '@edforge/i18n'
-import { formatDate, formatDateDual, formatDateMedium, formatDateTime, formatTime, tenantIsoDay } from './format-date'
-import { bsSubOf } from '../components/billing/invoice-detail/invoice-detail-utils'
+import { formatDate, formatDateAd, formatDateAdBs, formatDateDual, formatDateMedium, formatDateTime, formatTime, tenantIsoDay } from './format-date'
+import { adSubOf } from '../components/billing/invoice-detail/invoice-detail-utils'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 
 const BASE_SETTINGS: ResolvedSettings = {
@@ -138,7 +138,8 @@ describe('Bikram Sambat date of a timestamp names the tenant day (FIN-8.6)', () 
   it('takes the BS date from the tenant day, not the device day', () => {
     expect(tenantIsoDay('2026-11-12T20:00:00Z', pabson)).toBe('2026-11-13')
     expect(formatDateDual('2026-11-12T20:00:00Z', pabson)).toBe('2026-11-13 (BS: 2083/07/27)')
-    expect(bsSubOf('2026-11-12T20:00:00Z', pabson)).toBe('2083/07/27')
+    expect(formatDate('2026-11-12T20:00:00Z', pabson)).toBe('27 Kartik 2083')
+    expect(adSubOf('2026-11-12T20:00:00Z', pabson)).toBe('2026-11-13')
   })
 
   it('leaves a date-only value on its own day', () => {
@@ -180,7 +181,8 @@ describe('a date outside the BS range is never shown as a BS date (FIN-AG.13)', 
     const shown = formatDateDual(iso, pabson)
     expect(shown).toBe(`${iso} (BS: outside the supported calendar range)`)
     expect(shown).not.toContain('2000/01/01')
-    expect(bsSubOf(iso, pabson)).toBe('BS: outside the supported calendar range')
+    expect(adSubOf(iso, pabson)).toBeNull()
+    expect(formatDate(iso, pabson)).toMatch(/ AD$/)
   })
 
   it('still converts the last supported day', () => {
@@ -203,5 +205,20 @@ describe('formatDateMedium', () => {
 
   it('shows a dash for a missing date', () => {
     expect(formatDateMedium(null, BASE_SETTINGS).primary).toBe('\u2014')
+  })
+})
+
+describe('formatDate follows the school calendar', () => {
+  const bs: ResolvedSettings = { ...BASE_SETTINGS, timezone: 'Asia/Kathmandu', dateFormat: 'MM/DD/YYYY', calendarSystem: 'bikram_sambat', enableDualDateDisplay: false }
+
+  it('reads as Bikram Sambat on a Bikram Sambat school', () => {
+    expect(formatDate('2026-04-14', bs)).toBe('1 Baishakh 2083')
+    expect(formatDateTime('2026-04-13T20:00:00Z', { ...bs, timeFormat: '24h' })).toBe('1 Baishakh 2083, 01:45')
+    expect(formatDate('not a date', bs)).toBe('—')
+  })
+
+  it('keeps the Gregorian date where the text names it', () => {
+    expect(formatDateAd('2026-04-14', bs)).toBe('04/14/2026')
+    expect(formatDateAdBs('2026-04-14', bs)).toBe('04/14/2026 (BS: 2083/01/01)')
   })
 })

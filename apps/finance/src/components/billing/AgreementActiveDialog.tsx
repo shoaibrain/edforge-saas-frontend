@@ -21,7 +21,7 @@ import { useCallback, useEffect, useId, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle, ExternalLink, Loader2, ShieldCheck } from 'lucide-react'
-import { Button } from '@edforge/ui'
+import { Button, Textarea } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { useTranslation } from '@edforge/i18n'
 import { usePermission } from '@edforge/abac'
@@ -107,9 +107,9 @@ export function AgreementActiveDialog({
           </div>
         </div>
 
-        <div className="mb-4 space-y-3 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] p-3">
+        <div className="mb-4 space-y-3 rounded-lg bg-[rgb(var(--background-secondary))] p-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-medium uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
+            <span className="text-xs font-medium text-[rgb(var(--text-tertiary))]">
               {t('agreement.title')}
             </span>
             <UuidBadge value={agreementId} />
@@ -117,7 +117,7 @@ export function AgreementActiveDialog({
 
           {coveredFeeTypes.length > 0 && (
             <div className="space-y-1.5">
-              <span className="block text-xs font-medium uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
+              <span className="block text-xs font-medium text-[rgb(var(--text-tertiary))]">
                 {t('agreement.coveredFeeTypes')}
               </span>
               <p className="text-sm text-[rgb(var(--text-primary))]">
@@ -146,7 +146,7 @@ export function AgreementActiveDialog({
         )}
 
         {!canManage && !alreadyPriced && (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] p-3 text-xs text-[rgb(var(--text-secondary))]">
+          <div className="mb-4 flex items-start gap-2 rounded-lg bg-[rgb(var(--background-secondary))] p-3 text-xs text-[rgb(var(--text-secondary))]">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none text-[rgb(var(--text-tertiary))]" />
             <span>{t('agreement.overrideRequiresManage')}</span>
           </div>
@@ -210,7 +210,7 @@ export function OverrideReasonField({
       <label htmlFor={id} className="block text-sm font-medium text-[rgb(var(--text-primary))]">
         {t('agreement.overrideReasonLabel')}
       </label>
-      <textarea
+      <Textarea
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -221,7 +221,6 @@ export function OverrideReasonField({
         placeholder={t('agreement.overrideReasonPlaceholder')}
         aria-invalid={showError || undefined}
         aria-describedby={`${id}-hint`}
-        className="w-full rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 py-2 text-sm text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--tint)/0.4)]"
       />
       <p
         id={`${id}-hint`}
