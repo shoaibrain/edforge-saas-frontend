@@ -37,8 +37,6 @@ for (const size of SIZES) {
     })
 
     test('Invoices: the first invoice row', async ({ page }) => {
-      // Known fault on a Bikram Sambat school: the due cell stacks three lines and the row ends at 813.
-      test.fail(size.height === 800, 'first invoice row is below the fold at 1280 x 800')
       await mockFinanceApi(page)
       await page.goto('/finance/invoices')
       const first = page.locator('tbody tr').filter({ hasText: /INV-/ }).first()
@@ -62,9 +60,9 @@ for (const size of SIZES) {
 
     test('Take a payment: the page title, then the find field', async ({ page }) => {
       await mockFinanceApi(page)
-      await page.goto('/finance/payments/record')
-      await expect(page.getByRole('heading', { level: 1, name: 'Take a payment' })).toBeVisible()
-      const find = page.getByRole('combobox').or(page.getByRole('textbox')).first()
+      await page.goto('/finance/counter')
+      await expect(page.getByRole('heading', { level: 1, name: 'Who is paying?' })).toBeVisible()
+      const find = page.getByRole('searchbox').first()
       expect(await bottomOf(page, find)).toBeLessThanOrEqual(size.height)
     })
 

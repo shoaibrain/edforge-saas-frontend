@@ -7,6 +7,7 @@
 
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { useQueries } from '@tanstack/react-query'
+import { ClassStream } from '@edforge/academics/class-stream'
 import type { RoleContext } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useTranslation } from '@edforge/i18n'
@@ -18,7 +19,6 @@ import { apiGet } from '../../lib/api'
 import { retryUnlessRoleRefused, roleRequest } from '../../lib/portal-role'
 import { useShell } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
-import { PortalClassStream } from './PortalClassStream'
 
 export default function FamilyClassroomPage() {
   const { t } = useTranslation('portal')
@@ -87,7 +87,7 @@ export default function FamilyClassroomPage() {
   ].filter(Boolean).join(' · ')
 
   const name = section.sectionName || section.courseName
-  const stream = <PortalClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ teacherName: section.teacherName, courseName: section.courseName }} />
+  const stream = <ClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ teacherName: section.teacherName, courseName: section.courseName }} />
   // On a phone the class is its own screen under its own name, with the way back to Today.
   if (phone) {
     return (
