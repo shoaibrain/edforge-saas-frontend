@@ -16,5 +16,6 @@ export function useAllStaff(schoolId: string, { canRead }: { canRead: boolean })
     if (hasMore && !loadingMore && !moreFailed) loadMore()
   }, [hasMore, loadMore, loadingMore, moreFailed])
   const whole = moreFailed ? 'failed' as const : state === 'ready' && hasMore ? 'loading' as const : state
-  return useMemo(() => ({ state: whole, rows, refetch }), [whole, rows, refetch])
+  const again = moreFailed ? loadMore : refetch
+  return useMemo(() => ({ state: whole, rows, refetch: again }), [whole, rows, again])
 }
