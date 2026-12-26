@@ -389,6 +389,10 @@ const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
  * school's countdown, reading, questions, first morning and first week). Keyed `<screen>:<state>`.
  */
 export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
+  // The notice board is drawn as of 10:20 AM.
+  'final-notices-board:default': '2027-02-10T17:20:00.000Z',
+  'final-notices-board:empty': '2027-02-10T17:20:00.000Z',
+  'final-notices-board:error': '2027-02-10T17:20:00.000Z',
   // The absence notes are drawn from attendance read at 9:10 AM.
   'final-whatsapp-absence-notes:default': '2027-02-10T16:10:00.000Z',
   'final-whatsapp-absence-notes:empty': '2027-02-10T16:10:00.000Z',
@@ -401,6 +405,9 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'academics-classes-rollcall:saving': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:save-error': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:changing': '2027-02-10T17:46:00.000Z',
+  // "This month" from the day: the drawn January on its last school day, and February's first morning before anything is marked.
+  ...Object.fromEntries(['default', 'big', 'offline'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-01-29T17:48:00.000Z'])),
+  ...Object.fromEntries(['empty', 'error', 'loading'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-02-01T17:48:00.000Z'])),
   // Payments offline shows figures from 9:40 AM.
   'finance-payments-payments:offline': '2027-02-10T16:40:00.000Z',
   'shell-today-new-school:default': '2026-08-21T17:20:00.000Z',

@@ -436,6 +436,7 @@
       "thisMorning": "{{amount}}, this morning"
     },
     "action": {
+      "staffGate": "Staff gate times",
       "leave": "Approve leave",
       "attendance": "Take attendance",
       "admit": "Admit a student",
