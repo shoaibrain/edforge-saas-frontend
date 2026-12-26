@@ -2,6 +2,7 @@
 import { quickLookOf, type QuickLookFact } from '@edforge/ui'
 import type { SchoolLesson } from '../../../components/calendar'
 import { placeHref } from '../../../config/nav-v2'
+import { coverHref } from '../timetable/cover/href'
 import { clockWords } from './dates'
 import type { Look, Scene } from './scene'
 import { StepLink } from './StepLink'
@@ -20,7 +21,7 @@ export function itemLook({ items, selected, kinds, bell, dates, onClose }: Pick<
   }
 }
 
-export function lessonLook(id: string, lesson: SchoolLesson, { role, place, today, dates, kinds, onClose }: Scene): Look {
+export function lessonLook(id: string, lesson: SchoolLesson, { role, findCover, place, today, dates, kinds, onClose }: Scene): Look {
   const { mark, teacher, room, attendance, note, periodName, className, subject, start, end } = lesson
   const missing = mark === 'noTeacher'
   const facts: QuickLookFact[] = [
@@ -28,7 +29,7 @@ export function lessonLook(id: string, lesson: SchoolLesson, { role, place, toda
     ...(room ? [{ label: WORDS.room, value: room }] : []),
     ...(attendance === null ? [] : [{ label: WORDS.attendance, value: attendance ? WORDS.marked : WORDS.notMarked }]),
   ]
-  const href = role === 'teacher' ? placeHref('take-attendance/roll', role, { sectionId: lesson.class }) : missing ? placeHref('timetable/cover', role) : null
+  const href = role === 'teacher' ? placeHref('take-attendance/roll', role, { sectionId: lesson.class }) : missing && findCover ? coverHref(role, lesson.class, lesson.period) : null
   return {
     look: {
       id,

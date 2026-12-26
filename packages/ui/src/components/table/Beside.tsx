@@ -112,6 +112,8 @@ export interface QuickLookCardProps {
   sub?: ReactNode
   /** The close button's name. */
   closeLabel?: string
+  /** Finance's frames draw the close as a 36px circle with a thin cross. */
+  roomyClose?: boolean
   onClose: () => void
   /** The facts (`QuickLookFacts`), or the card's own blocks. */
   children?: ReactNode
@@ -123,7 +125,7 @@ export interface QuickLookCardProps {
 }
 
 /** The quick-look card beside the grid (`.ql`, DT-3). */
-export function QuickLookCard({ recordId, label, face, title, sub, closeLabel, onClose, children, record, actions, className }: QuickLookCardProps) {
+export function QuickLookCard({ recordId, label, face, title, sub, closeLabel, onClose, roomyClose, children, record, actions, className }: QuickLookCardProps) {
   const labels = useTableLabels()
   const sideBySide = useBeside()
   // The card slides in on its first open; a new record only cross-fades.
@@ -154,7 +156,7 @@ export function QuickLookCard({ recordId, label, face, title, sub, closeLabel, o
             <h3 className="m-0 truncate text-lg font-semibold leading-6 tracking-normal text-text-primary">{title}</h3>
             {sub && <p className="m-0 truncate text-phone-footnote leading-5.5 tabular-nums text-text-secondary">{sub}</p>}
           </div>
-          <CloseButton label={closeLabel ?? labels.close} onPress={onClose} />
+          <CloseButton label={closeLabel ?? labels.close} onPress={onClose} roomy={roomyClose} />
         </div>
         {children}
         {(record || actions) && (
@@ -187,7 +189,7 @@ export function Quiet({ children }: { children: ReactNode }) {
   return <span className="tabular-nums text-text-secondary">{children}</span>
 }
 
-function CloseButton({ label, onPress }: { label: string; onPress: () => void }) {
+function CloseButton({ label, onPress, roomy }: { label: string; onPress: () => void; roomy?: boolean }) {
   return (
     <button
       type="button"
@@ -195,11 +197,12 @@ function CloseButton({ label, onPress }: { label: string; onPress: () => void })
       aria-label={label}
       data-close=""
       className={cn(
-        'relative grid h-8 w-8 flex-none place-items-center rounded-full bg-background-tertiary text-text-secondary after:absolute after:-inset-1.5',
+        'relative grid flex-none place-items-center rounded-full bg-background-tertiary text-text-secondary after:absolute after:-inset-1.5',
+        roomy ? 'h-9 w-9' : 'h-8 w-8',
         focusRing,
       )}
     >
-      <X className="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
+      <X className={roomy ? 'h-4.5 w-4.5' : 'h-4 w-4'} strokeWidth={roomy ? 1.75 : 2.25} aria-hidden="true" />
     </button>
   )
 }

@@ -6,6 +6,9 @@ const post = (o: object) => ({ kind: 'classwork', postId: 'p1', title: 'Read cha
 const rows: object[] = []
 vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useClassPosts: () => ({ state: 'ready', rows, hasMore: false }), usePostComments: () => ({ rows: [] }), useAddComment: () => ({}) }))
 
+vi.mock('@edforge/api-client/features', () => ({ useFeature: () => false }))
+vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQuery: () => ({}) }))
+
 const page = () => render(<ClassStream schoolId="sch" sectionId="sec-1" teacher={{ courseName: 'Math' }} />)
 
 describe('who a classroom post is from', () => {

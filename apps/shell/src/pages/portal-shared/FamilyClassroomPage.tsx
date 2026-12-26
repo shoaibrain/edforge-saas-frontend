@@ -100,7 +100,7 @@ export default function FamilyClassroomPage() {
   ].filter(Boolean).join(' · ')
 
   const name = section.sectionName || section.courseName
-  const stream = <ClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ courseName: section.courseName }} />
+  const stream = <ClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ courseName: section.courseName }} reader={{ studentId: people[at].studentId, academicYearId: activeSchoolYear?.id, childName }} />
   const homework = role === 'Student' && toClass({ view: 'homework' }, t('homework.title'))
   // On a phone the class is its own screen under its own name, with the way back to Today.
   if (phone) {

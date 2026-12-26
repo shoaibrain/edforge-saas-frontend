@@ -26,6 +26,7 @@ import {
 } from '@edforge/ui'
 import type { StreamPostDto } from '@aibrains/shared-types'
 import type { RoleContext } from '@edforge/api-client'
+import { useFamilyScoreCards, type ScoreReader, type StreamExtra } from './useFamilyScoreCards'
 
 const weekday = (day: string, language: string) => weekdayName(new Date(`${day}T00:00:00Z`).getUTCDay(), language)
 /** "Wednesday, Feb 10": the drawn day, in the school's calendar. */
@@ -35,16 +36,28 @@ export interface ClassTeacher {
   courseName: string
 }
 
-export function ClassStream({ schoolId, sectionId, teacher, role, composer }: { schoolId: string; sectionId: string; teacher: ClassTeacher; role?: RoleContext; composer?: ReactNode }) {
+export function ClassStream({ schoolId, sectionId, teacher, role, composer, extras, reader }: { schoolId: string; sectionId: string; teacher: ClassTeacher; role?: RoleContext; composer?: ReactNode; extras?: StreamExtra[]; reader?: ScoreReader }) {
   const { t, i18n } = useTranslation('portal')
-  
   const posts = useClassPosts(schoolId, sectionId, { role })
+  const own = useFamilyScoreCards(schoolId, sectionId, teacher, role, reader)
 
   if (posts.state === 'loading') return <StreamLoading aside={false} />
   if (posts.state !== 'ready') {
     return <StreamError title={t('classroom.failed')} onRetry={posts.refetch} />
   }
-  if (posts.rows.length === 0) {
+
+  const today = schoolToday()
+  // A score card older than the loaded posts waits for "Earlier posts".
+  const oldest = posts.hasMore ? posts.rows.at(-1)?.postedAt : undefined
+  const entries = [
+    ...posts.rows.map((post: StreamPostDto) => ({
+      at: post.postedAt,
+      node: <Post key={`${post.kind}:${post.postId}`} post={post} schoolId={schoolId} sectionId={sectionId} teacher={teacher} role={role} />,
+    })),
+    ...[...(extras ?? []), ...own].filter((e) => !oldest || e.at >= oldest),
+  ].sort((a, b) => b.at.localeCompare(a.at))
+
+  if (entries.length === 0) {
     return (
       <StreamFrame composer={composer}>
         <StreamFirstNote>{t('classroom.first')}</StreamFirstNote>
@@ -52,21 +65,18 @@ export function ClassStream({ schoolId, sectionId, teacher, role, composer }: { 
     )
   }
 
-  const today = schoolToday()
-  const days = new Map<string, StreamPostDto[]>()
-  for (const post of posts.rows) {
-    const day = schoolDayOf(post.postedAt) ?? today
-    days.set(day, [...(days.get(day) ?? []), post])
+  const days = new Map<string, ReactNode[]>()
+  for (const entry of entries) {
+    const day = schoolDayOf(entry.at) ?? today
+    days.set(day, [...(days.get(day) ?? []), entry.node])
   }
   const near = (day: string) => (day === today ? t('classroom.today') : day === addIsoDays(today, -1) ? t('classroom.yesterday') : null)
 
   return (
     <StreamFrame composer={composer} end={posts.hasMore ? <StreamMore label={t('classroom.earlier')} onSelect={posts.loadMore} busy={posts.loadingMore} /> : undefined}>
-      {[...days].map(([day, rows]) => (
+      {[...days].map(([day, nodes]) => (
         <StreamDay key={day} title={near(day) ?? weekday(day, i18n.language)} date={near(day) ? dayWords(day, i18n.language) : formatSchoolDate(day, 'monthDay')}>
-          {rows.map((post) => (
-            <Post key={`${post.kind}:${post.postId}`} post={post} schoolId={schoolId} sectionId={sectionId} teacher={teacher} role={role} />
-          ))}
+          {nodes}
         </StreamDay>
       ))}
     </StreamFrame>
