@@ -55,6 +55,16 @@ function servedPatterns(): RegExp[] {
 }
 
 const LINK = /(?:\bto|\bhref)\s*[:=]\s*\{?\s*(['"])(\/[^'"\s]*)\1/g
+const TEMPLATE_LINK = /(?:\bto|\bhref)\s*[:=]\s*\{?\s*`(\/[^`]*)`/g
+const DEAD_LINK = /(?:\bto|\bhref)\s*[:=]\s*\{?\s*(['"`])#\1/g
+/** Development pages and golden samples draw links that are not meant to open. */
+const SAMPLE_PAGES = /[\\/]pages[\\/](dev|_golden)[\\/]/
+
+/** A template link's path with each whole `${…}` segment as one param, or null when the path can't be read. */
+function templatePath(raw: string): string | null {
+  const path = raw.split(/[?#]/)[0]!.replace(/\/\$\{[^}]*\}(?=\/|$)/g, '/x')
+  return path.includes('${') ? null : path
+}
 const SKIP = /^\/(api|static|icons?|images?|fonts|avatar)\b|\.[a-z0-9]{2,4}$|^\/\//i
 
 interface Link {
@@ -69,6 +79,11 @@ function links(): Link[] {
   const out: Link[] = []
   for (const file of sourceFiles(APPS)) {
     const text = readFileSync(file, 'utf8')
+    const lineOf = (index: number) => text.slice(0, index).split('\n').length
+    for (const m of text.matchAll(TEMPLATE_LINK)) {
+      const path = templatePath(m[1]!)?.replace(/(.)\/$/, '$1')
+      if (path && !SKIP.test(path)) out.push({ file: relative(APPS, file), line: lineOf(m.index), path })
+    }
     for (const m of text.matchAll(LINK)) {
       let raw = m[2]!
       if (raw.endsWith('/$')) {
@@ -81,7 +96,7 @@ function links(): Link[] {
       if (SKIP.test(path)) continue
       const near = text.slice(m.index, m.index + 200)
       const absolute = near.includes(`appLinkClick('${raw}')`) || near.includes(`navigateApp('${raw}')`)
-      out.push({ file: relative(APPS, file), line: text.slice(0, m.index).split('\n').length, path, absolute })
+      out.push({ file: relative(APPS, file), line: lineOf(m.index), path, absolute })
     }
   }
   return out
@@ -112,6 +127,13 @@ describe('link audit (S2-04)', () => {
   it('every link lands on a page the app serves', () => {
     const lost = all.filter((l) => !meanings(l).some((p) => served.some((s) => s.test(p))))
     expect(lost.map((l) => `${l.file}:${l.line} ${l.path}`)).toEqual([])
+  })
+
+  it('no link goes to a bare #', () => {
+    const dead = sourceFiles(APPS)
+      .filter((file) => !SAMPLE_PAGES.test(file))
+      .filter((file) => readFileSync(file, 'utf8').match(DEAD_LINK))
+    expect(dead.map((file) => relative(APPS, file))).toEqual([])
   })
 })
 

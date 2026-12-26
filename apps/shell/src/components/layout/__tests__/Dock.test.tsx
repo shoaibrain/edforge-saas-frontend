@@ -242,7 +242,7 @@ describe('Search (DK-13)', () => {
     cleanup()
     chrome.release()
     chrome = null
-    at('/finance/payments/record')
+    at('/finance/counter')
     renderDock()
     expect(document.querySelector('[data-dock]')).toBeNull()
     expect(dockOwnsSearch()).toBe(false)
@@ -566,7 +566,7 @@ describe('The account sheet is there on every level (#760)', () => {
     ['Level 1', '/home', {}],
     ['Level 2', '/academics', {}],
     ['pushed', '/academics/setup/day', {}],
-    ['hidden', '/finance/payments/record', {}],
+    ['hidden', '/finance/counter', {}],
   ])('%s keeps one sheet mounted, so a set-up row or "‹ Account" can open it', (_level, path, search) => {
     at(path, ADMIN, { search })
     renderDock()
@@ -594,7 +594,7 @@ describe('The account sheet is there on every level (#760)', () => {
 describe('Hidden', () => {
   it.each([
     ['/academics/classrooms/cls-1', { mode: 'attendance' }],
-    ['/finance/payments/record', {}],
+    ['/finance/counter', {}],
   ])('the task screen %s has no dock', (path, search) => {
     at(path, ADMIN, { search })
     renderDock()

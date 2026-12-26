@@ -5,7 +5,7 @@
 import { isIsoDay, schoolDayOf, schoolToday, toBSString } from '@edforge/date-utils'
 import type { Invoice, InvoiceStatus, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { bsOutOfRangeMarker, tenantIsoDay } from '../../../utils/format-date'
+import { formatDateAd, tenantIsoDay } from '../../../utils/format-date'
 
 /** Statuses on which a payment can be recorded / a reminder makes sense. */
 const PAYABLE_STATUSES: ReadonlyArray<InvoiceStatus> = [
@@ -44,16 +44,17 @@ export function overdueDaysOf(
 }
 
 /**
- * Secondary BS date line ("2083/01/31") for AD-primary displays. Null when
- * the tenant doesn't use dual Bikram Sambat display — callers skip the line.
+ * The Gregorian line under a Bikram Sambat date. Null unless the school shows
+ * both calendars, and outside the BS range, where the date above is already
+ * Gregorian.
  */
-export function bsSubOf(
+export function adSubOf(
   dateStr: string | null | undefined,
   settings: ResolvedSettings
 ): string | null {
   if (!dateStr) return null
   if (settings.calendarSystem !== 'bikram_sambat' || !settings.enableDualDateDisplay) return null
-  return toBSString(tenantIsoDay(dateStr, settings)) ?? bsOutOfRangeMarker()
+  return toBSString(tenantIsoDay(dateStr, settings)) ? formatDateAd(dateStr, settings) : null
 }
 
 /**

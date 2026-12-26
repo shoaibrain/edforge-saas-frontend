@@ -834,7 +834,8 @@
     "retry": "Try again",
     "empty": {
       "title": "No rooms yet",
-      "body": "Add the rooms classes meet in, then set each class's room."
+      "body": "Add the rooms classes meet in, then set each class's room.",
+      "bodyReadOnly": "Rooms show here once they're added."
     },
     "readOnly": "You can see the rooms. A principal or an organization admin can change them.",
     "filterLabel": "Show",
@@ -847,6 +848,7 @@
         "day": "Every room has a day class."
       }
     },
+    "shown_one": "{{n}} room shown",
     "shown": "{{n}} rooms shown",
     "free": "Free",
     "shift": {

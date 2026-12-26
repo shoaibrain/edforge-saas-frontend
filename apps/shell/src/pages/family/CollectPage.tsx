@@ -6,7 +6,8 @@
  * friend" and "Some days" are left out, no phone number is asked, and nothing is queued while
  * offline.
  */
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, useState, useLayoutEffect } from 'react'
+import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { Navigate, useNavigate, useParams } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Camera } from 'lucide-react'
@@ -78,11 +79,18 @@ function Collect() {
   const title = t('collect.title', { name })
   const bus = read.data?.bus as (BusView & { otherCollector?: Change[] }) | null | undefined
 
+  // On a phone the task bar carries the one heading.
+  useLayoutEffect(() => {
+    if (!phone || !name) return
+    const handle = publishPhoneChrome({ title, hideTabBar: true })
+    return () => handle.release()
+  }, [phone, name, title])
+
   if (!schoolId) return null
   if (family.isLoading || (own && (read.state === 'loading' || list.isLoading))) {
     return (
       <div aria-busy="true">
-        <h1 className="m-0 mb-4">{title}</h1>
+        {!phone && <h1 className="m-0 mb-4">{title}</h1>}
         <LiveSkeleton />
       </div>
     )
@@ -93,7 +101,7 @@ function Collect() {
   if (list.isError || !bus) {
     return (
       <div>
-        <h1 className="m-0 mb-4">{title}</h1>
+        {!phone && <h1 className="m-0 mb-4">{title}</h1>}
         <ErrorState size="card" title={t('collect.error', { name })} onRetry={() => void list.refetch()} />
       </div>
     )
@@ -215,8 +223,7 @@ function Collect() {
             {t('collect.back', { name })}
           </button>
         )}
-        {/* On a phone the task bar shows this heading, so the page doesn't draw it a second time. */}
-        <h1 className={phone ? 'sr-only' : 'm-0'}>{title}</h1>
+        {!phone && <h1 className="m-0">{title}</h1>}
         {stop && <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{t('collect.sub', { stop })}</p>}
       </header>
       {!online && <LiveNotice>{t('collect.offline')}</LiveNotice>}

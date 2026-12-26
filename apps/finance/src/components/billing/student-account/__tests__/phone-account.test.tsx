@@ -94,7 +94,7 @@ describe('PhoneAccount', () => {
   it('Take a payment opens the counter on this student', () => {
     show()
     fireEvent.click(screen.getByRole('button', { name: 'Take a payment' }))
-    expect(h.navigate).toHaveBeenCalledWith({ to: '/payments/record', search: { studentId: 'stu-1' }, state: expect.any(Function) })
+    expect(h.navigate).toHaveBeenCalledWith({ to: '/counter', search: { studentId: 'stu-1' }, state: expect.any(Function) })
     expect(h.navigate.mock.lastCall?.[0].state({})).toEqual({ studentName: 'Asha Thakur' })
   })
 

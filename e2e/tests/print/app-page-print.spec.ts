@@ -27,7 +27,7 @@ test.describe('printing an app page', () => {
   test('an invoice prints every line and column, without the app chrome', async ({ page }) => {
     await mockFinanceApi(page, { invoices: [invoice({ lineItems: LINES })] })
     await page.goto('/finance/invoices/inv-1')
-    await expect(page.getByText('Fee line 30', { exact: true })).toBeVisible()
+    await expect(page.getByText('Fee line 30, NPR 100 off, with NPR 9 tax', { exact: true })).toBeVisible()
 
     expect(pagesOf(await page.pdf({ format: 'A4' }))).toBeGreaterThan(1)
 
@@ -43,8 +43,8 @@ test.describe('printing an app page', () => {
     expect(cut).toBeLessThanOrEqual(1)
     await expect(page.locator('.ef-dock')).toBeHidden()
     await expect(page.locator('.ef-bar')).toBeHidden()
-    for (const column of ['Amount', 'Tax', 'Discount', 'Total']) {
-      await expect(page.getByRole('columnheader', { name: column, exact: true })).toBeVisible()
-    }
+    // The invoice paper says each line's discount and tax beside it, with its total.
+    await expect(page.getByText('Fee line 30, NPR 100 off, with NPR 9 tax', { exact: true })).toBeVisible()
+    await expect(page.getByText('909', { exact: true }).last()).toBeVisible()
   })
 })

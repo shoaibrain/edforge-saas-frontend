@@ -101,14 +101,19 @@ test.describe('Exams wave 4 — TenantAdmin', () => {
     await expect(page).toHaveURL(/tab=sections/)
   })
 
-  test('overview: the Exams column counts the exams ready to publish and opens them', async ({ page }) => {
+  test('overview: results ready to publish are listed and open the exam', async ({ page }) => {
     await mockAcademicsApi(page)
     await mockExamsApi(page)
+    await page.route('**/api/tenants/*/settings?include=switches**', (route) =>
+      route.fulfill({ json: { featureSwitches: { acadApprovalsInbox: true } } }),
+    )
+    await page.route('**/academics/approvals/inbox**', (route) =>
+      route.fulfill({ json: { items: [{ id: EXAM_IDS.unitTest, kind: 'results_publish', title: 'Unit Test 2' }] } }),
+    )
     await page.goto('/academics')
     await expect(page.getByRole('heading', { level: 1, name: 'Academics' })).toBeVisible()
-    // The approved landing counts them in "Exams this year", and the row opens them.
-    const exams = page.getByRole('region', { name: 'Exams this year' })
-    await exams.getByRole('link', { name: /Results ready\s*1/ }).or(exams.getByRole('button', { name: /Results ready\s*1/ })).click()
+    await expect(page.getByText('Unit Test 2 results are ready to publish')).toBeVisible()
+    await page.getByRole('button', { name: 'Check and publish' }).click()
     await expect(page).toHaveURL(/\/academics\/exams/)
   })
 })

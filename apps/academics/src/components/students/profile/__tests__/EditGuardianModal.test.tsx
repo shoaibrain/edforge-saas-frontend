@@ -157,6 +157,17 @@ describe('EditGuardianModal', () => {
     expect(mutateAsyncSpy.mock.calls[0][0]).toMatchObject({ silent: true })
   })
 
+  it('does not add "saved" when the reply lists fields left out', async () => {
+    mutateAsyncSpy.mockResolvedValueOnce({ studentId: 's-1', notSavedFields: ['notes'] })
+    const onClose = vi.fn()
+    const { container } = render(
+      <EditGuardianModal open onClose={onClose} student={makeStudent()} guardianId="g-1" />,
+    )
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(toastSuccess).not.toHaveBeenCalled()
+  })
+
   it('accepts a relationship outside the add-form subset', () => {
     // GUARDIAN_B is an 'uncle' — a value the enrolment form can produce but
     // AddGuardianModal's five-value enum cannot. It must still hydrate.

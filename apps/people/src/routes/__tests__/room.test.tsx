@@ -43,7 +43,7 @@ describe('A room: who sees what', () => {
   it('shows the admin the sleepers, last night and the free bed to give', () => {
     render(<RoomView residenceId="r1" roomId="g12" />)
     expect(screen.getByText('Katherine Miller')).toBeInTheDocument()
-    expect(screen.getByText('All 1 were in last night')).toBeInTheDocument()
+    expect(screen.getByText('1 student was in last night')).toBeInTheDocument()
     expect(screen.getByText('Bed 2 is free')).toBeInTheDocument()
   })
 

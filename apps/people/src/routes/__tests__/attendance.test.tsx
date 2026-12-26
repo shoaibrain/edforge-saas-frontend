@@ -19,6 +19,8 @@ const TODAY = '2026-11-27'
 const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
 const route = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+// These cover the pages the school sees where the v2 frame is off.
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeature: () => false }))
 vi.mock('../../lib/api', () => api)
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => route.navigate,

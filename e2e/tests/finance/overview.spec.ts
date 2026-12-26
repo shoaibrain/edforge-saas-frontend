@@ -22,7 +22,7 @@ test.describe('Finance overview', () => {
     await mockFinanceApi(page)
     await page.goto('/finance')
     const band = page.getByRole('region', { name: "This year's billing and what is owed" })
-    await expect(band.getByText('Billed this year')).toBeVisible()
+    await expect(band.getByText(/^Billed this year/)).toBeVisible()
     await expect(band.getByText(/^Collected (NPR|on this year's bills)/)).toBeVisible()
     await expect(band.getByText(/billed this year$/)).toBeVisible()
     await expect(band.getByText('Late', { exact: true })).toBeVisible()

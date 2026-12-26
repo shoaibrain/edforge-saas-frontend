@@ -24,6 +24,8 @@ export interface StaffSheetOptions {
   /** Gives logins (TenantAdmin). */
   admin: boolean
   attendanceOn: boolean
+  /** The school is shut today: the list says nothing about who is in. */
+  dayOff?: boolean
   departments: ReadonlyArray<{ value: string; label: string }>
   jobOf: (row: PersonRow) => string
   wordOf: (row: PersonRow) => DayWord
@@ -127,7 +129,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
       // A long job wraps, so the table stays inside its card and no column folds away beside the quick look.
       cell: (r) => <Who face={face(r)} name={r.name} sub={<span className="block max-w-36 whitespace-normal">{o.jobOf(r)}</span>} />,
     },
-    columns: leader ? (away ? [awayCol, goesTo, back] : [classes, today, lastSeen]) : [classes, active, email],
+    columns: leader ? (away ? [awayCol, goesTo, back] : o.dayOff ? [classes, lastSeen] : [classes, today, lastSeen]) : [classes, active, email],
     phone: {
       face,
       title: (r) => r.name,
@@ -163,14 +165,14 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
               </span>
             </>
           ),
-      value: leader && !away ? (r) => <span className="[&_[data-tone]]:leading-5.5"><DayWordCell row={r} word={o.wordOf(r)} /></span> : undefined,
+      value: leader && !away && !o.dayOff ? (r) => <span className="[&_[data-tone]]:leading-5.5"><DayWordCell row={r} word={o.wordOf(r)} /></span> : undefined,
     },
     card: {
       who: (r) => <Who face={face(r)} name={r.name} sub={o.jobOf(r)} />,
       foot: (r) =>
         leader ? (
           <span className="flex flex-wrap items-center justify-between gap-2">
-            <DayWordCell row={r} word={o.wordOf(r)} />
+            {!o.dayOff && <DayWordCell row={r} word={o.wordOf(r)} />}
             <span className="text-sm">{seen(r, true)}</span>
           </span>
         ) : (
@@ -188,7 +190,8 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
           key: 'show',
           all: t('staffDir.all'),
           choices: [
-            { value: 'in', label: t('staffDir.preset.in') },
+            ...(o.dayOff ? [] : [{ value: 'in', label: t('staffDir.preset.in') }]),
+            // Away stays on a day off: it is where a leader reads the leave and the cover.
             { value: 'leave', label: t('staffDir.preset.away') },
             ...(o.attendanceOn ? [{ value: 'unmarked', label: t('staffDir.preset.unmarked') }] : []),
           ],

@@ -19,6 +19,7 @@ import { Button, cn, Avatar } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { sectionKeys, useStudentSections } from '../../../hooks/useSections'
 import { useStudent } from '../../../hooks/useStudents'
+import { useGuardianReach } from '../../../hooks/useGuardianReach'
 import { parseApiError, removeStudentFromSection } from '../../../services/academics.service'
 import { classroomName, firstName, sparkPoints, type PeopleRow, type PeopleThresholds } from '../../../lib/people-insights'
 import { adDate, longDate } from '../../../lib/school-date'
@@ -138,12 +139,14 @@ function MarksBlock({ row, t }: { row: PeopleRow; t: Translate }) {
 
 function FamilyBlock({ studentId, schoolId, t }: { studentId: string; schoolId: string; t: Translate }) {
   const { data, isLoading, isError } = useStudent({ studentId, schoolId })
+  const reach = useGuardianReach({ studentId, schoolId })
   const guardian = guardianToShow(data?.guardians)
   if (isLoading) return <Placeholder />
   if (isError) return <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.familyError')}</p>
   if (!guardian) return <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.noGuardian')}</p>
   const name = `${guardian.firstName} ${guardian.lastName}`.trim()
-  const phone = callablePhone(guardian)
+  const may = reach(guardian)
+  const phone = may === 'allowed' ? callablePhone(guardian) : undefined
   const relationship = guardian.relationship === 'guardian' ? 'legalGuardian' : guardian.relationship
   return (
     <div className="flex items-center gap-2.5 text-sm">
@@ -155,7 +158,8 @@ function FamilyBlock({ studentId, schoolId, t }: { studentId: string; schoolId: 
           {guardian.isPrimary ? ` · ${t('classrooms.people.panel.primaryContact')}` : ''}
         </span>
       </span>
-      <GuardianContactMarker guardian={guardian} className="shrink-0" />
+      <GuardianContactMarker guardian={may === 'restricted' ? { ...guardian, contactRestricted: true } : guardian} className="shrink-0" />
+      {may === 'unchecked' && <span className="shrink-0 text-[rgb(var(--text-secondary))]">{t('studentRecord.askOffice')}</span>}
       {phone && (
         <a
           href={`tel:${phone.replace(/\s+/g, '')}`}

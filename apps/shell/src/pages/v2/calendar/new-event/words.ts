@@ -16,6 +16,7 @@ export const ADD_WORDS = {
   wholeSchool: 'Whole school',
   allStaff: 'All staff',
   where: 'Where',
+  seesPlace: 'Families will see the place',
   optional: 'Optional',
   families: 'Families see it',
   familiesOn: 'Families see it in the app.',

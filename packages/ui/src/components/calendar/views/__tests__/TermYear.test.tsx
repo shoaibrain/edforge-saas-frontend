@@ -25,7 +25,7 @@ function Year({ onOpen = () => {}, day = today }: { onOpen?: (id: string) => voi
     year: '2027',
     ...yearMonth(Array.from({ length: count }, (_, i) => ({ date: `2027-0${m}-${String(i + 1).padStart(2, '0')}`, number: String(i + 1) })), dates, day),
   }))
-  return <YearGrid months={months} weekdays={['S', 'M', 'T', 'W', 'T', 'F', 'S']} onOpen={onOpen} />
+  return <YearGrid months={months} weekdays={['S', 'M', 'T', 'W', 'T', 'F', 'S']} hrefFor={(id) => `?month=${id}`} onOpen={onOpen} />
 }
 
 function Term({ onOpen = () => {}, day = today }: { onOpen?: (start: string) => void; day?: string }) {
@@ -48,9 +48,9 @@ describe('YearGrid', () => {
   it('opens a month from its card, and says which one is now', () => {
     const onOpen = vi.fn()
     render(<Year onOpen={onOpen} />)
-    const february = screen.getByRole('button', { name: 'February 2027' })
+    const february = screen.getByRole('link', { name: 'February 2027' })
     expect(february).toHaveAttribute('aria-current', 'date')
-    expect(screen.getByRole('button', { name: 'January 2027' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'January 2027' })).not.toHaveAttribute('aria-current')
     fireEvent.click(february)
     expect(onOpen).toHaveBeenCalledExactlyOnceWith('2027-02')
   })

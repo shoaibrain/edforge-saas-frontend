@@ -211,10 +211,6 @@ function AssignmentsSection({
   }
 
   return (
-    <AssignmentList
-      items={classwork}
-      loading={isLoading}
-      staggerIndex={3}
-    />
+    <AssignmentList items={classwork} loading={isLoading} />
   )
 }

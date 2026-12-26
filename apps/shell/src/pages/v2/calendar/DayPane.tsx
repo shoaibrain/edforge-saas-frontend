@@ -34,7 +34,7 @@ import {
 } from '@edforge/ui'
 import { useFeature } from '@edforge/api-client/features'
 import { classesPerPeriod, lessonMarks, useOwnPeriods, useSchoolLessons, useTeacherLessons, useWallClasses, type SchoolLesson } from '../../../components/calendar'
-import { placeHref } from '../../../config/nav-v2'
+import { coverHref } from '../timetable/cover/href'
 import { clockWords, dayName, WEEKDAYS, weekdayOf } from './dates'
 import { itemLook, lessonLook } from './looks'
 import { RemindTeachers } from './RemindTeachers'
@@ -110,9 +110,12 @@ export function LeaderDay({ scene }: { scene: Scene }) {
     )
   }
 
-  const cover = placeHref('timetable/cover', role)
+  const coverFor = (need: string) => {
+    const lesson = scene.findCover ? lessons.find((each) => `noTeacher-${each.period}` === need && each.mark === 'noTeacher') : undefined
+    return lesson && coverHref(role, lesson.class, lesson.period)
+  }
   const actionFor = ({ id, mark, item }: DayNeed) => {
-    if (mark === 'noTeacher') return <StepLink href={cover}>{WORDS.findCover}</StepLink>
+    if (mark === 'noTeacher') return <StepLink href={coverFor(id) ?? undefined}>{WORDS.findCover}</StepLink>
     if (mark === 'notMarked' && canRemind) return <RemindTeachers key={id} date={place.day} sectionIds={lessons.filter((lesson) => lesson.mark === mark && `${mark}-${lesson.period}` === id).map((lesson) => lesson.class)} />
     return item?.next ? <StepLink href={item.next.href} plain>{item.next.label}</StepLink> : null
   }

@@ -7,7 +7,8 @@
     "./module": {
       "types": "./module.d.ts",
       "default": "./src/bootstrap.tsx"
-    }
+    },
+    "./class-stream": "./src/components/classrooms/stream/ClassStream.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

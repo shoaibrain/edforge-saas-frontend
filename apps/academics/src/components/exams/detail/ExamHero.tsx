@@ -14,7 +14,7 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import type { ExamResponseDto, ExamStatus } from '@aibrains/shared-types'
-import { ConfirmSheet, MoreMenu, PageHero, type CheckItem } from '@edforge/ui'
+import { ConfirmSheet, MoreMenu, PageHero, useIsPhone, useMediaQuery, type CheckItem } from '@edforge/ui'
 import { formatSchoolDate, schoolDateRangeParts } from '@edforge/date-utils'
 import { ExamStatusChip } from '../ExamStatusChip'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
@@ -34,6 +34,7 @@ import { backToScheduledChecks, closeChecks, publishChecks, scheduleChecks, star
 import { backStatus, heroSentence, nextStatus, stepOf, transitionCopyKey } from '../../../lib/exams/status'
 import { closesEarly, overrideReasonProblem, transitionRefusal } from '../../../lib/exams/transition-guards'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { useExamTrail } from '../stage/ExamHead'
 
 export interface ExamHeroProps {
   ctx: ExamsContext
@@ -49,6 +50,9 @@ export interface ExamHeroProps {
 
 export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, withNg, onClosed }: ExamHeroProps) {
   const { t, formatNumber } = useAcademicsI18n()
+  // On desktop the breadcrumb is the way back; phone and iPad keep the page's own.
+  const inHand = [useIsPhone(), useMediaQuery('(pointer: coarse)')].some(Boolean)
+  useExamTrail(exam.examId, exam.examName)
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.hero.${key}`, o)
   const navigate = useNavigate()
   const pending = useBackendPending()
@@ -61,7 +65,7 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
   /** The server refused the close as early although today looked past the end date. */
   const [serverEarly, setServerEarly] = useState(false)
   const [askRemarks, setAskRemarks] = useState<number | null>(null)
-  const [askMissingMarks, setAskMissingMarks] = useState<{ to: 'closed' | 'published'; marksLeft: number | null; ackRemarks: boolean } | null>(null)
+  const [askMissingMarks, setAskMissingMarks] = useState<{ to: 'closed' | 'published'; marksLeft: number | null; ackRemarks: boolean; overrideReason?: string } | null>(null)
 
   const day = (d?: string) => (d ? formatSchoolDate(d, 'monthDay', { calendar: ctx.calendar, language: ctx.lang }) : '')
   const term = termOf(exam, ctx.terms)
@@ -131,7 +135,7 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
   const early = sheet !== 'delete' && sheet?.to === 'closed' && (closesEarly(exam, ctx.today) || serverEarly)
   const reasonProblem = early ? overrideReasonProblem(reason) : null
 
-  const doTransition = (to: ExamStatus, acknowledgeMissingMarks = false) => {
+  const doTransition = (to: ExamStatus, acknowledgeMissingMarks = false, heldReason?: string) => {
     if (to === 'published') {
       if (exam.examType === 'final') {
         pending('publishFinal', ['POST /academics/exams/:id/result-cards/publish · publish a Final with its cards at once (B3)'], { everyClick: true })
@@ -144,12 +148,14 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
       setReasonTried(true)
       return
     }
+    // The missing-marks sheet replaces the close sheet, so it carries the early-close reason over.
+    const overrideReason = heldReason ?? (to === 'closed' && early ? reason.trim() : undefined)
     transition.mutate(
       {
         examId: exam.examId,
         schoolId: exam.schoolId,
         targetStatus: to,
-        ...(to === 'closed' && early ? { overrideReason: reason.trim() } : {}),
+        ...(overrideReason ? { overrideReason } : {}),
         ...(acknowledgeMissingMarks ? { acknowledgeMissingMarks: true } : {}),
       },
       {
@@ -161,12 +167,14 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
         onError: (error) => {
           const ref = transitionRefusal(error)
           if (to === 'closed' && ref?.kind === 'closeEarly') {
+            setAskMissingMarks(null)
+            setSheet({ to: 'closed' })
             setServerEarly(true)
             setReasonTried(reason.trim() !== '')
           }
           if (to === 'closed' && ref?.kind === 'missingMarks') {
             setSheet(null)
-            setAskMissingMarks({ to: 'closed', marksLeft: ref.marksLeft, ackRemarks: false })
+            setAskMissingMarks({ to: 'closed', marksLeft: ref.marksLeft, ackRemarks: false, overrideReason })
           }
         },
       },
@@ -183,7 +191,7 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
   return (
     <>
       <PageHero
-        back={{ label: k('back'), href: '/academics/exams', onClick: () => navigate({ to: '/exams', search: {} as never }) }}
+        back={inHand ? { label: k('back'), href: '/academics/exams', onClick: () => navigate({ to: '/exams', search: {} as never }) } : undefined}
         title={exam.examName}
         subtitle={subtitle}
         state={{ chip: <ExamStatusChip status={exam.status} />, sentence: sentenceText }}
@@ -288,10 +296,12 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
         }
         cancelLabel={t('examModule.confirm.cancel')}
         busy={transition.isPending || publish.running}
+        progress={publish.running ? t('examModule.confirm.closed_published.progress', { done: publish.done, total: publish.total }) : undefined}
+        error={publish.failed ? t('examModule.confirm.closed_published.partial', { done: publish.done, total: publish.total }) : undefined}
         onConfirm={() => {
           if (!askMissingMarks) return
           if (askMissingMarks.to === 'published') runPublish(askMissingMarks.ackRemarks, true)
-          else doTransition('closed', true)
+          else doTransition('closed', true, askMissingMarks.overrideReason)
         }}
         onCancel={() => {
           setAskMissingMarks(null)

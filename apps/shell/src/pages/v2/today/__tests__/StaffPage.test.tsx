@@ -61,4 +61,11 @@ describe('office staff’s Today', () => {
     expect(await screen.findByText("Couldn't load your leave. The rest of Today is up to date.", undefined, wait)).toBeInTheDocument()
     expect(await screen.findByText('Presidents’ Day', undefined, wait)).toBeInTheDocument()
   })
+
+  it.each([403, 404])('never says there is no leave when the read answers %i', async (status) => {
+    server.use(http.get('/api/staff/:staffId/leave', () => new HttpResponse(null, { status })))
+    show()
+    expect(await screen.findByText("Couldn't load your leave. The rest of Today is up to date.", undefined, wait)).toBeInTheDocument()
+    expect(screen.queryByText('No leave asked or taken this year.')).not.toBeInTheDocument()
+  })
 })

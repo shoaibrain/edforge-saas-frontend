@@ -65,6 +65,12 @@ describe('the counter', () => {
     expect(rows.map((r) => [r.paymentId, r.at])).toEqual([['a', '10:30']])
   })
 
+  it('keeps a payment saved with only its day on that day, with no clock time', () => {
+    // Read as midnight UTC, this day would be the 9th in Denver.
+    const rows = latestAtCounter([paid('d', 'completed', '2027-02-10')], '2027-02-10', 'America/Denver')
+    expect(rows.map((r) => [r.paymentId, r.at])).toEqual([['d', '']])
+  })
+
   it('finds today’s payments behind any number of older records the server lists first', async () => {
     // The server's order: by status, then date, newest first.
     const stored = [

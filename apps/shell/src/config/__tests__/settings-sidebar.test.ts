@@ -7,14 +7,14 @@ const group = (id: string) => groups.find((g) => g.id === id)!
 const rows = groups.flatMap((g) => g.items).filter((i) => i.id !== 'auth-debug')
 
 describe('Settings IA (#711 HIG Settings)', () => {
-  it('is You, This school, Organization, then one Activity log row — nine rows', () => {
+  it('is You, This school, Organization, then one Activity log row — eleven rows', () => {
     expect(groups.map((g) => g.id)).toEqual(['you', 'this-school', 'organization', 'activity'])
     expect(group('you').items.map((i) => i.href)).toEqual(['/settings/account', '/settings/preferences', '/settings/security'])
     // School setup is here for the new frame, whose Academics places don't carry it.
-    expect(group('this-school').items.map((i) => i.href)).toEqual(['/settings/school', '/academics/setup'])
+    expect(group('this-school').items.map((i) => i.href)).toEqual(['/settings/school', '/settings?view=student-photos', '/settings?view=transport-rules', '/academics/setup'])
     expect(group('organization').items.filter((i) => i.id !== 'auth-debug').map((i) => i.href)).toEqual(['/settings/workspace', '/settings/organization', '/settings/organization/access'])
     expect(group('activity').items.map((i) => i.href)).toEqual(['/settings/audit'])
-    expect(rows).toHaveLength(9)
+    expect(rows).toHaveLength(11)
   })
 
   it('lists every page once — no overview, no module pages, no duplicate Activity', () => {

@@ -13,7 +13,7 @@ import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { useDownloadInvoicePdf, usePaperDelivery, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { useDownloadInvoicePdf, usePaperDelivery, useStudentAccountsInfinite, useChildReach } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
@@ -115,6 +115,9 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const account = useStudentAccountsInfinite(schoolId, { studentId: invoice.studentId, include: 'payerContact' }).items[0]
   const guardian = account?.payerContact
   const guardianName = guardian?.name ?? ''
+  // A "no contact" mark on a brother's or sister's record counts too.
+  const reachOf = useChildReach(schoolId, invoice.studentId)
+  const reach = guardian ? reachOf(guardian) : 'unknown'
   const print = () => download.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber })
 
   const voided = invoice.status === 'cancelled'
@@ -313,7 +316,12 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
           href={`/finance/accounts/${invoice.studentId}`}
           onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: invoice.studentId }, state: carryName(invoice.studentName), search: {} as never })}
         />
-        {guardian?.phone && (
+        {(reach === 'restricted' || reach === 'unchecked') && (
+          <p data-clarity-mask="true" className="text-sm text-text-secondary">
+            {guardianName} · {t(`accountsList.contact.${reach === 'restricted' ? 'restricted' : 'askOffice'}`)}
+          </p>
+        )}
+        {reach === 'allowed' && guardian?.phone && (
           <Row
             lead={
               <span aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center rounded-full bg-background-tertiary text-text-secondary">

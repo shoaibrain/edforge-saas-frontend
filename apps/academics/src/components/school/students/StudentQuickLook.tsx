@@ -11,6 +11,7 @@ import { useActiveSchoolId } from '../../../stores/app.store'
 import { callablePhone, guardianToShow, statusGroup } from '../../../lib/school/students'
 import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
 import type { Absence } from '../../../lib/school/absent-today'
+import { useGuardianReach } from '../../../hooks/useGuardianReach'
 import { wordText } from './students-sheet'
 import { GuardianContactMarker } from '../../students/profile/GuardianContactMarker'
 import { rowPhone } from './students-sheet'
@@ -27,13 +28,14 @@ export interface StudentQuickLookProps {
   absence?: Absence
   t: Translate
   formatNumber: (n: number) => string
+  formatDay: (day: string) => string
   classOf: (row: StudentRow) => string
   onClose: () => void
   onOpenRecord: () => void
   recordHref: string
 }
 
-export function StudentQuickLook({ row, persona, absence, t, formatNumber, classOf, onClose, onOpenRecord, recordHref }: StudentQuickLookProps) {
+export function StudentQuickLook({ row, persona, absence, t, formatNumber, formatDay, classOf, onClose, onOpenRecord, recordHref }: StudentQuickLookProps) {
   const sees = personaSees(persona)
   const schoolId = useActiveSchoolId() ?? undefined
   const detail = useStudent({ studentId: row.id, schoolId })
@@ -48,8 +50,13 @@ export function StudentQuickLook({ row, persona, absence, t, formatNumber, class
   const listed = fromRow?.name ? fromRow : undefined
   // A number the server masked can't be dialled.
   const dial = own || (listed?.masked ? undefined : listed?.number)
-  const call = sees.fullPhone ? dial : undefined
-  const masked = call ? null : own ? maskPhone(own) : listed?.shown
+  const person = listed ? { name: listed.name, phone: listed.masked ? undefined : listed.number } : guardian
+  // The mark on a brother's or sister's record counts here too; only a reader who is offered a call needs the answer.
+  const reach = useGuardianReach({ studentId: row.id, schoolId }, { enabled: sees.fullPhone && !!person })
+  const may = person && sees.fullPhone ? reach(person) : 'allowed'
+  const call = sees.fullPhone && may === 'allowed' ? dial : undefined
+  const marked = may === 'restricted'
+  const masked = call || may !== 'allowed' ? null : own ? maskPhone(own) : listed?.shown
   const who = listed
     ? { name: listed.name, relationship: listed.relationship }
     : guardian && { name: [guardian.firstName, guardian.lastName].filter(Boolean).join(' '), relationship: guardian.relationship }
@@ -90,7 +97,8 @@ export function StudentQuickLook({ row, persona, absence, t, formatNumber, class
                     <span className="text-text-secondary">{[relation, masked].filter(Boolean).join(' · ')}</span>
                   </>
                 )}
-                {guardian?.contactRestricted && <GuardianContactMarker guardian={guardian} className="ml-1.5" />}
+                {guardian && (guardian.contactRestricted || marked) && <GuardianContactMarker guardian={{ ...guardian, contactRestricted: true }} className="ml-1.5" />}
+                {may === 'unchecked' && <span className="block text-text-secondary">{t('studentRecord.askOffice')}</span>}
               </span>
               {call && (
                 <SideAction icon={<Phone className="h-4 w-4" aria-hidden="true" />} href={`tel:${call.replace(/[^\d+]/g, '')}`}>
@@ -104,7 +112,7 @@ export function StudentQuickLook({ row, persona, absence, t, formatNumber, class
           <div className="flex flex-col gap-1">
             <h3 className={H3}>{t('studentsList.ql.recent')}</h3>
             <p className="m-0 text-phone-footnote leading-4.5">
-              {t('studentsList.ql.absentToday')} · {wordText(absence, t)}
+              {t('studentsList.ql.absentToday')} · {wordText(absence, t, formatDay)}
             </p>
           </div>
         )}

@@ -452,7 +452,8 @@ export async function mockSchoolAtScale(
   // #1628 R4B-3: today's absent and late records with the guardian to call (Today's "Students to follow up").
   await page.route(api('/academics/attendance'), get((r) => {
     const params = new URL(r.request().url()).searchParams
-    if (params.get('status') !== 'absent,late') return r.fallback()
+    // The second is the new Today's read, which names no guardian.
+    if (!['absent,late', 'absent,excused,late,tardy'].includes(params.get('status') ?? '')) return r.fallback()
     const withContact = (params.get('include') ?? '').split(',').includes('guardianContact')
     const items = data.students.slice(0, 3).map((st, i) => ({
       attendanceId: `att-${st.id}`, studentId: st.id, studentName: st.fullName, schoolId: SCHOOL_ID, date: params.get('date') ?? today(),
@@ -597,6 +598,9 @@ export async function mockSchoolAtScale(
       truncated: false,
     }))
   }))
+  await page.route(api('/finance/schools/*/payment-gateways/counter-methods'), get((r) =>
+    r.fulfill(json({ switchOn: false, methods: { cash: true, cheque: true, bank_transfer: true }, version: 0 })),
+  ))
   await page.route(api('/finance/schools/*/student-accounts'), get((r) => {
     const search = (new URL(r.request().url()).searchParams.get('search') ?? '').toLowerCase()
     return paged(r, search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS, PARITY.financePageLimit)

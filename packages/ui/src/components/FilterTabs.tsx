@@ -25,6 +25,10 @@ export interface FilterTabsProps extends HTMLAttributes<HTMLDivElement> {
   onTabChange: (key: string) => void
 }
 
+// The pill keeps its size; on touch an unseen area around it takes taps out to 44px.
+const HIT =
+  "touch:after:absolute touch:after:left-1/2 touch:after:top-1/2 touch:after:size-full touch:after:min-h-11 touch:after:min-w-11 touch:after:-translate-x-1/2 touch:after:-translate-y-1/2 touch:after:content-['']"
+
 export const FilterTabs = forwardRef<HTMLDivElement, FilterTabsProps>(
   ({ className, tabs, activeTab, onTabChange, ...props }, ref) => {
     const buttonRefs = useRef<Array<HTMLButtonElement | null>>([])
@@ -66,7 +70,7 @@ export const FilterTabs = forwardRef<HTMLDivElement, FilterTabsProps>(
     return (
       <div
         ref={ref}
-        className={cn('flex items-center gap-1 flex-wrap', className)}
+        className={cn('flex items-center gap-1 flex-wrap touch:gap-y-4', className)}
         role="tablist"
         {...props}
       >
@@ -84,7 +88,8 @@ export const FilterTabs = forwardRef<HTMLDivElement, FilterTabsProps>(
               onClick={() => onTabChange(tab.key)}
               onKeyDown={(event) => handleKeyDown(event, index)}
               className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors',
+                'relative flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors touch:min-w-11',
+                HIT,
                 focusRing,
                 isActive
                   ? 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'

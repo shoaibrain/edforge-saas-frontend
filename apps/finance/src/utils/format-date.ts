@@ -98,12 +98,11 @@ export function formatDateMedium(dateStr: string | null | undefined, settings: R
 }
 
 /**
- * Format an ISO date string for display.
- *
- * With settings: uses locale + dateFormat from resolved settings.
- * Without settings: DD/MM/YYYY via en-GB (backward compat).
+ * A date on the Gregorian calendar in the tenant's dateFormat, whatever the
+ * school's calendar. Only for text that names the Gregorian date as such;
+ * everything else uses `formatDate`.
  */
-export function formatDate(
+export function formatDateAd(
   dateStr: string | null | undefined,
   settings: ResolvedSettings,
 ): string {
@@ -116,6 +115,20 @@ export function formatDate(
   return isDateOnly(dateStr)
     ? formatInTenantPattern(new Date(dateStr + 'T00:00:00Z'), settings, 'UTC')
     : formatInTenantPattern(date, settings, settings.timezone)
+}
+
+/**
+ * A date as the school reads it: "1 Baishakh 2083" on a Bikram Sambat school,
+ * the tenant's numeric dateFormat otherwise. For display only; send and export
+ * the ISO value.
+ */
+export function formatDate(
+  dateStr: string | null | undefined,
+  settings: ResolvedSettings,
+): string {
+  if (settings.calendarSystem !== 'bikram_sambat') return formatDateAd(dateStr, settings)
+  if (!dateStr || isNaN(parseDate(dateStr).getTime())) return '\u2014'
+  return schoolDateParts(tenantIsoDay(dateStr, settings), 'medium', schoolDateOptions(settings, i18n.language))?.primary ?? '\u2014'
 }
 
 /**
@@ -132,7 +145,7 @@ export function formatDateTime(
   const date = parseDate(dateStr)
   if (isNaN(date.getTime())) return '\u2014'
 
-  return `${formatInTenantPattern(date, settings, settings.timezone)}, ${formatTime(dateStr, settings)}`
+  return `${formatDate(dateStr, settings)}, ${formatTime(dateStr, settings)}`
 }
 
 /** The time of an ISO datetime, in the tenant's time zone and 12h/24h format. */
@@ -156,7 +169,7 @@ export function formatTime(
  * Shown in place of a BS date when the AD date is outside the BS calendar's
  * range, so an implausible date reads as one instead of as a real BS day.
  */
-export function bsOutOfRangeMarker(): string {
+function bsOutOfRangeMarker(): string {
   return i18n.t('dates.outsideBsRange', { ns: 'payments' })
 }
 
@@ -175,7 +188,7 @@ export function formatDateDual(
   const date = parseDate(dateStr)
   if (isNaN(date.getTime())) return '\u2014'
 
-  const adStr = formatDate(dateStr, settings)
+  const adStr = formatDateAd(dateStr, settings)
 
   // Only show dual format when BS calendar with dual display enabled
   const showDual = settings.calendarSystem === 'bikram_sambat' && settings.enableDualDateDisplay
@@ -191,7 +204,7 @@ export function formatDateAdBs(
   settings: ResolvedSettings,
 ): string {
   if (!dateStr) return '—'
-  const adStr = formatDate(dateStr, settings)
+  const adStr = formatDateAd(dateStr, settings)
   if (adStr === '—') return adStr
   const bsStr = toBSString(tenantIsoDay(dateStr, settings))
   return bsStr ? `${adStr} (BS: ${bsStr})` : `${adStr} (${bsOutOfRangeMarker()})`

@@ -26,7 +26,7 @@ import type {
   TimetablePeriodDto,
 } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, name, relatedId, sampleFamily, sampleStaff, sampleStudent, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
-import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, LEFT_ON, STAFF_LEAVE_AHEAD, STUDENT_LEAVE_APPROVED, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, STUDENT_LEAVE_REASON, TEACHER_LEAVE_CLASSES, LESSONS, OWN_LEAVE, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
+import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, LEFT_ON, PROFILES, STAFF_LEAVE_AHEAD, STUDENT_LEAVE_APPROVED, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, STUDENT_LEAVE_REASON, TEACHER_LEAVE_CLASSES, LESSONS, OWN_LEAVE, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
 
 const SCHOOL = SAMPLE.school.id
 const TENANT = SAMPLE.tenant.id
@@ -319,6 +319,18 @@ export function absences(): AttendanceListItemDto[] {
   })
 }
 
+/** Today's late arrivals: the ones the drawn rolls name, then others who are in, up to the school's figure. */
+export function lates(): AttendanceListItemDto[] {
+  const out = new Set(absentNames())
+  const named = [...new Set([HOMEROOM_ROLL, ...PERIOD_MARKS].flatMap((r) => Object.keys(r.late)))].filter((n) => !out.has(n))
+  const rest = SAMPLE.classes.flatMap((c) => studentsOf(c).map(name)).filter((n) => !out.has(n) && !(n in LEFT_ON) && !named.includes(n))
+  const saved = at(TODAY, HOMEROOM_ROLL.savedAt)
+  return [...named, ...rest].slice(0, SAMPLE.attendanceToday.late).map((n) => {
+    const s = studentNamed(n)
+    return { attendanceId: relatedId(s.id, 'ae000000'), studentId: s.id, studentName: n, schoolId: SCHOOL, academicYearId: SAMPLE.year.id, date: TODAY, status: 'late', attendanceType: 'daily', parentNotified: false, locationVerified: false, createdAt: saved, updatedAt: saved }
+  })
+}
+
 /** A class's saved marks today: Grade 8 B's homeroom and the two subject classes marked so far. No other class's are drawn student by student. */
 export function sectionAttendance(s: SampleSection, day: string): SectionAttendanceResponseDto[] {
   const roll = s.lesson ? marksOf(s.lesson) : s.class.key === HOMEROOM_ROLL.classKey ? HOMEROOM_ROLL : undefined
@@ -363,6 +375,16 @@ export const STAFF_LEAVE: readonly LeaveRequestResponseDto[] = [
     return leaveDto(leaveIdOf(id), id, l.type, { startDate: l.from, endDate: l.to, totalDays: daysBetween(l.from, l.to).filter(isSchoolDay).length, status: 'approved', approvedByName: SAMPLE.school.principal, createdAt: STAMP })
   }),
 ]
+/**
+ * The year's other leave the Staff profile and My leave draw for the four people the profile opens. The Leave
+ * month does not draw it, so only a person's own read carries it, never the school's.
+ */
+export const STAFF_LEAVE_HISTORY: readonly (typeof STAFF_LEAVE)[number][] = Object.entries(PROFILES).flatMap(([who, p]) =>
+  p.leave.map(([kind, from, to, days]) => {
+    const staffId = staffNamed(who).id
+    return leaveDto(relatedId(leaveIdOf(staffId), `a${from.replaceAll('-', '').slice(1)}`), staffId, kind, { startDate: from, endDate: to, totalDays: days, status: 'approved', approvedByName: SAMPLE.school.principal, createdAt: at(addDays(from, -14), '08:00') })
+  }),
+)
 /** One person's own leave this year, as the server lists it: the latest ask first. */
 export const ownLeave = (staffId: string): LeaveRequestResponseDto[] =>
   OWN_LEAVE.map((l, i) => {
@@ -393,6 +415,16 @@ export const STUDENT_LEAVE: readonly StudentLeaveResponseDto[] = [
 ]
 
 /**
+ * A child's leave that is already over, as the family's sheet draws it. Not part of
+ * STUDENT_LEAVE: the queues list only what waits and what is coming.
+ */
+export const EARLIER_LEAVE: readonly StudentLeaveResponseDto[] = ((): StudentLeaveResponseDto[] => {
+  const { id } = studentNamed('Ethan Carter')
+  const asked = studentLeaveDto({ id: relatedId(id, '1eaf0001'), studentId: id, type: 'Sick', from: '2027-02-02', to: '2027-02-02', days: 1, askedAt: STAMP })
+  return [{ ...asked, status: 'approved', decidedBy: SAMPLE.personas.find((p) => p.id === 'teacher')!.userId, decidedAt: STAMP, version: 2 }]
+})()
+
+/**
  * The leave queue as the server answers it: a leader reads the school, a teacher only their own students,
  * with the reason only on the ones they decide.
  */
@@ -409,7 +441,7 @@ export function staffAttendanceDay(): StaffAttendanceDayDto {
   const out = new Set([...SAMPLE.staffAway.map((a) => a.staffId), ...SAMPLE.staffNotIn])
   const entries = SAMPLE.staff
     .filter((p) => !out.has(p.id))
-    .map((p, i) => (STAFF_LATE[name(p)] ? { staffId: p.id, status: 'late' as const, checkIn: STAFF_LATE[name(p)] } : { staffId: p.id, status: 'present' as const, checkIn: `08:${String(10 + (i % 45)).padStart(2, '0')}` }))
+    .map((p, i) => (STAFF_LATE[name(p)] ? { staffId: p.id, status: 'late' as const, checkIn: STAFF_LATE[name(p)] } : { staffId: p.id, status: 'present' as const, checkIn: PROFILES[name(p)]?.checkIn ?? `08:${String(10 + (i % 45)).padStart(2, '0')}` }))
   const by = SAMPLE.personas.find((p) => p.id === 'principal')!
   const onLeave = SAMPLE.staffAway.map((a) => ({ staffId: a.staffId, status: 'on_leave' as const }))
   return { schoolId: SCHOOL, date: TODAY, entries: [...entries, ...onLeave], markedBy: by.userId, markedByName: name(by), markedAt: at(TODAY, '09:20'), version: 3 }

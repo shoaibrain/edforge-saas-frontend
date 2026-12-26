@@ -68,14 +68,14 @@ export function Who({ face, name, sub, picked }: { face?: ReactNode; name: React
  * semibold, a chevron. 36px tall, 44px on touch; a chosen value turns it
  * `tint-soft` with `tint-ink`.
  */
-export function FilterPill({ filter, value, onChange }: { filter: SheetFilter; value: string | undefined; onChange: (value: string | undefined) => void }) {
+export function FilterPill({ filter, value, onChange, bare = false }: { filter: SheetFilter; value: string | undefined; onChange: (value: string | undefined) => void; bare?: boolean }) {
   const chosen = filter.choices.find((c) => c.value === value)
   const shown = chosen?.label ?? filter.all
   return (
     <Listbox value={value ?? ''} onChange={(v: string) => onChange(v || undefined)}>
       <div className="relative flex-none">
         <ListboxButton
-          aria-label={`${filter.label}: ${shown}`}
+          aria-label={bare ? shown : `${filter.label}: ${shown}`}
           className={cn(
             'inline-flex h-9 touch:h-11 items-center gap-1.5 whitespace-nowrap rounded-full pe-3 ps-3.5 text-sm font-medium leading-5.5 transition-colors duration-150',
             focusRing,
@@ -83,7 +83,8 @@ export function FilterPill({ filter, value, onChange }: { filter: SheetFilter; v
             'bg-background-secondary text-text-primary shadow-[inset_0_0_0_0.5px_rgb(var(--separator))] hover:bg-background-tertiary',
           )}
         >
-          <span>{filter.label}</span> <b className="font-semibold text-text-primary">{shown}</b>
+          {/* `bare`: the value says what it is ("Grade 9 A"), so the pill and its name are the value alone. */}
+          {bare ? <span>{shown}</span> : <><span>{filter.label}</span> <b className="font-semibold text-text-primary">{shown}</b></>}
           <ChevronDown className="h-4 w-4 opacity-70" aria-hidden="true" />
         </ListboxButton>
         <ListboxOptions

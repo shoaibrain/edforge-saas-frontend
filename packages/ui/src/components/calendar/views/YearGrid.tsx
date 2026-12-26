@@ -15,31 +15,41 @@ export interface YearGridProps {
   months: readonly YearGridMonth[]
   /** The seven weekday letters, from the day the school's week starts on. */
   weekdays: readonly string[]
-  /** Opens the month. */
+  /** The month's own address, and what a plain press does with it. */
+  hrefFor: (id: string) => string
   onOpen: (id: string) => void
   words?: MarkWords
   className?: string
 }
 
 /** The whole year at once: closed days, exam days and today, nothing else (CL-9). */
-export function YearGrid({ months, weekdays, onOpen, words = MARK_WORDS, className }: YearGridProps) {
+export function YearGrid({ months, weekdays, hrefFor, onOpen, words = MARK_WORDS, className }: YearGridProps) {
   return (
     <div className={cn('grid grid-cols-4 content-start gap-3 p-4 touch:grid-cols-3 touch:phone:grid-cols-1 phone:px-0 phone:py-3', className)}>
       {months.map((month) => {
         const current = month.days.some((day) => day.today)
         return (
-          <section key={month.id} data-month={month.id} className={cn('relative flex flex-col gap-1.5 rounded-[14px] p-3 text-text-primary', current && 'shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]')}>
-            <h3 className="m-0 font-sans">
-              {/* The button covers the month, so the whole card opens it while its name stays short. */}
-              <button
-                type="button"
-                aria-current={current ? 'date' : undefined}
-                onClick={() => onOpen(month.id)}
-                className="flex w-full items-baseline justify-between border-0 bg-transparent p-0 text-left after:absolute after:inset-0 after:z-[1] after:rounded-[14px] after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[rgb(var(--border-focus))]"
-              >
-                <b className="text-phone-subhead font-bold leading-5">{month.name}</b> <span className="text-xs font-normal leading-5.5 text-text-tertiary">{month.year}</span>
-              </button>
-            </h3>
+          <a
+            key={month.id}
+            data-month={month.id}
+            href={hrefFor(month.id)}
+            aria-label={`${month.name} ${month.year}`}
+            aria-current={current ? 'date' : undefined}
+            onClick={(event) => {
+              // A new tab or window keeps the link's own behaviour.
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              onOpen(month.id)
+            }}
+            className={cn(
+              'flex flex-col gap-1.5 rounded-[14px] p-3 text-text-primary no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]',
+              current && 'shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]',
+            )}
+          >
+            <span className="flex items-baseline justify-between">
+              <b className="text-phone-subhead font-bold leading-5">{month.name}</b>
+              <span className="text-xs font-normal leading-5.5 text-text-tertiary">{month.year}</span>
+            </span>
             {/* The caption below says what the marks show. */}
             <div aria-hidden="true" className="grid grid-cols-7 gap-y-0.75">
               {weekdays.map((letter, i) => (
@@ -52,7 +62,7 @@ export function YearGrid({ months, weekdays, onOpen, words = MARK_WORDS, classNa
               ))}
             </div>
             <span className="min-h-4 text-xs leading-4 text-text-secondary">{month.note}</span>
-          </section>
+          </a>
         )
       })}
       <DayLegend words={words} />

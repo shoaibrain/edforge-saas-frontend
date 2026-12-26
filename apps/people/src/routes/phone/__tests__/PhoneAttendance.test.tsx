@@ -21,6 +21,8 @@ const h = vi.hoisted(() => ({
   schoolLeave: vi.fn(),
 }))
 
+// These cover the pages the school sees where the v2 frame is off.
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeature: () => false }))
 vi.mock('@tanstack/react-router', async () => (await import('./phone')).routerMock(h.navigate, () => h.search))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), useIsSchoolLead: () => h.lead, useIsTenantAdmin: () => true }))
 vi.mock('@edforge/date-utils', async () => {

@@ -73,6 +73,11 @@ export function v2PagePlaces(source: V2PageSource = PAGES): string[] {
   return Object.keys(source.roles).sort()
 }
 
+/** Fetches the v2 page's chunk ahead of its render, or null when the role has no v2 page. */
+export function loadV2Page(place: string, role: V2Role, source: V2PageSource = PAGES): Promise<unknown> | null {
+  return hasV2Page(place, role, source) ? source.loaders[place]() : null
+}
+
 /** The v2 page for the place and role, or null: today's page stays. */
 export function v2PageFor(place: string, role: V2Role, source: V2PageSource = PAGES): LazyExoticComponent<ComponentType> | null {
   if (!hasV2Page(place, role, source)) return null

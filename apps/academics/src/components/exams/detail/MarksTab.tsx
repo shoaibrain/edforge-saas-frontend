@@ -4,7 +4,7 @@
  * table; phones get one student per row with a number field, Next above the
  * keyboard and a draft kept on the device (marks/PhoneMarkEntry).
  */
-import { useRef, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, type KeyboardEvent } from 'react'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import {
   AlertChip,
@@ -28,6 +28,7 @@ import {
   cn,
   useIsPhone,
 } from '@edforge/ui'
+import { Input } from '@edforge/ui/forms'
 import { personPicture } from '@edforge/ui/avatar'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
 import type { ExamDetailData } from '../../../hooks/useExamDetail'
@@ -67,7 +68,19 @@ export function MarksTab(props: MarksTabProps) {
 function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; data: ExamDetailData; search: ExamDetailSearch; mine: ReadonlySet<string> | null; sheet: MarkSheet }) {
   const { t, formatNumber, i18n } = useAcademicsI18n()
   const tableRef = useRef<HTMLTableElement>(null)
-  const { k, paper, mp, parts, papers, sections, rows, shown, edits, counts, chip, setChip, guarded, set, inSection, rostersLoaded, othersChanged, canType, writable, diff, dirty, saving, cursors, setCursors, roster, saved } = sheet
+  const ids = useId()
+  // Set by Previous and Next: the pager can drop focus with its button, so the new page's first box takes it.
+  const paged = useRef(false)
+  const { k, paper, mp, parts, papers, sections, rows, shown, edits, counts, chip, setChip, guarded, set, inSection, rostersLoaded, othersChanged, canType, writable, diff, dirty, saving, roster, saved, pageOf, pager } = sheet
+  const at = pager(shown.length)
+  useEffect(() => {
+    if (!paged.current) return
+    paged.current = false
+    const table = tableRef.current
+    const box = table?.querySelector<HTMLInputElement>('input[data-row="0"]:not(:disabled)')
+    if (box) box.focus()
+    else table?.focus()
+  }, [at.page])
   if (!paper || !mp) return null
   const cols = (parts ? parts.length + 1 : 1) + 3
 
@@ -82,13 +95,13 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-64" value={sheet.q} onChange={(v) => guarded(() => { sheet.setQ(v); setCursors([undefined]) })} placeholder={k('search')} label={k('searchLabel')} />
+        <SearchPill className="w-64" value={sheet.q} onChange={(v) => guarded(() => { sheet.setQ(v) })} placeholder={k('search')} label={k('searchLabel')} />
         <PillSelect
           label={k('subject')}
           value={paper.examCourseId}
           options={papers.map((p) => ({ value: p.examCourseId, label: mine?.has(p.courseId) ? k('yours', { name: p.courseName ?? '' }) : p.courseName ?? p.courseCode ?? '—' }))}
           active
-          onChange={(v) => guarded(() => { set({ paper: v, section: undefined }); setCursors([undefined]); setChip('all') })}
+          onChange={(v) => guarded(() => { set({ paper: v, section: undefined }); setChip('all') })}
         />
         {sections.length > 0 && (
           <PillSelect
@@ -104,7 +117,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
           <SegmentedControl
             aria-label={k('grade')}
             value={sheet.grade}
-            onChange={(g) => guarded(() => { set({ grade: g, section: undefined }); setCursors([undefined]) })}
+            onChange={(g) => guarded(() => { set({ grade: g, section: undefined }) })}
             tabs={sheet.paperGrades.map((g) => ({ id: g, label: ctx.gradeLabel(g) }))}
           />
         )}
@@ -134,18 +147,18 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
 
       {sheet.canRoster && (
         <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-          <Table ref={tableRef}>
+          <Table ref={tableRef} tabIndex={-1}>
             <TableHeader className="bg-[rgb(var(--background-primary))]">
               <TableRow className="hover:bg-transparent">
-                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold uppercase tracking-wide">{k('student')}</TableHead>
+                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold">{k('student')}</TableHead>
                 {(parts ?? [{ code: 'ALL', label: k('mark'), fullMarks: paper.maxMarks, passMarks: paper.passingMarks }]).map((p) => (
-                  <TableHead key={p.code} scope="col" className="h-auto px-3 py-2.5 text-xs font-bold uppercase tracking-wide">
+                  <TableHead key={p.code} scope="col" className="h-auto px-3 py-2.5 text-xs font-bold">
                     {p.label ?? p.code}
                   </TableHead>
                 ))}
-                {parts && <TableHead scope="col" className="h-auto px-3 py-2.5 text-right text-xs font-bold uppercase tracking-wide">{k('total')}</TableHead>}
-                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold uppercase tracking-wide">{k('notTaking')}</TableHead>
-                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold uppercase tracking-wide">{k('result')}</TableHead>
+                {parts && <TableHead scope="col" className="h-auto px-3 py-2.5 text-right text-xs font-bold">{k('total')}</TableHead>}
+                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold">{k('notTaking')}</TableHead>
+                <TableHead scope="col" className="h-auto px-3 py-2.5 text-xs font-bold">{k('result')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -159,7 +172,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                   <TableCell colSpan={cols} className="px-3 py-6 text-center text-[rgb(var(--text-secondary))]">{rows.length === 0 ? k('noStudents') : k('noneMatch')}</TableCell>
                 </TableRow>
               )}
-              {shown.map(({ e, row }, i) => {
+              {pageOf(shown).map(({ e, row }, i) => {
                 const name = e.studentName || t('common.student')
                 const sec = inSection.get(e.studentId)
                 const edit = edits[e.enrollmentId] ?? {}
@@ -187,7 +200,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                       return (
                         <TableCell key={p.code || 'all'} className="px-3 py-2.5">
                           <span className="inline-flex items-center gap-1">
-                            <input
+                            <Input
                               type="text"
                               inputMode="numeric"
                               data-col={j}
@@ -197,18 +210,18 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                               onKeyDown={onCellKey}
                               aria-label={parts ? k('cellAria', { part: p.label ?? p.code, name, full: formatNumber(p.fullMarks) }) : k('cellAriaWhole', { name, full: formatNumber(p.fullMarks) })}
                               aria-invalid={bad || undefined}
+                              aria-describedby={bad ? `${ids}-${e.enrollmentId}-${p.code}` : undefined}
                               onChange={(ev) => {
                                 const v = ev.target.value
                                 sheet.setEdit(e.enrollmentId, (cur) => (parts ? { components: { ...(cur?.components ?? {}), [p.code]: v } } : { text: v }))
                               }}
-                              className={cn(
-                                'h-9 w-16 rounded-lg border bg-[rgb(var(--background-primary))] px-2 text-right tabular-nums text-[rgb(var(--text-primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))] disabled:opacity-60',
-                                bad ? 'border-[rgb(var(--state-danger-border))]' : 'border-[rgb(var(--border-secondary))]',
-                              )}
+                              size="sm"
+                              invalid={bad}
+                              className="w-16 [&>input]:text-right [&>input]:tabular-nums"
                             />
                             <span className="text-xs text-[rgb(var(--text-tertiary))]">/ {p.fullMarks}</span>
                           </span>
-                          {bad && <span className="block text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{k('max', { full: p.fullMarks })}</span>}
+                          {bad && <span id={`${ids}-${e.enrollmentId}-${p.code}`} className="block text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{k('max', { full: p.fullMarks })}</span>}
                         </TableCell>
                       )
                     })}
@@ -248,10 +261,10 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
             {canType && <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('hint')}</span>}
             <span className="flex-1" />
             <CursorPager
-              hasPrev={cursors.length > 1}
-              hasNext={!!roster.data?.next}
-              onPrev={() => guarded(() => setCursors((c) => c.slice(0, -1)))}
-              onNext={() => guarded(() => setCursors((c) => [...c, roster.data?.next]))}
+              hasPrev={at.hasPrev}
+              hasNext={at.hasNext}
+              onPrev={() => { paged.current = true; at.prev() }}
+              onNext={() => { paged.current = true; at.next() }}
               labels={{ previous: k('prev'), next: k('next'), nav: k('pages') }}
             />
             {canType && (

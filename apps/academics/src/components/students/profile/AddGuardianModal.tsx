@@ -21,6 +21,7 @@ import { phoneFormatForArchetype } from '@aibrains/shared-types'
 import { useUpdateStudent } from '../../../hooks'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { guardiansNow } from '../../../lib/school/guardians-now'
+import { leftOutOf } from '../../../lib/school/not-saved'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -140,14 +141,15 @@ export function AddGuardianModal({
 
     try {
       const existingGuardians = await guardiansNow(student.studentId, schoolId)
-      await updateMutation.mutateAsync({
+      const reply = await updateMutation.mutateAsync({
         studentId: student.studentId,
         data: {
           guardians: [...existingGuardians, newGuardian],
         },
         silent: true,
       })
-      toast.success(t('studentProfile.guardian.added'))
+      // The hook has already said what was left out.
+      if (leftOutOf(reply).length === 0) toast.success(t('studentProfile.guardian.added'))
       onClose()
     } catch (error) {
       const parsed = parseApiError(error as Error)

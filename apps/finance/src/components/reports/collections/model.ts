@@ -77,5 +77,5 @@ export function classRows(s: CollectionsSummary): ClassRow[] {
 export function totals(s: CollectionsSummary) {
   const billed = s.totalInvoiced
   const out = s.outstanding
-  return { billed, out, inPct: billed > 0 ? Math.floor(((billed - out) / billed) * 100) : null }
+  return { billed, out, inPct: billed <= 0 ? null : out > 0 ? Math.min(99, Math.round(((billed - out) / billed) * 100)) : 100 }
 }

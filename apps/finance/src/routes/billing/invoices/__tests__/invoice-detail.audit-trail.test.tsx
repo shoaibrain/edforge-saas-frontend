@@ -11,7 +11,8 @@ const h = vi.hoisted(() => ({
   auditCalls: [] as unknown[][],
   offline: false,
   voidRequest: { waiting: undefined as undefined | { id: string; reason: string; amount: number; requestedAt: string }, deciding: false, mine: false, asks: false, asker: 'Kevin Doyle', principal: 'Margaret Whitfield', ask: { mutateAsync: vi.fn(), isPending: false }, approve: { mutateAsync: vi.fn(() => Promise.resolve()), isPending: false }, decline: { mutateAsync: vi.fn(), isPending: false }, withdraw: { mutateAsync: vi.fn(), isPending: false } },
-  accounts: [] as { balance: number }[],
+  accounts: [] as { balance: number; payerContact?: { name: string; phone: string; source: 'contact' } }[],
+  reach: 'allowed',
   invoice: {
     id: 'inv-7',
     invoiceNumber: 'INV-2082-0007',
@@ -44,6 +45,7 @@ vi.mock('@edforge/finance-services', () => ({
   usePdfErrorToast: () => () => {},
   downloadInvoicePdf: vi.fn(),
   useStudentAccountsInfinite: () => ({ items: h.accounts }),
+  useChildReach: () => () => h.reach,
   useDownloadInvoicePdf: () => ({ mutate: vi.fn() }),
   useLedgerAudit: (...args: unknown[]) => {
     h.auditCalls.push(args)
@@ -134,6 +136,24 @@ describe('the student row', () => {
     render(<InvoiceDetailPage />)
     expect(screen.getByText(/invoicePage\.owes/)).toBeTruthy()
     h.accounts = []
+  })
+})
+
+describe('who to call', () => {
+  it.each([
+    ['allowed', 1, null],
+    ['restricted', 0, /accountsList\.contact\.restricted/],
+    ['unchecked', 0, /accountsList\.contact\.askOffice/],
+    ['unknown', 0, null],
+  ] as const)("when the family check says %s, offers %i number", (reach, numbers, word) => {
+    h.reach = reach
+    h.accounts = [{ balance: 900, payerContact: { name: 'Sita', phone: '+977 980-000', source: 'contact' } }]
+    const { container } = render(<InvoiceDetailPage />)
+    expect(container.querySelectorAll('a[href^="tel:"]')).toHaveLength(numbers)
+    expect(container.textContent?.includes('+977 980-000')).toBe(numbers === 1)
+    if (word) expect(screen.getByText(word)).toBeTruthy()
+    h.accounts = []
+    h.reach = 'allowed'
   })
 })
 

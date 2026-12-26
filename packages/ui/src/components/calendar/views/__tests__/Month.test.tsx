@@ -86,7 +86,7 @@ describe('PhoneMonth', () => {
   it('lists the picked day with its times', () => {
     render(<Phone />)
     const month = screen.getByRole('group', { name: 'February 2027' })
-    expect(within(month).getByRole('button', { name: 'February 10, 2 items' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(month).getByRole('button', { name: 'February 10, 2 items' })).toHaveAttribute('aria-current')
     expect(screen.getByText('Morning briefing')).toBeInTheDocument()
     expect(screen.getByText(/at 470/)).toBeInTheDocument()
     fireEvent.click(within(month).getByRole('button', { name: 'February 16, winter term exams, 1 item' }))

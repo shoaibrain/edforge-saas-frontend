@@ -155,6 +155,14 @@ describe('Academics overview (landing v3)', () => {
     expect(within(needs).getByText('In the last 5 school days')).toBeInTheDocument()
   })
 
+  it('says the students below 90% could not be read, never that there are none', async () => {
+    apiGet.mockImplementation(routes(undefined, (url) => (url === '/academics/attendance/alerts' ? new Error('down') : undefined)))
+    renderAs()
+    const needs = await screen.findByRole('region', { name: 'Needs you' })
+    expect(await within(needs).findByText("Couldn't load the students under 90% attendance.")).toBeInTheDocument()
+    expect(within(needs).queryByText(/students? below 90%/i)).not.toBeInTheDocument()
+  })
+
   it('leaves the class-days row out when every classroom is marked or the window cannot be read', async () => {
     renderAs()
     await screen.findByRole('region', { name: 'Needs you' })

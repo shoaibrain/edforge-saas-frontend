@@ -236,10 +236,8 @@ export const ROLE_PERMISSIONS: PermissionMap = {
     guardians: ['view', 'edit'],
     parents: ['view', 'edit'],
     departments: ['view', 'edit'],
-    // Family-billing (FB) Slice 2 — VicePrincipal was narrowed backend-side to
-    // view/create/edit (NO manage/delete). Mirror it so nav + create UI show
-    // but the manage-gated agreement-override actions stay hidden.
-    billing: ['view', 'create', 'edit'],
+    // The vice principal never acts on money. Mirrors the server's role default.
+    billing: ['view'],
     staff: ['view'],
     'staff:assignments': ['view', 'create', 'edit'],
     hr: ['view'],

@@ -84,6 +84,8 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(
         <div
           ref={ref}
           className={cn(
+            // A field never sets its form's width: at large text a long value shortens instead.
+            'min-w-0',
             density === 'inline'
               ? 'grid gap-2 sm:grid-cols-[minmax(8rem,14rem)_1fr]'
               : density === 'compact'

@@ -18,8 +18,8 @@ vi.mock('@edforge/abac', async (actual) => ({ ...(await actual<object>()), isSam
 
 describe('nav-v2.json', () => {
   it('is the copy from the locked design', () => {
-    // 2.0.5 (the admin's dock); the design pin moves with its own change.
-    expect(NAV_DESIGN).toBe('52a9dbf1617e3b6d630f0089143b33c3b87c9d21')
+    // 2.0.14; the design pin moves with its own change.
+    expect(NAV_DESIGN).toBe('57a96c3dca8bcc09bbad7a8337448ad49232483d')
   })
 
   it('every route the uat table moves or hides is one the design names', () => {
@@ -79,7 +79,7 @@ describe('rolePlaces: each role dock as the design lists it, Calendar last where
   })
 
   it("the accountant's Counter opens today's Take a payment until the new counter lands, with the design's till glyph", () => {
-    expect(rolePlaces('accountant').dock.find((p) => p.id === 'counter')).toMatchObject({ href: '/finance/payments/record', glyph: 'n-counter', labelKey: 'counter' })
+    expect(rolePlaces('accountant').dock.find((p) => p.id === 'counter')).toMatchObject({ href: '/finance/counter', glyph: 'n-counter', labelKey: 'counter' })
   })
 
   it("a family's Today and Fees open the family pages on uat", () => {

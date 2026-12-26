@@ -94,7 +94,7 @@ export function takeBatch(queue: DriveFix[]): { batch: DriveFix[]; rest: (sent: 
   return { batch, rest: (sent) => queue.filter((f) => !sent.includes(f)) }
 }
 
-export type DriveFailure = 'ended' | 'not-driver' | 'consent' | 'running' | 'check-needed' | 'on-board' | 'off' | 'offline' | 'other'
+export type DriveFailure = 'ended' | 'not-driver' | 'consent' | 'running' | 'check-needed' | 'on-board' | 'aide-needed' | 'off' | 'offline' | 'other'
 
 export function classifyFailure(error: unknown): DriveFailure {
   const { code } = readApiError(error)
@@ -104,6 +104,7 @@ export function classifyFailure(error: unknown): DriveFailure {
   if (code === 'TRANSPORT_TRIP_RUNNING') return 'running'
   if (code === 'TRANSPORT_EMPTY_CHECK_NEEDED') return 'check-needed'
   if (code === 'TRANSPORT_RIDERS_UNACCOUNTED') return 'on-board'
+  if (code === 'TRANSPORT_AIDE_REQUIRED') return 'aide-needed'
   if (code?.endsWith('_DISABLED')) return 'off'
   if (isTransientError(error)) return 'offline'
   return 'other'

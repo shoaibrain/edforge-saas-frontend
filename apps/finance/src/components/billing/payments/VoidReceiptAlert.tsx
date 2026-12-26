@@ -15,6 +15,7 @@ export function VoidReceiptAlert({
   studentName,
   busy,
   ask,
+  offline,
   format,
   onConfirm,
   onCancel,
@@ -27,6 +28,8 @@ export function VoidReceiptAlert({
   busy: boolean
   /** Who approves, when this sends a request instead of voiding. */
   ask?: string
+  /** Why it can't be sent, when the connection went while this was open. */
+  offline?: string
   format: (amount: number) => string
   onConfirm: (reason: string) => void
   onCancel: () => void
@@ -63,13 +66,14 @@ export function VoidReceiptAlert({
             disabled={busy}
             required
           />
+          {offline && <p role="status" className="m-0 text-xs text-text-secondary">{offline}</p>}
         </div>
       }
       confirmLabel={ask ? t('receiptPage.send', { name: ask }) : k('confirm')}
       cancelLabel={t('actions.cancel')}
       tone="primary"
       busy={busy}
-      confirmDisabled={reason.trim().length === 0}
+      confirmDisabled={!!offline || reason.trim().length === 0}
       onConfirm={() => onConfirm(reason.trim())}
       onCancel={onCancel}
     />

@@ -81,6 +81,7 @@ export function CalendarEmpty({ school, start, words = CALENDAR_EMPTY_WORDS, cla
 export const CALENDAR_ERROR_WORDS = {
   /** The names of the layers that didn't load: "Fees". */
   layers: (names: readonly string[]) => `Couldn’t load the ${names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`} ${names.length === 1 ? 'layer' : 'layers'}. Everything else on the calendar is up to date.`,
+  classes: 'Couldn’t load your classes. Everything else on the calendar is up to date.',
   cover: 'Couldn’t load who is covering today. Classes and attendance are up to date.',
 }
 

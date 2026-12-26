@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react'
 import { AlertTriangle, CircleDashed, Clock, Check, CircleDot } from 'lucide-react'
 import { localDigits, useSchoolDate } from '@edforge/date-utils'
-import { Figure, GroupedList, ListRow, cn } from '@edforge/ui'
+import { ErrorState, Figure, GroupedList, ListRow, cn } from '@edforge/ui'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { gradeName } from '../school/curriculum/labels'
 import type { ExamPipeline, ExamStage, GradeRollupRow } from '../../lib/overview/academics-rollup'
@@ -90,7 +90,7 @@ export function AttendanceToday({ grades, marked, enrolled }: { grades: GradeRol
 }
 
 export interface NeedsYouProps {
-  atRisk: { count: number; thisTerm: boolean } | null
+  atRisk: { count: number; thisTerm: boolean } | { failed: true; retry: () => void } | null
   threshold: number
   backlog: { missing: number; windowDays: number } | null
   onAtRisk: () => void
@@ -100,7 +100,8 @@ export interface NeedsYouProps {
 export function NeedsYou({ atRisk, threshold, backlog, onAtRisk, onBacklog }: NeedsYouProps) {
   const { k, n } = useText()
   const rows: ReactNode[] = []
-  if (atRisk && atRisk.count > 0) {
+  const failed = atRisk && 'failed' in atRisk ? atRisk : null
+  if (atRisk && 'count' in atRisk && atRisk.count > 0) {
     rows.push(
       <ListRow
         key="risk"
@@ -126,10 +127,11 @@ export function NeedsYou({ atRisk, threshold, backlog, onAtRisk, onBacklog }: Ne
       />,
     )
   }
-  if (rows.length === 0) return null
+  if (rows.length === 0 && !failed) return null
   return (
     <Section title={k('needs.title')}>
-      <GroupedList>{rows}</GroupedList>
+      {failed && <ErrorState size="inline" title={k('needs.riskFailed', { pct: n(threshold) })} onRetry={failed.retry} />}
+      {rows.length > 0 && <GroupedList>{rows}</GroupedList>}
     </Section>
   )
 }

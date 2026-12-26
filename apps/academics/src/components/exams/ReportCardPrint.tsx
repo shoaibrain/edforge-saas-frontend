@@ -305,6 +305,14 @@ export function buildReportCardHtml(
 </html>`
 }
 
+/** Each card after the first starts a page of its own, under the first one's head and print button. */
+function buildReportCardsHtml(cards: ResultCardResponseDto[], exam: ExamResponseDto, schoolName?: string, options?: ReportCardPrintOptions): string {
+  const [first, ...rest] = cards.map((c) => buildReportCardHtml(c, exam, schoolName, options))
+  if (!first) return ''
+  const body = (html: string) => html.slice(html.indexOf('<div class="card">'), html.lastIndexOf('</body>'))
+  return first.replace('</style>', '.card + .card { break-before: page; }\n</style>').replace('</body>', () => `${rest.map(body).join('')}</body>`)
+}
+
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
 /** The print options in the reader's language: one set for every place a report card prints. */
@@ -353,11 +361,11 @@ export function reportCardPrintOptions(t: Translate, exam: ExamResponseDto, o: {
 }
 
 /**
- * Open a print-ready report card in a new window and trigger the print dialog.
- * No-op (returns false) if the popup is blocked.
+ * Open a print-ready report card, or a set of them one to a page, in a new
+ * window and trigger the print dialog. No-op (returns false) if the popup is blocked.
  */
 export function openReportCardPrint(
-  card: ResultCardResponseDto,
+  card: ResultCardResponseDto | ResultCardResponseDto[],
   exam: ExamResponseDto,
   schoolName?: string,
   options?: ReportCardPrintOptions,
@@ -369,7 +377,7 @@ export function openReportCardPrint(
   if (!win) return false
   win.opener = null
   win.document.open()
-  win.document.write(buildReportCardHtml(card, exam, schoolName, options))
+  win.document.write(buildReportCardsHtml([card].flat(), exam, schoolName, options))
   win.document.close()
   // Print once the new document has laid out. The window stays open so the
   // operator can cancel / re-print / Save-as-PDF. Every script runs from

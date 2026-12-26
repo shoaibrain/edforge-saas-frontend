@@ -130,6 +130,15 @@ describe('moving through time', () => {
   })
 })
 
+describe('the period under a time', () => {
+  it.each(['week', 'month', 'schedule'])('is named in a phone’s %s list on the day whose bell was read', async (view) => {
+    setPhone()
+    open('principal', `?view=${view}`)
+    await ready()
+    await waitFor(() => expect([...document.querySelectorAll('[data-item]')].some((each) => /Period \d/.test(each.textContent ?? ''))).toBe(true))
+  })
+})
+
 describe('looking and hiding', () => {
   it('opens a quick look and closes it on the same tap', async () => {
     open('admin', '?view=week')
@@ -163,6 +172,18 @@ describe('when something is missing', () => {
     server.use(...sampleCalendarHandlers('admin'), ...sampleSchoolHandlers({ persona: 'admin' }))
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     await ready()
+  })
+
+  it.each<[V2Role, string, RegExp]>([
+    ['parent', '/api/academics/students', /Couldn’t load the .*layers?\./],
+    ['student', '/api/academics/students', /Couldn’t load the .*layers?\./],
+    ['student', '/api/academics/sections', /Couldn’t load your classes\./],
+  ])('tells a %s that %s didn’t load, with Try again', async (role, path, line) => {
+    open(role)
+    server.use(http.get(path, () => HttpResponse.json({}, { status: 500 })))
+    await waitFor(() => expect(screen.getByText(line)).toBeInTheDocument(), { timeout: 5000 })
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/No courses are assigned|hasn’t added its dates/)
   })
 
   it('offers the year’s public holidays to who may add them, and only a line to anyone else', async () => {

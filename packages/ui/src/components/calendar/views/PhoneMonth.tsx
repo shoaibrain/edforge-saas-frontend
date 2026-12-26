@@ -63,8 +63,8 @@ function PhoneDay({ day, from, to, on, onPick, words }: PhoneDayProps) {
       type="button"
       data-day={day.date}
       aria-label={[day.label, off && words.noSchool.toLowerCase(), day.exams && inSentence(day.exams), words.count(day.items.length)].filter(Boolean).join(', ')}
-      aria-pressed={on}
-      aria-current={day.today ? 'date' : undefined}
+      // The picked day is the current one of the set; today says it is today.
+      aria-current={day.today ? 'date' : on ? 'true' : undefined}
       onClick={() => onPick(day.date)}
       className={cn(
         'relative flex h-11 flex-col items-center gap-0.5 rounded-xl border-0 bg-transparent px-0 pb-0 pt-1.5 text-base font-medium leading-5.5 tabular-nums',

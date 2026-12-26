@@ -28,7 +28,7 @@ import {
 import { consentKey, getConsent, grantConsent, sendEmptyCheck, sendFixes } from './drive-api'
 
 export type Place = 'unknown' | 'asking' | 'denied' | 'unavailable'
-export type Notice = 'not-driver' | 'running' | 'start-failed' | 'offline' | null
+export type Notice = 'not-driver' | 'running' | 'aide-needed' | 'start-failed' | 'offline' | null
 
 /** The server calls a bus stale once its last fix is this old, so no warning comes sooner. */
 const FIRST_FIX_DUE_MS = 2 * 60 * 1000
@@ -218,7 +218,7 @@ export function useDrive(schoolId: string | null) {
         const failure = classifyFailure(error)
         queue.current = []
         if (failure === 'consent') await client.invalidateQueries({ queryKey: consentKey(schoolId) })
-        else setNotice(failure === 'not-driver' ? 'not-driver' : failure === 'running' ? 'running' : failure === 'offline' ? 'offline' : 'start-failed')
+        else setNotice(failure === 'not-driver' ? 'not-driver' : failure === 'running' ? 'running' : failure === 'aide-needed' ? 'aide-needed' : failure === 'offline' ? 'offline' : 'start-failed')
       } finally {
         setBusy(false)
       }

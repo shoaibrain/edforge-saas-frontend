@@ -308,6 +308,19 @@ describe('the sample day adds up', () => {
   })
 })
 
+describe('A day off', () => {
+  // The Saturday after the sample day, and the Monday holiday after that.
+  it.each([['a weekend', 3], ['a holiday', 5]])('says there is no school on %s and counts nobody in or not yet in', async (_, days) => {
+    vi.setSystemTime(Date.parse(SAMPLE.now.iso) + days * 86_400_000)
+    renderAs('admin')
+    await ready()
+    await waitFor(() => expect(card()?.textContent).toBe('No school today.'), { timeout: 5000 })
+    expect(preset(/^In today/)).toBeNull()
+    expect(preset(/^Not marked/)).toBeNull()
+    expect(heads()).not.toContain('Today')
+  })
+})
+
 describe('Mark in', () => {
   for (const id of LEADERS) {
     it(`${id} marks Paige Lawson in with one tap; the counts move at once and Undo puts the day back`, async () => {
