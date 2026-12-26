@@ -172,7 +172,7 @@ export default function FeeStructuresPage() {
           }}
         />
       )}
-      {sheet === 'prices' && <PricesSheet entries={entries} grades={gradeCodes} gradeLabel={gradeLabel} money={money} schoolName={schoolName} yearLabel={yearLabel} onClose={() => setSheet(null)} />}
+      {sheet === 'prices' && <PricesSheet entries={entries} grades={gradeCodes} gradeLabel={gradeLabel} money={money} schoolId={schoolId} schoolName={schoolName} yearLabel={yearLabel} onClose={() => setSheet(null)} />}
     </SetupFrame>
   )
 }

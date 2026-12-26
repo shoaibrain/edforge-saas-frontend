@@ -7,7 +7,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react'
 import Page from '../fee-structures'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][], yearsFailed: false, past: false, extra: [] as unknown[] }))
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, update: vi.fn(), remove: vi.fn(), usage: undefined as unknown, usageArgs: [] as unknown[][], yearsFailed: false, past: false, extra: [] as unknown[], warning: vi.fn(), branding: {} as Record<string, unknown> }))
 const fee = (id: string, over: Record<string, unknown> = {}) => ({
   id, schoolId: 's', name: id, academicYear: '2083', academicYearId: 'y', feeType: 'tuition', amount: 1000, currency: 'NPR', taxRate: 0, taxType: 'none',
   frequency: 'monthly', gradeLevels: [], isActive: true, effectiveFrom: '2026-04-14', createdAt: '2026-04-01T00:00:00Z', updatedAt: '', ...over,
@@ -42,7 +42,8 @@ vi.mock('../../../layouts/FinanceLayout', () => ({
   useFinanceSettingsReady: () => true,
 }))
 vi.mock('../../../components/configuration/FeeStructureForm', () => ({ FeeStructureForm: () => <div>fee form</div> }))
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: h.warning } }))
+vi.mock('@edforge/identity-services', () => ({ useSchoolBranding: () => h.branding }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => h.search }))
 vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k}:${JSON.stringify(o)}` : k), i18n: { language: 'en' } }),
@@ -58,6 +59,8 @@ beforeEach(() => {
   h.yearsFailed = false
   h.extra = []
   h.past = false
+  h.warning.mockReset()
+  h.branding = {}
 })
 afterEach(cleanup)
 
@@ -162,5 +165,23 @@ describe('Fee setup', () => {
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByRole('table')).toHaveTextContent('2,800')
     expect(dialog).not.toHaveTextContent('students')
+  })
+
+  it('heads the printed page with the school’s logo, address and contact', () => {
+    h.branding = { data: { branding: { formalName: 'Alder Ridge School', addressLines: ['12 Ridge Road'], phone: '555-0100' }, urls: { logo: 'https://files.example/logo.png' } } }
+    render(<Page />)
+    fireEvent.click(screen.getByRole('button', { name: 'feesPage.prices.title' }))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent('Alder Ridge School')
+    expect(dialog).toHaveTextContent('12 Ridge Road')
+    expect(dialog).toHaveTextContent('555-0100')
+    expect(dialog.querySelector('img')).toHaveAttribute('src', 'https://files.example/logo.png')
+  })
+
+  it('warns when the letterhead cannot be read', () => {
+    h.branding = { isError: true }
+    render(<Page />)
+    fireEvent.click(screen.getByRole('button', { name: 'feesPage.prices.title' }))
+    expect(h.warning).toHaveBeenCalledWith('feesPage.prices.letterheadFailed', { id: 'price-page-letterhead' })
   })
 })

@@ -3359,7 +3359,8 @@
       },
       "close": "Close",
       "print": "Print",
-      "popup": "Allow pop-ups for this site to print the prices."
+      "popup": "Allow pop-ups for this site to print the prices.",
+      "letterheadFailed": "The school’s logo and address couldn’t be read. The page prints with its name only."
     },
     "groups": {
       "tuition": "Tuition",

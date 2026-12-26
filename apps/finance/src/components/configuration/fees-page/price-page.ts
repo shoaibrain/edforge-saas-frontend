@@ -59,17 +59,25 @@ export function pricePage(entries: readonly CatalogEntry[], grades: readonly str
 /** A row every column pays alike is printed once across them. */
 export const oneForAll = (row: PriceRow) => row.cells.length > 1 && row.cells.every((c) => c === row.cells[0])
 
-export function printPricePage(input: { title: string; schoolName?: string; head: string; columns: string[]; rows: PriceRow[]; money: (n: number) => string }): boolean {
+/** The head of the page: what the school's branding says, or only its name. */
+export interface Letterhead {
+  name?: string
+  lines: string[]
+  logoUrl?: string
+}
+
+export function printPricePage(input: { title: string; letterhead: Letterhead; head: string; columns: string[]; rows: PriceRow[]; money: (n: number) => string }): boolean {
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
   const cell = (n: number | null) => esc(n === null ? '—' : input.money(n))
+  const { name, lines, logoUrl } = input.letterhead
   const body = input.rows
     .map((r) => `<tr><th>${esc(r.label)}</th>${oneForAll(r) ? `<td colspan="${r.cells.length}">${cell(r.cells[0]!)}</td>` : r.cells.map((n) => `<td>${cell(n)}</td>`).join('')}</tr>`)
     .join('')
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(input.title)}</title><style>
-body{font:13px/1.5 system-ui,sans-serif;margin:32px;color:#111}h1{font-size:19px;margin:0}p{margin:2px 0 16px;color:#555}
+body{font:13px/1.5 system-ui,sans-serif;margin:32px;color:#111}h1{font-size:19px;margin:0}p{margin:12px 0 16px;color:#555}.where{color:#555;font-size:12px}.logo{display:block;height:56px;max-width:160px;object-fit:contain;margin:0 0 6px}
 table{border-collapse:collapse;width:100%}th,td{border-top:1px solid #ddd;padding:8px 0 8px 14px;text-align:right;font-weight:400;font-variant-numeric:tabular-nums}
 th:first-child{text-align:left;padding-left:0}thead th{border:0;color:#555}tr{break-inside:avoid}@page{margin:14mm}@media print{body{margin:0}}</style></head><body>
-<h1>${esc(input.schoolName || input.title)}</h1><p>${esc(input.title)}</p>
+${logoUrl ? `<img class="logo" src="${esc(logoUrl)}" alt="">` : ''}<h1>${esc(name || input.title)}</h1>${lines.map((l) => `<div class="where">${esc(l)}</div>`).join('')}<p>${esc(input.title)}</p>
 <table><thead><tr><th>${esc(input.head)}</th>${input.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
 </body></html>`
   const w = window.open('', '_blank')
