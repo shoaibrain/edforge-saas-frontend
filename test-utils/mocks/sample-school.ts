@@ -14,7 +14,7 @@
 import { sampleNotes, sampleNotices, sampleOfficeTalks, sampleStaffTalks, sampleTalks } from '../fixtures/sample-school/messages'
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
-import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, Payment, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
+import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, NoticeResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto, Payment } from '@aibrains/shared-types'
 import {
   classByKey,
   SAMPLE,
@@ -89,6 +89,7 @@ import { FALL_CARDS } from '../fixtures/sample-school/result-cards'
 import { GRADING_POLICY } from '../fixtures/sample-school/scores'
 import { staffTaps, studentTaps } from '../fixtures/sample-school/gate'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
+import { groupMembers, sampleGroups, sampleTags, savedNotice } from '../fixtures/sample-school/notices'
 
 const A = '/api/academics'
 const TODAY = SAMPLE.now.date
@@ -296,6 +297,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const family = persona === 'parent' || persona === 'student'
   let day = staffAttendanceDay()
   let trip = tripAt(now)
+  let notice: NoticeResponseDto | undefined
   let times = meetingTimes()
   let consent = me?.staffId && SAMPLE_ROUTES.some((r) => r.driverStaffId === me.staffId) ? consentOf(me.staffId) : null
   // The one student who signs in (the design's Ethan Carter) sees their own record and classes only.
@@ -355,6 +357,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
 
   return [
+    // The notice board is the leaders' and the office's; other readers get their own notices below.
+    http.get(`${A}/notices`, () => (['admin', 'principal', 'vp', 'vice-principal', 'staff'].includes(persona ?? '') ? HttpResponse.json(boardList()) : undefined)),
+    http.get(`${A}/notices/:noticeId/receipts`, ({ params }) => HttpResponse.json(boardReceipts(String(params.noticeId)))),
     ...coverHandlers({ persona }),
     http.get('/api/messages/conversations', () => (reader || colleague || answersForOffice ? HttpResponse.json({ items: talks.map((t) => t.conversation) }) : refused('FORBIDDEN'))),
     http.get('/api/messages/conversations/:id/messages', ({ params, request }) => {
@@ -420,9 +425,6 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [{ routeId: 'bus-3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] })),
     // The school's colour, which its crest is drawn in.
     http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, tagline: 'Learning with purpose', addressLines: ['240 Linden Street, Ridgeton, CO'], phone: '(970) 555-0145', colorPalette: { primary: '#1d3a6e' } }, urls: {} })),
-    // The notice board is the leaders' and the office's; other readers fall through to their own notices.
-    http.get(`${A}/notices`, () => (['admin', 'principal', 'vp', 'vice-principal', 'staff'].includes(persona ?? '') ? HttpResponse.json(boardList()) : undefined)),
-    http.get(`${A}/notices/:noticeId/receipts`, ({ params }) => HttpResponse.json(boardReceipts(String(params.noticeId)))),
     http.get(`${A}/notices/:noticeId/readers`, ({ params, request }) => {
       if (family) return refused('NOTICE_READERS_STAFF_ONLY')
       const posted = classroomNoticeReaders(String(params.noticeId))
@@ -559,6 +561,22 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json(page(SECTIONS.map((s) => s.dto).filter((s) => !teacherId || s.primaryTeacherId === teacherId), url, 200))
     }),
     // Before sections/:sectionId, which would read these words as an id.
+    // Who a notice can go to besides grades and classrooms, and the notice itself as the server keeps it.
+    http.get(`${A}/schools/:schoolId/tags`, () => HttpResponse.json(sampleTags())),
+    http.get(`${A}/schools/:schoolId/groups`, () => HttpResponse.json(sampleGroups())),
+    http.get(`${A}/schools/:schoolId/groups/:groupId/members`, () => HttpResponse.json(groupMembers(now))),
+    http.post(`${A}/notices`, async ({ request }) => {
+      notice = savedNotice((await request.json()) as Record<string, unknown>, now)
+      return HttpResponse.json(notice, { status: 201 })
+    }),
+    http.get(`${A}/notices/:noticeId`, ({ params, request }) => (notice?.noticeId === params.noticeId ? HttpResponse.json(notice) : notFound(new URL(request.url).pathname))),
+    http.patch(`${A}/notices/:noticeId`, async ({ params, request }) => {
+      const body = (await request.json()) as Record<string, unknown>
+      if (!notice || notice.noticeId !== params.noticeId) return notFound(new URL(request.url).pathname)
+      if (body.version !== notice.version) return HttpResponse.json({ code: 'NOTICE_CHANGED', message: 'The notice changed' }, { status: 409 })
+      notice = savedNotice(body, now, notice)
+      return HttpResponse.json(notice)
+    }),
     http.get(`${A}/sections/summary`, ({ request }) => onlyToday(request, () => sectionsSummary(new URL(request.url).searchParams.get('teacher') === 'me' ? me?.staffId ?? '-' : undefined))),
     http.get(`${A}/sections/grade-mismatches`, () => HttpResponse.json(gradeMismatches())),
     http.get(`${A}/sections/:sectionId/students`, ({ params, request }) => {
