@@ -62,6 +62,7 @@ import {
   type AccessTab,
   type Translate,
 } from '@/lib/users-access'
+import { useSettledQuery } from '@edforge/api-client/settled-term'
 import type { UserListItem, UserResponseDto } from '@/services/users.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useSetupBack } from '@/pages/settings/phone/shared'
@@ -103,7 +104,8 @@ export default function PeopleSettingsPage() {
     [search.q, search.account, search.role, search.schoolRole, school, size, cursor],
   )
   const people = isTenantAdmin && activeTab === 'people'
-  const list = useUsersPage(params, people)
+  const settled = useSettledQuery(params)
+  const list = useUsersPage(settled.query, people && !settled.hold)
   const census = useAccountCensus(people)
   const presence = usePresenceSummary(people)
   const pagerLabels = usePagerLabels()
