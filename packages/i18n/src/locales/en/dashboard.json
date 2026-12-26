@@ -319,7 +319,7 @@
       "lastNight": "Last night",
       "unnamed": "A boarder",
       "checking": "Checking night attendance…",
-      "unchecked": "Couldn't check last night's attendance. A student may be marked missing.",
+      "unchecked": "Couldn't check night attendance. A student may be marked missing.",
       "retry": "Try again"
     },
     "ways": {
