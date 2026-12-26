@@ -82,6 +82,14 @@ describe('a parent and a child’s ask to go home', () => {
     expect(state.send).not.toHaveBeenCalled()
   })
 
+  it('draws the passed leaving time when the server refuses a late Agree', async () => {
+    state.send.mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { code: 'RESIDENTIAL_LEAVE_LAPSED' } } })
+    show([ASK])
+    await userEvent.click(screen.getByRole('button', { name: 'Agree' }))
+    expect(await screen.findByRole('button', { name: 'Close the request' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agree' })).not.toBeInTheDocument()
+  })
+
   it('keeps Close when closing fails', async () => {
     vi.setSystemTime(new Date('2027-02-24T00:00:00Z'))
     state.close.mockRejectedValue(new Error('down'))

@@ -34,7 +34,7 @@ function Fact({ icon: Icon, title, sub }: { icon: LucideIcon; title: string; sub
   return <RecordRow lead={<span aria-hidden="true" className={TILE}><Icon /></span>} title={title} sub={sub} />
 }
 
-function AnswerSheet({ schoolId, child, pass, onClose, onAnswered }: { schoolId: string; child: ChildOfMine; pass: FamilyResidentialPass; onClose: () => void; onAnswered: (a: Answer) => void }) {
+function AnswerSheet({ schoolId, child, pass, onClose, onAnswered, onLapsed }: { schoolId: string; child: ChildOfMine; pass: FamilyResidentialPass; onClose: () => void; onAnswered: (a: Answer) => void; onLapsed: (leaveId: string) => void }) {
   const { t, i18n } = useTranslation('portal')
   const zone = useSettings().timezone ?? undefined
   const online = useOnlineStatus()
@@ -54,6 +54,8 @@ function AnswerSheet({ schoolId, child, pass, onClose, onAnswered }: { schoolId:
       onClose()
     } catch (error) {
       const { code } = readApiError(error)
+      // The server's clock says the leaving time has passed, whatever this device's says.
+      if (code === 'RESIDENTIAL_LEAVE_LAPSED') return onLapsed(pass.leaveId)
       // Moved on: the pass is read again, and the sheet stays only if it still waits.
       if (!MOVED_ON.has(code ?? '')) setFailed(true)
       else if (code === 'RESIDENTIAL_LEAVE_NOT_WAITING') toast(t('childResidence.answeredFirst'))
@@ -162,6 +164,7 @@ function Body({ schoolId, child }: { schoolId: string; child: ChildOfMine }) {
   const read = useChildPasses(schoolId, child.studentId)
   const [shut, setShut] = useState<string>()
   const [answered, setAnswered] = useState<Answer>()
+  const [refusedLate, setRefusedLate] = useState<string>()
   const words = useRowWords(child.firstName, answered)
   const zone = useSettings().timezone ?? undefined
   const name = child.firstName
@@ -175,7 +178,7 @@ function Body({ schoolId, child }: { schoolId: string; child: ChildOfMine }) {
 
   const { passes, room } = read.data
   const waiting = waitingPass(passes)
-  const late = !!waiting && lapsed(waiting)
+  const late = !!waiting && (lapsed(waiting) || refusedLate === waiting.leaveId)
   const coming = passes.filter((p) => p !== waiting && (p.status === 'requested' || p.status === 'approved' || p.status === 'out'))
   const past = passes.filter((p) => p !== waiting && !coming.includes(p))
   const section = (title: string, children: React.ReactNode, footer?: string) => (
@@ -203,7 +206,7 @@ function Body({ schoolId, child }: { schoolId: string; child: ChildOfMine }) {
         {room && section(t('childResidence.room'), <RecordRow title={t('childResidence.roomBed', { room: room.roomName, bed: room.bed })} sub={room.roommates.length ? t('childResidence.with', { names: new Intl.ListFormat('en-US', { type: 'conjunction' }).format(room.roommates.map((r) => r.firstName)) }) : undefined} />)}
       </div>
       {waiting && !late && shut !== waiting.leaveId && (
-        <AnswerSheet schoolId={schoolId} child={child} pass={waiting} onClose={() => setShut(waiting.leaveId)} onAnswered={setAnswered} />
+        <AnswerSheet schoolId={schoolId} child={child} pass={waiting} onClose={() => setShut(waiting.leaveId)} onAnswered={setAnswered} onLapsed={setRefusedLate} />
       )}
     </>
   )
