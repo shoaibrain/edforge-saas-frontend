@@ -5770,8 +5770,10 @@
           "section": "Next: choose a section",
           "duplicate": "Answer the possible duplicate to admit",
           "check": "Check the child's details to admit",
-          "familyName": "Add the family name to admit"
+          "familyName": "Add the family name to admit",
+          "health": "Shorten the health notes to admit"
         },
+        "healthTooLong": "One of these is over 100 characters. Put a comma between them, and leave the rest to the nurse.",
         "done": {
           "title": "{{name}} is in {{where}}",
           "number": "ID {{number}}.",

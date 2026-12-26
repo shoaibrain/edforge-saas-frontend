@@ -183,6 +183,20 @@ describe('Admit a student', () => {
     await waitFor(() => expect(screen.queryByLabelText("Mother's name")).not.toBeInTheDocument())
   })
 
+  it('says which health note is too long for the record, and keeps Admit locked until it is shortened', async () => {
+    const user = userEvent.setup()
+    show()
+    await ready(user)
+    await open(user, 'Health')
+    await user.type(screen.getByLabelText('Allergies'), 'peanut '.repeat(16))
+    expect(screen.getByRole('alert')).toHaveTextContent('over 100 characters')
+    expect(screen.getByText('Shorten the health notes to admit')).toBeInTheDocument()
+    expect(admit()).toBeDisabled()
+    await user.clear(screen.getByLabelText('Allergies'))
+    await user.type(screen.getByLabelText('Allergies'), 'Peanuts, penicillin')
+    expect(admit()).toBeEnabled()
+  })
+
   it('keeps Admit locked, with the reason beside it, until the family, the child and a section are answered', async () => {
     const user = userEvent.setup()
     show()

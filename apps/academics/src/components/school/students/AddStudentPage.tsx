@@ -57,7 +57,7 @@ import { FamilyStep } from './admit/FamilyStep'
 import { digits } from './admit/usePhoneMatch'
 import { ChildStep } from './admit/ChildStep'
 import { ClassStep } from './admit/ClassStep'
-import { PapersStep, HealthStep, ServicesStep } from './admit/ExtraSteps'
+import { PapersStep, HealthStep, ServicesStep, tooLong } from './admit/ExtraSteps'
 import { AdmitPreview, AdmitRow, InvoiceTile, checkLead, idCardFields } from './admit/AdmitPreview'
 import { classCode, classTitle, openSeats, registerSections } from './admit/classes'
 import type { StudentDocumentType } from '../../../types/wave1'
@@ -215,7 +215,8 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   ]
   const brand = brandFromSchool(profile ?? { name: '' }, PAPER_INK)
 
-  const ready = family && child && placed && !duplicateOpen && checks.every((c) => !c.blocking)
+  const healthTooLong = [draft.allergies, draft.conditions, draft.medicines].some(tooLong)
+  const ready = family && child && placed && !duplicateOpen && !healthTooLong && checks.every((c) => !c.blocking)
   const canSaveLater = canSavePending(draft) && !form.busy && !parentsMissing && !finishMissing
   const blocked = !family
     ? t('school.students.admit.next.family')
@@ -227,6 +228,8 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
         ? t('school.students.admit.next.section')
         : duplicateOpen
           ? t('school.students.admit.next.duplicate')
+          : healthTooLong
+            ? <span className="text-[rgb(var(--state-danger-fg))]">{t('school.students.admit.next.health')}</span>
           : !ready
             ? t('school.students.admit.next.check')
             : null

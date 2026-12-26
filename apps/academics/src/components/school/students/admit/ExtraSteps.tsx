@@ -61,14 +61,17 @@ const BLOOD = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
  * Health, kept from the earlier admit page: no other page can add an allergy
  * yet, and a child must not arrive on the first day without it.
  */
+/** The server takes each comma-separated item up to 100 characters and refuses the whole admission past that. */
+export const tooLong = (list: string) => list.split(',').some((x) => x.trim().length > 100)
+
 export function HealthStep({ form }: { form: AdmitForm }) {
   const { t } = useAcademicsI18n()
   const { draft, set } = form
   return (
     <>
       {(['allergies', 'conditions', 'medicines'] as const).map((k) => (
-        <Field key={k} label={t(`school.students.add.${k}`)} htmlFor={`admit-${k}`} hint={t('school.students.add.commaHint')}>
-          <Input id={`admit-${k}`} value={draft[k]} onChange={(e) => set({ [k]: e.target.value })} />
+        <Field key={k} label={t(`school.students.add.${k}`)} htmlFor={`admit-${k}`} hint={t('school.students.add.commaHint')} error={tooLong(draft[k]) ? t('school.students.admit.healthTooLong') : undefined}>
+          <Input id={`admit-${k}`} value={draft[k]} onChange={(e) => set({ [k]: e.target.value })} aria-invalid={tooLong(draft[k]) || undefined} />
         </Field>
       ))}
       <Field label={t('school.students.add.blood')}>
