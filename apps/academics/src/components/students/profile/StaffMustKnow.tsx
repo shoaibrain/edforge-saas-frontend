@@ -1,13 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from '@edforge/i18n'
 import { getHealthAlert } from '../../../services/health-alert.service'
+import { useActiveSchoolId } from '../../../stores/app.store'
 
 /**
  * The short alert line for this student. Nothing is drawn when there is no
  * line: that is not the same as knowing there is none.
  */
-export function StaffMustKnow({ schoolId, studentId }: { schoolId: string; studentId: string }) {
+export function StaffMustKnow({ schoolId: recordSchoolId, studentId }: { schoolId: string; studentId: string }) {
   const { t } = useTranslation('academics')
+  // The school being worked in, not the student's main one: the server answers staff for theirs.
+  const schoolId = useActiveSchoolId() || recordSchoolId
   const { data, isError, refetch } = useQuery({
     queryKey: ['students', 'health-alert', schoolId, studentId],
     queryFn: () => getHealthAlert(schoolId, studentId),
