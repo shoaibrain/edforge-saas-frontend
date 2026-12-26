@@ -3628,6 +3628,7 @@
     "phone": {
       "title": "Finance",
       "search": "Find a student to take a payment",
+      "searchOnly": "Find a student",
       "yearsFailed": "The academic years could not be loaded.",
       "todayNone": "Nothing received yet",
       "todayFailed": "Today's payments could not be loaded.",
