@@ -1226,6 +1226,7 @@
     "job": "Job",
     "asBefore": "{{job}}, as before",
     "working": "Working out what changes…",
+    "classesUnread": "{{name}}’s open classes didn’t load. Check Classes before you go on.",
     "leadsClasses_one": "{{name}} is the main teacher of {{count}} open class: {{list}}. It keeps {{name}} as its teacher until the school picks someone else. Change the teacher on the class; Setup lists it under Needs your attention.",
     "leadsClasses_other": "{{name}} is the main teacher of {{count}} open classes: {{list}}. They keep {{name}} as their teacher until the school picks someone else. Change the teacher on each class; Setup lists them under Needs your attention.",
     "classesMore_one": "{{list}} and {{count}} more",
