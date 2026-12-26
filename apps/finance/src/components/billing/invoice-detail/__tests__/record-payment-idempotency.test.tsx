@@ -522,3 +522,20 @@ describe('RecordPaymentDrawer and a payment held at the counter', () => {
     expect(recordButton()?.disabled).toBe(true)
   })
 })
+
+describe('RecordPaymentDrawer with no connection', () => {
+  beforeEach(resetAll)
+  afterEach(() => vi.restoreAllMocks())
+
+  it('says a connection is needed, and sends and keeps nothing', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    renderDrawer()
+
+    expect(screen.getByText('heldPayment.offline')).toBeInTheDocument()
+    expect(recordButton()?.disabled).toBe(true)
+    await submit()
+
+    expect(mutateAsync).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem('ef.held-payments:school-1')).toBeNull()
+  })
+})
