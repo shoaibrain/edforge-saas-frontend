@@ -108,10 +108,8 @@ const write = (list) => writeFileSync(OPEN, JSON.stringify(Object.fromEntries(Ob
 const total = (list) => Object.values(list).reduce((a, b) => a + b, 0)
 
 if (!existsSync(OPEN)) {
-  // First run only: there is no list to hold the reads against.
-  write(now)
-  console.log(`failed reads: wrote ${total(now)} to ${relative(ROOT, OPEN)}`)
-  process.exit(0)
+  console.error(`✗ ${relative(ROOT, OPEN)} is missing: restore it from git.`)
+  process.exit(1)
 }
 
 const open = JSON.parse(readFileSync(OPEN, 'utf8'))
