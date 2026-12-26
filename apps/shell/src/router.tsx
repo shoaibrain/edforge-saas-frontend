@@ -91,6 +91,7 @@ const GradesAndClassesPage = lazyRouteComponent(withSettingsWords(() => loadName
 const SchoolDayPage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/day'))))
 const SchoolRoomsPage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/rooms'))))
 const SchoolTimetablePage = lazyRouteComponent(withSettingsWords(() => loadNamespaces('scheduling').then(() => import('./pages/academics-setup/timetable'))))
+const WhoCanPage = lazyRouteComponent(withSettingsWords(() => import('./pages/settings/who-can')))
 const SchoolCreatePage = lazyRouteComponent(withSettingsWords(() => import('./pages/settings/school-create')))
 const RolesPage = lazyRouteComponent(withSettingsWords(() => import('./pages/people/roles')))
 const OrganizationSettingsPage = lazyRouteComponent(() => import('./pages/settings/organization'))
@@ -675,6 +676,12 @@ const settingsSchoolRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { edit?: 'tax' } => (search.edit === 'tax' ? { edit: 'tax' } : {}),
 })
 
+const settingsWhoCanRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: '/school/who-can',
+  component: WhoCanPage,
+})
+
 // Old school links: switch the header to $schoolId, then the page that replaced the tab.
 const settingsOrgSchoolDetailRoute = createRoute({
   getParentRoute: () => settingsRoute,
@@ -1013,6 +1020,7 @@ const routeTree = rootRoute.addChildren([
       settingsOrganizationRoute,
       settingsOrgSchoolDetailRoute,
       settingsSchoolRoute,
+      settingsWhoCanRoute,
       settingsOrgSchoolCreateRoute,
       settingsOrgAccessRoute,
       settingsOrgRolesRoute,

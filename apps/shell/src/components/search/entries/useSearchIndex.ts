@@ -32,7 +32,7 @@ function gatesFor(role: V2Role) {
     const entries = new Map(registry.entries(role).map((e) => [`${e.kind}:${e.id}`, e]))
     const items: NavItem[] = [
       ...[...places].map(([id, { place }]) => ({ id, label: id, icon: place.icon, href: place.href, permission: place.permission, requiresActiveSchool: place.requiresActiveSchool, requiresSchoolFeature: place.requiresSchoolFeature })),
-      ...[...entries].map(([id, e]) => ({ id, label: id, icon: e.icon, href: e.href, permission: e.permission, tenantRoles: e.tenantRoles, visibleTo: e.visibleTo, requiresActiveSchool: e.requiresActiveSchool, requiresSchoolFeature: e.requiresSchoolFeature })),
+      ...[...entries].map(([id, e]) => ({ id, label: id, icon: e.icon, href: e.href, permission: e.permission, tenantRoles: e.tenantRoles, visibleTo: e.visibleTo, requiresActiveSchool: e.requiresActiveSchool, requiresSchoolFeature: e.requiresSchoolFeature, requiresFeature: e.requiresFeature })),
     ]
     gate = { items, places, entries }
     gates.set(key, gate)

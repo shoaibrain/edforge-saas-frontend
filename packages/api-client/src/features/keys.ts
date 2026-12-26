@@ -113,6 +113,7 @@ export const FEATURE_KEYS = [
   // edforge: a whole-school event can be kept from families; off per school group.
   'acadCalendarFamilyVisibility',
   'acadCoarseActivity',
+  'acadSchoolAccessChoices',
   'acadResidenceRoomRules',
   'acadTransportRiderDays',
   'acadNoticeReaders',
