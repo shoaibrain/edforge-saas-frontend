@@ -22,3 +22,4 @@ export {
   type TaskOutcomeProps,
   type TaskOutcomeAction,
 } from "./TaskOutcome";
+export { TaskLoadError, TaskNoAccess, type TaskLoadErrorProps, type TaskNoAccessProps } from "./TaskState";
