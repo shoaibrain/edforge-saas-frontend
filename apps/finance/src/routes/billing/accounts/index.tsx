@@ -11,21 +11,22 @@
 import { schoolDayOf } from '@edforge/date-utils'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ChevronRight, Download, GraduationCap } from 'lucide-react'
+import { ChevronRight, Download } from 'lucide-react'
 import { carryName } from '@edforge/config/carried-name'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { appLinkClick, navigateApp } from '@edforge/config/school-context-channel'
+import { appLinkClick } from '@edforge/config/school-context-channel'
 import { useTranslation } from '@edforge/i18n'
-import { Button, DataTable, ErrorState, InlineAlert, MobilePageFrame, PageActions, PageHero, TableBeside, buttonVariants, useIsPhone, useTableUrlState, useTableView, type ListSearch, type ListStateKind } from '@edforge/ui'
+import { Button, DataTable, ErrorState, InlineAlert, MobilePageFrame, PageActions, PageHero, TableBeside, buttonVariants, cn, useIsPhone, useTableUrlState, type ListSearch, type ListStateKind } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
 import { useFinanceFlag, useIsSchoolAccountant, usePermission, usePersonas } from '@edforge/abac'
 import { owedSummary, useAcademicYears, useAccountFamilies, useCreateCollectionNote, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
-import { useCurrency } from '@edforge/types/use-currency'
+import { formatCurrency } from '@aibrains/shared-types/utils/currency'
+import { hasFraction, normalizeCurrencyLocale, useCurrency } from '@edforge/types/use-currency'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import BillsView from './bills'
-import { calendarKind, dayLabel, type AccountsSearch } from '../../../lib/finance'
+import { adShort, calendarKind, dayLabel, type AccountsSearch } from '../../../lib/finance'
 import { accountsLens } from '../../../lib/money/accounts'
 import { isFinancePersona } from '../../../lib/money/rights'
 import { useCanMoney } from '../../../lib/money/useCanMoney'
@@ -69,6 +70,8 @@ function Accounts({ schoolId }: { schoolId: string }) {
   // Paisa or cents only where there are any.
   const money = (n: number) => (settingsReady ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
   const day = (iso: string) => dayLabel(iso, calendar, lang)
+  const shortDay = (iso: string) => (calendar === 'bs' ? day(iso) : adShort(iso, lang))
+  const figure = (n: number) => (settingsReady ? formatCurrency(n, settings.currency, { showSymbol: false, decimals: hasFraction(n) ? 2 : 0, locale: normalizeCurrencyLocale(i18n.language) }) : '—')
   const gradeLabel = (g: string) => gradeLabelOf(g, t)
 
   const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
@@ -142,7 +145,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const openingEmpty = opening && noneThatLate
   const fallingBack = openingEmpty && !summaryRead.isLoading && !paidUp
 
-  const sheet = accountsSheet({ t, money, day, gradeLabel, accountant, lateFrom, grades, contract, ranked: onLate, phone })
+  const sheet = accountsSheet({ t, money, figure, day: shortDay, gradeLabel, accountant, promised: view.chip === 'promised', lateFrom, grades, contract, ranked: onLate, phone })
   const go = (next: ListSearch) =>
     void navigate({
       to: '/accounts',
@@ -159,7 +162,6 @@ function Accounts({ schoolId }: { schoolId: string }) {
     go,
     sheet,
   )
-  const [tableView, keepView] = useTableView('finance.accounts', undefined)
   useEffect(() => {
     if (fallingBack) void navigate({ to: '/accounts', search: (prev: Record<string, unknown>): Record<string, unknown> => ({ ...prev, chip: 'all', show: 'owes' }), replace: true })
   }, [fallingBack, navigate])
@@ -228,6 +230,15 @@ function Accounts({ schoolId }: { schoolId: string }) {
   ].filter(Boolean)
 
   const subtitle = summary && !summary.truncated && owedNow !== null ? k('subtitle', { count: summary.accountsWithBalance, amount: money(owedNow) }) : undefined
+  const readAt = summaryRead.dataUpdatedAt
+    ? new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: settings.timezone || undefined }).format(summaryRead.dataUpdatedAt)
+    : ''
+  const head = subtitle && (
+    <>
+      {subtitle}
+      {readAt && <span className="block tabular-nums touch:text-phone-footnote">{k('asOf', { time: readAt })}</span>}
+    </>
+  )
   const filteredNote = view.grade && !contract && all.hasMore && !onLate ? l('phone.filteredLoadedNoTotal', { loaded: all.items.length }) : undefined
   const noneLateNote = view.chip === 'all' && view.show === 'owes' && noneThatLate ? k('noneLate', { days: lateFrom }) : undefined
   const note =
@@ -246,6 +257,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
       </span>
     ) : undefined
 
+  const footKey = contract && view.order !== 'amount' ? 'footFollowUp' : 'foot'
   const table = (
     <TableBeside
       kind="quick"
@@ -279,13 +291,11 @@ function Accounts({ schoolId }: { schoolId: string }) {
         counts={counts}
         openId={selected?.account.studentId}
         onOpen={(r) => (!r ? close() : phone ? openAccount(r) : url.toggle(r.account.studentId))}
-        view={tableView}
-        onView={keepView}
         state={state}
         stateView={state === 'error' ? <ErrorState title={l('empty.error')} onRetry={() => void list.refetch()} /> : undefined}
         note={note}
         more={phone ? undefined : more}
-        foot={onLate ? k(view.chip === 'promised' ? 'footPromised' : contract && view.order !== 'amount' ? 'footFollowUp' : 'foot') : undefined}
+        foot={onLate && !state ? (view.chip === 'promised' ? k('footPromised') : moreRows ? k(footKey) : k(`${footKey}Counted`, { count: rows.length })) : undefined}
         onEndReached={moreRows ? () => list.loadMore() : undefined}
       />
     </TableBeside>
@@ -302,9 +312,9 @@ function Accounts({ schoolId }: { schoolId: string }) {
         </InlineAlert>
       )}
       {onLate && lateCut && <InlineAlert variant="info">{l('empty.lateByAmountCut')}</InlineAlert>}
-      {contract && (phone || byFamily) && (
-        <Button variant="secondary" size="sm" className="self-start" onClick={() => go({ group: byFamily ? undefined : 'family', sel: undefined })}>
-          {byFamily ? k('byStudent') : k('byFamily')}
+      {byFamily && (
+        <Button variant="secondary" size="sm" className="self-start" onClick={() => go({ group: undefined, sel: undefined })}>
+          {k('byStudent')}
         </Button>
       )}
       {byFamily && families.error && families.items.length === 0 ? (
@@ -354,60 +364,54 @@ function Accounts({ schoolId }: { schoolId: string }) {
     </>
   )
 
-  const waysRow = (ways: { href: string; label: string }[]) =>
-    ways.length > 0 && (
-      <div className="flex flex-wrap gap-x-5">
-        {ways.map((way) => (
-          <a key={way.href} href={way.href} onClick={appLinkClick(way.href)} className={`inline-flex min-h-11 items-center gap-1 font-medium text-[rgb(var(--tint-ink))] ${phone ? 'text-phone-subhead' : 'text-sm'}`}>
-            {way.label}
-            <ChevronRight className="h-4 w-4" aria-hidden="true" />
-          </a>
-        ))}
-      </div>
-    )
+  // The drawing has nothing between the title and the list, so the other ways in follow it.
+  const ways = [...(canViewStudents ? [{ href: STUDENTS_HREF, label: l('students') }] : []), ...moneyWays]
+  const below = (
+    <div className="flex flex-wrap items-center gap-x-5">
+      {phone && contract && !byFamily && (
+        <button type="button" onClick={() => go({ group: 'family', sel: undefined })} className="inline-flex min-h-11 items-center gap-1 text-phone-subhead font-medium text-[rgb(var(--tint-ink))]">
+          {k('byFamily')}
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
+      {ways.map((way) => (
+        <a key={way.href} href={way.href} onClick={appLinkClick(way.href)} className={`inline-flex min-h-11 items-center gap-1 font-medium text-[rgb(var(--tint-ink))] ${phone ? 'text-phone-subhead' : 'text-sm'}`}>
+          {way.label}
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </a>
+      ))}
+    </div>
+  )
 
   if (phone) {
     return (
       <MobilePageFrame title={l('title')} chrome="root">
-        {subtitle && <p className="-mt-3 -mb-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{subtitle}</p>}
-        {waysRow(canViewStudents ? [{ href: STUDENTS_HREF, label: l('students') }, ...moneyWays] : moneyWays)}
+        {head && <p className="-mt-3 -mb-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{head}</p>}
         {body}
+        {below}
       </MobilePageFrame>
     )
   }
 
   return (
-    <div className="flex flex-col gap-4 p-6 pb-24 lg:px-8">
+    <div className="flex flex-col gap-4 px-6 pb-24 lg:px-8">
       <PageHero
         variant="page"
         title={l('title')}
-        description={subtitle}
+        description={head}
         descriptionBelow
+        // As drawn, Export stands level with the title, not with the foot of the two lines under it.
+        className="md:[&>div]:items-start"
         menu={
           <PageActions
             secondary={[
-              ...(canViewStudents
-                ? [
-                    {
-                      label: l('students'),
-                      icon: <GraduationCap className="h-4 w-4" aria-hidden="true" />,
-                      onSelect: () => navigateApp(STUDENTS_HREF),
-                      node: (
-                        <a href={STUDENTS_HREF} onClick={appLinkClick(STUDENTS_HREF)} className={buttonVariants({ variant: 'outline' })}>
-                          <GraduationCap className="h-4 w-4" aria-hidden="true" />
-                          {l('students')}
-                        </a>
-                      ),
-                    },
-                  ]
-                : []),
               {
                 label: l('export'),
                 icon: <Download className="h-4 w-4" aria-hidden="true" />,
                 onSelect: exportRows,
                 disabled: !canExport,
                 node: (
-                  <button type="button" onClick={exportRows} disabled={!canExport} className={buttonVariants({ variant: 'outline' })}>
+                  <button type="button" onClick={exportRows} disabled={!canExport} className={cn(buttonVariants({ variant: 'ghost' }), 'text-tint')}>
                     <Download className="h-4 w-4" aria-hidden="true" />
                     {l('export')}
                   </button>
@@ -417,8 +421,8 @@ function Accounts({ schoolId }: { schoolId: string }) {
           />
         }
       />
-      {waysRow(moneyWays)}
       {body}
+      {below}
     </div>
   )
 }
