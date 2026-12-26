@@ -120,6 +120,18 @@ describe('record kit', () => {
     expect(container.innerHTML).toBe('')
   })
 
+  it('the plain list rules no line between its rows; a record group does', () => {
+    render(
+      <>
+        <RecordGroup aria-label="Ruled"><RecordRow title="One" /></RecordGroup>
+        <RecordGroup aria-label="Plain" variant="list"><RecordRow title="Two" /></RecordGroup>
+      </>,
+    )
+    expect(screen.getByText('One').closest('div')!.className).toContain('border-t-[0.5px]')
+    expect(screen.getByText('Two').closest('div')!.className).not.toContain('border-t-[0.5px]')
+    expect(screen.getByRole('region', { name: 'Plain' }).querySelector('.ef-group')).not.toBeNull()
+  })
+
   it('two columns hold the start then the end, in reading order', () => {
     render(<RecordColumns start={<p>first</p>} end={<p>second</p>} />)
     const [a, b] = screen.getAllByText(/first|second/)
