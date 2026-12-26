@@ -110,6 +110,8 @@ export type SchoolRecord = School & {
   shortName?: string
   website?: string
   localEducationAgencyId?: string | null
+  /** Changes with every write; sent back as `expectedVersion`. */
+  version?: number
   /** The address exactly as the server sent it, so an edit can send it back whole. */
   rawAddress?: Record<string, unknown> | null
   /** `/schools/{id}/logo?v={version}` when the school has an uploaded logo (#1628 R4B-7). */
@@ -123,6 +125,7 @@ function mapApiSchool(apiSchool: any, tenantId?: string): SchoolRecord {
     website: apiSchool.website,
     emisSchoolCode: apiSchool.emisSchoolCode,
     localEducationAgencyId: apiSchool.localEducationAgencyId ?? null,
+    version: apiSchool.version,
     rawAddress: apiSchool.address ?? null,
     // Only a versioned logo URL: it is the one the API serves and caches (R4B-7).
     ...(apiSchool.logoVersion && typeof apiSchool.logoUrl === 'string' ? { logoUrl: apiSchool.logoUrl } : {}),

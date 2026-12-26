@@ -5,11 +5,15 @@
  * through the bells (shift-move.ts).
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { UpdateSchoolGradeLevelsDto } from '@aibrains/shared-types'
+import { isVersionConflict } from '@edforge/ui'
 import { schoolProfileKey } from '@edforge/api-client/school-reads'
+import { apiGet } from '@/lib/api'
 import { tenantService } from '@/services/tenant.service'
 import { useUpdateBellSchedule } from '@/hooks/useBellSchedules'
 import { labelKey, orderByCatalog } from './grades'
 import { planShiftMove, runShiftMove, type ShiftOption } from './shift-move'
+import { getBellSchedules } from '@/services/bell-schedule.service'
 
 type Labels = Record<string, Record<string, string>>
 
@@ -40,6 +44,36 @@ function sameLabels(a: Labels, b: Labels): boolean {
   return true
 }
 
+interface SavedGrades {
+  enabledGradeLevels?: (string | number)[]
+  gradeLevelLabels?: Labels
+  version?: number
+}
+
+/**
+ * The list and names go whole, so they are built on what is saved now, not on
+ * what the page loaded: a grade someone else added since stays.
+ */
+async function writeOnLatest(
+  schoolId: string,
+  shown: readonly string[],
+  body: (saved: { enabled: readonly string[]; labels: Labels }) => UpdateSchoolGradeLevelsDto,
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    const saved = await apiGet<SavedGrades>(`/schools/${schoolId}`)
+    const enabled = saved.enabledGradeLevels?.length ? saved.enabledGradeLevels.map(String) : shown
+    try {
+      await tenantService.patchSchoolGradeLevels(schoolId, {
+        ...body({ enabled, labels: saved.gradeLevelLabels ?? {} }),
+        ...(saved.version !== undefined && { expectedVersion: saved.version }),
+      })
+      return
+    } catch (err) {
+      if (attempt >= 3 || !isVersionConflict(err)) throw err
+    }
+  }
+}
+
 export interface GradeSave {
   code: string
   /** True when the grade is being added to the school. */
@@ -64,14 +98,19 @@ export function useSaveGrade({ schoolId, enabled, labels, shiftOptions }: GradeW
   const updateBell = useUpdateBellSchedule(schoolId)
   return useMutation({
     mutationFn: async (save: GradeSave) => {
-      const list = save.adding ? orderByCatalog([...enabled, save.code]) : orderByCatalog(enabled)
-      const names = nextLabels(labels, save.code, save.language, save.name, save.catalogName, list)
-      const before = nextLabels(labels, '', save.language, '', '', list)
-      if (save.adding || !sameLabels(names, before)) {
-        await tenantService.patchSchoolGradeLevels(schoolId, {
-          enabledGradeLevels: list,
-          gradeLevelLabels: names,
-          ...(save.confirmBandOverlap ? { confirmBandOverlap: true } : {}),
+      const listFrom = (codes: readonly string[]) => orderByCatalog(save.adding ? [...codes, save.code] : codes)
+      const shown = nextLabels(labels, save.code, save.language, save.name, save.catalogName, listFrom(enabled))
+      const renamed = !sameLabels(shown, nextLabels(labels, '', save.language, '', '', listFrom(enabled)))
+      if (save.adding || renamed) {
+        await writeOnLatest(schoolId, enabled, (saved) => {
+          const list = listFrom(saved.enabled)
+          return {
+            enabledGradeLevels: list,
+            gradeLevelLabels: renamed
+              ? nextLabels(saved.labels, save.code, save.language, save.name, save.catalogName, list)
+              : nextLabels(saved.labels, '', save.language, '', '', list),
+            ...(save.confirmBandOverlap ? { confirmBandOverlap: true } : {}),
+          }
         })
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: schoolProfileKey(schoolId) }),
@@ -79,8 +118,17 @@ export function useSaveGrade({ schoolId, enabled, labels, shiftOptions }: GradeW
         ])
       }
       if (save.shiftId) {
-        const plan = planShiftMove(shiftOptions, save.code, save.shiftId)
-        await runShiftMove(plan, shiftOptions, ({ bellScheduleId, gradeLevels }) => updateBell.mutateAsync({ bellScheduleId, data: { gradeLevels } }))
+        // The move is planned on the shifts as saved now, and each write is refused if one moves again.
+        const bells = (await getBellSchedules(schoolId)).items as Array<{ bellScheduleId: string; gradeLevels?: string[]; version?: number }>
+        const latest = new Map(bells.map((b) => [b.bellScheduleId, b]))
+        const options = shiftOptions.map((o) => ({ ...o, gradeLevels: latest.has(o.bellScheduleId) ? (latest.get(o.bellScheduleId)!.gradeLevels ?? []) : o.gradeLevels }))
+        const versions = new Map(bells.map((b) => [b.bellScheduleId, b.version]))
+        const plan = planShiftMove(options, save.code, save.shiftId)
+        await runShiftMove(plan, options, async ({ bellScheduleId, gradeLevels }) => {
+          const version = versions.get(bellScheduleId)
+          const saved = await updateBell.mutateAsync({ bellScheduleId, data: { gradeLevels, ...(version !== undefined && { expectedVersion: version }) } as { gradeLevels: string[] } })
+          versions.set(bellScheduleId, (saved as { version?: number } | undefined)?.version)
+        })
       }
     },
   })
