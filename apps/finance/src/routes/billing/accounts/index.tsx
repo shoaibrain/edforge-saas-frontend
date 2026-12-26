@@ -8,12 +8,13 @@
  * table (`?sel=`); a phone opens the account. The address holds the view.
  * Route: /finance/accounts.
  */
+import { schoolDayOf } from '@edforge/date-utils'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { ChevronRight, Download } from 'lucide-react'
+import { ChevronRight, Download, GraduationCap } from 'lucide-react'
 import { carryName } from '@edforge/config/carried-name'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { appLinkClick } from '@edforge/config/school-context-channel'
+import { appLinkClick, navigateApp } from '@edforge/config/school-context-channel'
 import { useTranslation } from '@edforge/i18n'
 import { Button, DataTable, ErrorState, InlineAlert, MobilePageFrame, PageActions, PageHero, TableBeside, buttonVariants, useIsPhone, useTableUrlState, useTableView, type ListSearch, type ListStateKind } from '@edforge/ui'
 import { csvCell } from '@edforge/ui/csv'
@@ -33,9 +34,12 @@ import { compareGrades } from '../../../components/billing/generate-invoice/sele
 import { AccountFamiliesList } from '../../../components/billing/accounts-list/AccountFamiliesList'
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
 import { accountsSheet, lastContact } from '../../../components/billing/accounts-list/accounts-sheet'
-import { accountListParams, accountsViewOf, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
+import { accountListParams, cutAtFirstPage, accountsViewOf, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
 import { PromiseDialog } from '../../../components/billing/follow-up/PromiseDialog'
 import { RemindDialog } from '../../../components/billing/follow-up/RemindDialog'
+
+/** The student list is Academics'; not every role that opens accounts has it in its sidebar. */
+const STUDENTS_HREF = '/academics/students'
 
 export default function StudentAccountsPage() {
   const view = (useSearch({ strict: false }) as { view?: string }).view
@@ -74,17 +78,14 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const contract = useFinanceFlag('finS6Contracts')
   const canViewStudents = usePermission('view', 'students', schoolId)
   const isAccountant = useIsSchoolAccountant(schoolId)
-  // A phone sends an accountant from the Finance page to Today, so the pages that page links to, and no tab of theirs holds, are linked here.
-  const ways = [
-    ...(canViewStudents ? [{ href: '/academics/students', label: l('students') }] : []),
-    ...(isAccountant
-      ? [
-          { href: '/finance/invoices', label: t('overviewPage.hero.links.invoices') },
-          { href: '/finance/agreements', label: t('overviewPage.hero.links.agreements') },
-          { href: '/finance/configuration/discount-rules', label: t('overviewPage.hero.links.discounts') },
-        ]
-      : []),
-  ]
+  // The money pages an accountant has no place for are linked here.
+  const moneyWays = isAccountant
+    ? [
+        { href: '/finance/invoices', label: t('overviewPage.hero.links.invoices') },
+        { href: '/finance/agreements', label: t('overviewPage.hero.links.agreements') },
+        { href: '/finance/configuration/discount-rules', label: t('overviewPage.hero.links.discounts') },
+      ]
+    : []
 
   const view = accountsViewOf(raw)
   const query = raw.q?.trim() ?? ''
@@ -93,7 +94,9 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const byFamily = contract && raw.group === 'family'
 
   // Who is late, ranked by the server with who to call. Read once for both late presets and their counts.
-  const late = useStudentAccountsInfinite(schoolId, accountListParams({ status: view.status, sort: view.order === 'amount' ? 'owed' : 'late', grade: view.grade, show: view.show }, 'late', null, contract))
+  const lateParams = accountListParams({ status: view.status, sort: view.order === 'amount' ? 'owed' : 'late', grade: view.grade, show: view.show }, 'late', null, contract)
+  const late = useStudentAccountsInfinite(schoolId, lateParams)
+  const lateCut = cutAtFirstPage(lateParams, late.items.length, late.hasMore)
   // Every account a page at a time, or the search over every account. Not read while only the late list shows.
   const all = useStudentAccountsInfinite(
     searching || view.chip === 'all' ? schoolId : '',
@@ -121,7 +124,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
     if (readOn) void loadMoreLate()
   }, [readOn, loadMoreLate])
   // A count over part of the accounts would read as the whole, so it is left out.
-  const lateKnown = !late.isLoading && !late.hasMore && !late.partial && !late.error
+  const lateKnown = !late.isLoading && !late.hasMore && !lateCut && !late.partial && !late.error
   const counts: Record<string, number> = {
     ...(summary && !summary.truncated ? { '': summary.totalAccounts } : {}),
     ...(lateKnown ? { late: lateRows.filter((r) => inPreset(r, 'late')).length, promised: lateRows.filter((r) => inPreset(r, 'promised')).length } : {}),
@@ -165,7 +168,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
   // Every row of the view, once every page is loaded: an export of a part would read as the whole.
   const exportRows = () => {
     const head = ['Student', 'Grade', 'Owed', 'Late', 'Previous dues', 'Days late', 'Parent', 'Phone', 'Last contact', 'Last payment']
-    const cells = rows.map((r) => [r.name, r.grade ?? '', r.owed, r.late ?? '', r.previous, r.daysLate ?? '', r.contact?.name ?? '', r.contact?.phone ?? '', lastContact(r, t, day) ?? '', r.account.lastPaymentDate ?? ''])
+    const cells = rows.map((r) => [r.name, r.grade ?? '', r.owed, r.late ?? '', r.previous, r.daysLate ?? '', r.contact?.name ?? '', r.contact?.phone ?? '', lastContact(r, t, day) ?? '', schoolDayOf(r.account.lastPaymentDate) ?? ''])
     const csv = [head, ...cells].map((row) => row.map(csvCell).join(',')).join('\n')
     const href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
@@ -174,7 +177,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
     a.click()
     URL.revokeObjectURL(href)
   }
-  const canExport = !state && !list.hasMore
+  const canExport = !state && !list.hasMore && !(onLate && lateCut)
 
   useDockPlace({
     shape: 'list',
@@ -291,6 +294,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
           </span>
         </InlineAlert>
       )}
+      {onLate && lateCut && <InlineAlert variant="info">{l('empty.lateByAmountCut')}</InlineAlert>}
       {contract && (phone || byFamily) && (
         <Button variant="secondary" size="sm" className="self-start" onClick={() => go({ group: byFamily ? undefined : 'family', sel: undefined })}>
           {byFamily ? k('byStudent') : k('byFamily')}
@@ -341,20 +345,23 @@ function Accounts({ schoolId }: { schoolId: string }) {
     </>
   )
 
+  const waysRow = (ways: { href: string; label: string }[]) =>
+    ways.length > 0 && (
+      <div className="flex flex-wrap gap-x-5">
+        {ways.map((way) => (
+          <a key={way.href} href={way.href} onClick={appLinkClick(way.href)} className={`inline-flex min-h-11 items-center gap-1 font-medium text-[rgb(var(--tint-ink))] ${phone ? 'text-phone-subhead' : 'text-sm'}`}>
+            {way.label}
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </a>
+        ))}
+      </div>
+    )
+
   if (phone) {
     return (
       <MobilePageFrame title={l('title')} chrome="root">
         {subtitle && <p className="-mt-3 -mb-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{subtitle}</p>}
-        {ways.length > 0 && (
-          <div className="flex flex-wrap gap-x-5">
-            {ways.map((way) => (
-              <a key={way.href} href={way.href} onClick={appLinkClick(way.href)} className="inline-flex min-h-11 items-center gap-1 text-phone-subhead font-medium text-[rgb(var(--tint-ink))]">
-                {way.label}
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-            ))}
-          </div>
-        )}
+        {waysRow(canViewStudents ? [{ href: STUDENTS_HREF, label: l('students') }, ...moneyWays] : moneyWays)}
         {body}
       </MobilePageFrame>
     )
@@ -370,6 +377,21 @@ function Accounts({ schoolId }: { schoolId: string }) {
         menu={
           <PageActions
             secondary={[
+              ...(canViewStudents
+                ? [
+                    {
+                      label: l('students'),
+                      icon: <GraduationCap className="h-4 w-4" aria-hidden="true" />,
+                      onSelect: () => navigateApp(STUDENTS_HREF),
+                      node: (
+                        <a href={STUDENTS_HREF} onClick={appLinkClick(STUDENTS_HREF)} className={buttonVariants({ variant: 'outline' })}>
+                          <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                          {l('students')}
+                        </a>
+                      ),
+                    },
+                  ]
+                : []),
               {
                 label: l('export'),
                 icon: <Download className="h-4 w-4" aria-hidden="true" />,
@@ -386,6 +408,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
           />
         }
       />
+      {waysRow(moneyWays)}
       {body}
     </div>
   )
