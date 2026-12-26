@@ -2147,6 +2147,7 @@
     "open": "to take",
     "free_one": "{{count}} bed free",
     "free_other": "{{count}} beds free",
+    "onDuty": "On duty tonight",
     "outTonight": "Out tonight",
     "passes": "Weekend passes",
     "asking_one": "{{count}} asking",

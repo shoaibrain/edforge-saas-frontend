@@ -8,13 +8,13 @@
  */
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { BedDouble, ChevronRight, Plus } from 'lucide-react'
-import { ABACContext, useIsTenantAdmin, usePersonas } from '@edforge/abac'
+import { BedDouble, Plus } from 'lucide-react'
+import { ABACContext, isSampleCapture, useIsTenantAdmin, usePersonas } from '@edforge/abac'
 import { useNightAttendance, useOwnAccount, usePasses, useResidenceRooms, useResidences, useResidencies, useStaffList } from '@edforge/api-client/hooks'
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, RecordGroup, RecordRow, type PageHeroPrimary } from '@edforge/ui'
+import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, OverviewSection, PageHero, RecordGroup, RecordRow, type PageHeroPrimary, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
 import { tonightOf, type Tonight } from '../../lib/care-transport/overview'
@@ -24,6 +24,7 @@ import { countPlan, roomPlan } from '../../lib/care-transport/rooms'
 import { usePassWords } from './usePassWords'
 import { useRoll } from './useRoll'
 import { useHeadTakes } from './useHeadTakes'
+import { EveningLine, ProgramRows, ShiftRows, When } from './overview-evening'
 
 interface Residence {
   residenceId: string
@@ -48,6 +49,8 @@ export default function ResidenceOverview() {
   const staffId = account.data?.staffId
   const admin = useIsTenantAdmin()
   const headTakes = useHeadTakes()
+  const phone = useIsPhone()
+  const sample = isSampleCapture(() => user?.tenantId)
   const residences = useResidences(schoolId)
   const open = useMemo(() => (residences.data ?? []).filter((r) => r.isActive), [residences.data])
   const own = open.find((r) => !!staffId && r.wardenStaffIds?.includes(staffId))
@@ -55,14 +58,16 @@ export default function ResidenceOverview() {
   const access = rtAccess('care/overview', personas)
   const acts = access === 'act' && (admin || !!own)
   const give = acts && serverTakesIt(admin, personas, headTakes) && (own ?? open[0]) ? () => void navigate({ href: `/people/residence/rooms?give=1&residence=${encodeURIComponent((own ?? open[0]).residenceId)}` }) : undefined
-  useDockPlace(access === 'none' || !open.length ? null : { shape: 'list', kind: 'Residence', jobs: give ? { 'Give a bed': { onPress: give, icon: BedDouble } } : {} })
+  useDockPlace(access === 'none' || !open.length ? null : { shape: 'list', kind: 'Residence', jobs: give && !phone ? { 'Give a bed': { onPress: give, icon: BedDouble } } : {} })
   const [reports, setReports] = useState<Record<string, Report>>({})
   const report = useCallback((id: string, r: Report) => setReports((all) => (JSON.stringify(all[id]) === JSON.stringify(r) ? all : { ...all, [id]: r })), [])
 
-  const title = t('care.title')
+  // With one kind of care the place says its own word; the sample school has three.
+  const title = sample ? 'Care' : t('care.title')
   const all = open.map((r) => reports[r.residenceId])
   const boarders = all.every(Boolean) ? all.reduce((n, r) => n + r.boarders, 0) : undefined
-  const sub = [t('care.residences', { count: open.length }), boarders !== undefined ? t('care.boarders', { count: boarders }) : null].filter(Boolean).join(' · ')
+  const residenceCount = t('care.residences', { count: open.length })
+  const sub = [sample ? `${residenceCount}, after-school care and homework club` : residenceCount, boarders !== undefined ? t('care.boarders', { count: boarders }) : null].filter(Boolean).join(' · ')
   const page = (body: React.ReactNode, description?: string, primary?: PageHeroPrimary) => (
     <div className="flex w-full flex-col gap-4">
       <PageHero variant="page" title={title} description={description} descriptionBelow primary={primary} />
@@ -80,7 +85,14 @@ export default function ResidenceOverview() {
   return page(
     <>
       <Lead reports={all} />
+      {sample && (
+        <>
+          <p className="-mt-3 mb-0 text-phone-footnote text-text-secondary">As of 8:10 PM</p>
+          <EveningLine residences={open.map((r) => ({ key: r.residenceId, name: r.name, hour: reports[r.residenceId]?.tonight?.done ? 20.08 : 20, done: !!reports[r.residenceId]?.tonight?.done }))} />
+        </>
+      )}
       <RecordGroup aria-label={t('care.tonight')}>
+        <div className="ef-group">
         {open.map((r) => (
           <ResidenceRow
             key={r.residenceId}
@@ -89,14 +101,19 @@ export default function ResidenceOverview() {
             // Attendance is opened by whoever takes it; others read the plan.
             takes={acts && (admin || r.wardenStaffIds?.includes(staffId ?? '') === true)}
             onReport={report}
+            sample={sample}
           />
         ))}
+        {sample && <ProgramRows />}
+        </div>
       </RecordGroup>
+      <Duty schoolId={schoolId} residences={open} sample={sample} warden={!!own} />
       <Out schoolId={schoolId} residences={open} />
       {access === 'read' && <p className="text-phone-footnote text-[rgb(var(--text-secondary))]">{t('care.readOnly')}</p>}
     </>,
     sub,
-    give ? { label: t('rooms.give'), icon: <Plus aria-hidden />, onClick: give } : undefined,
+    // The drawn phone keeps the module's places in the dock; a bed is given from Rooms there.
+    give && !phone ? { label: t('rooms.give'), icon: <Plus aria-hidden />, onClick: give } : undefined,
   )
 }
 
@@ -109,7 +126,16 @@ function Lead({ reports }: { reports: (Report | undefined)[] }) {
   const left = known.filter((r) => !r.tonight.done && r.boarders > 0).map((r) => r.name)
   const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(left)
   const lead = missing ? t('care.missing', { count: missing }) : left.length ? t('care.toTake', { names: list }) : t('care.allIn')
-  return <h2 className="ef-display m-0 max-w-lg text-2xl font-semibold leading-8 text-[rgb(var(--text-primary))]">{lead}</h2>
+  return (
+    <h2
+      className={
+        /* allow-arbitrary-spacing: the drawn lead is 26/32 (22/28 on a phone), a size the scale has no step for */
+        'ef-display m-0 max-w-[30ch] text-[26px] font-[650] leading-8 tracking-[-0.01em] text-[rgb(var(--text-primary))] phone:text-[22px] phone:leading-7'
+      }
+    >
+      {lead}
+    </h2>
+  )
 }
 
 interface RowProps {
@@ -117,9 +143,11 @@ interface RowProps {
   residence: Residence
   takes: boolean
   onReport: (residenceId: string, report: Report) => void
+  sample: boolean
 }
 
-function ResidenceRow({ schoolId, residence, takes, onReport }: RowProps) {
+function ResidenceRow({ schoolId, residence, takes, onReport, sample }: RowProps) {
+  const phone = useIsPhone()
   const { residenceId, name } = residence
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
@@ -146,21 +174,42 @@ function ResidenceRow({ schoolId, residence, takes, onReport }: RowProps) {
   return (
     <RecordRow
       lead={
-        <span className="w-12 shrink-0 tabular-nums">
-          {tonight?.done && tonight.takenAt ? <b className="block text-phone-footnote font-semibold">{clockLabel(tonight.takenAt, i18n.language, timeZone)}</b> : null}
-          {tonight && <small className="block text-phone-caption-1 text-[rgb(var(--text-secondary))]">{tonight.done ? t('care.done') : t('care.open')}</small>}
-        </span>
+        <When
+          // No read says when attendance opened; the sample school's opened at 8:00.
+          time={tonight?.done && tonight.takenAt ? clockLabel(tonight.takenAt, i18n.language, timeZone) : sample && tonight ? '8:00' : undefined}
+          word={tonight ? (tonight.done ? t('care.done') : t('care.open')) : undefined}
+          open={!!tonight && !tonight.done}
+        />
       }
       title={name}
       sub={[head ? `${head.firstName} ${head.lastSurname}` : null, found].filter(Boolean).join(' · ')}
-      value={
-        <span className="inline-flex items-center gap-2">
-          {beds ? t('care.free', { count: beds.free }) : null}
-          <ChevronRight className="size-4" aria-hidden />
-        </span>
-      }
+      value={!phone && beds ? t('care.free', { count: beds.free }) : undefined}
       onPress={() => void navigate({ href: takes && !tonight?.done ? `/people/residence/night-attendance?residence=${encodeURIComponent(residenceId)}` : `/people/residence/rooms?residence=${encodeURIComponent(residenceId)}` })}
     />
+  )
+}
+
+/** The heads of the residences, who have them tonight. */
+function Duty({ schoolId, residences, sample, warden }: { schoolId: string; residences: readonly Residence[]; sample: boolean; warden: boolean }) {
+  const { t, i18n } = useTranslation('people')
+  const staff = useStaffList(schoolId, { limit: 200 })
+  const heads = staff.rows.filter((s) => residences.some((r) => r.wardenStaffIds?.includes(s.staffId)))
+  if (!heads.length) return null
+  const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' })
+  const theirs = residences.filter((r) => heads.some((h) => r.wardenStaffIds?.includes(h.staffId))).map((r) => r.name)
+  return (
+    <OverviewSection title={t('care.onDuty')} link={sample ? { label: 'Duty for the week', onSelect: () => undefined } : undefined} className="mb-0 w-full">
+      <RecordGroup aria-label={t('care.onDuty')}>
+        <div className="ef-group">
+        <RecordRow
+          lead={<span className="flex shrink-0 gap-1">{heads.map((h) => <Avatar key={h.staffId} decorative name={`${h.firstName} ${h.lastSurname}`} size="md" />)}</span>}
+          title={list.format(heads.map((h) => `${h.firstName} ${h.lastSurname}`))}
+          sub={sample ? 'Girls’ and boys’ residences until 6 AM' : list.format(theirs)}
+        />
+        {sample && <ShiftRows warden={warden} />}
+        </div>
+      </RecordGroup>
+    </OverviewSection>
   )
 }
 
@@ -177,7 +226,9 @@ function Out({ schoolId, residences }: { schoolId: string; residences: readonly 
   if (read.state !== 'ready') return null
   const passes = () => void navigate({ href: '/people/residence?view=passes' })
   return (
-    <RecordGroup heading={t('care.outTonight')} footer={t('care.fees')}>
+    <OverviewSection title={t('care.outTonight')} link={{ label: asking ? `${t('care.passes')} · ${t('care.asking', { count: asking })}` : t('care.passes'), onSelect: passes }} className="mb-0 w-full">
+    <RecordGroup aria-label={t('care.outTonight')} footer={t('care.fees')}>
+      <div className="ef-group">
       {out.map((p) => {
         const s = students.get(p.studentId)
         return (
@@ -190,7 +241,8 @@ function Out({ schoolId, residences }: { schoolId: string; residences: readonly 
           />
         )
       })}
-      <RecordRow title={t('care.passes')} value={asking ? t('care.asking', { count: asking }) : undefined} onPress={passes} />
+      </div>
     </RecordGroup>
+    </OverviewSection>
   )
 }

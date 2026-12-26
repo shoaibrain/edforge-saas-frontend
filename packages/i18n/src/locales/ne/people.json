@@ -2147,6 +2147,7 @@
     "open": "बाँकी",
     "free_one": "{{count}} बेड खाली",
     "free_other": "{{count}} बेड खाली",
+    "onDuty": "आज राति ड्युटीमा",
     "outTonight": "आज राति बाहिर",
     "passes": "साप्ताहिक पास",
     "asking_one": "{{count}} अनुरोध",
