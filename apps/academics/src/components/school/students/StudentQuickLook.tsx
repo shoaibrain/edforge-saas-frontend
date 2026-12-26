@@ -28,13 +28,14 @@ export interface StudentQuickLookProps {
   absence?: Absence
   t: Translate
   formatNumber: (n: number) => string
+  formatDay: (day: string) => string
   classOf: (row: StudentRow) => string
   onClose: () => void
   onOpenRecord: () => void
   recordHref: string
 }
 
-export function StudentQuickLook({ row, persona, absence, t, formatNumber, classOf, onClose, onOpenRecord, recordHref }: StudentQuickLookProps) {
+export function StudentQuickLook({ row, persona, absence, t, formatNumber, formatDay, classOf, onClose, onOpenRecord, recordHref }: StudentQuickLookProps) {
   const sees = personaSees(persona)
   const schoolId = useActiveSchoolId() ?? undefined
   const detail = useStudent({ studentId: row.id, schoolId })
@@ -111,7 +112,7 @@ export function StudentQuickLook({ row, persona, absence, t, formatNumber, class
           <div className="flex flex-col gap-1">
             <h3 className={H3}>{t('studentsList.ql.recent')}</h3>
             <p className="m-0 text-phone-footnote leading-4.5">
-              {t('studentsList.ql.absentToday')} · {wordText(absence, t)}
+              {t('studentsList.ql.absentToday')} · {wordText(absence, t, formatDay)}
             </p>
           </div>
         )}

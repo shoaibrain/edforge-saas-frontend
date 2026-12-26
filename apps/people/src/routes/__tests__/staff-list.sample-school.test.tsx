@@ -291,6 +291,16 @@ describe('the sample day adds up', () => {
     expect(within(look).queryByRole('link', { name: 'Message' })).toBeNull()
   })
 
+  it('the quick look names the school year someone joined in, and the year’s leave as days only', async () => {
+    const claire = SAMPLE.staff.find((p) => p.firstName === 'Claire' && p.lastName === 'Greene')!
+    search.value = { sel: claire.id }
+    renderAs('principal')
+    const look = await screen.findByRole('complementary', { name: 'Staff quick look' }, { timeout: 5000 })
+    await waitFor(() => expect(within(look).getByText('2019–20 (7 years)')).toBeTruthy(), { timeout: 5000 })
+    await waitFor(() => expect(within(look).getByText(/7 days taken/)).toBeTruthy(), { timeout: 5000 })
+    expect(within(look).queryByText(/Annual|Personal/)).toBeNull()
+  })
+
   it('when everyone is in, the card is one quiet line', async () => {
     server.use(
       http.get('/api/schools/:schoolId/leave', () => HttpResponse.json({ items: [], truncated: false })),
@@ -305,6 +315,19 @@ describe('the sample day adds up', () => {
     // An empty preset steps out of the quiet desktop header (the table kit, DT-6).
     expect(preset(/^Away/)).toBeNull()
     expect(preset(/^Not marked/)).toBeNull()
+  })
+})
+
+describe('A day off', () => {
+  // The Saturday after the sample day, and the Monday holiday after that.
+  it.each([['a weekend', 3], ['a holiday', 5]])('says there is no school on %s and counts nobody in or not yet in', async (_, days) => {
+    vi.setSystemTime(Date.parse(SAMPLE.now.iso) + days * 86_400_000)
+    renderAs('admin')
+    await ready()
+    await waitFor(() => expect(card()?.textContent).toBe('No school today.'), { timeout: 5000 })
+    expect(preset(/^In today/)).toBeNull()
+    expect(preset(/^Not marked/)).toBeNull()
+    expect(heads()).not.toContain('Today')
   })
 })
 

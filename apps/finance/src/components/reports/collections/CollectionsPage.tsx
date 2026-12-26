@@ -135,12 +135,22 @@ export function CollectionsPage() {
         {schoolName && <p className={cn(SUB, 'm-0', !phone && 'hidden touch:block', 'touch:text-phone-subhead touch:leading-[1.55]')}>{schoolName}</p>}
         {!!all.dataUpdatedAt && !bare && <p className={cn(SUB, 'm-0 tabular-nums touch:text-phone-footnote touch:leading-4.5')}>{c('asOf', { date: asOfTime })}</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-2 touch:hidden">
-        {yearChoice}
-        {actions}
-      </div>
-      {/* A phone or tablet keeps the year in the page; Export and Print are in its top bar. */}
-      {touch && years.length > 1 && !bare && yearChoice}
+      {phone ? (
+        /* A phone saves the report in one tap, beside the year. It has no Print. */
+        <div className="flex w-full flex-wrap items-center gap-2">
+          {!bare && yearChoice}
+          {actions}
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2 touch:hidden">
+            {yearChoice}
+            {actions}
+          </div>
+          {/* A tablet keeps the year in the page; Export and Print are in its top bar. */}
+          {touch && years.length > 1 && !bare && yearChoice}
+        </>
+      )}
     </header>
   )
   const page = (body: ReactNode, actions?: ReactNode) => (
@@ -260,7 +270,7 @@ export function CollectionsPage() {
   const download = () => downloadCsv(collectionsCsv(blocks), `collections-${isoDateInTimeZone(settings.timezone, new Date())}.csv`)
   // A fee still being read, or one that failed, must not go on paper as if it were the whole table.
   const settled = !narrowing || (!!narrowed.data && !narrowed.isError && !tablePartial)
-  const barActions = [
+  const barActions = phone ? [] : [
     { label: c('export'), icon: Download, kind: 'circle' as const, onPress: download, enabled: settled && online },
     { label: c('print'), icon: Printer, kind: 'circle' as const, onPress: () => window.print(), enabled: settled && online },
   ]
@@ -270,10 +280,12 @@ export function CollectionsPage() {
         <Download aria-hidden="true" className="mr-1.5 h-4 w-4" />
         {c('export')}
       </Button>
-      <Button variant="plain" className="leading-5.5" onClick={() => window.print()} disabled={!settled || !online}>
-        <Printer aria-hidden="true" className="mr-1.5 h-4 w-4" />
-        {c('print')}
-      </Button>
+      {!phone && (
+        <Button variant="plain" className="leading-5.5" onClick={() => window.print()} disabled={!settled || !online}>
+          <Printer aria-hidden="true" className="mr-1.5 h-4 w-4" />
+          {c('print')}
+        </Button>
+      )}
     </div>
   )
 
@@ -389,7 +401,7 @@ export function CollectionsPage() {
       {settled && <PrintSheet blocks={blocks} />}
       <TopBarActions actions={barActions} />
       {!!all.dataUpdatedAt && <OfflineBanner className="mb-5" message={c('offlineSince', { time: asOfTime })} />}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
         <section className={CARD} aria-label={c('chart')}>
           <p className="m-0 text-lg leading-6.5 font-medium text-[rgb(var(--text-primary))]">
             {lead.includes(', ') ? (
@@ -403,9 +415,10 @@ export function CollectionsPage() {
           </p>
           <p className="mt-1.5 mb-7 text-phone-footnote leading-5.5 touch:leading-4.5 text-[rgb(var(--text-secondary))]">{notes.join(' ')}</p>
           {months ? (
-            <ul className="m-0 flex list-none items-end gap-2 p-0 md:gap-3.5">
+            /* A school with many months still out has more bars than a phone is wide: the chart scrolls, no amount is cut. */
+            <ul data-scrolls="" className="m-0 flex list-none items-end gap-2 overflow-x-auto p-0 md:gap-3.5">
               {columns.map((m) => (
-                <li key={m.month} className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center text-xs/5.5">
+                <li key={m.month} className="flex min-w-fit flex-1 flex-col items-center gap-1.5 text-center text-xs/5.5">
                   <span className="font-semibold tabular-nums">{m.out > 0 ? formatWhole(m.out) : ''}</span>
                   {m.out > 0 ? (
                     <span aria-hidden="true" className="w-full max-w-14 rounded-md rounded-b-sm shadow-[0_-2px_0_rgb(var(--background-secondary))] bg-[rgb(var(--text-secondary))]" style={{ height: Math.max(6, Math.round((m.out / max) * 104)) }} />
@@ -458,7 +471,6 @@ export function CollectionsPage() {
               </button>
             )}
           </div>
-          {filters}
           {tableBody}
         </section>
       ) : (

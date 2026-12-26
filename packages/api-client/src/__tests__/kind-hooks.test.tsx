@@ -54,6 +54,15 @@ interface Row {
 const read = (hook: keyof typeof kinds, use: () => unknown, url: string, params?: object): Row => ({ hook, use, call: ['GET', url, params] })
 const write = (hook: keyof typeof kinds, use: () => unknown, input: unknown, ...call: Call): Row => ({ hook, use, input: input ?? null, call })
 
+const healthRoom = [
+  read('useHealthDay', () => kinds.useHealthDay(S), '/academics/health-room', { schoolId: S }),
+  read('useMedicineDue', () => kinds.useMedicineDue(S), '/academics/health-room/medicine', { schoolId: S }),
+  read('useHealthVisit', () => kinds.useHealthVisit(S, 'v1'), '/academics/health-room/visits/v1', { schoolId: S }),
+  write('useRecordVisit', () => kinds.useRecordVisit(S), { studentId: 'st1' }, 'POST', '/academics/health-room/visits', { schoolId: S, studentId: 'st1' }),
+  write('useUpdateVisit', () => kinds.useUpdateVisit(S), { visitId: 'v1', why: 'injury' }, 'PATCH', '/academics/health-room/visits/v1', { schoolId: S, why: 'injury' }),
+  write('useGiveDose', () => kinds.useGiveDose(S), { orderId: 'o1', studentId: 'st1' }, 'POST', '/academics/health-room/orders/o1/doses', { schoolId: S, studentId: 'st1' }),
+]
+
 const student = [
   read('useStudentList', () => kinds.useStudentList(S, { search: 'eth', gradeLevel: '7', include: ['sections', 'attendanceRate'] }), '/academics/students', { schoolId: S, search: 'eth', gradeLevel: '7', include: 'sections,attendanceRate', total: true }),
   read('useStudentRecord', () => kinds.useStudentRecord(S, 'st1'), '/academics/students/st1', { schoolId: S }),
@@ -163,6 +172,7 @@ const attendance = [
   read('useStudentDays', () => kinds.useStudentDays(S, 'x1', 'st1', week), '/academics/section-attendance/student/st1', { schoolId: S, sectionId: 'x1', startDate: week.from, endDate: week.to }),
   read('useSchoolDay', () => kinds.useSchoolDay(S, Y, DAY), '/academics/attendance/overview', { schoolId: S, academicYearId: Y, date: DAY }),
   read('useSchoolAbsences', () => kinds.useSchoolAbsences(S, DAY), '/academics/attendance', { schoolId: S, date: DAY, status: 'absent,excused', include: 'guardianContact', limit: 200 }),
+  read('useSchoolOutAndLate', () => kinds.useSchoolOutAndLate(S, DAY), '/academics/attendance', { schoolId: S, date: DAY, status: 'absent,excused,late,tardy', limit: 200 }),
   read('useAttendanceDue', () => kinds.useAttendanceDue(S, { mine: true }), '/academics/attendance/summary', { schoolId: S, view: 'backlog', teacher: 'me' }),
   read('useAttendanceFollowUps', () => kinds.useAttendanceFollowUps(S, { days: 3 }), '/academics/attendance/follow-ups', { schoolId: S, days: 3 }),
   read('useTakesAttendance', () => kinds.useTakesAttendance(S), '/schools/s1/configuration'),
@@ -181,6 +191,7 @@ const leave = [
   write('useDeclineStaffLeave', () => kinds.useDeclineStaffLeave(), { staffId: 't1', leaveId: 'v1', rejectionReason: 'Exam week' }, 'PATCH', '/staff/t1/leave/v1/reject', { rejectionReason: 'Exam week' }),
   write('useCancelStaffLeave', () => kinds.useCancelStaffLeave(), { staffId: 't1', leaveId: 'v1' }, 'PATCH', '/staff/t1/leave/v1/cancel', {}),
   read('useStudentLeaveQueue', () => kinds.useStudentLeaveQueue(S), '/academics/leave-requests', { schoolId: S }),
+  read('useStudentLeaveToday', () => kinds.useStudentLeaveToday(S, DAY), '/academics/leave-requests', { schoolId: S, from: DAY, to: DAY }),
   read('useStudentLeave', () => kinds.useStudentLeave(S, 'st1'), '/academics/students/st1/leave-requests', { schoolId: S }),
   write('useAskStudentLeave', () => kinds.useAskStudentLeave(S, 'st1'), { startDate: DAY }, 'POST', '/academics/students/st1/leave-requests?schoolId=s1', { startDate: DAY }),
   write('useDecideStudentLeave', () => kinds.useDecideStudentLeave(S), { studentId: 'st1', leaveId: 'v1', status: 'approved', version: 1 }, 'PATCH', '/academics/students/st1/leave-requests/v1?schoolId=s1', { status: 'approved', version: 1 }),
@@ -357,6 +368,7 @@ const NEXT_RELEASE: Row[] = [
   write('useAddComment', () => kinds.useAddComment(S, 'x1', post), 'Done', 'POST', `${X}/stream/classwork/w1/comments?schoolId=s1`, { text: 'Done' }),
   write('useDeleteComment', () => kinds.useDeleteComment(S, 'x1', post), 'c1', 'DELETE', `${X}/stream/classwork/w1/comments/c1?schoolId=s1`),
   write('useHideComment', () => kinds.useHideComment(S, 'x1', post), { commentId: 'c1', hidden: true }, 'PUT', `${X}/stream/classwork/w1/comments/c1/visibility?schoolId=s1`, { hidden: true }),
+  write('useCoverOfferAction', () => kinds.useCoverOfferAction(S), { offerId: 'o1', action: 'accept', expectedVersion: 1 }, 'PATCH', '/academics/cover-offers/o1?schoolId=s1', { action: 'accept', expectedVersion: 1 }),
   write('useCopyOfferings', () => kinds.useCopyOfferings(S), { fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }, 'POST', '/academics/course-offerings/copy', { schoolId: S, fromSessionId: 'a', toSessionId: 'b', gradeLevel: '7', dryRun: true }),
   read('useDayEvents', () => kinds.useDayEvents(S, DAY), EV),
   read('useRangeEvents', () => kinds.useRangeEvents(S, DAY, DAY), '/schools/s1/calendar-events', { from: DAY, to: DAY }),
@@ -370,7 +382,7 @@ const calendar = [
   write('useRemoveCalendarEvent', () => kinds.useRemoveCalendarEvent(S), { date: DAY, eventKey: 'other.0a1b2c3d4e.0' }, 'DELETE', `/schools/s1/calendar-dates/${DAY}/events/other.0a1b2c3d4e.0`),
 ]
 
-const ROWS: Row[] = [calendar, timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document].flat()
+const ROWS: Row[] = [calendar, timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document, healthRoom].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
 function mount<T>(use: () => T, on: Record<string, boolean> = switches(true)) {
@@ -400,7 +412,7 @@ describe('every hook asks for exactly one thing', () => {
     tested.add('useAddSchoolDocument').add('useUploadMessageFile')
     // Reads several notices at once: its own test below.
     tested.add('useNoticesNotRead').add('useBusAideGaps')
-    tested.add('useOwnProctorDuties').add('useScoreSheets').add('useStaffLeaveWaitingHeld')
+    tested.add('useOwnProctorDuties').add('useScoreSheets').add('useTextConsents').add('useStaffLeaveWaitingHeld')
     expect(Object.keys(kinds).filter((name) => /^use(?!Kind)/.test(name) && !tested.has(name))).toEqual([])
   })
 })

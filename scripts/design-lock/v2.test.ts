@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { build } from './v2.mjs'
-import { asProblems, compareMap } from './map-check.mjs'
+import { asProblems, compareMap, searchProblems } from './map-check.mjs'
 
 /** A two-place design checkout: one approved view with two states and two personas, one parked view. */
 function design() {
@@ -95,6 +95,14 @@ describe('design 2 lock and map (v2.mjs)', () => {
     places.places[0].views[3] = asState('gone')
     writeFileSync(join(dir, 'places/places.json'), JSON.stringify(places))
     await expect(build(dir, record)).rejects.toThrow(/today\/empty-day has no screen id and its state shell-today-today--gone is not drawn/)
+  })
+
+  it('map check takes a search only on a sheet, as a bare query naming none of the route\'s keys', () => {
+    const sheet = { kind: 'sheet', route: '/academics/timetable' }
+    expect(searchProblems('c', { ...sheet, search: 'view=cover&section=$coverSectionId' })).toEqual([])
+    expect(searchProblems('c', { kind: 'view', route: '/academics/timetable', search: 'view=cover' })).toEqual(['c: search is for a sheet opened on another view\'s route; this capture\'s kind is "view"'])
+    expect(searchProblems('c', { ...sheet, search: '?view=cover' })).toEqual(['c: search must be a query without its "?", e.g. "view=cover&section=$coverSectionId"'])
+    expect(searchProblems('c', { kind: 'sheet', route: '/academics/classrooms/$sectionId', search: 'section=$sectionId' })).toEqual(['c: search names $sectionId, which the route already takes'])
   })
 
   it('map check refuses a capture keyed by no screen id', async () => {

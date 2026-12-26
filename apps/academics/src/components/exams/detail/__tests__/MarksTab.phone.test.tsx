@@ -18,7 +18,7 @@ const enrollments = [
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), usePermission: () => true }))
-vi.mock('../../../../hooks/useExamRosterPage', () => ({ useExamRosterPage: () => ({ isLoading: false, data: { items: enrollments, next: undefined } }) }))
+vi.mock('../../../../hooks/useExamRoster', () => ({ useExamRoster: () => ({ isLoading: false, data: { items: enrollments } }) }))
 vi.mock('../../../../hooks/useExamScores', () => ({ useSaveMarks: () => ({ save, saving: false }) }))
 vi.mock('../../../../hooks/useSections', () => ({
   useSections: () => ({ data: undefined }),

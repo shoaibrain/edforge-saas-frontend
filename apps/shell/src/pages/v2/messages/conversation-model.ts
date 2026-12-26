@@ -27,6 +27,17 @@ export function titleOf(c: Conversation, me: string, someone: string): string {
   return others(c, me, someone).map((p) => p.name).join(', ') || someone
 }
 
+/**
+ * Who the person is inside one conversation. Office staff answer a family
+ * thread as the school office, which is its member, not them: the office is
+ * "me" there, so the family alone names the thread and the office's one shared
+ * read position is the one that moves.
+ */
+export function viewerIn(c: Pick<Conversation, 'members'>, me: string, staff: boolean): string {
+  const office = staff ? c.members.find((m) => m.party.kind === 'office') : undefined
+  return office ? partyKey(office.party) : me
+}
+
 export interface MessageDay {
   day: string
   messages: ConversationMessage[]
