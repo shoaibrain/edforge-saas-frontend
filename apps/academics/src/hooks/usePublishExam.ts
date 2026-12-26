@@ -74,8 +74,8 @@ export interface PublishDeps {
 
 const defaultPublishDeps: PublishDeps = {
   readCards: async (examId, schoolId) => (await readAllPages<ResultCardResponseDto>((cursor) => getResultCards({ examId, schoolId, limit: 100, cursor }), 100)).items,
-  readCard: (card) => getResultCard(card.cardId, card.enrollmentId),
-  publishCard: (card) => publishResultCard(card.cardId, card.enrollmentId),
+  readCard: (card) => getResultCard(card.cardId, card.enrollmentId, card.schoolId),
+  publishCard: (card) => publishResultCard(card.cardId, card.enrollmentId, card.schoolId),
   publishExam: (examId, schoolId, opts) =>
     transitionExamStatus(examId, schoolId, 'published', undefined, {
       acknowledgeIncompleteRemarks: opts?.acknowledgeIncompleteRemarks,
