@@ -2301,7 +2301,7 @@
     "lastOnes": "Last passes",
     "onTime": "Back on time",
     "cameLate": "Back late",
-    "sayingYes": "{{name}} is away until {{when}}. Saying yes tells the family and leaves {{name}} out of attendance until then.",
+    "sayingYes": "{{name}} is away until {{when}}. Saying yes leaves {{name}} out of attendance until then.",
     "sayNo": "Say no",
     "letGo": "Let {{name}} go",
     "again": "Try again",
