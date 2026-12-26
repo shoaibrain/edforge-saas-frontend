@@ -3713,7 +3713,8 @@
       "absent3": "Absent 3+ days",
       "takeAttendance": "Take attendance",
       "enterMarks": "Enter marks"
-    }
+    },
+    "examsLink": "Exams"
   },
   "family": {
     "title": "Family",
