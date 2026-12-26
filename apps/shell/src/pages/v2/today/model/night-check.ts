@@ -6,7 +6,7 @@
  */
 import type { RollCallAlertsResponseDto } from '@aibrains/shared-types'
 
-export interface MissingStudent {
+interface MissingStudent {
   studentId: string
   name?: string
 }
