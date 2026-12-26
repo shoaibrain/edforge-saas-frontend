@@ -16,7 +16,7 @@ const notice = vi.hoisted(() => ({
   updatedAt: '2027-02-10T14:00:00Z',
   version: 1,
 }))
-const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string> }))
+const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string>, talksError: undefined as unknown }))
 const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), acked: vi.fn(), started: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
@@ -26,6 +26,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     ...real,
     useConversations: (_s: string, o: { role: string; canRead: boolean }) => {
       calls.reads.push(`talks:${o.role}:${o.canRead}`)
+      if (state.talksError) return { ...pages([]), state: 'missing', error: state.talksError }
       return pages([
         {
           conversationId: 'c1',
@@ -125,6 +126,7 @@ import MessagesPage from '../index'
 import { forgetAllUnsent } from '../unsent'
 
 beforeEach(() => {
+  state.talksError = undefined
   state.role = 'parent'
   state.search = {}
   calls.reads.length = 0
@@ -275,6 +277,22 @@ describe('Messages', () => {
     expect(screen.getByText(/started this conversation on Feb 10\./)).toBeTruthy()
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(calls.writes.filter((w) => w.startsWith('read:'))).toEqual([])
+  })
+
+  it('says an account with no staff record cannot use Messages, and keeps Supervised open', async () => {
+    state.role = 'admin'
+    state.talksError = { isAxiosError: true, response: { status: 404, data: { code: 'NO_MESSAGE_PARTY' } } }
+    render(<MessagesPage />)
+    expect(await screen.findByText("This account can't use Messages")).toBeTruthy()
+    expect(screen.queryByText("Couldn't load messages")).toBeNull()
+    expect(screen.queryByRole('button', { name: /try again|retry/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /supervised/i })).toBeTruthy()
+
+    cleanup()
+    state.search = { view: 'supervised' }
+    render(<MessagesPage />)
+    expect(await screen.findByText('Brenda Cooper')).toBeTruthy()
+    expect(screen.queryByText("This account can't use Messages")).toBeNull()
   })
 
   it('starts a conversation with a picked colleague', async () => {

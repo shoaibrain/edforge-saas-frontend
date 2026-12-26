@@ -32,7 +32,7 @@ import {
 import { useSchoolBranding } from '@edforge/identity-services'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { useConversations, useRecipients, useSchoolMessages, type Conversation, type ReadState, type SchoolMessage } from '@edforge/api-client/hooks'
-import type { RoleContext } from '@edforge/api-client'
+import { readApiError, type RoleContext } from '@edforge/api-client'
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolTime, schoolToday } from '@edforge/date-utils'
 import { loadNamespaces } from '@edforge/i18n'
@@ -212,7 +212,10 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   }
   if (read.state === 'refused') return <NoAccess page={t('title')} />
   if (read.state === 'off') return whole(<EmptyState size="card" title={t(`off.${shown === 'school' ? 'school' : 'talk'}.title`)} description={t(`off.${shown === 'school' ? 'school' : 'talk'}.body`)} />)
-  if (read.state === 'failed' || read.state === 'missing') return whole(<ErrorState size="card" title={t('failed')} onRetry={read.refetch} />)
+  // A staff login with no staff record at this school has no conversations of its own. Trying again changes nothing.
+  const noParty = staff && shown !== 'school' && readApiError(talks.error).code === 'NO_MESSAGE_PARTY'
+  if (noParty && search.view !== 'supervised') return whole(<EmptyState size="card" title={t('noParty.title')} description={t('noParty.body')} />)
+  if (!noParty && (read.state === 'failed' || read.state === 'missing')) return whole(<ErrorState size="card" title={t('failed')} onRetry={read.refetch} />)
 
   if (search.view === 'supervised') {
     if (!leads) return <NoAccess page={t('supervised')} />
