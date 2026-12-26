@@ -4,6 +4,7 @@
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { mockFinanceApi, paymentShapes, pinSchoolDay } from '../../fixtures/finance'
+import { useBsSchool } from '../../fixtures/bs-school'
 
 const row = (page: Page, receipt: string) =>
   page.getByRole('row').filter({ hasText: receipt })
@@ -101,5 +102,18 @@ test.describe('Payment targets on the payment detail / receipt page', () => {
     await expect(page.getByText(/^Refunded by cash on /)).toBeVisible()
     await expect(paid(page).getByRole('link', { name: /INV-2082-0001/ })).toHaveAttribute('href', /\/finance\/invoices\/inv-1$/)
     await expect(page.getByRole('region', { name: 'From' }).getByRole('link', { name: /Aarav Sharma/ })).toBeVisible()
+  })
+})
+
+test.describe('Payment dates on a Bikram Sambat school', () => {
+  test.use({ role: 'Accountant' })
+
+  test('the receipt names a previous balance by the Bikram Sambat day', async ({ page }) => {
+    test.setTimeout(60_000)
+    const s = paymentShapes()
+    await mockFinanceApi(page, { payments: [s.previousOnly] })
+    await useBsSchool(page)
+    await page.goto('/finance/payments/pay-prev/receipt')
+    await expect(page.getByRole('region', { name: 'What it paid' }).getByRole('link', { name: /as of 1 Baishakh 2083/ })).toBeVisible()
   })
 })
