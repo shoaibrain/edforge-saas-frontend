@@ -441,6 +441,8 @@
         "change": "Change marks"
       },
       "reasons": {
+        "optional": "You can save without a reason.",
+        "saveWithout": "Save without a reason",
         "title": "Reason for absence",
         "body": "Choose a reason for {{count}} student before saving.",
         "body_other": "Choose a reason for {{count}} students before saving.",
@@ -3142,6 +3144,9 @@
         },
         "conflict": "Someone else saved this day since you opened it: {{names}}. Your changes are kept.",
         "useTheirs": "Use theirs",
+        "conflictRow": "{{name}}: now {{theirs}}, yours {{mine}}.",
+        "saveMine": "Save mine",
+        "notMarked": "not marked",
         "sort": {
           "name": "Name"
         },
@@ -6397,6 +6402,7 @@
     "savedBy": "{{name}} saved this day at {{time}}.",
     "savedDay": "This day was saved at {{time}}.",
     "changingDay": "Changing the attendance saved for {{day}}. Families aren't sent a new message about a past day.",
+    "cameInNote": "{{name}} came in at {{time}}, so they show as late, not absent.",
     "hintBlank": "Nothing is saved for this day yet. Only the students you mark are saved.",
     "hintClearTouch": "Tap a face to change it. Touch and hold a face to clear its saved mark.",
     "hintClearDesktop": "Tap a face to change it. Right-click a face to clear its saved mark.",

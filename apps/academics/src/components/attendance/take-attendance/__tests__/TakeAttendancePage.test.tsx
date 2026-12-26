@@ -110,6 +110,25 @@ describe('Take attendance', () => {
     { studentId: 's2', status: 'absent', version: 1, updatedAt: '2027-02-09T16:44:00Z', updatedBy: 'u1' },
   ]
 
+  it('changing today, someone who has come in is said to be late, not absent', async () => {
+    search.value = { saved: 1 }
+    records.value = savedDay.map((r) => ({ ...r, updatedAt: '2027-02-10T16:41:00Z' }))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const page = () => (
+      <QueryClientProvider client={client}>
+        <TakeAttendancePage />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(page())
+    await userEvent.click(screen.getAllByRole('button', { name: 'Change attendance' })[0])
+    // The router drops ?saved=1; the mock does it by hand.
+    search.value = {}
+    rerender(page())
+    expect(screen.queryByText(/came in at/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /^Came in/ }))
+    expect(screen.getByText(/^Changing the .* save\. Simon Myers came in at .*, so they show as late, not absent\.$/)).toBeInTheDocument()
+  })
+
   it('a past day opens as the saved page, saying who saved it', () => {
     search.value = { day: '2027-02-09', saved: 1 }
     records.value = savedDay
@@ -240,6 +259,21 @@ describe('Take attendance', () => {
     await userEvent.type(screen.getByRole('textbox'), 'Has a cold')
     reread(2)
     expect(screen.getByRole('textbox')).toHaveValue('Has a cold')
+  })
+
+  it('shows what someone else marked, and writes over it only when told to', async () => {
+    records.value = [{ studentId: 's1', status: 'present', version: 1 }, { studentId: 's2', status: 'present', version: 1 }]
+    const user = userEvent.setup()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const page = () => <QueryClientProvider client={client}><TakeAttendancePage /></QueryClientProvider>
+    const view = render(page())
+    await user.click(screen.getByRole('button', { name: /^Simon Myers/ }))
+    records.value = [{ studentId: 's1', status: 'present', version: 1 }, { studentId: 's2', status: 'late', version: 2 }]
+    view.rerender(page())
+    expect(screen.getByText(/Simon Myers: now Late/)).toBeInTheDocument()
+    expect(persistLocally).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Save mine' }))
+    expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', expectedVersion: 2 })])
   })
 
   it('a closed classroom is read only and says when it closed', async () => {
