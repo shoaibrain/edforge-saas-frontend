@@ -181,7 +181,7 @@
       "notSaved": "That didn’t save. Check your connection and try again.",
       "failed_health": "Notes from the health room couldn’t load. There may be one you haven’t read.",
       "failed_incident": "Notes about things that happened at school couldn’t load. There may be one you haven’t read.",
-      "failedAll": "Notes from school couldn’t load. There may be one you haven’t read.",
+      "failedAll": "Notes couldn’t load. There may be one you haven’t read.",
       "none": "No notes about {{name}}",
       "noneHint": "If {{name}} visits the health room or something happens at school, and the school writes to you, the note is here.",
       "message": "Message {{name}} about a note"
