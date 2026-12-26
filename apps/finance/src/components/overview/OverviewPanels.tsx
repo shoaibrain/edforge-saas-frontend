@@ -6,11 +6,12 @@
  *   by method from `cashToday`, and today's latest payments, each opening
  *   its receipt.
  *
- * Then two quiet link rows: the pages that are links, not places
- * (Agreements, Credit notes, Fees billed twice), and Set up.
+ * Then two quiet link rows: the money lists (Student accounts, Invoices,
+ * Payments), which not every role's sidebar carries, with the pages that are
+ * links, not places (Agreements, Credit notes, Fees billed twice), and Set up.
  */
 import { useNavigate } from '@tanstack/react-router'
-import { FileMinus, FileSignature, Files, Percent, Receipt, SlidersHorizontal } from 'lucide-react'
+import { CreditCard, FileMinus, FileSignature, Files, Percent, Receipt, SlidersHorizontal, UsersRound, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Figure, GroupedList, GroupedListSkeleton, IconChip, ListRow, OverviewLinks, OverviewPanel, RowInitials, encodeFilters, type OverviewLink } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
@@ -93,6 +94,9 @@ export function FinanceLinks({ data }: { data: FinanceOverview }) {
   })
   const coverage = data.server?.agreementCoverage
   const also: OverviewLink[] = [
+    link('accounts', '/accounts', k('links.accounts'), UsersRound, 'blue'),
+    link('invoices', '/invoices', k('links.invoices'), CreditCard, 'violet'),
+    link('payments', '/payments', k('links.payments'), Wallet, 'teal'),
     link('agreements', '/agreements', k('links.agreements'), FileSignature, 'teal', typeof coverage?.activeAgreements === 'number' ? coverage.activeAgreements : null),
     link('creditNotes', '/credit-notes', k('links.creditNotes'), FileMinus, 'orange'),
     link('repeats', '/invoices/repeats', k('links.repeats'), Files, 'violet'),
