@@ -20,13 +20,15 @@ interface Props {
   students: string[]
   onShow?: (studentId: string) => void
   onSettled?: () => void
+  /** Keys this screen sent itself and is still dealing with. */
+  skip?: ReadonlySet<string>
 }
 
 export const heldFor = (held: HeldPayment[], students: string[]) =>
   students.length === 0 ? held : held.filter((h) => h.students.some((s) => students.includes(s)))
 
-export function HeldPaymentNotice({ schoolId, students, ...rest }: Props) {
-  const shown = heldFor(useHeldPayments(schoolId), students)
+export function HeldPaymentNotice({ schoolId, students, skip, ...rest }: Props) {
+  const shown = heldFor(useHeldPayments(schoolId), students).filter((h) => !skip?.has(h.key))
   return (
     <>
       {shown.map((held) => (
