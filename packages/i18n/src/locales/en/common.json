@@ -500,7 +500,8 @@
     "load": {
       "title": "Couldn't load this page",
       "body": "Check your connection and try again. Nothing you saved is lost."
-    }
+    },
+    "refused": "Your role can't see this."
   },
   "settingsKit": {
     "setByOrganization": "Set by your organization · the same at all {{schools}} schools",
