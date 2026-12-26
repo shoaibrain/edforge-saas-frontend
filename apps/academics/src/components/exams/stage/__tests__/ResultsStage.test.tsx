@@ -7,6 +7,7 @@ import { ResultsStage } from '../ResultsStage'
 const cards = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const phone = vi.hoisted(() => ({ current: false }))
 const navigate = vi.hoisted(() => vi.fn())
+vi.mock('../../../../hooks/useReportCardLetterhead', () => ({ useReportCardLetterhead: () => undefined }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => phone.current }))
 vi.mock('../../../../hooks/useResultCards', () => ({ useAllResultCards: () => cards.current }))
