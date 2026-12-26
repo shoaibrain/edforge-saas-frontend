@@ -366,6 +366,14 @@ describe('EmploymentStatusDialog', () => {
 })
 
 describe('GiveLoginDialog', () => {
+  it('names the classes the login opens, as drawn', async () => {
+    const row = { teaching: { classrooms: [{ sectionId: 'sec-1', gradeLevel: '12', sectionIdentifier: 'B' }], students: 0, periods: null } }
+    wrap(<GiveLoginDialog staff={{ ...STAFF, role: 'teacher' }} row={row as never} onClose={vi.fn()} />)
+    const dialog = await screen.findByRole('dialog', { name: 'Give Asha a login' })
+    expect(within(dialog).getByText(/^Take attendance and enter scores for .*12 B/)).toBeInTheDocument()
+    expect(within(dialog).getByText('Ask for leave and see their own leave')).toBeInTheDocument()
+  })
+
   it('creates and invites, or links an existing account, in different words', async () => {
     const user = userEvent.setup()
     mock(apiPost).mockResolvedValueOnce({ staffId: 'staff-1', userId: 'u-1', outcome: 'created', accessStatus: 'invited' })

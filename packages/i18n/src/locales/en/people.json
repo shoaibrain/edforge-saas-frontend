@@ -434,8 +434,8 @@
     "emailHint": "Their work email. They set their own password from the invite.",
     "ableTo": "They will be able to",
     "able": {
-      "rooms_one": "Take attendance and enter scores in their {{n}} classroom",
-      "rooms_other": "Take attendance and enter scores in their {{n}} classrooms",
+      "classes": "Take attendance and enter scores for {{classes}}",
+      "leave": "Ask for leave and see their own leave",
       "guardians": "See their students' profiles and parents' phone numbers",
       "signIn": "Sign in to EdForge as {{role}}"
     },

@@ -7,7 +7,7 @@
  * offer it to an organization admin only; the server refuses everyone else.
  */
 import { useEffect, useRef, useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
@@ -20,6 +20,7 @@ import type { StaffResponseDto } from '@aibrains/shared-types'
 import { useGiveLogin } from '../../hooks'
 import { suggestedSignInRole, type PersonRow } from '../../lib/people'
 import { useStaffRefusal } from './useStaffRefusal'
+import { classNames } from '../add-staff/ClassesField'
 import { staffRefusal } from '../../lib/staff-lifecycle'
 
 const LABEL = 'text-sm font-semibold text-[rgb(var(--text-primary))]'
@@ -49,15 +50,17 @@ function GiveLoginSheet({ staff, row, onClose, delayMs = SEND_DELAY_MS }: GiveLo
   const { fail, alert, clear } = useStaffRefusal({ staff, onReloaded: onClose })
   const name = `${staff.firstName} ${staff.lastSurname}`
   const n = (v: number) => localDigits(v, i18n.language)
-  const rooms = row?.teaching.classrooms.length ?? 0
+  const classes = [...classNames(row?.teaching.classrooms ?? []).values()]
+  const rooms = classes.length
   const students = row?.teaching.students ?? 0
   const role = staff.role ? suggestedSignInRole(staff.role) : undefined
   // A placeholder can't receive the invite; the server refuses it (400 EMAIL_NOT_DELIVERABLE).
   const placeholder = isPlaceholderEmail(staff.email)
   const able = [
-    ...(rooms > 0 ? [t('giveLogin.able.rooms', { count: rooms, n: n(rooms) })] : []),
+    ...(rooms > 0 ? [t('giveLogin.able.classes', { classes: classes.join(t('addStaff.classes.and')) })] : []),
     ...(students > 0 ? [t('giveLogin.able.guardians', { n: n(students) })] : []),
     ...(rooms === 0 && role ? [t('giveLogin.able.signIn', { role: t(`lifecycle.schoolRole.${role}`, { defaultValue: role }) })] : []),
+    ...(role ? [t('giveLogin.able.leave')] : []),
   ]
 
   // A principal or vice principal reads colleagues' confidential details; nobody else does.
@@ -138,7 +141,7 @@ function GiveLoginSheet({ staff, row, onClose, delayMs = SEND_DELAY_MS }: GiveLo
       title={t('giveLogin.title', { name: staff.firstName })}
       footer={<div className="flex w-full flex-col gap-2">
           {!placeholder && <p className="text-xs text-[rgb(var(--text-secondary))]">{t('giveLogin.goesTo')} <b className="font-semibold text-[rgb(var(--text-primary))]">{email}</b> · {t('giveLogin.linkDays')}</p>}
-          <button type="button" className={cn(BTN, 'w-full bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]')} onClick={submit} disabled={mutation.isPending || placeholder || !online}>{t('giveLogin.submit')}</button>
+          <button type="button" className={cn(BTN, 'w-full bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] hover:bg-[rgb(var(--tint-pressed))]')} onClick={submit} disabled={mutation.isPending || placeholder || !online}><Send className="mr-2 h-4 w-4" aria-hidden="true" />{t('giveLogin.submit')}</button>
         </div>}
     >
       <div className="flex flex-col gap-3.5">
