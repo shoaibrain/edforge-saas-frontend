@@ -116,6 +116,27 @@ describe('Breadcrumbs', () => {
       expect(screen.queryByRole('link', { name: 'Today' })).toBeNull()
     })
 
+    it('names the page open under a record that has no address of its own', () => {
+      who.user = { globalRole: 'TenantAdmin', assignments: {} }
+      pathname = `/academics/classrooms/${INVOICE_ID}`
+      render(<Breadcrumbs />)
+      act(() => void window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: INVOICE_ID, label: 'Grade 7 A', page: 'Details' } })))
+      expect(words()).toEqual(['Classes', 'Grade 7 A', 'Details'])
+      expect(screen.getByRole('link', { name: 'Grade 7 A' })).toBeTruthy()
+      nameClassroom()
+      expect(words()).toEqual(['Classes', 'Grade 7 A'])
+    })
+
+    it("weights the last crumb on every page but a record's", () => {
+      who.user = { globalRole: 'TenantAdmin', assignments: {} }
+      pathname = `/academics/classrooms/${INVOICE_ID}`
+      render(<Breadcrumbs />)
+      nameClassroom()
+      expect(screen.getByText('Grade 7 A')).toHaveClass('font-semibold')
+      act(() => void window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: INVOICE_ID, label: 'Grade 7 A', page: 'Details', record: true } })))
+      expect(screen.getByText('Details')).not.toHaveClass('font-semibold')
+    })
+
     it('a teacher reads the same trail; the class list takes the place word', () => {
       who.user = at('Teacher')
       pathname = `/academics/classrooms/${INVOICE_ID}`

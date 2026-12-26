@@ -9,8 +9,8 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
-import { academicYearDto, SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
+import { SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf, staffNamed, userIdOf, workspaceSettingsDto, staffDto, academicYearDto } from '../fixtures/sample-school'
+import { addDays, at, attendanceOverview, periodsOn, SECTIONS, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
@@ -18,7 +18,8 @@ import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { DRAWN_INVOICE, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, drawnAccount, expectedNotes, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
 import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
-import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked } from './sample-school'
+import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn } from './sample-school'
+import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 
 const T = '/api/academics/transport'
@@ -286,6 +287,48 @@ const QUIET_MORNING: readonly HttpHandler[] = [
   }),
 ]
 
+const STAFF_ROLL = 'people-attendance-staff-attendance-day'
+const staffDay = (answer: Parameters<typeof http.get>[1]) => http.get('/api/schools/:schoolId/staff-attendance', answer)
+const rollRead = (entries: ReturnType<typeof staffAttendanceDay>['entries'], markedAt = at(TODAY, '09:20')) =>
+  staffDay(() => HttpResponse.json({ enabled: true, days: entries.length ? [{ ...staffAttendanceDay(), entries, markedAt }] : [] }))
+const staffId = (full: string) => SAMPLE.staff.find((p) => name(p) === full)!.id
+/** The roll before its save: one person marked in late and one kept absent, nobody else marked yet. */
+const rollUnsaved = () => rollRead([{ staffId: staffId('Dominic Cooper'), status: 'late', checkIn: '09:20' }, { staffId: staffId('Paige Lawson'), status: 'absent' }])
+/** The roll saved at 9:42: everyone marked, the three away on leave. */
+function rollSaved() {
+  const away = new Set(SAMPLE.staffAway.map((a) => a.staffId))
+  const late = staffId('Dominic Cooper')
+  return rollRead(
+    SAMPLE.staff.map((p) => (away.has(p.id) ? { staffId: p.id, status: 'on_leave' as const } : p.id === late ? { staffId: p.id, status: 'late' as const, checkIn: '09:20' } : { staffId: p.id, status: 'present' as const })),
+    at(TODAY, '09:42'),
+  )
+}
+
+const STAFF_MONTH = 'people-attendance-attendance-month'
+/** January as the design draws it: one often late, two absent once, the rest in or on leave. */
+const JANUARY_MARKS: Record<string, Partial<Record<number, 'late' | 'absent' | 'on_leave'>>> = {
+  'Dominic Cooper': { 5: 'late', 12: 'late', 19: 'late', 26: 'late' },
+  'Nathan Lawson': { 13: 'absent', 20: 'late' },
+  'Gary Patterson': { 22: 'absent' },
+  'Ryan Doyle': { 27: 'on_leave', 28: 'on_leave', 29: 'on_leave' },
+  'Richard Brennan': { 13: 'on_leave', 14: 'on_leave', 15: 'on_leave' },
+  'Allison Porter': { 7: 'on_leave' },
+  'Paige Young': { 7: 'on_leave', 8: 'on_leave' },
+}
+function january() {
+  const open = Array.from({ length: 31 }, (_, i) => i + 1).filter((d) => ![0, 6].includes(new Date(Date.UTC(2027, 0, d)).getUTCDay()) && d !== 1 && d !== 18)
+  const marks = new Map(Object.entries(JANUARY_MARKS).map(([who, m]) => [staffId(who), m]))
+  return open.map((d) => ({
+    ...staffAttendanceDay(),
+    date: `2027-01-${String(d).padStart(2, '0')}`,
+    entries: SAMPLE.staff.map((p) => ({ staffId: p.id, status: marks.get(p.id)?.[d] ?? ('present' as const) })),
+  }))
+}
+const monthRead = (days: () => unknown[]) => staffDay(() => HttpResponse.json({ enabled: true, days: days() }))
+
+const GATE = 'pending-devices-punches'
+const gateRead = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/devices/punches', answer)
+
 const STAFF = 'people-staff-staff'
 /** Everyone in: the day marks all 48 present and nobody has leave today. */
 function staffAllIn(): HttpHandler[] {
@@ -298,6 +341,20 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+const NEW = 'shell-today-new-school'
+const none = () => HttpResponse.json({ items: [], hasMore: false })
+/** A school before its first day with nobody enrolled: no timetable and no fees yet. */
+const NOT_OPEN: HttpHandler[] = [
+  http.get(`${A}/schools/:schoolId/years/:yearId/enrollments/summary`, () => HttpResponse.json({ totalEnrolled: 0, byGradeLevel: {}, byStatus: { active: 0, withdrawn: 0 } })),
+  http.get('/api/finance/schools/:schoolId/fee-structures', none),
+  http.get(`${A}/sections`, ({ request }) => {
+    const q = new URL(request.url).searchParams
+    if (q.get('view') !== 'timetable') return
+    return HttpResponse.json({ date: q.get('date'), schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods: [] })
+  }),
+]
+const MESSAGES = 'pending-messages-segments'
+const inbox = (answer: Parameters<typeof http.get>[1]) => ['/api/messages/system/inbox', '/api/messages/conversations'].map((path) => http.get(path, answer))
 /** The attendance read of the Academics overview, answered another way. */
 const overviewDay = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/attendance/overview', answer)
 const noClassesYet = overviewDay(() => {
@@ -448,6 +505,37 @@ const collectionsDashboard = (big: boolean) =>
     return HttpResponse.json({ ...collectionsSummary(big), ...(feeType ? { bySectionFeeType: feeType } : {}) })
   })
 
+const ABSENCE = 'final-whatsapp-absence-notes'
+const TEXT_QUEUE = 'final-whatsapp-queue'
+const homeroomId = (classroom: string) => SECTIONS.find((s) => !s.lesson && s.class.name === classroom)?.dto.sectionId
+/** The teacher's classes as the screen draws them: four of the absent children are theirs. */
+const TAUGHT = ['Grade 8 A', 'Grade 8 B', 'Grade 9 B', 'Grade 10 A', 'Grade 11 A']
+/** A morning with every class's attendance saved and 14 children absent. */
+const absentMorning: HttpHandler[] = [
+  // Who approved the note, by name: the directory is part of Messages.
+  http.get('/api/tenants/my/settings', ({ request }) =>
+    HttpResponse.json({ regional: workspaceSettingsDto().regional, ...(new URL(request.url).searchParams.get('include')?.includes('switches') && { featureSwitches: { ...switchesOn(), acadConversations: true } }) }),
+  ),
+  http.get('/api/messages/conversations/recipients', () => {
+    const approver = staffNamed('Daniel Okafor')
+    return HttpResponse.json({ items: [{ party: { kind: 'staff', id: userIdOf(approver) }, kind: 'staff', name: 'Daniel Okafor' }] })
+  }),
+  http.get(`${A}/attendance`, ({ request }) =>
+    new URL(request.url).searchParams.get('status')?.includes('absent')
+      ? HttpResponse.json({ items: sampleAbsences().map((r) => ({ ...r, sectionId: homeroomId(r.classroomName) })), hasMore: false })
+      : undefined,
+  ),
+  http.get(`${A}/attendance/overview`, () => {
+    const day = attendanceOverview()
+    return HttpResponse.json({ ...day, sectionCompletion: { ...day.sectionCompletion, sections: day.sectionCompletion.sections.map((s) => ({ ...s, isComplete: true })) } })
+  }),
+  http.get(`${A}/sections/summary`, ({ request }) => {
+    const all = sectionsSummary()
+    const mine = new URL(request.url).searchParams.get('teacher') === 'me'
+    return HttpResponse.json(mine ? { ...all, items: all.items.filter((s) => TAUGHT.includes(s.sectionName ?? '')) } : all)
+  }),
+]
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
@@ -460,6 +548,76 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ],
   'finance-reports-collections:loading': [http.get('/api/finance/schools/:schoolId/dashboard/summary', held)],
   'finance-reports-collections:error': [http.get('/api/finance/schools/:schoolId/dashboard/summary', failed('The report'))],
+  // Only the school's own details: no year yet.
+  [`${NEW}:empty`]: [
+    ...NOT_OPEN,
+    http.get(`${A}/sections/summary`, () => HttpResponse.json({ items: [] })),
+    http.get('/api/staff/summary', () => HttpResponse.json({ schoolId: SAMPLE.school.id, total: 0 })),
+    http.get('/api/schools/:schoolId/class-periods', none),
+    http.get('/api/schools/:schoolId/academic-years', none),
+    http.get('/api/schools/:schoolId/academic-years/current', () => HttpResponse.json({ message: 'No current year' }, { status: 404 })),
+  ],
+  // The classes and the school day are set; the staff come next.
+  [`${NEW}:part-way`]: [
+    ...NOT_OPEN,
+    http.get(`${A}/sections/summary`, () => {
+      const day = sectionsSummary()
+      return HttpResponse.json({ ...day, items: day.items.map((s) => ({ ...s, primaryTeacherId: undefined, primaryTeacherName: undefined })) })
+    }),
+    http.get('/api/staff/summary', () => HttpResponse.json({ schoolId: SAMPLE.school.id, total: 0 })),
+  ],
+  // Everything is set up; four people have not signed in, two of them homeroom teachers.
+  [`${NEW}:countdown`]: [
+    http.get('/api/finance/schools/:schoolId/fee-structures', () => HttpResponse.json({ items: [{ feeStructureId: 'tuition' }], hasMore: false })),
+    http.get('/api/staff', () => {
+      const homerooms = sectionsSummary().items.filter((c) => !c.courseId && c.primaryTeacherId)
+      const teacherOf = (room: string) => homerooms.find((c) => c.sectionName?.endsWith(` ${room}`))?.primaryTeacherId
+      const away = new Set([teacherOf('11 A'), teacherOf('6 B'), ...SAMPLE.staff.filter((p) => ['Gary Patterson', 'Mary Bennett'].includes(`${p.firstName} ${p.lastName}`)).map((p) => p.id)])
+      const items = SAMPLE.staff.map((p) => ({ staffId: p.id, firstName: p.firstName, lastSurname: p.lastName, employmentStatus: 'active', telephones: [{ telephoneNumber: '555-0142', telephoneNumberTypeDescriptor: 'mobile' }], accessStatus: away.has(p.id) ? 'invited' : 'active' }))
+      return HttpResponse.json({ items, hasMore: false, total: items.length })
+    }),
+  ],
+  // Monday morning: three homerooms have not sent their attendance yet.
+  [`${NEW}:first-morning`]: [
+    http.get(`${A}/sections/summary`, ({ request }) => HttpResponse.json({ ...sectionsSummary(), date: new URL(request.url).searchParams.get('date') })),
+    http.get(`${A}/attendance/overview`, () => {
+      const day = attendanceOverview()
+      const names = new Map(sectionsSummary().items.map((c) => [c.sectionId, c.sectionName ?? '']))
+      const sections = day.sectionCompletion.sections.map((s) => {
+        const out = s.keepsDailyRegister && [' 5 B', ' 10 B', ' 12 A'].some((room) => names.get(s.sectionId)?.endsWith(room))
+        return { ...s, recordedCount: out ? 0 : s.studentCount, presentCount: out ? 0 : s.studentCount }
+      })
+      return HttpResponse.json({ ...day, isInstructionalDay: true, sectionCompletion: { ...day.sectionCompletion, sections } })
+    }),
+  ],
+  ...Object.fromEntries(['default', 'offline', 'big'].map((s) => [`${STAFF_ROLL}:${s}`, [rollUnsaved()]])),
+  [`${STAFF_ROLL}:saved`]: [rollSaved()],
+  [`${STAFF_ROLL}:empty`]: [rollRead([]), http.get('/api/schools/:schoolId/calendar-dates', () => HttpResponse.json({ items: [{ date: TODAY, isHoliday: true }] }))],
+  [`${STAFF_ROLL}:loading`]: [staffDay(held)],
+  [`${STAFF_ROLL}:error`]: [staffDay(failed('Staff attendance'))],
+  ...Object.fromEntries(['default', 'offline', 'big'].map((s) => [`${STAFF_MONTH}:${s}`, [monthRead(january)]])),
+  [`${STAFF_MONTH}:empty`]: [monthRead(() => [])],
+  [`${STAFF_MONTH}:loading`]: [staffDay(held)],
+  [`${STAFF_MONTH}:error`]: [staffDay(failed('Staff attendance'))],
+  ...Object.fromEntries(['default', 'students', 'big', 'offline'].map((s) => [`${GATE}:${s}`, []])),
+  [`${GATE}:empty`]: [gateRead(() => HttpResponse.json({ items: [] }))],
+  [`${GATE}:loading`]: [gateRead(held)],
+  [`${GATE}:error`]: [gateRead(failed('Gate times'))],
+  [`${GATE}:off`]: [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadDevices: false } }))],
+  [`${MESSAGES}:empty`]: inbox(() => HttpResponse.json({ items: [] })),
+  [`${MESSAGES}:loading`]: inbox(held),
+  [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
+  [`${MESSAGES}:offline`]: [],
+  'final-notices-board:default': [],
+  'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
+  'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
+  [`${ABSENCE}:default`]: absentMorning,
+  [`${TEXT_QUEUE}:default`]: absentMorning,
+  // Nobody absent, or a read that failed.
+  [`${ABSENCE}:empty`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? HttpResponse.json({ items: [], hasMore: false }) : undefined)), ...absentMorning],
+  [`${ABSENCE}:error`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? failed('Attendance')() : undefined)), ...absentMorning],
+  [`${TEXT_QUEUE}:empty`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: [], pending: 0 }))],
+  [`${TEXT_QUEUE}:error`]: [http.get('/api/messages/whatsapp/queue', failed('The text queue'))],
   'pending-forms-compose:default': [http.get('/api/academics/forms/:formId', ({ params }) => (params.formId === DRAFT_FORM ? HttpResponse.json(draftForm()) : undefined))],
   'final-inquiries-public-form:default': [
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
