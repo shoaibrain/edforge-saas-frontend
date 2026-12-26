@@ -23,6 +23,7 @@
 import type { Page, Route } from '@playwright/test'
 import { E2E_TENANT } from './role-data.mjs'
 import { bsOf, bsRange } from '@edforge/date-utils'
+import { fixDate } from './fix-date'
 
 export const SCHOOL_ID = E2E_TENANT.schoolId
 const AY_NAME = E2E_TENANT.academicYearName
@@ -41,7 +42,7 @@ export const SCHOOL_DAY = '2026-01-15'
 
 /** Freeze the page's clock on SCHOOL_DAY, mid-morning in Kathmandu. Call before page.goto. */
 export async function pinSchoolDay(page: Page, day: string = SCHOOL_DAY): Promise<void> {
-  await page.clock.setFixedTime(new Date(`${day}T05:15:00Z`))
+  await fixDate(page, `${day}T05:15:00Z`)
 }
 
 function json(body: unknown, status = 200) {
