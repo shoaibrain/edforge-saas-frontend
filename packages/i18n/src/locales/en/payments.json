@@ -1414,6 +1414,8 @@
   },
   "generateInvoices": {
     "gradeLabel": "Grade {{grade}}",
+    "kindergarten": "Kindergarten",
+    "preK": "Pre-K",
     "unknownGrade": "No grade",
     "batch": {
       "students": "{{count}} student",

@@ -1414,6 +1414,8 @@
   },
   "generateInvoices": {
     "gradeLabel": "कक्षा {{grade}}",
+    "kindergarten": "किन्डरगार्टेन",
+    "preK": "प्रि-के",
     "unknownGrade": "कक्षा छैन",
     "batch": {
       "students": "{{count}} विद्यार्थी",

@@ -6,6 +6,8 @@ type Translate = (key: string, options?: Record<string, unknown>) => string
 /** "Grade 4" for a numbered grade; a school's own code (ECD, LKG) as it is. */
 export function gradeLabelOf(grade: string, t: Translate): string {
   if (!grade || grade === UNKNOWN_GRADE) return t('generateInvoices.unknownGrade')
+  if (grade === 'K') return t('generateInvoices.kindergarten')
+  if (grade === 'PK') return t('generateInvoices.preK')
   return /^\d+$/.test(grade) ? t('generateInvoices.gradeLabel', { grade }) : grade
 }
 

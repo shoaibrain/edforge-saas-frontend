@@ -50,7 +50,7 @@ export function SetupFrame({ title, head, parts = true, children }: { title: str
     )
   }
   return (
-    <div className="flex flex-col gap-5 p-6">
+    <div className="flex flex-col gap-3 px-6 pb-24 touch:pt-6 lg:px-8">
       {head ? (
         <PageHead title={title} sub={head.line} actions={head.actions} />
       ) : (
