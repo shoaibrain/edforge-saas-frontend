@@ -6,7 +6,9 @@ import { useEffect, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Award, CircleCheck, ListChecks, Pencil, type LucideIcon } from 'lucide-react'
 import type { GradingPolicyResponseDto, PromotionRuleResponseDto } from '@aibrains/shared-types'
+import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { useTenantContext } from '@edforge/forms'
 import { EmptyState, ErrorState, PageHead, SkeletonRows, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useCurrentAcademicYear } from '../../../hooks'
@@ -16,6 +18,7 @@ import { publishTrail } from '../../../lib/classroom-title'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { gradeWord } from '../classes/classes-model'
 import { Title } from '../../exams/stage/ExamHead'
+import { archetypeDefaults, type Defaults } from './promotionDefaults'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
 type Line = { icon: LucideIcon; text: string }
@@ -30,9 +33,10 @@ function scoreLines(policy: GradingPolicyResponseDto, t: Translate, list: (items
     lines.push({ icon: Award, text: t(k('divisions'), { list: list(bands.map((d) => t(k('from'), { name: d.label, pct: d.minPercentage }))) }) })
   } else {
     const grades = [...policy.letterGrades].sort((a, b) => b.minPercentage - a.minPercentage)
-    // The lowest mark of each plain letter: B's starts at B−, where the school uses signs.
+    // Where each letter starts: the plain A and B where the school writes them, else the lowest of that letter.
     const floors = new Map<string, number>()
     for (const g of grades) floors.set(bare(g.letter), g.minPercentage)
+    for (const g of grades) if (g.letter === bare(g.letter)) floors.set(g.letter, g.minPercentage)
     const [first, second] = [...floors]
     if (first && second) {
       const signed = grades.some((g) => bare(g.letter) !== g.letter)
@@ -45,13 +49,15 @@ function scoreLines(policy: GradingPolicyResponseDto, t: Translate, list: (items
   return lines
 }
 
-function promotionLines(rules: PromotionRuleResponseDto[], t: Translate, list: (items: string[]) => string, grade: (code: string) => string): Line[] {
+function promotionLines(rules: PromotionRuleResponseDto[], enabled: string[], defaults: Defaults, t: Translate, list: (items: string[]) => string, grade: (code: string) => string): Line[] {
   const groups = new Map<string, { pass: number; attendance: number; grades: string[] }>()
-  for (const r of rules) {
-    if (!r.isActive) continue
-    const key = `${r.passingThresholdPct}/${r.minAttendancePct}`
-    const group = groups.get(key) ?? { pass: r.passingThresholdPct, attendance: r.minAttendancePct, grades: [] }
-    group.grades.push(r.gradeLevel)
+  const byGrade = new Map(rules.filter((r) => r.isActive).map((r) => [r.gradeLevel as string, r]))
+  // Every grade the school teaches: one without a rule of its own moves up on the school's defaults.
+  for (const code of new Set([...enabled, ...byGrade.keys()])) {
+    const { passingThresholdPct: pass, minAttendancePct: attendance } = byGrade.get(code) ?? defaults
+    const key = `${pass}/${attendance}`
+    const group = groups.get(key) ?? { pass, attendance, grades: [] }
+    group.grades.push(code)
     groups.set(key, group)
   }
   return [...groups.values()].map((g) => ({
@@ -87,6 +93,8 @@ export function GradingPoliciesRead() {
   const year = useCurrentAcademicYear(schoolId)
   const policies = useGradingPolicies(schoolId)
   const rules = usePromotionRules(schoolId)
+  const grades = useSchoolEnabledGradeOptions(schoolId)
+  const archetype = useTenantContext().archetype ?? null
   const title = t('school.tabs.policies')
   const classes = t(k('classes'))
   useEffect(() => publishTrail('/classrooms', [{ label: classes, path: '/academics/classrooms' }, { label: title }]), [classes, title])
@@ -94,12 +102,12 @@ export function GradingPoliciesRead() {
   const sub = year.data?.name ? t(k('year'), { year: year.data.name }) : ''
   const list = (items: string[]) => new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(items)
   const policy = policies.data?.find((p) => p.isDefault && p.isActive !== false)
-  const moving = promotionLines(rules.data ?? [], t, list, (code) => gradeWord(code, t, String))
+  const moving = promotionLines(rules.data ?? [], grades.options.map((o) => o.value), archetypeDefaults(archetype), t, list, (code) => gradeWord(code, t, String))
 
   let body: ReactNode
-  if (policies.isError || rules.isError) {
-    body = <ErrorState title={t(k('errorTitle'))} description={t(k('errorBody'))} onRetry={() => { void policies.refetch(); void rules.refetch() }} size="card" />
-  } else if (!policies.data || !rules.data) {
+  if (policies.isError || rules.isError || grades.failed) {
+    body = <ErrorState title={t(k('errorTitle'))} description={t(k('errorBody'))} onRetry={() => { void policies.refetch(); void rules.refetch(); grades.retry() }} size="card" />
+  } else if (!policies.data || !rules.data || grades.isLoading) {
     body = (
       <div role="status" aria-label={t(k('loading'))}>
         <SkeletonRows rows={6} />
