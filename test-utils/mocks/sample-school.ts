@@ -57,7 +57,7 @@ import {
   noticeReaders,
   periodsOn,
   rosterDto,
-  sectionAttendance,
+  sectionAttendance, sectionAttendanceDays,
   sectionById,
   sectionsSummary,
   staffAttendanceDay,
@@ -80,7 +80,7 @@ import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { healthDay, healthDayFor, healthMedicine } from '../fixtures/sample-school/health-room'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
-import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt, routeRiders, vehiclePapers } from '../fixtures/sample-school/transport'
+import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt, routeRiders, vehiclePapers, TRANSPORT_RULES } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
 import { sheetRoster, EXAM_ONLY_COURSES, UNIT_CHANGE_REQUESTS, UNIT_PAPERS, UNIT_SCORES, UNIT_TEST, WINTER_EXAM, WINTER_PAPERS, unitSheets } from '../fixtures/sample-school/exam-sheets'
@@ -650,6 +650,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/section-attendance`, ({ request }) => {
       const url = new URL(request.url)
       const s = sectionById(url.searchParams.get('sectionId'))
+      const from = url.searchParams.get('from')
+      const to = url.searchParams.get('to')
+      if (from && to) return HttpResponse.json({ sectionId: url.searchParams.get('sectionId'), schoolId: SAMPLE.school.id, from, to, dates: s ? sectionAttendanceDays(s, from, to) : [] })
       return HttpResponse.json({ items: s ? sectionAttendance(s, url.searchParams.get('date') ?? TODAY) : [], hasMore: false })
     }),
     // Nobody has an alert here; the Take attendance `alert` state names one.
@@ -683,6 +686,18 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     http.get(`${A}/attendance/overview`, ({ request }) => onlyToday(request, attendanceOverview)),
     // `view=backlog` is another answer, which this school does not hold.
+    // The counselor's follow-ups: only the absences are recorded; referrals and self requests are not.
+    http.get(`${A}/attendance/follow-ups`, () =>
+      HttpResponse.json({
+        schoolId: SAMPLE.school.id,
+        date: TODAY,
+        schoolDays: ['2027-02-08', '2027-02-09', TODAY],
+        items: [{ studentId: studentNamed('Isaac Lawson').id, studentName: 'Isaac Lawson', gradeLevel: '10', reason: 'absent_no_note', absentDates: ['2027-02-08', '2027-02-09', TODAY], since: '2027-02-08', absentToday: true }],
+        total: 1,
+        hasMore: false,
+        sources: { absences: 'available', referrals: 'not_recorded', selfRequests: 'not_recorded' },
+      }),
+    ),
     http.get(`${A}/attendance/summary`, ({ request }) => (new URL(request.url).searchParams.has('view') ? undefined : HttpResponse.json(todaySummary()))),
     http.get(`${A}/dashboard/overview`, () =>
       HttpResponse.json({
@@ -749,6 +764,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return visit ? HttpResponse.json(visit) : notFound(new URL(request.url).pathname)
     }),
     http.get(`${A}/health-room/medicine`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ date: TODAY, items: healthMedicine() }))),
+    http.get(`${A}/transport/rules`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ schoolId: SAMPLE.school.id, rules: TRANSPORT_RULES }))),
     http.get(`${A}/transport/vehicles`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_BUSES }))),
     http.get(`${A}/transport/routes`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_ROUTES }))),
     http.get(`${A}/transport/routes/:routeId`, ({ params, request }) => {

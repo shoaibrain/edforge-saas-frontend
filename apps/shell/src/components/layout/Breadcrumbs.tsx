@@ -467,7 +467,7 @@ export function Breadcrumbs() {
   // Making or reading one family form sits under the list of forms, not under Messages.
   const formView = pathname === '/messages/send' && (matches[matches.length - 1]?.search as { view?: string } | undefined)?.view === 'form'
   const breadcrumbs = useMemo((): BreadcrumbItem[] => {
-    if (sent && pathname.endsWith(sent.path)) {
+    if (sent && pathname.replace(/\/+$/, '').endsWith(sent.path)) {
       return sent.items.map((item, index) => ({
         id: `crumb-sent-${index}`,
         label: item.label,
