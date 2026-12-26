@@ -158,15 +158,22 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const placed = !!draft.gradeLevel && !allSections.isError && (sections.length === 0 ? !allSections.isLoading : !!section)
   // Everything after it is filled, so the surname was passed over.
   const surnameMissing = !draft.lastName.trim() && !!draft.firstName.trim() && !!draft.dateOfBirth
-  const current = opened ?? (!family ? 1 : !child ? 2 : !placed ? 3 : 0)
+  // A step never closes under someone typing in it: a name's first letter would otherwise answer the step.
+  const [typing, setTyping] = useState<number | null>(null)
+  const next = !family ? 1 : !child ? 2 : !placed ? 3 : 0
+  const current = opened ?? typing ?? next
   const state = (n: number): 'current' | 'done' | 'todo' => (n === current ? 'current' : current === 0 || n < current ? 'done' : 'todo')
 
   // One tap answers a step: the family is linked or set apart, a section is chosen.
   useEffect(() => {
-    if (linked === 'linked') setOpened(null)
+    if (linked !== 'linked') return
+    setOpened(null)
+    setTyping(null)
   }, [linked])
   useEffect(() => {
-    if (form.sectionId) setOpened(null)
+    if (!form.sectionId) return
+    setOpened(null)
+    setTyping(null)
   }, [form.sectionId])
 
   const termId = periods.data && pickTerm(periods.data, data.today)
@@ -265,6 +272,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
       form.reset()
       docQueue.clear()
       setOpened(null)
+      setTyping(null)
       navigate({ to: '/students/new', search: {} as never, replace: true })
     }
     const record = () => navigate({ to: '/students/$studentId', params: { studentId: admitted.studentId }, search: { tab: undefined } })
@@ -349,6 +357,10 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
       ? gradeName(draft.gradeLevel, t)
       : ''
 
+  const openStep = (n: number) => {
+    setTyping(null)
+    setOpened(n === next ? null : n)
+  }
   const step = (n: number, key: 'family' | 'child' | 'class' | 'services' | 'papers' | 'health', answer: string, children: React.ReactNode) => (
     <TaskStep
       id={`admit-${key}`}
@@ -357,11 +369,22 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
       numbered={{
         state: state(n),
         answer,
-        edit: { label: t('school.students.admit.edit'), onPress: () => setOpened(n) },
-        open: () => setOpened(n),
+        edit: { label: t('school.students.admit.edit'), onPress: () => openStep(n) },
+        open: () => openStep(n),
       }}
     >
-      {children}
+      <div
+        className="contents"
+        onFocus={(e) => {
+          if (e.target.matches('input:not([type=radio],[type=checkbox],[type=file]), textarea')) setTyping(n)
+        }}
+        // Focus going to another control keeps the step: closing it then would move that control away from the tap.
+        onBlur={(e) => {
+          if (!e.relatedTarget) setTyping(null)
+        }}
+      >
+        {children}
+      </div>
     </TaskStep>
   )
 
