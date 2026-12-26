@@ -2474,5 +2474,36 @@
     "turnedOn": "Staff attendance is on. It shows in People › Attendance.",
     "turnedOff": "Staff attendance is off.",
     "failed": "Staff attendance could not be changed. Try again."
+  },
+  "deviceNotifications": {
+    "thisDevice": "On {{device}}",
+    "device": {
+      "phone": "this phone",
+      "ipad": "this iPad",
+      "desktop": "this computer"
+    },
+    "showHere": "Show notifications here",
+    "showHereOn": "Show notifications on {{device}}",
+    "here": {
+      "blocked": "Blocked in this browser's settings",
+      "unavailable": "Can't be set up right now",
+      "notAdded": "Not added",
+      "notSetUp": "Not set up yet",
+      "offline": "Changing this needs a connection",
+      "on": "On",
+      "off": "Off"
+    },
+    "blocked": "Notifications for EdForge are turned off in this browser. Allow them in the browser's site settings, then come back and check again.",
+    "checkAgain": "Check again",
+    "unsupported": "This browser can't show notifications on {{device}}. On an iPhone or iPad, add EdForge to the Home Screen and open it from there.",
+    "unavailable": "Notifications couldn't start on {{device}}.",
+    "tryAgain": "Try again",
+    "full": "Notifications are already on for 5 devices, the most for one person.",
+    "fullHow": "To make room, open EdForge on a phone or computer you no longer use, go to Preferences there and switch that device off. Then switch {{device}} on.",
+    "deviceFailed": "That didn't work. Check your connection and try again.",
+    "turnOnBody": "Turn this on and alerts from your school show on {{device}} as they arrive, titles only.",
+    "turnOn": "Show notifications on {{device}}",
+    "fiveFooter": "Each device is set on its own, up to 5.",
+    "everywhereOff": "Notifications are off for all your devices. Turning this on turns them back on."
   }
 }

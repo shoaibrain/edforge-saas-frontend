@@ -34,6 +34,7 @@ import { LoginPage } from './components/layout/LoginPage'
 import { ForgotPasswordPage } from './components/layout/ForgotPasswordPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
+import { useRenewPush } from './lib/push-renew'
 import { useAppStore } from './stores/app.store'
 import { phonePersona, phoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
@@ -197,6 +198,7 @@ function RootLayout() {
 function ProtectedLayout() {
   const { isBootstrapping, isAuthenticated } = useShell()
   const isAuthLoading = useAuthStore((s) => s.isLoading)
+  useRenewPush(useAuthStore((s) => s.user?.id))
   const { onboardingRequired, isLoading: onboardingLoading } = useOnboardingRequired()
   const navigate = useNavigate()
 

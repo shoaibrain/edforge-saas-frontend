@@ -93,7 +93,7 @@ installRateLimitBackoff(api)
 // ============================================================================
 
 // Only the academics service reads X-Role-Context, and the other services' CORS preflights refuse it.
-const ACADEMICS_URL = /^\/?academics(\/|\?|$)/
+const ACADEMICS_URL = /^\/?(academics|messages)(\/|\?|$)/
 
 /**
  * The token and tenant go only to the API: a request whose URL, as the
