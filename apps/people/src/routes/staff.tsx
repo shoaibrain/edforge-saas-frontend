@@ -48,7 +48,7 @@ import {
 import { useDockPlace } from '@edforge/config/dock-place'
 import { navigateApp } from '@edforge/config/school-context-channel'
 import { useActiveSchoolId } from '../stores/app.store'
-import { useMarkStaffAttendance, usePeopleRoster, useSchoolClosed, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useStaffAttendance } from '../hooks/usePeopleData'
+import { useMarkStaffAttendance, usePeopleRoster, useSchoolClosedDays, useSchoolConfig, useSchoolDays, useStaffAttendance } from '../hooks/usePeopleData'
 import { usePresenceSummary } from '../hooks/usePresenceSummary'
 import { invalidatePeople } from '../hooks/useStaff'
 import { useStaffRights } from '../hooks/useStaffRights'
@@ -141,12 +141,15 @@ export default function StaffPage() {
   const config = useSchoolConfig(schoolId)
   const takesAttendance = leader && config.data?.features?.staffAttendance === true
   const attendance = useStaffAttendance(schoolId, today, today, takesAttendance)
-  // On a day off nobody is "in" or "not in yet", unless a day was saved for it all the same.
-  const closedToday = useSchoolClosed(schoolId, today, leader)
-  const dayOff = closedToday && !attendance.data?.days.some((d) => d.date === today)
-  const attendanceOn = takesAttendance && !dayOff
   const mark = useMarkStaffAttendance(schoolId ?? '')
   const schoolDays = useSchoolDays(schoolId)
+  // Who has each class of the people who aren't in, from the whole school's timetable today.
+  const timetable = useSchoolTimetable(schoolId, today, { canRead: leader })
+  // On a day off nobody is "in" or "not in yet", unless a day was saved for it all the same. The weekly days off
+  // are the school's own; a holiday is as the timetable read, already made here, says it.
+  const shut = !schoolDays.includes(new Date(`${today}T00:00:00Z`).getUTCDay()) || timetable.data?.isSchoolDay === false
+  const dayOff = leader && shut && !attendance.data?.days.some((d) => d.date === today)
+  const attendanceOn = takesAttendance && !dayOff
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
   /** Mark in taps not yet read back from the server: the row moves at once (counts move in the same moment). */
   const [marked, setMarked] = useState<ReadonlyMap<string, StaffAttendanceEntryDto>>(new Map())
@@ -218,8 +221,6 @@ export default function StaffPage() {
     },
     [t],
   )
-  // Who has each class of the people who aren't in, from the whole school's timetable today.
-  const timetable = useSchoolTimetable(schoolId, today, { canRead: leader })
   const byId = useMemo(() => new Map(onStaff.map((r) => [r.id, r])), [onStaff])
   const labels = useMemo(() => new Map(onStaff.flatMap((r) => r.teaching.classrooms.map((c) => [c.sectionId, classLabelOf(c)] as const))), [onStaff])
   const clock = clockNow(timeZone)
