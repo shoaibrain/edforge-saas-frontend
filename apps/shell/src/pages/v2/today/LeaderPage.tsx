@@ -239,7 +239,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     // With no current year read, the overview is never asked, so a failed year read is a failed attendance read.
     const attendanceRetry = yearFailed ? () => void askYear() : day.attendanceFailed
     // "Nothing else needs you" is said only once the children's checks have answered and found nothing.
-    const clear = night.settled && bus.settled && !night.missing.length && !night.notTaken.length && !night.retry && !bus.items.length && !bus.retry
+    const clear = online && night.settled && bus.settled && !night.missing.length && !night.notTaken.length && !night.retry && !bus.items.length && !bus.retry
     const calm = clear && !!toWrite && !exams && !attendanceRetry && (!inboxOn || waiting.answered) && !waiting.results && !waiting.refunds && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
@@ -282,7 +282,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...followUpBlock(followUp, href), ...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
     }
-  }, [night, bus, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
+  }, [night, bus, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn, online])
 
   return (
     <>
