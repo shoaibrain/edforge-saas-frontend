@@ -106,11 +106,13 @@ export interface ClassroomsData {
   retry: () => void
 }
 
-function useAllPages<T extends { hasNextPage?: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }>(query: T): T {
+function useAllPages<T extends { data?: { pages: unknown[] }; hasNextPage?: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown }>(query: T): T {
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  // A page that arrives before "fetching" is ever drawn changes only the page count.
+  const pages = query.data?.pages.length
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, pages])
   return query
 }
 
