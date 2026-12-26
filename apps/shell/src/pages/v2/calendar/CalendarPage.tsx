@@ -136,6 +136,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
     items: behind,
     kinds,
     bell: bell.bell,
+    bellDate: day,
     filters,
     selected,
     onSelect: (id) => setPicked({ at, ...(id !== selected && { id }) }),
