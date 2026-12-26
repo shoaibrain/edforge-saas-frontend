@@ -20,7 +20,7 @@ import { validateAttendanceSearch, validateLeaveSearch, validateProfileSearch, v
 // One chunk per area (named below), not one for the whole module: a phone on a slow
 // link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
 const StaffPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff'))
-const StaffDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/detail'))
+const StaffPersonPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/person'))
 const StaffNewPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/new'))
 const StaffEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/edit'))
 const AttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/attendance'))
@@ -64,11 +64,11 @@ const staffNewRoute = createRoute({
     component: StaffNewPage,
 })
 
-// Staff Detail
+// One person: the design 2 profile in the v2 frame, the tabbed page before it (routes/staff/person.tsx).
 const staffDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/staff/$staffId',
-    component: StaffDetailPage,
+    component: StaffPersonPage,
     validateSearch: validateProfileSearch,
 })
 
