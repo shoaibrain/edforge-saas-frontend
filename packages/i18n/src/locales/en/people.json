@@ -578,7 +578,7 @@
     "retry": "Try again",
     "add": "Add staff",
     "loading": "Loading staff…",
-    "leaveMissing": "Leave could not be read, so everyone shows as working today.",
+    "leaveMissing": "Leave could not be read, so who is on leave is not known.",
     "leaveUnknown": "Couldn't load leave.",
     "truncated": "This school has more staff than one view can hold. Search to find someone not listed.",
     "band": {
@@ -1262,6 +1262,7 @@
       }
     },
     "room": {
+      "unknown": "Not known",
       "band": "The staff room today",
       "title": "Staff room",
       "onStaff_one": "{{n}} on staff",
