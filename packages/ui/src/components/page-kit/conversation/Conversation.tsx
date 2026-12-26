@@ -572,6 +572,10 @@ export interface ConversationComposerProps {
   blocked?: boolean
   /** A line to read before typing, above the box. */
   caution?: ReactNode
+  /** Under the caution: whose name what you type goes out in. */
+  voice?: { face: ConversationFace; text: ReactNode }
+  /** The box's words where "Message {to}" is not what happens ("Reply as the school office"). */
+  placeholder?: string
   /** "Replying to Daniel · Booked. The office…", with a way to stop. */
   replying?: { name: ReactNode; text: ReactNode; onStop: () => void }
   /** Phone: Back beside the box, which takes the dock's place. */
@@ -579,7 +583,7 @@ export interface ConversationComposerProps {
   className?: string
 }
 
-export function ConversationComposer({ sendLabel, to, value, onChange, onSend, blocked, caution, replying, back, className }: ConversationComposerProps) {
+export function ConversationComposer({ sendLabel, voice, placeholder, to, value, onChange, onSend, blocked, caution, replying, back, className }: ConversationComposerProps) {
   const { t } = useTranslation('common')
   const device = useConversationDevice()
   const phone = device === 'phone'
@@ -619,6 +623,12 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
           <span>{caution}</span>
         </p>
       )}
+      {voice && (
+        <p className={cn('m-0 flex items-center gap-2 text-phone-footnote leading-4.5', secondary, phone ? 'px-2.5 pt-1' : 'px-1.5')}>
+          <Face face={voice.face} className="h-4 w-4 flex-none [&>*]:!h-4 [&>*]:!w-4" />
+          <span>{voice.text}</span>
+        </p>
+      )}
       {replying && (
         <div className={cn('flex items-center gap-2 text-phone-footnote leading-4.5', secondary, phone ? 'pt-0.5 pr-1 pl-2.5' : 'pr-1 pl-1.5')}>
           <Reply aria-hidden="true" className="h-3.5 w-3.5 flex-none" />
@@ -642,8 +652,8 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKey}
-          aria-label={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
-          placeholder={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
+          aria-label={placeholder ?? t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
+          placeholder={placeholder ?? t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
           className={cn(
             'min-w-0 flex-1 rounded-[22px] px-3.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] [caret-color:rgb(var(--tint))]',
             desktopField(device),

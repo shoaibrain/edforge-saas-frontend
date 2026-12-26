@@ -356,7 +356,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   ) : note ? (
     <NotePane schoolId={schoolId} note={note} role={role} at={listTime(note.deliveredAt, when)} school={schoolName} onBack={back} onWriteOffice={writeOffice} />
   ) : conversation ? (
-    <ThreadPane notice={offlineLine} key={conversation.conversationId} about={aboutOf(conversation)} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
+    <ThreadPane officeFace={schoolFace} notice={offlineLine} key={conversation.conversationId} about={aboutOf(conversation)} schoolId={schoolId} conversation={conversation} segment={shown} role={role} me={me} staff={staff} when={when} onBack={back} />
   ) : openId ? (
     <div>
       <ErrorState size="card" title={t('notHere')} />

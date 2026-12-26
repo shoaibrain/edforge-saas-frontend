@@ -54,9 +54,10 @@ const conversation = {
   createdAt: '2027-02-10T16:00:00Z',
 } as Conversation
 
+const school = { id: 'school', name: 'Alder Ridge School' }
 const when = { timeZone: 'America/Denver', language: 'en', today: '2027-02-10', yesterdayWord: 'Yesterday' }
 const open = (staff: boolean, me: string) =>
-  render(<ThreadPane schoolId="sc" conversation={conversation} segment="office" role={staff ? 'Staff' : 'Parent'} me={me} staff={staff} when={when} onBack={() => {}} />)
+  render(<ThreadPane officeFace={school} schoolId="sc" conversation={conversation} segment="office" role={staff ? 'Staff' : 'Parent'} me={me} staff={staff} when={when} onBack={() => {}} />)
 
 beforeEach(() => {
   cleanup()
@@ -66,18 +67,21 @@ beforeEach(() => {
 })
 
 describe('an office conversation', () => {
-  it('is named for the family when office staff open it, and shows who answered for the office', () => {
+  it('sends office replies under the school office, and quietly says who wrote each', () => {
     open(true, 'staff:s14')
     expect(screen.getAllByText('Sarah Carter').length).toBeGreaterThan(0)
-    expect(screen.queryByText(/School office/)).toBeNull()
-    expect(screen.getAllByText('for the office')).toHaveLength(2)
-    expect(screen.getByText('conversation.you')).toBeTruthy()
-    expect(screen.getByText('Daniel Okafor')).toBeTruthy()
+    expect(screen.getAllByText('School office')).toHaveLength(2)
+    expect(screen.getByText('written by you')).toBeTruthy()
+    expect(screen.getByText('written by Daniel')).toBeTruthy()
+    expect(screen.getByText(/Sarah Carter wrote to the office on Feb 10\. Office staff and the school’s leaders see this/)).toBeTruthy()
+    expect(screen.getByText('Sarah sees School office, never your name')).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Reply as the school office' })).toBeTruthy()
   })
 
   it('never shows a family who wrote the office’s reply', () => {
     open(false, 'guardian:g1')
-    expect(screen.queryByText('for the office')).toBeNull()
+    expect(screen.queryByText(/written by/)).toBeNull()
+    expect(screen.queryByText(/never your name/)).toBeNull()
     expect(screen.queryByText('Daniel Okafor')).toBeNull()
   })
 
@@ -101,7 +105,7 @@ describe('an office conversation', () => {
   })
 
   it('warns from the mark on the list row too, before the messages carry it', () => {
-    render(<ThreadPane schoolId="sc" conversation={{ ...conversation, guardianContactRestricted: true } as Conversation} segment="office" role="Staff" me="staff:s14" staff when={when} onBack={() => {}} />)
+    render(<ThreadPane officeFace={school} schoolId="sc" conversation={{ ...conversation, guardianContactRestricted: true } as Conversation} segment="office" role="Staff" me="staff:s14" staff when={when} onBack={() => {}} />)
     expect(screen.getByText('This guardian is marked no contact. Check with a leader before you reply.')).toBeTruthy()
   })
 

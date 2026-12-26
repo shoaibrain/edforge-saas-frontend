@@ -1,7 +1,7 @@
 /** The open conversation: the transcript, who has read up to where, and the message box. */
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, useOnlineStatus, type ConversationDay, type ConversationMessage } from '@edforge/ui'
+import { ConversationComposer, ConversationThread, ConversationThreadSkeleton, ErrorState, useOnlineStatus, type ConversationDay, type ConversationFace, type ConversationMessage } from '@edforge/ui'
 import { useConversationMessages, useMarkConversationRead, useRecipients, useSendMessage, type Conversation, type ConversationPage } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
 import { formatSchoolDate, formatSchoolTime, schoolToday } from '@edforge/date-utils'
@@ -20,6 +20,8 @@ export interface ThreadPaneProps {
   composerTo?: string
   /** Whom a family conversation is about. */
   about?: string
+  /** The school's crest, under which office replies go out. */
+  officeFace?: ConversationFace
   schoolId: string
   conversation: Conversation
   segment: Segment
@@ -37,7 +39,7 @@ const dayDate = (day: string, when: When) => {
   return day === when.today ? `${formatSchoolDate(day, 'weekday', style).split(',')[0]}, ${monthDay}` : monthDay
 }
 
-export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
+export function ThreadPane({ officeFace, composerTo, notice, about: aboutLine, schoolId, conversation, segment, role, me, staff, when, onBack }: ThreadPaneProps) {
   const { t } = useTranslation('messages')
   const online = useOnlineStatus()
   const id = conversation.conversationId
@@ -85,14 +87,16 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
   const marks = readMarks(latest.data!.reads, people, self)
   const bySeq = new Map(items.map((m) => [m.seq, m]))
   const staffName = (staffId: string) => colleagues.rows.find((r) => r.party.kind === 'staff' && r.party.id === staffId)?.name
-  // Staff see who wrote an office reply, "for the office"; a family only ever sees the office.
-  const nameOf = (m: Line) => {
-    if (asOffice && m.sender.kind === 'office' && m.sentBy?.id === myStaffId) return { name: t('you'), forOffice: true }
+  // A family only ever sees the office. Staff see the same name, and quietly who wrote under it.
+  const officeReply = (m: Line) => asOffice && m.sender.kind === 'office'
+  const nameOf = (m: Line): { name: string; writtenBy?: string } => {
     const sender = senderOf(m, conversation.members, staff, { office: t('office'), someone }, staffName)
-    return asOffice && sender.writtenBy ? { name: sender.writtenBy, forOffice: true } : { name: sender.name, forOffice: false }
+    if (!officeReply(m)) return { name: sender.name }
+    if (m.sentBy?.id === myStaffId) return { name: t('office'), writtenBy: t('writtenByYou') }
+    return { name: t('office'), writtenBy: sender.writtenBy && t('writtenBy', { name: sender.writtenBy.split(' ')[0] }) }
   }
   // By writer for office staff, so two colleagues' replies are never run together under one name.
-  const faceOf = (m: Line) => ({ id: partyKey(asOffice && m.sentBy ? m.sentBy : m.sender), name: nameOf(m).name })
+  const faceOf = (m: Line) => ({ id: partyKey(asOffice && m.sentBy ? m.sentBy : m.sender), name: nameOf(m).name, node: officeReply(m) ? officeFace?.node : undefined })
   const lineOf = (m: Line): ConversationMessage => {
     const sender = nameOf(m)
     const quoted = m.replyToSeq === undefined ? undefined : bySeq.get(m.replyToSeq)
@@ -100,11 +104,11 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
     return {
       id: String(m.seq),
       from: faceOf(m),
-      mine: asOffice && m.sender.kind === 'office' ? m.sentBy?.id === myStaffId : partyKey(m.sender) === me,
-      at: sender.forOffice ? (
+      mine: !officeReply(m) && partyKey(m.sender) === me,
+      at: sender.writtenBy ? (
         <>
-          <span className="mr-2">{t('forOffice')}</span>
           {formatSchoolTime(m.sentAt, { timeZone: when.timeZone, language: when.language })}
+          <span className="ml-2">{sender.writtenBy}</span>
         </>
       ) : (
         formatSchoolTime(m.sentAt, { timeZone: when.timeZone, language: when.language })
@@ -125,8 +129,8 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
   if (outbox.length) {
     const sending: ConversationMessage[] = outbox.map((o) => ({
       id: o.clientMessageId,
-      from: { id: me, name: t('you') },
-      mine: true,
+      from: asOffice ? { id: me, name: t('office'), node: officeFace?.node } : { id: me, name: t('you') },
+      mine: !asOffice,
       at: '',
       text: o.text,
       status: o.status === 'failed' ? 'failed' : undefined,
@@ -159,7 +163,12 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
           name: partyKey(first.sender) === me ? t('you') : nameOf(first).name,
           date: formatSchoolDate(schoolToday(when.timeZone, new Date(conversation.createdAt)), 'monthDay', { language: when.language, timeZone: when.timeZone }),
         })
-      : undefined
+      : staff && asOffice && !nextBefore && first?.seq === 1 && first.sender.kind !== 'office'
+        ? t('startedOffice', {
+            name: nameOf(first).name,
+            date: formatSchoolDate(schoolToday(when.timeZone, new Date(conversation.createdAt)), 'monthDay', { language: when.language, timeZone: when.timeZone }),
+          })
+        : undefined
   return (
     <ConversationThread
       title={title}
@@ -193,6 +202,8 @@ export function ThreadPane({ composerTo, notice, about: aboutLine, schoolId, con
             onChange={setDraft}
             blocked={!online}
             caution={asOffice && restricted ? t('noContact') : undefined}
+            voice={asOffice && officeFace ? { face: officeFace, text: t('seesOffice', { name: title.split(' ')[0] }) } : undefined}
+            placeholder={asOffice ? t('replyAsOffice') : undefined}
             onSend={() => {
               post({ clientMessageId: crypto.randomUUID(), text: draft.trim(), replyToSeq: replyTo?.seq, status: 'sending' })
               setDraft('')
