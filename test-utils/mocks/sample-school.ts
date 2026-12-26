@@ -42,6 +42,7 @@ import {
   STAFF_LEAVE,
   STAFF_LEAVE_HISTORY,
   STUDENT_LEAVE,
+  EARLIER_LEAVE,
   ownLeave,
   studentLeaveQueue,
   attendanceOverview,
@@ -452,7 +453,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const q = new URL(request.url).searchParams
       return HttpResponse.json({ items: studentLeaveQueue(view, { status: q.get('status'), from: q.get('from'), to: q.get('to') }) })
     }),
-    http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => l.studentId === params.studentId) })),
+    http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: [...STUDENT_LEAVE, ...EARLIER_LEAVE].filter((l) => l.studentId === params.studentId) })),
 
     http.get(`${A}/exam-duties/mine`, ({ request }) => HttpResponse.json(ownProctorDuties(persona, new URL(request.url).searchParams.get('date')))),
     // The overview drawing: three applications open, the oldest from February 6.
