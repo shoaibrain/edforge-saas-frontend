@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -166,9 +166,21 @@ describe('Admit a student', () => {
     const mother = screen.getByLabelText("Mother's name")
     await user.type(mother, 'Sita Sharma')
     expect(mother).toHaveValue('Sita Sharma')
-    await user.click(screen.getByRole('button', { name: 'Child' }))
-    expect(screen.getByLabelText('Given name')).toBeInTheDocument()
+    // The next step is already open below, so its field can be gone to directly.
+    await user.click(screen.getByLabelText('Given name'))
     expect(screen.queryByLabelText("Mother's name")).not.toBeInTheDocument()
+  })
+
+  it('stays open for a tap on a control that takes no focus, as on iPhone', async () => {
+    const user = userEvent.setup()
+    show()
+    await user.type(screen.getByLabelText("Parent's mobile"), '9841111111')
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/families/search', expect.anything()))
+    const mother = screen.getByLabelText("Mother's name")
+    await user.type(mother, 'Sita Sharma')
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Class and section' }))
+    fireEvent.blur(mother)
+    expect(screen.getByLabelText("Mother's name")).toBeInTheDocument()
   })
 
   it('moves on when the typed field is left for blank page, even a focusable one', async () => {

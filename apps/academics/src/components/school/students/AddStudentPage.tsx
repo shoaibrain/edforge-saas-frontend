@@ -8,7 +8,7 @@
  * are written together or not at all, and a retry of the same admission
  * returns the one already made. The section is added after it.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Camera, UserPlus } from 'lucide-react'
 import {
@@ -62,6 +62,8 @@ import type { StudentDocumentType } from '../../../types/wave1'
 
 // A school that has not chosen a colour prints in the paper's own ink (SP-3): any non-colour falls back to it.
 const PAPER_INK = ''
+
+const CONTROLS = 'button, a, label, input, select, textarea, [role=radio], [role=button]'
 
 export function AddStudentPage() {
   const schoolId = useActiveSchoolId() || ''
@@ -155,9 +157,20 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   const placed = !!draft.gradeLevel && (sections.length === 0 ? !allSections.isLoading : !!section)
   // A step never closes under someone typing in it: a name's first letter would otherwise answer the step.
   const [typing, setTyping] = useState<number | null>(null)
+  // iOS focuses nothing when a button or radio is tapped, so the blur alone can't tell that tap from one on blank page.
+  const pressed = useRef(false)
+  useEffect(() => {
+    const down = (e: MouseEvent) => { pressed.current = !!(e.target as Element).closest?.(CONTROLS) }
+    const up = () => { pressed.current = false }
+    document.addEventListener('mousedown', down, true)
+    document.addEventListener('mouseup', up, true)
+    return () => { document.removeEventListener('mousedown', down, true); document.removeEventListener('mouseup', up, true) }
+  }, [])
   const next = !family ? 1 : !child ? 2 : !placed ? 3 : 0
   const current = opened ?? typing ?? next
-  const state = (n: number): 'current' | 'done' | 'todo' => (n === current ? 'current' : current === 0 || n < current ? 'done' : 'todo')
+  // While one is held, the step it hands over to opens below it, so the next field is already there.
+  const below = opened === null && typing !== null && next > typing ? next : 0
+  const state = (n: number): 'current' | 'done' | 'todo' => (n === current || n === below ? 'current' : current === 0 || n < current ? 'done' : 'todo')
 
   // One tap answers a step: the family is linked or set apart, a section is chosen.
   useEffect(() => {
@@ -290,7 +303,7 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
         // Focus going to another control keeps the step: closing it then would move that control away from the tap.
         // A tap on blank page is not one (it can land on a focusable wrapper such as main).
         onBlur={(e) => {
-          if (!e.relatedTarget?.matches('button, a, input, select, textarea, [role=radio], [role=button]')) setTyping(null)
+          if (!pressed.current && !e.relatedTarget?.matches(CONTROLS)) setTyping(null)
         }}
       >
         {children}
