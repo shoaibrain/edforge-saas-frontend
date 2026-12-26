@@ -43,6 +43,8 @@ export const ACAD_UI_FLAGS = {
   acadDayRoutines: 'internal',
   acadStaffReminders: 'internal',
   acadExamReads: 'all',
+  // Publish-all in one request (edforge#1770): off for real schools until timed on a large exam.
+  acadExamBulkPublish: 'internal',
   acadPhoneReads: 'internal',
   acadSectionsSetup: 'internal',
 } as const satisfies Record<string, AcadFlagState>

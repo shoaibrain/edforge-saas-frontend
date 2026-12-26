@@ -68,7 +68,7 @@ export interface PublishDeps {
   readCard: (card: ResultCardResponseDto) => Promise<ResultCardResponseDto>
   publishCard: (card: ResultCardResponseDto) => Promise<unknown>
   publishExam: (examId: string, schoolId: string, opts?: PublishOptions) => Promise<unknown>
-  /** One server call for every draft card (edforge#1770); set only behind acadExamReads. */
+  /** One server call for every draft card (edforge#1770); set only behind acadExamBulkPublish. */
   bulkPublish?: (examId: string, schoolId: string) => Promise<PublishResultCardsResult>
 }
 
@@ -142,7 +142,7 @@ export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onPro
 const IDLE: PublishState = { running: false, done: 0, total: 0, failed: false, finished: false, missingRemarks: null, missingMarks: null }
 
 export function usePublishExam(exam: ExamResponseDto | undefined, injected?: PublishDeps) {
-  const bulk = useAcadFlag('acadExamReads')
+  const bulk = useAcadFlag('acadExamBulkPublish')
   const deps = useMemo<PublishDeps>(() => injected ?? (bulk ? { ...defaultPublishDeps, bulkPublish: (examId, schoolId) => publishExamResultCards(schoolId, examId) } : defaultPublishDeps), [injected, bulk])
   const queryClient = useQueryClient()
   const [state, setState] = useState<PublishState>(IDLE)
