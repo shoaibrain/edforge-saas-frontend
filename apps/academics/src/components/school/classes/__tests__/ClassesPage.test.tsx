@@ -228,6 +228,12 @@ describe('Classes', () => {
     expect(actions.value).toBeNull()
   })
 
+  it('opens the one-save page from Add a section when its switch is on and a class can be copied', () => {
+    renderPage()
+    ;(actions.value as { onPress: () => void }[])[0]!.onPress()
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/create', search: { add: 'section' } })
+  })
+
   it('lists every class holding a classroom with no classwork, and says both numbers', () => {
     Object.assign(classwork, { k: false, g1: true, '9b': true, '9b-math': false })
     search.value = { today: 'nowork' }
@@ -292,6 +298,20 @@ describe('Classes', () => {
     expect(screen.queryByText('3 of 18')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Enter scores' }))
     expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId', params: { examId: 'e1' }, search: { tab: 'marks', paper: 'paper-1' } })
+  })
+
+  it('keeps a teacher a way to Exams, the Gradebook and Grading policies, which no place of theirs holds', () => {
+    Object.assign(who, { role: 'Teacher', lead: false })
+    renderPage()
+    expect(screen.getByRole('link', { name: 'Exams' })).toHaveAttribute('href', '/exams')
+    expect(screen.getByRole('link', { name: 'Gradebook' })).toHaveAttribute('href', '/classrooms')
+    expect(screen.getByRole('link', { name: 'Grading policies' })).toBeInTheDocument()
+  })
+
+  it('gives a leader no Exams link, since Academics has the place', () => {
+    renderPage()
+    expect(screen.queryByRole('link', { name: 'Exams' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Gradebook' })).toBeInTheDocument()
   })
 
   it("gives a teacher a card per class, with Take attendance where the roll isn't in", () => {

@@ -93,8 +93,11 @@ function GuardianRow({
   repairing,
   canEdit,
   may,
+  family,
 }: {
   may: Reach
+  /** A parent's or student's own view, which is never told which adult is restricted. */
+  family: boolean
   guardian: Guardian
   relationships: string[]
   presence?: PresenceSummaryItem
@@ -171,7 +174,9 @@ function GuardianRow({
                 {t('guardian.pickupAuth')}
               </span>
             )}
-            <GuardianContactMarker guardian={may === 'restricted' ? { ...guardian, contactRestricted: true } : guardian} />
+            {!(family && may === 'restricted') && (
+              <GuardianContactMarker guardian={may === 'restricted' ? { ...guardian, contactRestricted: true } : guardian} />
+            )}
             {may === 'unchecked' && <span className="text-xs text-text-secondary">{t('guardian.askOffice')}</span>}
           </div>
           </div>
@@ -371,6 +376,7 @@ export function FamilyTab({
               <GuardianRow
                 key={guardian.guardianId || index}
                 may={reach(guardian)}
+                family={isParentOrStudent}
                 guardian={guardian}
                 relationships={relationships}
                 presence={canSeePresence && guardian.guardianId ? presence.data?.[guardian.guardianId] : undefined}

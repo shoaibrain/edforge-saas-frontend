@@ -7,6 +7,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { SAMPLE, sessionPersona } from '../../../../../../../test-utils/fixtures/sample-school'
+import { shiftProfileDto } from '../../../../../../../test-utils/fixtures/sample-school/calendar'
 import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/sample-school'
 import { server } from '../../../../../../../test-utils/mocks/server'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
@@ -96,6 +97,15 @@ describe('what opens', () => {
   })
 })
 
+describe('what is coming', () => {
+  it.each(['2027-02-12', '2027-02-13'])('reaches into next week when %s leaves too little of this one', async (day) => {
+    open('parent', `?day=${day}`)
+    await ready()
+    // A day of the week after, which starts on the 14th.
+    await waitFor(() => expect([...document.querySelectorAll('section')].some((each) => /February (1[4-9]|20)/.test(each.textContent ?? ''))).toBe(true))
+  })
+})
+
 describe('moving through time', () => {
   it('keeps the view and the day in the address', async () => {
     open('admin', '?view=week')
@@ -127,6 +137,43 @@ describe('moving through time', () => {
     await waitFor(() => expect(at().get('day')).toBe('2027-03-01'))
     fireEvent.keyDown(document.body, { key: 't' })
     await waitFor(() => expect(at().get('day')).toBeNull())
+  })
+})
+
+describe('the period under a time', () => {
+  const named = (day: string) => [...document.querySelectorAll('[data-item]')].filter((each) => each.closest('section')?.textContent?.includes(day) && /Period \d/.test(each.textContent ?? ''))
+
+  it.each<V2Role>(['principal', 'parent', 'student'])('is named on a later day of a %s’s Schedule', async (role) => {
+    open(role, '?view=schedule')
+    await ready()
+    await waitFor(() => expect(named('February 12')).not.toHaveLength(0))
+  })
+
+  it('tells a family no period that a grade rings differently', async () => {
+    open('parent')
+    const other = [{ classPeriodId: null, name: 'Block A', startTime: '08:00', endTime: '15:30', periodType: 'instructional', isAcademic: true, order: 1 }]
+    server.use(
+      http.get('/api/schools/:schoolId/shift-profile', () => {
+        const items = ['2027-02-11', '2027-02-12'].map((date) => ({ ...shiftProfileDto(date), gradeBells: [{ gradeLevels: ['1'], bell: { ...shiftProfileDto(date).bell!, periods: other } }] }))
+        return HttpResponse.json({ items })
+      }),
+    )
+    await ready()
+    expect(named('February 12')).toHaveLength(0)
+  })
+
+  it('leaves the list standing when the bell did not load', async () => {
+    open('parent')
+    server.use(http.get('/api/schools/:schoolId/shift-profile', () => HttpResponse.json({ message: 'Unavailable' }, { status: 503 })))
+    await ready()
+    expect(screen.queryByRole('button', { name: /try again/i })).toBeNull()
+  })
+
+  it.each(['week', 'month', 'schedule'])('is named in a phone’s %s list', async (view) => {
+    setPhone()
+    open('principal', `?view=${view}`)
+    await ready()
+    await waitFor(() => expect([...document.querySelectorAll('[data-item]')].some((each) => /Period \d/.test(each.textContent ?? ''))).toBe(true))
   })
 })
 
@@ -163,6 +210,18 @@ describe('when something is missing', () => {
     server.use(...sampleCalendarHandlers('admin'), ...sampleSchoolHandlers({ persona: 'admin' }))
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     await ready()
+  })
+
+  it.each<[V2Role, string, RegExp]>([
+    ['parent', '/api/academics/students', /Couldn’t load the .*layers?\./],
+    ['student', '/api/academics/students', /Couldn’t load the .*layers?\./],
+    ['student', '/api/academics/sections', /Couldn’t load your classes\./],
+  ])('tells a %s that %s didn’t load, with Try again', async (role, path, line) => {
+    open(role)
+    server.use(http.get(path, () => HttpResponse.json({}, { status: 500 })))
+    await waitFor(() => expect(screen.getByText(line)).toBeInTheDocument(), { timeout: 5000 })
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/No courses are assigned|hasn’t added its dates/)
   })
 
   it('offers the year’s public holidays to who may add them, and only a line to anyone else', async () => {

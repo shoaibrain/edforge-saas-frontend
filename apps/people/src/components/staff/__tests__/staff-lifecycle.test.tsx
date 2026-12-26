@@ -18,6 +18,7 @@ import type { StaffResponseDto } from '@aibrains/shared-types'
 
 vi.mock('../../../lib/api', () => ({ apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiDelete: vi.fn() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } }))
+vi.mock('../../../stores/app.store', async (orig) => ({ ...(await orig<object>()), useActiveSchoolId: () => 'school-hill' }))
 
 import { toast } from 'sonner'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../../lib/api'
@@ -117,6 +118,18 @@ describe('EmploymentStatusDialog', () => {
     expect(onClose).toHaveBeenCalled()
   })
 
+  it('says so when the open classes did not load, instead of showing no warning', async () => {
+    const user = userEvent.setup()
+    mock(apiGet).mockImplementation(async (url: string) => {
+      if (url === '/academics/sections') throw new Error('500')
+      return url === '/schools' ? { items: [] } : {}
+    })
+    mock(apiPatch).mockImplementation(async (...args: unknown[]) => (isDryRun(args) ? { outcome: 'planned', plan: plan() } : STAFF))
+    wrap(<EmploymentStatusDialog staff={STAFF} onClose={vi.fn()} />)
+    await choose(user, 'Resigned')
+        expect(await screen.findByText(/open classes didn’t load/)).toBeInTheDocument()
+  })
+
   it('warns, without blocking, that the open classes Asha leads (every page) keep her until the school picks someone else (#1736)', async () => {
     const user = userEvent.setup()
     mock(apiGet).mockImplementation(async (url: string, params?: Record<string, unknown>) => {
@@ -141,6 +154,8 @@ describe('EmploymentStatusDialog', () => {
     const dialog = await choose(user, 'Resigned')
     expect(await within(dialog).findByText(/Asha is the main teacher of 2 open classes: Science 7 7A, Science 8 Grade 8 B\./)).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Asha resigns' })).toBeEnabled()
+    // The server refuses a read of someone's classes with no school to everyone but the tenant admin.
+    for (const [url, params] of mock(apiGet).mock.calls) if (url === '/academics/sections') expect(params).toHaveProperty('schoolId', 'school-hill')
   })
 
   it('schedules a change the plan dates later, with the date on the button and a gold note', async () => {

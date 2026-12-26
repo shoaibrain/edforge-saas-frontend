@@ -24,6 +24,17 @@ describe('record kit', () => {
     expect(within(group).queryAllByRole('button')).toHaveLength(0)
   })
 
+  it('a group is a list of its rows, and a row left out leaves no empty item', () => {
+    render(
+      <RecordGroup heading="Work">
+        <RecordRow title="Teaches" />
+        {false}
+        <RecordRow title="Leave" />
+      </RecordGroup>,
+    )
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Teaches', 'Leave'])
+  })
+
   it('a modified click on a row link keeps the browser behaviour', () => {
     const onPress = vi.fn()
     render(<RecordRow title="Fees" href="/fees" onPress={onPress} />)
@@ -118,6 +129,19 @@ describe('record kit', () => {
   it('More with nothing in it draws nothing', () => {
     const { container } = render(<RecordMore items={[]} />)
     expect(container.innerHTML).toBe('')
+  })
+
+  it('the plain list draws its chevron in ink; a record group draws it quiet', () => {
+    render(
+      <>
+        <RecordGroup aria-label="Record"><RecordRow title="One" href="/one" /></RecordGroup>
+        <RecordGroup aria-label="Plain" variant="list"><RecordRow title="Two" href="/two" /></RecordGroup>
+      </>,
+    )
+    const chevron = (name: RegExp) => screen.getByRole('link', { name }).querySelector('svg')!
+    expect(chevron(/One/)).toHaveClass('text-text-tertiary')
+    expect(chevron(/Two/)).toHaveClass('text-text-primary')
+    expect(screen.getByRole('region', { name: 'Plain' }).querySelector('.ef-group')).not.toBeNull()
   })
 
   it('two columns hold the start then the end, in reading order', () => {

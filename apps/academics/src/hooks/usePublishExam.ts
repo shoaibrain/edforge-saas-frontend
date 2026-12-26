@@ -68,7 +68,7 @@ export interface PublishDeps {
   readCard: (card: ResultCardResponseDto) => Promise<ResultCardResponseDto>
   publishCard: (card: ResultCardResponseDto) => Promise<unknown>
   publishExam: (examId: string, schoolId: string, opts?: PublishOptions) => Promise<unknown>
-  /** One server call for every draft card (edforge#1770); set only behind acadExamReads. */
+  /** One server call for every draft card (edforge#1770); set only behind acadExamBulkPublish. */
   bulkPublish?: (examId: string, schoolId: string) => Promise<PublishResultCardsResult>
 }
 
@@ -95,14 +95,21 @@ export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onPro
   }
   onProgress(done, total)
   let failed = false
+  let oneByOne = !deps.bulkPublish
   if (deps.bulkPublish) {
-    const res = await deps.bulkPublish(exam.examId, exam.schoolId)
-    done = total - res.failed.length
-    onProgress(done, total)
-    failed = res.failed.length > 0
+    try {
+      const res = await deps.bulkPublish(exam.examId, exam.schoolId)
+      done = total - res.failed.length
+      onProgress(done, total)
+      failed = res.failed.length > 0
+    } catch {
+      // A big exam can outlast the request limit with some cards already published: go card by card,
+      // which skips those and counts what families can really see.
+      oneByOne = true
+    }
   }
   await mapLimit(
-    deps.bulkPublish ? [] : cards.filter((c) => c.status !== 'published'),
+    oneByOne ? cards.filter((c) => c.status !== 'published') : [],
     4,
     async (card) => {
       if (failed) return
@@ -135,34 +142,35 @@ export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onPro
 const IDLE: PublishState = { running: false, done: 0, total: 0, failed: false, finished: false, missingRemarks: null, missingMarks: null }
 
 export function usePublishExam(exam: ExamResponseDto | undefined, injected?: PublishDeps) {
-  const bulk = useAcadFlag('acadExamReads')
+  const bulk = useAcadFlag('acadExamBulkPublish')
   const deps = useMemo<PublishDeps>(() => injected ?? (bulk ? { ...defaultPublishDeps, bulkPublish: (examId, schoolId) => publishExamResultCards(schoolId, examId) } : defaultPublishDeps), [injected, bulk])
   const queryClient = useQueryClient()
   const [state, setState] = useState<PublishState>(IDLE)
   const run = useCallback(async (opts: PublishOptions = {}): Promise<PublishResult> => {
     if (!exam) return { ok: false, done: 0, total: 0 }
     setState((s) => ({ ...s, running: true, failed: false, missingRemarks: null, missingMarks: null }))
+    let result: PublishResult = { ok: false, done: 0, total: 0 }
+    let outcome: Partial<PublishState> = { failed: true }
     try {
-      const r = await runPublish(exam, deps, (done, total) => setState((s) => ({ ...s, done, total })), opts)
-      const askingRemarks = r.missingRemarks !== undefined
-      const askingMarks = r.missingMarks !== undefined
-      setState({
-        running: false,
-        done: r.done,
-        total: r.total,
-        failed: !r.ok && !askingRemarks && !askingMarks,
-        finished: r.ok,
-        missingRemarks: askingRemarks ? (r.missingRemarks ?? 0) : null,
-        missingMarks: askingMarks ? (r.missingMarks ?? 0) : null,
-      })
-      return r
+      result = await runPublish(exam, deps, (done, total) => setState((s) => ({ ...s, done, total })), opts)
+      const askingRemarks = result.missingRemarks !== undefined
+      const askingMarks = result.missingMarks !== undefined
+      outcome = {
+        done: result.done,
+        total: result.total,
+        failed: !result.ok && !askingRemarks && !askingMarks,
+        finished: result.ok,
+        missingRemarks: askingRemarks ? (result.missingRemarks ?? 0) : null,
+        missingMarks: askingMarks ? (result.missingMarks ?? 0) : null,
+      }
     } catch {
-      setState((s) => ({ ...s, running: false, failed: true }))
-      return { ok: false, done: 0, total: 0 }
-    } finally {
-      await queryClient.invalidateQueries({ queryKey: examKeys.all })
-      await queryClient.invalidateQueries({ queryKey: resultCardKeys.all })
+      // The sheet shows how far the run got.
     }
+    // Stay busy until the page shows the new state, so Publish can't be pressed again.
+    await queryClient.invalidateQueries({ queryKey: examKeys.all })
+    await queryClient.invalidateQueries({ queryKey: resultCardKeys.all })
+    setState((s) => ({ ...s, ...outcome, running: false }))
+    return result
   }, [exam, deps, queryClient])
   const reset = useCallback(() => setState(IDLE), [])
   return { ...state, run, reset }

@@ -54,9 +54,9 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
           <thead>
             <tr>
               <th className={headerCell}>{t('lineItems.description')}</th>
-              <th className={cn(headerCell, 'text-right phone:hidden')}>{t('lineItems.amount')}</th>
-              <th className={cn(headerCell, 'text-right phone:hidden')}>{t('lineItems.tax')}</th>
-              <th className={cn(headerCell, 'text-right phone:hidden')}>{t('lineItems.discount')}</th>
+              <th className={cn(headerCell, 'text-right phone:hidden print:table-cell!')}>{t('lineItems.amount')}</th>
+              <th className={cn(headerCell, 'text-right phone:hidden print:table-cell!')}>{t('lineItems.tax')}</th>
+              <th className={cn(headerCell, 'text-right phone:hidden print:table-cell!')}>{t('lineItems.discount')}</th>
               <th className={cn(headerCell, 'text-right')}>{t('lineItems.total')}</th>
             </tr>
           </thead>
@@ -86,25 +86,25 @@ export function InvoiceLineItemsCard({ invoice, format }: InvoiceLineItemsCardPr
                       </span>
                     )}
                     {!!item.discount && (
-                      <span className="mt-0.5 hidden text-xs text-[rgb(var(--text-secondary))] phone:block">
+                      <span className="mt-0.5 hidden text-xs text-[rgb(var(--text-secondary))] phone:block print:hidden!">
                         {t('lineItems.discount')} − {format(item.discount)}
                       </span>
                     )}
                     {!!item.taxAmount && (
-                      <span className="mt-0.5 hidden text-xs text-[rgb(var(--text-secondary))] phone:block">
+                      <span className="mt-0.5 hidden text-xs text-[rgb(var(--text-secondary))] phone:block print:hidden!">
                         {t('lineItems.tax')} {format(item.taxAmount)}
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))] phone:hidden">
+                  <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))] phone:hidden print:table-cell!">
                     <span className="text-xs tabular-nums">
                       {format(item.amount * item.quantity)}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))] phone:hidden">
+                  <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))] phone:hidden print:table-cell!">
                     {dim(item.taxAmount || 0)}
                   </td>
-                  <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))] phone:hidden">
+                  <td className="px-4 py-3 text-right text-sm text-[rgb(var(--text-secondary))] phone:hidden print:table-cell!">
                     {dim(item.discount || 0)}
                   </td>
                   <td className="px-4 py-3 text-right text-sm font-semibold text-[rgb(var(--text-primary))]">

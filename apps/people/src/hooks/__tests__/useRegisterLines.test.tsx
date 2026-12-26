@@ -29,6 +29,18 @@ describe('useRegisterLines', () => {
     expect(statuses(result.current.lines)).toEqual(['present', 'late'])
   })
 
+  it('keeps what was marked after the save was sent, still unsaved', () => {
+    const { result, rerender } = render()
+    act(() => result.current.change('a', { status: 'absent' }))
+    const sent = result.current.saved
+    act(() => result.current.change('b', { status: 'half_day' }))
+    act(() => sent())
+    expect(result.current.dirty).toBe(true)
+    rerender({ base: reread, day: 'd1' })
+    expect(statuses(result.current.lines)).toEqual(['present', 'half_day'])
+    expect(result.current.dirty).toBe(true)
+  })
+
   it('forgets marks left behind on another day', () => {
     const { result, rerender } = render()
     act(() => result.current.change('a', { status: 'absent' }))

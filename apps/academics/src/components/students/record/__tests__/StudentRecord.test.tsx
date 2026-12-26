@@ -10,6 +10,7 @@ import { recordSees } from '../../../../lib/school/record'
 import type { StudentRecordData } from '../useStudentRecord'
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), Link: ({ children }: { children: ReactNode }) => <a>{children}</a> }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => false, usePersonas: () => [] }))
 vi.mock('../../../../lib/i18n', () => ({
   useAcademicsI18n: () => ({ t: (key: string) => key, i18n: { t: (key: string) => key, language: 'en' }, formatDate: (d: string) => d, formatNumber: (n: number) => String(n), locale: 'en' }),
 }))
@@ -124,6 +125,13 @@ describe('student record', () => {
     expect(container.querySelector('a[href^="tel:"]')).toBeNull()
     reads.in = true
     reads.failed = false
+  })
+
+  it('never tells a family which adult is restricted', () => {
+    show('parent', 'family')
+    expect(screen.getByText('Dale Carter')).toBeInTheDocument()
+    expect(screen.queryByText(/studentRecord.contactRestricted/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/555-0101/)).not.toBeInTheDocument()
   })
 
   it('offers no Call for a guardian who must not be contacted', () => {

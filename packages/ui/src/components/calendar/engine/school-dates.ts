@@ -62,12 +62,16 @@ function seek(dates: SchoolDates, iso: string, step: 1 | -1, test: (iso: string)
   return undefined
 }
 
+/** Before the school year's first day or after its last: the break between years. */
+const outsideYear = (dates: SchoolDates, iso: string) => iso < dates.start || iso > dates.end
+
 /** A weekend inside a break belongs to it; one at its edge doesn't. */
 function inBand(dates: SchoolDates, iso: string) {
-  if (!isWeekend(dates, iso)) return closureOn(dates, iso) !== undefined
-  const weekday = (day: string) => !isWeekend(dates, day)
-  const near = [seek(dates, iso, -1, weekday), seek(dates, iso, 1, weekday)]
-  return near.some(Boolean) && near.every((day) => day === undefined || closureOn(dates, day))
+  const shut = (day: string) => outsideYear(dates, day) || closureOn(dates, day) !== undefined
+  if (!isWeekend(dates, iso)) return shut(iso)
+  // A school week has at least one day, so the nearest weekday is never seven away.
+  const near = ([-1, 1] as const).map((step) => Array.from({ length: 6 }, (_, i) => addDays(iso, step * (i + 1))).find((day) => !isWeekend(dates, day)))
+  return near.every((day) => day !== undefined && shut(day))
 }
 
 /* ---------- the year ---------- */
@@ -103,6 +107,8 @@ export interface YearWords {
   noSchool: (days: string) => string
   span: (from: string, to: string) => string
   and: string
+  /** A summer month the school year doesn't reach. */
+  summer: string
 }
 
 export const YEAR_WORDS: YearWords = {
@@ -114,6 +120,7 @@ export const YEAR_WORDS: YearWords = {
   noSchool: (days) => `no school ${days}`,
   span: (from, to) => `${from} to ${to}`,
   and: 'and',
+  summer: 'Summer break',
 }
 
 interface Piece {
@@ -165,7 +172,10 @@ function monthNote(days: readonly { date: string; number: string }[], dates: Sch
   const inside = (iso: string | undefined): iso is string => iso !== undefined && start <= iso && iso <= end
   const span = (from: string, to: string) => (from === to ? number(from) : words.span(number(from), number(to)))
 
-  if (!days.some((day) => open(day.date))) return days.map((day) => closureOn(dates, day.date)?.title).find(Boolean) ?? ''
+  if (!days.some((day) => open(day.date))) {
+    const summer = days.every((day) => outsideYear(dates, day.date)) && ['06', '07', '08'].includes(start.slice(5, 7))
+    return days.map((day) => closureOn(dates, day.date)?.title).find(Boolean) ?? (summer ? words.summer : '')
+  }
 
   const firstDay = seek(dates, dates.start, 1, open)
   const lastDay = seek(dates, dates.end, -1, open)

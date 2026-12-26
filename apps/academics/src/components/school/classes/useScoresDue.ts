@@ -12,7 +12,7 @@ export interface ScoringExam {
   examName: string
 }
 
-type Sheet = Pick<ScoreSheetResponseDto, 'examCourseId' | 'sectionId' | 'part' | 'state' | 'progress'> & { allowed: readonly string[] }
+type Sheet = Pick<ScoreSheetResponseDto, 'examCourseId' | 'sectionId' | 'part' | 'state' | 'progress' | 'courseName' | 'sectionName' | 'partLabel'> & { allowed: readonly string[] }
 type Sheets = { examId: string; items: Sheet[] }
 
 export interface ScoresDue {

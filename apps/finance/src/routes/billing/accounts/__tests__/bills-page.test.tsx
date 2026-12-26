@@ -17,7 +17,7 @@ vi.mock('@edforge/finance-services', () => ({
   useFeeStructures: () => ({ data: [] }),
 }))
 vi.mock('../../../../components/billing/invoices-month/useInvoiceActions', () => ({ useInvoiceActions: () => ({ dialogs: null, issue: vi.fn(), issuing: false, cancel: vi.fn(), issueMany: vi.fn(), exportPdfs: vi.fn() }) }))
-vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas }))
+vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas, usePermission: () => true }))
 vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => false }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 's' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-11-21' }))

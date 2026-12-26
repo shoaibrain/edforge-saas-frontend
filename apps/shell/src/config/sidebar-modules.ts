@@ -14,6 +14,8 @@
  */
 
 import {
+  Bus,
+  Camera,
   GraduationCap,
   GalleryVerticalEnd,
   Users,
@@ -42,6 +44,7 @@ import {
   UserCheck,
   FileSignature,
 } from 'lucide-react'
+import { v2FrameOn } from './nav-v2'
 import type { PlaceGlyphId } from '@edforge/ui'
 import type { Action, Resource } from '@edforge/abac'
 import { opensLeave } from '@/lib/opens-leave'
@@ -84,6 +87,9 @@ export interface NavItem {
 
   // Shown only while the active school has this module switch on (`features.<name>`)
   requiresSchoolFeature?: 'staffAttendance'
+
+  // Shown only while this frontend flag is on for the school
+  requiresAcadFlag?: 'acadTransportRules' | 'acadResidential' | 'acadBusPages'
 
   // Badge for notifications/counts
   badge?: number | string
@@ -335,6 +341,35 @@ const settingsModule: ModuleConfig = {
           href: '/settings/school',
           permission: { action: 'view', resource: 'settings:school' },
           requiresActiveSchool: true,
+        },
+        {
+          id: 'student-photos',
+          label: 'Student photos',
+          icon: Camera,
+          href: '/settings?view=student-photos',
+          permission: { action: 'view', resource: 'settings' },
+          visibleTo: canSeeActivity,
+          requiresActiveSchool: true,
+        },
+        {
+          id: 'transport-rules',
+          label: 'Transport rules',
+          icon: Bus,
+          href: '/settings?view=transport-rules',
+          permission: { action: 'view', resource: 'settings' },
+          visibleTo: canSeeActivity,
+          requiresActiveSchool: true,
+          requiresAcadFlag: 'acadTransportRules',
+        },
+        {
+          // The new frame's Academics places carry no Setup, so it is reached from Settings there.
+          id: 'school-setup',
+          label: 'School setup',
+          icon: ListChecks,
+          href: '/academics/setup',
+          permission: { action: 'edit', resource: 'scheduling' },
+          requiresActiveSchool: true,
+          visibleTo: () => v2FrameOn(),
         },
       ],
     },

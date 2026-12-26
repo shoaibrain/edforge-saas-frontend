@@ -214,7 +214,7 @@ export function NewEventSheet({ draft, open, onDraft, onClose, kindsToAdd, kinds
             <ChoiceValue id={`${at}-for`} value={draft.staff ? 'staff' : 'all'} options={audiences} onPick={(who) => change({ staff: who === 'staff' })} />
           </Row>
           {!closes && !fee && (
-            <Row name={ADD_WORDS.where} named>
+            <Row name={ADD_WORDS.where} named sub={familiesSee && draft.where.trim() ? ADD_WORDS.seesPlace : undefined}>
               <EditableValue shown={draft.where.trim() || ADD_WORDS.optional} faint={!draft.where.trim()} fields={[{ label: ADD_WORDS.where, value: draft.where, maxLength: 120, onValue: (where) => change({ where }) }]} />
             </Row>
           )}

@@ -28,3 +28,7 @@ export async function dropPushSubscription(): Promise<void> {
     // nothing to remove
   }
 }
+
+const b64 = (buffer: ArrayBuffer | null) => (buffer ? btoa(String.fromCharCode(...new Uint8Array(buffer))) : '')
+
+export const deviceOf = (sub: PushSubscription) => ({ endpoint: sub.endpoint, keys: { p256dh: b64(sub.getKey('p256dh')), auth: b64(sub.getKey('auth')) } })

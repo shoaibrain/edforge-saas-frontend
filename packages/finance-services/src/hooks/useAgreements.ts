@@ -7,7 +7,7 @@
  * Mutations invalidate the agreement cache on success.
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Agreement,
   AgreementDetail,
@@ -35,6 +35,8 @@ import {
 } from '../services/agreements.service'
 import type { AgreementListParams, AgreementListResponse } from '../services/agreements.service'
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
+import { useMoneyMutation } from './useMoneyMutation'
+import { useSettledQuery } from '@edforge/api-client/settled-term'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -69,13 +71,14 @@ export function useAgreements(
   filters?: { status?: AgreementStatus; search?: string },
   options: { enabled?: boolean } = {},
 ) {
+  const { query: asked, hold } = useSettledQuery(filters ?? {})
   const result = useFinancePaginatedQuery<Agreement, { status?: AgreementStatus; search?: string }>({
-    queryKey: agreementKeys.list(schoolId, filters?.status, filters?.search),
+    queryKey: agreementKeys.list(schoolId, asked.status, asked.search),
     queryFn: (params) =>
       getAgreements(schoolId, params as AgreementListParams),
-    filters: filters ?? {},
+    filters: asked,
     limit: 50,
-    enabled: (options.enabled ?? true) && !!schoolId,
+    enabled: (options.enabled ?? true) && !!schoolId && !hold,
   })
   const firstPage = result.firstPage as AgreementListResponse | undefined
   return { ...result, summary: firstPage?.summary }
@@ -133,7 +136,7 @@ export function useStudentAgreements(
 
 export function useCreateAgreement(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<Agreement, Error, CreateAgreementDto>({
+  return useMoneyMutation<Agreement, Error, CreateAgreementDto>({
     mutationFn: (data) => createAgreement(schoolId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: agreementKeys.lists(schoolId) })
@@ -149,7 +152,7 @@ export function useCreateAgreement(schoolId: string) {
  */
 export function useActivateAgreement(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<
+  return useMoneyMutation<
     Agreement,
     Error,
     { agreementId: string; data: ActivateAgreementDto }
@@ -170,7 +173,7 @@ export function useActivateAgreement(schoolId: string) {
 
 export function useCancelAgreement(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<
+  return useMoneyMutation<
     Agreement,
     Error,
     { agreementId: string; data: CancelAgreementDto }
@@ -192,7 +195,7 @@ export function useCancelAgreement(schoolId: string) {
 /** Change an agreement's terms: on an active one the server writes version N+1 and supersedes it. */
 export function useUpdateAgreement(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<Agreement, Error, { agreementId: string; data: UpdateAgreementDto }>({
+  return useMoneyMutation<Agreement, Error, { agreementId: string; data: UpdateAgreementDto }>({
     mutationFn: ({ agreementId, data }) => updateAgreement(schoolId, agreementId, data),
     onSuccess: (result, { agreementId }) => {
       queryClient.invalidateQueries({ queryKey: agreementKeys.lists(schoolId) })

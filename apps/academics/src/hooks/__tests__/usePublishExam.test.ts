@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { AxiosError, type AxiosResponse } from 'axios'
 import type { ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
-import { publishRefusal, runPublish, type PublishDeps } from '../usePublishExam'
+import { createElement, type ReactNode } from 'react'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { publishRefusal, runPublish, usePublishExam, type PublishDeps } from '../usePublishExam'
 
 const exam = { examId: 'e', schoolId: 's', status: 'closed', resultGenerationStatus: 'generated', examType: 'terminal' } as ExamResponseDto
 const card = (id: string, status = 'draft', o: Partial<ResultCardResponseDto> = {}) => ({ cardId: id, enrollmentId: `en-${id}`, status, classTeacherRemark: 'Works steadily.', conduct: 'Good', ...o }) as ResultCardResponseDto
@@ -17,6 +20,26 @@ function deps(cards: ResultCardResponseDto[], fail?: string): PublishDeps & { or
     publishExam: vi.fn(async () => { order.push('exam') }),
   }
 }
+
+vi.mock('@edforge/abac', () => ({ useAcadFlag: () => false }))
+vi.mock('../../lib/api', () => ({ api: {}, apiGet: vi.fn(), apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
+
+describe('usePublishExam', () => {
+  it('stays busy until the page has read the new state, so Publish cannot be pressed twice', async () => {
+    const client = new QueryClient()
+    let release = () => {}
+    vi.spyOn(client, 'invalidateQueries').mockImplementationOnce(() => new Promise<void>((done) => { release = done }))
+    const d = deps([card('a')])
+    const { result } = renderHook(() => usePublishExam(exam, d), { wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children) })
+    let run: Promise<unknown> = Promise.resolve()
+    act(() => { run = result.current.run() })
+    await waitFor(() => expect(d.publishExam).toHaveBeenCalled())
+    expect(result.current.running).toBe(true)
+    await act(async () => { release(); await run })
+    expect(result.current.running).toBe(false)
+    expect(result.current.finished).toBe(true)
+  })
+})
 
 describe('runPublish with the bulk read (edforge#1770)', () => {
   it('publishes in one call, never card by card, then the exam', async () => {
@@ -105,5 +128,15 @@ describe('runPublish: cards missing a remark or conduct (EXM-2)', () => {
     const okDeps = deps([card('a', 'published')])
     expect(await runPublish(exam, okDeps, () => {}, { acknowledgeMissingMarks: true })).toEqual({ ok: true, done: 1, total: 1 })
     expect(okDeps.publishExam).toHaveBeenCalledWith('e', 's', { acknowledgeMissingMarks: true })
+  })
+})
+
+describe('runPublish when publish-all gets no answer', () => {
+  it('goes card by card, skipping what already went out, and publishes the exam', async () => {
+    const d = deps([card('a'), card('b')])
+    d.bulkPublish = vi.fn(async () => { throw new Error('timeout') })
+    d.readCard = vi.fn(async (c) => (c.cardId === 'a' ? { ...c, status: 'published' } as ResultCardResponseDto : c))
+    await expect(runPublish(exam, d, () => {})).resolves.toMatchObject({ ok: true, done: 2, total: 2 })
+    expect(d.order).toEqual(['pub:b', 'exam'])
   })
 })

@@ -20,6 +20,7 @@ import {
   hasDisplayClass,
   isColourValue,
   isCountryBranch,
+  cutsDayFromMoment,
   isPersonDataScope,
   isReactSpringSpecifier,
   isRowOrControl,
@@ -66,6 +67,13 @@ describe('ratchet', () => {
     expect(out).toContain('… and 1 more')
     expect(out).toContain('b 5→3')
     expect(out).toContain('pnpm check:guardrails --update')
+  })
+})
+
+describe('dates/day-cut-from-moment', () => {
+  it('finds a day cut out of a stored moment, not out of a plain date', () => {
+    for (const line of ['p.paidAt.slice(0, 10)', "(p.paidAt ?? p.createdAt ?? '').slice(0, 10)", "row.createdAt?.split('T')[0]", 'v.updatedAt.substring(0,10)']) expect(cutsDayFromMoment(line)).toBe(true)
+    for (const line of ['dueDate.slice(0, 10)', 'new Date().toISOString().slice(0, 10)', 'schoolDayOf(p.paidAt, zone)']) expect(cutsDayFromMoment(line)).toBe(false)
   })
 })
 

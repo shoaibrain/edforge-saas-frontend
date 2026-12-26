@@ -5,7 +5,9 @@
 import { useCallback, useMemo } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryKey, type UseMutationResult } from '@tanstack/react-query'
 import { readApiError, retryTransient } from '../../errors'
-import { featureSwitchesKey, featureSwitchesQuery, switchIsOn, type FeatureKey } from '../../features'
+import { keepRowsWhileSearching } from '../../keep-while-searching'
+import { useReadPastEmpty } from '../../read-past-empty'
+import { featureSwitchesKey, featureSwitchesQuery, switchIsOn, switchUnread, type FeatureKey } from '../../features'
 import type { RoleContext } from '../../index'
 
 export type Id = string | null | undefined
@@ -74,6 +76,7 @@ function useGate(feature: ReadOptions<unknown>['feature'], canRead: boolean) {
   if (!canRead) gate = 'refused'
   else if (feature && status === 'pending') gate = 'loading'
   else if (feature && status === 'error') gate = 'failed'
+  else if (feature && [feature].flat().some((key) => switchUnread(data, key))) gate = 'failed'
   else if (feature && ![feature].flat().every((key) => switchIsOn(data, key))) gate = 'off'
   const askSwitches = useCallback(() => void client.invalidateQueries({ queryKey: featureSwitchesKey() }), [client])
   return { gate, askSwitches }
@@ -137,17 +140,20 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
     enabled: !gate && ready,
     staleTime,
     retry,
+    placeholderData: keepRowsWhileSearching(queryKey),
   })
-  const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = query
+  const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, isPlaceholderData } = query
+  const reading = useReadPastEmpty(query)
   return useMemo(() => {
-    const state = stateOf(gate, isFetchNextPageError ? null : error, data !== undefined, awaitsRelease)
+    const read = stateOf(gate, isFetchNextPageError ? null : error, data !== undefined, awaitsRelease)
+    const state = read === 'ready' && reading && !data?.pages.some((page) => page.items?.length) ? 'loading' : read
     const pages = state === 'ready' && data ? data.pages : []
     return {
       state,
       rows: pages.flatMap((page) => page.items ?? []),
       total: pages[0]?.total,
       partial: pages.some((page) => page.partial),
-      hasMore: state === 'ready' && hasNextPage,
+      hasMore: state === 'ready' && !isPlaceholderData && hasNextPage,
       loadMore: () => {
         if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
       },
@@ -157,7 +163,7 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
       error,
       refetch: gate === 'failed' ? askSwitches : () => void refetch(),
     }
-  }, [data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, gate, askSwitches, awaitsRelease])
+  }, [data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, isPlaceholderData, gate, askSwitches, awaitsRelease, reading])
 }
 
 /** Request params without the ones nobody set. */

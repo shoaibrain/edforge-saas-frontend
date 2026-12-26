@@ -58,7 +58,11 @@ test.describe('Nepal school onboarding', () => {
     await toWorkspaceStep(page)
 
     await expect(page.getByText('Configured for Nepal')).toBeVisible()
-    for (const value of ['NPR', 'Bikram Sambat', 'Asia/Kathmandu', 'South Asian (10,00,000)']) {
+    // Currency and time zone are choosers, already set; the other two are only shown.
+    for (const value of ['NPR', 'Asia/Kathmandu']) {
+      await expect(page.locator('select', { has: page.locator(`option[value="${value}"]`) })).toHaveValue(value)
+    }
+    for (const value of ['Bikram Sambat', 'South Asian (10,00,000)']) {
       await expect(page.getByText(value).first()).toBeVisible()
     }
     await page.getByRole('button', { name: 'Confirm & Continue' }).click()
@@ -126,7 +130,7 @@ test.describe('Nepal school onboarding', () => {
     await pinSchoolDay(page)
     await mockFinanceApi(page, { payments: [payment({ paidAt: '2026-01-15T06:00:00.000Z', createdAt: '2026-01-15T06:00:00.000Z' })] })
     await page.goto('/finance/payments?month=all')
-    await page.getByRole('cell', { name: /RCT-2082-0001/ }).last().click()
+    await page.getByRole('gridcell', { name: /^RCT-2082-0001/ }).click()
     // 15 January 2026 is 1 Magh 2082, 11:45 in Kathmandu.
     await expect(page.getByText(/Magh.*11:45/)).toBeVisible()
   })

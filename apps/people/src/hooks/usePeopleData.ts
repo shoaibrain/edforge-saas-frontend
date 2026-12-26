@@ -4,7 +4,7 @@
  * One query key each, so the overview, the staff list and the leave board
  * read the same data and their figures agree.
  */
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CalendarDateResponseDto, LeaveRequestResponseDto, MarkStaffAttendanceDto, PeopleAuditEventDto, SchoolLeaveListResponse, SchoolResponseDto, StaffAttendanceDayDto, StaffAttendanceRangeResponseDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { useSchoolToday } from '@edforge/date-utils'
@@ -12,7 +12,7 @@ import { useTenantContext } from '@edforge/forms'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey, schoolProfileKey } from '@edforge/api-client/school-reads'
 import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
-import type { AccountInfo, SchoolConfigLite, SectionLite } from '../lib/people'
+import type { AccountInfo, GatePunch, SchoolConfigLite, SectionLite } from '../lib/people'
 import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { staffCantSignInFromSummary } from '@edforge/types'
 import { staffKeys } from './useStaff'
@@ -194,6 +194,16 @@ export function useSchoolClosedDays(schoolId: string | null | undefined, from: s
 
 const NO_DAYS: ReadonlySet<string> = new Set()
 
+/** A school day's first tap in and last tap out, staff or students (`acadDevices`). */
+export function useGatePunches(schoolId: string | null | undefined, date: string, personType: 'staff' | 'student', enabled: boolean) {
+  return useQuery<{ items: GatePunch[] }>({
+    queryKey: ['gate-punches', schoolId ?? '', date, personType],
+    enabled: enabled && !!schoolId,
+    staleTime: 30_000,
+    queryFn: () => apiGet<{ items: GatePunch[] }>('/academics/devices/punches', { schoolId, date, personType }),
+  })
+}
+
 export function useStaffAttendance(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
   return useQuery<StaffAttendanceRangeResponseDto>({
     queryKey: peopleKeys.attendance(schoolId ?? '', from, to),
@@ -201,6 +211,18 @@ export function useStaffAttendance(schoolId: string | null | undefined, from: st
     staleTime: 15_000,
     queryFn: () => apiGet<StaffAttendanceRangeResponseDto>(`/schools/${schoolId}/staff-attendance`, { from, to }),
   })
+}
+
+/** After a day is written: it shows at once, and every read of attendance is made again. */
+export function useStaffDayWritten(schoolId: string) {
+  const qc = useQueryClient()
+  return useCallback(
+    (day: StaffAttendanceDayDto) => {
+      qc.setQueryData<StaffAttendanceRangeResponseDto>(peopleKeys.attendance(schoolId, day.date, day.date), { enabled: true, days: [day] })
+      void qc.invalidateQueries({ queryKey: peopleKeys.attendanceAll(schoolId) })
+    },
+    [qc, schoolId],
+  )
 }
 
 export function useMarkStaffAttendance(schoolId: string) {
@@ -362,6 +384,16 @@ function rosterAsOf(staffAt: number, leaveAt: number | undefined): number | null
 export interface LedClass {
   sectionId: string
   label: string
+}
+
+/**
+ * What to name when reading a teacher's classes: the chosen school. The server
+ * refuses that read with no school to everyone but the tenant admin, who reads
+ * across all schools only when none is chosen. Null: don't read yet.
+ */
+export function useTeacherClassesScope(schoolId: string | null): { schoolId?: string } | null {
+  const admin = useIsTenantAdmin()
+  return schoolId ? { schoolId } : admin ? {} : null
 }
 
 /**

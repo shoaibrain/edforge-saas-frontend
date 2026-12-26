@@ -29,14 +29,20 @@ export function accountListParams(
   if (query) return { search: query }
   const enrollment = search.status === 'all' ? {} : { enrollment: 'active' as const }
   const narrowed = server ? { ...(search.grade ? { gradeLevel: search.grade } : {}), ...(search.show && search.show !== 'owes' ? { [search.show]: true as const } : {}) } : {}
-  // Late (R4B-5): the server ranks the accounts with something past due, with who to call; one page, no cursor.
+  // Late (R4B-5): the server ranks the accounts with something past due, with who to call.
+  // `late` with a days-late order is read page by page; the amount order alone is one page with no cursor.
   if (chip === 'late') {
     // With the contract, both orders are read from the list that carries follow-up, promises and last contact, page by page.
     if (server) return { sort: search.sort === 'owed' ? 'owed' : 'followUp', late: true, include: 'payerContact', ...enrollment, ...narrowed }
-    return { sort: search.sort === 'owed' ? 'overdueAmount' : 'daysLate', include: 'payerContact', ...enrollment, ...narrowed }
+    const order = search.sort === 'owed' ? { sort: 'overdueAmount' as const } : { sort: 'daysLate' as const, late: true as const }
+    return { ...order, include: 'payerContact', ...enrollment, ...narrowed }
   }
   return { ...(chip === 'all' ? {} : { hasOutstandingBalance: true as const }), ...enrollment, ...narrowed }
 }
+
+/** The one order the server cannot page (most overdue without the contract): it stops at the first 50 and says there are no more. */
+export const cutAtFirstPage = (params: Pick<StudentAccountListParams, 'sort'>, loaded: number, hasMore: boolean) =>
+  params.sort === 'overdueAmount' && !hasMore && loaded >= 50
 
 /**
  * The view the address asks for. No chip is the opening preset (late); `all`

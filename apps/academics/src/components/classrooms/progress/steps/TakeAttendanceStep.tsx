@@ -27,6 +27,7 @@ import { LOCK_ALLOWED, filterRoll, needsReason, rollRefusalText, sortRoll, type 
 import { useRollCall, type RollCall, type RollCallStudent, type RollLock } from './attendance/useRollCall'
 import { PhoneRollCall } from './attendance/PhoneRollCall'
 import { ClearSheet } from './attendance/ClearSheet'
+import { ConflictNotice } from './attendance/ConflictNotice'
 import { RollMoreMenu, RollPill } from './attendance/RollMore'
 import { ROLL_SEARCH_ABOVE, rollSummary } from './attendance/roll-more'
 
@@ -68,7 +69,7 @@ export function TakeAttendanceStep(props: TakeAttendanceStepProps) {
 }
 
 function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBack, onDay, t, roll }: TakeAttendanceStepProps & { closed: boolean; roll: RollCall }) {
-  const { students, entries, locked, lockedIds, readOnly, correcting, holiday, holidayReason, changedIds, lostIds, dirty, conflicts, counts, offline, nameOf } = roll
+  const { students, entries, locked, lockedIds, readOnly, correcting, holiday, holidayReason, changedIds, lostIds, dirty, conflicts, counts, offline } = roll
   const { formatNumber, i18n } = useAcademicsI18n()
   const language = i18n.language
   const toast = useHigToast()
@@ -132,8 +133,8 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
     }
   }
 
-  const save = () => {
-    if (roll.requestSave() === 'needsReason' && firstNeedsReason) focusRow(shown.findIndex((s) => s.studentId === firstNeedsReason))
+  const save = (keepMine = false) => {
+    if (roll.requestSave(keepMine) === 'needsReason' && firstNeedsReason) focusRow(shown.findIndex((s) => s.studentId === firstNeedsReason))
   }
 
   const go = (target: { to: 'back' } | { to: 'day'; day: string }) => {
@@ -255,8 +256,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
       {conflicts.length > 0 && (
         <div className="flex flex-wrap items-start gap-3 rounded-xl bg-[rgb(var(--state-warning-bg))] px-4 py-3 text-sm text-[rgb(var(--state-warning-fg))]">
           <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
-          <span className="min-w-0 flex-1">{t('classrooms.progress.roll.conflict', { count: conflicts.length, names: conflicts.map(nameOf).join(', ') })}</span>
-          <Button variant="outline" size="sm" onClick={roll.useTheirs}>{t('classrooms.progress.roll.useTheirs')}</Button>
+          <ConflictNotice roll={roll} onSaveMine={() => save(true)} t={t} />
         </div>
       )}
 
@@ -290,7 +290,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
                     entry={entries[s.studentId]}
                     lock={locked.get(s.studentId) ?? null}
                     locked={lockedIds.has(s.studentId)}
-                    changed={correcting && changedIds.includes(s.studentId)}
+                    changed={correcting && roll.server.size > 0 && changedIds.includes(s.studentId)}
                     saved={saved}
                     readOnly={readOnly}
                     onChoose={(status) => roll.choose(s.studentId, status)}
@@ -316,8 +316,8 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
           secondary={firstNeedsReason && !readOnly ? { label: t('classrooms.progress.roll.needReasonCount', { count: counts.needReason }), onPress: () => focusRow(shown.findIndex((s) => s.studentId === firstNeedsReason)) } : undefined}
           primary={{
             label: saveLabel,
-            onPress: save,
-            disabled: readOnly || !dirty || !roll.rulesReady || !roll.complete || offline.saveStatus === 'saving',
+            onPress: () => save(),
+            disabled: readOnly || !dirty || conflicts.length > 0 || !roll.rulesReady || !roll.complete || offline.saveStatus === 'saving',
             busy: offline.saveStatus === 'saving',
             busyLabel: t('classrooms.progress.roll.state.saving'),
           }}
@@ -399,7 +399,7 @@ function RollRow({
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
             <span className="truncate">{[who, ...(saved && reasonText ? [reasonText] : [])].join(' · ')}</span>
             {asksReason && !saved && (
-              <span data-roll-detail className="inline-flex">
+              <span data-roll-detail className="inline-flex w-44 max-w-full">
                 <NativeSelect
                   size="sm"
                   value={entry.reason || null}
@@ -408,10 +408,11 @@ function RollRow({
                   placeholder={t('classrooms.progress.roll.chooseReason')}
                   aria-label={t('classrooms.progress.roll.reasonFor', { name: student.name })}
                   disabled={readOnly}
-                  className="w-full max-w-44"
+                  className="w-full"
                 />
               </span>
             )}
+            {missingReason && !saved && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--state-danger-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.needsReason')}</span>}
           </span>
         </span>
         {lock && (
@@ -420,7 +421,6 @@ function RollRow({
           </span>
         )}
         {changed && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('classrooms.progress.roll.changed')}</span>}
-        {missingReason && !saved && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--state-danger-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.needsReason')}</span>}
       </span>
       {saved ? (
         <RollPill status={entry.status} t={t} />

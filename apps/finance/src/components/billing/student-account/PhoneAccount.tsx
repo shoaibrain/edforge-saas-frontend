@@ -76,8 +76,10 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
 
   const metaOf = (item: OwedItem) => {
     const due = item.dueDate ? k('due', { date: dayLabel(item.dueDate, calendar, lang) }) : ''
-    if (item.state === 'late') return <span className={lateText(item.daysLate)}>{[due, k('daysLate', { count: item.daysLate })].filter(Boolean).join(' · ')}</span>
-    return due || undefined
+    const late = item.state === 'late'
+    const text = late ? [due, k('daysLate', { count: item.daysLate })].filter(Boolean).join(' · ') : due
+    // Wraps: a cut-off due date is worse than a second line.
+    return text ? <span className={`whitespace-normal ${late ? lateText(item.daysLate) : ''}`}>{text}</span> : undefined
   }
 
   return (
@@ -92,7 +94,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
             <StickySaveBar
               primary={{
                 label: k('takePayment'),
-                onPress: () => void navigate({ to: '/payments/record', search: { studentId }, state: carryName(name) }),
+                onPress: () => void navigate({ to: '/counter', search: { studentId }, state: carryName(name) }),
               }}
             />
           ) : undefined

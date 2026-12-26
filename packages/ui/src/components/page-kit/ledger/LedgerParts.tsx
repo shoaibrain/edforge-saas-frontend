@@ -71,7 +71,8 @@ export interface LedgerStripProps {
   facts: ReactNode;
   /** "Saved 10:42 AM", the offline line, or the sent and checked lines. */
   fresh?: ReactNode;
-  bring?: { label: string; onPress: (anchor: HTMLButtonElement) => void };
+  /** `menu: false` when pressing it goes straight to a page. */
+  bring?: { label: string; menu?: boolean; onPress: (anchor: HTMLButtonElement) => void };
 }
 
 export function LedgerStrip({ facts, fresh, bring }: LedgerStripProps) {
@@ -87,7 +88,7 @@ export function LedgerStrip({ facts, fresh, bring }: LedgerStripProps) {
           variant="plain"
           type="button"
           id="ledger-bring"
-          aria-haspopup="menu"
+          aria-haspopup={bring.menu === false ? undefined : "menu"}
           onClick={(e) => bring.onPress(e.currentTarget)}
         >
           <Download aria-hidden="true" strokeWidth={1.75} />

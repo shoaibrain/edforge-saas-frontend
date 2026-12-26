@@ -11,6 +11,7 @@ import {
     lazyRouteComponent,
     createRootRoute,
     Outlet,
+    redirect,
 } from '@tanstack/react-router'
 import { createRemoteRouter } from '@edforge/config/remote-router'
 import { LOADING_DELAY_MS, LoadingState, MfeNotFoundBoundary, RouteError } from '@edforge/ui'
@@ -27,7 +28,7 @@ const InvoiceDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "
 const GenerateInvoicesPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/generate'))
 const RepeatsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-invoices" */ './routes/billing/invoices/repeats'))
 const PaymentsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/index'))
-const RecordPaymentPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/record'))
+const CounterPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/counter/CounterPage'))
 const FinanceReceiptPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/payments/receipt'))
 const StudentAccountsPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/accounts/index'))
 const StudentAccountPage = lazyRouteComponent(() => import(/* webpackChunkName: "finance-payments" */ './routes/billing/accounts/$studentId'))
@@ -123,24 +124,35 @@ const paymentsRoute = createRoute({
     validateSearch: validatePaymentsSearch,
 })
 
-// Record Payment
+// Take a payment, the counter. `studentId` opens on a student; `invoiceId` +
+// `amount` pay one known bill.
+const validateCounterSearch = (
+    search: Record<string, unknown>,
+): { studentId?: string; familyId?: string; invoiceId?: string; amount?: string } => ({
+    studentId: typeof search.studentId === 'string' ? search.studentId : undefined,
+    familyId: typeof search.familyId === 'string' ? search.familyId : undefined,
+    invoiceId: typeof search.invoiceId === 'string' ? search.invoiceId : undefined,
+    amount:
+        typeof search.amount === 'string' || typeof search.amount === 'number'
+            ? String(search.amount)
+            : undefined,
+})
+
+const counterRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/counter',
+    component: CounterPage,
+    validateSearch: validateCounterSearch,
+})
+
+// The counter's old address.
 const recordPaymentRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/payments/record',
-    component: RecordPaymentPage,
-    // `studentId` opens the page on that student's dues (from an invoice's
-    // payment drawer); `invoiceId` + `amount` pay one known invoice.
-    validateSearch: (
-        search: Record<string, unknown>,
-    ): { studentId?: string; familyId?: string; invoiceId?: string; amount?: string } => ({
-        studentId: typeof search.studentId === 'string' ? search.studentId : undefined,
-        familyId: typeof search.familyId === 'string' ? search.familyId : undefined,
-        invoiceId: typeof search.invoiceId === 'string' ? search.invoiceId : undefined,
-        amount:
-            typeof search.amount === 'string' || typeof search.amount === 'number'
-                ? String(search.amount)
-                : undefined,
-    }),
+    validateSearch: validateCounterSearch,
+    beforeLoad: ({ search }) => {
+        throw redirect({ to: '/counter', search, replace: true })
+    },
 })
 
 // Receipt Detail (M1.5-FU.2 — moved from shell). The optional `invoiceId`
@@ -306,6 +318,7 @@ const routeTree = rootRoute.addChildren([
     invoicesRoute,
     invoiceDetailRoute,
     paymentsRoute,
+    counterRoute,
     recordPaymentRoute,
     receiptRoute,
     collectionsRoute,

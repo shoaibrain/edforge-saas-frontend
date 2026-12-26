@@ -5,8 +5,8 @@ const zone = 'America/Denver'
 
 describe('when someone out on a pass is due back', () => {
   it('says the hour, and the minutes only off the hour', () => {
-    expect(clockLabel('2027-02-12T00:00:00.000Z', 'en-US', zone)).toBe('5 PM')
-    expect(clockLabel('2027-02-12T00:30:00.000Z', 'en-US', zone)).toBe('5:30 PM')
+    expect(clockLabel('2027-02-12T00:00:00.000Z', 'en-US', zone)).toBe('5\u00a0PM')
+    expect(clockLabel('2027-02-12T00:30:00.000Z', 'en-US', zone)).toBe('5:30\u00a0PM')
   })
   it('names the day against the school date, not the UTC one', () => {
     expect(dayLabel('2027-02-11T00:00:00.000Z', '2027-02-10', 'en-US', zone, 'tomorrow')).toBe('')

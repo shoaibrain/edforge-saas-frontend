@@ -24,7 +24,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Copy, ReceiptText } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useCanMoney } from '../../../lib/money/useCanMoney'
-import { Button, InlineAlert, ListToolbar, PageHero, PillSelect, SelectionContextBar, Tabs, cn, useIsPhone, type SelectionAction } from '@edforge/ui'
+import { Button, InlineAlert, ListToolbar, PageHero, PillSelect, SelectionContextBar, Tabs, cn, useIsPhone, ErrorState, type SelectionAction } from '@edforge/ui'
 import {
   owedSummary,
   useAcademicYears,
@@ -58,6 +58,7 @@ import { useInvoiceActions } from '../../../components/billing/invoices-month/us
 import { DraftsTray } from '../../../components/billing/invoices-month/DraftsTray'
 import { RepeatsTray } from '../../../components/billing/invoices-month/RepeatsTray'
 import { PhoneInvoices } from './phone/PhoneInvoices'
+import { ReadFailed } from '../../../components/shared/ReadFailed'
 
 /** A server page of the list. */
 const PAGE = 50
@@ -148,7 +149,8 @@ function DesktopInvoices() {
   const lookElsewhere = !search.agreementChainId && searching && !!year?.name && !invoicesQuery.isLoading && !invoicesQuery.isSettling && !invoicesQuery.error && !invoicesQuery.hasMore && invoicesQuery.items.length === 0
   const serverQuery = useInvoicesInfinite(schoolId, { search: query }, { limit: PAGE, enabled: lookElsewhere })
   const termsQuery = useGradingPeriods(schoolId, year?.yearId)
-  const structures = useFeeStructures(schoolId).data
+  const structuresRead = useFeeStructures(schoolId)
+  const structures = structuresRead.data
   const onceFees = useMemo(() => onceFeeIds(structures, schoolToday), [structures, schoolToday])
   const { options: gradeChoices } = useSchoolGradeOptions(schoolId || null)
   const exportCsv = useExportInvoicesCsv()
@@ -197,7 +199,8 @@ function DesktopInvoices() {
         ? k(by === 'due' ? 'showing.due' : 'showing.issued', { month: pickedName ?? search.month })
         : k('showing.year', { year: yearLabel })
   const filtered = !!(search.q || search.grade || search.term || search.chip || search.late || search.flag || search.status)
-  const emptyText = filtered ? k('empty.filters') : k('empty.month', { month: (range && pickedName) || yearLabel })
+  // With pages still to read, nothing is known to be missing yet.
+  const emptyText = invoicesQuery.hasMore ? k('empty.soFar') : filtered ? k('empty.filters') : k('empty.month', { month: (range && pickedName) || yearLabel })
   const loadMore = (
     <Button variant="secondary" size="sm" disabled={invoicesQuery.isFetchingNextPage} onClick={() => invoicesQuery.loadMore()}>
       {k('phone.loadMore', { count: PAGE })}
@@ -325,7 +328,7 @@ function DesktopInvoices() {
         </InlineAlert>
       )}
 
-      {invoicesQuery.error && !search.agreementChainId ? (
+      {invoicesQuery.error && (!search.agreementChainId || invoicesQuery.items.length === 0) ? (
         <div role="alert" className="rounded-2xl border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg)/0.14)] px-5 py-4 text-sm">
           <p className="font-semibold text-[rgb(var(--text-primary))]">{k('error.title')}</p>
           <p className="mt-1 text-[rgb(var(--text-secondary))]">{k('error.body')}</p>
@@ -462,6 +465,10 @@ function DesktopInvoices() {
                 <DraftsTray schoolId={schoolId} yearName={year.name} yearLabel={yearLabel} invoices={status === 'draft' && !more && !search.grade && !searching && !range ? allInvoices : null} schoolToday={schoolToday} timeZone={settings.timezone} money={money} />
               )}
               {!search.agreementChainId && search.flag === 'same_fee' && <RepeatsTray count={signals.extraCopies.size} yearId={year?.yearId} />}
+              <ReadFailed reads={[structuresRead]} title={t('loadFailed.repeats')} />
+              {lookElsewhere && serverQuery.error && serverQuery.items.length === 0 && (
+                <ErrorState size="inline" title={t('loadFailed.otherYears')} onRetry={() => void serverQuery.refetch()} />
+              )}
               {lookElsewhere && (
                 <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">
                   {serverQuery.isLoading
@@ -488,6 +495,7 @@ function DesktopInvoices() {
                 emptyText={emptyText}
                 onClear={filtered ? () => set({ q: undefined, grade: undefined, term: undefined, chip: undefined, late: undefined, flag: undefined, status: undefined }) : undefined}
               />
+              {rows.length === 0 && more && <div className="flex justify-center">{loadMore}</div>}
               {quick && (
                 <div className="xl:sticky xl:top-4">
                   <InvoiceQuickLook

@@ -33,9 +33,9 @@ export function Row({ lead, title, sub, value, href, onPress }: { lead?: ReactNo
 }
 
 /** A job that undoes money: red words with a line saying what it does, never a button (design: receipt). */
-export function DangerRow({ title, sub, onPress }: { title: string; sub: string; onPress: () => void }) {
+export function DangerRow({ title, sub, onPress, disabled }: { title: string; sub: string; onPress: () => void; disabled?: boolean }) {
   return (
-    <button type="button" data-danger="" className="rcp-row" onClick={onPress}>
+    <button type="button" data-danger="" className="rcp-row" disabled={disabled} onClick={onPress}>
       <span className="rcp-row-main">
         <div className="rcp-row-title">{title}</div>
         <div className="rcp-sub">{sub}</div>

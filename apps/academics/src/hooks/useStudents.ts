@@ -341,7 +341,7 @@ export function useUpdateStudent() {
         queryKey: studentKeys.profile(variables.studentId),
       })
 
-      if (!variables.silent) toast.success('Student updated successfully')
+      if (!reportNotSaved(data) && !variables.silent) toast.success('Student updated successfully')
     },
     onError: (error, variables) => {
       if (isVersionConflict(error)) {
@@ -383,7 +383,7 @@ export function useUpdateStudentDescriptors() {
       queryClient.invalidateQueries({
         queryKey: studentKeys.profile(variables.studentId),
       })
-      toast.success('Demographics updated')
+      if (!reportNotSaved(data)) toast.success('Demographics updated')
     },
     onError: (error) => {
       const parsed = parseApiError(error)
@@ -501,6 +501,7 @@ import type {
   IemisImportAsyncAck,
   IemisImportJob,
 } from '../components/students/iemis/iemis-import.types'
+import { reportNotSaved } from '../lib/school/not-saved'
 
 /**
  * Mutation hook for the IEMIS dry-run preview. Synchronous; backend

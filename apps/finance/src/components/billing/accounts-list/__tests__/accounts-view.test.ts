@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { StudentAccount } from '@edforge/types'
-import { accountListParams, accountRow, accountsViewOf, loadedAccountsView } from '../accounts-view'
+import { accountListParams, cutAtFirstPage, accountRow, accountsViewOf, loadedAccountsView } from '../accounts-view'
 
 const acc = (id: string, grade: string, balance: number, over: Partial<StudentAccount> = {}) =>
   ({ id, studentId: id, schoolId: 's', studentName: id, gradeLevel: grade, balance, totalPaid: 0, createdAt: '', updatedAt: '', ...over }) as StudentAccount
@@ -43,7 +43,7 @@ describe('accountsViewOf', () => {
 describe('Late, families to contact (R4B-5)', () => {
   const byGrade = (a: string, b: string) => Number(a) - Number(b)
   it('asks the server to rank who is late, with who to call', () => {
-    expect(accountListParams({}, 'late', null)).toEqual({ sort: 'daysLate', include: 'payerContact', enrollment: 'active' })
+    expect(accountListParams({}, 'late', null)).toEqual({ sort: 'daysLate', late: true, include: 'payerContact', enrollment: 'active' })
     expect(accountListParams({ sort: 'owed', status: 'all' }, 'late', null)).toEqual({ sort: 'overdueAmount', include: 'payerContact' })
     expect(accountListParams({}, 'late', 'asha')).toEqual({ search: 'asha' })
     expect(accountListParams({}, 'owes', null)).toEqual({ hasOutstandingBalance: true, enrollment: 'active' })
@@ -63,5 +63,14 @@ describe('Late, families to contact (R4B-5)', () => {
     const view = loadedAccountsView(list, undefined, byGrade, { ranked: true })
     expect(view.rows.map((r) => r.name)).toEqual(['a', 'b', 'c'])
     expect(view.rows.map((r) => [r.daysLate, r.contact === undefined ? 'unread' : r.contact?.name ?? null])).toEqual([[70, 'Sita'], [12, null], [5, 'unread']])
+  })
+})
+
+describe('cutAtFirstPage', () => {
+  it('flags only the amount order that stopped at a full first page', () => {
+    expect(cutAtFirstPage({ sort: 'overdueAmount' }, 50, false)).toBe(true)
+    expect(cutAtFirstPage({ sort: 'overdueAmount' }, 49, false)).toBe(false)
+    expect(cutAtFirstPage({ sort: 'daysLate' }, 100, false)).toBe(false)
+    expect(cutAtFirstPage({ sort: 'overdueAmount' }, 50, true)).toBe(false)
   })
 })

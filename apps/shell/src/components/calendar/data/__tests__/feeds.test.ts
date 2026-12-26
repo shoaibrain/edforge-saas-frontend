@@ -194,10 +194,12 @@ describe('calendarFeeds', () => {
       expect(apiGet.mock.calls.map(([path]) => path)).not.toContain(EVENTS)
     })
 
-    it('carry their place, their people and who has not seen a change once it is', async () => {
+    it('carry their place and their people once it is, with no count of who has not seen them', async () => {
       isFeatureOn.mockResolvedValue(true)
       answers[EVENTS] = () => ({ items: [detailed] })
-      expect(await briefingOf(['admin'])).toMatchObject({ id: 'day-event:2027-02-10:k1', where: 'Staff room', who: '48 staff · Monica Jenkins', status: { word: '3 haven’t seen it', tone: 'warning' } })
+      expect(await briefingOf(['admin'])).toMatchObject({ id: 'day-event:2027-02-10:k1', where: 'Staff room', who: '48 staff · Monica Jenkins' })
+      // Nothing records that an event was seen, so no count of who hasn’t is drawn.
+      expect(await briefingOf(['admin'])).not.toHaveProperty('status')
       expect(apiGet.mock.calls.map(([path]) => path)).not.toContain(DATES)
     })
 

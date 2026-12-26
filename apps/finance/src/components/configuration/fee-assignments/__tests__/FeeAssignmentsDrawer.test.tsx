@@ -93,4 +93,14 @@ describe('FeeAssignmentsDrawer', () => {
     expect(h.bulk).toHaveBeenCalledWith({ feeStructureId: 'bus', dto: { studentIds: ['a', 'gone'], action: 'end' } })
     expect(h.toast.warning).toHaveBeenCalledWith(expect.stringContaining('feeAssignments.result.failed:{"count":1}'))
   })
+
+  it('keeps the students that failed ticked, and lets the others go', async () => {
+    h.bulk.mockResolvedValue({ action: 'assign', changed: ['a'], unchanged: [], failed: [{ studentId: 'b', code: 'X' }] })
+    render(<FeeAssignmentsDrawer fee={bus} schoolId="s-1" onClose={vi.fn()} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: /Asha Rai/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Bikash Lama/ }))
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /feeAssignments\.assign/ })) })
+    expect(screen.getByRole('checkbox', { name: /Asha Rai/ })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Bikash Lama/ })).toBeChecked()
+  })
 })

@@ -171,15 +171,15 @@ function isSessionOver(error: unknown): boolean {
 }
 
 /**
- * True when the session could not be renewed only because Cognito was out of
- * reach (no signal, or busy). The tokens are still on the device.
+ * Whether the session opens. `unreachable`: it could not be renewed only because
+ * Cognito was out of reach (no signal, or busy), and the tokens are still on the device.
  */
-export async function isSessionUnreachable(): Promise<boolean> {
+export async function checkSession(): Promise<'valid' | 'unreachable' | 'signed-out'> {
   try {
-    await fetchAuthSession()
-    return false
+    const session = await fetchAuthSession()
+    return session.tokens?.idToken ? 'valid' : 'signed-out'
   } catch (error) {
-    return !isSessionOver(error)
+    return isSessionOver(error) ? 'signed-out' : 'unreachable'
   }
 }
 
@@ -259,7 +259,7 @@ export async function getAuthenticatedUser(): Promise<{
  * ```
  */
 export function subscribeToAuthChanges(
-  callback: (event: 'signedIn' | 'signedOut' | 'tokenRefresh' | 'tokenRefresh_failure') => void
+  callback: (event: 'signedIn' | 'signedOut' | 'tokenRefresh' | 'tokenRefresh_failure' | 'tokenRefresh_unreachable') => void
 ): () => void {
   const hubListener = Hub.listen('auth', ({ payload }) => {
     switch (payload.event) {
@@ -274,7 +274,7 @@ export function subscribeToAuthChanges(
         break
       case 'tokenRefresh_failure':
         // Amplify reports every failed renewal; a lost connection is not the end of the session.
-        if (isSessionOver(payload.data?.error)) callback('tokenRefresh_failure')
+        callback(isSessionOver(payload.data?.error) ? 'tokenRefresh_failure' : 'tokenRefresh_unreachable')
         break
     }
   })

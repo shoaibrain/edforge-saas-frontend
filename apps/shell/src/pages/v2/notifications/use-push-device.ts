@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { readApiError, type RoleContext } from '@edforge/api-client'
 import { subscribePushDevice, unsubscribePushDevice } from '@edforge/api-client/hooks'
-import { pushManager, pushOwner, pushSupported } from '../../../lib/push-device'
+import { deviceOf, pushManager, pushOwner, pushSupported } from '../../../lib/push-device'
 
 /** `new`: never asked. `off`: allowed, but this device is not on the list. */
 export type DeviceState = 'checking' | 'unsupported' | 'blocked' | 'new' | 'off' | 'on'
@@ -12,10 +12,6 @@ function keyBytes(base64: string): Uint8Array {
   const raw = atob((base64 + pad).replace(/-/g, '+').replace(/_/g, '/'))
   return Uint8Array.from(raw, (c) => c.charCodeAt(0))
 }
-
-const b64 = (buffer: ArrayBuffer | null) => (buffer ? btoa(String.fromCharCode(...new Uint8Array(buffer))) : '')
-
-const deviceOf = (sub: PushSubscription) => ({ endpoint: sub.endpoint, keys: { p256dh: b64(sub.getKey('p256dh')), auth: b64(sub.getKey('auth')) } })
 
 export function usePushDevice(schoolId: string, owner: string, role: RoleContext) {
   const [state, setState] = useState<DeviceState>('checking')

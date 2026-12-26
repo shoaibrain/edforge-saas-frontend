@@ -33,7 +33,10 @@ async function blocksAlone(schoolId: string, signal?: AbortSignal): Promise<Scho
 /** Null when the school has no current year: there is nothing to show yet, and nothing has failed. */
 async function readSchoolYear(schoolId: string, signal?: AbortSignal): Promise<SchoolYear | null> {
   try {
-    return await apiGet<SchoolCalendarResponseDto>('/academics/attendance/school-calendar', { schoolId, include: 'blocks,terms,exams,fees' }, { signal })
+    const year = await apiGet<SchoolCalendarResponseDto>('/academics/attendance/school-calendar', { schoolId, include: 'blocks,terms,exams,fees' }, { signal })
+    // Every reader walks the days: a reply without them is a read that failed, not a year to draw.
+    if (!Array.isArray(year?.days)) throw new Error('The school calendar came back without its days')
+    return year
   } catch (error) {
     const { status } = readApiError(error)
     if (status === 404) return null

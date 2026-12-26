@@ -517,6 +517,11 @@ describe('the records the screens are drawn on', () => {
     const id = sampleRoute('academics-classes-rollcall--period', '$sectionId')
     expect(await leader(`/api/academics/sections/${id}`)).toMatchObject({ sectionName: 'Grade 9 B', courseName: 'Math' })
   })
+  it('the leaving screen opens on its own pupil, who is on no roll', async () => {
+    const id = sampleRoute('pending-leaving-leave-school', '$studentId')
+    expect(await leader(`/api/academics/students/${id}`)).toMatchObject({ fullName: 'Preston Sullivan' })
+    expect(SAMPLE.students.some((s) => s.id === id)).toBe(false)
+  })
   it('every other screen\u2019s record is in the sample school', () => {
     for (const id of ['academics-classes-marks', 'pending-leaving-leave-school', 'final-documents-staff-papers', 'final-hostel-part-month', 'finance-accounts-payment-plan']) expect(() => sampleRoute(id, '$studentId')).not.toThrow()
   })

@@ -92,7 +92,8 @@ export function FeeAssignmentsDrawer({ fee, schoolId, onClose }: { fee: FeeStruc
       if (res.unchanged.length > 0) parts.push(k('result.unchanged', { count: res.unchanged.length }))
       if (res.failed.length > 0) parts.push(k('result.failed', { count: res.failed.length }))
       ;(res.failed.length > 0 ? toast.warning : toast.success)(parts.join(' · '))
-      setSelected(new Set())
+      // The ones that failed stay ticked, so they can be seen and tried again.
+      setSelected(new Set(res.failed.map((f) => f.studentId)))
     } catch (err) {
       toast.error(financeErrorMessage(err, t) ?? k('error'))
     }

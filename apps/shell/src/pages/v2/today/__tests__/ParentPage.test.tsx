@@ -2,14 +2,16 @@
 import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
 import { initI18n } from '@edforge/i18n'
 import { server } from '../../../../../../../test-utils/mocks/server'
 import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/sample-school'
 import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-school-scenarios'
 import { SAMPLE } from '../../../../../../../test-utils/fixtures/sample-school'
 
+const zone = vi.hoisted(() => ({ is: 'America/Denver' }))
 vi.mock('../../../../lib/shell-context', () => ({
-  useSettings: () => ({ timezone: 'America/Denver', currency: 'USD', currencyConfigured: true, locale: 'en-US', dateFormat: 'MMM D, YYYY' }),
+  useSettings: () => ({ timezone: zone.is, currency: 'USD', currencyConfigured: true, locale: 'en-US', dateFormat: 'MMM D, YYYY' }),
   useShell: () => ({ activeSchoolYear: undefined }),
 }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
@@ -39,6 +41,13 @@ beforeAll(async () => {
 beforeEach(() => server.use(...sampleSchoolHandlers({ persona: 'parent' })))
 
 describe('a parent’s Today', () => {
+  it('says the arrival time as the school wrote it, even when its time zone couldn’t be read', async () => {
+    zone.is = 'UTC'
+    show()
+    expect(await (await card('Ethan')).findByText('At school since 8:56 AM')).toBeInTheDocument()
+    zone.is = 'America/Denver'
+  })
+
   it('has a card for each child: the mark, homework, exams and what is owed', async () => {
     show()
     const ethan = await card('Ethan')
@@ -81,6 +90,14 @@ describe('a parent’s Today', () => {
     expect(screen.getByText('Parent-teacher meeting, Grade 8 B')).toBeInTheDocument()
     expect(await screen.findByText(/you haven’t booked a time yet/)).toBeInTheDocument()
     expect(screen.getByText('Winter term exams begin')).toBeInTheDocument()
+  })
+
+  it('does not pass a failed classes read off as nothing due', async () => {
+    server.use(http.get('*/academics/students/:studentId/sections', () => HttpResponse.error()))
+    show()
+    const ethan = await card('Ethan')
+    expect(await ethan.findByText("Couldn't load Ethan’s day. The rest of Today is up to date.", undefined, { timeout: 5000 })).toBeInTheDocument()
+    expect(ethan.getByText('$4,500 due')).toBeInTheDocument()
   })
 
   it('says whose day could not be read, and still draws the other', async () => {
