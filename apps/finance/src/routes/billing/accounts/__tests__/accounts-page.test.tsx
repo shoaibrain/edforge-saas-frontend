@@ -118,7 +118,7 @@ describe('the ways in from Accounts', () => {
 describe('Accounts', () => {
   it('a leader opens on 60 days or more late, from one read of the ranking', () => {
     render(<Page />)
-    expect(listCalls()[0]).toEqual({ sort: 'daysLate', include: 'payerContact', enrollment: 'active' })
+    expect(listCalls()[0]).toEqual({ sort: 'daysLate', late: true, include: 'payerContact', enrollment: 'active' })
     expect(shown()).toEqual(['Aahil Ansel', 'Rita Gurung'])
     expect(screen.queryByText('Sita Ansel')).toBeNull()
   })
@@ -177,7 +177,7 @@ describe('Accounts', () => {
   it('Any status drops the filter on the list and the summary', () => {
     h.search = { status: 'all' }
     render(<Page />)
-    expect(listCalls()[0]).toEqual({ sort: 'daysLate', include: 'payerContact' })
+    expect(listCalls()[0]).toEqual({ sort: 'daysLate', late: true, include: 'payerContact' })
     expect(h.summaryArgs[0]).toEqual(['s', undefined])
   })
 

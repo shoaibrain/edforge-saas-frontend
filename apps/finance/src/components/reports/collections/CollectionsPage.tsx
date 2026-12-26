@@ -56,7 +56,8 @@ export function CollectionsPage() {
 
   const yearsQuery = useAcademicYears(schoolId)
   const years = yearsQuery.data ?? []
-  const year = years.find((y) => y.isCurrent) ?? years[0]
+  const [yearId, setYearId] = useState('')
+  const year = years.find((y) => y.yearId === yearId) ?? years.find((y) => y.isCurrent) ?? years[0]
   const { label } = useYearLabel()
   const [feeType, setFeeType] = useState('')
   const [everyClass, setEveryClass] = useState(false)
@@ -73,14 +74,31 @@ export function CollectionsPage() {
   // It doesn't wait for the report: with no figures to export, the menu holds the audit alone.
   const auditOnly = schoolId && !phone ? <MoreMenu label={c('export')} text={c('export')} items={[audit]} /> : undefined
 
+  const yearChoice = years.length > 1 && year && (
+    <NativeSelect
+      aria-label={c('year')}
+      value={year.yearId}
+      onChange={(v) => {
+        if (v) setYearId(v)
+        setFeeType('')
+        setEveryClass(false)
+      }}
+      options={years.map((y) => ({ value: y.yearId, label: label(y) }))}
+      selectClassName="min-h-11"
+    />
+  )
   const title = (actions?: ReactNode) => (
     <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
         {schoolName && <p className={cn(SUB, 'm-0')}>{schoolName}</p>}
         <h1 className="m-0 font-display text-2xl font-semibold text-[rgb(var(--text-primary))]">{c('title')}</h1>
         {year && <p className={cn(SUB, 'm-0 mt-1')}>{c('sub', { year: label(year) })}</p>}
+        {!!all.dataUpdatedAt && <p className={cn(SUB, 'm-0')}>{c('asOf', { date: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { hour: 'numeric', minute: '2-digit', timeZone: settings.timezone || undefined }).format(all.dataUpdatedAt) })}</p>}
       </div>
-      {actions}
+      <div className="flex flex-wrap items-center gap-2">
+        {yearChoice}
+        {actions}
+      </div>
     </header>
   )
   const page = (body: ReactNode, actions?: ReactNode) => (
@@ -140,7 +158,22 @@ export function CollectionsPage() {
   const feeName = (type: string) => t(`feesPage.groups.${type}`, { defaultValue: type })
 
   const today = dayLabel(isoDateInTimeZone(settings.timezone, new Date()), kind, lang)
-  const lead = out > 0 ? c('stillOut', { amount: formatWhole(out) }) : c('allPaid')
+  // Which months the money is from, said only when the months add up to the whole of it.
+  const inMonths = months && months.length > 0 && Math.round(months.reduce((n, m) => n + m.out, 0)) === Math.round(out)
+  const long = (start: string) => monthName(monthOf(start, kind), kind, lang)
+  const late = months?.filter((m) => m.out > 0) ?? []
+  const lead =
+    out <= 0
+      ? c('allPaid')
+      : [
+          inMonths && late.length > 1
+            ? c('stillOutFrom', { amount: formatWhole(out), from: long(late[0]!.startDate), to: long(late[late.length - 1]!.startDate) })
+            : c('stillOut', { amount: formatWhole(out) }),
+          inMonths && paidRun > 1 ? c('paidThrough', { from: long(months![0]!.startDate), to: long(months![paidRun - 1]!.startDate) }) : '',
+        ]
+          .filter(Boolean)
+          .join(' ')
+
   const notes = [
     inPct !== null ? c('cameIn', { pct: inPct, billed: formatWhole(billed) }) : '',
     ...notDue.map((f) => c('notDue', { fee: f.name ?? f.feeType, amount: formatWhole(f.amount), date: dayLabel(f.firstDueDate, kind, lang) })),

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
 
 // Mutable holders, hoisted so the vi.mock factories can read them safely.
 const h = vi.hoisted(() => ({
@@ -94,9 +94,12 @@ describe('<UuidBadge>', () => {
     expect(getByRole('button')).toBeTruthy()
   })
 
-  it('copies the FULL value to the clipboard on click', () => {
+  it('copies the FULL value to the clipboard on click', async () => {
     const { getByRole } = render(<UuidBadge value="41136dda-a0e1-7083-7cb2-985af50d8280" />)
-    fireEvent.click(getByRole('button'))
+    // the badge shows "copied" once the clipboard write settles
+    await act(async () => {
+      fireEvent.click(getByRole('button'))
+    })
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('41136dda-a0e1-7083-7cb2-985af50d8280')
   })
 
