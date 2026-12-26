@@ -8,7 +8,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { tenantService } from '@/services/tenant.service'
 import StudentPhotosPage from '../StudentPhotosPage'
 
-vi.mock('@edforge/config/dock-place', () => ({ useFramePage: () => {} }))
+vi.mock('@edforge/config/dock-place', () => ({ useFramePage: () => {}, useDockPlace: () => {} }))
 vi.mock('../v2/PageTitle', () => ({ PageTitle: ({ title }: { title: string }) => <h1>{title}</h1> }))
 vi.mock('@/services/tenant.service', () => ({
   tenantService: { getSchoolConfiguration: vi.fn(), updateSchoolConfiguration: vi.fn() },

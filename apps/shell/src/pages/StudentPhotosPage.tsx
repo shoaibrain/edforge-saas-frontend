@@ -3,13 +3,13 @@
  * /settings?view=student-photos. A student gets Your picture; the organization
  * admin turns it on or off; the principal reads it; nobody else opens it.
  */
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Building2, Camera, Contrast, Languages, LogOut, Settings, Sun, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { FreshLine, GroupedList, ListRow, MobilePageFrame, NoAccess, useOnlineStatus } from '@edforge/ui'
 import { Switch } from '@edforge/ui/forms'
-import { useFramePage } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { useTranslation } from '@edforge/i18n'
 import { showErrorToast } from '@/components/RequestIdRef'
@@ -73,14 +73,21 @@ function SchoolSetting({ schoolId, canChange }: { schoolId: string; canChange: b
   const saved = (config.data as { features?: { studentSelfPhotoUpload?: boolean } } | undefined)?.features?.studentSelfPhotoUpload === true
   const on = save.isPending ? save.variables : saved
   const title = t('studentPhotos.title')
+  const settings = t('studentPhotos.back')
+  useDockPlace({ shape: 'record', kind: 'SchoolSettings', back: { label: settings, href: '/settings' } })
+  // The place is a view of /settings, so the frame has no path to build its trail from.
+  useEffect(() => {
+    const send = (items: { label: string; path?: string }[]) => window.dispatchEvent(new CustomEvent('edforge:trail', { detail: { path: '/settings', items } }))
+    send([{ label: settings, path: '/settings' }, { label: title }])
+    return () => void send([])
+  }, [settings, title])
   const why = !canChange ? t('studentPhotos.adminOnly') : !online ? t('studentPhotos.needsInternet') : null
   const failed = save.isError ? t(saved ? 'studentPhotos.failedOn' : 'studentPhotos.failedOff') : null
 
   return (
     <MobilePageFrame
-      chrome="pushed"
+      chrome="root"
       title={title}
-      back={{ label: t('studentPhotos.back'), href: '/settings' }}
       desktopHeader={
         <>
           <WideMargins />
@@ -90,41 +97,44 @@ function SchoolSetting({ schoolId, canChange }: { schoolId: string; canChange: b
       state={config.isLoading ? 'loading' : !config.data ? 'error' : 'ready'}
       onRetry={() => void config.refetch()}
     >
-      <p className="ef-display mb-1.5 mt-2 max-w-[34ch] text-xl font-semibold leading-6.5 text-text-primary md:text-2xl md:leading-7.5">
-        {t(on ? 'studentPhotos.leadOn' : 'studentPhotos.leadOff')}
-      </p>
-      <FreshLine asOf={config.dataUpdatedAt} />
+      {/* One block: the phone frame spaces its own children, and the drawing sets these gaps. */}
+      <div>
+        <p className="ef-display mb-1.5 mt-0 md:mt-2 max-w-[34ch] text-xl font-semibold leading-6.5 text-text-primary md:text-2xl md:leading-7.5">
+          {t(on ? 'studentPhotos.leadOn' : 'studentPhotos.leadOff')}
+        </p>
+        <FreshLine asOf={config.dataUpdatedAt} />
 
-      <div className="mt-4 grid gap-x-6 md:mt-5 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
-        <div className="min-w-0">
-          <div className="rounded-2xl bg-background-secondary px-4 py-3.5">
-            <div className="flex items-center gap-4">
-              <div className="min-w-0 flex-1">
-                <p id="student-photos-switch" className="m-0 text-base font-semibold leading-5.5 text-text-primary">{t('studentPhotos.switch')}</p>
-                <p className="m-0 mt-0.5 text-footnote leading-4.5 text-text-secondary">{t('studentPhotos.switchHelp')}</p>
+        <div className="mt-4 grid gap-x-6 md:mt-5 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
+          <div className="min-w-0">
+            <div className="rounded-2xl bg-background-secondary px-4 py-3.5">
+              <div className="flex items-center gap-4">
+                <div className="min-w-0 flex-1">
+                  <p id="student-photos-switch" className="m-0 text-base font-semibold leading-5.5 text-text-primary">{t('studentPhotos.switch')}</p>
+                  <p className="m-0 mt-0.5 text-footnote leading-4.5 text-text-secondary">{t('studentPhotos.switchHelp')}</p>
+                </div>
+                <Switch
+                  checked={on}
+                  disabled={!!why || save.isPending}
+                  onChange={(next) => save.mutate(next)}
+                  aria-labelledby="student-photos-switch"
+                  aria-describedby={why ? 'student-photos-why' : failed ? 'student-photos-failed' : undefined}
+                />
               </div>
-              <Switch
-                checked={on}
-                disabled={!!why || save.isPending}
-                onChange={(next) => save.mutate(next)}
-                aria-labelledby="student-photos-switch"
-                aria-describedby={why ? 'student-photos-why' : failed ? 'student-photos-failed' : undefined}
-              />
+              {why && <p id="student-photos-why" className="m-0 mt-3 text-sm leading-5 text-text-secondary">{why}</p>}
+              {!why && failed && <p id="student-photos-failed" role="alert" className="m-0 mt-3 text-sm leading-5 text-state-danger-fg">{failed}</p>}
             </div>
-            {why && <p id="student-photos-why" className="m-0 mt-3 text-sm leading-5 text-text-secondary">{why}</p>}
-            {!why && failed && <p id="student-photos-failed" role="alert" className="m-0 mt-3 text-sm leading-5 text-state-danger-fg">{failed}</p>}
+            {on && <p className="mx-4 mb-0 mt-2.5 text-sm leading-5 text-text-secondary">{t('studentPhotos.offHides')}</p>}
+            <div className="mt-6 lg:hidden">
+              <Preview on={on} />
+            </div>
+            <div className="mt-6">
+              <WhoAdds on={on} />
+            </div>
+            <WhichShows />
           </div>
-          {on && <p className="mx-4 mb-0 mt-2.5 text-sm leading-5 text-text-secondary">{t('studentPhotos.offHides')}</p>}
-          <div className="mt-6 lg:hidden">
+          <div className="hidden lg:block">
             <Preview on={on} />
           </div>
-          <div className="mt-6">
-            <WhoAdds on={on} />
-          </div>
-          <WhichShows />
-        </div>
-        <div className="hidden lg:block">
-          <Preview on={on} />
         </div>
       </div>
     </MobilePageFrame>
@@ -161,8 +171,8 @@ function Preview({ on }: { on: boolean }) {
                 </li>
               )}
               {MENU_ROWS.map(([row, Icon]) => (
-                <li key={row} className="flex min-h-9 items-center gap-2.5 px-2 text-sm text-text-primary">
-                  <Icon className="h-4 w-4 flex-none text-text-secondary" />
+                <li key={row} className={`flex min-h-9 items-center gap-2.5 px-2 text-sm ${row === 'signOut' ? 'text-state-danger-fg' : 'text-text-primary'}`}>
+                  <Icon className={`h-4 w-4 flex-none ${row === 'signOut' ? '' : 'text-text-secondary'}`} />
                   {t(`studentPhotos.preview.${row}`)}
                 </li>
               ))}

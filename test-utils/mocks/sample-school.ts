@@ -79,7 +79,7 @@ import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { healthDay, healthDayFor, healthMedicine } from '../fixtures/sample-school/health-room'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
-import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt, routeRiders, vehiclePapers } from '../fixtures/sample-school/transport'
+import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt, routeRiders, vehiclePapers, TRANSPORT_RULES } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
 import { sheetRoster, EXAM_ONLY_COURSES, UNIT_CHANGE_REQUESTS, UNIT_PAPERS, UNIT_SCORES, UNIT_TEST, WINTER_EXAM, WINTER_PAPERS, unitSheets } from '../fixtures/sample-school/exam-sheets'
@@ -714,6 +714,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return visit ? HttpResponse.json(visit) : notFound(new URL(request.url).pathname)
     }),
     http.get(`${A}/health-room/medicine`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ date: TODAY, items: healthMedicine() }))),
+    http.get(`${A}/transport/rules`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ schoolId: SAMPLE.school.id, rules: TRANSPORT_RULES }))),
     http.get(`${A}/transport/vehicles`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_BUSES }))),
     http.get(`${A}/transport/routes`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_ROUTES }))),
     http.get(`${A}/transport/routes/:routeId`, ({ params, request }) => {
