@@ -61,8 +61,6 @@
   "apps/academics/src/components/exams/form/ExamFormPage.tsx useSchoolCalendarRange": 1,
   "apps/academics/src/components/exams/form/ExamPolicyField.tsx useGradingPolicies": 1,
   "apps/academics/src/components/exams/list/ExamQuickLook.tsx useExamCourses": 1,
-  "apps/academics/src/components/exams/stage/CheckScores.tsx useQuery": 1,
-  "apps/academics/src/components/exams/stage/ResultsStage.tsx useSchoolProfile": 1,
   "apps/academics/src/components/overview-v2/LeaderOverview.tsx useGradingPeriods": 1,
   "apps/academics/src/components/overview-v2/LeaderOverview.tsx useSchoolClassPeriods": 1,
   "apps/academics/src/components/overview-v2/TeacherOverview.tsx useCurrentAcademicYear": 1,
