@@ -57,6 +57,20 @@ const otherRoute = createRoute({ getParentRoute: () => rootRoute, path: '/other'
     expect([...routes].sort()).toEqual(['/academics/students', '/home', '/settings/preferences'])
   })
 
+  it('counts a decided view or place only when decisions.json lists it', () => {
+    const places = {
+      places: [
+        { id: 'who-answered', status: 'approved', views: [{ id: 'forms', status: 'decided', route: '/messages/sent' }, { id: 'other', status: 'decided', route: '/other' }] },
+        { id: 'sign-up', status: 'decided', route: '/signup' },
+        { id: 'health', status: 'decided', views: [{ id: 'visit', status: 'decided', route: '/health-room/$visitId' }] },
+        { id: 'idea', status: 'proposal', views: [{ id: 'one', status: 'decided', route: '/idea' }] },
+      ],
+    }
+    const listed = { decided: [{ covers: ['who-answered/forms', 'sign-up', 'health/visit', 'idea/one'] }] }
+    expect([...approvedRoutes(places, listed)].sort()).toEqual(['/health-room/$', '/messages/sent', '/signup'])
+    expect([...approvedRoutes(places)]).toEqual([])
+  })
+
   it('matches path params whatever they are called and leaves dev pages alone', () => {
     const places = approvedRoutes({ places: [{ route: '/people/staff/$staffId', status: 'approved' }] })
     expect(unapproved(['/people/staff/$id', '/dev/table'], [], places)).toEqual([])

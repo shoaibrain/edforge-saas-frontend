@@ -8,8 +8,8 @@
  * Reads every route the four routers declare (apps/<app>/src/router.tsx: each createRoute's
  * path joined through getParentRoute, under the module router's basepath) at HEAD and at the
  * merge-base with --base. A route that is new or changed since then must be an approved place:
- * a place with status "approved" in the locked places.json whose route matches (path params
- * match any name). Anything else fails with "no approved screen: send to design". /dev/ pages
+ * a place with status "approved" in the locked places.json, or "decided" and listed in
+ * places/decisions.json, whose route matches (path params match any name). Anything else fails with "no approved screen: send to design". /dev/ pages
  * are dev-only and exempt. In-page tabs, sheets and steps can't be read reliably from code, so
  * the structural parity check catches those instead.
  *
@@ -30,7 +30,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
@@ -211,19 +211,22 @@ function readRouter(file, src) {
 /** Path params match whatever they are called: /staff/$staffId and /staff/$id are one route. */
 export const shape = (route) => route.replace(/\$[A-Za-z_]\w*/g, '$').replace(/(.)\/$/, '$1')
 
-export function approvedRoutes(places) {
-  const pages = (places.places ?? []).filter((p) => p.status === 'approved' && p.route).map((p) => p.route)
+export function approvedRoutes(places, decisions = {}) {
+  // "decided" is the team's own call: it counts only when places/decisions.json lists that view or place.
+  const listed = new Set((decisions.decided ?? []).flatMap((d) => d.covers ?? []))
+  const ok = (status, key) => status === 'approved' || (status === 'decided' && listed.has(key))
+  const pages = (places.places ?? []).filter((p) => ok(p.status, p.id) && p.route).map((p) => p.route)
   // A view can name its own address (the shared kits have no status of their own, only their views).
   const views = [...(places.places ?? []), ...(places.kits ?? [])]
-    .filter((p) => (p.status ?? 'approved') === 'approved')
-    .flatMap((p) => (p.views ?? []).filter((v) => v.status === 'approved' && v.route).map((v) => v.route))
+    .filter((p) => ['approved', 'decided'].includes(p.status ?? 'approved'))
+    .flatMap((p) => (p.views ?? []).filter((v) => v.route && ok(v.status, `${p.id}/${v.id}`)).map((v) => v.route))
   return new Set([...pages, ...views].map((route) => shape(route.split('?')[0])))
 }
 
 export const routeHash = (route) => createHash('sha256').update(shape(route)).digest('hex')
 
 /** What design.lock.json's `routes` holds for one places.json. */
-export const lockedRoutes = (places) => [...approvedRoutes(places)].map(routeHash).sort()
+export const lockedRoutes = (places, decisions) => [...approvedRoutes(places, decisions)].map(routeHash).sort()
 
 /** approvedRoutes as the lock holds them, for a checkout with no places.json. */
 export function routesInLock(lock) {
@@ -264,7 +267,10 @@ function main() {
   const placesFile = opt('--places', join(process.env.DESIGN_LOCKED_DIR ?? '/tmp/design-locked', 'places/places.json'))
   const lockFile = process.env.DESIGN_LOCK_FILE ?? join(ROOT, 'design.lock.json')
   const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'))
-  const approved = existsSync(placesFile) ? approvedRoutes(readJson(placesFile)) : routesInLock(existsSync(lockFile) ? readJson(lockFile) : {})
+  const decisionsFile = join(dirname(placesFile), 'decisions.json')
+  const approved = existsSync(placesFile)
+    ? approvedRoutes(readJson(placesFile), existsSync(decisionsFile) ? readJson(decisionsFile) : {})
+    : routesInLock(existsSync(lockFile) ? readJson(lockFile) : {})
   const bad = unapproved(headRoutes, baseRoutes, approved)
   const added = headRoutes.filter((r) => !new Set(baseRoutes.map(shape)).has(shape(r))).length
   const sources = Object.fromEntries(git('ls-files', '-co', '--exclude-standard', 'apps', 'packages').split('\n').filter((f) => f && existsSync(join(ROOT, f)) && /\.[cm]?[jt]sx?$/.test(f)).map((f) => [f, readFileSync(join(ROOT, f), 'utf8')]))
