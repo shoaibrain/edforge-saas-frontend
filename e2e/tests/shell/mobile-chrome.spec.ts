@@ -95,7 +95,7 @@ test.describe('Phone chrome — organization admin', () => {
   })
 
   test('a task screen hides the tabs @phone', async ({ page }) => {
-    await page.goto('/finance/payments/record')
+    await page.goto('/finance/counter')
     // The task screen draws its own bar with its title.
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     await expect(tabBar(page)).toHaveCount(0)
