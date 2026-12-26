@@ -365,6 +365,8 @@ export function usePeopleRoster(schoolId: string | null | undefined, reads: Rost
     /** A leader's school-wide leave read failed (an older server): leave shows as unknown. Never true for anyone else. */
     leaveMissing: readsLeave && leave.isError,
     classroomsReady: sections.isSuccess,
+    /** The year's active classrooms, taught or not; empty until read or without `scheduling`. */
+    sections: sections.data ?? ([] as SectionLite[]),
     truncated: !!roster.data?.truncated || !!leave.data?.truncated,
     error: roster.error,
     /** When the page's figures were read: the older of the staff and (for a leader) the leave read, for its FreshLine. */
