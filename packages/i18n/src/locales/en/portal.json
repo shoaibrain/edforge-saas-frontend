@@ -641,6 +641,7 @@
     "open": "Open {{card}}",
     "cardsEmpty": "No report card is published yet.",
     "cardsError": "Report cards couldn't load",
+    "termsError": "Term names couldn't load",
     "published": "Published {{date}}",
     "publishedSame": "Published {{date}} · your family has the same copy",
     "subject": "Subject",

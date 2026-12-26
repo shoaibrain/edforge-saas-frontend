@@ -4,8 +4,9 @@ import { render, screen } from '@testing-library/react'
 import { MyScores } from '../MyScores'
 
 const reads = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
+const terms = vi.hoisted(() => ({ current: { data: [{ id: 't1', name: 'Fall term' }] } as Record<string, unknown> }))
 vi.mock('../../../hooks/usePortalScores', () => ({ usePortalScores: () => reads.current }))
-vi.mock('../../../hooks/usePortalCurrentAcademicYear', () => ({ usePortalGradingPeriods: () => ({ data: [{ id: 't1', name: 'Fall term' }] }) }))
+vi.mock('../../../hooks/usePortalCurrentAcademicYear', () => ({ usePortalGradingPeriods: () => terms.current }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string, o?: { score?: number; max?: number; term?: string }) => (o?.score !== undefined ? `${o.score} of ${o.max}` : o?.term ? `${o.term} report card` : key) }) }))
 
 const ok = (items: unknown[]) => ({ data: { items }, isError: false, refetch: vi.fn() })
@@ -42,6 +43,15 @@ describe('MyScores', () => {
     expect(screen.getByText('myScores.sharedError')).toBeInTheDocument()
     expect(screen.queryByText('myScores.sharedEmpty')).not.toBeInTheDocument()
     expect(screen.queryByText('myScores.cardsEmpty')).not.toBeInTheDocument()
+  })
+
+  it('says so when the school year or the term names could not be read', () => {
+    reads.current = { sharing: true, shared: { isError: false, refetch: vi.fn() }, cards: ok([]) }
+    terms.current = { isError: true, refetch: vi.fn() }
+    render(<MyScores studentId="s" schoolId="c" retryYear={vi.fn()} onBack={vi.fn()} />)
+    expect(screen.getByText('myScores.sharedError')).toBeInTheDocument()
+    expect(screen.getByText('myScores.termsError')).toBeInTheDocument()
+    terms.current = { data: [] }
   })
 
   it('leaves shared scores out while the school has not turned sharing on', () => {

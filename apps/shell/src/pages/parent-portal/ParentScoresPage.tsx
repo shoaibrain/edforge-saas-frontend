@@ -12,8 +12,8 @@ export default function ParentScoresPage() {
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const { activeSchoolYear, activeSchool } = useShell()
   const schoolId = activeSchoolId ?? activeChild?.schoolId ?? ''
-  const { data: year } = usePortalCurrentAcademicYear(schoolId)
+  const year = usePortalCurrentAcademicYear(schoolId)
   const navigate = useNavigate()
   if (!activeChild) return <NoActiveChild />
-  return <MyScores studentId={activeChild.studentId} childName={activeChild.firstName} schoolId={schoolId} academicYearId={activeSchoolYear?.id ?? year?.id} gradeLevel={activeChild.gradeLevel} schoolName={activeSchool?.name} onBack={() => void navigate({ to: '/parent-portal' })} />
+  return <MyScores studentId={activeChild.studentId} childName={activeChild.firstName} schoolId={schoolId} academicYearId={activeSchoolYear?.id ?? year.data?.id} retryYear={!activeSchoolYear && year.isError ? () => void year.refetch() : undefined} gradeLevel={activeChild.gradeLevel} schoolName={activeSchool?.name} onBack={() => void navigate({ to: '/parent-portal' })} />
 }

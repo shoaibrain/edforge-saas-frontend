@@ -21,13 +21,15 @@ export interface MyScoresProps {
   studentId: string
   schoolId: string
   academicYearId?: string
+  /** Set when the school year couldn't be read, so shared scores can't be asked for. */
+  retryYear?: () => void
   childName?: string
   gradeLevel?: string
   schoolName?: string
   onBack: () => void
 }
 
-export function MyScores({ studentId, schoolId, academicYearId, childName, gradeLevel, schoolName, onBack }: MyScoresProps) {
+export function MyScores({ studentId, schoolId, academicYearId, retryYear, childName, gradeLevel, schoolName, onBack }: MyScoresProps) {
   const { t } = useTranslation('portal')
   const k = (key: string, o?: Record<string, unknown>) => String(t(`myScores.${key}`, o as never))
   const phone = useIsPhone()
@@ -59,8 +61,8 @@ export function MyScores({ studentId, schoolId, academicYearId, childName, grade
   const list = sharing ? (
     <section className="mb-7">
       <h2 className="mx-1 mb-2 text-phone-headline font-bold">{thisTerm ? k('soFar', { term: thisTerm }) : k('shared')}</h2>
-      {shared.isError ? (
-        <ErrorState title={k('sharedError')} size="card" onRetry={() => void shared.refetch()} />
+      {shared.isError || retryYear ? (
+        <ErrorState title={k('sharedError')} size="card" onRetry={retryYear ?? (() => void shared.refetch())} />
       ) : !shared.data ? (
         wait(k('loading'))
       ) : !shared.data.items.length ? (
@@ -107,6 +109,7 @@ export function MyScores({ studentId, schoolId, academicYearId, childName, grade
       {phone ? null : <h1 className="large-title mt-2 text-text-primary">{title}</h1>}
       {placed ? <p className="mx-1 mb-3 text-phone-subhead text-text-secondary">{placed}</p> : null}
       <p className="mx-1 mb-5 text-phone-footnote text-text-secondary">{childName ? k('privateChild', { name: childName }) : k('private')}</p>
+      {terms.isError ? <ErrorState title={k('termsError')} size="card" onRetry={() => void terms.refetch()} /> : null}
       {two ? (
         <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-6">
           <div>{list}</div>
