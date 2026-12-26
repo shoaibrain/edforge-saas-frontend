@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({ role: 'parent' as string }))
@@ -8,6 +9,7 @@ vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: unknown
 vi.mock('../../../../stores/auth.store', () => ({ useAuthStore: (pick: (s: unknown) => unknown) => pick({ user: {} }) }))
 vi.mock('../AccountantPage', () => ({ AccountantPage: () => <p>accountant</p> }))
 vi.mock('../LeaderPage', () => ({ LeaderPage: () => <p>leader</p> }))
+vi.mock('../NewSchoolToday', () => ({ NewSchoolToday: ({ children }: { children: ReactNode }) => children }))
 vi.mock('../ParentPage', () => ({ ParentPage: () => <p>parent</p> }))
 vi.mock('../StudentPage', () => ({ StudentPage: () => <p>student</p> }))
 vi.mock('../TeacherPage', () => ({ TeacherPage: () => <p>teacher</p> }))

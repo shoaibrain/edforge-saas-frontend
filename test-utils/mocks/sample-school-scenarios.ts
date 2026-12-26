@@ -298,6 +298,18 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+const NEW = 'shell-today-new-school'
+const none = () => HttpResponse.json({ items: [], hasMore: false })
+/** A school before its first day with nobody enrolled: no timetable and no fees yet. */
+const NOT_OPEN: HttpHandler[] = [
+  http.get(`${A}/schools/:schoolId/years/:yearId/enrollments/summary`, () => HttpResponse.json({ totalEnrolled: 0, byGradeLevel: {}, byStatus: { active: 0, withdrawn: 0 } })),
+  http.get('/api/finance/schools/:schoolId/fee-structures', none),
+  http.get(`${A}/sections`, ({ request }) => {
+    const q = new URL(request.url).searchParams
+    if (q.get('view') !== 'timetable') return
+    return HttpResponse.json({ date: q.get('date'), schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods: [] })
+  }),
+]
 /** The attendance read of the Academics overview, answered another way. */
 const overviewDay = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/attendance/overview', answer)
 const noClassesYet = overviewDay(() => {
@@ -415,6 +427,24 @@ const homeEmpty = [
 ]
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  // Only the school's own details: no year yet.
+  [`${NEW}:empty`]: [
+    ...NOT_OPEN,
+    http.get(`${A}/sections/summary`, () => HttpResponse.json({ items: [] })),
+    http.get('/api/staff/summary', () => HttpResponse.json({ schoolId: SAMPLE.school.id, total: 0 })),
+    http.get('/api/schools/:schoolId/class-periods', none),
+    http.get('/api/schools/:schoolId/academic-years', none),
+    http.get('/api/schools/:schoolId/academic-years/current', () => HttpResponse.json({ message: 'No current year' }, { status: 404 })),
+  ],
+  // The classes and the school day are set; the staff come next.
+  [`${NEW}:part-way`]: [
+    ...NOT_OPEN,
+    http.get(`${A}/sections/summary`, () => {
+      const day = sectionsSummary()
+      return HttpResponse.json({ ...day, items: day.items.map((s) => ({ ...s, primaryTeacherId: undefined, primaryTeacherName: undefined })) })
+    }),
+    http.get('/api/staff/summary', () => HttpResponse.json({ schoolId: SAMPLE.school.id, total: 0 })),
+  ],
   'pending-forms-compose:default': [http.get('/api/academics/forms/:formId', ({ params }) => (params.formId === DRAFT_FORM ? HttpResponse.json(draftForm()) : undefined))],
   'final-inquiries-public-form:default': [
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
