@@ -54,10 +54,11 @@ export function TaskStep({
         data-task-step-state={state}
         className={cn(
           "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 md:p-5",
+          todo && "py-3.5 md:py-3.5",
           className,
         )}
       >
-        <div className="flex min-h-8 items-center gap-3">
+        <div className={cn("flex items-center gap-3", todo ? "min-h-7" : "min-h-8")}>
           <span
             aria-hidden="true"
             className={cn(

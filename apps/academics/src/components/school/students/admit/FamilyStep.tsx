@@ -31,7 +31,7 @@ export function FamilyStep({ form, match, failed, classOf }: { form: AdmitForm; 
       </Field>
 
       {named && match && (
-        <div className="rounded-[var(--radius-lg)] bg-[rgb(var(--background-tertiary))] p-4" data-admit-match="">
+        <div className="rounded-[var(--radius-lg)] border border-[rgb(var(--separator))] bg-[rgb(var(--background-primary))] p-4" data-admit-match="">
           <div className="flex items-center gap-3">
             <Avatar personKind="staff" name={match.parent} size="md" />
             <div className="min-w-0 flex-1">
@@ -54,7 +54,7 @@ export function FamilyStep({ form, match, failed, classOf }: { form: AdmitForm; 
                 </Button>
                 <Button variant="plain" onClick={() => { setLinked('different'); unlink() }}>{t('school.students.admit.different')}</Button>
               </div>
-              <p className="mt-2 mb-0 text-phone-caption text-[rgb(var(--text-secondary))]">{t('school.students.admit.linkHint')}</p>
+              <p className="mt-2 mb-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('school.students.admit.linkHint')}</p>
             </>
           )}
         </div>

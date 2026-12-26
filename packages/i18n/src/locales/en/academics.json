@@ -5705,7 +5705,7 @@
         },
         "done": {
           "title": "{{name}} is in {{where}}",
-          "number": "Student ID {{number}}.",
+          "number": "ID {{number}}.",
           "seat": "{{teacher}} will see {{name}} in tomorrow's attendance.",
           "noSeat": "The class list for {{where}} didn't take them. Add them from the class.",
           "open": "Open {{name}}'s record",

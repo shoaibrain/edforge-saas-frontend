@@ -34,6 +34,8 @@ export interface TaskOutcomeProps {
   actions?: readonly TaskOutcomeAction[];
   /** Where they went, beside the outcome from 768px. */
   side?: ReactNode;
+  /** The side is the larger column: a paper shown front and back beside each other. */
+  wideSide?: boolean;
   /** What it set up, under the next steps. */
   children?: ReactNode;
 }
@@ -44,6 +46,7 @@ export function TaskOutcome({
   detail,
   actions,
   side,
+  wideSide,
   children,
 }: TaskOutcomeProps) {
   const bp = useBreakpoint();
@@ -91,7 +94,14 @@ export function TaskOutcome({
   );
   if (!side) return done;
   return (
-    <div className="md:mt-6 md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-start md:gap-6">
+    <div
+      className={cn(
+        "md:grid md:items-start md:gap-6",
+        wideSide
+          ? "md:mt-8 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+          : "md:mt-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
+      )}
+    >
       <div className="min-w-0">{done}</div>
       <div className="hidden min-w-0 md:block">{side}</div>
     </div>

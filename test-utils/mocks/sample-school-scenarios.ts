@@ -476,6 +476,9 @@ const homeEmpty = [
 const ADMIT = 'academics-students-admit'
 const admissions = (answer: Parameters<typeof http.post>[1]) => http.post(`${A}/schools/:schoolId/years/:yearId/admissions`, answer)
 const seated = http.post(`${A}/sections/:sectionId/students`, () => HttpResponse.json({}))
+const admittedId = () => studentNamed('Ethan Carter').id.replace(/.$/, '9')
+/** The new child read back to share the sibling's guardians: none of their own yet, so nothing is written. */
+const admittedRecord = http.get(`${A}/students/:studentId`, ({ params }) => (params.studentId === admittedId() ? HttpResponse.json({ studentId: admittedId(), guardians: [] }) : undefined))
 /** The Collections report as the approved screen draws it: six months billed, what is still out of the last three, and the classes behind. */
 function collectionsSummary(big: boolean) {
   const scale = (v: number) => Math.round((v * (big ? 5.5073 : 1)) / 10) * 10
@@ -629,7 +632,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${ADMIT}:loading`]: [http.get(`${A}/schools/:schoolId/families`, held)],
   [`${ADMIT}:saving`]: [admissions(held)],
   [`${ADMIT}:save-error`]: [admissions(failed('The admission'))],
-  [`${ADMIT}:done`]: [admissions(() => HttpResponse.json({ studentId: studentNamed('Ethan Carter').id.replace(/.$/, '9'), studentNumber: '2026-0439', familyId: studentNamed('Ethan Carter').familyId })), seated],
+  [`${ADMIT}:done`]: [admissions(() => HttpResponse.json({ studentId: admittedId(), studentNumber: '2026-0439', familyId: studentNamed('Ethan Carter').familyId })), seated, admittedRecord],
   // A student leaves: the record still reading, and the one write the page makes.
   [`${LEAVE_SCHOOL}:off`]: [],
   [`${LEAVE_SCHOOL}:offline`]: [],
