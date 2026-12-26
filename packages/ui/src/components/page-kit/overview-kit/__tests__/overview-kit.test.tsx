@@ -34,12 +34,11 @@ describe('OverviewLead', () => {
     expect(screen.getByText(/staff in/).closest('p')).toHaveTextContent('44 of 48 staff in · 26 classes in session')
   })
 
-  it('keeps the words in the heading when the sentence opens something, with the link over it', () => {
+  it('makes the sentence itself the link when it opens something, as the heading is drawn', () => {
     render(<OverviewLead sentence="412 of 438 students are in" sentenceHref="/students" />)
     const link = screen.getByRole('link', { name: '412 of 438 students are in' })
     expect(link).toHaveAttribute('href', '/students')
-    // The drawn heading has its own look; a link around the words would change it.
-    expect(screen.getByRole('heading', { name: '412 of 438 students are in' })).not.toContainElement(link)
+    expect(screen.getByRole('heading', { name: '412 of 438 students are in' })).toContainElement(link)
   })
 })
 

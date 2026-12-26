@@ -3,6 +3,7 @@
  * the figures as one line of text. Never tiles. The eyebrow says when the
  * sentence is true ("This morning, so far").
  */
+import { ChevronRight } from 'lucide-react'
 import { Fragment, useId, type ReactNode } from 'react'
 import { cn, focusRing } from '../../../utils'
 import { Skeleton } from '../../Skeleton'
@@ -23,22 +24,27 @@ export interface OverviewLeadProps {
   className?: string
 }
 
+/* allow-arbitrary-spacing: the lead sentence is the page's figure, 40px (30px on phones) in the approved Today (.dy-lead h2.fig) */
+const SENTENCE = 'ef-display m-0 text-[40px] leading-11.5 tracking-[-0.015em] tabular-nums [text-wrap:balance] phone:text-[30px] phone:leading-9'
+
 export function OverviewLead({ eyebrow, sentence, sentenceHref, figures, children, className }: OverviewLeadProps) {
   const id = useId()
   return (
     <section aria-labelledby={id} className={cn('mb-5.5 mt-1', className)}>
       {eyebrow && <p className="m-0 text-phone-footnote font-semibold leading-4.5 text-text-secondary">{eyebrow}</p>}
-      <div className="relative mt-1">
-        {sentenceHref && <a href={sentenceHref} aria-labelledby={id} className={cn('peer absolute inset-0 rounded-md', focusRing)} />}
+      <div className="mt-1">
         <h2
           id={id}
-          className={cn(
-            /* allow-arbitrary-spacing: the lead sentence is the page's figure, 40px (30px on phones) in the approved Today (.dy-lead h2.fig) */
-            "ef-display m-0 text-[40px] leading-11.5 tracking-[-0.015em] tabular-nums [text-wrap:balance] phone:text-[30px] phone:leading-9",
-            sentenceHref && 'peer-hover:underline',
-          )}
+          className={SENTENCE}
         >
-          {sentence}
+          {sentenceHref ? (
+            <a href={sentenceHref} className={cn('group -my-1.25 inline-block rounded-lg py-1.25 text-inherit no-underline', focusRing)}>
+              {sentence}
+              <ChevronRight aria-hidden="true" strokeWidth={1.75} className="ml-1 inline-block size-5.5 align-[-2px] text-text-secondary group-hover:text-text-primary" />
+            </a>
+          ) : (
+            sentence
+          )}
         </h2>
       </div>
       {figures && figures.length > 0 && (
