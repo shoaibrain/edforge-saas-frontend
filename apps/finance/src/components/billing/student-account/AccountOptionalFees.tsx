@@ -6,7 +6,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { Button, Select } from '@edforge/ui'
+import { Button, NativeSelect } from '@edforge/ui'
 import { usePermission } from '@edforge/abac'
 import type { FeeStructure } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -50,24 +50,36 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
     setChoice(null)
   }
 
+  /** False when the server refused this student: the bulk call still resolves. */
   const assign = async (feeId: string) => {
-    await bulk.mutateAsync({ feeStructureId: feeId, dto: { studentIds: [studentId], action: 'assign', effectiveFrom: today } })
+    const res = await bulk.mutateAsync({ feeStructureId: feeId, dto: { studentIds: [studentId], action: 'assign', effectiveFrom: today } })
+    return res.failed.length === 0
   }
 
   const confirm = async () => {
     if (!pending) return
+    // A change that stopped the old fee leaves only the new one to add.
+    let stopped = false
+    const notAdded = () => {
+      if (stopped) setPending({ kind: 'add' })
+      toast.error(k(stopped ? 'stoppedNotAdded' : 'notAdded'))
+    }
     try {
       if (pending.kind === 'end') {
         await end.mutateAsync({ feeStructureId: pending.feeId, studentId })
         toast.success(k('ended'))
       } else if (choice) {
         // A change ends the current assignment today and starts the new one today.
-        if (pending.kind === 'change') await end.mutateAsync({ feeStructureId: pending.feeId, studentId })
-        await assign(choice)
+        if (pending.kind === 'change') {
+          await end.mutateAsync({ feeStructureId: pending.feeId, studentId })
+          stopped = true
+        }
+        if (!(await assign(choice))) return notAdded()
         toast.success(k(pending.kind === 'change' ? 'changed' : 'added'))
       }
       close()
     } catch (err) {
+      if (stopped) return notAdded()
       refused(err)
     }
   }
@@ -126,7 +138,7 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
           {pending.kind === 'end' ? (
             <p className="text-[rgb(var(--text-primary))]">{k('endConfirm', { fee: byId.get(pending.feeId)?.name ?? k('unknownFee') })}</p>
           ) : (
-            <Select
+            <NativeSelect
               aria-label={k(pending.kind === 'change' ? 'changeTo' : 'addWhich')}
               placeholder={k(pending.kind === 'change' ? 'changeTo' : 'addWhich')}
               options={pending.kind === 'change' ? options(pending.feeId) : toAdd}

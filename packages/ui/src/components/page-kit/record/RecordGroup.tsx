@@ -6,10 +6,9 @@
  * chevron and does not react.
  *
  * `variant="list"` is the other drawn group, the kit's plain list
- * (.ef-group of .ef-rowitem, design 2.0.14): the same rows with no line
- * between them and the chevron in the text's ink.
+ * (.ef-group of .ef-rowitem, design 2.0.14): the chevron is in the text's ink.
  */
-import { createContext, useContext, useId, type MouseEvent, type ReactNode } from 'react'
+import { Children, createContext, useContext, useId, type MouseEvent, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '../../../utils'
 
@@ -19,7 +18,7 @@ export const recordFocus = 'outline-none focus-visible:outline-2 focus-visible:o
 /** `now`: Needs attention (tinted, titles bold). `quiet`: paperwork (titles regular). */
 export type RecordGroupTone = 'default' | 'now' | 'quiet'
 
-/** `record`: a record page's ruled rows. `list`: the plain list, no lines. */
+/** `record`: a record page's rows. `list`: the plain list's, with the chevron in ink. */
 export type RecordGroupVariant = 'record' | 'list'
 
 const ToneContext = createContext<RecordGroupTone>('default')
@@ -58,19 +57,26 @@ export function RecordGroup({ heading, 'aria-label': ariaLabel, footer, tone = '
           {heading}
         </h2>
       )}
-      <div
+      <ul
         className={cn(
           variant === 'list' && 'ef-group',
-          'rounded-xl [&>:first-child]:rounded-t-xl [&>:last-child]:rounded-b-xl',
+          // Rows carry no hairline between them: the group is one surface and clips its corners.
+          'm-0 list-none overflow-hidden rounded-xl p-0',
           tone === 'now'
             ? 'bg-[color-mix(in_srgb,rgb(var(--state-warning-mark))_10%,rgb(var(--background-secondary)))]'
             : 'bg-background-secondary',
         )}
       >
         <VariantContext.Provider value={variant}>
-          <ToneContext.Provider value={tone}>{children}</ToneContext.Provider>
+          <ToneContext.Provider value={tone}>
+            {Children.toArray(children).map((row, i) => (
+              <li key={(row as { key?: string }).key ?? i}>
+                {row}
+              </li>
+            ))}
+          </ToneContext.Provider>
         </VariantContext.Provider>
-      </div>
+      </ul>
       {footer && <p className="mx-4 mb-0 mt-1.5 text-xs leading-4 text-text-tertiary">{footer}</p>}
     </section>
   )
@@ -109,12 +115,10 @@ export interface RecordRowProps {
 }
 
 const ROW = 'flex min-h-14 w-full items-center gap-3 border-0 px-4 py-2 text-left text-inherit no-underline'
-const RULED = 'border-t-[0.5px] border-solid border-separator first:border-t-0'
 
 export function RecordRow({ title, sub, subTone, lead, after, value, strongValue, job, href, onPress, light, className }: RecordRowProps) {
   const tone = useContext(ToneContext)
   const list = useContext(VariantContext) === 'list'
-  const row = cn(ROW, !list && RULED)
   const opens = href !== undefined || onPress !== undefined
   const body = (
     <>
@@ -153,16 +157,19 @@ export function RecordRow({ title, sub, subTone, lead, after, value, strongValue
       {job && <RowJob job={job} />}
     </>
   )
-  if (!opens) return <div className={cn(row, 'cursor-default', className)}>{body}</div>
+  const fill = tone === 'now' ? 'bg-transparent' : 'bg-background-secondary'
+  if (!opens) return <div className={cn(ROW, fill, 'cursor-default', className)}>{body}</div>
   const cls = cn(
-    row,
-    'cursor-pointer bg-transparent font-sans transition-colors duration-150',
+    ROW,
+    fill,
+    'cursor-pointer font-sans transition-colors duration-150',
     'hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,rgb(var(--background-secondary)))]',
     recordFocus,
-    'focus-visible:rounded-md!',
+    // Inside the row, so the group's clipped corners do not cut the ring.
+    'focus-visible:-outline-offset-2! focus-visible:rounded-md!',
     className,
   )
-  const chevron = <ChevronRight aria-hidden="true" className={cn('h-4.5 w-4.5 flex-none', list ? 'text-text-primary' : 'text-text-tertiary')} />
+  const chevron = <ChevronRight aria-hidden="true" className={cn('flex-none', list ? 'h-4.5 w-4.5 text-text-primary' : 'h-5 w-5 text-text-tertiary')} />
   if (href !== undefined) {
     const onClick = onPress
       ? (e: MouseEvent<HTMLAnchorElement>) => {
