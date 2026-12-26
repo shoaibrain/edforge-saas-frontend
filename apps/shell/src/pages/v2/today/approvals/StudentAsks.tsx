@@ -39,7 +39,7 @@ export function StudentAsks({ schoolId, today, all }: { schoolId: string; today:
       <span className="mt-px block text-phone-footnote leading-4.5 text-text-secondary">
         {`They hear your answer in the app. Their homeroom teachers can decide them too.${more.length ? ` ${more.length} more: ${namesOf(more.map((r) => r.title))}.` : ''}`}
       </span>
-      <ul className="m-0 mt-2.5 list-none divide-y divide-[rgb(var(--border-subtle))] border-y border-[rgb(var(--border-subtle))] p-0">
+      <ul className="m-0 mt-2.5 list-none divide-y divide-[rgb(var(--separator))] border-y border-[rgb(var(--separator))] p-0">
         {rows.slice(0, SHOWN).map((row) => (
           <li key={row.id} className="py-3">
             <Item row={row} schoolId={schoolId} decision={made.get(row.id)} save={saveOf(row.id)} online={online} href={() => null} formatMoney={String} />
