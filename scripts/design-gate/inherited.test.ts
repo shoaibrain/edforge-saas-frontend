@@ -2,7 +2,7 @@ import { tmpdir } from 'node:os'
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BUILD_ENV, mappedBefore, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
+import { BUILD_ENV, mappedBefore, notCaptured, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
 
 const check = (name: string, react: string, critical = true) => ({ name, react, critical, design: 'd' })
 const row = (failed = [check('fixed words', 'absent')], structure = 71, score = 80) => ({ score, structure: { score: structure, failed } })
@@ -90,6 +90,16 @@ describe('stripIds', () => {
 describe('splitLines', () => {
   it('excuses one line for each the base also has', () => {
     expect(splitLines(['a', 'a', 'b'], ['a', 'c'])).toEqual({ inherited: ['a'], own: ['a', 'b'] })
+  })
+})
+
+describe('notCaptured', () => {
+  const entry = { key: 'a-b', status: 'mapped', route: '/x', persona: 'admin' }
+  it('leaves out, against the base, only what the base already said', () => {
+    const gap = { ...entry, status: 'not built yet' }
+    expect(splitLines(notCaptured(gap), notCaptured(gap)).own).toEqual([])
+    expect(splitLines(notCaptured(gap), notCaptured(entry)).own).toHaveLength(1)
+    expect(splitLines(notCaptured({ ...entry, as: { parent: 'not built yet' } }), notCaptured(entry)).own).toEqual(['a-b@parent: not captured (its "as" status for parent is "not built yet")'])
   })
 })
 
