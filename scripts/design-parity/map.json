@@ -1651,7 +1651,7 @@
       "state": "unit"
     },
     "academics-classes-marks-bring": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/classes/marks-bring.html",
       "place": "enter-marks/bring",
       "kind": "view",
@@ -1668,10 +1668,18 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "^Bring scores in$"
+          }
+        }
+      ]
     },
     "academics-classes-marks-bring--as-teacher": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/classes/marks-bring.html",
       "place": "enter-marks/bring",
       "kind": "view",
@@ -1688,7 +1696,15 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "^Bring scores in$"
+          }
+        }
+      ]
     },
     "academics-classes-marks-bring--as-vice-principal": {
       "status": "not built yet",

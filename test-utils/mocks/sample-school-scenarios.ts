@@ -591,6 +591,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => (new URL(request.url).searchParams.has('to') ? undefined : held())),
   ],
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
+  'academics-classes-marks-bring:default': [],
   [`${STUDENT_TODAY}:default`]: [],
   // A boarder reads the school as it is: the evening routine has no read yet.
   [`${STUDENT_TODAY}:boarder`]: [],
