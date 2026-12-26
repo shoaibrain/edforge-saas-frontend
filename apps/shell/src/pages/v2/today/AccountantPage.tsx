@@ -17,7 +17,7 @@ import { useAuthStore } from '../../../stores/auth.store'
 import { longDay } from '../long-day'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
-import { drawerOf, methodOf } from './model/accountant-today'
+import { drawerOf, methodOf, hasTime } from './model/accountant-today'
 import { paymentsTaken } from './model/leader-page'
 import { clock } from './model/words'
 import { useAccountantToday } from './useAccountantToday'
@@ -160,7 +160,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
     const unsent = read.unsent?.ids.includes(p.id)
     return {
       key: p.id, round: true, lead: <Avatar name={p.studentName?.split(',')[0] ?? ''} personKind="student" />, title: p.studentName ?? '',
-      sub: [t(`accountantToday.method.${method}`), p.paidAt ? timeOf(p.paidAt) : undefined, unsent ? t('accountantToday.notSent') : undefined].filter(Boolean).join(' · '),
+      sub: [t(`accountantToday.method.${method}`), hasTime(p.paidAt) ? timeOf(p.paidAt) : undefined, unsent ? t('accountantToday.notSent') : undefined].filter(Boolean).join(' · '),
       subTone: unsent ? ('warning' as const) : undefined,
       value: money(p.amount), strong: true,
       href: href('receipt', { paymentId: p.id }) ?? undefined,
