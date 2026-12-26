@@ -87,7 +87,6 @@ export function v2Role(user: Pick<UserIdentity, 'globalRole' | 'assignments'> | 
  * page lands.
  */
 export const ON_UAT: Readonly<Record<string, string | null>> = {
-  '/finance/counter': '/finance/payments/record',
   '/finance/billing': '/finance/invoices/generate',
   '/fees': '/parent-portal/fees',
   '/finance/families/$familyId': null,

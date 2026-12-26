@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 
@@ -206,6 +206,42 @@ describe('Take attendance', () => {
     expect(screen.getByRole('alert')).toHaveTextContent("Couldn't save attendance.")
   })
 
+  it('while marks are being cleared, an earlier failure does not give Save back', async () => {
+    let done = () => {}
+    clearMark.mockImplementationOnce(() => new Promise<void>((resolve) => { done = () => resolve() }))
+    saveStatus.value = 'error'
+    search.value = { day: '2027-02-09' }
+    records.value = savedDay
+    show()
+    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByRole('button', { name: /^Simon Myers, Absent/ }) })
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Clear saved mark' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear mark' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0])
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    for (const button of screen.queryAllByRole('button', { name: /Sav/ })) await userEvent.click(button)
+    expect(clearMark).toHaveBeenCalledTimes(1)
+    await act(async () => done())
+  })
+
+  it('a re-read of the roll keeps what is being typed in the reason sheet', async () => {
+    search.value = { saved: 1 }
+    const view = show()
+    const reread = (version: number) => {
+      records.value = [{ studentId: 's2', status: 'absent', version }]
+      view.rerender(
+        <QueryClientProvider client={new QueryClient()}>
+          <TakeAttendancePage />
+        </QueryClientProvider>,
+      )
+    }
+    // Marked on another device after this page opened.
+    reread(1)
+    await userEvent.click(await screen.findByRole('button', { name: 'Add reason', description: /Simon Myers/ }))
+    await userEvent.type(screen.getByRole('textbox'), 'Has a cold')
+    reread(2)
+    expect(screen.getByRole('textbox')).toHaveValue('Has a cold')
+  })
+
   it('a closed classroom is read only and says when it closed', async () => {
     section.status = 'closed'
     section.endDate = '2026-11-24'
@@ -274,8 +310,19 @@ describe('Take attendance', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByText('Leave without saving?')).toBeInTheDocument()
     expect(screen.getByText("You marked Simon Myers absent. Nothing is saved yet, and parents aren't told.")).toBeInTheDocument()
+    expect(screen.queryByText(/for this day yet/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Keep marking' }))
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('Cancel on a past day with nothing saved says nothing is saved for that day', async () => {
+    search.value = { day: '2027-02-09' }
+    records.value = []
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'Ethan Carter, Not marked' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0])
+    expect(screen.getByText('You marked Ethan Carter here. Nothing is saved for this day yet.')).toBeInTheDocument()
+    expect(screen.queryByText(/parents aren't told/)).toBeNull()
   })
 
   it('a failed save keeps the marks and says so; when the retry gets through, the page is saved', async () => {
