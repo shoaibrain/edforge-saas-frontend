@@ -158,29 +158,6 @@ async function ready(user: User) {
 }
 
 describe('Admit a student', () => {
-  it("keeps the family step open while a parent's name is typed, after the number was looked up", async () => {
-    const user = userEvent.setup()
-    show()
-    await user.type(screen.getByLabelText("Parent's mobile"), '9841111111')
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/families/search', expect.anything()))
-    const mother = screen.getByLabelText("Mother's name")
-    await user.type(mother, 'Sita Sharma')
-    expect(mother).toHaveValue('Sita Sharma')
-    await user.click(screen.getByRole('button', { name: 'Child' }))
-    expect(screen.getByLabelText('Given name')).toBeInTheDocument()
-    expect(screen.queryByLabelText("Mother's name")).not.toBeInTheDocument()
-  })
-
-  it('moves on when the typed field is left for blank page, even a focusable one', async () => {
-    const user = userEvent.setup()
-    render(<main tabIndex={-1}><p>Blank page</p><QueryClientProvider client={new QueryClient()}><AddStudentPage /></QueryClientProvider></main>)
-    await user.type(screen.getByLabelText("Parent's mobile"), '9841111111')
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/families/search', expect.anything()))
-    await user.type(screen.getByLabelText("Mother's name"), 'Sita Sharma')
-    await user.click(screen.getByText('Blank page'))
-    await waitFor(() => expect(screen.queryByLabelText("Mother's name")).not.toBeInTheDocument())
-  })
-
   it('keeps Admit locked, with the reason beside it, until the family, the child and a section are answered', async () => {
     const user = userEvent.setup()
     show()
