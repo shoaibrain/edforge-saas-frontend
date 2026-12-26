@@ -2023,7 +2023,8 @@
       "both": "{{a}} and {{b}}.",
       "one": "{{a}}.",
       "notInYet": "Not in yet",
-      "seeAll": "See all {{n}}"
+      "seeAll": "See all {{n}}",
+      "noSchool": "No school today."
     },
     "kind": {
       "leave": "{{type}} leave",
