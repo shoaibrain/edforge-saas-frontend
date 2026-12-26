@@ -291,7 +291,7 @@ function DrivePage() {
       <LiveSign kicker={t('drive.startedKicker')} title={started} meta={t('drive.stillRunning')} />
       <LiveActions quiet={end} main={{ label: t('drive.keepSharing'), icon: <Navigation aria-hidden="true" />, onPress: drive.keepSharing }} />
       {help && (
-        <a className="ef-btn touch mt-2 w-full" href={`tel:${help}`}>
+        <a className="ef-btn touch mt-2 w-full" href={`tel:${help}`} onClick={drive.askHelp}>
           <Phone aria-hidden="true" />
           {t('drive.help')}
         </a>
@@ -315,7 +315,7 @@ function DrivePage() {
       />
       <LiveActions
         quiet={drive.moving ? undefined : end}
-        main={{ label: t('drive.help'), icon: <Phone aria-hidden="true" />, href: help ? `tel:${help}` : undefined, disabled: !help }}
+        main={{ label: t('drive.help'), icon: <Phone aria-hidden="true" />, href: help ? `tel:${help}` : undefined, onPress: drive.askHelp, disabled: !help }}
       />
     </>
   )

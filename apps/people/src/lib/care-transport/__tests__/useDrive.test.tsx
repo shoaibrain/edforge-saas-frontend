@@ -12,6 +12,7 @@ const live = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const watch = vi.hoisted(() => ({ start: vi.fn(() => 1), clear: vi.fn() }))
 const end = vi.hoisted(() => vi.fn())
 const sendEmptyCheck = vi.hoisted(() => vi.fn(async () => ({})))
+const sendHelp = vi.hoisted(() => vi.fn(async () => Promise.reject(new Error('404'))))
 const ROUTES = vi.hoisted(() => ({
   state: 'ready',
   data: { items: [{ routeId: 'r1', name: 'Mill Creek', isActive: true, driverStaffId: 'st1', riderCount: 1, stops: [] }] },
@@ -27,7 +28,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useStartTrip: () => ({ mutateAsync: vi.fn() }),
   useEndTrip: () => ({ mutateAsync: end }),
 }))
-vi.mock('../drive-api', () => ({ consentKey: () => ['consent'], getConsent: vi.fn(async () => ({ consent: null })), grantConsent: vi.fn(), sendFixes: vi.fn(), sendEmptyCheck }))
+vi.mock('../drive-api', () => ({ consentKey: () => ['consent'], getConsent: vi.fn(async () => ({ consent: null })), grantConsent: vi.fn(), sendFixes: vi.fn(), sendEmptyCheck, sendHelp }))
 
 import { useDrive } from '../useDrive'
 
@@ -70,6 +71,15 @@ describe('useDrive', () => {
     expect(watch.start).not.toHaveBeenCalled()
     act(() => hook.result.current.keepSharing())
     expect(watch.start).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks the running trip when the driver asks for help, and stays quiet if the server cannot', async () => {
+    const hook = setup()
+    act(() => hook.result.current.askHelp())
+    expect(sendHelp).not.toHaveBeenCalled()
+    await waitFor(() => expect(hook.result.current.run?.tripId).toBe('t1'))
+    act(() => hook.result.current.askHelp())
+    expect(sendHelp).toHaveBeenCalledWith('s1', 'r1', 't1')
   })
 
   it('stops when the server no longer shows the trip', async () => {
