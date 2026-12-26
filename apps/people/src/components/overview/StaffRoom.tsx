@@ -114,6 +114,8 @@ export function StaffRoomBand({ data }: { data: PeopleOverview }) {
     ) : (
       <PulseSection tone="teal" label={k('inToday')} value={k('notTaken')} caption={awayCaption} go={{ label: k('takeAttendance'), ...goTo(push({ to: '/attendance', search: {} })) }} />
     )
+  ) : data.leaveMissing ? (
+    <PulseSection tone="teal" label={k('working')} value={k('unknown')} />
   ) : (
     <PulseSection tone="teal" label={k('working')} value={n(counts.working)} unit={k('of', { n: n(counts.onStaff) })} caption={awayCaption}>
       <StackBar label={k('workingBar', { working: n(counts.working), of: n(counts.onStaff) })} parts={[{ value: counts.working, tone: 'done' }, { value: counts.onStaff - counts.working, tone: 'orange' }]} />
@@ -212,8 +214,8 @@ export function WhoIsInPanel({ data }: { data: PeopleOverview }) {
             )}
           </ul>
           <span className="flex flex-wrap gap-x-3.5 gap-y-1 text-phone-footnote text-[rgb(var(--text-secondary))]">
-            <Key mark="working">{k('keyWorking')}</Key>
-            <Key mark="away">{k('keyAway')}</Key>
+            {!data.leaveMissing && <Key mark="working">{k('keyWorking')}</Key>}
+            {!data.leaveMissing && <Key mark="away">{k('keyAway')}</Key>}
             {loginsKnown && <Key mark="cant">{k('keyCant')}</Key>}
           </span>
         </div>
