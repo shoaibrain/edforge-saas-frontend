@@ -45,8 +45,9 @@ function whoPays({ fee }: CatalogEntry): string {
 const monthlyTuition = (entries: readonly CatalogEntry[], grade: string) =>
   roundMoney(feesOfGrade(entries, grade).reduce((n, e) => (e.fee.feeType === 'tuition' && e.fee.frequency === 'monthly' && e.fee.assignmentMode !== 'opt_in' ? n + perBill(e.fee) : n), 0))
 
-const CARD = 'overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]'
-const ROW = cn('ef-press flex w-full items-center gap-3 border-b border-[rgb(var(--separator))] px-4 py-2.5 text-left last:border-b-0', focusRingInset)
+/** The kit's plain list: one surface, no rule between rows. */
+const CARD = 'ef-group overflow-hidden rounded-xl bg-background-secondary'
+const ROW = cn('ef-press flex w-full items-center gap-3 px-4 py-2 text-left', focusRingInset)
 
 export function GradeFees(p: GradeFeesProps) {
   const phone = useIsPhone()
@@ -81,11 +82,11 @@ export function GradeFees(p: GradeFeesProps) {
           {rows.map((e) => (
             <button key={e.key} type="button" data-row-id={e.fee.id} aria-current={p.selectedId === e.fee.id || undefined} onClick={() => p.onOpen(e)} className={cn(ROW, 'min-h-14', p.selectedId === e.fee.id && 'bg-[rgb(var(--background-tertiary))]')}>
               <span className="min-w-0 flex-1">
-                <span className="block text-[rgb(var(--text-primary))]">{e.fee.name}</span>
-                <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{how(e)}</span>
+                <span className="block text-base leading-5.5 font-medium text-text-primary">{e.fee.name}</span>
+                <span className="block text-phone-footnote leading-4.5 text-text-secondary">{how(e)}</span>
               </span>
               <span className="flex-none tabular-nums text-[rgb(var(--text-primary))]">{p.figure(perBill(e.fee))}</span>
-              <ChevronRight aria-hidden="true" className="h-4 w-4 flex-none text-[rgb(var(--text-tertiary))]" />
+              <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-primary" />
             </button>
           ))}
         </div>

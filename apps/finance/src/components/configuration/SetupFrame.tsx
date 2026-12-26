@@ -8,7 +8,7 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { MobilePageFrame, Tabs, useAccountBack, useIsPhone } from '@edforge/ui'
+import { MobilePageFrame, PageHead, Tabs, useAccountBack, useIsPhone } from '@edforge/ui'
 
 /** Fee setup is one place with three parts; each keeps its own address. */
 const PARTS = [
@@ -52,13 +52,7 @@ export function SetupFrame({ title, ownTitle = false, head, children }: { title:
   return (
     <div className="flex flex-col gap-5 p-6">
       {head ? (
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{title}</h1>
-            {head.line ? <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{head.line}</p> : null}
-          </div>
-          {head.actions ? <div className="flex flex-wrap items-center gap-2">{head.actions}</div> : null}
-        </div>
+        <PageHead title={title} sub={head.line} actions={head.actions} />
       ) : (
         !ownTitle && <h1 className="sr-only">{title}</h1>
       )}
