@@ -58,7 +58,7 @@ import { useClasses, type Classes } from './useClasses'
 // The kit's plain small button under a filtered-to-nothing list.
 const FILTER_ACT = cn('h-9 rounded-full px-4 text-sm font-semibold leading-[1.3] text-tint hover:underline touch:h-11', focusRing)
 
-const FOOT_LINK = cn('inline-flex min-h-11 items-center rounded-lg text-sm font-semibold leading-5.5 text-tint no-underline', focusRing)
+const FOOT_LINK = cn('inline-flex min-h-11 items-center rounded-lg text-sm font-semibold leading-5.5 text-[rgb(var(--tint-ink))] no-underline', focusRing)
 
 export function ClassesPage() {
   const { t } = useAcademicsI18n()
