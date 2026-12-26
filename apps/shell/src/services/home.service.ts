@@ -321,9 +321,9 @@ export interface ExamMarksProgress {
   marksLeft?: number
 }
 
-/** GET /academics/students?limit=1&total=true: a teacher is scoped server-side to the students of their own classrooms. */
+/** GET /academics/students?status=active&limit=1&total=true: enrolled students only, as the Students page counts; a teacher is scoped server-side to their own classrooms. */
 export async function getMyStudentsTotal(schoolId: string): Promise<number | null> {
-  const res = await apiGet<{ total?: number }>('/academics/students', { schoolId, limit: 1, total: true })
+  const res = await apiGet<{ total?: number }>('/academics/students', { schoolId, status: 'active', limit: 1, total: true })
   return typeof res.total === 'number' ? res.total : null
 }
 
