@@ -541,7 +541,6 @@
     }
   },
   "paymentsList": {
-    "title": "Payments",
     "gateway": "Gateway",
     "date": "Date",
     "refundSheet": {
@@ -605,6 +604,190 @@
         "singleInvoiceOnly": "Only for a payment made against a single invoice. Refund this one without lowering the charge, then adjust each invoice.",
         "approverOnly": "Only the school's Principal or a tenant administrator can lower a charge. Use Return money, or ask the Principal."
       }
+    }
+  },
+  "paymentsPage": {
+    "title": "Payments",
+    "today_one": "Today · {{n}} payment, {{amount}}",
+    "today_other": "Today · {{n}} payments, {{amount}}",
+    "todayDate": "Today · {{date}}",
+    "daySheet": "Day sheet",
+    "take": "Take payment",
+    "sendReceipts_one": "Send {{n}} receipt",
+    "sendReceipts_other": "Send {{n}} receipts",
+    "band": {
+      "month": "this month",
+      "cash": "{{amount}} cash in the drawer today",
+      "others": "{{amount}} by {{methods}}"
+    },
+    "offline": {
+      "title": "No internet.",
+      "asOf": "Payments as of {{time}}.",
+      "job": {
+        "take": "taking a payment",
+        "send": "sending receipts",
+        "print": "printing",
+        "daySheet": "the day sheet"
+      },
+      "needs_one": "{{what}} needs a connection.",
+      "needs_other": "{{what}} need a connection.",
+      "newer": "Reconnect to see newer ones.",
+      "paper": "Printing and sharing a receipt need a connection.",
+      "reverse": "Refunds and voids need a connection.",
+      "decide": "Approving and declining need a connection.",
+      "withdraw": "Withdrawing a request needs a connection."
+    },
+    "earlier": {
+      "title": "Earlier payments didn’t load",
+      "body": "Today’s are complete. Try again for earlier days.",
+      "retry": "Try again"
+    },
+    "failed": "Payments didn’t load",
+    "someFailed": "Some payments didn’t load",
+    "noun": "payments",
+    "search": "Name or receipt",
+    "paidBy": "Paid by",
+    "paidByAll": "All",
+    "notCash": "Everything but cash",
+    "takenBy": "Taken by",
+    "takenByAll": "Anyone",
+    "preset": {
+      "mine": "Today, mine",
+      "everyone": "Today, everyone",
+      "today": "Today",
+      "reversed": "Refunds and voids",
+      "waits": "Waits for approval",
+      "waitsForYou": "Waits for you",
+      "unsent": "Receipt not sent",
+      "all": "All payments"
+    },
+    "line": {
+      "mine_one": "{{n}} payment, {{amount}}, taken by you",
+      "mine_other": "{{n}} payments, {{amount}}, all taken by you",
+      "payments_one": "{{n}} payment, {{amount}}",
+      "payments_other": "{{n}} payments, {{amount}}",
+      "reversed": "{{n}} this month, {{amount}} in all",
+      "unsent_one": "{{n}} payment, {{amount}}. The receipt hasn’t gone to the parent yet.",
+      "unsent_other": "{{n}} payments, {{amount}}. The receipt hasn’t gone to the parent yet.",
+      "allSent": "Every receipt today has been sent.",
+      "waits": "No money goes back until {{name}} approves.",
+      "waitsForYou": "No money goes back until you approve.",
+      "found": "Search results across all payments",
+      "all": "Every payment, the latest first."
+    },
+    "none": {
+      "mine": "No payments yet today.",
+      "reversed": "Nothing refunded or voided this month.",
+      "month": "No payments yet this month.",
+      "ever": "No payments here.",
+      "filtered": "No payment matches.",
+      "showAll": "Show all",
+      "waits": "Nothing waits.",
+      "waitsForYou": "Refunds and voids the office asks for show up here and on Today.",
+      "waitsForName": "Refunds and voids you ask for show up here until {{name}} decides."
+    },
+    "col": {
+      "student": "Student",
+      "receipt": "Receipt",
+      "paidBy": "Paid by",
+      "amount": "Amount",
+      "action": "Action",
+      "happened": "What happened",
+      "takenBy": "Taken by",
+      "askedFor": "Asked for",
+      "askedBy": "Asked by"
+    },
+    "voided": "Voided",
+    "refunded": "Refunded",
+    "refund": "Refund",
+    "void": "Void",
+    "unnamed": "Payment",
+    "print": "Print",
+    "printAria": "Print again {{number}}",
+    "send": "Send",
+    "sendAria": "Send receipt {{number}}",
+    "sent_one": "Sent {{n}} receipt",
+    "sent_other": "Sent {{n}} receipts",
+    "sentTo": "Sent the receipt to {{name}}",
+    "notSent_one": "{{n}} receipt could not be sent. Print or share it instead.",
+    "notSent_other": "{{n}} receipts could not be sent. Print or share them instead.",
+    "look": {
+      "label": "Quick look",
+      "close": "Close",
+      "class": "{{grade}} · Receipt {{number}}",
+      "receiptOnly": "Receipt {{number}}",
+      "received": "Received",
+      "from": "from {{name}}",
+      "paid": "Paid",
+      "previousDues": "Previous balance",
+      "bills_one": "{{n}} bill",
+      "bills_other": "{{n}} bills",
+      "familyOwes": "Family owes now",
+      "nothing": "Nothing",
+      "receiptSent": "Receipt sent",
+      "notYet": "Not yet",
+      "sentUnknown": "Sent",
+      "delivery": {
+        "read": "Message in the app, read",
+        "delivered": "Message in the app, delivered",
+        "sent": "Sent",
+        "queued": "On its way",
+        "failed": "The message didn’t go"
+      },
+      "receivedBy": "Received by",
+      "you": "You",
+      "printAgain": "Print again",
+      "share": "Share",
+      "refund": "Refund",
+      "askRefund": "Ask to refund",
+      "void": "Void receipt",
+      "askVoid": "Ask to void",
+      "open": "Open the receipt",
+      "receipt": "Receipt",
+      "takenBy": "Taken by",
+      "approvedBy": "Approved by",
+      "voidedBy": "Voided by",
+      "sameDay": "{{name}}, the same day",
+      "onDay": "{{name}}, on {{date}}",
+      "moneyBack": "Money back",
+      "nothingLeft": "Nothing left the drawer",
+      "backSameDay": "To the parent by {{method}}, same day",
+      "backOn": "To the parent by {{method}}, {{date}}",
+      "statement": "Open statement",
+      "goesBackTo": "Goes back to",
+      "goesBackBy": "{{name}}, by {{method}}",
+      "askedBy": "Asked by",
+      "askedWhen": "{{name}}, on {{date}} at {{time}}",
+      "hint": "Waits for {{name}}. No money goes back until they approve."
+    },
+    "waiting": {
+      "declineVoidTitle": "Decline voiding the {{amount}} receipt?",
+      "declineVoidFailed": "Couldn’t decline the request."
+    },
+    "counter": {
+      "title": "The counter is open",
+      "none": "No payments yet today.",
+      "families_one": "One family said they would come in.",
+      "families_other": "{{n}} families said they would come in.",
+      "words": {
+        "2": "Two",
+        "3": "Three",
+        "4": "Four",
+        "5": "Five",
+        "6": "Six",
+        "7": "Seven",
+        "8": "Eight",
+        "9": "Nine"
+      },
+      "find": "Find a student or a family",
+      "expected": "Expected today",
+      "promised": "Promised {{amount}} today",
+      "promisedFull": "Promised the full {{amount}} today",
+      "take": "Take {{amount}}"
+    },
+    "method": {
+      "apple_pay": "Apple Pay",
+      "check": "Check"
     }
   },
   "recordPayment": {
@@ -1654,76 +1837,6 @@
     }
   },
   "paymentsMonth": {
-    "phone": {
-      "back": "Finance",
-      "allYear": "All of {{year}}",
-      "changeMonth": "Change month, now {{month}}",
-      "summary_one": "{{amount}} from {{count}} payment",
-      "summary_other": "{{amount}} from {{count}} payments",
-      "search": "Student or receipt number",
-      "refunded": "refunded",
-      "twice": "maybe recorded twice",
-      "yearsFailed": "The academic years could not be loaded.",
-      "summaryLead": "{{period}}: {{amount}}",
-      "summaryCount_one": "{{count}} payment",
-      "summaryCount_other": "{{count}} payments"
-    },
-    "band": "Payments by month",
-    "period": {
-      "allYear": "All of {{year}}",
-      "inProgress": "in progress",
-      "closed": "closed",
-      "notStarted": "not started"
-    },
-    "actions": {
-      "export": "Export",
-      "bill": "Bill students",
-      "takePayment": "Take a payment"
-    },
-    "strip": {
-      "label": "Month",
-      "now": "Now",
-      "allYear": "All year",
-      "allYearIncludingRefunded": "All year (including refunded)",
-      "aria": "{{month}}: {{kept}} collected on {{count}} payments",
-      "allAria": "All year: {{kept}} collected on {{count}} payments",
-      "cash": "Cash",
-      "bank": "Bank transfer",
-      "cheque": "Check",
-      "online": "Online",
-      "count": "payments",
-      "aria_one": "{{month}}: {{kept}} collected on {{count}} payment",
-      "allAria_one": "All year: {{kept}} collected on {{count}} payment",
-      "receivedHint": "Money received on these dates, including earlier years' dues"
-    },
-    "collected": {
-      "label": "Collected in {{month}}",
-      "labelYear": "Received in {{year}}",
-      "unit_one": "on {{count}} payment, after refunds",
-      "unit_other": "on {{count}} payments, after refunds",
-      "unitWithRefunded_one": "on {{count}} payment, including {{refunded}} refunded",
-      "unitWithRefunded_other": "on {{count}} payments, including {{refunded}} refunded",
-      "caption": "Cash {{cash}} · bank {{bank}} · cheque {{cheque}}",
-      "report": "Month report",
-      "bar": "Collected by method"
-    },
-    "drawer": {
-      "label": "Cash in the drawer, today",
-      "unit": "{{cashIn}} in · {{refunded}} refunded",
-      "caption_one": "{{count}} payment today",
-      "caption_other": "{{count}} payments today",
-      "other": "{{amount}} more by bank, cheque or online",
-      "close": "Count and close the day",
-      "labelOut": "Paid out today, more than came in"
-    },
-    "toolbar": {
-      "search": "Receipt, student or invoice",
-      "month": "Month",
-      "allYear": "All year",
-      "sort": "Sort",
-      "newest": "Newest first",
-      "largest": "Largest first"
-    },
     "methods": {
       "label": "Method",
       "all": "All",
@@ -1731,29 +1844,6 @@
       "bank_transfer": "Bank transfer",
       "cheque": "Check",
       "online": "Online"
-    },
-    "showing": {
-      "month": "Showing {{month}}",
-      "year": "Showing all of {{year}}",
-      "search": "Search results across all payments"
-    },
-    "table": {
-      "receipt": "Receipt",
-      "paidFor": "Paid for",
-      "applied": "Applied to",
-      "amount": "Amount",
-      "status": "Status",
-      "refunded": "−{{amount}} refunded",
-      "twice": "same as {{receipt}}?",
-      "rowAria": "{{receipt}}, {{who}}, {{amount}}, {{method}}",
-      "today": "Today",
-      "yesterday": "Yesterday",
-      "daySum_one": "{{count}} payment · {{kept}} kept · cash {{cash}}",
-      "daySum_other": "{{count}} payments · {{kept}} kept · cash {{cash}}",
-      "selectDay": "Select every payment on {{day}}",
-      "selectAll": "Select all shown",
-      "selectRow": "Select {{receipt}}",
-      "noReceipt": "No receipt yet"
     },
     "status": {
       "completed": "Received",
@@ -1763,27 +1853,6 @@
       "pending": "Pending",
       "processing": "Processing",
       "failed": "Failed"
-    },
-    "footer": {
-      "range": "{{from}}–{{to}} of {{total}}",
-      "rowsPerPage": "Rows per page",
-      "previous": "Previous page",
-      "next": "Next page",
-      "page": "Page {{page}}",
-      "nav": "Pages"
-    },
-    "empty": {
-      "month": "No payments came in during {{month}}",
-      "later": "{{month}} has not started; nothing received yet",
-      "filters": "No payments match these filters",
-      "clear": "Clear filters"
-    },
-    "loading": "Loading payments…",
-    "error": {
-      "title": "The payments could not be loaded",
-      "body": "No totals are shown, so nothing on this page is short.",
-      "retry": "Try again",
-      "exportFailed": "The payments could not be exported. Try again."
     },
     "closeDrawer": {
       "title": "Close the drawer for {{day}}",
@@ -1800,71 +1869,6 @@
       "short": "Short by",
       "closed": "Drawer closed on {{count}} cash payments.",
       "done": "Done"
-    },
-    "quick": {
-      "label": "Payment quick look",
-      "close": "Close quick look",
-      "words": "Amount in words",
-      "when": "{{date}} · {{time}}",
-      "paidBy": "Paid by",
-      "receivedBy": "Received by",
-      "where": "Where the money went",
-      "received": "Received",
-      "pdf": "Receipt PDF",
-      "send": "Send to guardian",
-      "open": "Open the receipt",
-      "refund": "Refund",
-      "void": "Void receipt",
-      "twice": "{{receipt}} and {{other}} paid the same amount on the same invoice within minutes. Void one if the family paid once.",
-      "refundedLine": "Refunded",
-      "voidedLine": "Voided · nothing kept"
-    },
-    "selection": {
-      "region": "Selected payments",
-      "summary_one": "{{count}} selected · {{kept}} kept · cash {{cash}}",
-      "summary_other": "{{count}} selected · {{kept}} kept · cash {{cash}}",
-      "send": "Send to guardians",
-      "pdfs": "Download PDFs",
-      "export": "Export rows",
-      "voidOne": "Void {{receipt}}, keep {{other}}"
-    },
-    "pending": {
-      "monthReport": "Month report",
-      "closeDay": "Count and close the day",
-      "send": "Send to guardians"
-    },
-    "counting": "Counting…",
-    "totals": {
-      "failed": "The totals didn't load.",
-      "truncated": "“All year” and Collected may be short: the server stopped counting before the last payment."
-    },
-    "fix": {
-      "label": "To fix · {{scope}}",
-      "twice": "Paid twice?",
-      "refunded": "Part refunded",
-      "voided": "Voided"
-    },
-    "counterOpen": {
-      "title": "The counter is open",
-      "today": "Today · {{date}}",
-      "noneYet": "No payments yet today.",
-      "expectedCount_one": "One family said they would come in.",
-      "expectedCount_other": "{{n}} families said they would come in.",
-      "countWords": {
-        "2": "Two",
-        "3": "Three",
-        "4": "Four",
-        "5": "Five",
-        "6": "Six",
-        "7": "Seven",
-        "8": "Eight",
-        "9": "Nine"
-      },
-      "find": "Find a student or a family",
-      "expected": "Expected today",
-      "promised": "Promised {{amount}} today",
-      "promisedFull": "Promised the full {{amount}} today",
-      "take": "Take {{amount}}"
     }
   },
   "bill": {
@@ -4418,20 +4422,10 @@
   },
   "phoneLists": {
     "payments": {
-      "list": "payments",
-      "method": "Method",
       "cash": "Cash",
       "bank": "Bank",
       "cheque": "Check",
-      "online": "Online",
-      "day": "Day",
-      "today": "Today",
-      "yesterday": "Yesterday",
-      "month": "Month",
-      "check": "To check",
-      "twice": "Maybe recorded twice",
-      "refunded": "Part refunded",
-      "voided": "Voided"
+      "online": "Online"
     },
     "invoices": {
       "list": "invoices",
