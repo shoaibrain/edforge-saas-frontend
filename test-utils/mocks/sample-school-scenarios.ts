@@ -19,6 +19,7 @@ import { DRAWN_INVOICE, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, drawnAccou
 import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked } from './sample-school'
+import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -82,7 +83,9 @@ const bigCounter = [
 
 const DRIVER = 'people-transport-driver-trip'
 const PARENT = 'people-transport-parent-bus'
+const COLLECT = 'people-transport-someone-else'
 const EXAMS = 'academics-exams-list'
+const OVERVIEW = 'academics-overview-overview'
 const TODAY_PAGE = 'shell-today-today'
 const STUDENT_TODAY = 'shell-today-student'
 const A = '/api/academics'
@@ -141,6 +144,12 @@ const yesterday = marks(({ request }) => {
     status: name(x) === 'Naomi Thompson' ? 'absent' : 'present', parentNotified: false, createdAt: saved, updatedAt: saved, version: 1,
   }))
   return HttpResponse.json({ items, hasMore: false })
+})
+
+/** The nurse's one line for the first student of Grade 8 B, as the design words it. */
+const nursesLine = http.get('/api/academics/schools/:schoolId/health-alerts', () => {
+  const student = studentNamed('Ethan Carter')
+  return HttpResponse.json({ items: [{ studentId: student.id, studentName: name(student), alert: "Asthma · inhaler in the nurse's room", source: 'nurse' }] })
 })
 
 type Mark = Partial<Pick<SectionAttendanceResponseDto, 'status' | 'excuseReason' | 'checkInTime'>>
@@ -237,6 +246,8 @@ const reminders = [
 const onlyEthan = http.get('/api/academics/students', () => HttpResponse.json({ items: [studentListItem(studentNamed('Ethan Carter'), 'office', new Set())], hasMore: false, total: 1 }))
 const bus = (answer: Parameters<typeof http.get>[1]) => http.get(`${T}/students/:studentId/bus`, answer)
 
+const collectors = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/students/:studentId/collectors', answer)
+
 /** The moment and the last place the lost-signal states draw. */
 export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, '08:03') }, parent: { now: at(TODAY, '08:10'), last: at(TODAY, '08:03') } } as const
 
@@ -304,6 +315,19 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+/** The attendance read of the Academics overview, answered another way. */
+const overviewDay = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/attendance/overview', answer)
+const noClassesYet = overviewDay(() => {
+  const day = attendanceOverview()
+  return HttpResponse.json({ ...day, sectionCompletion: { totalSections: 0, sectionsWithAttendance: 0, sections: [] } })
+})
+/** Six register classes still to take attendance. */
+const sixNotTaken = overviewDay(() => {
+  const day = attendanceOverview()
+  const late = new Set(day.sectionCompletion.sections.filter((x) => x.keepsDailyRegister).slice(0, 6).map((x) => x.sectionId))
+  const sections = day.sectionCompletion.sections.map((x) => (late.has(x.sectionId) ? { ...x, isComplete: false, recordedCount: 0, presentCount: undefined, takenAt: undefined } : x))
+  return HttpResponse.json({ ...day, sectionCompletion: { ...day.sectionCompletion, sections } })
+})
 // Notification settings: each persona's own categories and the titles the design prints for them.
 const PREFS = 'pending-messages-preferences'
 const NOTES: Record<string, ReadonlyArray<readonly [string, string, string]>> = {
@@ -413,6 +437,10 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STAFF_ROLL}:empty`]: [rollRead([]), http.get('/api/schools/:schoolId/calendar-dates', () => HttpResponse.json({ items: [{ date: TODAY, isHoliday: true }] }))],
   [`${STAFF_ROLL}:loading`]: [staffDay(held)],
   [`${STAFF_ROLL}:error`]: [staffDay(failed('Staff attendance'))],
+  'pending-forms-compose:default': [http.get('/api/academics/forms/:formId', ({ params }) => (params.formId === DRAFT_FORM ? HttpResponse.json(draftForm()) : undefined))],
+  'final-inquiries-public-form:default': [
+    http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
+  ],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
@@ -457,6 +485,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${DRIVER}:before`]: [],
   [`${DRIVER}:delay`]: [],
   [`${DRIVER}:done`]: [],
+  // The server serves no school closure yet, so a closed day reads the school as it is.
+  [`${DRIVER}:empty`]: [],
   [`${DRIVER}:stand-in`]: [],
   [`${DRIVER}:stopped`]: [],
   // "Location isn't sending from either phone": the server's last place is 17 minutes old.
@@ -477,10 +507,28 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${PARENT}:no-bus`]: [onlyEthan, bus(() => HttpResponse.json({ bus: null }))],
   [`${PARENT}:loading`]: [onlyEthan, bus(held)],
 
+  [`${COLLECT}:default`]: [onlyEthan],
+  [`${COLLECT}:new-person`]: [onlyEthan],
+  [`${COLLECT}:friend`]: [onlyEthan],
+  [`${COLLECT}:sent`]: [onlyEthan],
+  [`${COLLECT}:save-error`]: [onlyEthan],
+  [`${COLLECT}:offline`]: [onlyEthan],
+  [`${COLLECT}:empty`]: [onlyEthan, collectors(({ params }) => HttpResponse.json({ studentId: params.studentId, items: [] }))],
+  [`${COLLECT}:error`]: [onlyEthan, collectors(failed('The list'))],
+  [`${COLLECT}:loading`]: [onlyEthan, collectors(held)],
+
   [`${EXAMS}:default`]: [],
   // Offline reads the school as it is; the harness cuts the signal once the page has read it.
   [`${EXAMS}:offline`]: [],
   [`${EXAMS}:big`]: [exams(({ request }) => HttpResponse.json({ items: examsFor('admin', new URL(request.url), MANY_EXAMS), hasMore: false }))],
+  [`${OVERVIEW}:default`]: [],
+  [`${OVERVIEW}:offline`]: [],
+  [`${OVERVIEW}:empty`]: [noClassesYet],
+  [`${OVERVIEW}:big`]: [sixNotTaken],
+  [`${OVERVIEW}:loading`]: [overviewDay(held)],
+  [`${OVERVIEW}:error`]: [overviewDay(failed('Attendance'))],
+  [`${OVERVIEW}:no-access`]: [overviewDay(forbidden)],
+
   [`${EXAMS}:empty`]: [exams(() => HttpResponse.json({ items: [], hasMore: false }))],
   [`${EXAMS}:error`]: [exams(() => HttpResponse.json({ message: 'Exams could not be read' }, { status: 500 }))],
   [`${EXAMS}:loading`]: [exams(held)],
@@ -504,8 +552,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
 
   // Grade 8 B at 9:41 AM or later: the school's own marks are the saved roll (Owen Wright late at 9:36 AM, Simon Myers absent).
   [`${ROLL}:default`]: [],
-  // The design's alert slot: the school as it is.
-  [`${ROLL}:alert`]: [],
+  [`${ROLL}:alert`]: [nursesLine],
   [`${ROLL}:saved`]: [],
   [`${ROLL}:reason`]: [savedDay(TODAY, { 'Owen Wright': { status: 'late', checkInTime: '09:36' }, 'Simon Myers': { status: 'excused', excuseReason: 'sick' } }, '09:41')],
   [`${ROLL}:changing`]: [],
