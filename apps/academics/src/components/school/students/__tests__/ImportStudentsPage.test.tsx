@@ -388,6 +388,13 @@ describe('ImportStudentsPage', () => {
     expect(await screen.findByRole('button', { name: /Add 2/ })).toBeInTheDocument()
   })
 
+  it('says in plain words that a check got no answer, never "may have been saved"', async () => {
+    apiPost.mockRejectedValueOnce(new AxiosError('Network Error', 'ERR_NETWORK', { method: 'post' } as never))
+    render(page())
+    await drop(FILE)
+    expect(await screen.findByText("The rows couldn't be checked: Couldn’t reach EdForge. Check your connection and try again.")).toBeInTheDocument()
+  })
+
   it('matches another system from its saved columns and goes straight to the check', async () => {
     mappings = [{ source: 'other', columns: { fullName: 'Pupil', dateOfBirth: 'Born on', gender: 'Sex', gradeLevel: 'Std' }, updatedBy: 'u', updatedAt: '2026-11-20T00:00:00Z' }]
     apiPost.mockResolvedValue(result(true, [{ row: 1, outcome: 'new', reasons: [] }]))
