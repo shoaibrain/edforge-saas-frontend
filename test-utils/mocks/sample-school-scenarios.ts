@@ -805,7 +805,13 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${COLLECT}:sent`]: [onlyEthan],
   [`${COLLECT}:save-error`]: [onlyEthan],
   [`${COLLECT}:offline`]: [onlyEthan],
-  [`${COLLECT}:empty`]: [onlyEthan, collectors(({ params }) => HttpResponse.json({ studentId: params.studentId, items: [] }))],
+  [`${COLLECT}:empty`]: [onlyEthan, collectors(({ params }) => HttpResponse.json({
+    studentId: params.studentId,
+    items: ['Sarah Carter:Mother', 'Robert Carter:Father'].map((p) => {
+      const [name, relationship] = p.split(':')
+      return { collectorId: `col-${name}`, name, relationship, kind: 'standing', source: 'guardian', status: 'active' }
+    }),
+  }))],
   [`${COLLECT}:error`]: [onlyEthan, collectors(failed('The list'))],
   [`${COLLECT}:loading`]: [onlyEthan, collectors(held)],
 

@@ -747,7 +747,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
         studentId: params.studentId,
         items: [
           { collectorId: 'col-maya', name: 'Maya Carter', relationship: 'Aunt', kind: 'standing', status: 'active' },
-          { collectorId: 'col-robert', name: 'Robert Carter', relationship: 'Father', kind: 'standing', status: 'active' },
+          { collectorId: 'col-sarah', name: 'Sarah Carter', relationship: 'Mother', kind: 'standing', source: 'guardian', status: 'active' },
+          { collectorId: 'col-robert', name: 'Robert Carter', relationship: 'Father', kind: 'standing', source: 'guardian', status: 'active' },
           { collectorId: 'col-linda', name: 'Linda Carter', relationship: 'Grandmother', kind: 'standing', status: 'active' },
         ],
       }),

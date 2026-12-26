@@ -72,7 +72,7 @@ test('@phone a parent names who collects their child this afternoon', async ({ p
   await expect(page.getByRole('heading', { level: 1, name: 'Who collects Ethan today' })).toBeVisible()
   await page.getByRole('button', { name: /Maya Carter/ }).click()
   await shot(page, 'collect')
-  await page.getByRole('button', { name: 'Maya Carter collects Ethan today' }).click()
+  await page.getByRole('button', { name: /^Maya collects Ethan .*today$/ }).click()
   await expect.poll(() => sent.length).toBe(1)
   expect(sent[0]).toMatchObject({ kind: 'otherCollector', collectorId: 'c-maya', directions: ['from_school'], dates: ['2027-02-10'] })
 })
