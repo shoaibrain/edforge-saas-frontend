@@ -6,7 +6,7 @@
 
 import { readPaymentTargets, type Payment, type PaymentTarget } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { formatDateDual } from '../utils/format-date'
+import { formatDate } from '../utils/format-date'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -79,7 +79,7 @@ export function paymentTargetLabel(
     const asOf = previous[0].asOf
     previousPart =
       asOf && !invoicePart
-        ? t('paymentTargets.previousBalanceAsOf', { date: formatDateDual(asOf, settings) })
+        ? t('paymentTargets.previousBalanceAsOf', { date: formatDate(asOf, settings) })
         : t('paymentTargets.previousBalance')
   }
   return [invoicePart, previousPart].filter(Boolean).join(' + ') || null
