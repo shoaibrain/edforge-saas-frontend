@@ -9,6 +9,7 @@
  * - Each row has a sub line and at most one note line under it.
  */
 import type { ExamResponseDto, ExamStatus } from '@aibrains/shared-types'
+import { schoolDayOf } from '@edforge/date-utils'
 import { resultsBuilt } from './buckets'
 import { gradeListLabel } from './grades'
 import { mayHaveStopped } from './list-view'
@@ -109,7 +110,7 @@ export function examRow(exam: ExamResponseDto, t: Translate, dates: ExamDates, t
       break
     case 'published':
       sub = join([
-        exam.publishedAt ? t('examsList.publishedOn', { date: dates.monthDay(exam.publishedAt.slice(0, 10)) }) : t('examsList.published'),
+        exam.publishedAt ? t('examsList.publishedOn', { date: dates.monthDay(schoolDayOf(exam.publishedAt) ?? '') }) : t('examsList.published'),
         exam.resultCardsPublishedCount ? t('examsList.students', { count: exam.resultCardsPublishedCount }) : null,
       ])
       break
