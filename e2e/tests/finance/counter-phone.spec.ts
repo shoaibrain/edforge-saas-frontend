@@ -46,6 +46,25 @@ test.describe('The counter on a phone', () => {
     await expectTapTargets(page.getByRole('button', { name: /^Take NPR/ }))
   })
 
+  test('at 320 wide with 32px text the student and Change stay readable and apart @phone', async ({ page }) => {
+    await mockFinanceApi(page, { invoices })
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto(URL)
+    await expect(page.getByLabel('Amount received')).toBeVisible()
+    await page.addStyleTag({ content: 'html{font-size:32px}' })
+
+    const change = page.getByRole('button', { name: 'Change' })
+    const name = change.locator('xpath=preceding-sibling::div[1]/b')
+    const contact = change.locator('xpath=preceding-sibling::div[1]/span')
+    expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    const button = await change.boundingBox()
+    const text = await contact.boundingBox()
+    const apart = button!.y >= text!.y + text!.height || button!.x >= text!.x + text!.width
+    expect(apart).toBe(true)
+    expect(await contact.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await page.screenshot({ path: '/tmp/shots/new-320.png', fullPage: true })
+  })
+
   test('at 200% text on a narrow phone the name stays whole and the amount sits clear of the bill @phone', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 })
     await mockFinanceApi(page, { invoices: [invoice({ id: 'inv-big', invoiceNumber: 'INV-2082-0201', amountDue: 82150, grandTotal: 82150, dueDate: '2026-08-01' })] })
