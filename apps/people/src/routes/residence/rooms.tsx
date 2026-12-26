@@ -58,7 +58,7 @@ function Rooms() {
   const residence = open.find((r) => r.residenceId === picked) ?? linked ?? own ?? open[0]
   const title = t('rooms.title')
   const shell = (body: React.ReactNode, sub?: string, primary?: PageHeroPrimary) => (
-    <ResidenceFrame title={title} sub={sub} head={<PageHero variant="page" title={title} description={sub} descriptionBelow primary={primary} />}>
+    <ResidenceFrame title={title} sub={sub} schoolLine head={<PageHero variant="page" title={title} description={sub} descriptionBelow primary={primary} />}>
       <div className="flex flex-col gap-4">{body}</div>
     </ResidenceFrame>
   )
