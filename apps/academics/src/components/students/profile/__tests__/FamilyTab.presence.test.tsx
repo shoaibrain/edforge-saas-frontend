@@ -5,6 +5,9 @@ import { ABACContext } from '@edforge/abac'
 import { initI18n } from '@edforge/i18n'
 import { apiGet } from '@edforge/api-client'
 import type * as ApiClient from '@edforge/api-client'
+// Own-record marks only here; FamilyTab.sibling-marks holds the brothers' and sisters' rule.
+vi.mock('../../../../hooks/useSiblingMarks', () => ({ useSiblingMarks: () => () => 'clear' }))
+
 import { FamilyTab } from '../FamilyTab'
 
 vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<typeof ApiClient>()), apiGet: vi.fn() }))

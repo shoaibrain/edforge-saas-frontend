@@ -30,6 +30,7 @@ import { usePresenceSummary } from '../../../hooks/usePresenceSummary'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
 import { callablePhone } from '../../../lib/school/students'
+import { useSiblingMarks, type SiblingMark } from '../../../hooks/useSiblingMarks'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
 
 // ============================================================================
@@ -91,7 +92,9 @@ function GuardianRow({
   onRepairLink,
   repairing,
   canEdit,
+  mark,
 }: {
+  mark: SiblingMark
   guardian: Guardian
   relationships: string[]
   presence?: PresenceSummaryItem
@@ -113,9 +116,9 @@ function GuardianRow({
   const canRepair = canEdit && !!onRepairLink && !!guardian.guardianId && !!guardian.email && status !== 'linked' && status !== 'invited'
   const coarseBand = presence ? presenceBandOf(presence) : null
   const guardianName = `${guardian.firstName} ${guardian.lastName}`.trim()
-  const callPhone = callablePhone(guardian)
   // A contact-restricted guardian is a name and the mark: no link, and no number a phone would turn into one.
-  const shown = guardian.contactRestricted ? undefined : guardian
+  const shown = guardian.contactRestricted || mark !== 'clear' ? undefined : guardian
+  const callPhone = callablePhone(shown)
 
   return (
     <div className="py-4 first:pt-0 last:pb-0 border-b border-border-tertiary last:border-0">
@@ -168,7 +171,7 @@ function GuardianRow({
                 {t('guardian.pickupAuth')}
               </span>
             )}
-            <GuardianContactMarker guardian={guardian} />
+            <GuardianContactMarker guardian={mark === 'marked' ? { ...guardian, contactRestricted: true } : guardian} />
           </div>
           </div>
         </div>
@@ -261,7 +264,8 @@ function GuardianRow({
 // EMERGENCY CONTACT ROW
 // ============================================================================
 
-function EmergencyContactRow({ contact, index }: { contact: EmergencyContact; index: number }) {
+function EmergencyContactRow({ contact, index, mark }: { contact: EmergencyContact; index: number; mark: SiblingMark }) {
+  const { t } = useTranslation('academics')
   return (
     <div className="flex items-center gap-4 py-3 border-b border-border-tertiary last:border-0">
       <div className="flex-shrink-0 w-7 h-7 rounded-full bg-[rgb(var(--state-danger-bg)/0.18)] flex items-center justify-center text-xs font-semibold text-[rgb(var(--state-danger-fg))]">
@@ -271,13 +275,17 @@ function EmergencyContactRow({ contact, index }: { contact: EmergencyContact; in
         <p className="text-sm font-medium text-text-primary">{contact.name}</p>
         <p className="text-xs text-text-secondary">{contact.relationship}</p>
       </div>
-      <a
-        href={`tel:${contact.phone}`}
-        className="text-sm text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1.5"
-      >
-        <Phone className="w-3.5 h-3.5" />
-        {contact.phone}
-      </a>
+      {mark === 'clear' ? (
+        <a
+          href={`tel:${contact.phone}`}
+          className="text-sm text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1.5"
+        >
+          <Phone className="w-3.5 h-3.5" />
+          {contact.phone}
+        </a>
+      ) : mark === 'marked' ? (
+        <span className="text-sm text-text-secondary">{t('guardian.contactRestricted')}</span>
+      ) : null}
     </div>
   )
 }
@@ -304,6 +312,7 @@ export function FamilyTab({
   const canSeePresence = !!user && !isParentOrStudent
   const presence = usePresenceSummary(canSeePresence)
   const studentName = [student.firstName, student.lastName].filter(Boolean).join(' ')
+  const markOf = useSiblingMarks({ studentId: student.studentId, schoolId, guardians: student.guardians }, { enabled: !isParentOrStudent })
   const guardians = student.guardians || []
   const emergencyContacts = student.emergencyContacts || []
   // Giving access may email the guardian an invitation, so it is confirmed first.
@@ -360,6 +369,7 @@ export function FamilyTab({
             {sortedGuardians.map(({ guardian, relationships }, index) => (
               <GuardianRow
                 key={guardian.guardianId || index}
+                mark={markOf({ name: `${guardian.firstName} ${guardian.lastName}`, phone: guardian.phone, email: guardian.email, contactId: guardian.guardianId })}
                 guardian={guardian}
                 relationships={relationships}
                 presence={canSeePresence && guardian.guardianId ? presence.data?.[guardian.guardianId] : undefined}
@@ -413,7 +423,7 @@ export function FamilyTab({
         ) : (
           <div>
             {sortedEmergencyContacts.map((contact, index) => (
-              <EmergencyContactRow key={index} contact={contact} index={index} />
+              <EmergencyContactRow key={index} contact={contact} index={index} mark={markOf({ name: contact.name, phone: contact.phone })} />
             ))}
           </div>
         )}
