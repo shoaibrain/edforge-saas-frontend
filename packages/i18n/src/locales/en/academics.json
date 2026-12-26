@@ -2523,6 +2523,7 @@
       "attachments": "Attachments:"
     },
     "empty": {
+      "noAccess": "This class is for its teachers",
       "sectionNotFound": "Classroom not found",
       "sectionNotFoundDescription": "This classroom may have been removed, or you don't have access to it."
     },
@@ -3716,7 +3717,8 @@
       "absent3": "Absent 3+ days",
       "takeAttendance": "Take attendance",
       "enterMarks": "Enter marks"
-    }
+    },
+    "examsLink": "Exams"
   },
   "family": {
     "title": "Family",
@@ -6888,6 +6890,11 @@
     }
   },
   "takeAttendance": {
+    "alerts": {
+      "seat": "Alert",
+      "loading": "Loading health alerts…",
+      "failed": "Health alerts didn't load. Some students may have one."
+    },
     "title": "{{name}} attendance",
     "titleLoading": "Attendance",
     "short": "Attendance · {{code}}",
