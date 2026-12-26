@@ -58,7 +58,7 @@ import {
   noticeReaders,
   periodsOn,
   rosterDto,
-  sectionAttendance,
+  sectionAttendance, sectionAttendanceDays,
   sectionById,
   sectionsSummary,
   staffAttendanceDay,
@@ -628,6 +628,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/section-attendance`, ({ request }) => {
       const url = new URL(request.url)
       const s = sectionById(url.searchParams.get('sectionId'))
+      const from = url.searchParams.get('from')
+      const to = url.searchParams.get('to')
+      if (from && to) return HttpResponse.json({ sectionId: url.searchParams.get('sectionId'), schoolId: SAMPLE.school.id, from, to, dates: s ? sectionAttendanceDays(s, from, to) : [] })
       return HttpResponse.json({ items: s ? sectionAttendance(s, url.searchParams.get('date') ?? TODAY) : [], hasMore: false })
     }),
     // Nobody has an alert here; the Take attendance `alert` state names one.

@@ -73,6 +73,12 @@ export const ENROLLED_IN_ANOTHER_GRADE = { student: 'Abigail Snyder', classKey: 
 
 /** Take attendance: Grade 8 B as its teacher saved it at 9:41 AM. Zoe Morris has no mark: her mother asked for sick leave. */
 export const HOMEROOM_ROLL = { classKey: '8B', late: { 'Owen Wright': '09:36' }, absent: ['Simon Myers'], noMark: ['Zoe Morris'], savedAt: '09:41' } as const
+/** Grade 8 B's register on the three school days before today, as the classroom stream draws them. */
+export const EARLIER_ROLLS = [
+  { date: '2027-02-05', absent: ['Simon Myers', 'Damian Russell'], savedAt: '09:35' },
+  { date: '2027-02-08', absent: [] as string[], savedAt: '09:41' },
+  { date: '2027-02-09', absent: ['Simon Myers'], savedAt: '09:36' },
+]
 /**
  * Claire Greene's two periods marked by 10:48 AM. Grade 8 B's is Today's "2 are absent and 1 came in late";
  * Grade 10 A's is Today's "17 of 18 in", saved at a time no screen draws.
