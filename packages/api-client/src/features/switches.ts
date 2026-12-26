@@ -88,12 +88,13 @@ export const switchUnread = (switches: FeatureSwitches | undefined, key: Feature
   !LOCAL_DEFAULT_ON.has(key) && !!switches && switches[key] === undefined && ACADEMICS_ALWAYS_NAMES.every((k) => switches[k] === undefined)
 
 const FRESH_SWITCHES_MS = 5 * 60 * 1000
+const PART_ANSWER_MS = 15 * 1000
 
 export const featureSwitchesQuery = (who: StorageOwner | null = storageOwner()) => ({
   queryKey: featureSwitchesKey(who),
   queryFn: fetchFeatureSwitches,
-  // A part answer is asked for again on the next visit.
-  staleTime: (query: { state: { data?: FeatureSwitches } }) => (switchUnread(query.state.data, 'acadConversations') ? 0 : FRESH_SWITCHES_MS),
+  // A part answer is soon asked for again.
+  staleTime: (query: { state: { data?: FeatureSwitches } }) => (switchUnread(query.state.data, 'acadConversations') ? PART_ANSWER_MS : FRESH_SWITCHES_MS),
   retry: false,
   refetchOnWindowFocus: false,
 })

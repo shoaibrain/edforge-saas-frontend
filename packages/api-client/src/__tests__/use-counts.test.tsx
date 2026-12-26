@@ -14,8 +14,7 @@ const refusal = (status: number, code: string) => Object.assign(new Error(code),
 
 function mount<T>(use: () => T, switches: Record<string, boolean> | null = {}) {
   const client = new QueryClient()
-  // A full server answer names the library switch; without one the app asks again.
-  if (switches) client.setQueryData(featureSwitchesKey(), { acadLibrary: false, ...switches })
+  if (switches) client.setQueryData(featureSwitchesKey(), switches)
   const wrapper = ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children)
   return { client, ...renderHook(use, { wrapper }) }
 }
