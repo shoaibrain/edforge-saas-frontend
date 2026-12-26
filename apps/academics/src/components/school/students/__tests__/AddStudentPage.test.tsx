@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -181,6 +181,18 @@ describe('Admit a student', () => {
     await user.type(screen.getByLabelText("Mother's name"), 'Sita Sharma')
     await user.click(screen.getByText('Blank page'))
     await waitFor(() => expect(screen.queryByLabelText("Mother's name")).not.toBeInTheDocument())
+  })
+
+  it('stays open for a tap on a control that takes no focus, as on iPhone', async () => {
+    const user = userEvent.setup()
+    show()
+    await user.type(screen.getByLabelText("Parent's mobile"), '9841111111')
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/families/search', expect.anything()))
+    const mother = screen.getByLabelText("Mother's name")
+    await user.type(mother, 'Sita Sharma')
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Child' }))
+    fireEvent.blur(mother)
+    expect(screen.getByLabelText("Mother's name")).toBeInTheDocument()
   })
 
   it('says which health note is too long for the record, and keeps Admit locked until it is shortened', async () => {
