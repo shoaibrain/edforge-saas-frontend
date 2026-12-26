@@ -66,6 +66,29 @@ describe('the child a parent page is about', () => {
   })
 })
 
+describe('the child picker by keyboard', () => {
+  beforeEach(() => {
+    mockedGet.mockReset()
+    mockedGet.mockResolvedValue(TWO)
+    at.search = {}
+  })
+
+  it('says it is open, marks the chosen child, and closes on Escape with focus back', async () => {
+    renderLayout()
+    const toggle = await screen.findByRole('button', { name: /Ana Reed/ })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const other = screen.getByRole('button', { name: /Ben Reed/ })
+    expect(other).not.toHaveAttribute('aria-current')
+    expect(screen.getAllByRole('button', { name: /Ana Reed/ })[1]).toHaveAttribute('aria-current', 'true')
+    other.focus()
+    fireEvent.keyDown(other, { key: 'Escape' })
+    expect(screen.queryByRole('button', { name: /Ben Reed/ })).not.toBeInTheDocument()
+    expect(toggle).toHaveFocus()
+  })
+})
+
 describe('parent portal access', () => {
   beforeEach(() => {
     mockedGet.mockReset()
