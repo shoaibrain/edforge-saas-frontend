@@ -103,7 +103,8 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     }
     const { card, bell, day } = read.view
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
-    const homework = card && href('classroom/stream', { sectionId: card.sectionId })
+    const room = card && href('classroom/stream', { sectionId: card.sectionId })
+    const homework = room && `${room}?tab=classwork&mode=new&type=assignment`
     const seeDay = href('calendar/day')
     return (
       <>

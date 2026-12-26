@@ -64,6 +64,7 @@ import type { SectionTimetableResponseDto } from '@aibrains/shared-types'
 import type { DayItem } from '../home/phone/TodayLists'
 import type { DeckAbilities } from '../home/phone/TodayDeck'
 import { useNum, useWholeMoney } from '../home/phone/hooks'
+import { roomLabel } from '../../lib/room-label'
 
 const JUST_NOW = 5
 
@@ -346,7 +347,7 @@ export function useTeacherToday(
       const cover = coverOf(dated, sectionId, periodId)
       if (cover !== null) return cover ? t('todayPage.coveredBy', { name: cover }) : t('todayPage.covered')
       if (coverUnknown) return t('todayPage.coverUnavailable')
-      return room ? t('phoneToday.deck.upNext.room', { room }) : undefined
+      return room ? roomLabel(room, (r) => t('phoneToday.deck.upNext.room', { room: r })) : undefined
     }
     const items: DayItem[] = showDay
       ? day.rows.map((r) =>
