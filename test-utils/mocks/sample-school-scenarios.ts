@@ -165,6 +165,17 @@ const TEACHES = [
     })
     return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
   }),
+  // Their two classes are their own, and not yet marked.
+  http.get(`${A}/sections/summary`, () => {
+    const summary = sectionsSummary()
+    const own = summary.items
+      .flatMap((s) => {
+        const taught = PRINCIPAL_TEACHES.find((t) => t.section === s.sectionName)
+        const period = taught && periodsOn(TODAY).find((p) => p.order === taught.order && p.sectionName === taught.section)
+        return period ? [{ ...s, sectionId: `taught-${period.sectionId}`, attendance: { ...s.attendance, state: 'not_started' as const } }] : []
+      })
+    return HttpResponse.json({ ...summary, items: [...summary.items, ...own] })
+  }),
 ]
 const LEAVE_SCHOOL = 'pending-leaving-leave-school'
 const withdraw = (answer: Parameters<typeof http.post>[1]) => http.post('/api/academics/schools/:schoolId/years/:yearId/students/:studentId/withdraw', answer)
@@ -333,14 +344,6 @@ const QUIET_MORNING: readonly HttpHandler[] = [
     if (q.get('view') !== 'timetable' || ['from', 'teacher', 'staffId', 'studentId', 'sectionId'].some((k) => q.get(k))) return
     const periods = periodsOn(TODAY).map((p) => ({ ...p, cover: { substituteStaffId: p.cover?.substituteStaffId ?? p.staff[0]?.staffId ?? '' }, coverNeeded: false }))
     return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
-  }),
-  // Their two classes are their own, and not yet marked.
-  http.get(`${A}/sections/summary`, () => {
-    const summary = sectionsSummary()
-    const own = summary.items
-      .filter((s) => PRINCIPAL_TEACHES.some((t) => t.section === s.sectionName))
-      .map((s) => ({ ...s, sectionId: `taught-${s.sectionId}`, attendance: { ...s.attendance, state: 'not_started' } }))
-    return HttpResponse.json({ ...summary, items: [...summary.items, ...own] })
   }),
 ]
 
