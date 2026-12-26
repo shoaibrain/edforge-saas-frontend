@@ -16,9 +16,17 @@ describe('invoices search', () => {
 })
 
 describe('payments search', () => {
-  it('validates method and flags', () => {
-    expect(validatePaymentsSearch({ method: 'cheque', flag: 'twice', month: '2083-08' })).toMatchObject({ method: 'cheque', flag: 'twice', month: '2083-08' })
-    expect(validatePaymentsSearch({ method: 'card' }).method).toBeUndefined()
+  it('keeps a known preset, the filters and the open row, and drops what the old page asked for', () => {
+    expect(validatePaymentsSearch({ show: 'waiting', method: 'cheque', by: 'u-1', sel: 'p-1' })).toEqual({ show: 'waiting', method: 'cheque', by: 'u-1', q: undefined, sel: 'p-1' })
+    expect(validatePaymentsSearch({ show: 'yesterday', flag: 'twice' })).toEqual({})
+  })
+
+  it('opens a saved month link on that month, and month=all on every payment', () => {
+    expect(validatePaymentsSearch({ month: 'all', q: 'sita' })).toEqual({ show: 'all', q: 'sita' })
+    expect(validatePaymentsSearch({ month: '2083-08' })).toEqual({ show: 'month', month: '2083-08' })
+    expect(validatePaymentsSearch({ show: 'today', month: '2083-08' })).toEqual({ show: 'today' })
+    expect(validatePaymentsSearch({ show: 'month', month: 'all' })).toEqual({ show: 'month' })
+    expect(validatePaymentsSearch({ month: '2083-13' })).toEqual({})
   })
 })
 
@@ -34,7 +42,7 @@ describe('pages', () => {
   it('reads page and size from the URL, dropping page 1 and sizes not offered', () => {
     expect(validateInvoicesSearch({ page: '3', size: '100' })).toMatchObject({ page: 3, size: 100 })
     expect(validateInvoicesSearch({ page: '1', size: '30' })).toMatchObject({ page: undefined, size: undefined })
-    expect(validatePaymentsSearch({ page: 'x', size: 25 })).toMatchObject({ page: undefined, size: 25 })
+    expect(validateInvoicesSearch({ page: 'x', size: 25 })).toMatchObject({ page: undefined, size: 25 })
   })
 
   it('slices a page and clamps a page past the end to the last', () => {
