@@ -39,7 +39,7 @@ export function PhoneEnrollments() {
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = list
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, list.data?.pages.length])
   const waitingTotal = useStudentTotal(schoolId, { status: 'pending' })
   const waiting = useStudents({ schoolId, filters: { status: 'pending' }, limit: PAGE })
   const [segment, setSegment] = useState<Segment | null>(null)

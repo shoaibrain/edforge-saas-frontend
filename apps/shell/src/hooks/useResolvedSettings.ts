@@ -32,9 +32,10 @@ export function useResolvedSettings({
         ws?.defaultCurrency ?? SYSTEM_DEFAULTS.currency,
       currencyConfigured: !!ws?.defaultCurrency,
 
-      timezone:
-        ws?.defaultTimezone ??
-        SYSTEM_DEFAULTS.timezone,
+      // Not loaded: the UTC default would name yesterday east of UTC, so the device's zone stands in.
+      timezone: ws
+        ? ws.defaultTimezone ?? SYSTEM_DEFAULTS.timezone
+        : Intl.DateTimeFormat().resolvedOptions().timeZone,
 
       dateFormat:
         ws?.defaultDateFormat ?? SYSTEM_DEFAULTS.dateFormat,

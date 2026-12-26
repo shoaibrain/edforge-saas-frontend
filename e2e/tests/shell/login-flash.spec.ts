@@ -28,9 +28,9 @@ test.describe('Bootstrap gate — login flash regression', () => {
     // content — least of all admin actions — has painted.
     await expect(page.getByText('Add Student')).toHaveCount(0)
 
-    // The student's Today eventually renders, with the portal's places…
+    // The student eventually lands on their portal, with the portal's places…
     const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
-    await expect(page.getByRole('heading', { name: 'Today', level: 1 })).toBeVisible({ timeout: 15_000 })
+    await expect(page).toHaveURL(/\/student-portal$/, { timeout: 15_000 })
     await expect(nav.getByRole('link', { name: 'Home', exact: true })).toBeVisible()
 
     // …and the admin actions still never appeared. The last two are what an

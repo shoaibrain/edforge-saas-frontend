@@ -14,8 +14,7 @@ import type { ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { SegmentedControl } from '../Tabs'
-import { getDaysInBSMonth } from '@edforge/date-utils'
-import { useCalendarKitText, type CalendarView } from './kit'
+import { useCalendarKitText, useSchoolMonths, type CalendarView } from './kit'
 import { useCalendarPanelTrigger } from './panel-context'
 
 export interface CalendarToolbarProps {
@@ -59,8 +58,10 @@ export function CalendarToolbar({
   className,
 }: CalendarToolbarProps) {
   const text = useCalendarKitText()
+  const cal = useSchoolMonths()
   const heading = title ?? (month ? text.monthYear(month.year, month.month) : null)
-  const length = month ? getDaysInBSMonth(month.year, month.month) : 0
+  // Only a Bikram Sambat month's length is news (29 to 32 days); a Gregorian February is not.
+  const length = month && cal.system === 'bikram_sambat' ? cal.days(month.year, month.month) : 30
   const line =
     subtitle ??
     [

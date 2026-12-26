@@ -92,7 +92,7 @@ export function EnrollmentsTab() {
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = list
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, list.data?.pages.length])
   const enrollments = useMemo(() => flattenEnrollmentPages(list.data) as EnrollmentResponseDto[], [list.data])
   const loading = list.isLoading || !!hasNextPage || data.loading.roster
 

@@ -26,9 +26,10 @@
  * week's ends, PageUp/PageDown change month.
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { bsMonthMatrix, getDaysInBSMonth, type BSDate, type CalendarCell } from '@edforge/date-utils'
+import { type BSDate, type CalendarCell, type SchoolMonths } from '@edforge/date-utils'
 import { Bell } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
+import { useSchoolMonths } from './kit'
 import { useCalendarText } from './shared'
 import { BELL_PIN_CLASSES, EVENT_DOT_CLASSES, MARK_CLASSES, TODAY_CLASSES, type CalendarMark } from './marks'
 
@@ -72,11 +73,11 @@ export interface CalendarMonthProps {
 
 const sameBs = (a: BSDate, b: BSDate) => a.year === b.year && a.month === b.month && a.day === b.day
 
-function addMonths(bs: BSDate, by: number): BSDate {
+function addMonths(cal: SchoolMonths, bs: BSDate, by: number): BSDate {
   const index = bs.year * 12 + bs.month - 1 + by
   const year = Math.floor(index / 12)
   const month = (index % 12) + 1
-  return { year, month, day: Math.min(bs.day, getDaysInBSMonth(year, month)) }
+  return { year, month, day: Math.min(bs.day, cal.days(year, month)) }
 }
 
 function TermBand({ band }: { band: CalendarTermBand }) {
@@ -121,7 +122,8 @@ export function CalendarMonth({
   className,
 }: CalendarMonthProps) {
   const text = useCalendarText()
-  const weeks = useMemo(() => bsMonthMatrix(year, month, weekStartsOn), [year, month, weekStartsOn])
+  const cal = useSchoolMonths()
+  const weeks = useMemo(() => cal.matrix(year, month, weekStartsOn), [cal, year, month, weekStartsOn])
   const cells = useMemo(() => weeks.flat(), [weeks])
   const inMonth = cells.filter((c) => c.inMonth)
   const pick = (iso?: string | null) => (iso ? inMonth.find((c) => c.ad === iso)?.bs : undefined)
@@ -154,10 +156,10 @@ export function CalendarMonth({
       if (next) return go(next.bs)
       const day = active.day + by
       if (day < 1) {
-        const prev = addMonths({ year, month, day: 1 }, -1)
-        return go({ ...prev, day: getDaysInBSMonth(prev.year, prev.month) + day })
+        const prev = addMonths(cal, { year, month, day: 1 }, -1)
+        return go({ ...prev, day: cal.days(prev.year, prev.month) + day })
       }
-      go({ ...addMonths({ year, month, day: 1 }, 1), day: day - getDaysInBSMonth(year, month) })
+      go({ ...addMonths(cal, { year, month, day: 1 }, 1), day: day - cal.days(year, month) })
     }
     const keys: Record<string, () => void> = {
       ArrowLeft: () => step(-1),
@@ -166,8 +168,8 @@ export function CalendarMonth({
       ArrowDown: () => step(7),
       Home: () => go((cells.slice(index - column, index + 1).find((c) => c.inMonth) ?? cells[index]).bs),
       End: () => go((cells.slice(index, index - column + 7).reverse().find((c) => c.inMonth) ?? cells[index]).bs),
-      PageUp: () => onMonthChange && go(addMonths(active, -1)),
-      PageDown: () => onMonthChange && go(addMonths(active, 1)),
+      PageUp: () => onMonthChange && go(addMonths(cal, active, -1)),
+      PageDown: () => onMonthChange && go(addMonths(cal, active, 1)),
     }
     const run = keys[e.key]
     if (run) {
@@ -184,7 +186,9 @@ export function CalendarMonth({
         month: text.month(c.bs.month),
         year: text.n(c.bs.year),
         ad: text.ad(c.ad),
-      }),
+      })
+        // A Gregorian school has no second date to say.
+        .replace(/ · $/, ''),
       m?.closed && text.t('closed', 'Closed'),
       m?.exam && text.t('exam', 'Exam'),
       m?.staff && text.t('staffDay', 'Staff day'),
