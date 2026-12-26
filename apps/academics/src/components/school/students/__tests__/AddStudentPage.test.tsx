@@ -177,7 +177,7 @@ describe('Admit a student', () => {
     expect(apiPost).toHaveBeenCalledWith('/academics/sections/s4a/students?schoolId=school-1', { studentId: 'new-1' })
     expect(await screen.findByRole('heading', { name: 'Asha Sharma is in Grade 4 A' })).toBeInTheDocument()
     // The finished card keeps its back: who to call if it is found.
-    expect(screen.getAllByText('Sita Sharma, mother').length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('Sita Sharma, mother')).length).toBeGreaterThan(0)
   })
 
   it('admits nobody past classes that could not be read, and says so in the step', async () => {
@@ -202,7 +202,8 @@ describe('Admit a student', () => {
     await user.clear(screen.getByLabelText('Family name'))
     await user.type(screen.getByTestId('date'), '2017-05-01')
     expect(screen.getByText('Add the family name as it is on the birth certificate.')).toBeInTheDocument()
-    expect(screen.getByText('Add the family name to admit')).toBeInTheDocument()
+    // The footer waits for the family search, which starts 400ms after the number is typed.
+    expect(await screen.findByText('Add the family name to admit')).toBeInTheDocument()
     expect(admit()).toBeDisabled()
   })
 
