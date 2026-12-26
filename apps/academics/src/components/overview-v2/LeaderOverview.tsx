@@ -11,7 +11,7 @@ import { useFeature } from '@edforge/api-client/features'
 import { figureValue, useApprovalsInbox, useInquirySummary, useRemindAttendance, useSectionsSummary, useStudentsEnrolled } from '@edforge/api-client/hooks'
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import { readApiError } from '@edforge/api-client'
-import { ErrorState, MobilePageFrame, NoAccess, OfflineBanner, Skeleton, SkeletonRow, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { ErrorState, MobilePageFrame, NoAccess, OfflineBanner, PageSchoolLine, Skeleton, SkeletonRow, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { NoCurrentAcademicYearEmptyState } from '../common'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useAttendanceOverview } from '../../hooks/useAttendance'
@@ -183,6 +183,7 @@ export function LeaderOverview() {
   return (
     <div data-page="academics-overview" className="min-h-full px-8 pb-8 pt-2">
       <h1 className="ef-display m-0 text-3xl font-[650] leading-9 touch:text-2xl touch:leading-7.5">Academics</h1>
+      <PageSchoolLine />
       <p className="mb-5 mt-1 text-sm text-text-secondary">{line}</p>
       {banner}
       {body}
