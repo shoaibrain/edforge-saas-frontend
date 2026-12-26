@@ -1,11 +1,9 @@
-/** The school's letterhead for a printed report card, for people who may read its branding. */
-import { usePermission } from '@edforge/abac'
+/** The school's letterhead for a printed report card: the same whoever prints it. */
 import { useSchoolBranding } from '@edforge/identity-services'
 import type { ReportCardLetterhead } from '../components/exams/ReportCardPrint'
 
 export function useReportCardLetterhead(schoolId: string, enabled: boolean): ReportCardLetterhead | undefined {
-  const canView = usePermission('view', 'branding', schoolId)
-  const { data } = useSchoolBranding(enabled && canView ? schoolId : undefined)
+  const { data } = useSchoolBranding(enabled ? schoolId : undefined)
   const branding = data?.branding
   if (!branding) return undefined
   return {
