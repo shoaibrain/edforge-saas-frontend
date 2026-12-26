@@ -195,7 +195,7 @@ export function ComingUp({ data, onOpen }: { data: RecordSubPageProps['data']; o
   const { k, formatDate, day: monthDay } = useRecordFormat()
   const navigate = useNavigate()
   const day = (iso: string) => `${formatDate(iso, { weekday: 'short' })}, ${monthDay(iso)}`
-  if (!data.upcoming.length && !data.homework.length) return null
+  if (!data.upcoming.length && !data.homework.length && !data.comingFailed) return null
   return (
     <RecordGroup heading={k('comingUp')}>
       {data.homework.map((h) => (
@@ -217,6 +217,7 @@ export function ComingUp({ data, onOpen }: { data: RecordSubPageProps['data']; o
           onPress={onOpen}
         />
       ))}
+      {data.comingFailed && <RecordRow title={k('loadFailed')} light />}
     </RecordGroup>
   )
 }

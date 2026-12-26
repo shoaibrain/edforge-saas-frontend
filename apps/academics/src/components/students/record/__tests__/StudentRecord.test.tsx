@@ -57,6 +57,8 @@ const data = (persona: StudentRecordData['persona']): StudentRecordData => ({
   examName: () => undefined,
   upcoming: [],
   homework: [],
+  comingFailed: false,
+  periodsFailed: false,
   money: null,
   moneyFailed: false,
   alert: null,
@@ -88,6 +90,12 @@ describe('student record', () => {
     render(<StudentRecord student={student} data={{ ...data('parent'), homework }} page={null} actions={[]} canEdit={false} />)
     expect(screen.getByText('Science worksheet')).toBeInTheDocument()
     expect(screen.getByText('Light and shadows')).toBeInTheDocument()
+  })
+
+  it('says Coming up and this term did not load, never that nothing is ahead', () => {
+    render(<StudentRecord student={student} data={{ ...data('teacher'), comingFailed: true, periodsFailed: true }} page={null} actions={[]} canEdit={false} />)
+    expect(screen.getByText('studentRecord.comingUp')).toBeInTheDocument()
+    expect(screen.getAllByText('studentRecord.loadFailed')).toHaveLength(2)
   })
 
   it('offers Remind to the accountant on a record that owes, and not to a teacher', () => {

@@ -79,7 +79,10 @@ export function useStudentRecord(student: StudentProfileResponseDto, schoolId: s
     periodStart: period?.startDate.slice(0, 10),
     /** The exam the latest results are for: a card carries no name of its own. */
     examName: (cardExamId: string) => exams.data?.items.find((e) => e.examId === cardExamId)?.examName,
-    homework,
+    homework: homework.items,
+    comingFailed: homework.failed || (exams.isError && !exams.data && !isRefusal(exams.error)),
+    /** Without the terms the page cannot say which absences are this term's. */
+    periodsFailed: periods.isError && !periods.data && !isRefusal(periods.error),
     upcoming: upcoming.map((e) => ({ ...e, papers: papersOf(e.examId) })),
     moneyFailed: sees.fees && !!invoices.error,
     money: sees.fees && invoices.data ? money(invoices.data.items, today) : null,

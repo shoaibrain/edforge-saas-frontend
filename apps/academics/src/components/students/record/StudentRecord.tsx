@@ -264,7 +264,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit, on
       <RecordColumns
         start={
           <>
-            <Attention data={data} onOpen={open} />
+            <Attention data={data} reasonFailed={absence.failed} onOpen={open} />
             <RecordGroup heading={k('thisTerm')}>
               {sees.attendance && (
                 <RecordRow title={k('attendance')} sub={attendanceLine(data, k, day)} after={<TermStrip data={data} />} onPress={() => open('attendance')} />
@@ -350,7 +350,7 @@ function PapersRow({ student, family, onPress }: { student: StudentProfileRespon
 }
 
 function attendanceLine(data: StudentRecordData, k: Words, day: (date: string) => string): string | undefined {
-  if (data.marksFailed) return k('loadFailed')
+  if (data.marksFailed || data.periodsFailed) return k('loadFailed')
   if (!data.term) return undefined
   if (!data.term.days.length) return k('notMarkedYet')
   const since = data.periodStart
@@ -371,7 +371,7 @@ function TermStrip({ data }: { data: StudentRecordData }) {
   )
 }
 
-function Attention({ data, onOpen }: { data: StudentRecordData; onOpen: (page: RecordPageId) => void }) {
+function Attention({ data, reasonFailed, onOpen }: { data: StudentRecordData; reasonFailed?: boolean; onOpen: (page: RecordPageId) => void }) {
   const { k, money, day, formatDate } = useRecordFormat()
   const weekday = (date: string) => formatDate(date.slice(0, 10), { weekday: 'long' })
   const late = data.money?.late
@@ -382,7 +382,7 @@ function Attention({ data, onOpen }: { data: StudentRecordData; onOpen: (page: R
       {late && (
         <RecordRow title={k('feeLate', { count: late.days })} sub={k('dueOn', { amount: money(late.bill.amountDue), date: day(late.bill.dueDate) })} subTone="warn" onPress={() => onOpen('fees')} />
       )}
-      {missing && <RecordRow title={k('absenceNoReason', { date: day(missing.date) })} sub={weekday(missing.date)} subTone="warn" onPress={() => onOpen('attendance')} />}
+      {missing && <RecordRow title={k('absenceNoReason', { date: day(missing.date) })} sub={reasonFailed ? k('loadFailed') : weekday(missing.date)} subTone="warn" onPress={() => onOpen('attendance')} />}
     </RecordGroup>
   )
 }
