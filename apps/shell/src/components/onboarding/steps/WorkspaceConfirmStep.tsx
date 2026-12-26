@@ -5,8 +5,15 @@
 
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { allowedValuesFor } from '@edforge/archetype'
+import { useTranslation } from '@edforge/i18n'
+import type { WorkspaceSettings } from '@edforge/types'
+import { InlineAlert, NativeSelect } from '@edforge/ui'
 import { useShell } from '../../../lib/shell-context'
 import { tenantService } from '../../../services/tenant.service'
+import { SettingsRow } from '../../settings/SettingsShared'
+import { constrainOptionsByArchetype } from '../../../pages/settings/archetype-options'
+import { CURRENCIES, TIMEZONES, savedCurrencyOption } from '../../../pages/settings/workspace-form'
 import type { OnboardingStepProps } from '../onboarding.types'
 
 const CALENDAR_LABELS: Record<string, string> = {
@@ -48,15 +55,45 @@ export function WorkspaceConfirmStep({ onNext, onBack }: OnboardingStepProps) {
   const country = (tenant as any)?.country || (tenant as any)?.address?.country || ''
   const countryLabel = COUNTRY_LABELS[country] || ''
 
-  const currency = workspaceSettings?.defaultCurrency || 'USD'
+  const { t } = useTranslation('settings')
+  const archetype = tenant?.archetype ?? null
+  const savedCurrency = workspaceSettings?.defaultCurrency || 'USD'
+  const savedTimezone = workspaceSettings?.defaultTimezone || 'UTC'
+  const [currency, setCurrency] = useState(savedCurrency)
+  // A new tenant starts on New York time whatever its country, so offer this device's zone there.
+  const [timezone, setTimezone] = useState(() => {
+    const here = Intl.DateTimeFormat().resolvedOptions().timeZone
+    const open = allowedValuesFor('timezone', archetype, country || null)
+    return savedTimezone === 'America/New_York' && here && !open ? here : savedTimezone
+  })
+
+  const zones = TIMEZONES.map((z) => ({ value: z.value as string, label: `${z.value} (${z.offset})` }))
+  if (!zones.some((z) => z.value === timezone)) zones.push({ value: timezone, label: timezone })
+  const tz = constrainOptionsByArchetype(zones, 'timezone', { archetype, country: country || null, current: timezone })
+  const notOffered = savedCurrencyOption(savedCurrency, t)
+  const currencies = [
+    ...constrainOptionsByArchetype(
+      CURRENCIES.map((c) => ({ value: c as string, label: t(`workspace.page.currencies.${c}`) })),
+      'currency',
+      { archetype, country: country || null, current: currency },
+    ),
+    ...(notOffered ? [notOffered] : []),
+  ]
   const calendar = CALENDAR_LABELS[workspaceSettings?.defaultCalendarSystem || 'gregorian'] || 'Gregorian'
-  const timezone = workspaceSettings?.defaultTimezone || 'UTC'
   const numberFormat = NUMBER_FORMAT_LABELS[workspaceSettings?.defaultNumberFormat || 'international'] || 'International'
 
   const handleConfirm = async () => {
     setConfirming(true)
     setError(null)
     try {
+      // Only what changed, as Settings, Workspace sends it.
+      const regional = {
+        ...(currency !== savedCurrency && { defaultCurrency: currency }),
+        ...(timezone !== savedTimezone && { defaultTimezone: timezone }),
+      }
+      if (Object.keys(regional).length) {
+        await tenantService.updateWorkspaceSettings(tenantId, { regional: regional as WorkspaceSettings['regional'] })
+      }
       await tenantService.confirmWorkspaceSettings(tenantId)
       await queryClient.invalidateQueries({ queryKey: ['workspaceSettings', tenantId] })
       onNext()
@@ -79,15 +116,25 @@ export function WorkspaceConfirmStep({ onNext, onBack }: OnboardingStepProps) {
       )}
 
       <div className="mb-6">
-        <SettingRow icon="💱" label="Currency" value={currency} />
+        <SettingsRow
+          stacked
+          title={t('workspace.page.fields.defaultCurrency')}
+          description={t('workspace.page.why.currency')}
+          action={<NativeSelect aria-label={t('workspace.page.fields.defaultCurrency')} className="w-full min-w-0" value={currency} onChange={(v) => v && setCurrency(v)} options={currencies} />}
+        />
+        <SettingsRow
+          stacked
+          title={t('workspace.page.fields.defaultTimezone')}
+          description={t('workspace.page.why.timezone')}
+          action={<NativeSelect aria-label={t('workspace.page.fields.defaultTimezone')} className="w-full min-w-0" value={timezone} onChange={(v) => v && setTimezone(v)} options={tz} />}
+        />
         <SettingRow icon="📅" label="Calendar System" value={calendar} />
-        <SettingRow icon="🕐" label="Timezone" value={timezone} />
         <SettingRow icon="#" label="Number Format" value={numberFormat} />
       </div>
 
-      <p className="text-xs text-[rgb(var(--text-tertiary))] mb-8">
-        You can change these in Settings, Workspace until the first school year starts.
-      </p>
+      <InlineAlert variant="warning" title={t('workspace.page.unlockedTitle')} className="mb-8">
+        {t('workspace.page.unlockedLine')}
+      </InlineAlert>
 
       {error && (
         <p className="text-xs text-[rgb(var(--state-danger-fg))] mb-4">{error}</p>
