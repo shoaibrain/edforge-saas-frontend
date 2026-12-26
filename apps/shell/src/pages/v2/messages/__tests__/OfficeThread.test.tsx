@@ -28,6 +28,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => ({
       : { state: 'off', data: undefined, refetch: vi.fn() },
   useRecipients: (_s: string, o: { canRead: boolean }) => ({ state: o.canRead ? 'ready' : 'off', rows: o.canRead ? [{ party: { kind: 'staff', id: 's2' }, kind: 'staff', name: 'Daniel Okafor' }] : [] }),
   useSendMessage: () => ({ mutate: vi.fn() }),
+  useUploadMessageFile: () => ({ mutateAsync: vi.fn() }),
   useMarkConversationRead: () => ({ mutate: seen.mark }),
 }))
 vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object>()), useFeature: () => false }))
