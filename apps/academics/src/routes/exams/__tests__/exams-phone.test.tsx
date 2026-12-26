@@ -5,7 +5,8 @@
  * marks by grade and one action; E3 publishes from a sheet with the checks.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { AxiosError, type AxiosResponse } from 'axios'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ABACContext } from '@edforge/abac'
@@ -20,7 +21,8 @@ vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), err
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search.current, useParams: () => params.current }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 const apiGet = vi.hoisted(() => vi.fn())
-vi.mock('../../../lib/api', () => ({ api: {}, apiGet, apiPost: vi.fn(), apiPatch: vi.fn(), apiPut: vi.fn(), apiDelete: vi.fn() }))
+const apiPatch = vi.hoisted(() => vi.fn())
+vi.mock('../../../lib/api', () => ({ api: {}, apiGet, apiPost: vi.fn(), apiPatch, apiPut: vi.fn(), apiDelete: vi.fn() }))
 
 import { ExamDetailModule } from '../$examId'
 
@@ -101,5 +103,23 @@ describe('One exam on a phone (E2, E3)', () => {
     const ask = await screen.findByRole('dialog', { name: '1 result card has no remark or conduct. Publish anyway?' })
     expect(within(ask).getByRole('button', { name: 'Publish anyway' })).toBeInTheDocument()
     expect(within(ask).getByRole('button', { name: 'Go back' })).toBeInTheDocument()
+  })
+
+  it('asks about missing marks, and publishes with the acknowledgement', async () => {
+    params.current = { examId: 'unit' }
+    const card = { cardId: 'k1', enrollmentId: 'e1', status: 'draft', courseScores: [], classTeacherRemark: 'Steady work.', conduct: 'Good' }
+    apiGet.mockImplementation(examsApi((url) => (url === '/academics/result-cards' ? { items: [card], hasMore: false } : url === '/academics/result-cards/k1' ? card : undefined)))
+    let tries = 0
+    apiPatch.mockImplementation(async (url: string) => {
+      if (url.includes('/status') && ++tries === 1) throw new AxiosError('Conflict', 'ERR', undefined, undefined, { status: 409, data: { statusCode: 409, code: 'EXAM_MARKS_MISSING', message: 'x', marksLeft: 3 } } as AxiosResponse)
+      return { status: 'published' }
+    })
+    renderAs(<ExamDetailModule />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish results' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /^Publish \d+ results?$/ }))
+    const ask = await screen.findByRole('dialog', { name: 'Some marks are still missing' })
+    fireEvent.click(within(ask).getByRole('button', { name: 'Publish exam anyway' }))
+    await waitFor(() => expect(tries).toBe(2))
+    expect(apiPatch.mock.calls.filter(([url]) => String(url).includes('/status')).at(-1)?.[1]).toEqual({ targetStatus: 'published', acknowledgeMissingMarks: true })
   })
 })
