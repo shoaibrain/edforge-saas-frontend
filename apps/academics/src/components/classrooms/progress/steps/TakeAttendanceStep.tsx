@@ -399,7 +399,7 @@ function RollRow({
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
             <span className="truncate">{[who, ...(saved && reasonText ? [reasonText] : [])].join(' · ')}</span>
             {asksReason && !saved && (
-              <span data-roll-detail className="inline-flex">
+              <span data-roll-detail className="inline-flex w-44 max-w-full">
                 <NativeSelect
                   size="sm"
                   value={entry.reason || null}
@@ -408,10 +408,11 @@ function RollRow({
                   placeholder={t('classrooms.progress.roll.chooseReason')}
                   aria-label={t('classrooms.progress.roll.reasonFor', { name: student.name })}
                   disabled={readOnly}
-                  className="w-full max-w-44"
+                  className="w-full"
                 />
               </span>
             )}
+            {missingReason && !saved && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--state-danger-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.needsReason')}</span>}
           </span>
         </span>
         {lock && (
@@ -420,7 +421,6 @@ function RollRow({
           </span>
         )}
         {changed && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('classrooms.progress.roll.changed')}</span>}
-        {missingReason && !saved && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--state-danger-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.needsReason')}</span>}
       </span>
       {saved ? (
         <RollPill status={entry.status} t={t} />
