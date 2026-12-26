@@ -11,6 +11,7 @@ import { addIsoDays, formatSchoolDate, formatSchoolTime, schoolDayOf, schoolToda
 import { PlainInput } from '@edforge/ui/forms'
 import {
   Button,
+  ErrorState,
   StreamAttachment,
   StreamBody,
   StreamCard,
@@ -130,6 +131,7 @@ function Comments({ post, schoolId, sectionId, role }: { post: StreamPostDto; sc
           {c.text}
         </StreamComment>
       ))}
+      {comments.state === 'failed' && <ErrorState size="inline" onRetry={comments.refetch} />}
       {comments.hasMore && (
         <Button variant="ghost" size="sm" className="self-start" onClick={comments.loadMore}>
           {t('classroom.moreComments')}
