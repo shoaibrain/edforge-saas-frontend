@@ -4,6 +4,7 @@
  * to read and then pick the payments that landed on the invoices it priced,
  * and the next steps.
  */
+import { schoolDayOf } from '@edforge/date-utils'
 import type { AgreementDetail, FeeStructure, Payment } from '@edforge/types'
 import { readPaymentTargets } from '@edforge/types'
 import { roundMoney } from '../../../utils/amount'
@@ -114,7 +115,7 @@ export function paymentsOn(detail: AgreementDetail, payments: readonly Payment[]
     out.push({
       id: p.id,
       receiptNumber: p.receiptNumber ?? undefined,
-      at: (p.paidAt ?? p.createdAt ?? '').slice(0, 10),
+      at: schoolDayOf(p.paidAt ?? p.createdAt) ?? '',
       amount: roundMoney(onAgreement.reduce((n, t) => n + t.amount, 0)),
       method: p.gateway,
       studentId: onAgreement[0]?.studentId,
