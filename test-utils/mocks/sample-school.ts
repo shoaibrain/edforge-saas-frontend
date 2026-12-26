@@ -87,7 +87,7 @@ import { byName, duplicateCandidates, movementsBetween, secondRecords, studentLi
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
 import { sheetRoster, EXAM_ONLY_COURSES, UNIT_CHANGE_REQUESTS, UNIT_PAPERS, UNIT_SCORES, UNIT_TEST, WINTER_EXAM, WINTER_PAPERS, unitSheets } from '../fixtures/sample-school/exam-sheets'
 import { FALL_CARDS } from '../fixtures/sample-school/result-cards'
-import { GRADING_POLICY } from '../fixtures/sample-school/scores'
+import { GRADING_POLICY, PROMOTION_RULES } from '../fixtures/sample-school/scores'
 import { staffTaps, studentTaps } from '../fixtures/sample-school/gate'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
@@ -494,6 +494,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return params.examId === UNIT_TEST.examId ? HttpResponse.json({ items: UNIT_CHANGE_REQUESTS.filter((r) => !status || r.status === status) }) : undefined
     }),
     http.get(`${A}/grading-policies`, () => (readsExams(persona) || family ? HttpResponse.json([GRADING_POLICY]) : refused('FORBIDDEN'))),
+    http.get(`${A}/promotion-rules`, () => (readsExams(persona) ? HttpResponse.json(PROMOTION_RULES) : refused('FORBIDDEN'))),
     // The exam itself. Its timetable and progress (`view`) belong to the exam's own screens and are not answered here.
     // The fall term's report cards are held; no other exam's are. Teachers read them as leaders do.
     http.get(`${A}/result-cards`, ({ request }) => {

@@ -734,6 +734,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ['shell-today-counselor:loading']: [http.get(`${A}/attendance/follow-ups`, held)],
   ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
   // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
+  'academics-classes-grading-policies:default': [],
   'academics-classes-marks-bring:default': [],
   [`${STUDENT_TODAY}:default`]: [],
   // A boarder reads the school as it is: the evening routine has no read yet.
