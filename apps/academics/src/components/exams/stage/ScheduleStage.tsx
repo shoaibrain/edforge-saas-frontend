@@ -123,8 +123,8 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
     <div className="flex flex-wrap items-center gap-2">
       {printable ? (
         <>
-          <Button variant="gray" disabled={!online} onClick={() => void print('routine')}><Printer aria-hidden="true" />{k('print')}</Button>
-          <Button variant="gray" disabled={!online} onClick={() => setAsk('tickets')}><Printer aria-hidden="true" />{k('tickets')}</Button>
+          <Button variant="plain" disabled={!online} onClick={() => void print('routine')}><Printer aria-hidden="true" />{k('print')}</Button>
+          <Button variant="plain" disabled={!online} onClick={() => setAsk('tickets')}><Printer aria-hidden="true" />{k('tickets')}</Button>
         </>
       ) : null}
       {nextLabel ? <Button variant="filled" disabled={!online} onClick={() => setAsk('next')}>{nextLabel}</Button> : null}
@@ -138,7 +138,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
   const more = [...(printable && online ? [{ label: k('tickets'), icon: Printer, onPress: () => setAsk('tickets') }] : []), ...menu.map((m) => ({ label: m.label, onPress: m.onSelect }))]
 
   const card = (p: ScheduledPaper) => (
-    <li key={p.key} className="border-b border-border-secondary py-2.5 last:border-0">
+    <li key={p.key} className="border-b-[0.5px] border-[rgb(var(--separator))] py-2.5 last:border-0">
       <span className="block text-phone-footnote font-semibold text-text-primary">{[p.name, p.grades.map(ctx.gradeLabel).join(', ')].filter(Boolean).join(' · ')}</span>
       <span className="block text-xs text-text-secondary tabular-nums">{times(p)}</span>
     </li>
