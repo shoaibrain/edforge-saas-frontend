@@ -11,6 +11,8 @@ import { busCheck, type BusCheckItem, type TripCheckRead } from './model/bus-che
 
 export interface BusCheck {
   items: BusCheckItem[]
+  /** Both reads have answered; until then nothing may say all is well. */
+  settled: boolean
   /** Set when a read failed: silence must not read as every bus in. */
   retry?: () => void
 }
@@ -58,5 +60,6 @@ export function useBusCheck(schoolId: string, today: string, { canRead, zone }: 
   const liveFailed = live.state === 'failed' || live.stale
   const checksFailed = checksOn && checks.isError && !nothingThere(checks.error)
   const retry = liveFailed || checksFailed ? () => { if (liveFailed) askLive(); if (checksFailed) void askChecks() } : undefined
-  return { items, retry }
+  const settled = live.state !== 'loading' && (!checksOn || !!checks.data || checks.isError)
+  return { items, retry, settled }
 }

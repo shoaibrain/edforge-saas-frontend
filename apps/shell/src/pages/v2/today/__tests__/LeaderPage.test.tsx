@@ -86,11 +86,11 @@ vi.mock('../approvals/ApprovalsPanel', () => ({ ApprovalsPanel: () => null }))
 const followRead = vi.hoisted(() => ({ value: null as unknown }))
 vi.mock('../useFollowUp', () => ({ useFollowUp: (_s: string, _d: string, { canRead }: { canRead: boolean }) => (!canRead ? { state: 'off' } : followRead.value ?? { state: 'loading' }) }))
 
-const night = vi.hoisted(() => ({ value: { items: [] } as { items: { key: string; title: string; sub: string; residenceId: string; night: string }[]; retry?: () => void; unread?: string } }))
-vi.mock('../useNightCheck', () => ({ useNightCheck: () => night.value }))
+const night = vi.hoisted(() => ({ value: { items: [] } as { items: { key: string; title: string; sub: string; residenceId: string; night: string }[]; retry?: () => void; unread?: string; settled?: boolean } }))
+vi.mock('../useNightCheck', () => ({ useNightCheck: () => ({ settled: true, ...night.value }) }))
 
 const buses = vi.hoisted(() => ({ value: { items: [] } as { items: { key: string; title: string; sub: string }[]; retry?: () => void } }))
-vi.mock('../useBusCheck', () => ({ useBusCheck: () => buses.value }))
+vi.mock('../useBusCheck', () => ({ useBusCheck: () => ({ settled: true, ...buses.value }) }))
 
 import { LeaderPage } from '../LeaderPage'
 
@@ -417,5 +417,21 @@ describe('LeaderPage, buses to act on', () => {
     render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByText('Couldn\'t check the buses.')).toBeInTheDocument()
     buses.value = { items: [] }
+  })
+})
+
+describe('LeaderPage, saying nothing else needs you', () => {
+  it.each(['admin', 'principal'] as const)('waits for the night checks before telling the %s so', (persona) => {
+    attendance.quiet = true
+    attendance.notMarked = 0
+    night.value = { items: [], settled: false }
+    const { unmount } = render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.queryByText(/Nothing else needs you today/)).not.toBeInTheDocument()
+    unmount()
+    night.value = { items: [] }
+    render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText(/Nothing else needs you today/)).toBeInTheDocument()
+    attendance.quiet = false
+    attendance.notMarked = 26
   })
 })

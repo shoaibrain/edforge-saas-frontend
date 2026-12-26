@@ -52,11 +52,19 @@ describe('useNightCheck', () => {
 
   it('offers to ask again for a night that failed, and says nothing where roll call is off', () => {
     const off = renderHook(() => useNightCheck('s', '2027-02-10', { canRead: true }))
-    expect(off.result.current).toEqual({ items: [], retry: undefined })
+    expect(off.result.current).toEqual({ items: [], retry: undefined, unread: undefined, settled: true })
     const refetch = vi.fn()
     reads.byDate['2027-02-09'] = { state: 'failed', refetch }
     const failed = renderHook(() => useNightCheck('s', '2027-02-10', { canRead: true }))
     failed.result.current.retry!()
     expect(refetch).toHaveBeenCalledOnce()
+  })
+
+  it('counts a 404 as not checked, and is not settled while a night loads', () => {
+    reads.byDate['2027-02-09'] = { state: 'missing', refetch: vi.fn() }
+    reads.byDate['2027-02-10'] = { state: 'loading', refetch: vi.fn() }
+    const { result } = renderHook(() => useNightCheck('s', '2027-02-10', { canRead: true }))
+    expect(result.current.unread).toBe('last night’s')
+    expect(result.current.settled).toBe(false)
   })
 })
