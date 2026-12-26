@@ -113,15 +113,6 @@
     "lowAttendance": "९०% भन्दा कम उपस्थितिले शैक्षिक प्रदर्शनमा असर पार्न सक्छ। अनुसरण विचार गर्नुहोस्।",
     "highAttendance": "उत्कृष्ट उपस्थिति रेकर्ड!"
   },
-  "tableHeaders": {
-    "number": "#",
-    "class": "कक्षा",
-    "subject": "विषय",
-    "teacher": "शिक्षक",
-    "academicYear": "शैक्षिक वर्ष",
-    "entryDate": "प्रवेश मिति",
-    "status": "स्थिति"
-  },
   "fields": {
     "dateOfBirth": "जन्म मिति",
     "gender": "लिङ्ग",
@@ -214,18 +205,7 @@
   },
   "studentProfile": {
     "staffMustKnow": {
-      "title": "कर्मचारीले जान्नैपर्ने",
-      "fromRecord": "एलर्जी सूचीबाट, नर्सले नलेखेसम्म",
-      "loadFailed": "यो लोड हुन सकेन।",
-      "retry": "फेरि प्रयास गर्नुहोस्"
-    },
-    "notShown": "तपाईंलाई देखाइएको छैन",
-    "tabsAria": "Student profile sections",
-    "overview": {
-      "attendanceTrendAria": "Student attendance trend",
-      "categoryBreakdown": "Category Breakdown",
-      "notJudged": "मूल्याङ्कन हुँदैन",
-      "notJudgedNote": "पूर्व-प्राथमिकको मूल्याङ्कन हुँदैन: अंक ग्रेड र उत्तीर्ण/अनुत्तीर्ण बिना देखिन्छन्।"
+      "title": "कर्मचारीले जान्नैपर्ने"
     },
     "guardian": {
       "addTitle": "Guardian थप्नुहोस्",
@@ -285,7 +265,6 @@
     "demographics": {
       "title": "Ed-Fi Demographics",
       "description": "Flash I / II reporting का लागि IEMIS-aligned fields। Edits audited हुन्छन्।",
-      "edit": "Edit",
       "editTitle": "Demographics सम्पादन",
       "editDescription": "{{student}} का Ed-Fi descriptor fields। Changes audited हुन्छन्।",
       "thisStudent": "यो विद्यार्थी",
@@ -296,13 +275,9 @@
       "ethnicity": "Ethnicity",
       "disabilities": "Disabilities",
       "flags": "Flags",
-      "transferredIn": "Transferred in?",
       "belowPovertyLine": "Below poverty line?",
       "scholarshipCategory": "Scholarship category",
-      "notSpecified": "Not specified",
       "notSpecifiedOption": "— Not specified —",
-      "derivedConfirm": "Derived — Edit क्लिक गरेर confirm गर्नुहोस्",
-      "noDisabilities": "No disabilities recorded",
       "noDisabilitiesPeriod": "No disabilities recorded.",
       "ethnicityDescriptorUri": "Ethnicity descriptor URI",
       "ethnicityHelper": "V1 का लागि free-text URI (ethnicity catalog Sprint 6 मा आउँछ)।",
@@ -316,30 +291,9 @@
       "scholarshipPlaceholder": "जस्तै Dalit, Janajati, ..."
     },
     "glance": {
-      "today": "आज",
-      "thisTerm": "यो सत्र",
-      "attendance": "हाजिरी",
-      "notMarked": "हाजिरी लिन बाँकी",
-      "classTeacher": "कक्षा शिक्षक",
-      "feesDue": "तिर्न बाँकी शुल्क",
-      "noAttendance": "अहिलेसम्म हाजिरी छैन",
-      "coveragePct": "विद्यालय दिनमध्ये {{pct}}% मा हाजिरी लिइएको",
-      "coverageDays": "{{expected}} मध्ये {{recorded}} विद्यालय दिनमा हाजिरी लिइएको",
       "atMark": "पछिल्ला {{days}} दिन · {{target}}% वा सोभन्दा माथि",
       "belowMark": "पछिल्ला {{days}} दिन · {{target}}% भन्दा कम",
-      "reportCard": "रिपोर्ट कार्ड",
-      "published": "प्रकाशित",
-      "notPublished": "अहिलेसम्म प्रकाशित भएको छैन",
-      "absentRun": "लगातार {{days}}+ दिन अनुपस्थित",
-      "no": "छैन",
-      "yesDays_one": "छ · {{value}} दिन",
-      "yesDays_other": "छ · {{value}} दिन",
-      "lastDays": "पछिल्ला {{days}} दिन",
-      "classroom": "कक्षाकोठा",
-      "teacherLine": "कक्षा शिक्षक {{name}}",
-      "family": "परिवार",
-      "call": "{{name}}लाई फोन गर्नुहोस्",
-      "noGuardians": "अहिलेसम्म कुनै अभिभावक थपिएको छैन"
+      "lastDays": "पछिल्ला {{days}} दिन"
     },
     "week": {
       "title": "समय तालिका"
@@ -349,190 +303,24 @@
     "phone": {
       "title": "विद्यार्थीहरू",
       "total": "{{value}} विद्यार्थी",
-      "totalActive_one": "{{value}} सक्रिय विद्यार्थी",
-      "totalActive_other": "{{value}} सक्रिय विद्यार्थी",
-      "totalSuspended_one": "{{value}} निलम्बित विद्यार्थी",
-      "totalSuspended_other": "{{value}} निलम्बित विद्यार्थी",
-      "emptyTitle": "यहाँ अहिलेसम्म विद्यार्थी छैनन्",
-      "number": "नं. {{number}}",
-      "noGrade": "कक्षा नभएका",
-      "loading": "लोड हुँदै…",
-      "more": "थप {{count}} देखाउनुहोस्",
-      "records": {
-        "header": "अभिलेख",
-        "families": "परिवार",
-        "enrollments": "भर्ना",
-        "waiting_one": "{{value}} पर्खिँदै",
-        "waiting_other": "{{value}} पर्खिँदै"
-      },
       "families": {
-        "title": "परिवार",
-        "back": "विद्यार्थीहरू",
-        "households_one": "{{value}} परिवार",
-        "households_other": "{{value}} परिवार",
-        "householdsMore_one": "{{value}}+ परिवार",
-        "householdsMore_other": "{{value}}+ परिवार",
-        "search": "परिवार, अभिभावक, बच्चा वा फोन",
-        "header": "परिवारहरू",
-        "matches": "मिलेका",
-        "noPhone": "फोन छैन",
-        "children_one": "{{value}} बच्चा",
-        "children_other": "{{value}} बच्चा",
-        "firstOnly": "पहिलो {{value}} देखाइएको छ। अरू परिवार खोजेर भेट्टाउनुहोस्।",
-        "more": "थप देखाउनुहोस्",
-        "none": "अहिलेसम्म कुनै परिवार छैन",
-        "noneBody": "दाजुभाइ वा दिदीबहिनी भर्ना हुँदा, वा कम्प्युटरमा परिवार पृष्ठबाट परिवार बन्छ।",
-        "offTitle": "तपाईंका लागि परिवार उपलब्ध छैन",
-        "offBody": "यो विद्यालयमा परिवार बन्द छ, वा तपाईंको भूमिकाले परिवार हेर्न मिल्दैन।"
+        "title": "परिवार"
       },
       "family": {
-        "title": "परिवार",
-        "back": "परिवार",
-        "more": "थप",
-        "addChild": "बच्चा थप्नुहोस्",
-        "addGuardian": "अभिभावक थप्नुहोस्",
-        "error": "परिवार लोड भएन",
-        "empty": "यो परिवारमा कुनै बच्चा छैन",
-        "children_one": "{{value}} बच्चा",
-        "children_other": "{{value}} बच्चा",
-        "guardians_one": "{{value}} अभिभावक",
-        "guardians_other": "{{value}} अभिभावक",
-        "childrenHeader": "बच्चाहरू",
-        "guardiansHeader": "अभिभावकहरू",
-        "noGuardians": "यी बच्चाहरूको कुनै अभिभावक अभिलेखमा छैन।",
-        "billed": "शुल्क तिर्ने",
-        "parentApp": "अभिभावक एप",
-        "noPhone": "फोन छैन",
-        "contactHidden": "सम्पर्क लुकाइएको",
-        "call": "{{name}} लाई फोन गर्नुहोस्",
-        "addPhone": "फोन थप्नुहोस्",
-        "feesHeader": "शुल्क",
-        "agreementFor_one": "यो परिवारको बच्चाका लागि",
-        "agreementFor_other": "सबै {{value}} बच्चाका लागि",
-        "owed_one": "१ बच्चाको {{amount}} बाँकी",
-        "owed_other": "{{value}} बच्चाको {{amount}} बाँकी",
-        "nothingOwed": "चुक्ता",
-        "lateInvoices_one": "{{value}} बिल ढिला",
-        "lateInvoices_other": "{{value}} बिल ढिला",
-        "lateDays_one": "सबैभन्दा पुरानो {{value}} दिन",
-        "lateDays_other": "सबैभन्दा पुरानो {{value}} दिन",
-        "takePayment": "भुक्तानी लिनुहोस्"
+        "title": "परिवार"
       },
       "enrollments": {
-        "title": "भर्ना",
-        "back": "विद्यार्थीहरू",
-        "error": "शैक्षिक वर्ष लोड भएन",
-        "noYear": "अहिलेसम्म चालु शैक्षिक वर्ष छैन",
-        "day": "{{total}} मध्ये {{day}} औँ दिन",
-        "countsLabel": "यो वर्ष",
-        "count": {
-          "enrolled": "भर्ना",
-          "joined": "नयाँ आएका",
-          "left": "छाडेका",
-          "noshow": "कहिल्यै नआएका"
-        },
-        "segments": "देखाउनुहोस्",
-        "waiting": "पर्खिँदै",
-        "waitingN": "पर्खिँदै · {{value}}",
-        "joined": "नयाँ आएका",
-        "left": "छाडेका",
-        "applied": "{{date}} मा आवेदन",
-        "joinedOn": "{{grade}} · {{date}} मा आएको",
-        "leftOn": "{{grade}} · {{date}} मा छाडेको",
-        "neverCame": "{{grade}} · कहिल्यै नआएको",
-        "askToAdmit": "विद्यार्थी सम्पादन गर्न मिल्ने व्यक्तिले भर्ना पूरा गर्छ।",
-        "empty": {
-          "waiting": "कोही पर्खिरहेका छैनन्",
-          "joined": "यो वर्ष कोही नयाँ आएका छैनन्",
-          "left": "यो वर्ष कसैले छाडेका छैनन्"
-        }
+        "title": "भर्ना"
       },
       "admit": {
         "title": "{{name}} लाई भर्ना गर्नुहोस्",
-        "applied": "{{date}} मा आवेदन",
-        "where": "कक्षा र कक्षाकोठा",
-        "grade": "कक्षा",
-        "noGrade": "कक्षा तोकिएको छैन",
-        "classroom": "कक्षाकोठा",
-        "loading": "लोड हुँदै…",
-        "choose": "छान्नुहोस्",
-        "noRoom": "यो कक्षाका लागि छैन",
-        "room_one": "{{name}} · {{value}} विद्यार्थी",
-        "room_other": "{{name}} · {{value}} विद्यार्थी",
-        "students_one": "{{value}} विद्यार्थी",
-        "students_other": "{{value}} विद्यार्थी",
-        "consequence": "भर्ना गर्दा {{name}} आजदेखि {{classroom}} मा थपिन्छ।",
-        "consequenceNoRoom": "भर्ना गर्दा {{name}} आजदेखि {{grade}} मा भर्ना हुन्छ। कक्षाकोठा पछि छान्न सकिन्छ।",
-        "notNow": "अहिले होइन",
-        "admit": "भर्ना गर्नुहोस्",
-        "admitTo": "{{classroom}} मा भर्ना गर्नुहोस्",
-        "admitted": "{{name}} भर्ना भयो",
-        "admittedTo": "{{name}} {{classroom}} मा भर्ना भयो",
-        "roomFailed": "{{name}} भर्ना भयो, तर {{classroom}} मा थपिएन: {{reason}}"
+        "consequence": "भर्ना गर्दा {{name}} आजदेखि {{classroom}} मा थपिन्छ।"
       },
       "student": {
-        "loading": "विद्यार्थी",
-        "back": "विद्यार्थीहरू",
-        "more": "थप",
-        "emis": "EMIS {{id}}",
-        "actions": "छिटो काम",
-        "call": "{{who}} लाई फोन",
-        "family": "परिवार",
-        "takePayment": "भुक्तानी लिनुहोस्",
-        "thisTerm": "यो सत्र",
-        "attendance": "हाजिरी",
-        "attendanceLine_one": "पछिल्लो {{days}} दिनमा {{rate}}% उपस्थित · {{absent}} दिन अनुपस्थित",
-        "attendanceLine_other": "पछिल्लो {{days}} दिनमा {{rate}}% उपस्थित · {{absent}} दिन अनुपस्थित",
-        "attendanceTrend": "पछिल्ला हप्ताको हाजिरी, अहिले {{rate}}%",
-        "noAttendance": "हालै हाजिरी लिइएको छैन",
-        "owed": "{{amount}} बाँकी",
-        "late_one": "{{value}} दिन ढिला",
-        "late_other": "{{value}} दिन ढिला",
-        "nothingOwed": "चुक्ता",
-        "noAccount": "अहिलेसम्म शुल्क खाता छैन",
-        "records": "अभिलेख",
-        "classes": "कक्षाहरू",
-        "classCount_one": "{{value}} कक्षा",
-        "classCount_other": "{{value}} कक्षा",
-        "noClasses": "अहिलेसम्म कुनै कक्षाकोठामा छैन",
-        "profile": "विवरण",
-        "guardians": "अभिभावक",
-        "enrollment": "भर्ना",
-        "since": "{{date}} देखि",
-        "documents": "कागजात",
-        "section": {
-          "classes": "कक्षाहरू",
-          "profile": "विवरण",
-          "enrollment": "भर्ना",
-          "family": "अभिभावक",
-          "documents": "कागजात",
-          "demographics": "पृष्ठभूमि"
-        }
+        "loading": "विद्यार्थी"
       },
       "results": {
-        "title": "नतिजा",
-        "published": "{{date}} मा प्रकाशित",
-        "print": "नतिजा पत्र छाप्नुहोस्",
-        "popupBlocked": "छाप्ने विन्डो रोकियो। पप-अप खोल्न दिनुहोस् र फेरि प्रयास गर्नुहोस्।",
-        "none": "अहिलेसम्म प्रकाशित नतिजा छैन",
-        "noneBody": "विद्यालयले यो वर्षको नतिजा पत्र प्रकाशित गरेपछि यहाँ देखिन्छ।",
-        "summary": "समग्र",
-        "percentage": "प्रतिशत",
-        "since": "{{exam}} देखि",
-        "sinceLast": "अघिल्लो परीक्षादेखि",
-        "trend_one": "{{value}} परीक्षाको नतिजा",
-        "trend_other": "पछिल्ला {{value}} परीक्षाको नतिजा",
-        "lastExams_one": "पछिल्लो {{value}} परीक्षा",
-        "lastExams_other": "पछिल्ला {{value}} परीक्षा",
-        "subjects": "विषय · {{value}}",
-        "policy": "ग्रेड विद्यालयको ग्रेडिङ नीति अनुसार छन्।",
-        "attendance": "हालको हाजिरी: {{rate}}%।",
-        "others": "यो वर्षका अरू नतिजा",
-        "ngAbsent": "ग्रेड छैन: अनुपस्थित",
-        "ngPart": "ग्रेड छैन: {{part}} {{obtained}}, {{pass}} चाहिन्छ",
-        "ngBelow": "ग्रेड छैन: उत्तीर्णाङ्कभन्दा कम",
-        "part": "{{part}} {{obtained}}/{{full}}",
-        "marks": "{{obtained}}/{{full}}"
+        "title": "नतिजा"
       }
     },
     "noSchool": {
@@ -563,10 +351,6 @@
       "cancel": "रद्द गर्नुहोस्",
       "saved": "विद्यार्थी अद्यावधिक भयो"
     }
-  },
-  "privacy": {
-    "showSensitive": "संवेदनशील विवरण देखाउनुहोस्",
-    "hideSensitive": "संवेदनशील विवरण लुकाउनुहोस्"
   },
   "enrollment": {
     "studentIsEnrolled": "विद्यार्थी भर्ना भएको छ",
@@ -1414,7 +1198,6 @@
       "total": "जम्मा",
       "conduct": "आचरण",
       "classTeacherRemark": "कक्षा शिक्षकको टिप्पणी",
-      "publish": "प्रकाशित गर्नुहोस्",
       "print": {
         "reportCard": "रिपोर्ट कार्ड",
         "progressReport": "प्रगति रिपोर्ट",
@@ -2457,25 +2240,13 @@
       "attendancePartly": "हाजिरी सुरक्षित भयो, तर {{errors}} सुरक्षित हुन सकेन: {{present}} उपस्थित, {{late}} ढिला, {{absent}} अनुपस्थित, {{excused}} बिदामा"
     },
     "phone": {
-      "back": "कक्षाकोठाहरू",
-      "notTaken": "आज अझै हाजिरी बाँकी",
-      "taken": "लिइयो · {{total}} मध्ये {{present}} उपस्थित",
       "search": "नाम वा विद्यार्थी नम्बरले खोज्नुहोस्",
       "studentsCount": "{{value}} विद्यार्थी",
       "number": "नं. {{number}}",
       "rosterActions": "विद्यार्थी सूची",
       "attendanceRate": "{{rate}}% हाजिरी",
       "belowPass": "उत्तीर्ण अङ्कभन्दा कम",
-      "marksMissing": "{{value}} अङ्क बाँकी",
-      "yours": "तपाईंका कक्षाकोठा",
-      "noGrade": "कक्षा नभएका",
-      "listTitle": "कक्षाकोठाहरू",
-      "noMatch": "कुनै कक्षाकोठा मिलेन। खोज वा फिल्टर हटाउनुहोस्।",
-      "ofMarked": "{{total}} मध्ये {{recorded}}",
-      "gradeFilter": "कक्षा",
-      "allGrades": "सबै कक्षा",
-      "daySummary_one": "{{total}} कक्षाकोठा · आज {{marked}} मा हाजिरी लिइयो · {{notYet}} मा बाँकी",
-      "daySummary_other": "{{total}} कक्षाकोठा · आज {{marked}} मा हाजिरी लिइयो · {{notYet}} मा बाँकी"
+      "marksMissing": "{{value}} अङ्क बाँकी"
     },
     "roster": {
       "notEnrolledForYear": "पहिले यो विद्यार्थीलाई यस वर्षका लागि विद्यालयमा भर्ना गर्नुहोस्।",
@@ -2506,15 +2277,10 @@
       "editSection": "कक्षाकोठा सम्पादन गर्नुहोस्",
       "printRoster": "रोस्टर PDF",
       "backToClassrooms": "कक्षाहरूमा फर्कनुहोस्",
-      "takeAttendance": "उपस्थिति लिनुहोस्",
-      "loadMore": "थप लोड गर्नुहोस्",
-      "loading": "लोड हुँदै...",
       "retry": "फेरि प्रयास गर्नुहोस्",
       "cancel": "रद्द गर्नुहोस्",
-      "create": "सिर्जना गर्नुहोस्",
       "saveChanges": "परिवर्तनहरू सुरक्षित गर्नुहोस्",
       "saving": "सुरक्षित गर्दै...",
-      "creating": "सिर्जना गर्दै...",
       "closeClassroom": "कक्षाकोठा बन्द गर्नुहोस्…",
       "deleteClassroom": "मेटाउनुहोस्",
       "deleteOnlyEmpty": "विद्यार्थी नभएको कक्षाकोठा मात्र"
@@ -2522,58 +2288,22 @@
     "aria": {
       "tabs": "कक्षाहरू ट्याबहरू",
       "classroomTabs": "कक्षा ट्याबहरू",
-      "sectionActions": "कक्षाकोठाका कार्यहरू",
-      "attachments": "संलग्नकहरू:"
+      "sectionActions": "कक्षाकोठाका कार्यहरू"
     },
     "empty": {
       "noAccess": "यो कक्षा यसका शिक्षकहरूका लागि हो",
       "sectionNotFound": "कक्षाकोठा भेटिएन",
       "sectionNotFoundDescription": "यो कक्षाकोठा हटाइएको हुन सक्छ, वा तपाईंलाई यसको पहुँच छैन।"
     },
-    "context": {
-      "courses": "पाठ्यक्रमहरू",
-      "grading": "ग्रेडिङ",
-      "complete": "पूरा"
-    },
     "card": {
       "noTeacherAssigned": "शिक्षक तोकिएको छैन"
-    },
-    "detail": {
-      "course": "पाठ्यक्रम",
-      "teacher": "शिक्षक",
-      "room": "कोठा",
-      "period": "अवधि"
     },
     "classwork": {
       "title": "सबै कक्षा कार्य",
       "failedToLoad": "कक्षा कार्य लोड गर्न असफल",
-      "other": "अन्य",
-      "create": "सिर्जना गर्नुहोस्",
-      "assignment": "असाइनमेन्ट",
-      "quiz": "क्विज",
-      "material": "सामग्री",
-      "question": "प्रश्न",
-      "topic": "विषय",
-      "add": "थप्नुहोस्",
-      "editTitle": "कक्षा कार्य सम्पादन गर्नुहोस्",
-      "createTitle": "कक्षा कार्य सिर्जना गर्नुहोस्",
       "type": "प्रकार",
       "titlePlaceholder": "जस्तै Chapter 3 Reading Response",
-      "description": "विवरण",
-      "dueDate": "पेश गर्ने मिति",
-      "draft": "मस्यौदा",
-      "published": "प्रकाशित",
-      "typePlural": {
-        "assignment": "असाइनमेन्टहरू",
-        "quiz": "क्विजहरू",
-        "material": "सामग्रीहरू",
-        "question": "प्रश्नहरू"
-      }
-    },
-    "overviewPanels": {
-      "grades": "ग्रेडहरू",
-      "attendance": "उपस्थिति",
-      "classwork": "कक्षा कार्य"
+      "description": "विवरण"
     },
     "page": {
       "periodWithSet": "{{name}} · {{set}}",
@@ -3303,22 +3033,9 @@
         },
         "conflict": "तपाईंले खोलेपछि अरू कसैले यो दिन सुरक्षित गर्नुभयो: {{names}}। तपाईंका परिवर्तन राखिएका छन्।",
         "useTheirs": "उहाँकै राख्नुहोस्",
-        "filterLabel": "देखाउनुहोस्",
-        "chip": {
-          "all": "सबै",
-          "unmarked": "नराखिएका",
-          "absentTardy": "अनुपस्थित वा ढिला",
-          "note": "टिप्पणी भएका"
-        },
-        "sortLabel": "विद्यार्थी क्रमबद्ध गर्नुहोस्",
-        "search": "नाम, रोल वा विद्यार्थी आईडीले खोज्नुहोस्",
         "sort": {
-          "name": "नाम",
-          "roll": "रोल नम्बर",
-          "number": "विद्यार्थी आईडी",
-          "unmarked": "नराखिएका पहिले"
+          "name": "नाम"
         },
-        "keys": "P, A, L, E, R ले विद्यार्थीको हाजिरी राख्छ · ↑↓ अर्को विद्यार्थी · ←→ स्थिति बदल्छ",
         "rowLabel": "{{name}} को हाजिरी",
         "changed": "बदलिएको",
         "needsReason": "कारण चाहिन्छ",
@@ -3334,7 +3051,6 @@
           "other": "अन्य"
         },
         "notePlaceholder": "टिप्पणी",
-        "counts": "{{present}} उपस्थित · {{absent}} अनुपस्थित · {{tardy}} ढिला · {{excused}} छुट · {{unmarked}} नराखिएका",
         "needReasonCount": "{{count}} लाई कारण चाहिन्छ",
         "needReasonCount_other": "{{count}} लाई कारण चाहिन्छ",
         "save": "हाजिरी सुरक्षित गर्नुहोस्",
@@ -3343,7 +3059,6 @@
         "state": {
           "saving": "सुरक्षित गर्दै…",
           "saved": "सुरक्षित भयो",
-          "unsaved": "सुरक्षित नगरिएका परिवर्तन",
           "failed": "सुरक्षित गर्न सकिएन। फेरि प्रयास गर्नुहोस्।",
           "unanswered": "कुनै जवाफ आएन। फेरि पठाउँदै छ।"
         },
@@ -3375,7 +3090,6 @@
         }
       },
       "marksStep": {
-        "intro": "पछि भर्न अंक खाली छोड्नुहोस्; खाली अंक त्रैमासिक ग्रेडमा गनिँदैन। शून्य गन्न छुटेको भन्नुहोस्।",
         "counts": "{{marked}} राखिएका · {{blank}} खाली · {{missing}} छुटेका · {{excused}} छुट",
         "paste": "स्प्रेडसिटबाट टाँस्नुहोस्",
         "pasteTitle": "दुई स्तम्भ टाँस्नुहोस्: विद्यार्थी आईडी वा नाम, त्यसपछि अंक",
@@ -3665,21 +3379,6 @@
       },
       "emptyBodyReadOnly": "असाइनमेन्ट, क्विज र सामग्री पोस्ट भएपछि यहाँ देखिन्छन्।"
     },
-    "ov": {
-      "today": "आज",
-      "noPeriod": "पिरियड तोकिएको छैन",
-      "room": "कोठा {{room}}",
-      "noRoom": "कोठा तोकिएको छैन",
-      "notSchoolDay": "विद्यालय पात्रो अनुसार आज विद्यालय दिन होइन।",
-      "todo": {
-        "attendance": "आजको हाजिरी बाँकी",
-        "blanks": "{{count}} खाली अंक भर्न बाँकी",
-        "blanks_other": "{{count}} खाली अंक भर्न बाँकी"
-      },
-      "comingUp": "आउँदै गरेका",
-      "glance": "यो कक्षाकोठा एक नजरमा",
-      "recent": "हालैका कक्षाकार्य"
-    },
     "closed": {
       "title": "{{date}} मा बन्द भयो",
       "titleNoDate": "यो कक्षाकोठा बन्द छ",
@@ -3698,26 +3397,7 @@
     },
     "pushed": {
       "back": "कक्षाकोठाहरू",
-      "today": "आज",
-      "class": "कक्षा",
-      "progress": "प्रगति",
-      "attendance": "हाजिरी",
-      "notTaken": "हाजिरी बाँकी",
-      "present": "{{total}} मध्ये {{present}} उपस्थित",
-      "period": "{{subject}} घण्टी",
-      "at": "{{time}} · कोठा {{room}}",
-      "notToday": "आज छैन",
-      "notSet": "तोकिएको छैन",
-      "topic": "विषयवस्तु",
-      "noneYet": "अहिलेसम्म छैन",
-      "students": "विद्यार्थीहरू",
-      "classTeacher": "कक्षा शिक्षक",
-      "you": "तपाईं",
       "noTeacher": "तोकिएको छैन",
-      "timetable": "समय तालिका",
-      "daysRange": "{{from}} देखि {{to}}",
-      "marks": "{{what}} अङ्क",
-      "absent3": "३+ दिन अनुपस्थित",
       "takeAttendance": "हाजिरी लिनुहोस्",
       "enterMarks": "अङ्क भर्नुहोस्"
     },
@@ -4546,11 +4226,6 @@
       "studentCount": "{{count}} विद्यार्थी",
       "studentCount_other": "{{count}} विद्यार्थी",
       "notOffered": "यो वर्ष सञ्चालित छैन",
-      "pending": {
-        "usage": "पाठ्यक्रम प्रयोग",
-        "status": "निष्क्रिय बनाउनुहोस्",
-        "standards": "मापदण्ड"
-      },
       "title": "पाठ्यक्रम",
       "inactive": "निष्क्रिय",
       "heroLabel": "पाठ्यक्रम सूचीको अवस्था",
@@ -5054,26 +4729,6 @@
         "active_pending": "सक्रिय र बाँकी",
         "all": "सबै"
       },
-      "check": {
-        "low_attendance": "यो सत्रमा {{pct}}% भन्दा कम हाजिरी",
-        "no_classroom": "कुनै कक्षाकोठामा छैनन्",
-        "duplicate": "दोहोरिएका वा पुनः भर्ना हुन सक्छन्",
-        "no_phone": "अभिभावकको फोन छैन",
-        "test": "परीक्षण रेकर्ड जस्ता"
-      },
-      "flag": {
-        "low_attendance": "कम हाजिरी",
-        "no_classroom": "कुनै कक्षाकोठामा छैन",
-        "duplicate": "दोहोरिएको हुन सक्छ",
-        "readmitted": "पुनः भर्ना हुन सक्छ",
-        "no_phone": "अभिभावकको फोन छैन",
-        "test": "परीक्षण रेकर्ड जस्तो"
-      },
-      "band": {
-        "good": "{{pct}}% वा बढी",
-        "low": "{{pct}}% भन्दा कम",
-        "none": "रेकर्ड छैन"
-      },
       "relationship": {
         "mother": "आमा",
         "father": "बुबा",
@@ -5095,127 +4750,27 @@
         "attendance": "हाजिरी, यो सत्र"
       },
       "title": "विद्यार्थीहरू",
-      "tab": "विद्यार्थीहरू",
       "importStudents": "विद्यार्थी आयात",
-      "reports": "रिपोर्ट",
-      "addStudent": "विद्यार्थी भर्ना गर्नुहोस्",
-      "admitShort": "भर्ना",
-      "heroLabel": "विद्यार्थीहरूको अवस्था",
-      "year": "वर्ष {{year}}",
-      "gradeCount": "{{count}} कक्षा",
-      "gradeCount_other": "{{count}} कक्षा",
       "hero": {
-        "enrolled": "यो वर्ष भर्ना भएका",
-        "enrolledUnit": "विद्यार्थी",
-        "enrolledUnit_other": "विद्यार्थी",
-        "enrolledFailed": "यो वर्षको सङ्ख्या ल्याउन सकिएन।",
-        "noYear": "भर्ना गन्न चालु शैक्षिक वर्ष तोक्नुहोस्।",
-        "notAllowed": "तपाईंको भूमिकामा भर्ना सङ्ख्या देखाइँदैन।",
-        "bands": "पूर्व-प्राथमिक र कक्षा १–५ {{primary}} · ६–८ {{lower}} · ९–१२ {{upper}}",
-        "today": "आज",
-        "noMarks": "आज अहिलेसम्म हाजिरी गरिएको छैन",
-        "notMarked": "{{total}} मध्ये {{n}} को हाजिरी बाँकी",
-        "todayBar": "आज {{total}} मध्ये {{marked}} विद्यार्थीको हाजिरी भयो",
-        "openAttendance": "हाजिरी",
-        "toCheck": "जाँच्नुपर्ने",
-        "checkFlags": "जाँच्नुपर्ने विद्यार्थी देखाउनुहोस्",
-        "nothingToCheck": "जाँच्नुपर्ने केही छैन",
-        "ofMarked": "{{total}} मध्ये हाजिरी गरिएको",
-        "presentAbsent": "{{present}} उपस्थित · {{absent}} अनुपस्थित"
+        "todayBar": "आज {{total}} मध्ये {{marked}} विद्यार्थीको हाजिरी भयो"
       },
-      "searchPlaceholder": "नाम, विद्यार्थी आईडी वा अभिभावकको नाम",
-      "searchLabel": "विद्यार्थी खोज्नुहोस्",
-      "statusLabel": "स्थिति",
-      "groupLabel": "समूह",
-      "byGrade": "कक्षा अनुसार",
-      "byFamily": "परिवार अनुसार",
-      "export": "निर्यात",
-      "gradeFilter": "कक्षा",
-      "allChip": {
-        "active_pending": "सक्रिय वा बाँकी",
-        "active": "सक्रिय",
-        "pending": "बाँकी",
-        "suspended": "निलम्बित",
-        "left": "छोडेका",
-        "all": "अभिलेख दर्तामा"
-      },
-      "showingScopeAll": "{{total}} {{scope}}",
-      "showingScope": "{{total}} {{scope}} मध्ये {{shown}} देखाइँदै",
       "loadingSome": "दर्तामा रहेका {{total}} अभिलेखमध्ये {{loaded}} लोड हुँदैछन्…",
-      "showAll": "सबै देखाउनुहोस्",
-      "emptyTitle": "अहिलेसम्म विद्यार्थी छैनन्",
-      "emptyBody": "एक-एक गरी विद्यार्थी थप्नुहोस्, वा सूची आयात गर्नुहोस्।",
-      "listFailed": "विद्यार्थी सूची खुलेन।",
-      "retry": "फेरि प्रयास गर्नुहोस्",
-      "noMatch": "यी फिल्टरसँग कुनै विद्यार्थी मेल खाँदैन।",
-      "listLabel": "विद्यार्थीहरू",
       "col": {
-        "student": "विद्यार्थी",
-        "classrooms": "कक्षाकोठा",
-        "guardian": "मुख्य अभिभावक",
-        "family": "परिवार",
-        "attendance": "हाजिरी, यो सत्र",
-        "status": "स्थिति",
-        "open": "खोल्नुहोस्"
+        "student": "विद्यार्थी"
       },
-      "notLinked": "परिवारसँग नजोडिएका",
-      "studentCount": "{{count}} विद्यार्थी",
-      "studentCount_other": "{{count}} विद्यार्थी",
-      "classroomCount": "{{count}} कक्षाकोठा",
-      "classroomCount_other": "{{count}} कक्षाकोठा",
-      "noClassroom": "कक्षाकोठा छैन",
-      "siblingCount": "{{count}} दाजुभाइ/दिदीबहिनी",
-      "siblingCount_other": "{{count}} दाजुभाइ/दिदीबहिनी",
-      "selectedCount": "{{count}} छानिएको",
-      "selectedCount_other": "{{count}} छानिएका",
-      "messageGuardians": "अभिभावकलाई सन्देश",
       "putInClassroom": "कक्षाकोठामा थप्नुहोस्",
-      "clear": "हटाउनुहोस्",
-      "selectAllShown": "देखाइएका सबै छान्नुहोस्",
-      "select": "{{name}} छान्नुहोस्",
-      "quickLookAt": "{{name}} छिटो हेर्नुहोस्",
       "gender": {
         "male": "छात्र",
         "female": "छात्रा",
         "other": "अन्य",
         "prefer_not_to_say": "उल्लेख छैन"
       },
-      "action": {
-        "change_grade": "कक्षा बदल्नुहोस्",
-        "transfer_out": "अर्को विद्यालयमा सरुवा",
-        "withdraw": "नाम कटाउनुहोस्"
-      },
       "ql": {
         "age": "{{count}} वर्ष",
         "age_other": "{{count}} वर्ष",
-        "close": "छिटो हेराइ बन्द गर्नुहोस्",
-        "readmitted": "पुनः भर्ना?",
-        "duplicate": "दोहोरिएको हुन सक्छ।",
-        "matches": "{{id}} सँग मेल खान्छ",
-        "previewMerge": "मर्जको पूर्वावलोकन",
-        "family": "परिवार",
-        "allGuardians": "सबै {{count}} अभिभावक, परिवार ट्याब खोल्नुहोस्",
-        "allGuardians_other": "सबै {{count}} अभिभावक, परिवार ट्याब खोल्नुहोस्",
-        "guardianCount": "{{count}} अभिभावक",
-        "guardianCount_other": "{{count}} अभिभावक",
-        "noPhone": "फोन छैन",
-        "primaryEmergency": "मुख्य · आपतकालीन",
         "pickup": "लिन आउन मिल्छ",
-        "call": "{{name}} लाई फोन",
-        "message": "{{name}} लाई सन्देश",
-        "messageTitle": "अभिभावकलाई सन्देश",
         "noGuardian": "अभिभावक छैन",
-        "siblings": "{{names}} सँग",
-        "noSiblings": "दाजुभाइ/दिदीबहिनी जोडिएका छैनन्",
-        "openFamily": "परिवार खोल्नुहोस्",
-        "thisYear": "यो वर्ष",
-        "enrolled": "भर्ना",
-        "reportingId": "रिपोर्टिङ आईडी",
-        "notIssued": "अहिलेसम्म जारी भएको छैन",
-        "openProfile": "प्रोफाइल खोल्नुहोस्",
-        "edit": "सम्पादन",
-        "more": "{{name}} का थप विकल्प",
-        "phoneVia": "{{phone}} · {{name}}, {{relationship}}"
+        "reportingId": "रिपोर्टिङ आईडी"
       },
       "leave": {
         "title": {
@@ -5224,13 +4779,7 @@
           "withdraw": "{{name}} को नाम कटाउनुहोस्"
         },
         "body": "तपाईंले दिएको मितिमा यो वर्षको भर्ना अन्त्य हुन्छ। विद्यार्थीको रेकर्ड र इतिहास रहन्छ।",
-        "gradeBody": "यो वर्ष विद्यार्थीलाई अर्को कक्षामा सार्छ। कक्षाकोठा तपाईंले नबदलेसम्म उस्तै रहन्छन्।",
-        "grade": "कक्षा",
-        "date": "अन्तिम दिन",
-        "school": "नयाँ विद्यालय",
         "schoolPlaceholder": "विद्यालयको नाम र ठाउँ",
-        "transferReason": "{{school}} मा सरुवा",
-        "why": "विद्यार्थी किन छोड्दैछ?",
         "reason": {
           "moved": "बसाइँ सरेको",
           "stopped": "आउन छोडेको",
@@ -5239,62 +4788,18 @@
         },
         "notes": "टिप्पणी (ऐच्छिक)",
         "cancel": "रद्द",
-        "confirm": {
-          "change_grade": "कक्षा बदल्नुहोस्",
-          "transfer_out": "सरुवा गर्नुहोस्",
-          "withdraw": "नाम कटाउनुहोस्"
-        },
         "tc": {
           "title": "स्थानान्तरण प्रमाणपत्र (ऐच्छिक)",
-          "body": "विद्यालयले दिने प्रमाणपत्रको नम्बर लेख्नुहोस्। यो यही भर्नामा रहन्छ।",
-          "number": "प्रमाणपत्र नम्बर",
-          "issued": "जारी मिति"
-        },
-        "unknownReason": "छोड्नुको यो कारण स्वीकार्य छैन। देखाइएका कारणमध्ये एउटा छानेर फेरि प्रयास गर्नुहोस्।",
-        "failed": "सुरक्षित गर्न सकिएन। इन्टरनेट जडान जाँचेर फेरि प्रयास गर्नुहोस्।"
+          "body": "विद्यालयले दिने प्रमाणपत्रको नम्बर लेख्नुहोस्। यो यही भर्नामा रहन्छ।"
+        }
       },
       "enrollments": {
-        "tab": "भर्ना",
-        "span": "{{from}} देखि {{to}} सम्म",
-        "day": "{{total}} मध्ये {{day}} औं दिन",
-        "stages": "चरण अनुसार भर्ना",
-        "stage": {
-          "pending": "बाँकी",
-          "enrolled": "भर्ना भएका",
-          "left": "छोडेका",
-          "finished": "पूरा गरेका",
-          "noshow": "नआएका"
-        },
-        "stageCap": {
-          "pending": "सुरु गरिएको, भर्ना नभएको",
-          "enrolled": "यो वर्ष",
-          "left": "नाम कटाएका वा सरुवा",
-          "finished": "उत्तीर्ण वा पूरा",
-          "noshow": "भर्ना भई कहिल्यै नआएका"
-        },
-        "pendingTitle": "बाँकी: विद्यार्थीको रेकर्ड छ, भर्ना पूरा भएको छैन।",
-        "pendingBody": "विद्यार्थीलाई कक्षा र सुरु मिति दिन यसलाई पूरा गर्नुहोस्। फर्केर आएको विद्यार्थीलाई पुरानै रेकर्डमा पुनः भर्ना गरिन्छ, नयाँ बनाइँदैन।",
-        "searchPlaceholder": "विद्यार्थी वा आईडी खोज्नुहोस्",
-        "searchLabel": "भर्ना खोज्नुहोस्",
-        "anyWay": "जुनसुकै तरिका",
-        "joinedLabel": "कसरी भर्ना भए",
         "joined": {
           "new": "नयाँ",
           "returning": "फर्केका",
           "transfer_in": "सरुवा भई आएका"
         },
-        "showing": "{{total}} मध्ये {{shown}} देखाइँदै",
-        "col": {
-          "what": "के भयो",
-          "date": "मिति",
-          "joined": "कसरी भर्ना भए",
-          "next": "अर्को कदम"
-        },
         "what": {
-          "pending": "रेकर्ड बनाइयो, भर्ना भएन",
-          "enrolled": "भर्ना भयो",
-          "left": "छोड्यो",
-          "finished": "वर्ष पूरा गर्‍यो",
           "noshow": "कहिल्यै आएन"
         },
         "reason": {
@@ -5306,20 +4811,7 @@
           "deceased": "निधन",
           "other": "नाम कटायो · अन्य कारण"
         },
-        "unknownStudent": "विद्यार्थी",
-        "empty": {
-          "pending": "बाँकी भर्ना छैन।",
-          "enrolled": "यो वर्ष अहिलेसम्म कोही भर्ना भएका छैनन्।",
-          "left": "यो वर्ष कसैले छोडेका छैनन्।",
-          "finished": "यो वर्ष कसैले पूरा गरेका छैनन्।",
-          "noshow": "यो वर्ष नआउने कोही छैनन्।"
-        },
-        "finish": "भर्ना पूरा गर्नुहोस्",
-        "remove": "रेकर्ड हटाउनुहोस्",
-        "removeTitle": "{{name}} हटाउने?",
-        "removeBody": "परीक्षण वा गल्तीले बनेका रेकर्डका लागि प्रयोग गर्नुहोस्। रेकर्ड निष्क्रिय हुन्छ र सूची तथा रिपोर्टबाट हट्छ।",
-        "certificate": "स्थानान्तरण प्रमाणपत्र {{number}}, {{date}} मा जारी",
-        "certificateNoDate": "स्थानान्तरण प्रमाणपत्र {{number}}"
+        "finish": "भर्ना पूरा गर्नुहोस्"
       },
       "remove": {
         "action": "विद्यार्थी हटाउनुहोस्",
@@ -5553,92 +5045,12 @@
         "documentsLater": "विद्यार्थीको प्रोफाइलको ‘कागजात’ मा गएर फेरि थप्न सकिन्छ।"
       },
       "families": {
-        "tab": "परिवार",
-        "heroLabel": "परिवारको झलक",
-        "hero": {
-          "families": "परिवार",
-          "households": "{{students}} विद्यार्थीसहितको घर",
-          "households_other": "{{students}} विद्यार्थीसहितका घर",
-          "off": "यस विद्यालयमा परिवार बन्द छ",
-          "multi": "{{count}} परिवारका एकभन्दा बढी सन्तान यहाँ छन्",
-          "multi_other": "{{count}} परिवारका एकभन्दा बढी सन्तान यहाँ छन्",
-          "reachable": "सम्पर्कमा",
-          "reachableUnit": "विद्यार्थीका अभिभावकको फोन छ",
-          "reachableHow": "फोन भएका कुनै पनि अभिभावक गनिन्छन्",
-          "pick": "ती परिवार हेर्न एउटा छान्नुहोस्"
-        },
-        "check": {
-          "suggest": "दाजुभाइ दिदीबहिनी हुन सक्छन्",
-          "suggest_other": "दाजुभाइ दिदीबहिनी हुन सक्छन्",
-          "no_phone": "अभिभावकको फोन छैन",
-          "no_phone_other": "अभिभावकको फोन छैन",
-          "no_guardian": "अभिभावक नभएको विद्यार्थी",
-          "no_guardian_other": "अभिभावक नभएका विद्यार्थी"
-        },
-        "searchLabel": "परिवार खोज्नुहोस्",
-        "searchPlaceholder": "परिवार, अभिभावक, फोन, बालबालिका वा विद्यार्थी परिचय",
-        "sizeLabel": "परिवारको आकार",
-        "size": {
-          "all": "सबै परिवार",
-          "multi": "एकभन्दा बढी सन्तान",
-          "single": "एक सन्तान"
-        },
-        "export": "सम्पर्क निर्यात",
         "csv": {
-          "family": "परिवार",
-          "contact": "मुख्य सम्पर्क",
           "phone": "फोन",
           "student": "विद्यार्थी"
         },
-        "suggestTitle": "एउटै परिवार हुन सक्छ",
-        "suggestSub": "सुझाव आफैं जोडिँदैनन्; एउटै फोन दुई घरले चलाउन सक्छन्।",
-        "sharePhone": "{{names}} को अभिभावकको फोन एउटै छ ({{guardian}})। दाजुभाइ दिदीबहिनी?",
-        "shareGuardian": "{{names}} का बुबाआमा एउटै छन्, {{guardian}}। दाजुभाइ दिदीबहिनी?",
-        "and": " र ",
-        "review": "हेर्नुहोस्",
-        "notFamily": "परिवार होइन",
-        "link": "एउटै परिवारमा जोड्नुहोस्",
-        "addTo": "{{family}} मा थप्नुहोस्",
-        "conflict": "उनीहरू पहिले नै {{families}} मा छन्। एक विद्यार्थी एउटा परिवारमा मात्र हुन्छ; पहिले प्रोफाइलबाट एकलाई सार्नुहोस्।",
-        "offLink": "यस विद्यालयमा परिवार बन्द छ, त्यसैले यहाँ जोड्न मिल्दैन।",
-        "offTitle": "यस विद्यालयमा परिवार बन्द छ।",
-        "offBody": "दाजुभाइ दिदीबहिनी माथिका सुझावमा देखिन्छन्; परिवार खोल्दा शुल्कका लागि समूह बन्छ।",
         "loading": "परिवार लोड हुँदै…",
-        "none": "अहिलेसम्म परिवार छैन। सुझाव वा विद्यार्थी भर्ना गर्दा दाजुभाइ दिदीबहिनी जोड्नुहोस्।",
-        "noMatch": "कुनै परिवार मिलेन।",
-        "list": "परिवार",
-        "children": "{{count}} सन्तान",
-        "children_other": "{{count}} सन्तान",
-        "billedTogether": "सँगै बिल",
-        "primaryContact": "मुख्य सम्पर्क",
-        "childrenOf": "{{family}} का सन्तान",
-        "backToFamilies": "परिवारमा फर्कनुहोस्",
-        "addGuardian": "अभिभावक थप्नुहोस्",
-        "showAll": "सबै {{count}} सुझाव देखाउनुहोस्",
-        "showFewer": "कम देखाउनुहोस्",
-        "dismissed": "परिवार होइन भनी चिन्ह लगाइयो। यो सुझाव फेरि आउँदैन।",
-        "refusal": {
-          "needsTwo": "सुझावमा कम्तीमा दुई फरक विद्यार्थी चाहिन्छन्।",
-          "studentGone": "यीमध्ये एक विद्यार्थी अब यस विद्यालयमा हुनुहुन्न। पृष्ठ फेरि लोड गर्नुहोस्।",
-          "staffOnly": "परिवारको विवरण विद्यालयका कर्मचारीले मात्र हेर्न सक्छन्।"
-        },
-        "searchFailed": "खोज्न सकिएन: {{reason}}",
-        "retry": "फेरि प्रयास गर्नुहोस्",
-        "searching": "खोज्दै…",
-        "noneOfSize": "यो आकारको कुनै परिवार छैन।",
-        "notInFamily": "अहिलेसम्म कुनै परिवारमा छैन",
-        "matchedOn": "{{what}} मिल्यो",
-        "match": {
-          "guardian_phone": "अभिभावकको फोन",
-          "guardian_name": "अभिभावकको नाम",
-          "child_name": "बालबालिकाको नाम",
-          "student_number": "विद्यार्थी परिचय",
-          "family_name": "परिवारको नाम"
-        },
-        "partial": "{{total}} मध्ये {{count}} घर देखाइँदै।",
-        "loadMore": "थप देखाउनुहोस्",
-        "households": "घरपरिवार",
-        "views": "परिवार यसरी देखाउनुहोस्"
+        "primaryContact": "मुख्य सम्पर्क"
       },
       "import": {
         "subtitle": "स्प्रेडसिटबाट धेरै विद्यार्थी ल्याउनुहोस्। केही सुरक्षित गर्नुअघि हरेक पङ्क्ति जाँचिन्छ।",
@@ -5891,8 +5303,6 @@
       },
       "login": {
         "action": "लगइन दिनुहोस्",
-        "has": "लगइन छ",
-        "none": "लगइन छैन",
         "title": "{{name}} लाई लगइन दिनुहोस्",
         "body": "उनी विद्यार्थी पोर्टलमा साइन इन गर्छन्। हामी निमन्त्रणा इमेल गर्छौं, वा उनको पहिलेदेखिको खाता जोड्छौं।",
         "email": "लगइनका लागि इमेल",
@@ -5915,23 +5325,7 @@
       },
       "dupes": {
         "title": "एउटै बच्चाका हुन सक्ने अभिलेखहरू",
-        "body": "नाम, जन्ममिति र अभिभावकको फोनबाट भेटिएका। जुम्ल्याहा पनि मिल्न सक्छन्, त्यसैले निर्णय गर्नुअघि मर्जको पूर्वावलोकन हेर्नुहोस्।",
-        "list": "जाँच्नुपर्ने जोडीहरू",
-        "empty": "कुनै पनि अभिलेख एउटै बच्चाको जस्तो देखिँदैन।",
-        "failed": "एउटै बच्चाका अभिलेख जाँच्न सकिएन।",
-        "retry": "फेरि प्रयास गर्नुहोस्",
-        "preview": "मर्जको पूर्वावलोकन",
-        "confidence": {
-          "high": "धेरैजसो एउटै बच्चा",
-          "medium": "एउटै बच्चा हुन सक्छ"
-        },
-        "reason": {
-          "name_dob_exact": "उही नाम र जन्ममिति",
-          "name_dob_similar": "मिल्दोजुल्दो नाम, उही जन्ममिति",
-          "surname_dob": "उही थर र जन्ममिति",
-          "name_phone": "उही नाम र अभिभावकको फोन",
-          "guardian_phone": "उही अभिभावकको फोन"
-        }
+        "body": "नाम, जन्ममिति र अभिभावकको फोनबाट भेटिएका। जुम्ल्याहा पनि मिल्न सक्छन्, त्यसैले निर्णय गर्नुअघि मर्जको पूर्वावलोकन हेर्नुहोस्।"
       },
       "merge": {
         "title": "दुई अभिलेख मर्ज गर्नुहोस्",
@@ -6025,49 +5419,6 @@
         "contactOnStudent": "त्यो व्यक्ति पहिल्यै सोही विद्यार्थीको अभिभावक हुनुहुन्छ। अर्को विद्यार्थी वा व्यक्ति छान्नुहोस्।",
         "familyContact": "परिवारमा मुख्य सम्पर्क वा भुक्तानीकर्ता चाहिन्छ। एक जना थपेर सुरक्षित गर्नुहोस्।"
       },
-      "guardians": {
-        "tab": "अभिभावक",
-        "heroLabel": "अभिभावकको झलक",
-        "hero": {
-          "guardians": "अभिभावक",
-          "unit": "यहाँका विद्यार्थीका लागि सूचीमा",
-          "how": "सम्पर्क अनुसार समूहबद्ध, त्यसैले सन्तानपिच्छे विवरण फरक भए एउटै व्यक्ति दुई पटक देखिन सक्छ",
-          "pick": "ती अभिभावक हेर्न एउटा छान्नुहोस्"
-        },
-        "search": "नाम, फोन, इमेल वा सन्तान",
-        "searchLabel": "अभिभावक खोज्नुहोस्",
-        "clearSearch": "खोज हटाउनुहोस्",
-        "loadFailed": "अभिभावक लोड गर्न सकिएन।",
-        "retry": "फेरि प्रयास गर्नुहोस्",
-        "staffOnly": "अभिभावक सूची विद्यालयका कर्मचारीका लागि मात्र हो",
-        "staffOnlyBody": "अभिभावकको विवरण चाहिए विद्यालयको कार्यालयमा सोध्नुहोस्।",
-        "none": "अहिलेसम्म अभिभावक छैनन्",
-        "noneBody": "विद्यालयका विद्यार्थीमा अभिभावक थपेपछि यहाँ देखिन्छन्।",
-        "noMatch": "कुनै अभिभावक मिलेनन्",
-        "clear": "फिल्टर हटाउनुहोस्",
-        "list": "अभिभावक",
-        "col": {
-          "guardian": "अभिभावक",
-          "children": "सन्तान",
-          "portal": "पोर्टल"
-        },
-        "noContact": "फोन वा इमेल छैन",
-        "childrenOf": "{{name}} का सन्तान",
-        "partial": "{{total}} मध्ये {{count}} देखाइँदै।",
-        "loadMore": "थप देखाउनुहोस्",
-        "showing": "{{count}} अभिभावक देखाइँदै",
-        "showing_other": "सबै {{count}} अभिभावक देखाइँदै",
-        "toFix": "सच्याउनुपर्ने",
-        "fix": {
-          "noPhone_one": "फोन नभएका",
-          "noPhone_other": "फोन नभएका",
-          "unlinked_one": "पोर्टलमा नजोडिएका",
-          "unlinked_other": "पोर्टलमा नजोडिएका",
-          "duplicates_one": "दोहोरिएको हुनसक्ने",
-          "duplicates_other": "दोहोरिएका हुनसक्ने"
-        },
-        "projection": "सम्पर्कमा थपिन बाँकी: बच्चाको परिवार ट्याबबाट सच्याउनुहोस्"
-      },
       "documents": {
         "heading": "कागजात",
         "body": "फोटो, जन्मदर्ता प्रमाणपत्र, स्थानान्तरण प्रमाणपत्र र अन्य कागजात। विद्यालयका कर्मचारीले मात्र खोल्न सक्छन्।",
@@ -6111,22 +5462,6 @@
         "remove": "हटाउनुहोस्",
         "keep": "राख्नुहोस्"
       },
-      "testRecord": {
-        "badge": "परीक्षण अभिलेख",
-        "mark": "परीक्षण अभिलेख भनी चिन्ह लगाउनुहोस्",
-        "unmark": "परीक्षण अभिलेख होइन",
-        "markTitle": "{{name}} लाई परीक्षण अभिलेख भनी चिन्ह लगाउने?",
-        "markBody": "अभ्यास वा नमुना अभिलेखका लागि यो प्रयोग गर्नुहोस्। परीक्षण अभिलेख भर्ना गन्ती र आधिकारिक प्रतिवेदनमा समावेश हुँदैन; अभिलेख र यसको इतिहास जस्ताको तस्तै रहन्छन्।",
-        "unmarkTitle": "{{name}} लाई फेरि गन्ने?",
-        "unmarkBody": "{{name}} वास्तविक विद्यार्थी हुन्। यो अभिलेख फेरि भर्ना गन्ती र आधिकारिक प्रतिवेदनमा गनिन्छ।",
-        "reason": "किन",
-        "confirmMark": "परीक्षण अभिलेख बनाउनुहोस्",
-        "confirmUnmark": "फेरि गन्नुहोस्",
-        "cancel": "रद्द गर्नुहोस्",
-        "marked": "{{name}} अब परीक्षण अभिलेख हो। यो गन्तीमा समावेश हुँदैन।",
-        "unmarked": "{{name}} फेरि गनिन्छ।"
-      },
-      "emptyTitleOwn": "तपाईंका कक्षाकोठामा अहिलेसम्म विद्यार्थी छैनन्",
       "move": {
         "action": {
           "transfer": "अर्को विद्यालयमा सार्नुहोस्",
@@ -6176,27 +5511,7 @@
       },
       "history": {
         "title": "भर्ना इतिहास",
-        "open": "अझै भर्ना",
-        "ended": "सकियो: {{reason}}",
-        "since": "{{from}} देखि",
-        "range": "{{from}} – {{to}}",
-        "unknown": "भर्ना",
-        "empty": "अझै कुनै भर्ना छैन।",
-        "role": "तपाईंको भूमिकाले यस विद्यार्थीको भर्ना इतिहास हेर्न सक्दैन।",
-        "failed": "भर्ना इतिहास लोड हुन सकेन।",
-        "retry": "फेरि प्रयास गर्नुहोस्",
-        "exit": {
-          "graduated": "उत्तीर्ण भई निस्किएको",
-          "transferred": "अर्को विद्यालयमा सरेको",
-          "droppedOut": "आउन छाडेको",
-          "deceased": "मृत्यु भएको",
-          "migrated": "बसाइँ सरेको",
-          "expelled": "निष्कासित",
-          "notContinuing": "निरन्तर नभएको",
-          "other": "अन्य कारण",
-          "noShow": "नआएको",
-          "yearEnd": "शैक्षिक वर्षको अन्त्य"
-        }
+        "role": "तपाईंको भूमिकाले यस विद्यार्थीको भर्ना इतिहास हेर्न सक्दैन।"
       },
       "pager": {
         "range": "{{total}} विद्यार्थीमध्ये {{from}}–{{to}}",
@@ -6206,34 +5521,7 @@
         "page": "पाना {{page}}",
         "nav": "विद्यार्थी सूचीका पानाहरू"
       },
-      "fix": {
-        "low_attendance": "{{pct}}% भन्दा कम",
-        "no_classroom": "कक्षाकोठामा छैनन्",
-        "no_phone": "अभिभावकको फोन छैन",
-        "duplicate": "दोहोरिएका हुन सक्छन्",
-        "test": "परीक्षण रेकर्ड जस्ता"
-      },
-      "cause": {
-        "low_attendance": "यो सत्रमा {{pct}}% भन्दा कम भएका",
-        "no_classroom": "कक्षाकोठामा नभएका",
-        "no_phone": "अभिभावकको फोन नभएका",
-        "duplicate": "दोहोरिएका हुन सक्ने",
-        "test": "परीक्षण रेकर्ड जस्ता"
-      },
-      "clearSearch": "खोज हटाउनुहोस्",
-      "allGrades": "सबै",
-      "showingRange": "{{total}} {{scope}} मध्ये {{from}}–{{to}} देखाइँदै",
-      "keyAttendance": "हाजिरी",
-      "listNoun": "विद्यार्थी",
-      "continuesOn": "पृष्ठ {{page}} मा जारी",
-      "selectionLabel": "छानिएका विद्यार्थी",
-      "activeToday": "{{count}} सक्रिय · {{date}}",
-      "enrolledToday": "{{count}} यस वर्ष भर्ना · {{date}}",
-      "allEnrolledThisYear": "यस वर्ष भर्ना भएका सबै",
-      "activeNotEnrolled": "सक्रिय, यस वर्ष भर्ना नभएका",
-      "notMarkedYet": "अहिलेसम्म हाजिरी लिइएको छैन",
       "coveragePct": "विद्यालय दिनमध्ये {{pct}}% मा हाजिरी लिइएको",
-      "coverageDays": "{{expected}} दिनमध्ये {{recorded}} दिन हाजिरी लिइएको",
       "leaving": {
         "title": "विद्यालय छोड्ने",
         "action": "विद्यालय छोड्छ",
@@ -6528,13 +5816,10 @@
   },
   "phoneLists": {
     "students": {
-      "list": "विद्यार्थी",
       "class": "कक्षा",
-      "youClassTeacher": "{{name}} · तपाईं कक्षा शिक्षक हुनुहुन्छ",
       "roll": "रोल {{value}}",
       "absentToday": "आज अनुपस्थित",
       "status": "अवस्था",
-      "noneYours": "तपाईंका कक्षामा अझै विद्यार्थी छैनन्।",
       "backToday": "आज फर्किएका"
     },
     "classes": {
@@ -6549,18 +5834,8 @@
       "restOfWeek": "यो हप्ताका बाँकी दिन",
       "needs": "बाँकी काम",
       "attendanceNotTaken": "हाजिरी बाँकी",
-      "notMarkedYet": "हाजिरी लिन बाँकी",
-      "markedToday_one": "आज हाजिरी लिइयो · {{value}} कक्षाकोठा",
-      "markedToday_other": "आज हाजिरी लिइयो · {{value}} कक्षाकोठा",
-      "all": "कक्षाकोठाहरू",
-      "classTeacher": "कक्षा शिक्षक {{name}}",
       "section": "{{grade}} {{letter}}",
-      "classOf": "कक्षा {{name}}",
-      "withSubject": "{{name}} · {{subject}}",
-      "room": "कोठा {{room}}",
-      "youClassTeacher": "कक्षा शिक्षक",
-      "noneYours": "यो वर्ष तपाईंको कुनै कक्षाकोठा छैन।",
-      "notToday": "आज नलाग्ने"
+      "room": "कोठा {{room}}"
     },
     "exams": {
       "list": "परीक्षा",
@@ -6761,9 +6036,7 @@
     "low": "{{pct}}% कम",
     "noGuardian": "अभिभावकको विवरण छैन",
     "admit": "विद्यार्थी भर्ना",
-    "admitShort": "भर्ना",
     "import": "विद्यार्थी आयात",
-    "select": "छान्नुहोस्",
     "done": "भयो",
     "bulk": {
       "move": "कक्षा सार्नुहोस्",
