@@ -4,7 +4,8 @@
  * beside it, in the Task layout's columns.
  */
 import type { ComponentType, ReactNode } from "react";
-import { cn, focusRing } from "../../../utils";
+import { cn } from "../../../utils";
+import { TaskAction } from "./TaskAction";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
 import { useMediaQuery } from "../../../hooks/useMediaQuery";
 
@@ -14,7 +15,6 @@ export interface TaskOutcomeAction {
   label: string;
   icon?: ComponentType<{
     className?: string;
-    strokeWidth?: number;
     "aria-hidden"?: boolean | "true" | "false";
   }>;
   onPress: () => void;
@@ -63,32 +63,15 @@ export function TaskOutcome({
             side && "md:justify-start",
           )}
         >
-          {shown.map((a) => {
-            const Icon = a.icon;
-            return (
-              <button
-                key={a.label}
-                type="button"
-                onClick={a.onPress}
-                className={cn(
-                  "ef-press inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] px-4 text-sm font-semibold",
-                  a.filled
-                    ? "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
-                    : "text-[rgb(var(--tint))]",
-                  focusRing,
-                )}
-              >
-                {Icon ? (
-                  <Icon
-                    aria-hidden="true"
-                    className="h-4.5 w-4.5"
-                    strokeWidth={1.75}
-                  />
-                ) : null}
-                {a.label}
-              </button>
-            );
-          })}
+          {shown.map((a) => (
+            <TaskAction
+              key={a.label}
+              label={a.label}
+              icon={a.icon}
+              filled={a.filled}
+              onPress={a.onPress}
+            />
+          ))}
         </div>
       ) : null}
     </div>
