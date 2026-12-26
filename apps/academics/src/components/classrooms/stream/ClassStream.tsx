@@ -28,6 +28,7 @@ import {
 import type { StreamPostDto } from '@aibrains/shared-types'
 import type { RoleContext } from '@edforge/api-client'
 import { useFamilyScoreCards, type ScoreReader, type StreamExtra } from './useFamilyScoreCards'
+import { postTitle } from './postTitle'
 
 const weekday = (day: string, language: string) => weekdayName(new Date(`${day}T00:00:00Z`).getUTCDay(), language)
 /** "Wednesday, Feb 10": the drawn day, in the school's calendar. */
@@ -100,7 +101,8 @@ function Post({ post, schoolId, sectionId, teacher, role }: { post: StreamPostDt
       <StreamCard
         author={{ name, role: kind }}
         timeLabel={time}
-        title={post.title}
+        /* A post made from one message is named by its first words: they are not said twice. */
+        title={post.title && post.text && postTitle(post.text) === post.title ? undefined : post.title}
         footer={post.commentsOpen && (post.commentCount > 0 || post.canComment) ? <Comments post={post} schoolId={schoolId} sectionId={sectionId} role={role} /> : undefined}
       >
         {post.text && <StreamBody className="whitespace-pre-line">{post.text}</StreamBody>}
