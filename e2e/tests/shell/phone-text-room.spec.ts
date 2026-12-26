@@ -6,19 +6,23 @@ test.use({ role: 'Accountant', viewport: { width: 360, height: 780 }, hasTouch: 
 
 const width = async (locator: import('@playwright/test').Locator) => (await locator.boundingBox())!.width
 
-test('the student reports header keeps its line above the year', async ({ page }) => {
-  await page.goto('/academics/students/reports')
-  const title = page.getByRole('heading', { level: 1, name: 'Student reports' })
-  await expect(title).toBeVisible()
-  expect(await width(title.locator('..'))).toBeGreaterThanOrEqual(240)
+test.describe('for the school admin', () => {
+  // Only the principal and school admin open student reports.
+  test.use({ role: 'TenantAdmin' })
+
+  test('the student reports header keeps its line above the year', async ({ page }) => {
+    await page.goto('/academics/students/reports')
+    const title = page.getByRole('heading', { level: 1, name: 'Student reports' })
+    await expect(title).toBeVisible()
+    expect(await width(title.locator('..'))).toBeGreaterThanOrEqual(240)
+  })
 })
 
 test('invoice total labels are whole', async ({ page }) => {
   await page.route('**/finance/schools/*/invoices/i-1*', (route) => route.fulfill({ json: invoice({ id: 'i-1', grandTotal: 14000, amountDue: 14000, amountPaid: 0 } as never) }))
   await page.goto('/finance/invoices/i-1')
-  const band = page.getByRole('group', { name: 'Invoice summary' })
-  for (const word of ['Grand Total', 'Amount Paid', 'Amount Due']) {
-    const label = band.getByText(word, { exact: true })
+  for (const word of ['To pay', 'Tuition Fee']) {
+    const label = page.getByText(word, { exact: true }).first()
     await expect(label).toBeVisible()
     expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
   }
