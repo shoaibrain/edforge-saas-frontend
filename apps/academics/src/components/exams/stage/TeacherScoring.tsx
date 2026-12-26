@@ -3,18 +3,22 @@
  * only their own papers and where each stands. Each opens Enter scores;
  * checking and sending back belong to the leaders, so none of it shows here.
  *
- * Not built yet, with what each waits on: who checks a sent paper and who
- * entered the other part, by name (the sheets carry ids), and the time scores
- * close (the exam has none).
+ * Not built yet, with what each waits on: who will check a sent paper (no one
+ * is assigned until they do), who entered the other part (no writer per part)
+ * and the time scores close (the exam has none).
  */
 import { useNavigate } from '@tanstack/react-router'
 import { FileText, PenLine } from 'lucide-react'
 import { useFramePage } from '@edforge/config/dock-place'
-import { formatSchoolDate, useSchoolSettings } from '@edforge/date-utils'
-import { EmptyState, ErrorState, FactsLine, NoAccess, OfflineBanner, PageHead, RecordGroup, RecordRow, Segmented, SkeletonRows, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { formatSchoolDate, formatSchoolTime, useSchoolSettings } from '@edforge/date-utils'
+import { EmptyState, ErrorState, FactsLine, NoAccess, OfflineBanner, PageHead, RecordGroup, RecordRow, Segmented, SkeletonRows, useIsPhone, useMediaQuery, useOnlineStatus } from '@edforge/ui'
 import type { ExamStageRead } from '../../../hooks/useExamStage'
 import type { ClassPaper } from '../../../lib/exams/stage'
+import { gradeListLabel } from '../../../lib/exams/grades'
+import { ExamDock, Title, useExamTrail } from './ExamHead'
 import { useAcademicsI18n } from '../../../lib/i18n'
+
+const TOUCH = '(pointer: coarse)'
 
 export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: string }) {
   const { t } = useAcademicsI18n()
@@ -24,10 +28,21 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
   const timeZone = useSchoolSettings()?.timezone
   const online = useOnlineStatus()
   useFramePage()
+  // Phones and tablets in the hand carry Back and the actions in the dock (N-8).
+  const docked = [useIsPhone(), useMediaQuery(TOUCH)].some(Boolean)
 
   const { exam, papers, ctx } = read
-  const grades = (exam?.gradeLevels ?? []).map(ctx.gradeLabel).join(', ')
-  const head = <PageHead title={exam?.examName ?? k('title')} sub={grades} back={{ label: k('back'), onPress: () => void navigate({ to: '/exams' }) }} />
+  useExamTrail(examId, exam?.examName)
+  const grades = exam?.gradeLevels?.length ? k('grades', { grades: gradeListLabel(exam.gradeLevels, ctx.gradeOrder, ctx.gradeLabel, (from, to) => t('examSchedule.span', { from, to })) }) : ''
+  const toList = () => void navigate({ to: '/exams' })
+  const head = docked ? (
+    <>
+      <ExamDock back={{ label: k('back'), href: '/academics/exams', onPress: toList }} />
+      <Title title={exam?.examName ?? k('title')} sub={grades} />
+    </>
+  ) : (
+    <PageHead title={exam?.examName ?? k('title')} sub={grades} />
+  )
 
   if (read.denied) return <>{<NoAccess title={k('denyTitle')} who={k('denyWho')} back={{ label: k('back'), href: '/home' }} />}</>
   if (read.error) return <>{head}<ErrorState title={k('errorTitle')} onRetry={read.reload} size="card" /></>
@@ -38,9 +53,9 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
       <Segmented
         aria-label={k('stage')}
         value="scoring"
-        onChange={() => undefined}
+        onChange={(to) => { if (to === 'schedule') void navigate({ to: '/exams/$examId', params: { examId }, search: { stage: 'schedule' } }) }}
         options={[
-          { value: 'schedule', label: k('schedule'), disabled: true },
+          { value: 'schedule', label: k('schedule') },
           { value: 'scoring', label: k('scoring') },
           { value: 'results', label: k('results'), disabled: true },
         ]}
@@ -58,8 +73,8 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
 
   const line = (p: ClassPaper) => {
     if (p.returned) return k('returned', { note: p.returned.returnNote })
-    if (p.stage === 'submitted') return k('sentOn', { date: day(p.sentAt) })
-    if (p.stage !== 'entering') return k('checkedOn', { date: day(p.checkedAt) })
+    if (p.stage === 'submitted') return k('sentOn', { date: [day(p.sentAt), p.sentAt ? formatSchoolTime(p.sentAt, { timeZone, language: ctx.lang }) : ''].filter(Boolean).join(', ') })
+    if (p.stage !== 'entering') return p.checkedBy ? k('checkedByOn', { name: p.checkedBy, date: day(p.checkedAt) }) : k('checkedOn', { date: day(p.checkedAt) })
     return p.parts
       .map((s) => {
         const n = { n: s.progress.entered, all: s.progress.students - s.progress.notTaking }
@@ -71,11 +86,11 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
 
   const group = (heading: string, rows: ClassPaper[], job: boolean) =>
     rows.length ? (
-      <RecordGroup heading={heading}>
+      <RecordGroup heading={heading} className="[&>h2]:mx-1 [&>h2]:mb-2 [&>h2]:font-display [&>h2]:text-lg [&>h2]:leading-6.5 [&>h2]:text-text-primary [&>h2]:[font-variation-settings:'wdth'_88]">
         {rows.map((p) => (
           <RecordRow
             key={p.key}
-            lead={phone ? undefined : <span className="w-13 flex-none font-bold">{p.sectionName}</span>}
+            lead={phone ? undefined : <span className="w-13 flex-none text-phone-headline font-bold">{p.sectionName}</span>}
             title={`${p.courseName} · ${p.sectionName}`}
             sub={line(p)}
             subTone={p.returned ? 'warn' : undefined}
@@ -97,7 +112,7 @@ export function TeacherScoring({ read, examId }: { read: ExamStageRead; examId: 
       {head}
       {online ? null : <OfflineBanner offline message={k('offline')} className="mb-3.5" />}
       {stages}
-      <FactsLine className="mb-6" label={k('summary')} items={facts} />
+      <FactsLine variant="sentence" className="mb-6" label={k('summary')} items={facts} />
       {!open.length ? <p className="mx-1 -mt-2 mb-6 text-phone-footnote text-text-secondary">{k('nothingLeft')}</p> : null}
       {group(k('toFinish'), open, true)}
       {group(k('sentGroup'), sent, false)}
