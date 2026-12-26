@@ -27,6 +27,7 @@ import {
   AvatarStack,
   FilterSheet,
   GroupedList,
+  GroupedListSkeleton,
   ListFilterEmpty,
   ListRow,
   ListToolbar,
@@ -653,13 +654,21 @@ describe('rows and tiles (#756 §3.3)', () => {
     expect(within(withMeta).getByText('Asha K.')).toHaveClass('phone:text-phone-subhead')
   })
 
-  it('a status pill is padding 4 9 and fully rounded in phone portrait', () => {
+  it('a status is the chip the kit draws (.ef-badge: 24 high, radius-xs, 12px) at every width', () => {
     render(
       <GroupedList aria-label="Classes">
         <ListRow title="7 B" status={{ tone: 'warning', label: 'Not taken' }} />
       </GroupedList>,
     )
-    expect(screen.getByText('Not taken')).toHaveClass('phone:rounded-full', 'phone:px-2.25', 'phone:py-1')
+    const chip = screen.getByText('Not taken')
+    // text-xs, not a px size: the word still grows with large text
+    expect(chip).toHaveClass('h-6', 'rounded-[var(--radius-xs)]', 'text-xs', 'flex-none')
+    expect(chip).not.toHaveClass('phone:rounded-full')
+  })
+
+  it('a loading list holds still, as the kit draws a skeleton (.ef-skel)', () => {
+    const { container } = render(<GroupedListSkeleton label="Loading" />)
+    expect(container.querySelector('[class*="animate-"]')).toBeNull()
   })
 
   it('a Needs you row keeps its title to one line with truncate; a name wraps by default (T-4)', () => {

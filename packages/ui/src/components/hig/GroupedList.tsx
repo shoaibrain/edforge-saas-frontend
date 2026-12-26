@@ -10,7 +10,7 @@ import { useId, type ElementType, type MouseEvent, type ReactNode } from 'react'
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { Avatar } from '../Avatar'
-import { StatusBadge, type StatusTone } from '../StatusBadge'
+import { StatusWord, type StatusWordTone } from '../StatusWord'
 import { IconChip } from './IconChip'
 import type { CrayonHue } from './tones'
 
@@ -90,7 +90,7 @@ export function GroupedListSkeleton({ header, label, rows = 2, className }: Grou
           {header}
         </p>
       )}
-      <div aria-hidden="true" className="flex animate-pulse flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
+      <div aria-hidden="true" className="flex flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex min-h-11 items-center gap-3 px-4 py-3">
             <span className="h-4 flex-1 rounded-md bg-[rgb(var(--track))]" />
@@ -181,7 +181,7 @@ export interface ListRowProps {
   /** Live value preview at the trailing edge, e.g. "NPR · BS" or "3 pending". */
   value?: ReactNode
   /** Semantic status chip. Never colour without a word. */
-  status?: { tone: StatusTone; label: string }
+  status?: { tone: StatusWordTone; label: string }
   /** A module's own status chip, in place of `status`, when its tones are the module's (exam stages). */
   badge?: ReactNode
   /** Defaults to `chevron` when href/onPress is set, otherwise `none`. */
@@ -228,6 +228,24 @@ export function ListRow({
 }: ListRowProps) {
   const pressable = !control && (href !== undefined || onPress !== undefined)
   const shown = accessory ?? (selected ? 'check' : pressable && !destructive ? 'chevron' : 'none')
+  const words = (
+    <>
+      <span
+        className={cn(
+          'block text-base leading-snug phone:text-phone-subhead',
+          truncate && 'truncate',
+          selected && 'font-semibold text-[rgb(var(--tint-ink))]',
+          destructive && 'text-[rgb(var(--state-danger-fg))]',
+        )}
+      >
+        {title}
+      </span>
+      {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{subtitle}</span>}
+      {disabled && disabledReason && (
+        <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
+      )}
+    </>
+  )
 
   return (
     <li className={cn('flex items-center', disabled && 'opacity-50', className)}>
@@ -256,31 +274,25 @@ export function ListRow({
         ) : (
           initials !== undefined && <RowInitials name={initials} />
         )}
-        <span className="min-w-0 flex-1">
-          <span
-            className={cn(
-              'block text-base leading-snug phone:text-phone-subhead',
-              truncate && 'truncate',
-              selected && 'font-semibold text-[rgb(var(--tint-ink))]',
-              destructive && 'text-[rgb(var(--state-danger-fg))]',
-            )}
-          >
-            {title}
+        {(value !== undefined && value !== null) || status ? (
+          // Side by side while the row has 11rem for both; narrower than that (large text),
+          // the value or status goes under the words instead of being printed over them.
+          <span className="@container min-w-0 flex-1">
+            <span className="flex flex-col @[11rem]:flex-row @[11rem]:items-center @[11rem]:gap-3">
+              <span className="min-w-0 @[11rem]:flex-1">{words}</span>
+              {value !== undefined && value !== null && (
+                <span className="max-w-full flex-none break-words text-sm text-[rgb(var(--text-secondary))]">{value}</span>
+              )}
+              {status && (
+                // text-xs is the chip's 12px in rem, so the word still grows with large text.
+                <StatusWord tone={status.tone} label={status.label} className="mt-1 self-start text-xs @[11rem]:mt-0 @[11rem]:self-center" />
+              )}
+            </span>
           </span>
-          {subtitle && <span className="block truncate text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{subtitle}</span>}
-          {disabled && disabledReason && (
-            <span className="block text-xs leading-snug text-[rgb(var(--text-tertiary))]">{disabledReason}</span>
-          )}
-        </span>
-        {value !== undefined && value !== null && (
-          <span className="flex-none text-sm text-[rgb(var(--text-secondary))]">{value}</span>
+        ) : (
+          <span className="min-w-0 flex-1">{words}</span>
         )}
         {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
-        {status && (
-          <StatusBadge tone={status.tone} size="sm" className="flex-none phone:rounded-full phone:px-2.25 phone:py-1 phone:font-semibold">
-            {status.label}
-          </StatusBadge>
-        )}
         {shown === 'chevron' && (
           <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />
         )}
