@@ -41,7 +41,7 @@ describe('a teacher nobody has given a class yet', () => {
 
 describe('a teacher on a closed day', () => {
   it('is told there is no school, not shown a blank page', () => {
-    today.value = { state: 'no-school', noClasses: false, homeroom: { sectionId: 'home', name: '8 B' } }
+    today.value = { state: 'no-school', noClasses: false, homeroom: { sectionId: 'home', name: '8 B' }, context: { grades: new Set(), periodAt: () => undefined } }
     render(<TeacherPage schoolId="school" href={(to) => `/${to}`} />)
     expect(screen.getByText('No school today')).toBeInTheDocument()
     expect(screen.getByText('Give homework')).toBeInTheDocument()
