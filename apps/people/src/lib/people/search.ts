@@ -123,8 +123,14 @@ export interface AttendanceSearch {
   mode?: 'mark'
   /** The phone day list's filters. */
   filters?: string
+  /** `month`: who was late or away over a month. */
+  view?: 'month'
+  /** `YYYY-MM-DD`, any day of the month shown; this month when absent. */
+  month?: string
+  /** The month list's preset: `late` or `absent`. */
+  show?: string
 }
 
 export function validateAttendanceSearch(raw: Raw): AttendanceSearch {
-  return { date: isoDay(raw.date), q: typed(raw.q), mode: oneOf(raw.mode, ['mark'] as const), filters: filterParam(raw.filters) }
+  return { date: isoDay(raw.date), q: typed(raw.q), mode: oneOf(raw.mode, ['mark'] as const), filters: filterParam(raw.filters), view: oneOf(raw.view, ['month'] as const), month: isoDay(raw.month), show: oneOf(raw.show, ['late', 'absent'] as const) }
 }

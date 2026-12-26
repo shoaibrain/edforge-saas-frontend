@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { CalendarOff } from 'lucide-react'
+import { CalendarDays, CalendarOff } from 'lucide-react'
 import type { StaffAttendanceDayDto } from '@aibrains/shared-types'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate, useSchoolSettings, periodClockLabel } from '@edforge/date-utils'
@@ -26,6 +26,7 @@ import {
   ErrorState,
   LoadingState,
   NoAccess,
+  PageActions,
   PageHero,
   useHigToast,
   useIsPhone,
@@ -53,6 +54,7 @@ import {
 } from '../hooks/usePeopleData'
 import { useConfirm } from '../components/people-ui/confirm'
 import { OfflineFresh } from '../components/people-ui/OfflineFresh'
+import { TileButton } from '../components/people-ui/kit'
 import { addDays, buildRegister, clockIn, weekdayOf, type AttendanceSearch, type RegisterLine } from '../lib/people'
 import { changedIds, rollCounts, dayEntries, isOffRoll, markedLine, mergeDay, type DayMark } from '../lib/people/attendance-day'
 import { keepStaffDay, keptStaffDay, sendStaffDay } from '../lib/staff-day-queue'
@@ -171,6 +173,11 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
     if (window.history.length > 1) window.history.back()
     else void navigate({ to: '/staff' })
   }, [dirty, ask, t, navigate])
+
+  const openMonth = async () => {
+    if (dirty && !(await ask({ title: t('attendanceDay.discardTitle'), body: t('attendanceDay.discardBody'), confirmLabel: t('attendanceDay.discard'), cancelLabel: t('attendanceDay.keep'), tone: 'danger' }))) return
+    void navigate({ to: '/attendance', search: { view: 'month' } })
+  }
 
   const mark = useCallback(
     (change: AttendanceMarkChange) => {
@@ -300,9 +307,32 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
       {!phone && <FrameMargins />}
       {(phone || touch) && <Chrome title={title} phone={phone} barUp={barUp} />}
       {phone ? (
-        <p className="-mt-3 mb-4 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>
+        <>
+          <p className="-mt-3 mb-1 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>
+          {enabled && (
+            <button type="button" onClick={() => void openMonth()} className="mb-3 min-h-11 self-start text-phone-subhead font-semibold text-[rgb(var(--tint-ink))]">
+              {t('attendanceMonth.thisMonth')}
+            </button>
+          )}
+        </>
       ) : (
-        <PageHero variant="page" title={title} description={sub} descriptionBelow />
+        <PageHero
+          variant="page"
+          title={title}
+          description={sub}
+          descriptionBelow
+          menu={
+            enabled && (
+              <PageActions
+                primary={
+                  <TileButton icon={<CalendarDays />} onClick={() => void openMonth()}>
+                    {t('attendanceMonth.thisMonth')}
+                  </TileButton>
+                }
+              />
+            )
+          }
+        />
       )}
       {/* The roll keeps a readable width on a desktop only; the head and an iPad use the page. */}
       <div className={cn(!phone && 'mt-4', !touch && 'max-w-240')}>{body}</div>
