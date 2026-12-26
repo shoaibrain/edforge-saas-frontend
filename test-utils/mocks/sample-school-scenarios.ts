@@ -14,7 +14,7 @@ import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sec
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
-import { childBus, tripAt } from '../fixtures/sample-school/transport'
+import { TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
@@ -580,15 +580,7 @@ const absentMorning: HttpHandler[] = [
 ]
 const RULES = 'people-transport-transport-rules'
 const rulesPath = '/api/academics/transport/rules'
-/** The rules the frame draws (TR-1..TR-8). */
-const rules = (over: Record<string, unknown> = {}) => ({
-  schoolId: configuration().schoolId,
-  rules: {
-    busAideRequired: true, womanAideWhereGirlsRide: true, emptyBusCheckRequired: true, stopWaitMinutes: 2, walkHomeFromGrade: '6',
-    noCollectPlace: 'the homework club', missingToPrincipalMinutes: 10, afternoonChangeCutoff: '11:30',
-    requiredPapers: ['vehicle_registration', 'vehicle_insurance', 'vehicle_inspection', 'vehicle_other'], paperReminderDays: 14, nonStaffCrewTripLogin: false, ...over,
-  },
-})
+const rules = (over: Record<string, unknown> = {}) => ({ schoolId: configuration().schoolId, rules: { ...TRANSPORT_RULES, ...over } })
 const rulesRead = http.get(rulesPath, () => HttpResponse.json(rules()))
 const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${RULES}:default`]: [rulesRead],
