@@ -21,7 +21,8 @@ import { getDisplayName, listDescriptorUris } from '@aibrains/shared-types'
 const mutateAsyncSpy = vi.fn().mockResolvedValue({ studentId: 's-1' })
 const readStudent = vi.fn()
 const toastInfo = vi.fn()
-vi.mock('sonner', () => ({ toast: { info: (...a: unknown[]) => toastInfo(...a), success: vi.fn(), error: vi.fn() } }))
+const toastError = vi.fn()
+vi.mock('sonner', () => ({ toast: { info: (...a: unknown[]) => toastInfo(...a), success: vi.fn(), error: (...a: unknown[]) => toastError(...a) } }))
 vi.mock('../../../../services/academics.service', () => ({ getStudent: (...a: unknown[]) => readStudent(...a) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks', () => ({
@@ -246,5 +247,13 @@ describe('EditDemographicsModal', () => {
     fireEvent.submit(container.querySelector('form')!)
     await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
     expect(mutateAsyncSpy.mock.calls[0][0]).toMatchObject({ expectedVersion: 4, data: { scholarshipCategory: 'Remote area' } })
+  })
+
+  it('says nothing was saved when the record cannot be read again', async () => {
+    const { container } = render(<EditDemographicsModal student={makeStudent()} onClose={() => {}} />)
+    readStudent.mockRejectedValue(new Error('offline'))
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy).not.toHaveBeenCalled()
   })
 })
