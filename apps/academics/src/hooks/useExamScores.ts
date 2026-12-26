@@ -9,6 +9,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { apiDelete } from '../lib/api'
 import { showErrorToast } from '../lib/requestIdToast'
 import type {
   ExamScoreResponseDto,
@@ -97,6 +98,12 @@ export interface SaveMarksResult {
   refusal: ScoreErrorCode | null
 }
 
+/** A clear names the version it was read at, so a newer mark is refused. */
+async function clearScore(examId: string, scoreId: string, schoolId: string, version: number | undefined) {
+  if (version === undefined) return deleteExamScore(examId, scoreId, schoolId)
+  await apiDelete<void>(`/academics/exams/${examId}/scores/${scoreId}?schoolId=${encodeURIComponent(schoolId)}&expectedVersion=${version}`)
+}
+
 /**
  * Saves a mark sheet: new marks by bulk POST in chunks of ≤ 250, each with a
  * correlationId that stays the same if that exact chunk is sent again; changed
@@ -116,6 +123,9 @@ export function useSaveMarks(examId: string, schoolId: string) {
       const note = (error: unknown) => {
         result.refusal ??= scoreErrorKey(error)
       }
+      // The version of each mark as last read: the server refuses a correction or a clear over a newer one.
+      const read = queryClient.getQueryData<AllExamScores>(examScoreKeys.everything(examId, schoolId))
+      const versions = new Map(read?.items.map((s) => [s.examScoreId, s.version]))
       try {
         for (const part of chunk(creates)) {
           const signature = chunkSignature(examCourseId, part)
@@ -140,7 +150,8 @@ export function useSaveMarks(examId: string, schoolId: string) {
         }
         const outcomes = await mapLimit(patches, 4, async (p) => {
           try {
-            await updateExamScore(examId, schoolId, p.scoreId, markPatchBody(p))
+            const body = { ...markPatchBody(p), expectedVersion: versions.get(p.scoreId) }
+            await updateExamScore(examId, schoolId, p.scoreId, body)
             return true
           } catch (error) {
             note(error)
@@ -151,7 +162,7 @@ export function useSaveMarks(examId: string, schoolId: string) {
         // A2: an emptied mark or Not taking is deleted; a failed one stays on the sheet as typed.
         const clears = await mapLimit(deletes, 4, async (d) => {
           try {
-            await deleteExamScore(examId, d.scoreId, schoolId)
+            await clearScore(examId, d.scoreId, schoolId, versions.get(d.scoreId))
             return true
           } catch (error) {
             note(error)

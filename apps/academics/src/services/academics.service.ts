@@ -2781,9 +2781,19 @@ export async function getResultCards(params: ResultCardListParams): Promise<Resu
   return apiGet<ResultCardListResponseDto>('/academics/result-cards', queryParams)
 }
 
-/** One result card. GET /academics/result-cards/{cardId}?enrollmentId= (re-read before publishing, R31). */
-export async function getResultCard(cardId: string, enrollmentId: string): Promise<ResultCardResponseDto> {
-  return apiGet<ResultCardResponseDto>(`/academics/result-cards/${cardId}`, { enrollmentId })
+/** The query every single-card call sends: the server refuses anyone but a tenant admin without `schoolId`. */
+function cardQuery(enrollmentId: string, schoolId: string): string {
+  return `?enrollmentId=${encodeURIComponent(enrollmentId)}&schoolId=${encodeURIComponent(schoolId)}`
+}
+
+/** The version a save was typed over, so a server that checks it can refuse an older one. */
+function versionRead(version: number | undefined): string {
+  return version ? `&expectedVersion=${version}` : ''
+}
+
+/** One result card. GET /academics/result-cards/{cardId}?enrollmentId=&schoolId= (re-read before publishing, R31). */
+export async function getResultCard(cardId: string, enrollmentId: string, schoolId: string): Promise<ResultCardResponseDto> {
+  return apiGet<ResultCardResponseDto>(`/academics/result-cards/${cardId}`, { enrollmentId, schoolId })
 }
 
 /**
@@ -2793,10 +2803,12 @@ export async function getResultCard(cardId: string, enrollmentId: string): Promi
 export async function updateResultCardConduct(
   cardId: string,
   enrollmentId: string,
+  schoolId: string,
   conduct: string,
+  expectedVersion?: number,
 ): Promise<ResultCardResponseDto> {
   return apiPatch<ResultCardResponseDto>(
-    `/academics/result-cards/${cardId}/conduct?enrollmentId=${encodeURIComponent(enrollmentId)}`,
+    `/academics/result-cards/${cardId}/conduct${cardQuery(enrollmentId, schoolId)}${versionRead(expectedVersion)}`,
     { conduct },
   )
 }
@@ -2807,10 +2819,12 @@ export async function updateResultCardConduct(
 export async function updateResultCardRemark(
   cardId: string,
   enrollmentId: string,
+  schoolId: string,
   classTeacherRemark: string,
+  expectedVersion?: number,
 ): Promise<ResultCardResponseDto> {
   return apiPatch<ResultCardResponseDto>(
-    `/academics/result-cards/${cardId}/remark?enrollmentId=${encodeURIComponent(enrollmentId)}`,
+    `/academics/result-cards/${cardId}/remark${cardQuery(enrollmentId, schoolId)}${versionRead(expectedVersion)}`,
     { classTeacherRemark },
   )
 }

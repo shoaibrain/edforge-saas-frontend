@@ -4,7 +4,8 @@
  * a time, 50 students a page (the school's enrolments are never drained).
  * Saved marks come from the exam's scores read to the end (R3); fields wait
  * for that read. Just before saving, the scores are read again and rows
- * someone else saved meanwhile are left out and flagged. New marks go by bulk
+ * someone else saved since the row was filled are left out and flagged, what was
+ * typed stays, and saving again replaces theirs. New marks go by bulk
  * (one correlationId per chunk, reused on retry), changed single-part marks by
  * PATCH, emptied marks and Not takings by DELETE (A2); a changed saved
  * Theory/Practical mark waits on the backend (B10). A write that fails keeps
@@ -30,7 +31,7 @@ import type { ExamAbilities } from '../../../../lib/exams/abilities'
 import type { ExamDetailSearch } from '../../../../lib/exams/search'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import type { ScoreErrorCode } from '../../../../lib/exams/score-errors'
-import { cleanOldDrafts, draftKey, readDraft, writeDraft } from './mark-draft'
+import { cleanOldDrafts, draftBase, draftEdit, draftKey, readDraft, writeDraft } from './mark-draft'
 
 export type MarkChip = 'all' | 'todo' | 'done' | 'below' | 'check'
 
@@ -63,7 +64,9 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined])
   const cursor = cursors[cursors.length - 1]
   const [chip, setChip] = useState<MarkChip>('all')
-  const [edits, setEdits] = useState<Record<string, MarkEdit>>({})
+  // `base` is the saved score each row was filled from: a later one there is someone else's.
+  const [{ edits, base }, setSheet] = useState<{ edits: Record<string, MarkEdit>; base: ReadonlyMap<string, SavedScore> }>({ edits: {}, base: new Map() })
+  const setEdits = (next: (cur: Record<string, MarkEdit>) => Record<string, MarkEdit>) => setSheet((s) => ({ ...s, edits: next(s.edits) }))
   const [guard, setGuard] = useState(false)
   const [othersChanged, setOthersChanged] = useState<string[]>([])
   // The last save that didn't go through, kept on the sheet until the next edit, save or discard (a toast is easy to miss).
@@ -112,14 +115,24 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     const sheetKey = `${paper?.examCourseId}|${grade}`
     const sameSheet = seededSheet.current === sheetKey
     const kept = fresh && draft ? readDraft(draft) : {}
-    setEdits((cur) => {
-      const dirty = new Set(sameSheet ? dirtyRows(cur, saved, mp) : [])
+    setSheet((cur) => {
+      // Typed: no longer what the row was filled from, and not what is saved now.
+      const typed = new Set(sameSheet ? dirtyRows(cur.edits, saved, mp).filter((id) => cur.edits[id] && dirtyRows({ [id]: cur.edits[id]! }, cur.base, mp).length > 0) : [])
       const next: Record<string, MarkEdit> = {}
-      for (const id of dirty) if (cur[id]) next[id] = cur[id]!
-      for (const e of rows) {
-        next[e.enrollmentId] = dirty.has(e.enrollmentId) && cur[e.enrollmentId] ? cur[e.enrollmentId]! : kept[e.enrollmentId] ?? editFromSaved(saved.get(e.enrollmentId), mp)
+      const from = new Map<string, SavedScore>()
+      for (const id of typed) {
+        next[id] = cur.edits[id]!
+        const had = cur.base.get(id)
+        if (had) from.set(id, had)
       }
-      return next
+      for (const e of rows) {
+        const id = e.enrollmentId
+        const stays = typed.has(id) && !!cur.edits[id]
+        const had = stays ? cur.base.get(id) : kept[id] ? draftBase(kept[id], saved.get(id)) : saved.get(id)
+        if (had) from.set(id, had)
+        next[id] = stays ? cur.edits[id]! : kept[id] ? draftEdit(kept[id]) : editFromSaved(saved.get(id), mp)
+      }
+      return { edits: next, base: from }
     })
     seededFrom.current = seedKey
     seededSheet.current = sheetKey
@@ -134,7 +147,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     if (!draft || !mp || !data.scores.isComplete) return
     const merged = { ...readDraft(draft) }
     for (const e of rows) delete merged[e.enrollmentId]
-    for (const id of dirty) merged[id] = edits[id]!
+    for (const id of dirty) merged[id] = { ...edits[id]!, over: base.get(id)?.version ?? 0 }
     writeDraft(draft, merged)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dirtyKey names what changed
   }, [draft, dirtyKey, data.scores.isComplete])
@@ -202,7 +215,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
 
   const discard = () => {
     if (!mp) return
-    setEdits(Object.fromEntries(rows.map((e) => [e.enrollmentId, editFromSaved(saved.get(e.enrollmentId), mp)])))
+    setSheet({ edits: Object.fromEntries(rows.map((e) => [e.enrollmentId, editFromSaved(saved.get(e.enrollmentId), mp)])), base: saved })
     setGuard(false)
     setSaveFailed(null)
     if (draft) writeDraft(draft, {})
@@ -216,9 +229,24 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     if (!mp || !paper || !diff || diff.invalid.length) return
     setSaveFailed(null)
     const reread = await data.scores.refetch()
+    // Without a fresh read there is no telling what this save would replace.
+    if (reread.isError) {
+      setSaveFailed({ saved: 0, failed: dirty.length, refusal: null })
+      return
+    }
     const after = (reread.data?.byPaper.get(paper.examCourseId) as Map<string, SavedScore> | undefined) ?? new Map()
-    const moved = changedByOthers(saved, after, dirty)
+    const moved = changedByOthers(base, after, dirty)
     setOthersChanged(moved)
+    // Told once: saving again replaces what they saved.
+    setSheet((s) => {
+      const from = new Map(s.base)
+      for (const id of moved) {
+        const theirs = after.get(id)
+        if (theirs) from.set(id, theirs)
+        else from.delete(id)
+      }
+      return { ...s, base: from }
+    })
     const keep = new Set(dirty.filter((id) => !moved.includes(id)))
     const d = markSheetDiff(Object.fromEntries([...keep].map((id) => [id, edits[id]!])), after, mp)
     if (d.creates.length + d.patches.length + d.deletes.length === 0) return

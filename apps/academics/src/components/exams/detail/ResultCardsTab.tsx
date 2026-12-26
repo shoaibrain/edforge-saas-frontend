@@ -6,10 +6,10 @@
  * the band shows "—" and the table pages by cursor. Grades shown are the
  * server's, never recomputed. Cards carry no section, so the grade is shown.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Download, Loader2 } from 'lucide-react'
 import type { ExamResponseDto, ResultCardResponseDto } from '@aibrains/shared-types'
-import { Avatar, BandAction, CursorPager, EmptyState, Flag, InlineAlert, Pager, PillSelect, PulseBand, PulseSection, QuickLookBlock, QuickLookLine, QuickLookPanel, SearchPill, StackBar, cn, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
+import { Avatar, BandAction, CursorPager, EmptyState, Flag, InlineAlert, Pager, PillSelect, PulseBand, PulseSection, QuickLookBlock, QuickLookLine, QuickLookPanel, SearchPill, StackBar, cn, isVersionConflict, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { Input, Textarea } from '@edforge/ui/forms'
 import { csvCell } from '@edforge/ui/csv'
@@ -20,6 +20,7 @@ import { useBackendPending } from '../../../lib/backend-pending'
 import { byPosition, cardLines, cardStats, failedSubject, ngReason, ngSubjects } from '../../../lib/exams/cards'
 import type { ExamAbilities } from '../../../lib/exams/abilities'
 import type { ExamDetailSearch } from '../../../lib/exams/search'
+import { getResultCard, parseApiError } from '../../../services/academics.service'
 import { downloadCsv } from '../../../lib/school/classrooms'
 import { openReportCardPrint } from '../ReportCardPrint'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -237,14 +238,68 @@ function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onClose }: 
   const conductM = useUpdateResultCardConduct({ quiet: true })
   const remarkM = useUpdateResultCardRemark({ quiet: true })
   const division = ctx.scheme === 'division'
-  const changedConduct = conduct.trim() && conduct.trim() !== (card.conduct ?? '')
-  const changedRemark = remark.trim() && remark.trim() !== (card.classTeacherRemark ?? '')
-  const saving = conductM.isPending || remarkM.isPending
+  // What each field was filled from: something newer on the card is someone else's.
+  const [from, setFrom] = useState({ conduct: card.conduct ?? '', remark: card.classTeacherRemark ?? '' })
+  const [notes, setNotes] = useState<string[]>([])
+  const [checking, setChecking] = useState(false)
+  useEffect(() => {
+    const now = { conduct: card.conduct ?? '', remark: card.classTeacherRemark ?? '' }
+    const follows = (typed: string, had: string, latest: string) => typed === had || typed.trim() === latest
+    const next = { ...from }
+    if (follows(conduct, from.conduct, now.conduct)) {
+      next.conduct = now.conduct
+      setConduct(now.conduct)
+    }
+    if (follows(remark, from.remark, now.remark)) {
+      next.remark = now.remark
+      setRemark(now.remark)
+    }
+    setFrom(next)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change on the card moves the fields
+  }, [card.conduct, card.classTeacherRemark])
+  const changedConduct = !!conduct.trim() && conduct.trim() !== from.conduct
+  const changedRemark = !!remark.trim() && remark.trim() !== from.remark
+  const saving = checking || conductM.isPending || remarkM.isPending
 
   const save = async () => {
-    // Only changed, non-empty fields: the backend refuses an empty value (R26).
-    if (changedConduct) await conductM.mutateAsync({ cardId: card.cardId, enrollmentId: card.enrollmentId, conduct: conduct.trim() })
-    if (changedRemark) await remarkM.mutateAsync({ cardId: card.cardId, enrollmentId: card.enrollmentId, classTeacherRemark: remark.trim() })
+    setNotes([])
+    setChecking(true)
+    try {
+      let latest: ResultCardResponseDto
+      try {
+        latest = await getResultCard(card.cardId, card.enrollmentId, exam.schoolId)
+      } catch {
+        setNotes([k('unchecked')])
+        return
+      }
+      const theirs = { conduct: latest.conduct ?? '', remark: latest.classTeacherRemark ?? '' }
+      const movedConduct = changedConduct && theirs.conduct !== from.conduct && theirs.conduct !== conduct.trim()
+      const movedRemark = changedRemark && theirs.remark !== from.remark && theirs.remark !== remark.trim()
+      if (movedConduct || movedRemark) {
+        // Told once: saving again replaces what they saved.
+        setFrom({ conduct: movedConduct ? theirs.conduct : from.conduct, remark: movedRemark ? theirs.remark : from.remark })
+        setNotes([...(movedConduct ? [k('movedConduct', { theirs: theirs.conduct })] : []), ...(movedRemark ? [k('movedRemark', { theirs: theirs.remark })] : [])])
+        return
+      }
+      // Only changed, non-empty fields: the backend refuses an empty value (R26).
+      let version = latest.version
+      const ids = { cardId: card.cardId, enrollmentId: card.enrollmentId, schoolId: exam.schoolId }
+      try {
+        if (changedConduct) {
+          version = (await conductM.mutateAsync({ ...ids, conduct: conduct.trim(), expectedVersion: version })).version
+          setFrom((f) => ({ ...f, conduct: conduct.trim() }))
+        }
+        if (changedRemark) {
+          await remarkM.mutateAsync({ ...ids, classTeacherRemark: remark.trim(), expectedVersion: version })
+          setFrom((f) => ({ ...f, remark: remark.trim() }))
+        }
+      } catch (error) {
+        // Any other refusal is already in a toast; the typed words stay either way.
+        if (isVersionConflict(parseApiError(error).code)) setNotes([k('movedAgain')])
+      }
+    } finally {
+      setChecking(false)
+    }
   }
 
   return (
@@ -306,6 +361,11 @@ function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onClose }: 
         <QuickLookLine label={k('total')} value={`${formatNumber(card.totalScore)} / ${formatNumber(card.totalMaxMarks)}`} strong />
       </QuickLookBlock>
       <QuickLookBlock title={k('notes')}>
+        {notes.map((note) => (
+          <p key={note} role="alert" className="rounded-xl bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
+            {note}
+          </p>
+        ))}
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium text-[rgb(var(--text-primary))]">{k('conduct')}</span>
           <Input value={conduct} disabled={!canEdit} maxLength={2000} onChange={(e) => setConduct(e.target.value)} />
