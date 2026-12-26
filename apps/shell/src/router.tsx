@@ -28,6 +28,7 @@ import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
 import { placePage } from './components/layout/PlacePage'
+import { coverParams } from './pages/v2/timetable/cover/href'
 import { todayRedirect, v2FrameOn, v2Role } from './config/nav-v2'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { RoutePending } from './components/RoutePending'
@@ -511,17 +512,25 @@ const protectedRoute = createRoute({
 const TodayPlace = placePage('today', HomePage)
 
 // A parent's Today is another page on uat (config/nav-v2), so /home sends them there.
+const homeRedirect = (user: Parameters<typeof v2Role>[0], schoolId: Parameters<typeof v2Role>[1]) =>
+  todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+
 function HomeRoute() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const to = todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+  const to = homeRedirect(user, schoolId)
   return to ? <Navigate to={to} replace /> : <TodayPlace />
 }
 
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
+  // Someone sent elsewhere never sees a Today page, so none is fetched for them.
+  component: Object.assign(HomeRoute, {
+    preload: async () => {
+      if (!homeRedirect(useAuthStore.getState().user, useAppStore.getState().activeSchoolId)) await TodayPlace.preload?.()
+    },
+  }),
 })
 
 const childBusRoute = createRoute({
@@ -572,7 +581,7 @@ const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/',
   component: () => null, // SettingsPage renders the phone list or opens Your profile
-  validateSearch: (search: Record<string, unknown>): { view?: 'student-photos' } => (search.view === 'student-photos' ? { view: 'student-photos' } : {}),
+  validateSearch: (search: Record<string, unknown>): { view?: 'student-photos' | 'transport-rules' } => (search.view === 'student-photos' ? { view: 'student-photos' } : {}),
 })
 
 const settingsAccountRoute = createRoute({
@@ -714,6 +723,12 @@ const academicsTimetableRoute = createRoute({
   component: SchoolTimetablePage,
   validateSearch: (search: Record<string, unknown>): { date?: string } =>
     typeof search.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.date) ? { date: search.date } : {},
+})
+// The design's Timetable place (pages/v2/timetable): its Cover a class sheet, ?view=cover.
+const timetablePlaceRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/timetable',
+  component: placePage('timetable', NotFound, undefined, (search) => coverParams(search) !== null),
 })
 const academicsYearRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -1009,6 +1024,7 @@ const routeTree = rootRoute.addChildren([
     academicsClassesRoute,
     academicsDayRoute,
     academicsTimetableRoute,
+    timetablePlaceRoute,
     academicsRoomsRoute,
     academicsSetupRoute,
     academicsYearRoute,

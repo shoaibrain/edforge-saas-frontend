@@ -73,9 +73,11 @@ import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } f
 import { classroomComments, classroomGradebook, classroomPosts, classroomNoticeReaders } from '../fixtures/sample-school/stream'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
+import { coverHandlers } from './sample-school-cover'
 import { accountOf, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
+import { healthDay, healthDayFor, healthMedicine } from '../fixtures/sample-school/health-room'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt, routeRiders, vehiclePapers } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
@@ -124,7 +126,7 @@ function byGrade(): Record<string, number> {
   return out
 }
 
-function configuration(): SchoolConfigResponseDto {
+export function configuration(): SchoolConfigResponseDto {
   const stamp = `${SAMPLE.year.startDate}T08:00:00.000Z`
   return {
     schoolId: SAMPLE.school.id,
@@ -153,6 +155,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
 export const SWITCHES_ON = {
+  acadCoverOffers: true,
   acadInquiries: true,
   acadStudentLeave: true,
   acadApprovalsInbox: true,
@@ -163,6 +166,7 @@ export const SWITCHES_ON = {
   acadPtm: true,
   acadRecordDocuments: true,
   acadResidential: true,
+  acadHealthRoom: true,
   acadRollCall: true,
   acadResidenceRoomRules: true,
   acadTransport: true,
@@ -172,10 +176,13 @@ export const SWITCHES_ON = {
   acadVehicleDocuments: true,
   acadTransportGateBoarding: true,
   acadBusAides: true,
+  acadTransportRules: true,
+  acadTransportHandovers: true,
   // Behind 'internal' UI flags, which also wait for the server's switch (packages/config acad-flags).
   acadSectionClosedLock: true,
   acadRegisterSections: true,
   acadSectionStaffWrite: true,
+  acadAddClass: true,
   acadRollNumbers: true,
   acadSharedContacts: true,
   acadStandards: true,
@@ -346,6 +353,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
 
   return [
+    ...coverHandlers({ persona }),
     http.get('/api/messages/conversations', () => (reader || colleague || answersForOffice ? HttpResponse.json({ items: talks.map((t) => t.conversation) }) : refused('FORBIDDEN'))),
     http.get('/api/messages/conversations/:id/messages', ({ params, request }) => {
       const talk = talks.find((t) => t.conversation.conversationId === params.id)
@@ -697,6 +705,15 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return sheet ? HttpResponse.json(sheet) : notFound(new URL(request.url).pathname)
     }),
 
+    // The health room: who is there this morning, and the medicine due.
+    http.get(`${A}/health-room`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json(healthDayFor(persona, TODAY)))),
+    http.get(`${A}/health-room/visits/:visitId`, ({ params, request }) => {
+      if (persona && !['nurse', 'admin'].includes(persona)) return refused('HEALTH_ROOM_NOT_ALLOWED')
+      const { open, earlier } = healthDay(TODAY)
+      const visit = [...open, ...earlier].find((v) => v.visitId === params.visitId)
+      return visit ? HttpResponse.json(visit) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/health-room/medicine`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ date: TODAY, items: healthMedicine() }))),
     http.get(`${A}/transport/vehicles`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_BUSES }))),
     http.get(`${A}/transport/routes`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: SAMPLE_ROUTES }))),
     http.get(`${A}/transport/routes/:routeId`, ({ params, request }) => {
@@ -753,6 +770,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return new HttpResponse(null, { status: 204 })
     }),
 
+    http.get('/api/schools/:schoolId/staff', ({ request }) => HttpResponse.json(page((drawn ? staffInOrder : SAMPLE.staff).map((p) => ({ ...staffDto(p), photoUrl: SAMPLE_PHOTO })), new URL(request.url), 100))),
     // The school's colour, which its crest is drawn in.
     http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, tagline: 'Learning with purpose', addressLines: ['240 Linden Street, Ridgeton, CO'], phone: '(970) 555-0145', colorPalette: { primary: '#1d3a6e' } }, urls: {} })),
     http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, colorPalette: { primary: '#1d3a6e' } }, urls: {} })),

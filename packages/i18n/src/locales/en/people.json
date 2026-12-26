@@ -1991,6 +1991,7 @@
     "empty": {
       "title": "No staff added yet",
       "body": "Add people one at a time. Each person can be given a login later.",
+      "bodyReadOnly": "Staff show here once they're added.",
       "import": "Import a spreadsheet"
     },
     "filtered": {
@@ -2023,7 +2024,8 @@
       "both": "{{a}} and {{b}}.",
       "one": "{{a}}.",
       "notInYet": "Not in yet",
-      "seeAll": "See all {{n}}"
+      "seeAll": "See all {{n}}",
+      "noSchool": "No school today."
     },
     "kind": {
       "leave": "{{type}} leave",
@@ -3023,5 +3025,114 @@
     "short_vehicle_inspection": "inspection",
     "runsOutLong_one": "Runs out {{date}}, in {{count}} day",
     "runsOutLong_other": "Runs out {{date}}, in {{count}} days"
+  },
+  "health": {
+    "title": "Health room",
+    "loading": "Loading the health room",
+    "error": "The health room did not load",
+    "off": "The health room is not turned on for this school",
+    "noAccess": "You cannot see the health room",
+    "who": "The school nurse and an organization admin write visits. The principal and vice principal see who is there.",
+    "log": "Log a visit",
+    "logNamed": "Log {{name}}’s visit",
+    "change": "Change",
+    "changeNamed": "Change {{name}}’s visit",
+    "gone": "Has left",
+    "goneNamed": "{{name}} has left",
+    "left": "{{name}} has left the health room.",
+    "noneMine": "No one is with you.",
+    "none": "No one is in the health room.",
+    "visitsToday_one": "{{count}} visit so far today.",
+    "visitsToday_other": "{{count}} visits so far today.",
+    "withYou_one": "{{names}} is with you.",
+    "withYou_other": "{{names}} are with you.",
+    "inRoom_one": "{{names}} is in the health room.",
+    "inRoom_other": "{{names}} are in the health room.",
+    "unwritten": "{{name}}’s visit isn’t written yet.",
+    "here": "In the health room now",
+    "since": "Since {{time}}, {{minutes}} min",
+    "status": {
+      "not_written": "Not written yet",
+      "resting": "Resting",
+      "waiting_pickup": "Waiting to be collected",
+      "back_in_class": "Back in class",
+      "gone_home": "Went home"
+    },
+    "earlier": "Earlier today",
+    "backAt": "Back to class at {{time}}",
+    "wentHome": "Went home at {{time}}",
+    "medicine": "Medicine at school today",
+    "medicineError": "Today’s medicine did not load",
+    "dueAt": "At {{time}}",
+    "dueNow": "Due now, {{time}}",
+    "asNeeded": "When needed",
+    "writtenBy": {
+      "family": "written by the family",
+      "school": "written at school"
+    },
+    "give": "Give",
+    "giveTitle": "Medicine for {{name}}",
+    "giveLine": "Mark {{dose}} of {{medicine}} as given to {{name}} now.",
+    "markGiven": "Mark as given",
+    "given": "Marked as given.",
+    "givenAt": "Given {{time}}",
+    "giveFailed": "The dose was not saved. Try again.",
+    "told": "Who is told what",
+    "toldWho": {
+      "family": "The family",
+      "teacher": "The teacher",
+      "leaders": "Leaders"
+    },
+    "toldWhat": {
+      "family": "Why the student came, what was done, and when they went back to class or home.",
+      "teacher": "That the student is in the health room, and when they are back. Never why.",
+      "leaders": "Who is here, since when, and what happens next."
+    },
+    "sheetNamed": "{{name}}’s visit",
+    "visitError": "This visit did not load",
+    "student": "Student",
+    "whyLabel": "Why",
+    "why": {
+      "headache": "Headache",
+      "stomach_ache": "Stomach ache",
+      "injury": "Injury",
+      "fever": "Fever",
+      "feeling_sick": "Feeling sick",
+      "other": "Something else"
+    },
+    "note": "What happened (optional)",
+    "doneLabel": "What you did",
+    "action": {
+      "rested": "Rested",
+      "water": "Water",
+      "ice_pack": "Ice pack",
+      "cleaned_bandaged": "Cleaned and bandaged",
+      "took_temperature": "Took a temperature",
+      "medicine_from_home": "Medicine from home"
+    },
+    "thenLabel": "Then",
+    "next": {
+      "back_to_class": "Back to class",
+      "stays_to_rest": "Stays to rest",
+      "going_home": "Going home"
+    },
+    "message": {
+      "came": "{{name}} came to the health room at {{time}}: {{why}}.",
+      "done": "What was done: {{list}}.",
+      "back_to_class": "{{name}} is going back to class.",
+      "stays_to_rest": "{{name}} is resting here.",
+      "going_home": "{{name}} is going home. Please arrange to collect them."
+    },
+    "notYetTold": "The family’s message appears here once you say why and what happens next.",
+    "alreadyTold": "The family was told at {{time}}: “{{message}}”",
+    "teacherSees": "The teacher sees only that the student is in the health room or back. Never why.",
+    "sayWhy": "Say why the student came before what happens next.",
+    "save": "Save",
+    "saveTell": "Save and tell the family",
+    "saved": "Saved.",
+    "savedTold": "Saved. The family was sent a note.",
+    "savedNotTold": "Saved. The family was not sent a note.",
+    "saveFailed": "Couldn’t save {{name}}’s visit.",
+    "tryAgain": "Try again"
   }
 }

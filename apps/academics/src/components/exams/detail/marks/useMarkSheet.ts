@@ -1,7 +1,8 @@
 /**
  * The mark sheet behind the Marks tab, shared by the desktop table and the
  * phone entry list (plan §5.3.5, #717 spec §5.3): one paper and one grade at
- * a time, 50 students a page (the school's enrolments are never drained).
+ * a time. The whole grade is read, so the section and filters count every
+ * student; 50 are drawn at a time.
  * Saved marks come from the exam's scores read to the end (R3); fields wait
  * for that read. Just before saving, the scores are read again and rows
  * someone else saved since the row was filled are left out and flagged, what was
@@ -21,7 +22,7 @@ import type { EnrollmentResponseDto, ExamCourseResponseDto, ExamResponseDto } fr
 import { usePermission } from '@edforge/abac'
 import type { ExamsContext } from '../../../../hooks/useExamsContext'
 import type { ExamDetailData } from '../../../../hooks/useExamDetail'
-import { useExamRosterPage } from '../../../../hooks/useExamRosterPage'
+import { useExamRoster } from '../../../../hooks/useExamRoster'
 import { useSaveMarks } from '../../../../hooks/useExamScores'
 import { useBulkSectionRosters, useSections, flattenSectionPages } from '../../../../hooks/useSections'
 import { useDebounce } from '../../../../hooks/useDebounce'
@@ -34,6 +35,8 @@ import type { ScoreErrorCode } from '../../../../lib/exams/score-errors'
 import { cleanOldDrafts, draftBase, draftEdit, draftKey, readDraft, writeDraft } from './mark-draft'
 
 export type MarkChip = 'all' | 'todo' | 'done' | 'below' | 'check'
+
+const PAGE_SIZE = 50
 
 export interface UseMarkSheetOptions {
   ctx: ExamsContext
@@ -61,8 +64,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
 
   const [q, setQ] = useState('')
   const debounced = useDebounce(q, 300)
-  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined])
-  const cursor = cursors[cursors.length - 1]
+  const [page, setPage] = useState(0)
   const [chip, setChip] = useState<MarkChip>('all')
   // `base` is the saved score each row was filled from: a later one there is someone else's.
   const [{ edits, base }, setSheet] = useState<{ edits: Record<string, MarkEdit>; base: ReadonlyMap<string, SavedScore> }>({ edits: {}, base: new Map() })
@@ -73,7 +75,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
   const [saveFailed, setSaveFailed] = useState<{ saved: number; failed: number; refusal?: ScoreErrorCode | null } | null>(null)
   const seededFrom = useRef<string>('')
 
-  const roster = useExamRosterPage({ schoolId: ctx.schoolId, yearId: exam.academicYearId, grade, search: debounced, cursor, enabled: canRoster && !!paper })
+  const roster = useExamRoster({ schoolId: ctx.schoolId, yearId: exam.academicYearId, grade, search: debounced, enabled: canRoster && !!paper })
   const sectionsQuery = useSections({ schoolId: ctx.schoolId, filters: { courseId: paper?.courseId, academicYearId: exam.academicYearId }, enabled: !!paper })
   const sections = useMemo(() => flattenSectionPages(sectionsQuery.data), [sectionsQuery.data])
   const rosters = useBulkSectionRosters(sections.map((s) => s.sectionId), ctx.schoolId)
@@ -91,20 +93,18 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
 
   const mp = paper ? toPaper(paper) : null
   const saved = useMemo<Map<string, SavedScore>>(() => (paper ? (data.scores.data?.byPaper.get(paper.examCourseId) as Map<string, SavedScore> | undefined) ?? new Map() : new Map()), [paper, data.scores.data])
-  const rows: EnrollmentResponseDto[] = useMemo(() => {
-    const all = roster.data?.items ?? []
-    return search.section ? all.filter((e) => inSection.get(e.studentId)?.sectionId === search.section) : all
-  }, [roster.data, search.section, inSection])
+  const enrolled: EnrollmentResponseDto[] = useMemo(() => roster.data?.items ?? [], [roster.data])
+  const rows = useMemo(() => (search.section ? enrolled.filter((e) => inSection.get(e.studentId)?.sectionId === search.section) : enrolled), [enrolled, search.section, inSection])
 
   const draft = keepDraft && paper ? draftKey(exam.examId, paper.examCourseId, grade) : null
   useEffect(() => {
     if (keepDraft) cleanOldDrafts()
   }, [keepDraft])
 
-  // Seed from saved marks when the paper or page changes (and, on a phone,
+  // Seed from saved marks when the paper, grade or search changes (and, on a phone,
   // from the draft kept on the device); after a save, rows the operator has
   // not touched take the new saved value.
-  const seedKey = `${paper?.examCourseId}|${grade}|${cursor ?? ''}|${debounced}`
+  const seedKey = `${paper?.examCourseId}|${grade}|${debounced}`
   useEffect(() => {
     if (!mp || !data.scores.isComplete) return
     const fresh = seededFrom.current !== seedKey
@@ -114,7 +114,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
       const typed = fresh ? new Set<string>() : new Set(dirtyRows(cur.edits, saved, mp).filter((id) => dirtyRows({ [id]: cur.edits[id]! }, cur.base, mp).length > 0))
       const next: Record<string, MarkEdit> = {}
       const from = new Map<string, SavedScore>()
-      for (const e of rows) {
+      for (const e of enrolled) {
         const id = e.enrollmentId
         const stays = typed.has(id) && !!cur.edits[id]
         const had = stays ? cur.base.get(id) : kept[id] ? draftBase(kept[id], saved.get(id)) : saved.get(id)
@@ -125,16 +125,16 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     })
     seededFrom.current = seedKey
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mp is derived from paper, which seedKey names
-  }, [seedKey, rows, saved, data.scores.isComplete])
+  }, [seedKey, enrolled, saved, data.scores.isComplete])
 
   const dirty = mp ? dirtyRows(edits, saved, mp) : []
 
-  // Keep what is typed on the device; merged with other pages' entries for the same paper and grade.
+  // Keep what is typed on the device; merged with entries for students a search has hidden.
   const dirtyKey = dirty.map((id) => `${id}:${JSON.stringify(edits[id])}`).join('|')
   useEffect(() => {
     if (!draft || !mp || !data.scores.isComplete) return
     const merged = { ...readDraft(draft) }
-    for (const e of rows) delete merged[e.enrollmentId]
+    for (const e of enrolled) delete merged[e.enrollmentId]
     for (const id of dirty) merged[id] = { ...edits[id]!, over: base.get(id)?.version ?? 0 }
     writeDraft(draft, merged)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dirtyKey names what changed
@@ -176,6 +176,18 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
         return true
     }
   })
+  // A new list starts at its first page; a list that shrank while marking keeps to its last.
+  const listKey = `${paper?.examCourseId}|${grade}|${debounced}|${search.section ?? ''}|${chip}`
+  useEffect(() => setPage(0), [listKey])
+  const pageStart = (length: number) => Math.min(page, Math.max(0, Math.ceil(length / PAGE_SIZE) - 1)) * PAGE_SIZE
+  const pageOf = <T,>(list: T[]) => list.slice(pageStart(list.length), pageStart(list.length) + PAGE_SIZE)
+  const pager = (length: number) => ({
+    page: pageStart(length) / PAGE_SIZE,
+    hasPrev: pageStart(length) > 0,
+    hasNext: pageStart(length) + PAGE_SIZE < length,
+    prev: () => setPage(pageStart(length) / PAGE_SIZE - 1),
+    next: () => setPage(pageStart(length) / PAGE_SIZE + 1),
+  })
   const diff = mp ? markSheetDiff(Object.fromEntries(dirty.map((id) => [id, edits[id]!])), saved, mp) : null
 
   const setEdit = (enrollmentId: string, fn: (cur: MarkEdit | undefined) => MarkEdit) => {
@@ -197,7 +209,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
 
   const discard = () => {
     if (!mp) return
-    setSheet({ edits: Object.fromEntries(rows.map((e) => [e.enrollmentId, editFromSaved(saved.get(e.enrollmentId), mp)])), base: saved })
+    setSheet({ edits: Object.fromEntries(enrolled.map((e) => [e.enrollmentId, editFromSaved(saved.get(e.enrollmentId), mp)])), base: saved })
     setGuard(false)
     setSaveFailed(null)
     if (draft) writeDraft(draft, {})
@@ -265,8 +277,8 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     grade,
     q,
     setQ,
-    cursors,
-    setCursors,
+    pageOf,
+    pager,
     chip,
     setChip,
     edits,
