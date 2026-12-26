@@ -294,6 +294,20 @@ describe('Classes', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId', params: { examId: 'e1' }, search: { tab: 'marks', paper: 'paper-1' } })
   })
 
+  it('keeps a teacher a way to Exams, the Gradebook and Grading policies, which no place of theirs holds', () => {
+    Object.assign(who, { role: 'Teacher', lead: false })
+    renderPage()
+    expect(screen.getByRole('link', { name: 'Exams' })).toHaveAttribute('href', '/exams')
+    expect(screen.getByRole('link', { name: 'Gradebook' })).toHaveAttribute('href', '/classrooms')
+    expect(screen.getByRole('link', { name: 'Grading policies' })).toBeInTheDocument()
+  })
+
+  it('gives a leader no Exams link, since Academics has the place', () => {
+    renderPage()
+    expect(screen.queryByRole('link', { name: 'Exams' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Gradebook' })).toBeInTheDocument()
+  })
+
   it("gives a teacher a card per class, with Take attendance where the roll isn't in", () => {
     Object.assign(who, { role: 'Teacher', lead: false })
     renderPage()
