@@ -60,7 +60,7 @@ export function FollowUpHistory({ schoolId, studentId, dayLabel, money, canEdit 
           return (
             <article key={note.id} className="space-y-1 border-t border-[rgb(var(--border-primary))] pt-3 first:border-t-0 first:pt-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-[rgb(var(--text-secondary))]">{dayLabel(note.createdAt.slice(0, 10))}</span>
+                <span className="text-xs text-[rgb(var(--text-secondary))]">{dayLabel(note.createdAt)}</span>
                 {note.kind === 'notice' && (
                   <span className="text-sm text-[rgb(var(--text-primary))]">
                     {k('notice', { channel: t(`followUp.channel.${note.channel ?? 'other'}`) })}

@@ -60,3 +60,29 @@ test.describe('Take a payment — brothers and sisters', () => {
     expect(captured.writes.filter((w) => w.url.includes('/payments/manual'))).toHaveLength(0)
   })
 })
+
+test.describe('An accountant at the counter, from Today', () => {
+  test.use({ role: 'Accountant' })
+
+  // The session is seeded: the sign-in form itself is not exercised here.
+  test('finds a family, takes a payment and opens the receipt', async ({ page }) => {
+    test.setTimeout(60_000)
+    const captured = await mockFinanceApi(page, { invoices: familyInvoices })
+    await page.goto('/home')
+    await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
+    await page.getByRole('link', { name: 'Counter', exact: true }).click()
+
+    await page.getByRole('combobox', { name: 'Search a student or a family' }).fill('Aarav')
+    await page.getByRole('option', { name: /Aarav Sharma/ }).click()
+    await expect(page.getByRole('heading', { name: 'Sharma Family' })).toBeVisible()
+    await page.getByLabel('Amount received').fill('6500')
+    await page.getByRole('button', { name: /^Record NPR/ }).click()
+
+    await expect(page.getByText('NPR 6,500 recorded · 1 receipt')).toBeVisible()
+    expect(captured.writes.filter((w) => w.url.includes('/payments/manual'))).toHaveLength(1)
+    await page.getByRole('button', { name: 'Open receipt' }).click()
+    await expect(page).toHaveURL(/\/finance\/payments\/pay-new/)
+    await expect(page.getByRole('main').getByText('RCT-2082-0042').first()).toBeVisible()
+    await expect(page.getByRole('main').getByText('NPR 6,500').first()).toBeVisible()
+  })
+})

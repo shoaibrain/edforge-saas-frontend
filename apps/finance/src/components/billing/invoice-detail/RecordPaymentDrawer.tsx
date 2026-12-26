@@ -24,6 +24,7 @@
  *    it (lib/held-payment.ts): opening again checks the invoice first.
  */
 
+import { schoolDayOf } from '@edforge/date-utils'
 import { carryName } from '@edforge/config/carried-name'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
@@ -192,7 +193,7 @@ export function RecordPaymentDrawer({
   const resultFrom = (payment: Payment, remainingAfter: number | null, recovered: boolean): RecordedResult => ({
     amount: typeof payment.amount === 'number' ? payment.amount : attempted.current?.amount ?? amount,
     gateway: isManualGateway(payment.gateway) ? payment.gateway : gateway,
-    paidDate: payment.paidAt?.slice(0, 10) || paidDate,
+    paidDate: schoolDayOf(payment.paidAt) ?? paidDate,
     receiptNumber: payment.receiptNumber,
     paymentId: payment.id,
     remainingAfter,
