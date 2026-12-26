@@ -20,32 +20,8 @@ export interface RegionalSettings {
   defaultNumberFormat?: string
 }
 
-/**
- * Derive weekend days from tenant regional settings.
- *
- * NOTE: This OR logic is Nepal/US-specific. If Middle Eastern locales are added
- * (e.g., UAE with Friday+Saturday weekends and Sunday week start), this will need
- * a locale lookup table instead of simple weekStartsOn inference.
- */
-export function deriveWeekendDays(regional: RegionalSettings | null | undefined): DayOfWeek[] {
-  if (!regional) {
-    // International default when settings unavailable
-    return ['saturday', 'sunday']
-  }
-
-  const { defaultWeekStartsOn, defaultCalendarSystem } = regional
-
-  // Nepal / BS calendar: Sunday is first working day, Saturday is weekend
-  if (
-    defaultCalendarSystem === 'bikram_sambat' ||
-    defaultWeekStartsOn === 'sunday'
-  ) {
-    return ['saturday']
-  }
-
-  // International default: Saturday + Sunday weekend
-  return ['saturday', 'sunday']
-}
+/** The weekly holiday a new school starts with: Saturday and Sunday, in Nepal too. */
+export const DEFAULT_WEEKEND_DAYS: DayOfWeek[] = ['saturday', 'sunday']
 
 /**
  * Derive school days (working days) by excluding weekend days.

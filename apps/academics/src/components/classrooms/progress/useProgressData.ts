@@ -13,7 +13,6 @@ import {
   buildMarkRows,
   buildRegisterDays,
   classRate,
-  fallbackWeekend,
   lastSchoolDays,
   periodId,
   pickTerm,
@@ -23,6 +22,7 @@ import {
   type ProgressPeriod,
   type RegisterRecord,
 } from '../../../lib/progress'
+import { useWeekend } from '../../../hooks/useSchoolDays'
 import { addIsoDays, schoolToday } from '@edforge/date-utils'
 import { perClassroomGate } from '@edforge/api-client/request-gate'
 import { usePeopleData } from '../people/usePeopleData'
@@ -128,9 +128,11 @@ export function useProgressData(section: SectionResponseDto, schoolId: string, t
     staleTime: 10 * 60 * 1000,
     retry: false,
   })
+  const week = useWeekend(schoolId, registerOn && !calendar.isLoading && !calendar.data?.length)
+  const weekend = week.weekend.join()
   const days = useMemo(
-    () => (calendar.isLoading ? [] : lastSchoolDays(today, calendar.data ?? null, REGISTER_DAYS, fallbackWeekend(calendarSystem))),
-    [calendar.isLoading, calendar.data, today, calendarSystem],
+    () => (calendar.isLoading || week.isLoading ? [] : lastSchoolDays(today, calendar.data ?? null, REGISTER_DAYS, weekend.split(',').map(Number))),
+    [calendar.isLoading, week.isLoading, calendar.data, today, weekend],
   )
   // NET-6 (#752): a classroom with nobody on its roster has no register to read: one read per day was 6–7 requests for nothing.
   const emptyRoster = roster.isSuccess && students.length === 0

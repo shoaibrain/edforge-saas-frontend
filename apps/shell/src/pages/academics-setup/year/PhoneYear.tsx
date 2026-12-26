@@ -211,7 +211,7 @@ function PhoneYearList(props: PlannerProps) {
       >
         <ListRow
           title={t('year.week.days')}
-          subtitle={week.text || t('year.week.notSet')}
+          subtitle={[week.text || t('year.week.notSet'), week.coming].filter(Boolean).join(' · ')}
           value={
             week.lock ? (
               <span className="inline-flex items-center gap-1 text-sm text-[rgb(var(--text-secondary))]">

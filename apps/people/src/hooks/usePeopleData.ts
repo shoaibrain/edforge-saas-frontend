@@ -8,10 +8,9 @@ import { useCallback, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CalendarDateResponseDto, LeaveRequestResponseDto, MarkStaffAttendanceDto, PeopleAuditEventDto, SchoolLeaveListResponse, SchoolResponseDto, StaffAttendanceDayDto, StaffAttendanceRangeResponseDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { useSchoolToday } from '@edforge/date-utils'
-import { useTenantContext } from '@edforge/forms'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey, schoolProfileKey } from '@edforge/api-client/school-reads'
 import { apiGet, apiPut } from '../lib/api'
-import { addDays, buildRoster, defaultSchoolDays, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
+import { addDays, buildRoster, DEFAULT_SCHOOL_DAYS, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
 import type { AccountInfo, GatePunch, SchoolConfigLite, SectionLite } from '../lib/people'
 import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { staffCantSignInFromSummary } from '@edforge/types'
@@ -114,12 +113,11 @@ export function usePrincipalName(schoolId: string | null | undefined): string | 
   }).data
 }
 
-/** The days the school is open (0 = Sunday), from its configuration or the archetype's default. */
+/** The days the school is open (0 = Sunday), from its configuration, else Monday to Friday. */
 export function useSchoolDays(schoolId: string | null | undefined): number[] {
   const config = useSchoolConfig(schoolId).data
-  const archetype = useTenantContext().archetype ?? null
   const days = normalizeSchoolDays(config?.schoolDays)
-  return days.length ? days : defaultSchoolDays(archetype)
+  return days.length ? days : [...DEFAULT_SCHOOL_DAYS]
 }
 
 /**

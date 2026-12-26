@@ -173,7 +173,7 @@ export default function CalendarPage() {
   const yearRead = useCalendarYear(source, schoolId, view === 'year' ? date.year : null, shown, text.words)
   const yearLedger = useYearLedger(source, schoolId, date.year, view === 'day' && shown.includes('closures'))
   const first = view === 'year' ? yearRead.data : calendar.data[0]
-  const daysOff = first?.schoolWeek ? [0, 1, 2, 3, 4, 5, 6].filter((d) => !first.schoolWeek!.includes(d)) : [6]
+  const daysOff = first?.schoolWeek ? [0, 1, 2, 3, 4, 5, 6].filter((d) => !first.schoolWeek!.includes(d)) : [0, 6]
   const span = view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : first?.range
   const term = first && span ? termFor(first.terms, view === 'schedule' ? today : span.start, span) : undefined
   // Month names the terms that cover the month shown (two across a term change, none outside the terms).

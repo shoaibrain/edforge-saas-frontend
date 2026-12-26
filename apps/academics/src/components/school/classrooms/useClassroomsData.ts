@@ -35,7 +35,8 @@ import { useBulkSectionGrades, useGradingPolicies } from '../../../hooks/useGrad
 import { getCalendarDays, getSectionAttendanceByDate, type SectionAttendanceRecord } from '../../../services/academics.service'
 import { isOpenClassroom } from '@edforge/types'
 import { sortGradeCodes } from '../../../schemas/course.form'
-import { fallbackWeekend, periodId, pickTerm, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
+import { periodId, pickTerm, sortPeriods, type ProgressPeriod } from '../../../lib/progress'
+import { useWeekend } from '../../../hooks/useSchoolDays'
 import { classroomToday } from '../../../lib/school/attendance'
 import { classroomMarks, finalizeWindowOpen, summaryMarks } from '../../../lib/school/marks'
 import { defaultPolicy, isPrePrimaryCourse, passMark } from '../../../lib/school/policy'
@@ -206,12 +207,13 @@ export function useClassroomsData(
     retry: false,
   })
   const calendarDay = calendar.data?.find((d) => d.date.slice(0, 10) === day)
+  const { weekend } = useWeekend(schoolId, calendar.isFetched && !calendarDay)
   const isSchoolDay =
     typeof summaryDay === 'boolean'
       ? summaryDay
       : calendarDay
         ? calendarDay.isInstructionalDay
-        : !fallbackWeekend(calendarSystem).includes(new Date(`${day}T00:00:00Z`).getUTCDay())
+        : !weekend.includes(new Date(`${day}T00:00:00Z`).getUTCDay())
   const todayKind: TodayKind = !isCurrentYear ? 'past_year' : isSchoolDay ? 'school' : 'no_school'
   const todayRecords = useQueries({
     queries: detailIds.map((sectionId) => ({

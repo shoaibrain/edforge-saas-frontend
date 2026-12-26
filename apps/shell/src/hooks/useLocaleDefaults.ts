@@ -11,7 +11,7 @@
 import { useMemo } from 'react'
 import { useWorkspaceSettings } from '../lib/shell-context'
 import {
-  deriveWeekendDays,
+  DEFAULT_WEEKEND_DAYS,
   deriveSchoolDays,
   isNepalLocale,
   getWeekendHint,
@@ -43,7 +43,7 @@ export function useLocaleDefaults(): LocaleDefaults {
 
   return useMemo(() => {
     const regional = workspaceSettings as RegionalSettings | null
-    const weekendDays = deriveWeekendDays(regional)
+    const weekendDays = DEFAULT_WEEKEND_DAYS
     const schoolDays = deriveSchoolDays(weekendDays)
 
     const dayToIndex = (d: DayOfWeek): number => {
