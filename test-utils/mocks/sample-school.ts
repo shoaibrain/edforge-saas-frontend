@@ -11,6 +11,7 @@
  * Test only: never import this from application code.
  */
 
+import { sampleNotes, sampleNotices, sampleStaffTalks, sampleTalks } from '../fixtures/sample-school/messages'
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
 import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, Payment, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
@@ -183,6 +184,8 @@ export const SWITCHES_ON = {
   acadTransferCertificate: true,
   acadStudentDocuments: true,
   acadStaffMessages: true,
+  acadConversations: true,
+  acadSystemMessages: true,
   acadAbsenceTexts: true,
   acadNotices: true,
   acadWhatsappQueue: true,
@@ -331,10 +334,41 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const tripEnded = () => HttpResponse.json({ code: 'TRANSPORT_TRIP_ENDED', message: 'This trip has ended; stop sending its location' }, { status: 409 })
   const running = (tripId: unknown) => trip?.tripId === tripId
 
+  const reader = persona === 'parent' || persona === 'student' ? persona : null
+  const colleague = !reader && me?.staffId ? { staffId: me.staffId } : null
+  const talks = reader ? sampleTalks(reader) : colleague ? sampleStaffTalks(colleague) : []
+  const notices = sampleNotices(reader ?? 'teacher')
   const dayEvents = (date: string) =>
     eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
 
   return [
+    http.get('/api/messages/conversations', () => (reader || colleague ? HttpResponse.json({ items: talks.map((t) => t.conversation) }) : refused('FORBIDDEN'))),
+    http.get('/api/messages/conversations/:id/messages', ({ params, request }) => {
+      const talk = talks.find((t) => t.conversation.conversationId === params.id)
+      return talk ? HttpResponse.json(talk.messages) : notFound(new URL(request.url).pathname)
+    }),
+    http.post('/api/messages/conversations/:id/read', () => HttpResponse.json({ lastReadSeq: 0 })),
+    http.get('/api/messages/system/inbox', () => (reader || persona === 'teacher' ? HttpResponse.json({ items: sampleNotes(reader ?? 'teacher') }) : refused('FORBIDDEN'))),
+    http.post('/api/messages/system/read', () => HttpResponse.json({ read: true })),
+    // Who a staff member can write to.
+    http.get('/api/messages/conversations/recipients', () =>
+      HttpResponse.json({ items: colleague
+          ? [
+              ...SAMPLE.staff.filter((x) => x.id !== colleague.staffId).map((x) => ({ party: { kind: 'staff', id: x.id }, kind: 'staff', name: `${x.firstName} ${x.lastName}` })),
+              // A teacher may also write to the families of the students they teach.
+              ...(persona === 'teacher' ? SAMPLE.families.flatMap((f) => f.guardians).slice(0, 6).map((g) => ({ party: { kind: 'guardian', id: g.id }, kind: 'guardian', name: `${g.firstName} ${g.lastName}` })) : []),
+            ]
+          : [], hasMore: false }),
+    ),
+    http.get('/api/academics/notices', () => HttpResponse.json({ items: notices, count: notices.length })),
+    http.get('/api/academics/notices/:id', ({ params, request }) => {
+      const found = notices.find((n) => n.noticeId === params.id)
+      return found ? HttpResponse.json(found) : notFound(new URL(request.url).pathname)
+    }),
+    http.post('/api/academics/notices/:id/acknowledge', ({ params, request }) => {
+      const found = notices.find((n) => n.noticeId === params.id)
+      return found ? HttpResponse.json({ ...found, acknowledgedAt: '2027-02-10T18:12:00Z' }) : notFound(new URL(request.url).pathname)
+    }),
     http.get('/api/schools/:schoolId', ({ params, request }) => (params.schoolId === SAMPLE.school.id ? HttpResponse.json(schoolDto()) : notFound(new URL(request.url).pathname))),
     http.get('/api/schools/:schoolId/academic-years', () => HttpResponse.json({ items: [academicYearDto()], hasMore: false })),
     http.get('/api/schools/:schoolId/academic-years/current', () => HttpResponse.json(academicYearDto())),
@@ -711,6 +745,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
 
     // The school's colour, which its crest is drawn in.
+    http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, tagline: 'Learning with purpose', addressLines: ['240 Linden Street, Ridgeton, CO'], phone: '(970) 555-0145', colorPalette: { primary: '#1d3a6e' } }, urls: {} })),
     http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, colorPalette: { primary: '#1d3a6e' } }, urls: {} })),
     http.get('/api/staff', ({ request }) => HttpResponse.json(page((drawn ? staffInOrder : SAMPLE.staff).map((p) => ({ ...staffDto(p), photoUrl: SAMPLE_PHOTO })), new URL(request.url), 100))),
     // Before staff/:staffId, which would read "summary" as an id.

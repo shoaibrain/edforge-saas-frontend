@@ -548,6 +548,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ],
   'finance-reports-collections:loading': [http.get('/api/finance/schools/:schoolId/dashboard/summary', held)],
   'finance-reports-collections:error': [http.get('/api/finance/schools/:schoolId/dashboard/summary', failed('The report'))],
+  [`${MESSAGES}:default`]: [],
   // Only the school's own details: no year yet.
   [`${NEW}:empty`]: [
     ...NOT_OPEN,
