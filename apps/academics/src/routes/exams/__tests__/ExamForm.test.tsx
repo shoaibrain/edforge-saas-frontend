@@ -168,6 +168,36 @@ describe('Create exam', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId/edit', params: { examId: 'new-1' } }))
   })
 
+  it('keeps the typed marks of a paper that failed, for the edit page to save', async () => {
+    apiPost.mockImplementation(async (url: string, body: Record<string, unknown>) => {
+      if (url === '/academics/exams') return { ...body, examId: 'dr' }
+      throw new Error('PASSING_MARKS_EXCEEDS_MAX')
+    })
+    const view = renderPage(<ExamCreatePage />)
+    await fillBasics()
+    fireEvent.click(screen.getByLabelText('Include Science'))
+    fireEvent.click(screen.getByLabelText('Include Opt. Mathematics'))
+    fireEvent.change(screen.getByLabelText('Mathematics full marks'), { target: { value: '80' } })
+    saveDraft()
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId/edit', params: { examId: 'dr' } }))
+    view.unmount()
+
+    params.current = { examId: 'dr' }
+    apiGet.mockImplementation(examsApi((url) => (url === '/academics/exams/dr' ? makeExam({ examId: 'dr', examName: 'Second Terminal Exam', status: 'draft', gradeLevels: ['9', '10'], version: 1 }) : undefined)))
+    renderPage(<ExamEditPage />)
+    expect(await screen.findByLabelText('Mathematics full marks')).toHaveValue('80')
+  })
+
+  it('leaves the create form when the exam saved but could not be opened for marks', async () => {
+    apiPost.mockImplementation(async (url: string, body: Record<string, unknown>) => (url === '/academics/exams' ? { ...body, examId: 'new-1' } : { examCourseId: 'p1', ...body }))
+    apiPatch.mockRejectedValue(new Error('offline'))
+    renderPage(<ExamCreatePage />)
+    await fillBasics()
+    fireEvent.click(screen.getByRole('button', { name: 'Open for marks' }))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(expect.objectContaining({ to: '/exams/$examId', params: { examId: 'new-1' } })))
+    expect(apiPost.mock.calls.filter(([url]) => url === '/academics/exams')).toHaveLength(1)
+  })
+
   it('lists what to fix when saving with missing fields', async () => {
     renderPage(<ExamCreatePage />)
     await screen.findByLabelText(/^Exam name/)
@@ -261,6 +291,49 @@ describe('Edit exam: moving the dates and a paper day together (#1743)', () => {
       [expect.stringMatching(/^\/academics\/exams\/dr/), expect.objectContaining({ startDate: day(10), endDate: day(12) })],
       ['/academics/exams/dr/courses/p1?schoolId=school-1', { sittingDate: day(11), startTime: '06:00', endTime: '09:00' }],
     ])
+  })
+})
+
+describe('Edit exam: saving again after part of a save failed', () => {
+  const open = () => {
+    params.current = { examId: 'dr' }
+    apiGet.mockImplementation(
+      examsApi((url) => {
+        if (url === '/academics/exams/dr') return makeExam({ examId: 'dr', examName: 'Third Terminal', status: 'draft', startDate: day(4), endDate: day(8), gradeLevels: ['9', '10'], version: saved ? 2 : 1 })
+        if (url === '/academics/exams/dr/courses') return { items: [...stored], hasMore: false }
+        return undefined
+      }),
+    )
+    renderPage(<ExamEditPage />)
+  }
+  let saved = false
+  const stored: Record<string, unknown>[] = []
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+  it('does not create a saved paper twice, or take its own change for someone else\'s', async () => {
+    saved = false
+    apiPatch.mockImplementation(async (_url: string, body: Record<string, unknown>) => {
+      saved = true
+      return { ...body, version: 2 }
+    })
+    let failScience = true
+    apiPost.mockImplementation(async (_url: string, body: Record<string, unknown>) => {
+      if (body.courseId === 'c-sci' && failScience) throw new Error('offline')
+      const paper = { ...body, examId: 'dr', courseName: String(body.courseId), examCourseId: `p-${String(body.courseId)}`, version: 1 }
+      stored.push(paper)
+      return paper
+    })
+    open()
+    fireEvent.change(await screen.findByLabelText(/^Exam name/), { target: { value: 'Third Terminal 2083' } })
+    fireEvent.click(screen.getByLabelText('Include Mathematics'))
+    fireEvent.click(screen.getByLabelText('Include Science'))
+    save()
+    await screen.findByRole('alert', { name: /wasn't saved/ })
+    failScience = false
+    save()
+    await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(3))
+    expect(apiPost.mock.calls.map(([, body]) => (body as { courseId: string }).courseId)).toEqual(['c-math', 'c-sci', 'c-sci'])
+    expect(screen.queryByText(/Someone else changed this exam/)).not.toBeInTheDocument()
   })
 })
 
