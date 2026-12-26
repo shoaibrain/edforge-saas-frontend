@@ -123,6 +123,29 @@ describe('ErrorState and RouteError', () => {
     expect(back).toHaveBeenCalledTimes(1)
   })
 
+  it('a page that failed offline tries again by itself, once, when the connection returns', () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    const reset = vi.fn()
+    render(<RouteError reset={reset} />)
+    expect(reset).not.toHaveBeenCalled()
+    online.mockReturnValue(true)
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+      window.dispatchEvent(new Event('online'))
+    })
+    expect(reset).toHaveBeenCalledTimes(1)
+    online.mockRestore()
+  })
+
+  it('a page that broke while online is left for Try again', () => {
+    const reset = vi.fn()
+    render(<RouteError reset={reset} />)
+    act(() => {
+      window.dispatchEvent(new Event('online'))
+    })
+    expect(reset).not.toHaveBeenCalled()
+  })
+
   it('logs only the error name', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     render(<RouteError error={new TypeError('Sita Gurung 9841000002')} />)

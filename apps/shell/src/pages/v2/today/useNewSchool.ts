@@ -56,7 +56,9 @@ export function useNewSchool(schoolId: string, today: string): NewSchool {
   const current = useHomeAcademicYear(schoolId)
   // An open school: its year began before today. Nothing below is read for it.
   const begun = !!current.data?.startDate && current.data.startDate.slice(0, 10) < today
-  const candidate = !current.isLoading && !begun
+  // Only a year that was read says whether the school is new (null: it has none). A read that failed or
+  // waits for the connection says nothing.
+  const candidate = current.data !== undefined && !begun
   const id = candidate ? schoolId : ''
 
   const years = useQuery({ queryKey: ['new-school-years', schoolId], queryFn: () => tenantService.getAcademicYears(schoolId), enabled: candidate })
