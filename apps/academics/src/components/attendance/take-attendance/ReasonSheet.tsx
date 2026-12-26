@@ -41,9 +41,11 @@ export function ReasonSheet({
   const { t } = useAcademicsI18n()
   const noteId = useId()
   const [answer, setAnswer] = useState(initial)
+  // Filled when the sheet opens: a re-read of the roll must not wipe what is being typed.
   useEffect(() => {
     if (open) setAnswer(initial)
-  }, [open, initial])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
   // The chosen chip carries a check, as the frame draws it.
   const options = (late ? LATE_REASONS : ABSENT_REASONS).map((value) => ({
     value,
@@ -64,7 +66,7 @@ export function ReasonSheet({
       size="md"
       showCloseButton={false}
       // The frame draws no rule under the title.
-      className="[&_.border-b]:border-b-0"
+      className="[&_.border-b]:border-b-0 [&_h2]:ef-display"
     >
       <div className="flex flex-col gap-3">
         <ChoiceChips aria-label={t('takeAttendance.reason.label')} options={options} className="gap-1.5" value={answer.reason} onChange={(reason) => setAnswer((a) => ({ ...a, reason }))} />

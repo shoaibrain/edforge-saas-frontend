@@ -29,6 +29,8 @@ export interface TaskCommitAction {
   onPress: () => void;
   /** @default true */
   enabled?: boolean;
+  /** Before the label on the filled button, where the page's drawing has one. */
+  icon?: ReactNode;
 }
 
 export interface TaskCommitProps {
@@ -135,6 +137,7 @@ export function TaskCommit({
         tablet && "min-w-70 flex-initial basis-auto",
       )}
     >
+      {!busy && !failed && commit.icon}
       {busy ??
         (failed
           ? t("tryAgain", { defaultValue: "Try again" })

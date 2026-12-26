@@ -28,6 +28,7 @@ import {
   SAMPLE_PHOTO,
   staffDto,
   studentDto,
+  studentProfileDto,
   workspaceSettingsDto,
   studentNamed,
 } from '../fixtures/sample-school'
@@ -158,6 +159,8 @@ export const SWITCHES_ON = {
   acadResidenceRoomRules: true,
   acadTransport: true,
   acadBusTracking: true,
+  acadCollectors: true,
+  acadTransportPlanChanges: true,
   // Behind 'internal' UI flags, which also wait for the server's switch (packages/config acad-flags).
   acadSectionClosedLock: true,
   acadRegisterSections: true,
@@ -383,6 +386,11 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const s = students.find((x) => x.id === params.studentId)
       return s ? HttpResponse.json(studentDto(s)) : notFound(new URL(request.url).pathname)
     }),
+    // The record page's read: the student, with this year's place in a grade.
+    http.get(`${A}/students/:studentId/profile`, ({ params, request }) => {
+      const s = students.find((x) => x.id === params.studentId)
+      return s ? HttpResponse.json(studentProfileDto(s)) : notFound(new URL(request.url).pathname)
+    }),
 
     http.get(`${A}/leave-requests`, ({ request }) => {
       const q = new URL(request.url).searchParams
@@ -533,6 +541,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const s = sectionById(url.searchParams.get('sectionId'))
       return HttpResponse.json({ items: s ? sectionAttendance(s, url.searchParams.get('date') ?? TODAY) : [], hasMore: false })
     }),
+    // Nobody has an alert here; the Take attendance `alert` state names one.
+    http.get(`${A}/schools/:schoolId/health-alerts`, () => HttpResponse.json({ items: [] })),
     http.get(`${A}/attendance`, ({ request }) => HttpResponse.json({ items: (new URL(request.url).searchParams.get('date') ?? TODAY) === TODAY ? absences() : [], hasMore: false })),
     http.get(`${A}/attendance/policy`, () => HttpResponse.json(policy())),
     http.get(`${A}/attendance/presence-locks`, ({ request }) => HttpResponse.json({ schoolId: SAMPLE.school.id, date: new URL(request.url).searchParams.get('date') ?? TODAY, locks: [] })),
@@ -604,6 +614,16 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     // Bus 2's trip only: Bus 1's and Bus 3's are not held, so a leader's list of the morning's trips is not whole yet.
     http.get(`${A}/transport/live`, () => (family ? refused('TRANSPORT_LIVE_SCHOOL_ONLY') : HttpResponse.json({ items: trip ? [trip] : [] }))),
+    http.get(`${A}/students/:studentId/collectors`, ({ params }) =>
+      HttpResponse.json({
+        studentId: params.studentId,
+        items: [
+          { collectorId: 'col-maya', name: 'Maya Carter', relationship: 'Aunt', kind: 'standing', status: 'active' },
+          { collectorId: 'col-robert', name: 'Robert Carter', relationship: 'Father', kind: 'standing', status: 'active' },
+          { collectorId: 'col-linda', name: 'Linda Carter', relationship: 'Grandmother', kind: 'standing', status: 'active' },
+        ],
+      }),
+    ),
     http.get(`${A}/transport/students/:studentId/bus`, ({ params, request }) => {
       const id = String(params.studentId)
       if (ownChildren && !ownChildren.has(id)) return HttpResponse.json({ code: 'STUDENT_NOT_FOUND', message: 'No such student at this school' }, { status: 404 })
@@ -690,7 +710,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const receipt = [...DRAWN_RECEIPTS.map((r) => r.receipt), LATEST_PAPER].find((r) => r.paymentId === params.paymentId)
       return !readsMoney(persona) ? refused('FORBIDDEN') : receipt && HttpResponse.json(receipt)
     }),
-    // The drawn invoice went to the family; the two drawn receipts have no message held here; none bounced.
+    // Asked about one paper, no message is held and none bounced, except the drawn invoice. Asked about
+    // receipts, the ones the Payments list draws as unsent are not sent.
     http.get('/api/finance/schools/:schoolId/billing-messages', ({ request }) => {
       if (!readsMoney(persona)) return refused('FORBIDDEN')
       const url = new URL(request.url)
