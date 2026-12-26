@@ -3337,7 +3337,8 @@
           "saving": "Saving…",
           "saved": "Saved",
           "unsaved": "Unsaved changes",
-          "failed": "Couldn't save. Try again."
+          "failed": "Couldn't save. Try again.",
+          "unanswered": "No answer came back. Sending it again."
         },
         "offline": "Offline: saved on this device, sends when back online",
         "leaveTitle": "Leave without saving?",
@@ -3712,7 +3713,8 @@
       "absent3": "Absent 3+ days",
       "takeAttendance": "Take attendance",
       "enterMarks": "Enter marks"
-    }
+    },
+    "examsLink": "Exams"
   },
   "family": {
     "title": "Family",
@@ -3794,7 +3796,8 @@
     },
     "grade": {
       "one": "Grade {{grade}}",
-      "many": "Grades {{grades}}"
+      "many": "Grades {{grades}}",
+      "unknown": "Grade not known"
     },
     "marks": {
       "none": "No marks yet",
@@ -4548,8 +4551,8 @@
       "catalogHint": "Courses are taught as classrooms each year",
       "hero": {
         "catalog": "Catalog",
-        "catalogUnit": "active courses in {{count}} subject",
-        "catalogUnit_other": "active courses in {{count}} subjects",
+        "catalogUnit": "active · subjects: {{count}}",
+        "catalogUnit_other": "active · subjects: {{count}}",
         "inactive": "{{count}} inactive course",
         "inactive_other": "{{count}} inactive courses",
         "showInactive": "Show them",
@@ -6707,12 +6710,16 @@
     "sub_other": "{{n}} students · {{term}}",
     "subNoTerm_one": "{{n}} student",
     "subNoTerm_other": "{{n}} students",
+    "subLoading_one": "{{n}} of {{total}} student loaded",
+    "subLoading_other": "{{n}} of {{total}} students loaded",
     "subEnrolled_one": "{{n}} student enrolled · {{term}}",
     "subEnrolled_other": "{{n}} students enrolled · {{term}}",
     "subEnrolledNoTerm_one": "{{n}} student enrolled",
     "subEnrolledNoTerm_other": "{{n}} students enrolled",
-    "teacherSub_one": "{{n}} students in your class",
-    "teacherSub_other": "{{n}} students in your {{classes}} classes",
+    "studentCount_one": "{{n}} student",
+    "studentCount_other": "{{n}} students",
+    "teacherSub_one": "{{students}} in your class",
+    "teacherSub_other": "{{students}} in your {{classes}} classes",
     "search": "Name, ID or parent",
     "searchLabel": "Search students",
     "grade": "Grade",
@@ -6893,7 +6900,7 @@
     "error": "This class couldn't load",
     "errorOf": "{{name}}'s list couldn't load",
     "loading": "Loading attendance",
-    "offline": "You're offline. Attendance saves on this phone and sends when you're back.",
+    "offline": "No internet. Attendance saves on this phone and sends when you're back.",
     "savedNote": "Saved at {{time}}. You can change it later too.",
     "saveChanges": "Save changes",
     "changing": "Changing the {{time}} save.",
@@ -6950,6 +6957,8 @@
       "absentMark": "Absent",
       "lateMark": "Late · {{time}}"
     },
+    "closedBlank": "This classroom closed on {{day}}. Nothing was saved for this day.",
+    "savedPast": "Saved at {{time}}. Families aren't sent a new message about a past day.",
     "savedNoteNoTime": "You can change it later too.",
     "savedBy": "{{name}} saved this day at {{time}}.",
     "savedDay": "This day was saved at {{time}}.",
@@ -7043,6 +7052,7 @@
     "cardCount_one": "{{value}} student",
     "cardCount_other": "{{value}} students",
     "nearlyFull": "nearly full",
+    "overCapacity": "over capacity",
     "noneToday": "No attendance today",
     "noTeacher": "No homeroom teacher",
     "mismatchLine": "{{name}} is enrolled in {{grade}}",
@@ -7084,13 +7094,16 @@
       "sizeNoCapacity_one": "{{value}} student.",
       "sizeNoCapacity_other": "{{value}} students.",
       "nearlyFull": "Nearly full: new admissions go to another section.",
+      "overCapacity": "Over capacity: new admissions go to another section.",
       "choose": "Choose a homeroom teacher",
       "remindTeacher": "Remind {{name}}",
       "open": "Open class",
       "mismatch": "Grade mismatch",
       "studentId": "ID {{number}}",
       "mismatchBody": "The enrollment says {{enrolled}}, but the student sits in {{class}} and takes {{grade}} courses. Report cards and the state report read the enrollment, so one of the two is wrong.",
-      "remindedAt": "Reminded at {{time}}"
+      "remindedAt": "Reminded at {{time}}",
+      "changeGrade": "Change enrollment to {{grade}}",
+      "moveGrade": "Move to a {{grade}} class"
     },
     "teacher": {
       "yourClass": "Your class",
@@ -7128,6 +7141,27 @@
     "offline": "You're offline. Showing what was saved at {{time}}.",
     "offlineNoTime": "You're offline. Showing what was saved last.",
     "reminded": "Reminded {{time}}",
+    "fix": {
+      "gradeTitle": "Change {{name}}'s enrollment to {{grade}}?",
+      "gradeBody": "The student record, report cards and the state report will say {{grade}}, the same as {{class}} and its courses. The record keeps the old entry in its history. The family isn't told.",
+      "gradeConfirm": "Change to {{grade}}",
+      "gradeDone": "{{name}} is enrolled in {{grade}} now",
+      "moveTitle": "Move {{name}} to a {{grade}} class?",
+      "moveBody": "{{name}}'s {{own}} courses end and the new class's {{grade}} courses start on the next school day. The timetable and homeroom teacher change.",
+      "pick": "{{grade}} class",
+      "moveConfirm": "Move to {{class}}",
+      "moveDone": "{{name}} is in {{class}} now. Courses start {{date}}.",
+      "seats": "{{students}} of {{capacity}} students",
+      "students_one": "{{value}} student",
+      "students_other": "{{value}} students",
+      "refused": "That couldn't be done. Nothing changed.",
+      "unsure": "Couldn't confirm that. Try again; it won't be done twice.",
+      "stale": "This has changed since the list was read. Close and look again.",
+      "full": "{{class}} is full. Nothing changed.",
+      "clash": "{{class}} meets at the same time as another class {{name}} takes. Nothing changed.",
+      "taken": "{{name}} already takes one of the courses in {{class}}. Nothing changed.",
+      "was": "{{name}} has already been in {{class}} this year, so this can't move them back. Nothing changed."
+    },
     "noWork": {
       "classrooms_one": "{{value}} classroom has no classwork this term",
       "classrooms_other": "{{value}} classrooms have no classwork this term",
@@ -7372,5 +7406,64 @@
     "denyWho": "Leaders check every paper under Check scores.",
     "loading": "Loading",
     "offline": "You're offline. This is what was last loaded."
+  },
+  "examsList": {
+    "title": "Exams",
+    "sub": "Academic year {{year}} · {{count}} exams",
+    "subEmpty": "Academic year {{year}}",
+    "plan": "Plan an exam",
+    "planShort": "Plan exam",
+    "presets": "Exam stage",
+    "all": "All",
+    "stages": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "scoring": "Scoring",
+      "results": "Results",
+      "published": "Published"
+    },
+    "grade": "Grade {{grade}}",
+    "gradesTwo": "Grades {{from}} and {{to}}",
+    "gradesRun": "Grades {{from}} to {{to}}",
+    "gradesList": "Grades {{grades}}",
+    "papers_one": "{{count}} paper",
+    "papers_other": "{{count}} papers",
+    "range": "{{from}} to {{to}}",
+    "subDraft": "Planned for {{month}} · not scheduled",
+    "scored": "{{done}} of {{total}} papers scored",
+    "readyToPublish": "Ready to publish",
+    "publishedOn": "Published {{date}}",
+    "published": "Published",
+    "students_one": "{{count}} student",
+    "students_other": "{{count}} students",
+    "next": {
+      "eyebrow": "Next exam",
+      "inDays_one": "{{name}} starts tomorrow",
+      "inDays_other": "{{name}} starts in {{count}} days",
+      "today": "{{name}} starts today",
+      "inDaysPlural_one": "{{name}} start tomorrow",
+      "inDaysPlural_other": "{{name}} start in {{count}} days",
+      "todayPlural": "{{name}} start today"
+    },
+    "deny": {
+      "what": "Exams are run by teaching staff",
+      "who": "Published results reach families on Today."
+    },
+    "empty": {
+      "title": "No exams this year yet",
+      "body": "Plan the first one: pick the classes and dates, and the papers come from each class's courses."
+    },
+    "error": "Exams couldn't load",
+    "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+    "earlier": {
+      "title": "Earlier years",
+      "year": "Academic year {{year}}",
+      "sub": "{{count}} exams · all published"
+    },
+    "stage": "Stage",
+    "stepOf": "step {{n}} of {{total}}",
+    "datesPassed": "Dates passed. Change them or delete the exam",
+    "resultsFailed": "Results did not build",
+    "resultsPending": "Results not built yet"
   }
 }
