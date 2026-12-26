@@ -136,10 +136,18 @@ beforeEach(() => {
   calls.navigate.mockClear()
 })
 
+/**
+ * A find resolves as soon as the page is drawn, which can be before React has run
+ * the effects that listen for typing and mark a message read. On a busy runner a
+ * click then lands first. Call this after a find and before acting on the page.
+ */
+const settled = () => act(() => new Promise<void>((done) => setTimeout(done, 20)))
+
 describe('Messages', () => {
   it('opens a parent on School and reads as the parent', async () => {
     render(<MessagesPage />)
     expect((await screen.findAllByText('Anna was marked absent')).length).toBeGreaterThan(0)
+    await settled()
     expect(calls.reads).toContain('talks:Parent:true')
     expect(calls.reads).toContain('school:Parent')
     expect(calls.reads.every((r) => !r.includes('Staff'))).toBe(true)
@@ -150,6 +158,7 @@ describe('Messages', () => {
     state.search = { view: 'school', c: 'n1:2027-02-10T15:00:00Z' }
     render(<MessagesPage />)
     await screen.findAllByText('Period 1, today.')
+    await settled()
     expect(screen.getByText(/From Alder Ridge School/)).toBeTruthy()
     expect(calls.noteRead).toHaveBeenCalledWith({ sendId: 'n1', deliveredAt: '2027-02-10T15:00:00Z' })
     expect(screen.queryByRole('textbox')).toBeNull()
@@ -160,6 +169,7 @@ describe('Messages', () => {
     state.search = { view: 'teachers', c: 'c1' }
     render(<MessagesPage />)
     const box = await screen.findByRole('textbox')
+    await settled()
     fireEvent.change(box, { target: { value: ' Thank you. ' } })
     await waitFor(() => expect(screen.getByRole('button', { name: 'conversation.send' })).not.toHaveAttribute('aria-disabled'))
     fireEvent.click(screen.getByRole('button', { name: 'conversation.send' }))
@@ -175,6 +185,7 @@ describe('Messages', () => {
     state.search = { view: 'teachers', c: 'c1' }
     render(<MessagesPage />)
     const box = await screen.findByRole('textbox')
+    await settled()
     fireEvent.change(box, { target: { value: ' Thank you. ' } })
     fireEvent.click(screen.getByRole('button', { name: 'conversation.send' }))
     expect(screen.getByRole('button', { name: 'conversation.send' })).toHaveAttribute('aria-disabled', 'true')
@@ -189,6 +200,7 @@ describe('Messages', () => {
     calls.sent.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)))
     const first = render(<MessagesPage />)
     const box = (await first.findAllByRole('textbox'))[0]!
+    await settled()
     fireEvent.change(box, { target: { value: 'Thank you.' } })
     fireEvent.click(first.getAllByRole('button', { name: 'conversation.send' })[0]!)
     await waitFor(() => expect(calls.sent).toHaveBeenCalled())
@@ -199,6 +211,7 @@ describe('Messages', () => {
     await act(async () => fail(new Error('500')))
     render(<MessagesPage />)
     expect((await screen.findAllByText('Thank you.')).length).toBeGreaterThan(0)
+    await settled()
     expect(screen.getAllByText('Didn’t send').length).toBeGreaterThan(0)
     expect((screen.getAllByRole('textbox')[0] as HTMLTextAreaElement).value).toBe('One more thing')
   })
@@ -207,6 +220,7 @@ describe('Messages', () => {
     state.role = 'student'
     render(<MessagesPage />)
     await screen.findAllByText('Anna was marked absent')
+    await settled()
     expect(calls.reads).toContain('school:Student')
     expect(screen.queryByRole('tab', { name: /Office/ })).toBeNull()
   })
@@ -215,6 +229,7 @@ describe('Messages', () => {
     state.search = { view: 'office', about: '' }
     render(<MessagesPage />)
     const box = await screen.findByRole('textbox')
+    await settled()
     fireEvent.change(box, { target: { value: 'Her bus pass is torn.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send to the office' }))
     await waitFor(() => expect(calls.started).toHaveBeenCalled())
@@ -229,6 +244,7 @@ describe('Messages', () => {
     state.search = { view: 'school', c: 'n1:2027-02-10T15:00:00Z' }
     render(<MessagesPage />)
     await screen.findAllByText('Period 1, today.')
+    await settled()
     expect(screen.queryByRole('button', { name: /Write to the office/ })).toBeNull()
   })
 
@@ -237,6 +253,7 @@ describe('Messages', () => {
     state.search = { view: 'supervised' }
     render(<MessagesPage />)
     expect(await screen.findByText('Brenda Cooper')).toBeTruthy()
+    await settled()
     expect(screen.queryByRole('textbox')).toBeNull()
 
     cleanup()
@@ -244,6 +261,7 @@ describe('Messages', () => {
     calls.reads.length = 0
     render(<MessagesPage />)
     await screen.findByRole('heading', { level: 1 })
+    await settled()
     expect(calls.reads).not.toContain('supervised')
   })
 
@@ -252,6 +270,7 @@ describe('Messages', () => {
     state.search = { view: 'colleagues' }
     render(<MessagesPage />)
     fireEvent.click((await screen.findAllByRole('button', { name: 'New conversation' }))[0])
+    await settled()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Karen Price' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'First message' }), { target: { value: 'Can you cover period 4?' } })
     fireEvent.click(screen.getByRole('button', { name: 'Message Karen' }))
@@ -267,7 +286,7 @@ describe('Messages', () => {
     state.search = { view: 'notice', c: 'nt1' }
     render(<MessagesPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'Tell the school I’ve read it' }))
-    await waitFor(() => expect(calls.acked).toHaveBeenCalled())
+    await settled()
     expect(calls.acked).toHaveBeenCalledWith('nt1')
     expect(calls.reads).toContain(`notice:${role}`)
     expect(calls.writes).toContain(`ack:${role}`)

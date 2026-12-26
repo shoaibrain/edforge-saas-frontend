@@ -22,9 +22,6 @@
     "activity": {
       "title": "हालसालैको गतिविधि",
       "empty": "हालसालैको कर्मचारी गतिविधि छैन"
-    },
-    "kpi": {
-      "region": "मुख्य मेट्रिक्स"
     }
   },
   "dataTable": {
@@ -33,8 +30,7 @@
     "nextPage": "अर्को",
     "export": "निर्यात",
     "exportFormats": {
-      "csv": "CSV निर्यात गर्नुहोस्",
-      "xlsx": "XLSX निर्यात गर्नुहोस्"
+      "csv": "CSV निर्यात गर्नुहोस्"
     },
     "selection": {
       "aria": "चयन कारबाहीहरू",
@@ -42,17 +38,6 @@
       "selectAll": "सबै {{count, number}} चयन गर्नुहोस्",
       "clear": "चयन खाली गर्नुहोस्"
     }
-  },
-  "stats": {
-    "tags": {
-      "activeCount": "{{count, number}} सक्रिय",
-      "active": "सक्रिय",
-      "noneYet": "अहिलेसम्म छैन",
-      "noAccess": "{{count, number}} पहुँच छैन"
-    }
-  },
-  "tableHeaders": {
-    "status": "स्थिति"
   },
   "systemAccess": {
     "active": "सक्रिय",
@@ -205,11 +190,8 @@
   "export": {
     "headers": {
       "name": "नाम",
-      "email": "इमेल",
       "role": "भूमिका",
-      "status": "स्थिति",
-      "phone": "फोन",
-      "hireDate": "नियुक्ति मिति"
+      "status": "स्थिति"
     }
   },
   "credentials": {
@@ -362,23 +344,6 @@
     "notFound": {
       "title": "कर्मचारी सदस्य फेला परेन",
       "description": "अनुरोध गरिएको कर्मचारी सदस्य फेला परेन।"
-    },
-    "overview": {
-      "stats": {
-        "sections": "सेक्सनहरू",
-        "students": "विद्यार्थीहरू",
-        "capacity": "क्षमता"
-      },
-      "staff": "कर्मचारी",
-      "students": "विद्यार्थीहरू",
-      "atSchool": "{{school}} मा",
-      "table": {
-        "course": "कोर्स",
-        "enrolled": "भर्ना",
-        "section": "सेक्सन",
-        "period": "पिरियड",
-        "room": "कोठा"
-      }
     },
     "security": {
       "terminateAll": "सबै सत्रहरू समाप्त गर्नुहोस्",
@@ -644,26 +609,11 @@
       "failed_one": "{{names}} लाई पठाउन सकिएन",
       "failed_other": "{{count, number}} जनालाई पठाउन सकिएन: {{names}}"
     },
-    "row": {
-      "noPhone": "फोन नम्बर छैन",
-      "stillSignsIn": "छाडिसके, अझै साइन इन हुन्छ",
-      "classrooms_one": "कक्षा",
-      "classrooms_other": "कक्षा",
-      "students_one": "{{n}} विद्यार्थी",
-      "students_other": "{{n}} विद्यार्थी",
-      "none": "छैन",
-      "coveredAway": "बिदामा हुँदा अरूले हेर्ने",
-      "noClassroom": "कक्षा छैन",
-      "paused": "रोकिएको",
-      "lastSeen": "अन्तिम पटक {{when}}"
-    },
     "import": "आयात"
   },
   "staffLook": {
     "label": "कर्मचारी छोटो विवरण",
     "close": "बन्द गर्नुहोस्",
-    "email": "{{name}} लाई इमेल गर्नुहोस्",
-    "openProfile": "पूरा प्रोफाइल खोल्नुहोस्",
     "changeStatus": "स्थिति बदल्नुहोस्",
     "years_one": "{{n}} वर्ष",
     "years_other": "{{n}} वर्ष",
@@ -762,20 +712,16 @@
     "readiness": "{{of}} मध्ये {{ready}} तयार",
     "fact": {
       "record": {
-        "done": "आईडी, फोन, जन्ममिति",
-        "missing": "फोन, जन्ममिति वा आईडी थप्नुहोस्"
+        "done": "आईडी, फोन, जन्ममिति"
       },
       "job": {
-        "done": "यो विद्यालयमा तोकिएको",
-        "missing": "यहाँ तोकिएको छैन"
+        "done": "यो विद्यालयमा तोकिएको"
       },
       "login": {
-        "done": "लगइन गर्छ",
-        "missing": "अहिले लगइन गर्न सक्दैन"
+        "done": "लगइन गर्छ"
       },
       "classrooms": {
-        "done": "कक्षा छन्",
-        "missing": "पछि दिन सकिन्छ"
+        "done": "कक्षा छन्"
       }
     },
     "tabs": {
@@ -790,14 +736,6 @@
     },
     "summary": {
       "now": "आज र अर्को",
-      "suspended": "निलम्बित। नफर्केसम्म लगइन बन्द छ।",
-      "left": {
-        "terminated": "{{date}} मा हटाइयो।",
-        "resigned": "{{date}} मा राजीनामा।",
-        "retired": "{{date}} मा अवकाश।"
-      },
-      "next": "अर्को: {{what}} बिदा, {{dates}}",
-      "waiting": "{{what}} बिदा मागेको, {{dates}}, जवाफ पर्खिँदै",
       "classrooms": "कक्षा",
       "assign": "कक्षा दिनुहोस्",
       "noClassrooms": "यो वर्ष अहिलेसम्म कक्षा छैन। कक्षा पछि दिन सकिन्छ।",
@@ -811,7 +749,6 @@
       "email": "इमेल",
       "phone": "फोन",
       "born": "जन्म",
-      "joined": "सुरु",
       "emergency": "आपतकालीन सम्पर्क",
       "none": "अभिलेखमा छैन"
     },
@@ -2035,7 +1972,6 @@
       "taken_other": "{{n}} दिन लिइयो",
       "ahead_one": "{{n}} स्वीकृत",
       "ahead_other": "{{n}} स्वीकृत",
-      "noLeave": "कुनै लिइएको छैन",
       "leaveUnknown": "बिदा लोड हुन सकेन",
       "mobile": "मोबाइल",
       "open": "पूरा पेज",
