@@ -23,6 +23,7 @@ import {
   figureAttrs,
   Button,
   DataTable,
+  ErrorState,
   InlineAlert,
   MobilePageFrame,
   PageHero,
@@ -54,6 +55,7 @@ import { ClassFixDialog, type ClassFix } from './ClassFixDialog'
 import { ClassesEmpty, ClassesError, ClassesLoading, ClassesNoAccess } from './ClassesStates'
 import { TeacherClasses, teacherCards, teacherSubtitle } from './TeacherClasses'
 import { useClasses, type Classes } from './useClasses'
+import { useStudentTotal } from '../../../hooks/useStudents'
 
 // The kit's plain small button under a filtered-to-nothing list.
 const FILTER_ACT = cn('h-9 rounded-full px-4 text-sm font-semibold leading-[1.3] text-tint hover:underline touch:h-11', focusRing)
@@ -362,7 +364,9 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
 
   const notMarked = rows.filter((r) => r.today === 'notTaken').length
   const taken = rows.filter((r) => r.today === 'taken').length
-  const students = rows.reduce((s, r) => s + r.students, 0)
+  // Counted from the school's students: a sum over classes counts each once per class.
+  const total = useStudentTotal(data.schoolId, { status: 'active' })
+  const students = total.data
   const gradeCount = new Set(rows.filter((r) => r.grade).map((r) => r.grade)).size
   const n = (count: number) => <b className="font-semibold text-text-primary">{num(count)}</b>
   // A sentence with its number bold, wherever the language puts it.
@@ -385,8 +389,13 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         </InlineAlert>
       )}
       <p {...(!counselor && dayKnown && figureAttrs('classroomsTaken', `${taken}/${taken + notMarked}`))} className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
-        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.classes', { count: rows.length })} · {n(students)}{' '}
-        {t('classes.facts.students', { count: students })}
+        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.classes', { count: rows.length })}
+        {students != null && (
+          <>
+            {' · '}
+            {n(students)} {t('classes.facts.students', { count: students })}
+          </>
+        )}
         {!counselor && dayKnown && (
           <>
             {' · '}
@@ -395,6 +404,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           </>
         )}
       </p>
+      {total.isError && total.data === undefined && <ErrorState size="inline" title={t('classes.facts.studentsFailed')} onRetry={() => void total.refetch()} />}
       {applied === 'nowork' && noWorkRooms > 0 && (
         <p className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
           {counted('classes.noWork.classrooms', noWorkRooms)} · {counted('classes.noWork.classes', noWork.size)}

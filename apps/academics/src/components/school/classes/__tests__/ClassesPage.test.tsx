@@ -161,6 +161,8 @@ vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object
 vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useRemindAttendance: () => ({ mutate: remindMutate }) }))
 // Which classrooms the server says have had classwork this term; one left out is unknown.
 const classwork: Record<string, boolean> = {}
+const total = vi.hoisted(() => ({ value: { data: 41 as number | undefined, isError: false, refetch: () => {} } }))
+vi.mock('../../../../hooks/useStudents', () => ({ useStudentTotal: () => total.value }))
 vi.mock('../../../../hooks/useSections', () => ({
   sectionKeys: { all: ['sections'] },
   useDownloadRosterPdf: () => ({ mutateAsync: vi.fn() }),
@@ -199,7 +201,7 @@ describe('Classes', () => {
     expect(screen.getByRole('heading', { name: 'Classes' })).toBeInTheDocument()
     expect(screen.getByText('Winter term')).toBeInTheDocument()
     const facts = screen.getByText(/not marked today/).closest('p')!
-    expect(facts).toHaveTextContent('5 grades · 7 classes · 156 students · 1 not marked today')
+    expect(facts).toHaveTextContent('5 grades · 7 classes · 41 students · 1 not marked today')
     expect(screen.getByText('Kindergarten to Grade 2')).toBeInTheDocument()
     expect(screen.getByText('3 classes · 59 students')).toBeInTheDocument()
     expect(screen.getByText('2 sections · 49 students · 1 not marked')).toBeInTheDocument()
@@ -217,6 +219,13 @@ describe('Classes', () => {
     expect(remindMutate).toHaveBeenCalledWith(expect.objectContaining({ sectionIds: [expect.any(String)] }), expect.anything())
     expect(await screen.findByText(/^Reminded /)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' })).toBeNull()
+  })
+
+  it('says the student count did not load, rather than leaving it out quietly', () => {
+    total.value = { data: undefined, isError: true, refetch: vi.fn() }
+    renderPage()
+    expect(screen.getByText("Couldn't count the students.")).toBeInTheDocument()
+    total.value = { data: 41, isError: false, refetch: () => {} }
   })
 
   it('gives the principal Add a section, and the vice-principal none', () => {
