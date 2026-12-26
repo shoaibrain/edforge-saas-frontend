@@ -182,7 +182,7 @@ describe('StudentAccountPage', () => {
     render(<StudentAccountPage />)
     expect(h.statementParams[0]).toEqual({ from: '2026-08-01', to: '2026-11-12' })
     // Oldest first, ending on the balance.
-    const titles = screen.getAllByRole('row').slice(1).map((row) => row.cells[1]!.textContent)
+    const titles = screen.getAllByRole('row').slice(1).map((row) => (row as HTMLTableRowElement).cells[1]!.textContent)
     expect(titles[0]).toBe('studentAccount.ledger.broughtForward')
     expect(titles[1]).toContain('studentAccount.ledger.kinds.invoice')
     expect(titles[2]).toContain('studentAccount.ledger.paidBy')
