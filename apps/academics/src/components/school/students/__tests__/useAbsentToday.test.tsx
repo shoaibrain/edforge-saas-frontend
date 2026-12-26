@@ -14,13 +14,20 @@ const wrapper = () => {
 
 describe('useAbsentToday', () => {
   let asked: URL[] = []
-  afterEach(() => { vi.useRealTimers() })
+  afterEach(() => { vi.useRealTimers(); server.events.removeAllListeners() })
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(SAMPLE.now.iso))
     asked = []
     server.use(...sampleSchoolHandlers())
     server.events.on('request:start', ({ request }) => asked.push(new URL(request.url)))
+  })
+
+  it('leaves late arrivals unread until the list is shown', async () => {
+    const { result } = renderHook(() => useAbsentToday(SAMPLE.school.id, SAMPLE.year.id, { canRead: true, shown: false }), { wrapper: wrapper() })
+    await waitFor(() => expect(result.current.byStudent).not.toBeNull(), { timeout: 8000 })
+    const statuses = asked.filter((u) => u.pathname.endsWith('/academics/attendance')).map((u) => u.searchParams.get('status'))
+    expect(statuses).toEqual(['absent,excused'])
   })
 
   it('asks for a guardian only for those who are out, never for late arrivals', async () => {

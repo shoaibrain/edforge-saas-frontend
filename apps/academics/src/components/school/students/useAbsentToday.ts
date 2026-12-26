@@ -17,8 +17,9 @@ export function useAbsentToday(schoolId: string, academicYearId: string | null, 
   const today = schoolToday(zone)
   const read = useSchoolAbsences(schoolId, today, { canRead })
   // Late arrivals are nobody to call, so they are read without any guardian contact. If this fails,
-  // the calls still show and the late group is left off.
-  const arrivals = useSchoolOutAndLate(schoolId, today, { canRead })
+  // the calls still show and the late group is left off. Only the list has that group, so nothing else
+  // reads them: the list's request budget only goes down.
+  const arrivals = useSchoolOutAndLate(schoolId, today, { canRead: canRead && shown })
   const day = useSchoolDay(schoolId, academicYearId, today, { canRead: canRead && shown })
   const leave = useStudentLeaveToday(schoolId, today, { canRead })
   const byStudent = useMemo(() => {
