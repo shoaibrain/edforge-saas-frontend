@@ -6,10 +6,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 const SCHOOL = '22222222-2222-4222-8222-222222222222'
 
 vi.mock('../../../lib/api', () => ({ apiGet: vi.fn() }))
+const account = vi.hoisted(() => ({
+  read: true,
+  shell: null as null | { profileLoadFailed: boolean; schoolsLoadFailed: boolean; activeSchool: unknown; retryProfileLoad: () => void },
+}))
 vi.mock('../../../stores/auth.store', () => ({
   useAuthStore: (select: (s: unknown) => unknown) =>
-    select({ user: { assignments: { [SCHOOL]: 'Teacher' }, schoolRoles: { [SCHOOL]: ['Teacher', 'Parent'] } } }),
+    select({ user: account.read ? { assignments: { [SCHOOL]: 'Teacher' }, schoolRoles: { [SCHOOL]: ['Teacher', 'Parent'] } } : { assignments: {} } }),
 }))
+vi.mock('../../../lib/shell-context', () => ({ useOptionalShell: () => account.shell }))
 vi.mock('../../../stores/app.store', () => ({
   useAppStore: (select: (s: unknown) => unknown) => select({ activeSchoolId: SCHOOL }),
 }))
@@ -92,6 +97,27 @@ describe('the child picker by keyboard', () => {
 describe('parent portal access', () => {
   beforeEach(() => {
     mockedGet.mockReset()
+    account.read = true
+    account.shell = null
+  })
+
+  it('says it could not load, not "no children", when the account read was refused', async () => {
+    const retryProfileLoad = vi.fn()
+    account.read = false
+    account.shell = { profileLoadFailed: true, schoolsLoadFailed: false, activeSchool: {}, retryProfileLoad }
+    renderLayout()
+    expect(await screen.findByText('access.childrenFailed')).toBeInTheDocument()
+    expect(screen.queryByText('noChildren.title')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'access.retry' }))
+    expect(retryProfileLoad).toHaveBeenCalled()
+  })
+
+  it('says it could not load when the schools read was refused', async () => {
+    account.read = false
+    account.shell = { profileLoadFailed: false, schoolsLoadFailed: true, activeSchool: null, retryProfileLoad: vi.fn() }
+    renderLayout()
+    expect(await screen.findByText('access.childrenFailed')).toBeInTheDocument()
+    expect(screen.queryByText('noChildren.title')).not.toBeInTheDocument()
   })
 
   it('reads the children as a Parent, even for a teacher who is also a parent', async () => {

@@ -1,6 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ResolvedSettings } from "@edforge/config/resolved-settings";
+import { SYSTEM_DEFAULTS } from "@edforge/config/resolved-settings";
 import { hasFraction, normalizeCurrencyLocale, toNepaliShortMoney, useCurrency } from "./use-currency";
 
 const baseSettings: ResolvedSettings = {
@@ -132,5 +133,18 @@ describe("short and compact money in Nepali (L-03)", () => {
   it("converts only the unit at the end and every digit", () => {
     expect(toNepaliShortMoney("रू 12.6L")).toBe("रू १२.६ लाख");
     expect(toNepaliShortMoney("$570.0K")).toBe("$५७०.०K");
+  });
+});
+
+describe("money while the school currency is not known", () => {
+  const money = (settings: ResolvedSettings) => renderHook(() => useCurrency(settings, { bareWhenUnknown: true })).result.current;
+
+  it("is a figure alone, never a guessed symbol", () => {
+    expect(money(SYSTEM_DEFAULTS).format(5100)).toBe("5,100.00");
+    expect(money(SYSTEM_DEFAULTS).formatWhole(5100)).toBe("5,100");
+  });
+
+  it("names the currency once the school has said it", () => {
+    expect(money({ ...SYSTEM_DEFAULTS, currency: "NPR", currencyConfigured: true }).formatWhole(5100)).toBe("NPR 5,100");
   });
 });

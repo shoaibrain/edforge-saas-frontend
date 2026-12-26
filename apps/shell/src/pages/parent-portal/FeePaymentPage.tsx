@@ -47,7 +47,7 @@ const focusOnce = (el: HTMLDivElement | null) => el?.focus()
 export default function FeePaymentPage() {
   const { t } = useTranslation('payments')
   const settings = useSettings()
-  const { format } = useCurrency(settings)
+  const { format } = useCurrency(settings, { bareWhenUnknown: true })
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const { activeChild, children = [] } = useParentPortal()
 
