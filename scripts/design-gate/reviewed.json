@@ -111,5 +111,14 @@
       "academics-classes-new-post",
       "final-lessons-lessons"
     ]
+  },
+  {
+    "pr": 1955,
+    "head": "f4ec953f2f5a9e0ebe21a0ca00033c34dfba8810",
+    "verdict": "PR-1955-f4ec953.md",
+    "pages": [
+      "people-residence-out-passes",
+      "people-residence-residence-overview"
+    ]
   }
 ]
