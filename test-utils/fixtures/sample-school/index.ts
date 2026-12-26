@@ -9,12 +9,14 @@
 
 import type {
   AcademicYearResponseDto,
+  CredentialResponseDto,
   CurrentUserProfileDto,
   DepartmentResponseDto,
   EnrollmentResponseDto,
   FamilyListItemDto,
   SchoolResponseDto,
   SectionResponseDto,
+  StaffDirectoryItemDto,
   StaffResponseDto,
   StudentProfileResponseDto,
   StudentResponseDto,
@@ -22,7 +24,7 @@ import type {
   WorkspaceSettingsResponseDto,
 } from '@aibrains/shared-types'
 import data from './sample-school.json' with { type: 'json' }
-import { DRAWN_TITLE, JOINED_ON, LEFT_ON, NOT_IN_YET, NO_HOMEROOM_TEACHER, STAFF_LIST, seatsIn } from './drawn'
+import { JOINED_ON, LEFT_ON, NOT_IN_YET, NO_HOMEROOM_TEACHER, PROFILES, STAFF_LIST, seatsIn, DRAWN_TITLE } from './drawn'
 
 export interface SampleClass { id: string; key: string; name: string; short: string; gradeLevel: string; section: string; size: number; homeroomStaffId: string; room: string }
 export interface SampleStaff {
@@ -180,7 +182,10 @@ const DRAWN_GENDER: Record<string, StaffResponseDto['gender']> = { 'Angelina Tur
 
 export function staffDto(p: SampleStaff): StaffResponseDto {
   const drawn = drawnStaff.get(name(p))
+  const profile = PROFILES[name(p)]
   const signsIn = drawn?.seen !== 'never'
+  const phone = drawn?.phone ?? (profile?.phone && `(970) 555-${profile.phone}`)
+  const [street, city] = profile?.home.split(', ') ?? []
   return {
     staffId: p.id,
     staffUniqueId: p.staffUniqueId,
@@ -194,7 +199,12 @@ export function staffDto(p: SampleStaff): StaffResponseDto {
     role: p.role,
     title: drawn?.job ?? DRAWN_TITLE[name(p)] ?? p.job.replace(', ', ' · '),
     ...(drawn && { departmentId: departmentId(drawn.department), departmentName: drawn.department }),
-    ...(drawn?.phone && { phone: drawn.phone }),
+    ...(phone && { phone }),
+    ...(profile && {
+      gender: profile.gender,
+      addresses: [{ addressTypeDescriptor: 'home' as const, streetNumberName: street, city }],
+      emergencyContacts: [profile.emergency],
+    }),
     ...(signsIn && { userId: userIdOf(p) }),
     accessStatus: signsIn ? 'active' : 'none',
     employmentType: 'full_time',
@@ -203,6 +213,39 @@ export function staffDto(p: SampleStaff): StaffResponseDto {
     status: 'active',
     ...stamp,
   }
+}
+
+/** GET /staff/:id as a colleague reads it (the directory projection): no phone, address or emergency contact. */
+export function staffDirectoryDto(p: SampleStaff): StaffDirectoryItemDto {
+  const { staffId, userId, firstName, lastSurname, middleName, email, primarySchoolId, primarySchoolName, schoolAssignments, role, departmentId, departmentName, title, status, photoVersion, photoUrl } = staffDto(p)
+  return { staffId, userId, firstName, lastSurname, middleName, email, primarySchoolId, primarySchoolName, schoolAssignments, role, departmentId, departmentName, title, status, photoVersion, photoUrl, projection: 'directory' }
+}
+
+const DAY_MS = 86_400_000
+
+/** The papers the school keeps as credentials (GET /staff/:id/credentials), for the people the profile draws. */
+export function credentialDtos(p: SampleStaff): CredentialResponseDto[] {
+  return (PROFILES[name(p)]?.papers ?? []).map(([title, kind, issued, ends], i) => {
+    const left = ends ? Math.round((Date.parse(`${ends}T00:00:00Z`) - Date.parse(`${SAMPLE.now.date}T00:00:00Z`)) / DAY_MS) : undefined
+    return {
+      credentialId: relatedId(p.id, `c${String(i + 1).padStart(7, '0')}`),
+      staffId: p.id,
+      tenantId: SAMPLE.tenant.id,
+      credentialIdentifier: `${p.staffUniqueId}-${i + 1}`,
+      credentialTypeDescriptor: kind,
+      issuanceDate: issued,
+      ...(ends && { expirationDate: ends }),
+      issuingOrganization: kind === 'license' ? 'State of Colorado' : 'Issuing school',
+      name: title,
+      verificationStatus: 'verified',
+      isRenewable: kind === 'license',
+      renewalReminderDays: 60,
+      isExpired: left !== undefined && left < 0,
+      ...(left !== undefined && { daysUntilExpiration: left }),
+      isExpiringSoon: left !== undefined && left >= 0 && left <= 60,
+      ...stamp,
+    }
+  })
 }
 
 export function sectionDto(c: SampleClass): SectionResponseDto {

@@ -71,6 +71,13 @@ describe('yearMonth', () => {
     expect(pick(month(2026, 8), 'closed')).toBe('[1] [2 3 4 5 6 7 8] [9 10 11 12 13 14 15] [16 17 18 19 20 21]')
   })
 
+  it('reads the months outside the school year as the break, with no closure recorded', () => {
+    const july = month(2027, 7, { end: '2027-06-11', closures: [] })
+    expect(july.note).toBe('Summer break')
+    expect(july.days.every((day) => day.closed)).toBe(true)
+    expect(pick(month(2026, 8, { start: '2026-08-24', closures: [] }), 'closed')).toBe('[1] [2 3 4 5 6 7 8] [9 10 11 12 13 14 15] [16 17 18 19 20 21]')
+  })
+
   it('rules the exams from a week’s first exam day to its last, under a day off', () => {
     expect(pick(month(2027, 2), 'exam')).toBe('[12] [16 17 18] [22]')
     const midweek = month(2027, 2, { closures: [{ title: 'Snow day', start: '2027-02-17' }] })
