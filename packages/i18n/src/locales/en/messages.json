@@ -40,6 +40,10 @@
       "body": "They appear here once the school turns them on."
     }
   },
+  "noParty": {
+    "title": "This account can't use Messages",
+    "body": "It has no staff record at this school, so it can't send or receive messages."
+  },
   "failed": "Couldn't load messages",
   "threadFailed": "Couldn't load this conversation",
   "notHere": "That conversation isn't here",
