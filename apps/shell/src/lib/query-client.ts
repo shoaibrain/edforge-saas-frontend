@@ -11,7 +11,7 @@
 
 import { QueryClient, QueryCache, MutationCache } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { retryTransient } from '@edforge/api-client/errors'
+import { isUnansweredWrite, retryTransient } from '@edforge/api-client/errors'
 import { queryMatchesSchool } from './school-queries'
 
 // Errors surface as a toast only when they belong to the school the user
@@ -76,6 +76,8 @@ export const queryClient = new AppQueryClient({
         message: error.message,
         status: (error as any)?.response?.status,
       })
+      // The server may hold the write: read it again, so "check before trying again" shows what it has.
+      if (isUnansweredWrite(error)) void queryClient.invalidateQueries()
     },
   }),
   defaultOptions: {
