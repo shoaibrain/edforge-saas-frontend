@@ -3928,6 +3928,7 @@
         "defaultConflict": "Another change to the default was saving at the same time. We reloaded the list; try again.",
         "invalidFields": "These fields can't be saved: {{fields}}."
       },
+      "adminOnly": "Only the school admin changes grade scales and promotion rules.",
       "madeDefault": "{{name}} now grades every classroom.",
       "intro": "The default policy grades every classroom: its letters, pass mark and category weights turn marks into term grades and report cards.",
       "newPolicy": "New policy",
