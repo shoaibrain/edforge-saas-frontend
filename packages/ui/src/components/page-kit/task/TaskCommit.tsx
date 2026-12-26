@@ -135,7 +135,7 @@ export function TaskCommit({
         busy && "disabled:opacity-100",
         focusRingInset,
         phone || tablet
-          ? "h-13.5 min-w-0 flex-1 basis-0 rounded-full px-3.5 text-phone-body leading-5"
+          ? "min-h-13.5 min-w-0 flex-1 basis-0 rounded-full px-3.5 py-1 text-phone-body leading-5"
           : "min-h-11 rounded-[var(--radius-md)] px-4.5 text-phone-subhead",
         tablet && "min-w-70 flex-initial basis-auto",
       )}

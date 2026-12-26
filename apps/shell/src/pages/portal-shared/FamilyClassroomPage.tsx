@@ -5,25 +5,28 @@
  * the address stays closed to families as before.
  */
 
-import { Link, useNavigate, useParams } from '@tanstack/react-router'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQueries } from '@tanstack/react-query'
 import { ClassStream } from '@edforge/academics/class-stream'
 import type { RoleContext } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useTranslation } from '@edforge/i18n'
-import { MobilePageFrame, PageHero, StreamError, StreamLoading, StreamNoAccess, useIsPhone } from '@edforge/ui'
+import { MobilePageFrame, PageHero, StreamError, StreamLoading, StreamNoAccess, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useParentChildren } from '../../hooks/useParentChildren'
 import { useStudentIdentity } from '../../hooks/useStudentIdentity'
 import type { StudentSection } from '../../hooks/useStudentSections'
 import { apiGet } from '../../lib/api'
 import { retryUnlessRoleRefused, roleRequest } from '../../lib/portal-role'
+import { StudentHomework } from './StudentHomework'
 import { useShell } from '../../lib/shell-context'
 import { useAppStore } from '../../stores/app.store'
 
 export default function FamilyClassroomPage() {
   const { t } = useTranslation('portal')
   const { sectionId = '' } = useParams({ strict: false }) as { sectionId?: string }
+  const { view } = useSearch({ strict: false }) as { view?: string }
   const switches = useFeatureSwitches()
+  const online = useOnlineStatus()
   const on = switches.isOn('acadClassroomStream')
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const { activeSchoolYear } = useShell()
@@ -60,7 +63,8 @@ export default function FamilyClassroomPage() {
   const at = read.sections.findIndex((list) => list.some((s) => s.sectionId === sectionId))
   const section = on ? read.sections[at]?.find((s) => s.sectionId === sectionId) : undefined
   if (!section) {
-    const failed = on && (read.failed || !!parent.error || !!student.error)
+    // Offline, a class that was never read is unknown, not someone else's.
+    const failed = !online || (on && (read.failed || !!parent.error || !!student.error))
     if (failed) {
       const retry = () => {
         read.refetch()
@@ -78,6 +82,15 @@ export default function FamilyClassroomPage() {
     )
   }
 
+  const toClass = (search: { view?: string }, label: string) => (
+    <Link to={`/academics/classrooms/${sectionId}` as never} search={search as never} className="self-start text-phone-subhead font-semibold text-[rgb(var(--tint-ink))]">
+      {label}
+    </Link>
+  )
+  if (role === 'Student' && view === 'homework') {
+    return <StudentHomework schoolId={schoolId} sections={read.sections[at]} back={toClass({}, section.sectionName || section.courseName)} />
+  }
+
   const childName = people[at]?.name
   const room = section.room || section.roomNumber
   const subtitle = [
@@ -88,12 +101,14 @@ export default function FamilyClassroomPage() {
 
   const name = section.sectionName || section.courseName
   const stream = <ClassStream key={section.sectionId} role={role} schoolId={schoolId} sectionId={section.sectionId} teacher={{ teacherName: section.teacherName, courseName: section.courseName }} />
+  const homework = role === 'Student' && toClass({ view: 'homework' }, t('homework.title'))
   // On a phone the class is its own screen under its own name, with the way back to Today.
   if (phone) {
     return (
       <MobilePageFrame chrome="pushed" title={name} back={{ label: t('classroom.today'), onPress: () => void navigate({ to: '/home' }) }}>
         <div className="flex flex-col gap-4">
           <p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{subtitle}</p>
+          {homework}
           {stream}
         </div>
       </MobilePageFrame>
@@ -102,6 +117,7 @@ export default function FamilyClassroomPage() {
   return (
     <div className="mx-auto flex w-full max-w-160 flex-col gap-4 p-4 lg:p-6">
       <PageHero variant="page" title={name} description={subtitle} summary={<p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{subtitle}</p>} className="pb-0 md:pb-0" />
+      {homework}
       {stream}
     </div>
   )

@@ -1,5 +1,5 @@
 /// <reference types="@testing-library/jest-dom" />
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -15,10 +15,12 @@ const apiPut = vi.fn()
 const preview = vi.fn()
 const start = vi.fn()
 const download = vi.fn()
+const navigate = vi.fn()
 const parseRegister = vi.fn()
 let registerJob: unknown = undefined
 
 vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigate,
   Link: ({ children, to, search: s, ...rest }: { children: ReactNode; to: string; search?: Record<string, string> }) => (
     <a href={`${to}${s && Object.keys(s).length ? `?${new URLSearchParams(s)}` : ''}`} {...rest}>{children}</a>
   ),
@@ -33,7 +35,10 @@ vi.mock('../../../../lib/api', () => ({
 }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype }) }))
 const canCreate = vi.hoisted(() => ({ value: true }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: canCreate.value }) }))
+const setsUpClasses = vi.hoisted(() => ({ value: false }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: canCreate.value }), useAcadFlag: () => setsUpClasses.value }))
+const courses = vi.hoisted(() => ({ list: [] as { courseId: string; gradeLevels: string[] }[] }))
+vi.mock('../../../../hooks/useCourses', () => ({ useAllSchoolCourses: () => ({ courses: courses.list, isLoading: false, isError: false }) }))
 vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../lib/school/classrooms', () => ({ downloadCsv: (...a: unknown[]) => download(...a) }))
@@ -49,6 +54,15 @@ vi.mock('../../../../hooks/useStudents', async () => ({
   useIemisImportJob: () => ({ data: registerJob }),
 }))
 vi.mock('../../../students/iemis/iemis-parser', () => ({ parseIemisXlsx: (...a: unknown[]) => parseRegister(...a) }))
+const madeClasses = vi.hoisted(() => ({ list: [] as { courseId: string; gradeLevel: string; sectionNumber: string }[] }))
+vi.mock('../../../../hooks/useSections', () => ({
+  sectionKeys: { lists: () => ['sections'] },
+  useAllSchoolSections: (_school: string, yearId?: string) => ({
+    sections: yearId ? [{ courseId: 'c4', gradeLevel: '4', sectionNumber: 'A' }, { courseId: 'c4', gradeLevel: '4', sectionNumber: 'B' }, ...madeClasses.list] : [],
+    isLoading: false,
+    isError: false,
+  }),
+}))
 vi.mock('../useStudentsData', () => ({
   useStudentsData: () => ({
     today: '2026-11-18',
@@ -111,144 +125,291 @@ const importCalls = () => apiPost.mock.calls.filter(([url]) => url === '/academi
 
 beforeEach(() => {
   archetype = 'GENERIC'
+  setsUpClasses.value = false
+  courses.list = []
+  madeClasses.list = []
   registerJob = undefined
   mappings = []
   jobs = []
   job = undefined
-  for (const m of [apiGet, apiPost, apiPut, preview, start, download, parseRegister]) m.mockReset()
+  for (const m of [apiGet, apiPost, apiPut, preview, start, download, parseRegister, navigate]) m.mockReset()
   apiGet.mockImplementation(async (url: string) => {
     if (url === '/academics/schools/school-1/import-mappings') return { items: mappings }
     if (url === '/academics/students/import/jobs') return { items: jobs }
     if (url.startsWith('/academics/students/import/jobs/')) return job
     throw new Error(`unexpected GET ${url}`)
   })
-  apiPost.mockImplementation(async (_url: string, body: { dryRun?: boolean; background?: boolean }) =>
-    body.background ? { jobId: 'job-1', status: 'queued', totalRows: 5, schoolId: 'school-1', enrollInAcademicYearId: 'y83' } : result(!!body.dryRun),
-  )
+  apiPost.mockImplementation(async (url: string, body: { dryRun?: boolean; background?: boolean }) => {
+    if (url.endsWith('/undo')) return { jobId: 'job-1', dryRun: !!body.dryRun, removed: body.dryRun ? 0 : 1, rows: [], counts: { remove: 1, keep: 1, skip: 0 }, outcomesTruncated: false }
+    return body.background ? { jobId: 'job-1', status: 'queued', totalRows: 2, schoolId: 'school-1' } : result(!!body.dryRun)
+  })
   apiPut.mockResolvedValue({ source: 'other', columns: {}, updatedBy: 'u', updatedAt: '2026-11-24T00:00:00Z' })
 })
 
+const drop = (body: string, name = 'students.csv') => userEvent.setup().upload(document.querySelector('input[type="file"]:not([data-testid])') as HTMLInputElement, csv(name, body))
+const bodies = () => importCalls().map(([, body]) => body as { students: typeof SENT; dryRun?: boolean; background?: boolean; enrollInAcademicYearId?: string })
+const finished = (over: Record<string, unknown> = {}) => ({ jobId: 'job-1', schoolId: 'school-1', status: 'succeeded', totalRows: 2, studentsCreated: 2, studentsEnrolled: 0, failed: 0, skipped: 0, createdAt: '2026-11-24T00:00:00Z', rowOutcomes: [{ row: 1, outcome: 'new', studentId: 'n1', reasons: [] }, { row: 2, outcome: 'new', studentId: 'n2', reasons: [] }], ...over })
+
+beforeAll(async () => {
+  await initI18n().changeLanguage('en')
+})
+
 describe('ImportStudentsPage', () => {
-  it('offers the template and other files (no register outside its archetype), and downloads the template', async () => {
+  it('brings a file or the template, with no register outside its archetype', async () => {
     const user = userEvent.setup()
     render(page())
-    const sources = within(screen.getByRole('radiogroup', { name: 'Where the list comes from' })).getAllByRole('radio').map((r) => r.querySelector('b')?.textContent)
-    expect(sources).toEqual(['EdForge template', 'Another system'])
-    await user.click(screen.getByRole('radio', { name: /EdForge template/ }))
-    await user.click(screen.getByRole('button', { name: 'Download template' }))
+    expect(screen.getByRole('region', { name: 'Bring your list' })).toBeInTheDocument()
+    expect(screen.queryByText('Government student register')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Download template' }))
     expect(download.mock.calls[0][0].split('\n')[0]).toBe(TEMPLATE)
   })
 
-  it("dry-runs the file on the server, shows each row's outcome with the server's reasons, then imports at once", async () => {
-    const user = userEvent.setup()
+  it('dry-runs the file, fixes by hand only what needs it, then adds the ready rows as a background job', async () => {
+    job = finished()
     render(page())
-    await user.click(screen.getByRole('radio', { name: /EdForge template/ }))
-    await user.upload(screen.getByTestId('import-file'), csv('students.csv', FILE))
-
-    const summary = await screen.findByRole('group', { name: 'Rows by what will happen' })
-    expect(importCalls()).toEqual([['/academics/students/import', { students: SENT, schoolId: 'school-1', dryRun: true }]])
-    expect(within(summary).getAllByRole('button').map((b) => b.querySelector('b')?.textContent)).toEqual(['2', '1', '2'])
-    expect(screen.getByText('Already here as S-267')).toBeInTheDocument()
-    expect(screen.getByText('“Class 9” is not one of your grades')).toBeInTheDocument()
-
-    await user.click(within(summary).getByRole('button', { name: /Needs a fix/ }))
-    expect(screen.getByRole('table', { name: 'Rows: Needs a fix' }).querySelectorAll('tbody tr')).toHaveLength(1)
-    await user.click(screen.getByRole('button', { name: 'Download the 1 row to fix' }))
-    expect(download.mock.calls[0][0]).toContain('6,Kabita Rai,“Class 9” is not one of your grades')
-
-    await user.click(screen.getByRole('button', { name: 'Import 2 students' }))
-    expect(importCalls().at(-1)).toEqual(['/academics/students/import', { students: SENT, schoolId: 'school-1' }])
+    await drop(FILE)
+    const add = await screen.findByRole('button', { name: /Add 2/ })
+    expect(bodies()[0]).toEqual({ students: SENT, schoolId: 'school-1', dryRun: true })
+    // "Class 9" is not one of the school's grades: asked once, not fixed by hand.
+    expect(screen.getByText('1 row says "Class 9". Which grade is that?')).toBeInTheDocument()
+    await userEvent.click(add)
+    expect(bodies().at(-1)).toEqual({ students: SENT.slice(0, 2), schoolId: 'school-1', background: true })
     expect(await screen.findByText('2 students added')).toBeInTheDocument()
-    expect(screen.getByText('2 already here, left as they are')).toBeInTheDocument()
-    expect(screen.getByText('Row 6: “Class 9” is not one of your grades')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Review sibling suggestions' })).toHaveAttribute('href', '/students?tab=families')
+    await userEvent.click(screen.getByRole('button', { name: 'Review sibling suggestions' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/students', search: { tab: 'families' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Download rows left out' }))
+    expect(download.mock.calls[0][0]).toContain('Kabita Rai')
   })
 
-  it('shows returning students and codes it does not know in the same table', async () => {
-    apiPost.mockResolvedValue(
-      result(true, [
-        { row: 1, outcome: 'new', reasons: [{ code: 'repeated_in_file', message: 'The same child as row 3', otherRow: 3 }] },
-        { row: 2, outcome: 'update', studentId: 'm', reasons: [{ code: 'returning_student', message: 'A student who left', studentIds: ['m'] }] },
-        { row: 3, outcome: 'new', reasons: [] },
-        { row: 4, outcome: 'skip', reasons: [{ code: 'empty_row', message: 'The row is empty' }] },
-        { row: 5, outcome: 'fix', reasons: [{ code: 'something_new', message: 'A rule the page does not know yet' }] },
-      ]),
+  it('does not add a child who may already be here, or the second of two rows for one child, until told to', async () => {
+    apiPost.mockImplementationOnce(async () => result(true, [{ row: 1, outcome: 'new', reasons: [] }, { row: 2, outcome: 'new', reasons: [{ code: 'possible_duplicate', message: 'm', studentIds: ['p'] }] }, { row: 3, outcome: 'new', reasons: [{ code: 'repeated_in_file', message: 'm', otherRow: 1 }] }]))
+    job = finished()
+    render(page())
+    await drop(`${TEMPLATE}\nSujal,Shrestha,2014-12-19,M,6,,,,\nPriya,Adhikary,2015-08-28,F,6,,,,\nSujal,Shrestha,2014-12-19,M,6,,,,`)
+    expect(await screen.findByRole('button', { name: /Add 1/ })).toBeInTheDocument()
+    expect(screen.getByText(/Priya Adhikary · May already be here as S-267/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Add them anyway' }))
+    expect(screen.getByRole('button', { name: /Add 3/ })).toBeInTheDocument()
+  })
+
+  it('does not start a second import while one is still running', async () => {
+    render(page())
+    await drop(FILE)
+    const add = await screen.findByRole('button', { name: /Add 2/ })
+    jobs = [finished({ status: 'running', createdAt: new Date().toISOString() })]
+    const sent = bodies().length
+    await userEvent.click(add)
+    expect(await screen.findByText(/still running/)).toBeInTheDocument()
+    expect(bodies()).toHaveLength(sent)
+  })
+
+  it('checks again on Add, and shows a child who has since become a possible double instead of adding', async () => {
+    render(page())
+    await drop(FILE)
+    const add = await screen.findByRole('button', { name: /Add 2/ })
+    apiPost.mockImplementationOnce(async () => result(true, ROWS.map((r) => (r.row === 2 ? { ...r, reasons: [{ code: 'possible_duplicate', message: 'm', studentIds: ['p'] }] } : r))))
+    await userEvent.click(add)
+    expect(await screen.findByText(/list changed/)).toBeInTheDocument()
+    expect(bodies().filter((b) => b.background)).toHaveLength(0)
+    expect(screen.getByRole('button', { name: /Add 1/ })).toBeInTheDocument()
+  })
+
+  it('sends nothing when it cannot tell whether another import is running', async () => {
+    render(page())
+    await drop(FILE)
+    const add = await screen.findByRole('button', { name: /Add 2/ })
+    apiGet.mockImplementation(async (url: string) => {
+      if (url === '/academics/students/import/jobs') throw new Error('offline')
+      return { items: [] }
+    })
+    await userEvent.click(add)
+    expect(await screen.findByText(/nothing was sent/)).toBeInTheDocument()
+    expect(bodies().filter((b) => b.background)).toHaveLength(0)
+  })
+
+  it('checks the rows again before trying the ones that failed', async () => {
+    job = finished({ status: 'succeeded', studentsCreated: 1, failed: 1, rowOutcomes: [{ row: 1, outcome: 'new', studentId: 'n1', reasons: [] }, { row: 2, outcome: 'fix', reasons: [] }] })
+    render(page())
+    await drop(FILE)
+    await userEvent.click(await screen.findByRole('button', { name: /Add 2/ }))
+    const retry = await screen.findByRole('button', { name: /Try th/ })
+    apiPost.mockImplementationOnce(async () => result(true, [{ row: 1, outcome: 'new', reasons: [{ code: 'possible_duplicate', message: 'm', studentIds: ['p'] }] }]))
+    const sent = bodies().filter((b) => b.background).length
+    await userEvent.click(retry)
+    expect(await screen.findByText(/list changed/)).toBeInTheDocument()
+    expect(bodies().filter((b) => b.background)).toHaveLength(sent)
+  })
+
+  it('checks again with the answer to a grade question', async () => {
+    render(page())
+    await drop(FILE)
+    await userEvent.click(await screen.findByRole('button', { name: 'Grade 4' }))
+    await waitFor(() => expect(bodies().at(-1)?.students[4].gradeLevel).toBe('4'))
+  })
+
+  it('asks whether the month comes first only when the file reads both ways', async () => {
+    apiPost.mockResolvedValue(result(true, [{ row: 1, outcome: 'new', reasons: [] }]))
+    render(page())
+    await drop(`${TEMPLATE}\nSujal,Shrestha,03/09/2014,M,6,,,,`)
+    expect(await screen.findByText('1 birthday like 03/09/2014. Is the month first?')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'No, day first' }))
+    await waitFor(() => expect(bodies().at(-1)?.students[0].birthDate).toBe('2014-09-03'))
+  })
+
+  it('does not let one stray day-first birthday swap the rest of the file', async () => {
+    apiPost.mockResolvedValue(result(true, [{ row: 1, outcome: 'new', reasons: [] }]))
+    render(page())
+    const rows = ['13/02/2014', ...Array<string>(6).fill('03/09/2014')].map((d, i) => `Child${i},Shrestha,${d},M,6,,,,`)
+    await drop(`${TEMPLATE}\n${rows.join('\n')}`)
+    expect(await screen.findByText('7 birthdays like 03/09/2014. Is the month first?')).toBeInTheDocument()
+  })
+
+  it('asks which class a letter the school does not have means, and sends the answer only when admitting', async () => {
+    apiPost.mockResolvedValue(result(true, [{ row: 1, outcome: 'new', reasons: [] }, { row: 2, outcome: 'new', reasons: [] }]))
+    render(page())
+    await drop(`${TEMPLATE}\nSujal,Shrestha,2014-12-19,M,4C,,,,\nAnjali,Tamang,2017-02-01,F,4 B,,,,`)
+    await screen.findByRole('button', { name: /Add 2/ })
+    expect(bodies().at(-1)?.students[0]).not.toHaveProperty('section')
+    expect(screen.queryByText(/Which class is that/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByLabelText('Admit new students into 2083 in their grade and class'))
+    expect(await screen.findByText(/1 row says “4C”\. Which class is that\?/)).toBeInTheDocument()
+    expect((bodies().at(-1)?.students as Record<string, string>[]).map((r) => [r.gradeLevel, r.section])).toEqual([['4', 'C'], ['4', 'B']])
+    await userEvent.click(screen.getByRole('button', { name: '4 A' }))
+    await waitFor(() => expect((bodies().at(-1)?.students as Record<string, string>[])[0].section).toBe('A'))
+  })
+
+  it('counts birthdays that read one way while month or day first is asked', async () => {
+    apiPost.mockImplementation(async (_url: string, body: { students: typeof SENT }) =>
+      result(true, body.students.map((s, i) => (s.birthDate ? { row: i + 1, outcome: 'new', reasons: [] } : { row: i + 1, outcome: 'fix', reasons: [{ code: 'birth_date_invalid', field: 'birthDate', message: 'Unreadable' }] }))),
     )
-    const user = userEvent.setup()
     render(page())
-    await user.click(screen.getByRole('radio', { name: /EdForge template/ }))
-    await user.upload(screen.getByTestId('import-file'), csv('students.csv', FILE))
-    const summary = await screen.findByRole('group', { name: 'Rows by what will happen' })
-    expect(within(summary).getByRole('button', { name: /Returning/ })).toHaveTextContent('1')
-    expect(screen.getByText('Same child as row 4')).toBeInTheDocument()
-    expect(screen.getByText('Left as S-253: re-enrolled into this year')).toBeInTheDocument()
-    expect(screen.getByText('A rule the page does not know yet')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Import 3 students' })).toBeEnabled()
+    await drop(`${TEMPLATE}\nSujal,Shrestha,03/19/2014,M,6,,,,\nAnjali,Tamang,03/09/2014,F,4,,,,\nPriya,Rai,05/05/2015,F,6,,,,\nKabita,Rai,04/02/2015,F,6,,,,\nManoj,Rai,01/02/2015,M,6,,,,\nAsha,Rai,02/03/2015,F,6,,,,\nBina,Rai,06/07/2015,F,6,,,,`)
+    expect(await screen.findByRole('button', { name: /Add 2/ })).toBeEnabled()
+    expect(bodies().at(-1)?.students.map((s) => s.birthDate).slice(0, 4)).toEqual(['2014-03-19', '', '2015-05-05', ''])
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, month first' }))
+    expect(await screen.findByRole('button', { name: /Add 7/ })).toBeEnabled()
   })
 
-  it('checks again for the year when admitting, and imports as a background job it follows to the end', async () => {
-    const user = userEvent.setup()
+  it('offers to add the next class where one course carries the grade, and makes it only on Add', async () => {
+    setsUpClasses.value = true
+    courses.list = [{ courseId: 'c4', gradeLevels: ['4'] }]
+    apiPost.mockImplementation(async (url: string, body: { dryRun?: boolean; background?: boolean }) =>
+      url.startsWith('/academics/sections') ? { courseId: 'c4', gradeLevel: '4', created: [], existing: [] } : body.background ? { jobId: 'job-1', status: 'queued', totalRows: 1, schoolId: 'school-1' } : result(!!body.dryRun, [{ row: 1, outcome: 'new', reasons: [] }]),
+    )
+    const classCalls = () => apiPost.mock.calls.filter(([url]) => url === '/academics/sections?mode=bulk-by-grade')
     render(page())
-    await user.click(screen.getByRole('radio', { name: /EdForge template/ }))
-    await user.upload(screen.getByTestId('import-file'), csv('students.csv', FILE))
-    await screen.findByRole('group', { name: 'Rows by what will happen' })
+    await drop(`${TEMPLATE}\nSujal,Shrestha,2014-12-19,M,4C,,,,`)
+    await userEvent.click(await screen.findByLabelText('Admit new students into 2083 in their grade and class'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Add class 4 C' }))
+    expect(screen.queryByRole('button', { name: 'Add without a class' })).not.toBeInTheDocument()
+    expect(classCalls()).toHaveLength(0)
+    await userEvent.click(await screen.findByRole('button', { name: /Add 1/ }))
+    await waitFor(() => expect(bodies().at(-1)).toMatchObject({ background: true, students: [{ section: 'C' }] }))
+    expect(classCalls()).toEqual([['/academics/sections?mode=bulk-by-grade', { schoolId: 'school-1', academicYearId: 'y83', gradeLevel: '4', courseId: 'c4', count: 3 }]])
+  })
 
-    await user.click(screen.getByLabelText('Admit new students into 2083 in their grade'))
-    await waitFor(() => expect(importCalls().at(-1)).toEqual(['/academics/students/import', { students: SENT, schoolId: 'school-1', enrollInAcademicYearId: 'y83', dryRun: true }]))
-    expect(await screen.findByText(/imports in the background/)).toBeInTheDocument()
+  it('still names the added class when it exists by the time Add is pressed again', async () => {
+    setsUpClasses.value = true
+    courses.list = [{ courseId: 'c4', gradeLevels: ['4'] }]
+    let refused = false
+    apiPost.mockImplementation(async (url: string, body: { dryRun?: boolean; background?: boolean }) => {
+      if (url.startsWith('/academics/sections')) {
+        madeClasses.list = [{ courseId: 'c4', gradeLevel: '4', sectionNumber: 'C' }]
+        return { courseId: 'c4', gradeLevel: '4', created: [], existing: [] }
+      }
+      if (body.background && !refused) {
+        refused = true
+        throw envelope(503, { message: 'Busy' })
+      }
+      return body.background ? { jobId: 'job-1', status: 'queued', totalRows: 1, schoolId: 'school-1' } : result(!!body.dryRun, [{ row: 1, outcome: 'new', reasons: [] }])
+    })
+    render(page())
+    await drop(`${TEMPLATE}\nSujal,Shrestha,2014-12-19,M,4C,,,,`)
+    await userEvent.click(await screen.findByLabelText('Admit new students into 2083 in their grade and class'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Add class 4 C' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Add 1/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Add 1/ }))
+    await waitFor(() => expect(bodies().filter((b) => b.background)).toHaveLength(2))
+    expect(bodies().at(-1)).toMatchObject({ students: [{ section: 'C' }] })
+    expect(apiPost.mock.calls.filter(([url]) => url === '/academics/sections?mode=bulk-by-grade')).toHaveLength(1)
+  })
 
-    job = { jobId: 'job-1', schoolId: 'school-1', status: 'succeeded', totalRows: 5, studentsCreated: 2, studentsEnrolled: 2, failed: 1, skipped: 2, createdAt: '2026-11-24T00:00:00Z', rowOutcomes: ROWS }
-    await user.click(await screen.findByRole('button', { name: 'Import 2 students' }))
-    expect(importCalls().at(-1)).toEqual(['/academics/students/import', { students: SENT, schoolId: 'school-1', enrollInAcademicYearId: 'y83', background: true }])
-    expect(await screen.findByText('2 students added')).toBeInTheDocument()
+  it('keeps "add without a class" when more than one course carries the grade', async () => {
+    setsUpClasses.value = true
+    courses.list = [{ courseId: 'c4', gradeLevels: ['4'] }, { courseId: 'm4', gradeLevels: ['4'] }]
+    apiPost.mockResolvedValue(result(true, [{ row: 1, outcome: 'new', reasons: [] }]))
+    render(page())
+    await drop(`${TEMPLATE}\nSujal,Shrestha,2014-12-19,M,4C,,,,`)
+    await userEvent.click(await screen.findByLabelText('Admit new students into 2083 in their grade and class'))
+    expect(await screen.findByRole('button', { name: 'Add without a class' })).toBeInTheDocument()
+  })
+
+  it('leaves a row out when told to', async () => {
+    apiPost.mockResolvedValue(result(true, [{ row: 1, outcome: 'new', reasons: [] }, { row: 2, outcome: 'fix', reasons: [{ code: 'gender_unknown', field: 'gender', message: 'Unknown' }] }]))
+    render(page())
+    await drop(`${TEMPLATE}\nSujal,Shrestha,2014-12-19,M,6,,,,\nAnjali,Tamang,2017-02-01,?,4,,,,`)
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave 1 out' }))
+    expect(screen.queryByRole('button', { name: /^Leave .* out$/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Add 1/ })).toBeEnabled()
+  })
+
+  it('admits into the year when ticked, and follows the job to the end', async () => {
+    job = finished({ studentsEnrolled: 2 })
+    render(page())
+    await drop(FILE)
+    await userEvent.click(await screen.findByLabelText('Admit new students into 2083 in their grade'))
+    await waitFor(() => expect(bodies().at(-1)).toEqual({ students: SENT, schoolId: 'school-1', enrollInAcademicYearId: 'y83', dryRun: true }))
+    await userEvent.click(await screen.findByRole('button', { name: /Add 2/ }))
+    expect(bodies().at(-1)).toMatchObject({ enrollInAcademicYearId: 'y83', background: true })
+    expect(await screen.findByText(/2 admitted into 2083/)).toBeInTheDocument()
     expect(apiGet).toHaveBeenCalledWith('/academics/students/import/jobs/job-1', { schoolId: 'school-1' })
-    expect(screen.getByText('2 admitted into 2083')).toBeInTheDocument()
-    expect(screen.getByText('1 row could not be added')).toBeInTheDocument()
-    expect(screen.getByText('Row 6: “Class 9” is not one of your grades')).toBeInTheDocument()
   })
 
-  it('says why the check failed, in plain words, and tries again', async () => {
-    apiPost.mockRejectedValueOnce(envelope(400, { code: 'IMPORT_ENROLL_NEEDS_BACKGROUND', message: 'Enrolling on import runs as a background job; send background: true' }))
-    const user = userEvent.setup()
+  it('undoes a finished import after saying what stays', async () => {
+    job = finished()
     render(page())
-    await user.click(screen.getByRole('radio', { name: /EdForge template/ }))
-    await user.upload(screen.getByTestId('import-file'), csv('students.csv', FILE))
-    expect(await screen.findByText("The rows couldn't be checked: Admitting students into the year runs in the background. Import again.")).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Import 0 students' })).toBeDisabled()
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByRole('group', { name: 'Rows by what will happen' })).toBeInTheDocument()
+    await drop(FILE)
+    await userEvent.click(await screen.findByRole('button', { name: /Add 2/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo this import' }))
+    expect(await screen.findByText(/1 student is kept/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove 1 student' }))
+    expect(await screen.findByText('Removed 1 student')).toBeInTheDocument()
+    expect(apiPost).toHaveBeenCalledWith('/academics/students/import/jobs/job-1/undo', { dryRun: false, fromRow: undefined, schoolId: 'school-1' })
+  })
+
+  it('says why the check failed, and tries again', async () => {
+    apiPost.mockRejectedValueOnce(envelope(400, { code: 'IMPORT_ENROLL_NEEDS_BACKGROUND', message: 'x' }))
+    render(page())
+    await drop(FILE)
+    expect(await screen.findByText(/The rows couldn't be checked/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Add \d/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByRole('button', { name: /Add 2/ })).toBeInTheDocument()
   })
 
   it('matches another system from its saved columns and goes straight to the check', async () => {
     mappings = [{ source: 'other', columns: { fullName: 'Pupil', dateOfBirth: 'Born on', gender: 'Sex', gradeLevel: 'Std' }, updatedBy: 'u', updatedAt: '2026-11-20T00:00:00Z' }]
     apiPost.mockResolvedValue(result(true, [{ row: 1, outcome: 'new', reasons: [] }]))
-    const user = userEvent.setup()
     render(page())
     await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/import-mappings'))
-    await user.click(screen.getByRole('radio', { name: /Another system/ }))
-    await user.upload(screen.getByTestId('import-file'), csv('list.csv', 'Pupil,Born on,Sex,Std\nRam Bahadur Thapa,2015-01-01,M,3'))
-    expect(await screen.findByRole('group', { name: 'Rows by what will happen' })).toBeInTheDocument()
-    expect(screen.getByText(/matched from your saved columns/)).toBeInTheDocument()
-    expect(importCalls()[0][1]).toMatchObject({ students: [{ firstName: 'Ram Bahadur', lastName: 'Thapa', birthDate: '2015-01-01', gender: 'male', gradeLevel: '3' }], dryRun: true })
+    await drop('Pupil,Born on,Sex,Std\nRam Bahadur Thapa,2015-01-01,M,3', 'list.csv')
+    expect(await screen.findByRole('button', { name: /Add 1/ })).toBeInTheDocument()
+    expect(bodies()[0]).toMatchObject({ students: [{ firstName: 'Ram Bahadur', lastName: 'Thapa', birthDate: '2015-01-01', gender: 'male', gradeLevel: '3' }], dryRun: true })
   })
 
   it('asks to match columns for another system, waits for the needed ones, and saves the matches', async () => {
-    const user = userEvent.setup()
     render(page())
-    await user.click(screen.getByRole('radio', { name: /Another system/ }))
-    await user.upload(screen.getByTestId('import-file'), csv('list.csv', 'Student,Born on,Sex,Class\nRam Bahadur Thapa,2015-01-01,M,3'))
-    expect(await screen.findByRole('heading', { name: 'Match columns' })).toBeInTheDocument()
-    expect(screen.getByText('Still needed: First name, Last name, Birthday')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Check the rows' })).toBeDisabled()
-    expect(screen.getByLabelText('Remember these matches for the next file')).toBeChecked()
-
-    await user.click(screen.getByRole('button', { name: 'Column for Full name' }))
-    await user.click(await screen.findByRole('option', { name: 'Student' }))
-    await user.click(screen.getByRole('button', { name: 'Column for Birthday' }))
-    await user.click(await screen.findByRole('option', { name: 'Born on' }))
-    await user.click(screen.getByRole('button', { name: 'Check the rows' }))
+    await drop('Student,Born on,Sex,Class\nRam Bahadur Thapa,2015-01-01,M,3', 'list.csv')
+    expect(await screen.findByText('Still needed: First name, Last name, Birthday')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Check/ })).toBeDisabled()
+    for (const [column, field] of [['Student', 'Full name'], ['Born on', 'Birthday']]) {
+      await userEvent.click(screen.getByRole('button', { name: new RegExp(`Change.*${column}`) }))
+      await userEvent.click(await screen.findByRole('radio', { name: field }))
+    }
+    await userEvent.click(screen.getByRole('button', { name: /Check/ }))
     expect(apiPut).toHaveBeenCalledWith('/academics/schools/school-1/import-mappings/other', { columns: { fullName: 'Student', dateOfBirth: 'Born on', gender: 'Sex', gradeLevel: 'Class' } })
-    expect(await screen.findByRole('group', { name: 'Rows by what will happen' })).toBeInTheDocument()
+    await waitFor(() => expect(bodies()).toHaveLength(1))
   })
 
   it('lists the latest import jobs with their status', async () => {
@@ -261,7 +422,19 @@ describe('ImportStudentsPage', () => {
     expect(apiGet).toHaveBeenCalledWith('/academics/students/import/jobs', { schoolId: 'school-1', limit: 5 })
     expect(within(recent).getByText('Importing')).toBeInTheDocument()
     expect(within(recent).getByText('280 students added')).toBeInTheDocument()
-    expect(within(recent).getByText('Done')).toBeInTheDocument()
+  })
+
+  it('says on the outcome why a retry sent nothing', async () => {
+    job = finished({ status: 'succeeded', studentsCreated: 1, failed: 1, rowOutcomes: [{ row: 1, outcome: 'new', studentId: 'n1', reasons: [] }, { row: 2, outcome: 'fix', reasons: [] }] })
+    render(page())
+    await drop(FILE)
+    await userEvent.click(await screen.findByRole('button', { name: /Add 2/ }))
+    const retry = await screen.findByRole('button', { name: /Try th/ })
+    jobs = [finished({ status: 'running', createdAt: new Date().toISOString() })]
+    const sent = bodies().length
+    await userEvent.click(retry)
+    expect(await screen.findByText(/still running/)).toBeInTheDocument()
+    expect(bodies()).toHaveLength(sent)
   })
 
   it('uses the register dry run and import job for its archetype', async () => {
@@ -269,21 +442,18 @@ describe('ImportStudentsPage', () => {
     parseRegister.mockResolvedValue({ fileName: 'register.xlsx', rowCount: 2, rows: [{ FullName: 'Sujal Shrestha', 'Student Id': '1', DOB: '2071-09-04', CurrentClass: '6' }, { FullName: 'Ritesh Yadav', 'Student Id': '2', DOB: '2090-03-31', CurrentClass: '2' }], mappedColumns: ['FullName'], extraColumns: [], missingRequired: [], detectedColumns: [], missingColumns: [] })
     preview.mockResolvedValue({ succeeded: 1, failed: 1, skipped: 0, findings: [{ row: 2, field: 'DOB', level: 'error', message: 'DOB is in the future' }], duplicates: [] })
     start.mockResolvedValue({ jobId: 'job-1' })
-    const user = userEvent.setup()
     const view = render(page())
-    await user.click(screen.getByRole('radio', { name: /Government student register/ }))
-    await user.upload(screen.getByTestId('import-file'), csv('register.xlsx', 'x'))
-    expect(await screen.findByText('DOB is in the future')).toBeInTheDocument()
+    await userEvent.upload(screen.getByTestId('import-register'), csv('register.xlsx', 'x'))
+    expect(await screen.findByText(/DOB is in the future/)).toBeInTheDocument()
+    expect(screen.getByText(/Repeats and near matches aren't checked for a register file/)).toBeInTheDocument()
     expect(preview).toHaveBeenCalledWith({ students: expect.any(Array), schoolId: 'school-1' })
-    expect(importCalls()).toEqual([])
-    await user.click(screen.getByLabelText('Admit new students into 2083 in their grade'))
-    await user.click(screen.getByRole('button', { name: 'Import 1 student' }))
+    await userEvent.click(screen.getByLabelText('Admit new students into 2083 in their grade'))
+    await userEvent.click(screen.getByRole('button', { name: /Add 1/ }))
     expect(start).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 'school-1', enrollInAcademicYearId: 'y83' }))
     registerJob = { status: 'succeeded', totalRows: 2, studentsCreated: 1, studentsEnrolled: 1, failed: 1, skipped: 0 }
     view.rerender(page())
-    await waitFor(() => expect(screen.getByText('1 student added')).toBeInTheDocument())
-    expect(screen.getByText('1 admitted into 2083')).toBeInTheDocument()
-    expect(screen.getByText('1 row could not be added')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText("1 added. 1 couldn't be saved")).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Undo this import' })).not.toBeInTheDocument()
   })
 
   it("refuses someone who cannot add students in the review's words, under the page title, and reads nothing (FS-11)", async () => {
@@ -293,8 +463,8 @@ describe('ImportStudentsPage', () => {
     try {
       render(<ImportStudentsPage />)
       expect(screen.getByRole('heading', { level: 1, name: 'Import students' })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { level: 2, name: 'Only the office imports students' })).toBeInTheDocument()
-      expect(screen.getByText('Your school admin can import a list, or give you access.')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 2, name: 'Only the principal or school admin imports students' })).toBeInTheDocument()
+      expect(screen.getByText('Your principal or school admin can import a list, or give you access.')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /template/i })).not.toBeInTheDocument()
       expect(apiGet).not.toHaveBeenCalled()
     } finally {
