@@ -14,6 +14,7 @@ import { classesLeft, wholePercent, type AttendanceCard, type DeckCard, type UpN
 import { shortClock } from '../../../lib/teacher-day'
 import { ATTENDANCE_BOARD_HREF, FIND_A_STUDENT_HREF, classAttendanceHref } from '../../../lib/today-moments'
 import { useGo, useNum, useWholeMoney } from './hooks'
+import { roomLabel } from '../../../lib/room-label'
 
 /** What a setup card may offer: only the actions the person can take. */
 export interface DeckAbilities {
@@ -142,7 +143,7 @@ export function useCardView(abilities: DeckAbilities): (card: DeckCard) => CardV
       case 'next': {
         const caption = [
           card.subject && !card.name.includes(card.subject) ? card.subject : null,
-          card.room ? t('phoneToday.deck.upNext.room', { room: card.room }) : null,
+          card.room ? roomLabel(card.room, (room) => t('phoneToday.deck.upNext.room', { room })) : null,
           card.start && card.end ? t('phoneToday.deck.upNext.time', { start: num(shortClock(card.start)), end: num(shortClock(card.end)) }) : null,
         ].filter(Boolean)
         return {

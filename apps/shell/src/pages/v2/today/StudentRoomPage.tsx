@@ -18,6 +18,7 @@ import { useAuthStore } from '../../../stores/auth.store'
 import { PageTitle } from '../PageTitle'
 import { AskHomeSheet } from './AskHomeSheet'
 import { useMyRoom } from './useMyRoom'
+import { roomLabel } from '../../../lib/room-label'
 
 const TILE = 'grid h-8 w-8 flex-none place-items-center rounded-lg bg-background-tertiary text-text-secondary [&>svg]:h-5 [&>svg]:w-5'
 const SOFT_CARD = 'rounded-2xl bg-background-secondary shadow-[inset_0_0_0_1px_rgb(var(--separator))]'
@@ -133,7 +134,7 @@ function MyRoom({ schoolId }: { schoolId: string }) {
   const loading = !failed && (identity.isLoading || (!!identity.studentId && read.isPending))
   const names = room ? new Intl.ListFormat('en-US', { type: 'conjunction' }).format(room.roommates.map((r) => r.firstName)) : ''
   const phone = useIsPhone()
-  const title = room ? t('myRoom.room', { room: room.roomName }) : t('myRoom.title')
+  const title = room ? roomLabel(room.roomName, (r) => t('myRoom.room', { room: r })) : t('myRoom.title')
   // The floor has no read, so only the sample school's line names it.
   const line = room && (sample ? `${room.residenceName} · ground floor, next to the residence head` : room.residenceName)
 

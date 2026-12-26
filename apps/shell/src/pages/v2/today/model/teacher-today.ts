@@ -52,7 +52,8 @@ export interface TeacherTodayView {
 
 const COVER_UNAVAILABLE = 'Cover unavailable'
 const t = (s: string | null) => (s ? minutesOf(s) : Number.NaN)
-const titleOf = (p: DayClassPeriod) => (p.courseName ? `${p.sectionName}, ${p.courseName}` : p.sectionName)
+// A class named after its subject ("Grade 7 Mathematics") doesn't name it twice.
+const titleOf = (p: DayClassPeriod) => (p.courseName && !p.sectionName.toLowerCase().includes(p.courseName.toLowerCase()) ? `${p.sectionName}, ${p.courseName}` : p.sectionName)
 
 function inWords(mins: number): string {
   if (mins < 60) return `in ${plural(mins, 'minute')}`

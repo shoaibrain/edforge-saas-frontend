@@ -23,6 +23,7 @@ import { NoSchool } from './NoSchool'
 import { useStudentToday } from './useStudentToday'
 import { useTermName, useTerms } from './useTermName'
 import { dayHref } from './day-href'
+import { roomLabel } from '../../../lib/room-label'
 
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 /** The old portal page, still the way to every mark and to attendance until the student's own pages replace it. */
@@ -136,7 +137,7 @@ function MyRoomLink({ schoolId, studentId }: { schoolId: string; studentId: stri
   return (
     <OverviewSection
       title={t('myRoom.residence')}
-      rows={[{ key: 'room', lead: <House aria-hidden="true" className="h-4.5 w-4.5" />, title: t('myRoom.title'), sub: t('myRoom.room', { room: room.roomName }), href: '/home?view=my-room' }]}
+      rows={[{ key: 'room', lead: <House aria-hidden="true" className="h-4.5 w-4.5" />, title: t('myRoom.title'), sub: roomLabel(room.roomName, (r) => t('myRoom.room', { room: r })), href: '/home?view=my-room' }]}
     />
   )
 }
