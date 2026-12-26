@@ -195,6 +195,20 @@ describe('Admit a student', () => {
     expect(screen.getByLabelText("Mother's name")).toBeInTheDocument()
   })
 
+  it('says on the phone, where the list is hidden, that a transfer still owes school records', async () => {
+    flags = { acadStudentDocuments: true }
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    const user = userEvent.setup()
+    show()
+    await ready(user)
+    await open(user, 'Child')
+    await user.click(screen.getByRole('radio', { name: /From another school/ }))
+    await user.click(admit())
+    expect(await screen.findByRole('heading', { name: 'Asha Sharma is in Grade 4 A' })).toBeInTheDocument()
+    expect(screen.getByText(/The school records from the last school are owed\./)).toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
   it('says which health note is too long for the record, and keeps Admit locked until it is shortened', async () => {
     const user = userEvent.setup()
     show()

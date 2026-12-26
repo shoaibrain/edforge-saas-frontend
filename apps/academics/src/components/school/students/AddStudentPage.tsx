@@ -321,6 +321,8 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
             admitted.number ? t('school.students.admit.done.number', { number: admitted.number }) : null,
             made && !admitted.sectionFailed ? t('school.students.admit.done.seat', { teacher: made.primaryTeacherName ?? t('school.students.admit.theTeacher'), name: admitted.firstName }) : null,
             admitted.sectionFailed ? t('school.students.admit.done.noSeat', { where }) : null,
+            // The phone has no list under the actions, so what is still owed is said here.
+            phoneLayout && recordsOwed ? t('school.students.admit.done.recordsOwedPhone') : null,
           ]
             .filter(Boolean)
             .join(' ')}

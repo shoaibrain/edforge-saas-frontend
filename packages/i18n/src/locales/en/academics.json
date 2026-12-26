@@ -5786,6 +5786,7 @@
           "card": "ID card, ready to print",
           "print": "Print ID card",
           "recordsOwed": "School records owed",
+          "recordsOwedPhone": "The school records from the last school are owed.",
           "recordsOwedDetail": "Add them to the record when they arrive.",
           "seatIn": "In tomorrow's attendance · {{section}}"
         },
