@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 
@@ -24,6 +24,7 @@ const clearMark = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const records = vi.hoisted(() => ({ value: [] as Array<Record<string, unknown>> }))
 const leave = vi.hoisted(() => ({ on: false, items: [] as Array<Record<string, unknown>> }))
 const paused = vi.hoisted(() => ({ value: false }))
+const healthAlerts = vi.hoisted(() => vi.fn(() => Promise.resolve([] as Array<{ studentId: string; alert: string; source: 'nurse' | 'record' }>)))
 const section: Record<string, unknown> = { sectionId: 'sec-8b', schoolId: 'school-1', sectionName: 'Grade 8 B' }
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() }) }))
@@ -40,6 +41,7 @@ vi.mock('@edforge/api-client/school-life', async (orig) => ({
   ...(await orig<object>()),
   listLeaveQueue: () => Promise.resolve({ items: leave.items }),
 }))
+vi.mock('../../../../services/health-alert.service', () => ({ listHealthAlerts: healthAlerts }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({ usePermission: () => allowed.value, useAcadFlag: (flag: string) => flag === 'acadTakeAttendancePage' && switchedOn.value }))
 vi.mock('../../../../hooks/useSections', () => ({
@@ -396,6 +398,52 @@ describe('Take attendance', () => {
     show()
     expect(screen.getByTestId('to')).toHaveTextContent('{"tab":"progress","mode":"attendance"}')
     expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull()
+  })
+})
+
+describe('Take attendance: health alerts', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    search.value = {}
+    paused.value = false
+    allowed.value = true
+    switchedOn.value = true
+    online.value = true
+    records.value = []
+    waiting.value = null
+    saveStatus.value = 'idle'
+    leave.on = false
+  })
+
+  it('names each student on the roll with an alert, marks the seat, and leaves other students out', async () => {
+    healthAlerts.mockResolvedValue([
+      { studentId: 's1', alert: "Asthma · inhaler in the nurse's room", source: 'nurse' },
+      { studentId: 'elsewhere', alert: 'Peanuts', source: 'record' },
+    ])
+    show()
+    expect(await screen.findByRole('note')).toHaveTextContent("Ethan Carter · Asthma · inhaler in the nurse's room")
+    expect(screen.queryByText(/Peanuts/)).toBeNull()
+    expect(screen.getAllByRole('button', { name: /^Ethan Carter.*Alert/ }).length).toBeGreaterThan(0)
+  })
+
+  it('says the alerts did not load, never nothing, and reads again on Try again', async () => {
+    healthAlerts.mockRejectedValueOnce(Object.assign(new Error('Not Found'), { response: { status: 404 } }))
+    healthAlerts.mockResolvedValue([{ studentId: 's2', alert: 'Bee stings', source: 'nurse' }])
+    show()
+    const note = await screen.findByRole('note')
+    expect(note).toHaveTextContent("Health alerts didn't load. Some students may have one.")
+    await userEvent.click(within(note).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.getByRole('note')).toHaveTextContent('Simon Myers · Bee stings'))
+  })
+
+  it('says it is still loading, and shows no line when nobody has an alert', async () => {
+    let answer: (items: []) => void = () => undefined
+    healthAlerts.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    show()
+    expect(await screen.findByText('Loading health alerts…')).toBeInTheDocument()
+    answer([])
+    await waitFor(() => expect(screen.queryByText('Loading health alerts…')).toBeNull())
+    expect(screen.queryByRole('note')).toBeNull()
   })
 })
 
