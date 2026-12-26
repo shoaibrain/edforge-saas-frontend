@@ -6,10 +6,10 @@
  */
 
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQueryClient } from '@tanstack/react-query'
 import { ClassStream } from '@edforge/academics/class-stream'
 import type { RoleContext } from '@edforge/api-client'
-import { useFeatureSwitches } from '@edforge/api-client/features'
+import { featureSwitchesQuery, useFeatureSwitches } from '@edforge/api-client/features'
 import { useTranslation } from '@edforge/i18n'
 import { MobilePageFrame, PageHero, StreamError, StreamLoading, StreamNoAccess, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useParentChildren } from '../../hooks/useParentChildren'
@@ -26,6 +26,7 @@ export default function FamilyClassroomPage() {
   const { sectionId = '' } = useParams({ strict: false }) as { sectionId?: string }
   const { view } = useSearch({ strict: false }) as { view?: string }
   const switches = useFeatureSwitches()
+  const client = useQueryClient()
   const online = useOnlineStatus()
   const on = switches.isOn('acadClassroomStream')
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
@@ -58,6 +59,12 @@ export default function FamilyClassroomPage() {
   const loading = switches.status === 'loading' || parent.isLoading || student.isLoading || read.loading
   if (loading) {
     return <div className="p-4 lg:p-6"><StreamLoading aside={false} /></div>
+  }
+
+  // Unread switches look like the class being off: that is a failed read, not "not your class".
+  if (switches.status === 'error') {
+    const retry = () => void client.refetchQueries({ queryKey: featureSwitchesQuery().queryKey })
+    return <div className="p-4 lg:p-6"><StreamError title={t('classroom.failed')} onRetry={retry} /></div>
   }
 
   const at = read.sections.findIndex((list) => list.some((s) => s.sectionId === sectionId))
