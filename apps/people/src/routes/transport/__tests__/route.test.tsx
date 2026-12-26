@@ -23,6 +23,8 @@ vi.mock('@edforge/api-client/hooks', () => ({
     },
   }),
   useRouteRiders: () => (flags.riders === 'ready' ? { state: 'ready', data: { items: [{ studentId: 's1', pickupStopId: 'po', dropStopId: 'plaza' }] } } : { state: flags.riders, refetch: vi.fn() }),
+  usePutOnRoute: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
+  useTakeOffRoute: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
   useLiveTrips: () => ({ state: 'ready', data: { items: [] } }),
   useBuses: () => ({ data: { items: [{ vehicleId: 'v2', label: 'Bus 2', seats: 32 }] } }),
   useStudentList: () => ({ rows: [{ studentId: 's1', firstName: 'Dylan', lastName: 'Reed' }], hasMore: false, loadingMore: false, loadMore: vi.fn() }),
@@ -70,6 +72,13 @@ describe('A route', () => {
     expect(screen.getByRole('radio', { name: 'Morning' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Afternoon' })).toBeInTheDocument()
     flags.riders = 'ready'
+  })
+
+  it('lets the office change who rides, from the route', async () => {
+    open()
+    await userEvent.click(screen.getByRole('button', { name: 'Who rides' }))
+    expect(screen.getByRole('searchbox', { name: 'Find a student by name' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Take Dylan Reed off this route' })).toBeInTheDocument()
   })
 
   it('is not a teacher’s to open', () => {

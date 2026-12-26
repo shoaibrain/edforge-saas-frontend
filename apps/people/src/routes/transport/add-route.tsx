@@ -4,7 +4,7 @@
  *
  * Differences from the drawing, until the server has the data: no map; no start
  * date, so the button names the route alone; times are typed, not guessed; and
- * no step for who rides, since nothing suggests riders from admission. Stops
+ * riders are picked by name, since nothing suggests them from admission. Stops
  * move with arrows, not by dragging. As drawn, each step opens once the one
  * before it has an answer.
  */
@@ -14,15 +14,16 @@ import { ArrowDown, ArrowUp, MapPin, Trash2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
-import { useBuses, useCreateRoute } from '@edforge/api-client/hooks'
+import { useBuses, useCreateRoute, usePutOnRoute } from '@edforge/api-client/hooks'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { LiveSkeleton, NativeSelect, NoAccess, PageHead, Segmented, TaskCommit, TaskHint, TaskLayout, TaskPage, TaskStep, useBreakpoint, useConfirm, useIsPhone, useMediaQuery, useTaskFrame } from '@edforge/ui'
+import { LiveSkeleton, NativeSelect, showHigToast, NoAccess, PageHead, Segmented, TaskCommit, TaskHint, TaskLayout, TaskPage, TaskStep, useBreakpoint, useConfirm, useIsPhone, useMediaQuery, useTaskFrame } from '@edforge/ui'
 import { Field, Input } from '@edforge/ui/forms'
 import { useAllStaff } from '../../hooks/useAllStaff'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
 import { clock } from './parts'
 import { GoHome } from '../../components/care-transport/GoHome'
+import { WhoRides, type PickedRider } from '../../components/care-transport/WhoRides'
 
 interface Stop {
   key: number
@@ -52,6 +53,8 @@ function AddRoutePage() {
   const buses = useBuses(schoolId, { canRead: allowed })
   const staff = useAllStaff(schoolId, { canRead: allowed })
   const create = useCreateRoute(schoolId)
+  const put = usePutOnRoute(schoolId)
+  const [riders, setRiders] = useState<(Omit<PickedRider, 'stopId'> & { stopKey: number })[]>([])
   const [name, setName] = useState('')
   const [stops, setStops] = useState<Stop[]>([blank(1)])
   const [order, setOrder] = useState<Order>('reverse')
@@ -101,6 +104,18 @@ function AddRoutePage() {
         ...(driverStaffId ? { driverStaffId } : {}),
         ...(aides && aideStaffId ? { aideStaffId } : {}),
       })
+      // The route is saved by now: a rider the server refuses is named, and added again from the route.
+      const left: string[] = []
+      for (const r of riders) {
+        const at = named.findIndex((s) => s.key === r.stopKey)
+        if (at < 0) continue
+        try {
+          await put.mutateAsync({ studentId: r.studentId, routeId: route.routeId, pickupStopId: `stop-${at + 1}` })
+        } catch {
+          left.push(r.name)
+        }
+      }
+      if (left.length) showHigToast({ message: t('whoRides.notAdded', { names: left.join(', ') }) })
       void navigate({ to: '/transport/routes/$routeId' as never, params: { routeId: route.routeId } as never })
     } catch {
       /* the failed line beside the button says so; what was typed stays */
@@ -216,6 +231,15 @@ function AddRoutePage() {
             <TaskHint>{t('addRoute.afterStops')}</TaskHint>
           )}
         </TaskStep>
+        <TaskStep id="route-riders-step" n={5} done={riders.length > 0} title={t('addRoute.stepRiders')}>
+          <WhoRides
+            schoolId={schoolId}
+            stops={named.map((s) => ({ stopId: String(s.key), name: s.name.trim() }))}
+            riders={riders.filter((r) => named.some((s) => s.key === r.stopKey)).map((r) => ({ studentId: r.studentId, name: r.name, stopId: String(r.stopKey) }))}
+            onAdd={(r) => setRiders((all) => [...all, { studentId: r.studentId, name: r.name, stopKey: Number(r.stopId) }])}
+            onRemove={(r) => setRiders((all) => all.filter((x) => x.studentId !== r.studentId))}
+          />
+        </TaskStep>
       </TaskLayout>
       <TaskCommit
         outcome={ready ? summary : undefined}
@@ -224,7 +248,7 @@ function AddRoutePage() {
         // The wide foot draws no way out of its own; the drawing has Cancel beside the button.
         quiet={wide ? { label: t('buses.cancel'), onPress: () => void cancel() } : undefined}
         commit={{ label: name.trim() ? t('addRoute.addNamed', { name: name.trim() }) : t('addRoute.save'), onPress: () => void save(), enabled: ready }}
-        busy={create.isPending ? t('addRoute.saving') : undefined}
+        busy={create.isPending || put.isPending ? t('addRoute.saving') : undefined}
         failed={create.isError ? t('buses.saveFailed') : undefined}
       />
       {sheet}
