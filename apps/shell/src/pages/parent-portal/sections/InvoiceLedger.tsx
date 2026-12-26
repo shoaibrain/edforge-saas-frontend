@@ -11,7 +11,7 @@
 
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { formatSchoolDate, schoolDayOf, schoolToday } from '@edforge/date-utils'
+import { billingPeriodName, formatSchoolDate, schoolDayOf, schoolToday } from '@edforge/date-utils'
 import { ContentSection, FilterTabs, Skeleton, StatusWord, DashedDivider, type FilterTab, type StatusWordTone } from '@edforge/ui'
 import { billedChargeOf, type Invoice } from '@edforge/types'
 
@@ -74,7 +74,7 @@ export function InvoiceLedger({
   onTabChange,
   focusInvoiceId,
 }: InvoiceLedgerProps) {
-  const { t } = useTranslation('portal')
+  const { t, i18n } = useTranslation('portal')
   const { t: tMoney } = useTranslation('payments')
   // A draft is not a bill yet: the family never sees it.
   const invoices = useMemo(() => all.filter((i) => i.status !== 'draft'), [all])
@@ -159,7 +159,7 @@ export function InvoiceLedger({
                   >
                     {inv.invoiceNumber}
                     {inv.billingPeriod && (
-                      <span className="text-[rgb(var(--text-tertiary))]"> — {inv.billingPeriod}</span>
+                      <span className="text-[rgb(var(--text-tertiary))]"> — {billingPeriodName(inv, i18n.language)}</span>
                     )}
                   </p>
                   <p
