@@ -114,7 +114,7 @@ const CELL: Record<StripCell, string> = {
 }
 
 function Attendance({ data, onAddReason }: RecordSubPageProps) {
-  const { k, day, formatDate, i18n } = useRecordFormat()
+  const { k, day, longDay, monthName, monthKey, i18n } = useRecordFormat()
   // A register's clock time is the school's already; a full timestamp is read in the school's zone.
   const clock = (at: string) =>
     /^\d{2}:\d{2}/.test(at)
@@ -125,19 +125,18 @@ function Attendance({ data, onAddReason }: RecordSubPageProps) {
   if (!t) return <Note>{k('loading')}</Note>
   if (!t.days.length) return <Note>{k('notMarkedYet')}</Note>
   const noReason = new Set(data.sees.reason ? unexplained(t).map((d) => d.date) : [])
-  const month = (date: string) => formatDate(date.slice(0, 10), { month: 'long' })
   // A note says more than the reason it was filed under.
   const reasonWords = (d: TermDay) => d.note ?? (d.reason ? (REASONS.has(d.reason) ? k(`reasons.${d.reason}`) : d.reason) : undefined)
   // Newest month first, each under its own name.
   const byMonth = (days: readonly TermDay[], heading: string, line: (d: TermDay) => string, job?: (d: TermDay) => RecordRowJob | undefined) =>
-    [...new Set([...days].reverse().map((d) => d.date.slice(0, 7)))].map((m) => (
-      <RecordGroup key={m} heading={k(heading, { month: month(`${m}-01`) })}>
-        {days.filter((d) => d.date.startsWith(m)).map((d) => (
+    [...new Set([...days].reverse().map((d) => monthKey(d.date)))].map((m) => (
+      <RecordGroup key={m} heading={k(heading, { month: monthName(days.find((d) => monthKey(d.date) === m)!.date) })}>
+        {days.filter((d) => monthKey(d.date) === m).map((d) => (
           <RecordRow
             key={d.date}
             title={
               <span className="flex gap-4">
-                <span className="w-24 flex-none text-phone-footnote font-semibold tabular-nums">{formatDate(d.date, { month: 'long', day: 'numeric' })}</span>
+                <span className="w-24 flex-none text-phone-footnote font-semibold tabular-nums">{longDay(d.date)}</span>
                 <span className="min-w-0 font-normal">{line(d)}</span>
               </span>
             }
@@ -159,9 +158,9 @@ function Attendance({ data, onAddReason }: RecordSubPageProps) {
             <span className="pb-1 text-phone-footnote text-text-secondary">{k('atSchoolSince', { date: day(t.days[0]!.date) })}</span>
           </p>
           <div role="img" aria-label={k('termSummary', { days: t.days.length, absent: t.absent.length, late: t.late.length })} className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
-            {termMonths(t.days, data.today).map((m) => (
+            {termMonths(t.days, data.today, monthKey).map((m) => (
               <Fragment key={m.month}>
-                <span className="text-phone-footnote font-semibold text-text-secondary">{month(m.month)}</span>
+                <span className="text-phone-footnote font-semibold text-text-secondary">{monthName(m.month)}</span>
                 <span className="flex h-6 items-stretch gap-0.5">
                   {m.cells.map((c, i) => (
                     <i key={i} className={`min-w-0 flex-1 rounded-[3px] ${CELL[c]}`} />
@@ -193,9 +192,9 @@ function Attendance({ data, onAddReason }: RecordSubPageProps) {
 
 /** What is ahead for this student. Nothing is drawn when nothing is. */
 export function ComingUp({ data, onOpen }: { data: RecordSubPageProps['data']; onOpen?: () => void }) {
-  const { k, formatDate } = useRecordFormat()
+  const { k, formatDate, day: monthDay } = useRecordFormat()
   const navigate = useNavigate()
-  const day = (iso: string) => formatDate(iso, { weekday: 'short', month: 'short', day: 'numeric' })
+  const day = (iso: string) => `${formatDate(iso, { weekday: 'short' })}, ${monthDay(iso)}`
   if (!data.upcoming.length && !data.homework.length) return null
   return (
     <RecordGroup heading={k('comingUp')}>

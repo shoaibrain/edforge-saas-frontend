@@ -142,25 +142,25 @@ export type StripCell = 'present' | 'absent' | 'late' | 'none' | 'off' | 'today'
  * The term's months as one cell a day. A weekday the school never marked is its day off; another unmarked past
  * day only says it has no mark, since a holiday and a register not yet taken look the same from here.
  */
-export function termMonths(days: readonly TermDay[], today: string): { month: string; cells: StripCell[] }[] {
+export function termMonths(days: readonly TermDay[], today: string, monthOf: (date: string) => string = (date) => date.slice(0, 7)): { month: string; cells: StripCell[] }[] {
   if (!days.length) return []
   const at = (date: string) => new Date(`${date}T00:00:00Z`)
+  const step = (date: string, by: number) => new Date(at(date).getTime() + by * 86_400_000).toISOString().slice(0, 10)
   const marked = new Map(days.map((d) => [d.date, d.status]))
   const school = new Set(days.map((d) => at(d.date).getUTCDay()))
   const last = days[days.length - 1]!.date
+  const end = today > last ? today : last
+  let first = days[0]!.date
+  while (monthOf(step(first, -1)) === monthOf(first)) first = step(first, -1)
   const months: { month: string; cells: StripCell[] }[] = []
-  const end = at(today > last ? today : last)
-  for (let m = at(`${days[0]!.date.slice(0, 7)}-01`); m <= end; m.setUTCMonth(m.getUTCMonth() + 1)) {
-    const cells: StripCell[] = []
-    for (const d = new Date(m); d.getUTCMonth() === m.getUTCMonth(); d.setUTCDate(d.getUTCDate() + 1)) {
-      const date = d.toISOString().slice(0, 10)
-      const status = marked.get(date)
-      if (date === today) cells.push('today')
-      else if (status) cells.push(status === 'late' ? 'late' : status === 'present' ? 'present' : 'absent')
-      else if (!school.has(d.getUTCDay())) cells.push('off')
-      else cells.push(date > today ? 'ahead' : 'none')
-    }
-    months.push({ month: m.toISOString().slice(0, 10), cells })
+  for (let date = first; date <= end || monthOf(date) === monthOf(end); date = step(date, 1)) {
+    if (!months.length || monthOf(date) !== monthOf(months[months.length - 1]!.month)) months.push({ month: date, cells: [] })
+    const cells = months[months.length - 1]!.cells
+    const status = marked.get(date)
+    if (date === today) cells.push('today')
+    else if (status) cells.push(status === 'late' ? 'late' : status === 'present' ? 'present' : 'absent')
+    else if (!school.has(at(date).getUTCDay())) cells.push('off')
+    else cells.push(date > today ? 'ahead' : 'none')
   }
   return months
 }

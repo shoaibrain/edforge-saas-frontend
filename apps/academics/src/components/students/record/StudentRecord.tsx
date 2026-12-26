@@ -18,7 +18,7 @@ import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
-import { schoolDayOf, useSchoolSettings } from '@edforge/date-utils'
+import { schoolDayOf, useSchoolSettings, useSchoolDate } from '@edforge/date-utils'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { statusGroup } from '../../../lib/school/students'
 import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRecord'
@@ -54,12 +54,17 @@ export interface StudentRecordProps {
 export function useRecordFormat() {
   const i18n = useAcademicsI18n()
   const { formatWhole } = useCurrency({ ...SYSTEM_DEFAULTS, ...getSchoolContext().resolvedSettings }, { platformLanguage: i18n.i18n.language })
+  const { format } = useSchoolDate()
   return {
     ...i18n,
     money: formatWhole,
     k: (key: string, o?: Record<string, unknown>) => i18n.t(`studentRecord.${key}`, o),
-    day: (value: string) => i18n.formatDate(value.slice(0, 10), { month: 'short', day: 'numeric' }),
-    fullDay: (value: string) => i18n.formatDate(value.slice(0, 10), { year: 'numeric', month: 'short', day: 'numeric' }),
+    // Dates read in the school's calendar.
+    day: (value: string) => format(value.slice(0, 10), 'monthDay'),
+    fullDay: (value: string) => format(value.slice(0, 10), 'medium'),
+    longDay: (value: string) => format(value.slice(0, 10), 'monthDayLong'),
+    monthName: (value: string) => format(value.slice(0, 10), 'monthDayLong').replace(/[\d०-९]+/g, '').trim(),
+    monthKey: (value: string) => format(value.slice(0, 10), 'numeric', { dateFormat: 'YYYY/MM/DD', language: 'en' }).slice(0, 7),
   }
 }
 

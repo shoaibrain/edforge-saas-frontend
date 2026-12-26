@@ -68,3 +68,14 @@ describe('termMonths', () => {
     expect(jan!.cells[13]).toBe('ahead')
   })
 })
+
+describe('termMonths in another calendar', () => {
+  it('cuts the strip where the school month turns, not the Gregorian one', () => {
+    // As Bikram Sambat does: a new month in the middle of January.
+    const monthOf = (date: string) => (date < '2027-01-15' ? 'poush' : 'magh')
+    const out = termMonths([{ date: '2027-01-14', status: 'present' }, { date: '2027-01-15', status: 'absent' }], '2027-01-15', (d) => (d < '2027-01-10' ? 'mangsir' : d < '2027-02-13' ? monthOf(d) : 'falgun'))
+    expect(out.map((m) => m.month)).toEqual(['2027-01-10', '2027-01-15'])
+    expect(out[0]!.cells).toHaveLength(5)
+    expect(out[1]!.cells).toHaveLength(29)
+  })
+})
