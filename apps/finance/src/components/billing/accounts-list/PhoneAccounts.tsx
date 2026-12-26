@@ -47,7 +47,7 @@ import {
   useListFilters,
 } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
-import { owedSummary, useCreateCollectionNote, useCurrentAcademicYear, useDashboardSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { owedSummary, useCreateCollectionNote, useCurrentAcademicYear, useDashboardSummary } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentAccount } from '@edforge/types'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
@@ -61,6 +61,7 @@ import { gradeLabelOf } from '../generate-invoice/labels'
 import { useLocalNumbers } from '../../../hooks/useLocalNumbers'
 import { ContactCell, accountsListSpec, statusLabel } from './accounts-list-spec'
 import { accountChipOf, accountListParams, accountRow, type AccountRow } from './accounts-view'
+import { useAccountsList } from './useAccountsList'
 
 const MIN_SEARCH = 2
 const PAGE = 50
@@ -96,7 +97,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const ranked = chip === 'late' && !searching
   const value = useMemo(() => accountFilters(search, decodeFilters(search.filters)), [search])
   // Enrolled students unless the sheet says Any status (B-5); a search finds anyone.
-  const list = useStudentAccountsInfinite(schoolId, accountListParams({ status: accountsAnyStatus(value) ? 'all' : undefined, sort: search.sort }, everyone ? 'all' : ranked ? 'late' : 'owes', searching ? query : null, contract))
+  const list = useAccountsList(schoolId, accountListParams({ status: accountsAnyStatus(value) ? 'all' : undefined, sort: search.sort }, everyone ? 'all' : ranked ? 'late' : 'owes', searching ? query : null, contract))
   // Owed is the owed model's (S3-08, L-1): the year's summary Finance and Today read, the year from the shell's cache.
   const yearName = useCurrentAcademicYear(schoolId).data?.name
   const yearSummary = useDashboardSummary(schoolId, { academicYear: yearName }, { enabled: !!yearName }).data
@@ -105,7 +106,7 @@ export function PhoneAccounts({ schoolId, search }: { schoolId: string; search: 
   const groups = useMemo(() => accountGroups(t, list.items, (g) => gradeLabelOf(g, t), value), [t, list.items, value])
   const filters = useListFilters(groups, value, (next) => set({ filters: encodeFilters(next), grade: undefined, status: undefined, sel: undefined }))
   const picked = filters.filter(list.items)
-  const rows = ranked ? picked : picked.sort((a, b) => b.balance - a.balance)
+  const rows = searching ? picked.sort((a, b) => b.balance - a.balance) : picked
   const listName = t('phoneLists.accounts.list')
 
   const danger = 'text-[rgb(var(--state-danger-fg))]'

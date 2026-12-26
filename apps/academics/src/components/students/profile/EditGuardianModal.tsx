@@ -12,7 +12,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox, isVersionConflict } from '@edforge/ui'
 import { useDiscardConfirm } from '../../common/useDiscardConfirm'
 import { useTenantContext } from '@edforge/forms'
 import { guardianRelationshipSchema, phoneFormatForArchetype } from '@aibrains/shared-types'
@@ -54,6 +54,18 @@ const guardianFormSchema = z.object({
 
 type GuardianFormData = z.infer<typeof guardianFormSchema>
 
+function formOf(guardian: NonNullable<StudentProfileResponseDto['guardians']>[number]): GuardianFormData {
+  return {
+    firstName: guardian.firstName,
+    lastName: guardian.lastName,
+    relationship: guardian.relationship,
+    email: guardian.email || '',
+    phone: guardian.phone || '',
+    isPrimary: !!guardian.isPrimary,
+    canPickup: !!guardian.canPickup,
+  }
+}
+
 // ============================================================================
 // MAIN COMPONENT
 // ============================================================================
@@ -86,7 +98,7 @@ export function EditGuardianModal({
     control,
     reset,
     setError,
-    formState: { errors, isSubmitting, isDirty, dirtyFields },
+    formState: { errors, isSubmitting, isDirty, dirtyFields, defaultValues },
   } = useForm<GuardianFormData>({
     resolver: zodResolver(guardianFormSchema),
     defaultValues: {
@@ -100,20 +112,14 @@ export function EditGuardianModal({
     },
   })
 
-  // Reset form from the selected guardian when the modal opens
+  // Filled once per opening: a refetch must not wipe what was typed, or move what it was typed over.
+  const openedFor = useRef<string | null>(null)
   useEffect(() => {
-    if (open && guardian) {
-      reset({
-        firstName: guardian.firstName,
-        lastName: guardian.lastName,
-        relationship: guardian.relationship,
-        email: guardian.email || '',
-        phone: guardian.phone || '',
-        isPrimary: !!guardian.isPrimary,
-        canPickup: !!guardian.canPickup,
-      })
-    }
-  }, [open, guardian, reset])
+    const key = open && guardian ? (guardianId ?? null) : null
+    if (key === openedFor.current) return
+    openedFor.current = key
+    if (key && guardian) reset(formOf(guardian))
+  }, [open, guardian, guardianId, reset])
 
   // Auto-focus first input
   useEffect(() => {
@@ -132,10 +138,20 @@ export function EditGuardianModal({
     if ('email' in changed) changed.email = data.email || undefined
 
     try {
-      const current = await guardiansNow(student.studentId, schoolId)
-      if (!current.some((g) => g.guardianId === guardianId)) {
+      const { guardians: current, version } = await guardiansNow(student.studentId, schoolId)
+      const theirs = current.find((g) => g.guardianId === guardianId)
+      if (!theirs) {
         toast.error(t('studentProfile.guardian.gone'))
         onClose()
+        return
+      }
+      const now = formOf(theirs)
+      const clash = (Object.keys(changed) as (keyof GuardianFormData)[]).some(
+        (k) => now[k] !== defaultValues?.[k] && now[k] !== data[k],
+      )
+      if (clash) {
+        reset(now, { keepDirtyValues: true })
+        toast.info(t('common:conflict.reloaded'))
         return
       }
       // Spread the stored guardian first so guardianId, hasPortalAccess and every
@@ -143,12 +159,14 @@ export function EditGuardianModal({
       const guardians = current.map((g) => (g.guardianId === guardianId ? { ...g, ...changed } : g))
       await updateMutation.mutateAsync({
         studentId: student.studentId,
-        data: { guardians },
+        data: { guardians, expectedVersion: version },
         silent: true,
       })
       toast.success(t('studentProfile.guardian.saved'))
       onClose()
     } catch (error) {
+      // The hook has already said that the record changed; saving again reads it afresh.
+      if (isVersionConflict(error)) return
       const parsed = parseApiError(error)
       if (!parsed.fieldErrors) toast.error(t('studentProfile.guardian.notSaved'))
       if (parsed.fieldErrors) {

@@ -41,6 +41,8 @@ import {
   type FamilyListResponse,
 } from '../services/academics.service'
 import type { FamilySearchPage, SiblingDismissal, SiblingDismissalList } from '../types/wave1'
+import { keepRowsWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { useSettledTerm } from '@edforge/api-client/settled-term'
 
 // ============================================================================
 // QUERY KEYS
@@ -103,12 +105,17 @@ export function useFamilies(
   options: { enabled?: boolean; staleTime?: number } = {},
 ) {
   const allowed = useCanListFamilies(schoolId)
-  return useQuery<FamilyListResponse, Error>({
-    queryKey: familyKeys.list(schoolId, params),
-    queryFn: ({ signal }) => listFamilies(schoolId, params, signal),
-    enabled: (options.enabled ?? true) && !!schoolId && allowed,
+  const { term, pending } = useSettledTerm(params?.namePrefix)
+  const asked = params && 'namePrefix' in params ? { ...params, namePrefix: term || undefined } : params
+  const queryKey = familyKeys.list(schoolId, asked)
+  const query = useQuery<FamilyListResponse, Error>({
+    queryKey,
+    queryFn: ({ signal }) => listFamilies(schoolId, asked, signal),
+    enabled: (options.enabled ?? true) && !!schoolId && allowed && !(pending && !term),
     staleTime: options.staleTime ?? 60 * 1000,
+    placeholderData: keepRowsWhileSearching(queryKey),
   })
+  return { ...query, isFetching: query.isFetching || pending }
 }
 
 /** Members (students) of a family. */

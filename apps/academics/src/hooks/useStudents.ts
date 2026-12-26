@@ -15,7 +15,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query'
-import { keepWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { keepRowsWhileSearching, keepWhileSearching } from '@edforge/api-client/keep-while-searching'
 import { toast } from 'sonner'
 import { showErrorToast } from '../lib/requestIdToast'
 import { duplicateGroupsOf } from '../lib/school/students'
@@ -144,8 +144,11 @@ export function useStudents({
   staleTime = 2 * 60 * 1000,
   view,
 }: UseStudentsOptions) {
+  const queryKey = [...studentKeys.list({ schoolId, ...filters }), view ? { limit, sort, view } : { limit, sort }]
   return useInfiniteQuery<StudentListResponseDto, Error>({
-    queryKey: [...studentKeys.list({ schoolId, ...filters }), view ? { limit, sort, view } : { limit, sort }],
+    queryKey,
+    // The rows stay while a new search loads.
+    placeholderData: keepRowsWhileSearching(queryKey),
     // The signal cancels a page still in flight once nobody shows the list (NET-5).
     queryFn: async ({ pageParam, signal }) => {
       const params = { schoolId, ...filters, limit, cursor: pageParam as string | undefined, total: true, sort, ...view }
@@ -364,7 +367,7 @@ export function useUpdateStudent() {
     StudentResponseDto,
     Error,
     /** `silent`: the caller reports the outcome itself (it saves more than the profile). */
-    { studentId: string; data: UpdateStudentDto; silent?: boolean }
+    { studentId: string; data: UpdateStudentDto & { expectedVersion?: number }; silent?: boolean }
   >({
     mutationFn: ({ studentId, data }) => updateStudent(studentId, data),
     onSuccess: (data, variables) => {
@@ -411,9 +414,9 @@ export function useUpdateStudentDescriptors() {
   return useMutation<
     StudentResponseDto,
     Error,
-    { studentId: string; data: StudentDescriptorPatchInput }
+    { studentId: string; data: StudentDescriptorPatchInput; expectedVersion?: number }
   >({
-    mutationFn: ({ studentId, data }) => updateStudentDescriptors(studentId, data),
+    mutationFn: ({ studentId, data, expectedVersion }) => updateStudentDescriptors(studentId, data, expectedVersion),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
       queryClient.setQueryData(studentKeys.detail(variables.studentId), data)
@@ -422,7 +425,15 @@ export function useUpdateStudentDescriptors() {
       })
       toast.success('Demographics updated')
     },
-    onError: (error) => {
+    onError: (error, variables) => {
+      if (isVersionConflict(error)) {
+        void onVersionConflict(
+          queryClient,
+          [studentKeys.detail(variables.studentId), studentKeys.profile(variables.studentId)],
+          i18n.t('common:conflict.reloaded'),
+        )
+        return
+      }
       const parsed = parseApiError(error)
       showErrorToast(parsed.message, error)
     },

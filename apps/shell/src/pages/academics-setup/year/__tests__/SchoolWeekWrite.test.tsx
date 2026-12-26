@@ -98,10 +98,44 @@ describe('the configuration write (PATCH)', () => {
     await waitFor(() => expect(api.writes).toHaveLength(1))
     expect(api.writes[0]).toEqual({ method: 'PATCH', path: `/schools/${SCHOOL}/configuration`, body: { schoolDays: [0, 1, 2, 3, 4] } })
     expect(api.writes.some((w) => w.path.includes('calendar-dates'))).toBe(false)
-    await waitFor(() => expect(api.reads.filter((r) => r === 'configuration')).toHaveLength(2))
+    // The page's read, one before the write to see nobody changed the week, and one after.
+    await waitFor(() => expect(api.reads.filter((r) => r === 'configuration')).toHaveLength(3))
     expect(qc.getQueryState(schoolConfigurationKey(SCHOOL))?.status).toBe('success')
     expect(toast.success).toHaveBeenCalledWith('School week saved.')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  const conflict = () => screen.findByRole('dialog', { name: 'These settings have changed' })
+
+  it('shows a week someone else saved meanwhile and writes only on Save mine', async () => {
+    const api = servePlanner({ years: SETTING_UP })
+    renderPage()
+    const sheet = await openWeek()
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Friday' }))
+    api.saveWeekElsewhere([1, 2, 3])
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    const ask = await conflict()
+    expect(within(ask).getByText('Monday, Tuesday, Wednesday')).toBeInTheDocument()
+    expect(within(ask).getByText('removes Sunday, Thursday, and Friday')).toBeInTheDocument()
+    expect(within(ask).getByText('Sunday, Monday, Tuesday, Wednesday, Thursday')).toBeInTheDocument()
+    expect(api.writes).toHaveLength(0)
+    fireEvent.click(within(ask).getByRole('button', { name: 'Save mine' }))
+    await waitFor(() => expect(api.writes).toHaveLength(1))
+    expect(api.writes[0]!.body).toEqual({ schoolDays: [0, 1, 2, 3, 4] })
+  })
+
+  it('takes the latest week on Use the latest, writing nothing', async () => {
+    const api = servePlanner({ years: SETTING_UP })
+    renderPage()
+    const sheet = await openWeek()
+    fireEvent.click(within(sheet).getByRole('checkbox', { name: 'Friday' }))
+    api.saveWeekElsewhere([1, 2, 3])
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }))
+    fireEvent.click(within(await conflict()).getByRole('button', { name: 'Use the latest' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'These settings have changed' })).not.toBeInTheDocument())
+    expect(within(sheet).getByRole('checkbox', { name: 'Thursday' })).toHaveAttribute('aria-checked', 'false')
+    expect(within(sheet).getByRole('checkbox', { name: 'Monday' })).toHaveAttribute('aria-checked', 'true')
+    expect(api.writes).toHaveLength(0)
   })
 
   it('asks for at least one day and sends nothing', async () => {

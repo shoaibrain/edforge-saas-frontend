@@ -10,6 +10,12 @@
     "reloaded": "Someone else changed this. We reloaded it; check and save again."
   },
   "apiBusy": "EdForge is busy — try again in a moment",
+  "hostingCheck": {
+    "reloadMessage": "This page didn't load everything, so numbers may be missing. Reload to run a quick connection check.",
+    "keepMessage": "This page didn't load everything, so numbers may be missing. Run the connection check in a new tab, then come back and try again.",
+    "saveMessage": "That didn't reach EdForge. Run the connection check in a new tab, then come back and try again.",
+    "open": "Run check"
+  },
   "update": {
     "available": "New version available",
     "reload": "Reload"
@@ -469,5 +475,18 @@
       "back": "Back to Today"
     },
     "emptyRegion": "Nothing here yet"
+  },
+  "saveConflict": {
+    "title": "These settings have changed",
+    "savedAt": "Saved at {{time}}",
+    "body": "Your changes aren’t saved yet. Choose which to keep.",
+    "latest": "Latest",
+    "yours": "Yours",
+    "foot": "Saving yours leaves their other changes in place. Using the latest drops your changes.",
+    "saveMine": "Save mine",
+    "useLatest": "Use the latest",
+    "empty": "Nothing",
+    "adds": "adds {{items}}",
+    "removes": "removes {{items}}"
   }
 }
