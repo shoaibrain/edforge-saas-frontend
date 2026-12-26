@@ -213,19 +213,21 @@ describe('a payment whose answer was lost, after leaving the counter', () => {
   })
 })
 
-describe('one Cancel on a phone', () => {
+describe('the way out on a phone', () => {
   afterEach(() => Object.assign(frame, { phone: false, shellBar: false }))
 
-  it('leaves the page’s Cancel out while the task bar holds one', () => {
+  // The task bar names the task and holds no button (DK-16), so the page's foot always has Cancel.
+  it('is in the foot while the task bar shows', () => {
     Object.assign(frame, { phone: true, shellBar: true })
     show()
-    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(1)
   })
 
-  it('keeps it where there is no task bar', () => {
-    Object.assign(frame, { phone: true, shellBar: false })
+  it('is there on the first step too', () => {
+    Object.assign(frame, { phone: true, shellBar: true })
+    h.search = {}
     show()
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(1)
   })
 })
 

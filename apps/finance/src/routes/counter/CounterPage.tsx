@@ -49,8 +49,8 @@ function Counter({ schoolId, search }: { schoolId: string; search: CounterSearch
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const desktop = !phone && !touch
   const cancel = () => navigateApp('/finance/payments')
-  // On a phone and a tablet in the hand the shell's task bar holds Cancel: one Cancel per screen.
-  const shellBar = useTaskFrame({ title: k('title'), onCancel: c.step === 'pay' ? () => c.pick(null) : cancel })
+  // The shell's task bar names the task and has no dock; the way out is at the page's foot (DK-16).
+  useTaskFrame({ title: k('title'), onCancel: c.step === 'pay' ? () => c.pick(null) : cancel })
   useDockPlace({ shape: 'task', kind: 'Payment' })
   const hold = useTakeHold(c)
   const label = useTakeLabel(c)
@@ -90,6 +90,8 @@ function Counter({ schoolId, search }: { schoolId: string; search: CounterSearch
           onOpenAccount={() => void navigate({ to: '/accounts/$studentId', params: { studentId: c.studentId! }, search: {} })}
         />
       )}
+      {!desktop && c.step === 'find' && <TaskCommit wayOut={{ label: k('cancel'), onPress: cancel }} />}
+      {!desktop && !phone && c.step === 'pay' && <TaskCommit wayOut={{ label: k('cancel'), onPress: () => c.pick(null) }} />}
       {!desktop && c.step === 'paid' && (
         <TaskCommit finished quiet={{ label: k('done'), onPress: cancel }} commit={{ label: k('nextPayment'), onPress: c.next }} />
       )}
@@ -98,7 +100,7 @@ function Counter({ schoolId, search }: { schoolId: string; search: CounterSearch
           outcome={unsure ? k('connectionDropped') : k('summary', { count: c.ticked.size })}
           blocked={unsure && c.hold !== 'offline' ? undefined : (hold ?? undefined)}
           busy={c.state === 'busy' ? k('taking') : undefined}
-          wayOut={shellBar ? undefined : { label: k('cancel'), onPress: () => c.pick(null) }}
+          wayOut={{ label: k('cancel'), onPress: () => c.pick(null) }}
           commit={{ label, enabled: c.state !== 'checking' && c.hold !== 'offline' && c.lines.length > 0, onPress: () => void (unsure ? c.check() : c.take()) }}
         />
       )}
