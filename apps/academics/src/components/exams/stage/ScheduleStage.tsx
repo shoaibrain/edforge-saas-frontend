@@ -85,7 +85,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
   const parts = schoolDateRangeParts(exam.startDate, exam.endDate, 'monthDay', { calendar: ctx.calendar, language: ctx.lang })
   // "Feb 12 to 22": the month once where both ends share it.
   const sameMonth = ctx.calendar === 'gregorian' && ctx.lang.startsWith('en') && exam.startDate.slice(0, 7) === exam.endDate?.slice(0, 7) && exam.startDate !== exam.endDate
-  const range = sameMonth ? k('span', { from: day(exam.startDate, 'monthDay'), to: Number(exam.endDate.slice(8, 10)) }) : parts?.primary
+  const range = exam.startDate === exam.endDate ? day(exam.startDate, 'monthDay') : sameMonth ? k('span', { from: day(exam.startDate, 'monthDay'), to: Number(exam.endDate.slice(8, 10)) }) : parts?.primary
   const opens = exam.endDate ? addIsoDays(exam.endDate, 1) : ''
   // The day after the last paper, unless that falls on a weekend: then no day is promised.
   const weekend = opens ? [0, 6].includes(new Date(`${opens}T00:00:00Z`).getUTCDay()) : true
