@@ -5,9 +5,10 @@
  * Differences from the drawing, until the server has the data: no map; no start
  * date, so the button names the route alone; times are typed, not guessed; and
  * no step for who rides, since nothing suggests riders from admission. Stops
- * move with arrows, not by dragging.
+ * move with arrows, not by dragging. As drawn, each step opens once the one
+ * before it has an answer.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, MapPin, Trash2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -15,7 +16,7 @@ import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useBuses, useCreateRoute, useStaffList } from '@edforge/api-client/hooks'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { LiveSkeleton, NativeSelect, NoAccess, PageHead, Segmented, TaskCommit, TaskHint, TaskLayout, TaskPage, TaskStep, useConfirm, useMediaQuery, useTaskFrame } from '@edforge/ui'
+import { LiveSkeleton, NativeSelect, NoAccess, PageHead, Segmented, TaskCommit, TaskHint, TaskLayout, TaskPage, TaskStep, useBreakpoint, useConfirm, useIsPhone, useMediaQuery, useTaskFrame } from '@edforge/ui'
 import { Field, Input } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
@@ -38,7 +39,9 @@ function AddRoutePage() {
   const schoolId = useActiveSchoolId()
   const personas = usePersonas()
   const allowed = rtAccess('add-route/add', personas) === 'act'
-  const desktop = useMediaQuery('(hover: hover) and (pointer: fine)')
+  const phone = useIsPhone()
+  const desktop = useMediaQuery('(hover: hover) and (pointer: fine)') && !phone
+  const wide = useBreakpoint() === 'desktop' && desktop
   useTaskFrame({ title: t('addRoute.title') })
   useDockPlace({ shape: 'task', kind: 'Route' })
   const navigate = useNavigate()
@@ -54,6 +57,14 @@ function AddRoutePage() {
   const [vehicleId, setVehicleId] = useState('')
   const [driverStaffId, setDriver] = useState('')
   const [aideStaffId, setAide] = useState('')
+  // The drawn trail (Transport › Add a route): the frame cannot name it from the path.
+  const title = t('addRoute.title')
+  const parent = t('addRoute.parent')
+  useEffect(() => {
+    const send = (items: { label: string; path?: string }[]) => window.dispatchEvent(new CustomEvent('edforge:trail', { detail: { path: '/transport/routes/new', items } }))
+    send([{ label: parent, path: '/people/transport' }, { label: title }])
+    return () => void send([])
+  }, [parent, title])
 
   if (!schoolId) return null
   if (!allowed) return <NoAccess page={t('addRoute.title')} title={t('addRoute.noAccess')} who={t('addRoute.noAccessWho')} />
@@ -106,90 +117,111 @@ function AddRoutePage() {
 
   return (
     <TaskPage>
-      {desktop && <PageHead back={{ label: t('trips.title'), onPress: () => void cancel() }} title={t('addRoute.title')} sub={t('addRoute.sub')} />}
+      {desktop && <PageHead title={title} sub={t('addRoute.sub')} />}
       <TaskLayout>
         <TaskStep id="route-name-step" n={1} done={!!name.trim()} title={t('addRoute.stepName')}>
-          {field('route-name', t('addRoute.name'), name, setName)}
+          <Field label={t('addRoute.name')} controlId="route-name" optionalText={null}>
+            <Input id="route-name" value={name} placeholder={t('addRoute.nameHint')} autoComplete="off" onChange={(e) => setName(e.target.value)} />
+          </Field>
         </TaskStep>
         <TaskStep id="route-stops-step" n={2} done={named.length > 0} title={t('addRoute.stepStops')}>
-          <ol className="m-0 flex list-none flex-col p-0">
-            {stops.map((s, i) => (
-              <li key={s.key} className="border-0 border-t-[0.5px] border-solid border-separator py-3 first:border-t-0 first:pt-0">
-                <div className="flex flex-col gap-2">
-                  {field(`stop-${s.key}-name`, t('addRoute.stop', { number: i + 1 }), s.name, (v) => change(s.key, { name: v }))}
-                  <div className="flex flex-wrap gap-3">
-                    <div className="min-w-48 flex-1">{field(`stop-${s.key}-landmark`, t('addRoute.landmark'), s.landmark, (v) => change(s.key, { landmark: v }))}</div>
-                    {field(`stop-${s.key}-pickup`, t('addRoute.pickup'), s.pickup, (v) => change(s.key, { pickup: v }), 'time')}
-                  </div>
-                </div>
-                {stops.length > 1 && (
-                  <div className="mt-1 flex gap-1">
-                    <button type="button" className="ef-btn plain touch" disabled={i === 0} aria-label={t('addRoute.earlier', { number: i + 1 })} onClick={() => move(i, -1)}>
-                      <ArrowUp aria-hidden="true" />
-                    </button>
-                    <button type="button" className="ef-btn plain touch" disabled={i === stops.length - 1} aria-label={t('addRoute.later', { number: i + 1 })} onClick={() => move(i, 1)}>
-                      <ArrowDown aria-hidden="true" />
-                    </button>
-                    <button type="button" className="ef-btn plain touch" aria-label={t('addRoute.remove', { number: i + 1 })} onClick={() => setStops((all) => all.filter((x) => x.key !== s.key))}>
-                      <Trash2 aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ol>
-          <button
-            type="button"
-            className="ef-btn plain touch"
-            disabled={stops.length >= 60}
-            onClick={() => setStops((all) => [...all, blank(Math.max(...all.map((s) => s.key)) + 1)])}
-          >
-            <MapPin aria-hidden="true" />
-            {t('addRoute.another')}
-          </button>
-          <TaskHint>{t('addRoute.landmarkHint')}</TaskHint>
+          {name.trim() ? (
+            <>
+              <ol className="m-0 flex list-none flex-col p-0">
+                {stops.map((s, i) => (
+                  <li key={s.key} className="border-0 border-t-[0.5px] border-solid border-separator py-3 first:border-t-0 first:pt-0">
+                    <div className="flex flex-col gap-2">
+                      {field(`stop-${s.key}-name`, t('addRoute.stop', { number: i + 1 }), s.name, (v) => change(s.key, { name: v }))}
+                      <div className="flex flex-wrap gap-3">
+                        <div className="min-w-48 flex-1">{field(`stop-${s.key}-landmark`, t('addRoute.landmark'), s.landmark, (v) => change(s.key, { landmark: v }))}</div>
+                        {field(`stop-${s.key}-pickup`, t('addRoute.pickup'), s.pickup, (v) => change(s.key, { pickup: v }), 'time')}
+                      </div>
+                    </div>
+                    {stops.length > 1 && (
+                      <div className="mt-1 flex gap-1">
+                        <button type="button" className="ef-btn plain touch" disabled={i === 0} aria-label={t('addRoute.earlier', { number: i + 1 })} onClick={() => move(i, -1)}>
+                          <ArrowUp aria-hidden="true" />
+                        </button>
+                        <button type="button" className="ef-btn plain touch" disabled={i === stops.length - 1} aria-label={t('addRoute.later', { number: i + 1 })} onClick={() => move(i, 1)}>
+                          <ArrowDown aria-hidden="true" />
+                        </button>
+                        <button type="button" className="ef-btn plain touch" aria-label={t('addRoute.remove', { number: i + 1 })} onClick={() => setStops((all) => all.filter((x) => x.key !== s.key))}>
+                          <Trash2 aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ol>
+              <button
+                type="button"
+                className="ef-btn plain touch"
+                disabled={stops.length >= 60}
+                onClick={() => setStops((all) => [...all, blank(Math.max(...all.map((s) => s.key)) + 1)])}
+              >
+                <MapPin aria-hidden="true" />
+                {t('addRoute.another')}
+              </button>
+              <TaskHint>{t('addRoute.landmarkHint')}</TaskHint>
+            </>
+          ) : (
+            <TaskHint>{t('addRoute.afterName')}</TaskHint>
+          )}
         </TaskStep>
         <TaskStep id="route-order-step" n={3} done={named.length > 0} title={t('addRoute.stepOrder')}>
-          <Segmented<Order>
-            aria-label={t('addRoute.stepOrder')}
-            value={order}
-            onChange={setOrder}
-            options={[
-              { value: 'reverse', label: t('addRoute.reverse') },
-              { value: 'own', label: t('addRoute.own') },
-            ]}
-          />
-          {order === 'own' ? (
-            <div className="mt-3 flex flex-col gap-2">
-              {named.map((s) => (
-                <div key={s.key}>{field(`stop-${s.key}-drop`, t('addRoute.dropAt', { stop: s.name.trim() }), s.drop, (v) => change(s.key, { drop: v }), 'time')}</div>
-              ))}
-              {!named.length && <TaskHint>{t('addRoute.afterStops')}</TaskHint>}
-            </div>
+          {named.length > 0 ? (
+            <>
+              <Segmented<Order>
+                aria-label={t('addRoute.stepOrder')}
+                value={order}
+                onChange={setOrder}
+                options={[
+                  { value: 'reverse', label: t('addRoute.reverse') },
+                  { value: 'own', label: t('addRoute.own') },
+                ]}
+              />
+              {order === 'own' ? (
+                <div className="mt-3 flex flex-col gap-2">
+                  {named.map((s) => (
+                    <div key={s.key}>{field(`stop-${s.key}-drop`, t('addRoute.dropAt', { stop: s.name.trim() }), s.drop, (v) => change(s.key, { drop: v }), 'time')}</div>
+                  ))}
+                    </div>
+              ) : (
+                <p className="m-0 mt-2 text-sm text-text-secondary">
+                  {afternoon.map((s) => (s.pickup ? `${s.name.trim()} (${clock(s.pickup)})` : s.name.trim())).join(' → ')}
+                </p>
+              )}
+            </>
           ) : (
-            <p className="m-0 mt-2 text-sm text-text-secondary">
-              {afternoon.length ? afternoon.map((s) => (s.pickup ? `${s.name.trim()} (${clock(s.pickup)})` : s.name.trim())).join(' → ') : t('addRoute.afterStops')}
-            </p>
+            <TaskHint>{t('addRoute.afterStops')}</TaskHint>
           )}
         </TaskStep>
         <TaskStep id="route-bus-step" n={4} done={!!vehicleId} title={t('addRoute.stepBus')}>
-          <div className="flex flex-col gap-3">
-            <NativeSelect
-              label={t('addRoute.bus')}
-              optionalText={null}
-              options={[{ value: '', label: t('addRoute.noBus') }, ...(buses.data?.items ?? []).filter((b) => b.isActive).map((b) => ({ value: b.vehicleId, label: `${b.label} · ${t('buses.seats', { count: b.seats })}` }))]}
-              value={vehicleId}
-              onChange={(v) => setVehicleId(v ?? '')}
-            />
-            <NativeSelect label={t('buses.driver')} optionalText={null} options={people} value={driverStaffId} onChange={(v) => setDriver(v ?? '')} />
-            {aides && <NativeSelect label={t('buses.aide')} optionalText={null} options={people} value={aideStaffId} onChange={(v) => setAide(v ?? '')} />}
-          </div>
+          {named.length > 0 ? (
+            <>
+              <div className="flex flex-col gap-3">
+                <NativeSelect
+                  label={t('addRoute.bus')}
+                  optionalText={null}
+                  options={[{ value: '', label: t('addRoute.noBus') }, ...(buses.data?.items ?? []).filter((b) => b.isActive).map((b) => ({ value: b.vehicleId, label: `${b.label} · ${t('buses.seats', { count: b.seats })}` }))]}
+                  value={vehicleId}
+                  onChange={(v) => setVehicleId(v ?? '')}
+                />
+                <NativeSelect label={t('buses.driver')} optionalText={null} options={people} value={driverStaffId} onChange={(v) => setDriver(v ?? '')} />
+                {aides && <NativeSelect label={t('buses.aide')} optionalText={null} options={people} value={aideStaffId} onChange={(v) => setAide(v ?? '')} />}
+              </div>
+            </>
+          ) : (
+            <TaskHint>{t('addRoute.afterStops')}</TaskHint>
+          )}
         </TaskStep>
       </TaskLayout>
       <TaskCommit
         outcome={ready ? summary : undefined}
         blocked={ready ? undefined : t(name.trim() ? 'addRoute.needStop' : 'addRoute.needName')}
         wayOut={{ label: t('buses.cancel'), onPress: () => void cancel() }}
+        // The wide foot draws no way out of its own; the drawing has Cancel beside the button.
+        quiet={wide ? { label: t('buses.cancel'), onPress: () => void cancel() } : undefined}
         commit={{ label: name.trim() ? t('addRoute.addNamed', { name: name.trim() }) : t('addRoute.save'), onPress: () => void save(), enabled: ready }}
         busy={create.isPending ? t('addRoute.saving') : undefined}
         failed={create.isError ? t('buses.saveFailed') : undefined}
