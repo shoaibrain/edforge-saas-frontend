@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { approvedRoutes, lockedRoutes, routeEntries, routesOf, strayRoutes, unapproved, unreadable } from './routes.mjs'
+import { approvedRoutes, decidedRoutes, lockedRoutes, offRoutes, routeEntries, routesOf, strayRoutes, unapproved, unreadable } from './routes.mjs'
 
 const people = `
 const rootRoute = createRootRoute({ component: Layout })
@@ -60,6 +60,26 @@ const otherRoute = createRoute({ getParentRoute: () => rootRoute, path: '/other'
   it('matches path params whatever they are called and leaves dev pages alone', () => {
     const places = approvedRoutes({ places: [{ route: '/people/staff/$staffId', status: 'approved' }] })
     expect(unapproved(['/people/staff/$id', '/dev/table'], [], places)).toEqual([])
+  })
+
+  describe('a decided place', () => {
+    const places = { places: [{ route: '/signup', status: 'decided' }, { route: '/join', status: 'parked' }] }
+    const file = 'apps/shell/src/router.tsx'
+    const declare = "createRoute({ getParentRoute: () => rootRoute, path: '/signup', component: Page })"
+    const behind = `const Page = import.meta.env.PUBLIC_SIGNUP === 'on' ? Lazy : null\nconst rootRoute = createRootRoute({})\nconst r = Page ? [${declare}] : []\n`
+    const open = `const rootRoute = createRootRoute({})\nconst r = [${declare}]\n`
+    const judge = (head: string, base = '') => unapproved(['/signup'], base ? ['/signup'] : [], approvedRoutes(places), { decided: decidedRoutes(places), off: new Set(offRoutes(file, head)), baseOff: new Set(base ? offRoutes(file, base) : []) })
+
+    it('passes behind a switch that is off', () => expect(judge(behind)).toEqual([]))
+    it('fails when it is reachable', () => expect(judge(open)).toEqual(['/signup']))
+    it('fails when the switch is taken away later', () => expect(judge(open, behind)).toEqual(['/signup']))
+    it('does not take a DEV branch or a plain flag for a switch', () => {
+      expect(offRoutes(file, behind.replace("import.meta.env.PUBLIC_SIGNUP === 'on'", 'import.meta.env.DEV'))).toEqual([])
+      expect(offRoutes(file, behind.replace("import.meta.env.PUBLIC_SIGNUP === 'on'", 'flags.signup'))).toEqual([])
+    })
+    it('is still needed behind the switch: a parked place fails', () => {
+      expect(unapproved(['/join'], [], approvedRoutes(places), { decided: decidedRoutes(places), off: new Set(['/join']) })).toEqual(['/join'])
+    })
   })
 
   it('fails every new route while nothing is locked', () => {

@@ -1,5 +1,5 @@
 {
-  "$comment": "The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation's lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out); notApproved: views this version changed that are not approved yet, left out like an unapproved proposal. modules: per lane, the sha256 of each file the gate reads. routes: the sha256 of each approved place's route in places.json, for the route check where the design is not checked out. Only these hashes live in this public repository; the files never do.",
+  "$comment": "The approved design the checks compare against (G-1), written by scripts/design-lock/v2.mjs from the foundation's lock record. design: the private design repository and the commit CI checks out; approvedProposals: the proposal views the record approves (any other proposal is left out); notApproved: views this version changed that are not approved yet, left out like an unapproved proposal. modules: per lane, the sha256 of each file the gate reads. routes: the sha256 of each approved place's route in places.json, for the route check where the design is not checked out; decidedRoutes: the same for decided places, which pass only behind a switch. Only these hashes live in this public repository; the files never do.",
   "version": 2,
   "design": {
     "repo": "shoaibrain/edforge-design-v2",
@@ -97,6 +97,10 @@
     "f7e227aefba1d8dba083b705d2e5f0e72c602be30d2b28c0ec608b8bc819bd58",
     "fe8cf9824c3b65154bbdf75fbdd22a4cadcfbf360a82477a1c507a3fe4583d83",
     "ffc4c4e7d6212fd48d13c080ea83e2dd64b76180dca41e2bd793e6db2759a963"
+  ],
+  "decidedRoutes": [
+    "5911afa8767652acad63a0f6771c652f2c19b8567e34eef037bc15a47400b81a",
+    "847d8d45dc581631825d40e04619ef5bae0ac933e2e616248129cca9c4e9617a"
   ],
   "modules": {
     "foundation": {
