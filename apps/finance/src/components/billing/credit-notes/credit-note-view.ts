@@ -26,6 +26,11 @@ export const STATE_PILL: Record<CreditNoteState, string> = {
   cancelled: 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]',
 }
 
+/** Cancelled or past its end: what remains can no longer be used. */
+export function isEnded(state: CreditNoteState): boolean {
+  return state === 'cancelled' || state === 'expired'
+}
+
 /** Refunds and adjustments are readable but never apply to an invoice. */
 export function appliesToInvoices(note: CreditNote): boolean {
   return (CREDIT_NOTE_CREATE_TYPES as readonly string[]).includes(note.type)

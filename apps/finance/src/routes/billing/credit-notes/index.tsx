@@ -90,6 +90,7 @@ export default function CreditNotesPage() {
         money={money}
         loading={!ready}
         partial={!!school.data && !school.data.complete}
+        applies={adjustmentsOn && canManage}
         onNew={approver ? () => void navigate({ to: '/credit-notes/new' }) : undefined}
       />
 

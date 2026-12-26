@@ -119,6 +119,7 @@
       "overdueSub": "Automatic · past due date",
       "payment": "Payment received — {{amount}}",
       "paymentSub": "{{gateway}} · Receipt {{receipt}}",
+      "voided": "Payment voided — {{amount}}",
       "paid": "Paid in full",
       "paidSub": "Balance settled",
       "cancelled": "Invoice cancelled",
@@ -2103,6 +2104,7 @@
       "who": "Pick who to bill",
       "period": "Pick a month, term or the year",
       "fees": "Tick a fee",
+      "oneOffOnly": "Tick a fee too. A one-off charge is added to a fee bill.",
       "loading": "Loading…",
       "checking": "Checking the bill…",
       "nothingNew": "Everyone picked is already billed for {{label}}"
@@ -2125,7 +2127,8 @@
       "line": "{{created}} made · {{skipped}} already billed",
       "failed_one": "{{count}} failed",
       "failed_other": "{{count}} failed",
-      "stopped": "Stopped at {{label}}: {{message}}. The labels above were made; try again to make the rest.",
+      "stopped": "Stopped at {{label}}: {{message}}. The bills above were made; try again to make the rest.",
+      "stoppedNone": "Stopped at {{label}}: {{message}}. No bills were made.",
       "notIssued_one": "{{count}} draft was not issued. Issue it from Invoices.",
       "notIssued_other": "{{count}} drafts were not issued. Issue them from Invoices.",
       "another": "Bill more",
@@ -3821,7 +3824,8 @@
         "label": "Left to apply",
         "unit": "of {{granted}} granted",
         "bar": "Applied {{applied}}, left {{left}}",
-        "nudge": "{{amount}} of credit not applied yet. Open a credit note to apply it to an open invoice."
+        "nudge": "{{amount}} of credit not applied yet. Open a credit note to apply it to an open invoice.",
+        "unapplied": "{{amount}} of credit not applied yet."
       },
       "applied": {
         "label": "Applied",
@@ -3863,8 +3867,9 @@
       "left": "Left",
       "inEffect": "In effect",
       "state": "State",
-      "rowAria": "{{student}}, {{type}}, {{left}} left, {{state}}",
+      "rowAria": "{{student}}, {{type}}, {{left}}, {{state}}",
       "unnamed": "Name not found",
+      "notUsed": "{{left}} not used",
       "leftOf": "{{left}} left",
       "until": "Until {{date}}",
       "noEnd": "No end date"
@@ -3889,6 +3894,7 @@
     "quick": {
       "label": "Credit note quick look",
       "close": "Close quick look",
+      "notUsedOf": "of {{amount}} not used",
       "leftOf": "left of {{amount}} granted",
       "bar": "Applied {{applied}}, left {{left}}",
       "apply": "Apply to an invoice",

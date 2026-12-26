@@ -192,7 +192,7 @@ export default function InvoiceDetailPage() {
     if (approver) jobs.push({ label: t('invoiceDetail.actions.adjustCharge'), disabled: offline, onClick: () => setAdjustOpen(true) })
     if (canManage) jobs.push({ label: t('invoiceDetail.actions.applyCreditNote'), disabled: offline, onClick: () => setApplyOpen(true) })
   }
-  if (payable && can('void-invoice'))
+  if (payable && (can('void-invoice') || voidRequest.principals) && !voidRequest.checking)
     jobs.push({ label: voidRequest.asks ? t('invoicePage.askVoid') : t('invoices.cancelInvoice'), danger: true, voids: true, disabled: offline, onClick: () => setShowCancelDialog(true) })
 
   if (recorded) {

@@ -16,9 +16,10 @@ import { decides, isFinancePersona, moneyRight } from '../../../lib/money/rights
 export function useVoidRequest(schoolId: string | undefined, invoiceId: string) {
   const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
   const right = moneyRight(personas, 'void-invoice')
-  const flag = useFinanceFlag('finMoneyApprovals')
-  const requests = useMoneyRequests(flag ? schoolId : undefined)
-  const live = flag && requests.state === 'ready'
+  // The capture build draws the whole flow. Elsewhere the server's answer says whether this school holds requests.
+  const drawn = useFinanceFlag('finMoneyApprovals')
+  const requests = useMoneyRequests(right === 'none' ? undefined : schoolId)
+  const live = requests.state === 'ready'
   const waiting = live ? requests.rows.find((r) => r.kind === 'invoice_void' && r.status === 'pending' && r.targetId === invoiceId) : undefined
   const approvals = useMoneyApprovals(waiting ? schoolId : undefined)
   const mine = !!waiting && !!approvals.data?.items.find((a) => a.id === waiting.id)?.canWithdraw
@@ -35,8 +36,12 @@ export function useVoidRequest(schoolId: string | undefined, invoiceId: string) 
     asker,
     principal,
     deciding: !!waiting && decides(right) && !mine,
-    /** The office asks; only the principal voids. */
-    asks: live && right === 'ask',
+    /** The office asks; only the principal voids. The server never refuses the admin, so theirs stays direct. */
+    asks: live && right === 'ask' && (drawn || !personas.includes('admin')),
+    /** Not yet known whether this person's cancel is a request. */
+    checking: right === 'ask' && requests.state === 'loading',
+    /** The principal voids without asking anyone. */
+    principals: right === 'approve',
     ask: useAskForMoneyChange(schoolId ?? ''),
     approve: useApproveMoneyRequest(schoolId ?? ''),
     decline: useDeclineMoneyRequest(schoolId ?? ''),
