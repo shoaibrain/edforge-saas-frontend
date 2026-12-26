@@ -1,4 +1,4 @@
-import { ClipboardCheck, UserPlus } from 'lucide-react'
+import { BookCheck, ClipboardCheck, UserPlus } from 'lucide-react'
 import type { SearchModule } from '../types'
 
 export const academics: SearchModule = {
@@ -24,6 +24,17 @@ export const academics: SearchModule = {
       permission: { action: 'create', resource: 'attendance' },
       requiresActiveSchool: true,
       usual: { teacher: 1 },
+    },
+    // The school Gradebook has no drawn place; search is its way in.
+    {
+      id: 'gradebook',
+      kind: 'page',
+      title: 'search.page.gradebook',
+      icon: BookCheck,
+      href: '/academics/classrooms?tab=gradebook',
+      permission: { action: 'view', resource: 'grades' },
+      roles: ['admin', 'principal', 'vice-principal', 'teacher', 'staff', 'counselor'],
+      requiresActiveSchool: true,
     },
   ],
 }

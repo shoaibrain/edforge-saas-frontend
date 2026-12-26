@@ -46,7 +46,7 @@ import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { DAY_IDS } from '../../../lib/classroom-rules'
 import { rosterFileName } from '../../../lib/roster'
 import { downloadCsv } from '../../../lib/school/classrooms'
-import { classGroups, gradeRank, gradeWord, matchesPreset, matchesSearch, type ClassRow, canonicalGrade } from './classes-model'
+import { classGroups, studentsIn, gradeRank, gradeWord, matchesPreset, matchesSearch, type ClassRow, canonicalGrade } from './classes-model'
 import { classesSheet } from './classes-sheet'
 import { gradeChoices } from './add-section/model'
 import { ClassQuickLook } from './ClassQuickLook'
@@ -58,7 +58,7 @@ import { useClasses, type Classes } from './useClasses'
 // The kit's plain small button under a filtered-to-nothing list.
 const FILTER_ACT = cn('h-9 rounded-full px-4 text-sm font-semibold leading-[1.3] text-tint hover:underline touch:h-11', focusRing)
 
-const FOOT_LINK = cn('inline-flex min-h-11 items-center rounded-lg text-sm font-semibold leading-5.5 text-tint no-underline', focusRing)
+const FOOT_LINK = cn('inline-flex min-h-11 items-center rounded-lg text-sm font-semibold leading-5.5 text-[rgb(var(--tint-ink))] no-underline', focusRing)
 
 export function ClassesPage() {
   const { t } = useAcademicsI18n()
@@ -69,7 +69,6 @@ export function ClassesPage() {
   const cards = useMemo(() => (persona === 'teacher' ? teacherCards(c) : []), [persona, c])
   const schoolDays = useSchoolDays(data.schoolId, persona === 'teacher')
   const canViewExams = usePermission('view', 'assessments', data.schoolId || undefined)
-  const canViewGrades = usePermission('view', 'grades', data.schoolId || undefined)
   const dayNumbers = useMemo(() => schoolDays.days.map((d) => DAY_IDS.indexOf(d)), [schoolDays.days])
 
   // A link straight to No classwork yet waits for the classwork read, so it never says "none" first.
@@ -118,7 +117,7 @@ export function ClassesPage() {
   ) : (
     <ClassesTable c={c} onFind={setFind} />
   )
-  // The drawing has no way from here to Exams, the Gradebook or Grading policies, which the old Classes tabs led to.
+  // The drawing has no way from here to Exams or Grading policies, which the old Classes tabs led to.
   // Policies move to Settings; the links stay until each has its own way in. A lead has Exams among Academics' places.
   const body = (
     <>
@@ -128,11 +127,6 @@ export function ClassesPage() {
           {persona !== 'lead' && canViewExams && (
             <Link to="/exams" className={FOOT_LINK}>
               {t('classrooms.examsLink')}
-            </Link>
-          )}
-          {canViewGrades && (
-            <Link to="/classrooms" search={{ tab: 'gradebook' } as never} className={FOOT_LINK}>
-              {t('classrooms.tabs.gradebook')}
             </Link>
           )}
           <Link to="/classrooms" search={{ tab: 'policies' } as never} className={FOOT_LINK}>
@@ -296,7 +290,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
     () => ({ '': rows.length, marked: rows.filter((r) => matchesPreset(r, 'marked', mismatched)).length, not: rows.filter((r) => matchesPreset(r, 'not', mismatched)).length, tofix: rows.filter((r) => matchesPreset(r, 'tofix', mismatched)).length, nowork: noWork.size }),
     [rows, mismatched, noWork],
   )
-  const groups = useMemo(() => classGroups(shown, rows, t, num, digits, !counselor), [shown, rows, t, num, digits, counselor])
+  const groups = useMemo(() => classGroups(shown, rows, t, num, digits, !counselor, data.byGrade), [shown, rows, t, num, digits, counselor, data.byGrade])
 
   const selection = useListSelection({ pageIds: shown.map(sheet.rowId), allIds: shown.map(sheet.rowId), resetKey: JSON.stringify(listQueryKey(url.query)) })
   const [view, keepView] = useTableView('academics.classes', raw.view === 'cards' ? 'cards' : undefined)
@@ -362,7 +356,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
 
   const notMarked = rows.filter((r) => r.today === 'notTaken').length
   const taken = rows.filter((r) => r.today === 'taken').length
-  const students = rows.reduce((s, r) => s + r.students, 0)
+  const students = studentsIn(rows, data.enrolled)
   const gradeCount = new Set(rows.filter((r) => r.grade).map((r) => r.grade)).size
   const n = (count: number) => <b className="font-semibold text-text-primary">{num(count)}</b>
   // A sentence with its number bold, wherever the language puts it.
@@ -385,8 +379,13 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         </InlineAlert>
       )}
       <p {...(!counselor && dayKnown && figureAttrs('classroomsTaken', `${taken}/${taken + notMarked}`))} className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
-        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.classes', { count: rows.length })} · {n(students)}{' '}
-        {t('classes.facts.students', { count: students })}
+        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.classes', { count: rows.length })}
+        {students !== undefined && (
+          <>
+            {' · '}
+            {n(students)} {t('classes.facts.students', { count: students })}
+          </>
+        )}
         {!counselor && dayKnown && (
           <>
             {' · '}

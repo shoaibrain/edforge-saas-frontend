@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { initI18n } from '@edforge/i18n'
-import { canonicalGrade, classGroups, classNames, earlyGrades, gradeRank, matchesPreset, matchesSearch, nearlyFull, sectionLetter, sortClasses, type ClassRow } from '../classes-model'
+import { canonicalGrade, classGroups, studentsIn, classNames, earlyGrades, gradeRank, matchesPreset, matchesSearch, nearlyFull, sectionLetter, sortClasses, type ClassRow } from '../classes-model'
 
 const i18n = initI18n()
 const t = ((k: string, o?: Record<string, unknown>) => i18n.t(k, { ns: 'academics', ...o })) as (k: string, o?: Record<string, unknown>) => string
@@ -17,6 +17,7 @@ const row = (grade: string, letter: string, o: Partial<ClassRow> = {}): ClassRow
   teacherId: null,
   teacherName: null,
   students: 20,
+  register: true,
   capacity: 40,
   room: null,
   today: 'taken',
@@ -57,6 +58,15 @@ describe('classes model', () => {
     expect(nearlyFull(36, 40)).toBe(true)
     expect(nearlyFull(35, 40)).toBe(false)
     expect(nearlyFull(36, null)).toBe(false)
+  })
+
+  it('counts each student once, not once per subject class', () => {
+    const rows = sortClasses([row('7', 'A', { register: false }), row('7', 'B', { register: false })])
+    expect(classGroups(rows, rows, t, String, same, false, { '07': { total: 12 } })[0]!.sub).toBe('2 sections · 12 students')
+    expect(classGroups(rows, rows, t, String, same, false)[0]!.sub).toBe('2 sections')
+    expect(studentsIn(rows, 36)).toBe(36)
+    expect(studentsIn(rows, undefined)).toBeUndefined()
+    expect(studentsIn([row('7', 'A'), row('7', 'B')], undefined)).toBe(40)
   })
 
   it('heads "Kindergarten to Grade 2" first, then each grade with its count line', () => {

@@ -57,6 +57,14 @@ describe('before typing', () => {
 })
 
 describe('what a role can find', () => {
+  it.each(['TenantAdmin', 'Principal', 'Teacher'])('%s finds the school Gradebook as a page', (role) => {
+    signIn(role)
+    expect(index().find('gradebook').hits).toContainEqual(expect.objectContaining({ kind: 'page', title: 'Gradebook', href: '/academics/classrooms?tab=gradebook' }))
+  })
+  it.each(['Parent', 'Accountant'])('%s does not find the Gradebook', (role) => {
+    signIn(role)
+    expect(titles(index().find('gradebook').hits)).not.toContain('Gradebook')
+  })
   it('an admin finds a setting by its own name, under its page, with its next step', () => {
     signIn('TenantAdmin')
     expect(index().find('two step').hits).toEqual([

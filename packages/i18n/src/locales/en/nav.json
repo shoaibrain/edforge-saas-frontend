@@ -422,6 +422,9 @@
       "andMore_other": "{{count}} more",
       "thisMorning": "{{amount}}, this morning"
     },
+    "page": {
+      "gradebook": "Gradebook"
+    },
     "action": {
       "staffGate": "Staff gate times",
       "leave": "Approve leave",

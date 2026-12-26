@@ -37,7 +37,7 @@ export function ClassroomStreamView({ section, schoolId, closed }: { section: Se
         schoolId={schoolId}
         sectionId={section.sectionId}
         extras={scores}
-        teacher={{ teacherName: section.primaryTeacherName, courseName: section.courseName ?? '' }}
+        teacher={{ courseName: section.courseName ?? '' }}
         composer={
           !closed && kinds.length > 0 ? (
             <StreamComposer author={{ name: user?.name ?? '' }} prompt={t('classroom.tell', { name: section.sectionName ?? section.courseName })} onCompose={compose} />
