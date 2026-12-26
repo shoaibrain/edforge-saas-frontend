@@ -210,7 +210,7 @@ export function leaveItem(waiting: readonly LeaveToday[], today: string, examDay
 export function studentLeaveItem(count: number): LeaderItem | null {
   if (!count) return null
   const w = studentLeaveWords(count)
-  return { key: 'student-leave-waiting', atDismissal: true, title: w.title, sub: w.sub, action: { label: w.action, look: 'tonal', to: 'approvals' } }
+  return { key: 'student-leave-waiting', atDismissal: true, asks: true, title: w.title, sub: w.sub, action: { label: w.action, look: 'tonal', to: 'approvals' } }
 }
 
 /** A bus going home with no aide, hung on home time. */

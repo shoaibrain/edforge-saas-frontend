@@ -21,6 +21,7 @@ import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useTouchWide } from '../../../hooks/useTouchWide'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
 import { COUNTER_TITLE, counterWords, latestAtCounter, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
+import { StudentAsks } from './approvals/StudentAsks'
 import { useWaitingDecisions } from './useWaitingDecisions'
 import { useExamsToWrite } from './useExamsToWrite'
 import { allMarkedSentence, clock, leadFigures, leadSentence } from './model/words'
@@ -266,6 +267,8 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     }
   }, [year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
 
+  const parts = useMemo<TodayParts>(() => ({ ...PARTS, Asks: ({ to }) => <StudentAsks schoolId={schoolId} today={today} all={to} /> }), [schoolId, today])
+
   return (
     <>
       <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
@@ -273,7 +276,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
       </div>
-      <LeaderToday view={view} parts={PARTS} />
+      <LeaderToday view={view} parts={parts} />
       {inboxOn && (
         <ApprovalsPanel
           open={deciding}

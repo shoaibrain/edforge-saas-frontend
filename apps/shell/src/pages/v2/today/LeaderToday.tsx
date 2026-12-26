@@ -13,6 +13,8 @@ import type { ItemAction, LeaderRowView } from './model/leader-view'
 export interface TodayParts {
   /** The page's one filled button. */
   Filled: ComponentType<{ to: string; children: ReactNode }>
+  /** The student leave requests, decided where they are read; `to` opens them all. */
+  Asks?: ComponentType<{ to: string }>
 }
 
 interface LeaderBlock {
@@ -101,7 +103,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
           <DaySpine
             label="The school day, period by period"
             nowWord=", now"
-            rows={view.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ key: it.key, title: it.title, sub: it.sub, at: it.at, tone: it.tone === 'warning' ? 'warning' : undefined, action: act(it.action, parts) })) }))}
+            rows={view.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ key: it.key, title: it.title, sub: it.sub, at: it.at, tone: it.tone === 'warning' ? 'warning' : undefined, action: act(it.action, parts), body: it.asks && parts.Asks && it.action ? <parts.Asks to={it.action.to} /> : undefined })) }))}
           />
         </>
       )}

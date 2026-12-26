@@ -52,7 +52,7 @@ describe('useLeaderDay', () => {
     reads.inbox = { state: 'ready', data: { items: [ask(true), ask(true), ask(false)] } }
     // A vice principal decides no staff leave and may still decide a student's.
     const row = end(false)
-    expect(row?.items.map((i) => [i.title, i.action?.to])).toEqual([['2 student leave requests', 'approvals']])
+    expect(row?.items.map((i) => [i.title, i.action?.to, i.asks])).toEqual([['2 student leave requests', 'approvals', true]])
   })
 
   it('never calls dismissal quiet while the student requests are unread', () => {
