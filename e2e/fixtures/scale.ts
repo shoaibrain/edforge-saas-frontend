@@ -599,6 +599,9 @@ export async function mockSchoolAtScale(
     return r.fulfill(json(paymentsBetween(params.get('from') ?? '0000-00-00', params.get('to') ?? '9999-99-99')))
   }))
   await page.route(api('/finance/flags/my'), get((r) => r.fulfill(json({ switches: { finRemindSend: false, finDeliveryStatus: false } }))))
+  await page.route(api('/finance/schools/*/payment-gateways/counter-methods'), get((r) =>
+    r.fulfill(json({ switchOn: false, methods: { cash: true, cheque: true, bank_transfer: true }, version: 0 })),
+  ))
   await page.route(api('/finance/schools/*/student-accounts'), get((r) => {
     const search = (new URL(r.request().url()).searchParams.get('search') ?? '').toLowerCase()
     return paged(r, search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS, PARITY.financePageLimit)

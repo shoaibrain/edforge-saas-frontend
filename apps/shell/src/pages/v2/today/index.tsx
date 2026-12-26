@@ -11,15 +11,18 @@ import { placeHref, v2Role, type V2Role } from '../../../config/nav-v2'
 import { LeaderPage, type PlaceHref } from './LeaderPage'
 import { AccountantPage } from './AccountantPage'
 import { ParentPage } from './ParentPage'
+import { TeacherCountdown } from './TeacherCountdown'
 import { units } from './roles'
 import { StaffPage } from './StaffPage'
 import { StudentPage } from './StudentPage'
 import { TeacherPage } from './TeacherPage'
+import { NewSchoolToday } from './NewSchoolToday'
 
 function lensOf(role: V2Role, schoolId: string, busPages: boolean) {
   const href: PlaceHref = (to, params) => placeHref(to, role, params, busPages)
-  if (role === 'admin' || role === 'principal' || role === 'vice-principal') return <LeaderPage persona={role} schoolId={schoolId} href={href} />
-  if (role === 'teacher') return <TeacherPage schoolId={schoolId} href={href} />
+  if (role === 'admin' || role === 'principal') return <NewSchoolToday who={role} schoolId={schoolId}><LeaderPage persona={role} schoolId={schoolId} href={href} /></NewSchoolToday>
+  if (role === 'vice-principal') return <LeaderPage persona={role} schoolId={schoolId} href={href} />
+  if (role === 'teacher') return <TeacherCountdown schoolId={schoolId}><TeacherPage schoolId={schoolId} href={href} /></TeacherCountdown>
   if (role === 'student') return <StudentPage schoolId={schoolId} href={href} />
   if (role === 'accountant') return <AccountantPage schoolId={schoolId} href={href} />
   if (role === 'parent') return <ParentPage schoolId={schoolId} href={href} />
