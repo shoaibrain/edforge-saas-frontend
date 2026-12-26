@@ -9,6 +9,8 @@
 import { createContext, useContext, useRef, useState, useEffect } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { useParentChildren, type ChildProfile } from '../../hooks/useParentChildren'
+import { v2FrameOn } from '../../config/nav-v2'
+import { hasV2Page } from '../../config/nav-v2-pages'
 import { Skeleton, Button, EmptyState } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { ChevronDown, Users } from 'lucide-react'
@@ -45,8 +47,9 @@ export default function ParentPortalLayout() {
   useFontStylesheets('geist', 'fraunces')
   const { t } = useTranslation('portal')
   const { children, isLoading, error, refetch } = useParentChildren()
-  // Family Today shows every child at once; the picker is for the one-child pages.
-  const onToday = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') === '/parent-portal' })
+  // Family Today shows every child at once, and so does the v2 Fees page; the picker is for the one-child pages.
+  const path = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') })
+  const onToday = path === '/parent-portal' || (path === '/parent-portal/fees' && v2FrameOn() && hasV2Page('family-fees', 'parent'))
   // A link from a child's card on Today names the child it is about.
   const asked = useRouterState({ select: (s) => (s.location.search as { child?: unknown }).child })
   const [activeChildId, setActiveChildId] = useState<string | null>(typeof asked === 'string' ? asked : null)
