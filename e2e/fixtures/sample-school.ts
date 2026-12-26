@@ -45,6 +45,8 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   ['people-transport-bus', () => ({ vehicleId: BUS_2_ROUTE.vehicleId! })],
   // The public inquiry link: any token opens the sample school's form.
   ['final-inquiries-public-form', () => ({ schoolSlug: 'sample' })],
+  // A printed paper's check: any token opens the sample school's paper.
+  ['final-verify-paper', () => ({ paperId: 'sample' })],
   ['finance-payments-receipt--waiting', () => ({ paymentId: WAITING_RECEIPT.payment.id })],
   ['finance-payments-receipt', () => ({ paymentId: PAID_RECEIPT.payment.id })],
   ['finance-billing-invoice', () => ({ invoiceId: LATE_INVOICES.find((i) => i.invoiceNumber === 'INV-2026-0412')!.id })],
