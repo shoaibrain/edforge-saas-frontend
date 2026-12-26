@@ -36,6 +36,7 @@ import {
 import type { AgreementListParams, AgreementListResponse } from '../services/agreements.service'
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
 import { useMoneyMutation } from './useMoneyMutation'
+import { useSettledQuery } from '@edforge/api-client/settled-term'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -70,13 +71,14 @@ export function useAgreements(
   filters?: { status?: AgreementStatus; search?: string },
   options: { enabled?: boolean } = {},
 ) {
+  const { query: asked, hold } = useSettledQuery(filters ?? {})
   const result = useFinancePaginatedQuery<Agreement, { status?: AgreementStatus; search?: string }>({
-    queryKey: agreementKeys.list(schoolId, filters?.status, filters?.search),
+    queryKey: agreementKeys.list(schoolId, asked.status, asked.search),
     queryFn: (params) =>
       getAgreements(schoolId, params as AgreementListParams),
-    filters: filters ?? {},
+    filters: asked,
     limit: 50,
-    enabled: (options.enabled ?? true) && !!schoolId,
+    enabled: (options.enabled ?? true) && !!schoolId && !hold,
   })
   const firstPage = result.firstPage as AgreementListResponse | undefined
   return { ...result, summary: firstPage?.summary }
