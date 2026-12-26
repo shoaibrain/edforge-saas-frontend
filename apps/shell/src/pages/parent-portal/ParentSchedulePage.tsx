@@ -228,10 +228,13 @@ function ParentScheduleContent({
             blocks={timetableBlocks}
             weekStartDate={weekStartDate}
           />
+        ) : datedOn && dated.isError && !dated.data ? (
+          // The week's own timetable didn't load and nothing else fills the grid: not "none published".
+          <PortalLoadFailed onRetry={() => void dated.refetch()} />
         ) : (
           <div className="fp-week-empty">
             <span>
-              {loading
+              {loading || (datedOn && dated.isLoading)
                 ? 'Loading schedule...'
                 : `No timetable published yet for ${childName}. Classes will appear here once scheduled by the school.`}
             </span>
