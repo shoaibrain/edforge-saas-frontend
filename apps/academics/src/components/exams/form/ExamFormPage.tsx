@@ -470,7 +470,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
           ? savedPapers.filter((p) => { const d = sittingOf(p).sittingDate; return !!d && (d < draft.startDate || d > draft.endDate) }).map((p) => p.examCourseId)
           : [],
       )
-      for (const id of stranded) await updateExamCourse(exam.examId, id, { sittingDate: null, startTime: null, endTime: null } as unknown as UpdateExamCourseDto)
+      for (const id of stranded) await updateExamCourse(exam.examId, id, ctx.schoolId, { sittingDate: null, startTime: null, endTime: null } as unknown as UpdateExamCourseDto)
       const updated = Object.keys(data).length ? await updateExam(exam.examId, ctx.schoolId, data) : undefined
       const base = savedPapers.map((p) => (stranded.has(p.examCourseId) ? { ...p, sittingDate: undefined, startTime: undefined, endTime: undefined } : p))
       const diff = diffPapers(base, draft.papers)
@@ -486,7 +486,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       })
       for (const u of diff.update) {
         try {
-          const res = await updateExamCourse(exam.examId, u.examCourseId, u.data as UpdateExamCourseDto)
+          const res = await updateExamCourse(exam.examId, u.examCourseId, ctx.schoolId, u.data as UpdateExamCourseDto)
           if (res.warnings?.length) warningsMap.set(u.draft.courseId, res.warnings)
         } catch (error) {
           failures.push(failureItem(u.draft, error))
@@ -496,14 +496,14 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         try {
           const res = await createExamCourse(exam.examId, papersPayload({ ...r.draft, learningStandardIds: paperStandards(r.old) }))
           if (res.warnings?.length) warningsMap.set(r.draft.courseId, res.warnings)
-          await deleteExamCourse(exam.examId, r.old.examCourseId)
+          await deleteExamCourse(exam.examId, r.old.examCourseId, ctx.schoolId)
         } catch (error) {
           failures.push(failureItem(r.draft, error))
         }
       }
       for (const old of diff.remove) {
         try {
-          await deleteExamCourse(exam.examId, old.examCourseId)
+          await deleteExamCourse(exam.examId, old.examCourseId, ctx.schoolId)
         } catch (error) {
           failures.push({ fieldId: 'sec-subjects', message: k('errors.paperFailed', { course: old.courseName ?? old.courseCode ?? '', reason: parseApiError(error).message }) })
         }

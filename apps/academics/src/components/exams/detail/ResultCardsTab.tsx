@@ -243,8 +243,8 @@ function ResultCardQuickLook({ ctx, exam, card, canEdit, schoolName, onClose }: 
 
   const save = async () => {
     // Only changed, non-empty fields: the backend refuses an empty value (R26).
-    if (changedConduct) await conductM.mutateAsync({ cardId: card.cardId, enrollmentId: card.enrollmentId, conduct: conduct.trim() })
-    if (changedRemark) await remarkM.mutateAsync({ cardId: card.cardId, enrollmentId: card.enrollmentId, classTeacherRemark: remark.trim() })
+    if (changedConduct) await conductM.mutateAsync({ cardId: card.cardId, enrollmentId: card.enrollmentId, schoolId: exam.schoolId, conduct: conduct.trim() })
+    if (changedRemark) await remarkM.mutateAsync({ cardId: card.cardId, enrollmentId: card.enrollmentId, schoolId: exam.schoolId, classTeacherRemark: remark.trim() })
   }
 
   return (

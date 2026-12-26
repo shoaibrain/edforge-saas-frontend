@@ -36,7 +36,7 @@ export function PhoneResults({ student, cardId, fromFamily }: { student: Student
   const ids = useMemo(() => [student.studentId], [student.studentId])
   const trend = useStudentTrends(schoolId, ids, addIsoDays(today, -ATTENDANCE_TREND_DAYS), today).trends.get(student.studentId)
   const attendanceRate = trend && trend.totalDays > 0 ? Math.min(100, trend.rate) : null
-  const results = usePublishedCards(student.currentEnrollment?.enrollmentId)
+  const results = usePublishedCards(schoolId, student.currentEnrollment?.enrollmentId)
   const index = cardId ? results.cards.findIndex((c) => c.cardId === cardId) : results.cards.length - 1
   const card = index >= 0 ? results.cards[index] : undefined
   const before = index > 0 ? results.cards[index - 1] : undefined

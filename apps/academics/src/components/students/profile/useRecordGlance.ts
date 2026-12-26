@@ -77,7 +77,7 @@ export function useRecordGlance(student: StudentProfileResponseDto): RecordGlanc
   )
   const trend = trends.get(student.studentId)
   const enrollmentId = student.currentEnrollment?.enrollmentId
-  const results = usePublishedCards(enrollmentId)
+  const results = usePublishedCards(schoolId, enrollmentId)
   const ready = !!enrollmentId && !results.isLoading && !results.isError
   const hasTrend = !!trend && trend.totalDays > 0 && trend.rate != null && (trend as { markedRate?: number | null }).markedRate !== null
 
