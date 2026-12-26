@@ -9,7 +9,7 @@
 import { useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { ABACContext, isSampleCapture, useIsTenantAdmin } from '@edforge/abac'
+import { ABACContext, isSampleCapture } from '@edforge/abac'
 import { useNightAttendance, useOwnAccount, usePasses, useResidences, useSaveNightAttendance } from '@edforge/api-client/hooks'
 import { readApiError } from '@edforge/api-client/errors'
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
@@ -44,15 +44,12 @@ export default function NightAttendanceRoute() {
   const user = useContext(ABACContext)?.user
   const account = useOwnAccount(user?.id)
   const staffId = account.data?.staffId
-  const admin = useIsTenantAdmin()
   const residences = useResidences(schoolId)
   // A link from Today names the house and the night. The server decides who may open it.
   const asked = useSearch({ strict: false }) as { residence?: string; night?: string }
 
-  const mine = useMemo(
-    () => (residences.data ?? []).filter((r) => r.isActive && (admin || r.residenceId === asked.residence || (!!staffId && r.wardenStaffIds?.includes(staffId)))),
-    [residences.data, admin, staffId, asked.residence],
-  )
+  // The server sends a warden their own houses and a leader every house, and refuses anyone else.
+  const mine = useMemo(() => (residences.data ?? []).filter((r) => r.isActive), [residences.data])
   const [picked, setPicked] = useState<string | undefined>(asked.residence)
   const residence = mine.find((r) => r.residenceId === picked) ?? mine.find((r) => staffId && r.wardenStaffIds?.includes(staffId)) ?? mine[0]
   const title = t('night.title')
