@@ -131,6 +131,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
     if (keptOnPhone) return { text: t('attendance.phone.state.kept'), tone: 'warning' as const }
     if (saving) return { text: t('attendance.phone.state.saving'), tone: 'neutral' as const }
     if (offline.refusal) return { text: rollRefusalText(offline.refusal, t), tone: 'danger' as const }
+    if (offline.saveStatus === 'unanswered') return { text: t('classrooms.progress.roll.state.unanswered'), tone: 'warning' as const }
     if (offline.saveStatus === 'error') return { text: t('attendance.phone.state.failed'), tone: 'danger' as const }
     if (!offline.isOnline && dirty) return { text: t('attendance.phone.state.offline'), tone: 'warning' as const }
     if (dirty) return { text: t('attendance.phone.state.notSaved'), tone: 'warning' as const }

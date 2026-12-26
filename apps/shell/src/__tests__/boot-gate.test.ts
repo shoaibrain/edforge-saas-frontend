@@ -38,6 +38,16 @@ describe('boot-gate.js — the stored appearance before first paint', () => {
     expect(root.style.colorScheme).toBe('dark')
   })
 
+  it('paints the installed app’s status bar with the ground of the appearance', () => {
+    document.head.innerHTML = '<meta name="theme-color" content="">'
+    const bar = () => document.querySelector('meta[name="theme-color"]')!.getAttribute('content')
+    boot('dark', false)
+    expect(bar()).toBe('#131210')
+    boot('light', true)
+    expect(bar()).toBe('#f2efe9')
+    document.head.innerHTML = ''
+  })
+
   it('Light stays light even when the device is dark', () => {
     const root = boot('light', true)
     expect(root.classList.contains('dark')).toBe(false)

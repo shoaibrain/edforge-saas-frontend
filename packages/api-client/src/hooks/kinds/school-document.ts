@@ -1,6 +1,6 @@
 /**
  * School document: the papers a school keeps about itself, about a staff
- * member and about a bus. Bus papers come with the server's next release.
+ * member and about a bus.
  */
 import type { AddRecordDocumentDto, AddRecordDocumentResponseDto, ExpiringDocumentsResponseDto, RecordDocumentListDto, RecordDocumentResponseDto } from '@aibrains/shared-types'
 import { apiDelete, apiGet, apiPost } from '../../index'
@@ -34,7 +34,9 @@ export function useSchoolDocuments(schoolId: Id, { canRead, ...owner }: Access &
   return useKindRead({
     queryKey: schoolDocumentKeys.list(schoolId, owner),
     fetch: () => apiGet<RecordDocumentListDto>(base(owner), { schoolId }, asStaff),
-    ready: !!schoolId && known(owner), feature: 'acadRecordDocuments', canRead, awaitsRelease: !!owner.vehicleId,
+    ready: !!schoolId && known(owner), canRead, awaitsRelease: !!owner.vehicleId,
+    // Bus papers sit behind their own switch on the server.
+    feature: 'vehicleId' in owner ? 'acadVehicleDocuments' : 'acadRecordDocuments',
   })
 }
 

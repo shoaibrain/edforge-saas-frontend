@@ -1,8 +1,7 @@
-import { useMemo } from 'react'
 /**
  * Leave, for staff and for students. A staff request is decided by a leader;
- * a student's by a leader or the class teacher. Own staff leave (ask for it,
- * see it, cancel it) waits on edforge #2374.
+ * a student's by a leader or the class teacher. A person asks for and cancels
+ * their own while the school's `acadStaffSelfLeave` switch is on.
  */
 import type {
   ApproveLeaveDto,
@@ -18,13 +17,13 @@ import type {
   StaffSummaryDto,
   UpdateStudentLeaveDto,
 } from '@aibrains/shared-types'
+import { useMemo } from 'react'
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import type { RoleContext } from '../../index'
 import { apiGet, apiPatch, apiPost } from '../../index'
 import { askStudentLeave, decideStudentLeave, listLeaveQueue, listStudentLeave, studentLeaveKeys, type StudentLeaveQueueQuery } from '../../school-life/student-leave'
 import { metaFor, seg, useKindRead, useKindWrite, type Access, type Id } from './read'
 import { timetableKeys } from './timetable'
-import type { WaitingLeave } from './unpublished'
 import { countKeys } from '../useCounts'
 
 const quiet = metaFor()
@@ -101,7 +100,7 @@ function useHeld<T>(queryKey: QueryKey, queryFn: () => Promise<T>, canRead: bool
 export function useStaffLeaveWaitingHeld(schoolId: Id, today: string, { canRead = true }: Access = {}): number | undefined {
   const range = waitingLeaveRange(today)
   const may = canRead && !!schoolId
-  const summary = useHeld(countKeys.staffSummary(schoolId), () => apiGet<StaffSummaryDto & WaitingLeave>('/staff/summary', { schoolId }, quiet), may)
+  const summary = useHeld(countKeys.staffSummary(schoolId), () => apiGet<StaffSummaryDto>('/staff/summary', { schoolId }, quiet), may)
   const list = useHeld(leaveKeys.school(schoolId, range), () => readSchoolLeave(schoolId, range), may)
   const unfiltered = { from: range.from, to: range.to }
   const all = useHeld(leaveKeys.school(schoolId, unfiltered), () => readSchoolLeave(schoolId, unfiltered), may)
@@ -147,7 +146,7 @@ export function useStaffLeaveRequest(staffId: Id, leaveId: Id, { canRead }: Acce
 type StaffLeaveRef = { staffId: string; leaveId: string }
 const leavePath = ({ staffId, leaveId }: StaffLeaveRef, action: 'approve' | 'reject' | 'cancel') => `/staff/${seg(staffId)}/leave/${seg(leaveId)}/${action}`
 
-/** The office records leave for a staff member. It starts out waiting for a decision. */
+/** The office records leave for a staff member, or a person asks for their own. It starts out waiting for a decision. */
 export function useRecordStaffLeave() {
   return useKindWrite(({ staffId, ...body }: CreateLeaveRequestDto & { staffId: string }) => apiPost<LeaveRequestResponseDto>(`/staff/${seg(staffId)}/leave`, body, quiet), staffTouched)
 }
@@ -170,6 +169,40 @@ export function useCancelStaffLeave() {
 export function useStudentLeaveQueue(schoolId: Id, query: Omit<StudentLeaveQueueQuery, 'schoolId'> = {}, { canRead }: Access = {}) {
   const q = { ...query, schoolId: schoolId ?? '' }
   return useKindRead({ queryKey: studentLeaveKeys.queue(q), fetch: () => listLeaveQueue(q), ready: !!schoolId, feature: 'acadStudentLeave', canRead })
+}
+
+export interface StudentLeaveToday {
+  loading: boolean
+  /** False when the requests couldn't all be read, so "no word from home" can't be said. */
+  certain: boolean
+  /** Who has leave today. */
+  by: ReadonlyMap<string, LeaveWord>
+}
+
+/** A request that covers today: approved, or asked and still waiting, with its reason and when. */
+export interface LeaveWord {
+  state: 'asked' | 'approved'
+  reason?: string
+  /** When it was approved, or asked. */
+  at?: string
+}
+
+/** Today's student leave, for the lists that would otherwise say home sent no word. */
+export function useStudentLeaveToday(schoolId: Id, today: string, { canRead = true }: Access = {}): StudentLeaveToday {
+  const read = useStudentLeaveQueue(schoolId, { from: today, to: today }, { canRead })
+  return useMemo(() => {
+    const by = new Map<string, LeaveWord>()
+    for (const l of read.data?.items ?? []) {
+      if (l.status !== 'approved' && l.status !== 'pending') continue
+      // An approved request speaks over one still waiting.
+      if (l.status === 'pending' && by.has(l.studentId)) continue
+      const approved = l.status === 'approved'
+      by.set(l.studentId, { state: approved ? 'approved' : 'asked', reason: l.reason?.trim() || undefined, at: approved ? l.decidedAt : l.requestedAt })
+    }
+    // Off means the school takes no leave requests, so there are none to miss.
+    const certain = read.state === 'off' || (read.state === 'ready' && !read.data?.partial)
+    return { loading: canRead && read.state === 'loading', certain, by }
+  }, [read.state, read.data, canRead])
 }
 
 export function useStudentLeave(schoolId: Id, studentId: Id, { canRead, role }: Access = {}) {

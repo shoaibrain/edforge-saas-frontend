@@ -47,10 +47,13 @@ export function useRoomsData(schoolId: string) {
   const unplaced = useMemo(() => unplacedClasses(allSections, rooms), [allSections, rooms])
 
   const reads = [year, locations, ...(yearId ? [sections, courses] : [])]
+  // A first read that waits for a connection has no data and no error: its classes are not "none",
+  // and a room must not be deleted as if it held none.
+  const unread = reads.some((r) => r.data === undefined && r.fetchStatus === 'paused')
   return {
     isLoading: reads.some((r) => r.isLoading) || shifts.isLoading,
-    isError: reads.some((r) => r.isError) || shifts.isError,
-    retry: () => reads.filter((r) => r.isError).forEach((r) => void r.refetch()),
+    isError: unread || reads.some((r) => r.isError) || shifts.isError,
+    retry: () => reads.filter((r) => r.data === undefined || r.isError).forEach((r) => void r.refetch()),
     today,
     year: year.data ?? null,
     rooms,

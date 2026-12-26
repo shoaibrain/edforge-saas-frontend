@@ -15,6 +15,7 @@ import { useTeacherToday } from './useTeacherToday'
 import { useTermName } from './useTermName'
 import type { PlaceHref } from './LeaderPage'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
+import { NoSchool } from './NoSchool'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useAuthStore } from '../../../stores/auth.store'
@@ -78,7 +79,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         />
       )
     }
-    if (read.state === 'no-school') return null
+    if (read.state === 'no-school') return <NoSchool />
     const home = read.homeroom
     const openClass = home && href('classroom/stream', { sectionId: home.sectionId })
     const yourClass = home && (
@@ -148,7 +149,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
       <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
-        <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
+        <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
       </div>
       {body}
       {read.state !== 'loading' && (

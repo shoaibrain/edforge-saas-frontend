@@ -54,14 +54,26 @@ export function PhoneOptionalFees({ schoolId, studentId, money }: { schoolId: st
 
   const run = async () => {
     if (!confirming) return
+    // A change that stopped the old fee leaves only the new one to add.
+    let stopped = false
+    const notAdded = () => {
+      if (stopped) setConfirming({ kind: 'add', feeId: confirming.feeId })
+      toast.error(kOld(stopped ? 'stoppedNotAdded' : 'notAdded'))
+    }
     try {
-      if (confirming.kind !== 'add') await end.mutateAsync({ feeStructureId: confirming.kind === 'end' ? confirming.feeId : confirming.fromFeeId, studentId })
+      if (confirming.kind !== 'add') {
+        await end.mutateAsync({ feeStructureId: confirming.kind === 'end' ? confirming.feeId : confirming.fromFeeId, studentId })
+        stopped = confirming.kind === 'change'
+      }
       if (confirming.kind !== 'end') {
-        await bulk.mutateAsync({ feeStructureId: confirming.feeId, dto: { studentIds: [studentId], action: 'assign', effectiveFrom: today } })
+        const res = await bulk.mutateAsync({ feeStructureId: confirming.feeId, dto: { studentIds: [studentId], action: 'assign', effectiveFrom: today } })
+        // The bulk call resolves even when the server refused this student.
+        if (res.failed.length > 0) return notAdded()
       }
       toast.success(kOld(confirming.kind === 'end' ? 'ended' : confirming.kind === 'change' ? 'changed' : 'added'))
       setConfirming(null)
     } catch (err) {
+      if (stopped) return notAdded()
       toast.error(financeErrorMessage(err, t) ?? kOld('failed'))
     }
   }

@@ -101,7 +101,7 @@ export function RecordMore({ label = 'More', items, className }: RecordMoreProps
           focusRing,
         )}
       >
-        <MoreHorizontal aria-hidden="true" className="h-5.5 w-5.5" />
+        <MoreHorizontal aria-hidden="true" className="h-5 w-5" />
       </button>
       {open && (
         <div

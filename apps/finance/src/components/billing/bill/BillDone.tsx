@@ -4,7 +4,7 @@ import { useTranslation } from '@edforge/i18n'
 import { Button } from '@edforge/ui'
 import type { RunOutcome } from './bill-run'
 
-export function BillDone({ outcome, issue, onOpen, onOpenOne, onAnother }: { outcome: RunOutcome; issue: boolean; onOpen: () => void; onOpenOne: (invoiceId: string) => void; onAnother: () => void }) {
+export function BillDone({ outcome, issue, onOpen, onOpenOne, onAnother, onIssueRest, issuing }: { outcome: RunOutcome; issue: boolean; onOpen: () => void; onOpenOne: (invoiceId: string) => void; onAnother: () => void; onIssueRest?: () => void; issuing?: boolean }) {
   const { t } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`bill.done.${key}`, o)
   const created = outcome.labels.reduce((n, l) => n + l.created, 0)
@@ -31,11 +31,20 @@ export function BillDone({ outcome, issue, onOpen, onOpenOne, onAnother }: { out
       </ul>
       {outcome.error && <p role="alert" className="rounded-xl bg-[rgb(var(--state-danger-bg)/0.2)] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">{k('stopped', { label: outcome.error.label, message: outcome.error.message })}</p>}
       {outcome.issueFailed.length > 0 && <p role="alert" className="rounded-xl bg-[rgb(var(--state-warning-bg))] px-3 py-2 text-sm text-[rgb(var(--state-warning-fg))]">{k('notIssued', { count: outcome.issueFailed.length })}</p>}
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
+        {onIssueRest && outcome.issueFailed.length > 0 && (
+          <Button onClick={onIssueRest} disabled={issuing}>
+            {k('issueRest', { count: outcome.issueFailed.length })}
+          </Button>
+        )}
         <Button variant="secondary" onClick={onAnother}>
           {k('another')}
         </Button>
-        {ids.length === 1 ? <Button onClick={() => onOpenOne(ids[0]!)}>{k('openOne')}</Button> : <Button onClick={onOpen}>{k('open')}</Button>}
+        {ids.length === 1 ? (
+          <Button variant={onIssueRest && outcome.issueFailed.length > 0 ? 'secondary' : 'primary'} onClick={() => onOpenOne(ids[0]!)}>{k('openOne')}</Button>
+        ) : (
+          <Button variant={onIssueRest && outcome.issueFailed.length > 0 ? 'secondary' : 'primary'} onClick={onOpen}>{k('open')}</Button>
+        )}
       </div>
     </section>
   )

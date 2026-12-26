@@ -5,7 +5,7 @@ import type * as Hooks from '@edforge/api-client/hooks'
 // Alder Ridge School at 10:48 AM, Wednesday February 10 2027: the admin's Today (admin23 dump).
 const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false }))
 const flags = vi.hoisted(() => ({ sample: false }))
-const school = vi.hoisted(() => ({ noYear: false }))
+const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, askAgain: vi.fn() }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useAcadFlag: () => flags.sample }))
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
@@ -28,7 +28,7 @@ vi.mock('@edforge/finance-services', async () => {
   }
 })
 vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQuery: () => ({ data: [{ name: 'Fall term', startDate: '2026-08-24', endDate: '2026-11-24' }, { name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26' }] }) }))
-vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: school.noYear ? null : { yearId: 'y' }, isLoading: false }) }))
+vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: school.noYear || school.yearFailed ? undefined : { yearId: 'y' }, isLoading: false, isError: school.yearFailed, refetch: school.askAgain }) }))
 vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver', weekStartsOn: 'sunday' }) }))
 const screenIs = vi.hoisted(() => ({ phone: false }))
 vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<object>()), useIsPhone: () => screenIs.phone }))
@@ -56,6 +56,15 @@ vi.mock('../useThisWeek', () => ({
 vi.mock('../useExamsToWrite', () => ({
   useExamsToWrite: (_s: string, _d: string, { canRead }: { canRead: boolean }) => (!canRead ? null : attendance.quiet ? [] : [{ examName: 'Winter term exams', startDate: '2027-02-12', papersNotWritten: 4, papersWithoutWriter: 4 }]),
 }))
+const waits = vi.hoisted(() => ({ asked: [] as { canRead: boolean; refunds: boolean }[], on: false, answered: true }))
+vi.mock('../useWaitingDecisions', () => ({
+  useWaitingDecisions: (_s: string, { canRead, refunds }: { canRead: boolean; refunds: boolean }) => {
+    waits.asked.push({ canRead, refunds })
+    return canRead && waits.on
+      ? { results: { key: 'results-to-publish', title: 'Unit test 2 results are ready to publish', action: { label: 'Check and publish', to: 'exam', params: { examId: 'e' } } }, refunds: refunds ? { key: 'refunds-waiting', title: '1 refund is waiting', action: { label: 'Review 1 refund', to: 'approvals' } } : null, answered: true }
+      : { results: null, refunds: null, answered: canRead && waits.answered }
+  },
+}))
 vi.mock('../useStaffAway', () => ({
   useStaffAway: (_s: string, _d: string, { canRead }: { canRead: boolean }) => !canRead ? { state: 'off' } : awayRead.failed ? { state: 'failed', retry: awayRead.retry } : {
     state: 'ready',
@@ -74,17 +83,24 @@ const inbox = vi.hoisted(() => ({ on: false }))
 vi.mock('../approvals/useDecisionsPanel', () => ({ DECISIONS_HREF: '#decisions', useDecisionsPanel: () => ({ on: inbox.on, open: false, money: true, close: () => {} }) }))
 vi.mock('../approvals/ApprovalsPanel', () => ({ ApprovalsPanel: () => null }))
 
+const followRead = vi.hoisted(() => ({ value: null as unknown }))
+vi.mock('../useFollowUp', () => ({ useFollowUp: (_s: string, _d: string, { canRead }: { canRead: boolean }) => (!canRead ? { state: 'off' } : followRead.value ?? { state: 'loading' }) }))
+
 import { LeaderPage } from '../LeaderPage'
 
 describe('LeaderPage (admin)', () => {
-  it.each(['admin', 'principal'] as const)('opens today’s absent students from the attendance sentence, for the %s', (persona) => {
-    render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
-    expect(screen.getByRole('link', { name: '412 of 438 students are in' })).toHaveAttribute('href', '/students?show=today')
+  it('says attendance couldn’t load when the current year read fails, with a way to ask again', () => {
+    school.yearFailed = true
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('Couldn\'t load attendance. The rest of Today is up to date.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }))
+    expect(school.askAgain).toHaveBeenCalled()
+    school.yearFailed = false
   })
 
-  it('keeps the attendance sentence plain for the vice principal, whose list has no such preset', () => {
-    render(<LeaderPage persona="vice-principal" schoolId="s" href={(to) => `/${to}`} />)
-    expect(screen.queryByRole('link', { name: '412 of 438 students are in' })).not.toBeInTheDocument()
+  it.each(['admin', 'principal', 'vice-principal'] as const)('opens today’s absent students from the attendance sentence, for the %s', (persona) => {
+    render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('link', { name: '412 of 438 students are in' })).toHaveAttribute('href', '/students?show=today')
   })
 
   it('draws the title, the lead, the figures, the day, the jobs, late invoices and the counter', () => {
@@ -148,6 +164,11 @@ describe('LeaderPage (principal)', () => {
     render(<LeaderPage persona="principal" schoolId="s" href={nowhere} />)
     for (const name of names) expect(screen.getByRole('link', { name })).toHaveAttribute('href', '#')
     flags.sample = false
+  })
+
+  it('offers no Find a cover while it is switched off, even where the address is a real page', () => {
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.queryByRole('link', { name: 'Find a cover' })).not.toBeInTheDocument()
   })
 
   it('draws Staff away in place of the counter, each row opening the person', () => {
@@ -234,5 +255,100 @@ describe('LeaderPage (principal)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(awayRead.retry).toHaveBeenCalled()
     awayRead.failed = false
+  })
+})
+
+describe('LeaderPage (vice principal), Students to follow up', () => {
+  const vp = () => render(<LeaderPage persona="vice-principal" schoolId="s" href={(to) => `/${to}`} />)
+  const ready = (day: { absent: number; noWord: unknown[]; late: number }, certain = true) => ({ state: 'ready', day, certain, shown: [{ studentId: 'oe', name: 'Owen Edwards', grade: 'Kindergarten' }] })
+
+  it('says how many are out and unexplained, names who to call, and opens Absent today', () => {
+    followRead.value = ready({ absent: 24, noWord: new Array(17).fill({}), late: 6 })
+    vp()
+    expect(screen.getByText('24 are absent, 17 with no word from home.')).toBeInTheDocument()
+    expect(screen.getByText('Owen Edwards, Kindergarten')).toBeInTheDocument()
+    expect(screen.getByText('6 came in late')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /6 came in late/ })).toHaveAttribute('href', '/students?show=today')
+    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(titles.indexOf('Students to follow up')).toBeLessThan(titles.indexOf('Staff away'))
+  })
+
+  it.each([
+    [{ state: 'none-marked' }, 'No class has taken attendance yet.'],
+    [ready({ absent: 0, noWord: [], late: 0 }), 'No one is absent or late today.'],
+    [{ state: 'failed', retry: () => {} }, "Couldn't load student attendance"],
+  ])('draws the quiet and failed states', (value, words) => {
+    followRead.value = value
+    vp()
+    expect(screen.getByText(new RegExp(words))).toBeInTheDocument()
+  })
+
+  it('says nobody is absent but some came late, once', () => {
+    followRead.value = ready({ absent: 0, noWord: [], late: 6 })
+    vp()
+    expect(screen.getByText('No one is absent. 6 came in late.')).toBeInTheDocument()
+    expect(screen.queryByText('6 came in late')).toBeNull()
+  })
+
+  it('says only what is recorded when leave requests are unread', () => {
+    followRead.value = ready({ absent: 24, noWord: new Array(17).fill({}), late: 6 }, false)
+    vp()
+    expect(screen.getByText('24 are absent, 17 with no reason recorded.')).toBeInTheDocument()
+    expect(screen.getByText('No reason recorded')).toBeInTheDocument()
+    expect(screen.queryByText(/word from home/i)).toBeNull()
+  })
+
+  it('is the vice principal’s alone', () => {
+    followRead.value = ready({ absent: 24, noWord: [], late: 6 })
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.queryByText('Students to follow up')).toBeNull()
+  })
+})
+
+describe('LeaderPage, decisions with no hour', () => {
+  const draw = (persona: 'admin' | 'principal' | 'vice-principal') => {
+    inbox.on = true
+    waits.on = true
+    waits.asked = []
+    render(<LeaderPage persona={persona} schoolId="s" href={(to) => (to === 'exam' ? '/exam/e' : null)} />)
+    inbox.on = false
+    waits.on = false
+  }
+  it('gives the principal results and refunds, each with its way in', () => {
+    draw('principal')
+    expect(screen.getByRole('link', { name: 'Check and publish' })).toHaveAttribute('href', '/exam/e')
+    expect(screen.getByRole('link', { name: 'Review 1 refund' })).toHaveAttribute('href', '#decisions')
+  })
+  it('gives a vice principal no refunds', () => {
+    draw('vice-principal')
+    expect(screen.getByText('Unit test 2 results are ready to publish')).toBeTruthy()
+    expect(screen.queryByText('1 refund is waiting')).toBeNull()
+  })
+  it('gives the admin results to publish and no refunds', () => {
+    draw('admin')
+    expect(screen.getByRole('link', { name: 'Check and publish' })).toBeTruthy()
+    expect(screen.queryByText('1 refund is waiting')).toBeNull()
+  })
+})
+
+describe('LeaderPage, when nothing else needs a leader', () => {
+  const summary = (on: boolean, answered: boolean) => {
+    attendance.quiet = true
+    inbox.on = on
+    waits.answered = answered
+    const view = render(<LeaderPage persona="principal" schoolId="s" href={() => null} />)
+    const said = screen.queryByText(/Nothing else needs you today/) !== null
+    view.unmount()
+    attendance.quiet = false
+    inbox.on = false
+    waits.answered = true
+    return said
+  }
+  it('says so where there is no inbox', () => {
+    expect(summary(false, false)).toBe(true)
+  })
+  it('says so once the inbox has answered, and not before', () => {
+    expect(summary(true, true)).toBe(true)
+    expect(summary(true, false)).toBe(false)
   })
 })

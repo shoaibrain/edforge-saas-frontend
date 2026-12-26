@@ -10,6 +10,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight, Info, Users } from 'lucide-react'
 import { Avatar, Tooltip } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
+import { billingPeriodName } from '@edforge/date-utils'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { FinanceWordMark } from '../../shared'
@@ -55,7 +56,7 @@ export function InvoiceDetailAside({
   settings,
   format,
 }: InvoiceDetailAsideProps) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const today = useSchoolToday()
   const issued = formatDateMedium(invoice.issuedDate, settings)
   const due = formatDateMedium(invoice.dueDate, settings)
@@ -100,7 +101,7 @@ export function InvoiceDetailAside({
           sub={due.secondary}
         />
         {invoice.billingPeriod && (
-          <KvRow label={t('invoiceDetail.aside.billingPeriod')} value={invoice.billingPeriod} />
+          <KvRow label={t('invoiceDetail.aside.billingPeriod')} value={billingPeriodName(invoice, i18n.language)} />
         )}
         <KvRow label={t('invoiceDetail.aside.academicYear')} value={invoice.academicYear} />
         {invoice.agreementTermsVersion !== undefined && (

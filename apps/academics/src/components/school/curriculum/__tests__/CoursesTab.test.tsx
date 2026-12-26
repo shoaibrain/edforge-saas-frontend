@@ -139,7 +139,7 @@ describe('CoursesTab hero', () => {
     renderTab()
     const hero = screen.getByRole('region', { name: 'Where the catalog stands' })
     expect(await within(hero).findByText('6')).toBeInTheDocument()
-    expect(within(hero).getByText('active courses in 3 subjects')).toBeInTheDocument()
+    expect(within(hero).getByText('active · subjects: 3')).toBeInTheDocument()
     expect(within(hero).getByText('1 inactive course')).toBeInTheDocument()
     expect(within(hero).getByText('7 of 8')).toBeInTheDocument()
     expect(within(hero).getByText('Grade 11 has 1 student and no course')).toBeInTheDocument()

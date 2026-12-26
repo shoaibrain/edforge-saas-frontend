@@ -3,6 +3,8 @@
  * filters, the same open person and the same tab. Unknown values are dropped
  * rather than trusted; numbers may arrive as strings.
  */
+import { PROFILE_PAGES, type ProfilePage } from './staff-profile'
+
 type Raw = Record<string, unknown>
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : undefined)
@@ -46,7 +48,7 @@ export function validateStaffSearch(raw: Raw): StaffSearch {
   }
 }
 
-export const PROFILE_TABS = ['overview', 'work', 'leave', 'records', 'access', 'history'] as const
+const PROFILE_TABS = ['overview', 'work', 'leave', 'records', 'access', 'history'] as const
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 
 /** The person's page on a desktop shows four tabs: leave joins records, and history joins access. The URL keeps all six values so links and the phone pages still work. */
@@ -58,6 +60,8 @@ export const PRIVATE_TABS: readonly DesktopTab[] = ['records', 'access']
 
 export interface ProfileSearch {
   tab?: ProfileTab
+  /** The profile's page one level down (design 2.0.2). */
+  state?: ProfilePage
 }
 
 /** Edit staff (`/staff/$staffId/edit?from=`): the profile tab Edit was opened from. */
@@ -74,7 +78,7 @@ const LEGACY_TABS: Record<string, ProfileTab> = { profile: 'overview', assignmen
 
 export function validateProfileSearch(raw: Raw): ProfileSearch {
   const legacy = str(raw.tab)
-  return { tab: oneOf(raw.tab, PROFILE_TABS) ?? (legacy ? LEGACY_TABS[legacy] : undefined) }
+  return { tab: oneOf(raw.tab, PROFILE_TABS) ?? (legacy ? LEGACY_TABS[legacy] : undefined), state: oneOf(raw.state, PROFILE_PAGES) }
 }
 
 /** Whose leave the Leave page can show, in the order it offers them. */
@@ -96,6 +100,8 @@ export interface LeaveSearch {
   who?: string
   /** The day Record leave opens on, YYYY-MM-DD. */
   day?: string
+  /** The waiting request that is open, by its leave ID. */
+  req?: string
 }
 
 export function validateLeaveSearch(raw: Raw): LeaveSearch {
@@ -107,6 +113,7 @@ export function validateLeaveSearch(raw: Raw): LeaveSearch {
     rec: raw.rec === true || raw.rec === 'true' || raw.rec === '1' ? true : undefined,
     who: str(raw.who),
     day: isoDay(raw.day),
+    req: str(raw.req),
   }
 }
 
@@ -120,8 +127,18 @@ export interface AttendanceSearch {
   mode?: 'mark'
   /** The phone day list's filters. */
   filters?: string
+  /** `month`: who was late or away over a month. `gate`: who tapped in when (the day is `date`). */
+  view?: 'month' | 'gate'
+  /** Gate times: whose taps; staff when absent. */
+  who?: 'students'
+  /** Gate times: one class ("8-A"); every class when absent. */
+  class?: string
+  /** `YYYY-MM-DD`, any day of the month shown; this month when absent. */
+  month?: string
+  /** The month list's preset: `late` or `absent`. */
+  show?: string
 }
 
 export function validateAttendanceSearch(raw: Raw): AttendanceSearch {
-  return { date: isoDay(raw.date), q: typed(raw.q), mode: oneOf(raw.mode, ['mark'] as const), filters: filterParam(raw.filters) }
+  return { date: isoDay(raw.date), q: typed(raw.q), mode: oneOf(raw.mode, ['mark'] as const), filters: filterParam(raw.filters), view: oneOf(raw.view, ['month', 'gate'] as const), who: oneOf(raw.who, ['students'] as const), class: typed(raw.class), month: isoDay(raw.month), show: oneOf(raw.show, ['late', 'absent'] as const) }
 }

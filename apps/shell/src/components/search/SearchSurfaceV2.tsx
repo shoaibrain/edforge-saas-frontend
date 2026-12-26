@@ -116,7 +116,8 @@ export function SearchSurfaceV2() {
     if (settled && settled === query && !records.loading && !again && found.askAgain && found.hits.length === 0) setAsked({ query: settled, text: found.askAgain })
   }, [settled, query, records.loading, found.askAgain, found.hits.length, again])
 
-  const needs = useNeedsYou(role, open && !recordScope)
+  const { needs, jobs: waitingJobs } = useNeedsYou(role, open && !recordScope)
+  const usual = useMemo(() => [...index.jobs, ...waitingJobs].slice(0, 3), [index.jobs, waitingJobs])
   const q = query.trim()
   const num = useCallback((n: number) => new Intl.NumberFormat(i18n.language === 'ne' ? 'ne-NP' : 'en-US').format(n), [i18n.language])
 
@@ -165,7 +166,8 @@ export function SearchSurfaceV2() {
   const go = (hit: SearchHit, href = hit.href) => {
     if (RECORDS.has(hit.kind)) index.remember(hit)
     closeSearch()
-    void navigate({ to: href as never })
+    const [to, query] = href.split('?')
+    void navigate({ to: to as never, search: (query ? Object.fromEntries(new URLSearchParams(query)) : undefined) as never })
   }
   const pick = (hit: SearchHit) => {
     if (hit.say) setPicked(picked === hit.key ? null : hit.key)
@@ -247,10 +249,10 @@ export function SearchSurfaceV2() {
                 />
               )
             })}
-            {g.id === 'first' && index.jobs.length > 0 && <Jobs jobs={index.jobs} label={t('search.jobs')} onGo={go} />}
+            {g.id === 'first' && usual.length > 0 && <Jobs jobs={usual} label={t('search.jobs')} onGo={go} />}
           </GroupRows>
         ))}
-        {!q && !recordScope && !index.first && index.jobs.length > 0 && <Jobs jobs={index.jobs} label={t('search.jobs')} onGo={go} />}
+        {!q && !recordScope && !index.first && usual.length > 0 && <Jobs jobs={usual} label={t('search.jobs')} onGo={go} />}
         {!q && !recordScope && index.recent.length > 0 && (
           <>
             <SearchSection title={t('search.group.recent')} />

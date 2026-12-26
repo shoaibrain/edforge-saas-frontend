@@ -240,7 +240,7 @@ describe('the v2 frame: the design 2.0.2 places (places/nav.json, app/host.js si
 
   it("accountant: the dock's places, then Finance's other pages, in the Main list", () => {
     const side = v2('/home', at('Accountant'))
-    expect(main(side)).toEqual(['Today', 'Counter', 'Accounts', 'Calendar', 'Payments', 'Bill students', 'Fee setup'])
+    expect(main(side)).toEqual(['Today', 'Counter', 'Accounts', 'Calendar', 'Payments', 'Bill students', 'Fee setup', 'Collections'])
     expect(under(side)).toEqual(['Settings'])
   })
 

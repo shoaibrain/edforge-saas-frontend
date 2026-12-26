@@ -131,7 +131,7 @@ describe('Students list requests (A1)', () => {
     expect(result.current.familyOf.has('stu-117')).toBe(false)
 
     const familyReads = asked.filter((u) => u.startsWith(`/academics/schools/${SCHOOL}/families`))
-    expect(familyReads).toEqual([`/academics/schools/${SCHOOL}/families?limit=200&includeMembers=true`])
+    expect(familyReads).toEqual([`/academics/schools/${SCHOOL}/families?limit=200&includeMembers=true&include=members`])
     expect(asked.filter((u) => /\/families\/[^/?]+\/members/.test(u))).toEqual([])
   })
 

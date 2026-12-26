@@ -47,7 +47,7 @@ export function FollowUpActions({
 }: {
   name: string
   t: Translate
-  onRemind: () => void
+  onRemind?: () => void
   onPromise: () => void
   /** Phone: 44 px targets that do not open the row under them. */
   large?: boolean
@@ -63,35 +63,14 @@ export function FollowUpActions({
   )
   return (
     <span className="flex gap-1.5">
-      <button type="button" className={btn} aria-label={t('followUp.actions.remindFor', { name })} onClick={stop(onRemind)}>
-        {t('followUp.actions.remind')}
-      </button>
+      {onRemind && (
+        <button type="button" className={btn} aria-label={t('followUp.actions.remindFor', { name })} onClick={stop(onRemind)}>
+          {t('followUp.actions.remind')}
+        </button>
+      )}
       <button type="button" className={btn} aria-label={t('followUp.actions.promiseFor', { name })} onClick={stop(onPromise)}>
         {t('followUp.actions.promise')}
       </button>
     </span>
-  )
-}
-
-/** Phone: Follow up first or everyone who owes, two 44 px buttons above the list. */
-export function FollowUpViewToggle({ value, onChange, t }: { value: 'late' | 'owes'; onChange: (v: 'late' | 'owes') => void; t: Translate }) {
-  const item = (id: 'late' | 'owes', label: string) => (
-    <button
-      type="button"
-      aria-pressed={value === id}
-      onClick={() => onChange(id)}
-      className={cn(
-        'min-h-11 flex-1 rounded-xl px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]',
-        value === id ? 'bg-[rgb(var(--tint))] text-[rgb(var(--text-on-accent))]' : 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))]',
-      )}
-    >
-      {label}
-    </button>
-  )
-  return (
-    <div role="group" aria-label={t('followUp.title')} className="flex gap-2">
-      {item('late', t('followUp.title'))}
-      {item('owes', t('followUp.everyoneOwing'))}
-    </div>
   )
 }

@@ -1,12 +1,11 @@
 /**
  * People overview and Leave board: one roster and one school-leave read feed
- * both; the staff room band counts what Staff counts (S10-03); Record leave
- * creates then approves. The Leave place itself is leave.test.tsx.
+ * both; the staff room band counts what Staff counts (S10-03).
+ * The Leave place itself is leave.test.tsx.
  */
 import '@testing-library/jest-dom/vitest'
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { render, screen, within, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
@@ -41,7 +40,6 @@ vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<Record<string, unknown>
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 import { Overview } from '../overview'
-import LeavePage from '../leave'
 
 const person = (id: string, over: Record<string, unknown> = {}) => ({
   staffId: id, staffUniqueId: id, firstName: id, lastSurname: 'Rai', email: `${id}@x.np`, phone: '9851000000', birthDate: '1990-01-01',
@@ -167,7 +165,7 @@ describe('when the school leave cannot be read', () => {
 
 })
 
-describe('Record leave', () => {
+describe('Leave to decide', () => {
   it('keeps Leave to decide off the overview for a lead who does not decide', async () => {
     viewer.decides = false
     renderUi(<Overview />)
@@ -175,70 +173,5 @@ describe('Record leave', () => {
     await within(band).findByText('Working today')
     expect(within(band).queryByText('Leave to decide')).not.toBeInTheDocument()
     expect(within(band).queryByRole('link', { name: /Decide/ })).not.toBeInTheDocument()
-  })
-
-  it('records leave as one create and one approval, keeping which half of the day (F-03)', async () => {
-    const user = userEvent.setup()
-    route.search = { rec: true }
-    api.apiPost.mockResolvedValue({ leaveId: 'n1', staffId: 'anita', staffName: 'anita Rai' })
-    api.apiPatch.mockResolvedValue({})
-    renderUi(<LeavePage />)
-    const form = await screen.findByRole('complementary', { name: 'Record leave' })
-    await user.click(within(form).getByRole('combobox'))
-    await user.click(await screen.findByRole('option', { name: 'anita Rai' }))
-    await user.click(within(form).getByRole('radio', { name: 'Half day' }))
-    expect(within(form).getByRole('radio', { name: 'Morning' })).toHaveAttribute('aria-checked', 'true')
-    await user.click(within(form).getByRole('radio', { name: 'Afternoon' }))
-    await user.click(within(form).getByRole('button', { name: 'Record and approve' }))
-    await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/staff/anita/leave', expect.objectContaining({ leaveType: 'sick', durationType: 'half_day_pm' })))
-    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledWith('/staff/anita/leave/n1/approve', { approvalNotes: 'Recorded by the office' }))
-  })
-
-  it('retries a failed approval without recording the leave twice', async () => {
-    const user = userEvent.setup()
-    route.search = { rec: true, who: 'anita' }
-    api.apiPost.mockResolvedValue({ leaveId: 'n1', staffId: 'anita', staffName: 'anita Rai' })
-    api.apiPatch.mockRejectedValueOnce(Object.assign(new Error('Server error'), { status: 500 })).mockResolvedValue({})
-    renderUi(<LeavePage />)
-    const form = await screen.findByRole('complementary', { name: 'Record leave' })
-    await waitFor(() => expect(within(form).getByRole('combobox')).toHaveValue('anita Rai'))
-    const save = within(form).getByRole('button', { name: 'Record and approve' })
-    await user.click(save)
-    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(save).not.toBeDisabled())
-    await user.click(save)
-    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledTimes(2))
-    expect(api.apiPatch).toHaveBeenLastCalledWith('/staff/anita/leave/n1/approve', { approvalNotes: 'Recorded by the office' })
-    expect(api.apiPost).toHaveBeenCalledTimes(1)
-  })
-
-  it('records afresh when the dates change after a failed approval', async () => {
-    const user = userEvent.setup()
-    route.search = { rec: true, who: 'anita' }
-    api.apiPost.mockResolvedValueOnce({ leaveId: 'n1', staffId: 'anita', staffName: 'anita Rai' }).mockResolvedValue({ leaveId: 'n2', staffId: 'anita', staffName: 'anita Rai' })
-    api.apiPatch.mockRejectedValueOnce(Object.assign(new Error('Server error'), { status: 500 })).mockResolvedValue({})
-    renderUi(<LeavePage />)
-    const form = await screen.findByRole('complementary', { name: 'Record leave' })
-    await waitFor(() => expect(within(form).getByRole('combobox')).toHaveValue('anita Rai'))
-    const save = within(form).getByRole('button', { name: 'Record and approve' })
-    await user.click(save)
-    await waitFor(() => expect(api.apiPatch).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(save).not.toBeDisabled())
-    await user.click(within(form).getByRole('radio', { name: 'Half day' }))
-    await user.click(save)
-    await waitFor(() => expect(api.apiPost).toHaveBeenCalledTimes(2))
-    await waitFor(() => expect(api.apiPatch).toHaveBeenLastCalledWith('/staff/anita/leave/n2/approve', { approvalNotes: 'Recorded by the office' }))
-  })
-
-  it('opens Record leave for the person a profile hands in', async () => {
-    const user = userEvent.setup()
-    route.search = { rec: true, who: 'anita' }
-    api.apiPost.mockResolvedValue({ leaveId: 'n1', staffId: 'anita', staffName: 'anita Rai' })
-    api.apiPatch.mockResolvedValue({})
-    renderUi(<LeavePage />)
-    const form = await screen.findByRole('complementary', { name: 'Record leave' })
-    await waitFor(() => expect(within(form).getByRole('combobox')).toHaveValue('anita Rai'))
-    await user.click(within(form).getByRole('button', { name: 'Record and approve' }))
-    await waitFor(() => expect(api.apiPost).toHaveBeenCalledWith('/staff/anita/leave', expect.objectContaining({ leaveType: 'sick' })))
   })
 })

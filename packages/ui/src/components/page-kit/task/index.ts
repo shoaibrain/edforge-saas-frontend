@@ -1,4 +1,5 @@
 export { PageHead, type PageHeadProps, type PageHeadBack } from "./PageHead";
+export { TaskAction, type TaskActionProps } from "./TaskAction";
 export { TaskPage, type TaskPageProps } from "./TaskPage";
 export { TaskLayout, type TaskLayoutProps } from "./TaskLayout";
 export { TaskStep, TaskStepSkeleton, type TaskStepProps } from "./TaskStep";
@@ -21,3 +22,4 @@ export {
   type TaskOutcomeProps,
   type TaskOutcomeAction,
 } from "./TaskOutcome";
+export { TaskLoadError, TaskNoAccess, type TaskLoadErrorProps, type TaskNoAccessProps } from "./TaskState";

@@ -5,6 +5,16 @@
  */
 import type { ScoreSheetResponseDto } from '@aibrains/shared-types'
 
+/**
+ * The names the sheet list carries beside its ids (server, ahead of the published
+ * types): the class's teachers, and who sent and checked a sheet.
+ */
+export type NamedSheet = ScoreSheetResponseDto & {
+  teachers?: readonly { staffId: string; name: string }[]
+  submittedByName?: string
+  checkedByName?: string
+}
+
 export const STAGES = ['entering', 'submitted', 'checked', 'locked'] as const
 export type Stage = (typeof STAGES)[number]
 

@@ -27,7 +27,7 @@ const week = (props: Partial<BellWeekProps> = {}) =>
 describe('BellWeek', () => {
   it('names the days, marks today, and reads the timetable down its edge', () => {
     week()
-    expect(screen.getByRole('columnheader', { name: 'Wednesday, February 10' })).toHaveAttribute('aria-current', 'date')
+    expect(screen.getByRole('columnheader', { name: 'Wed 10' })).toHaveAttribute('aria-current', 'date')
     expect(screen.getAllByRole('columnheader')).toHaveLength(7)
     for (const word of ['Before school', 'Period 1', '9:30 AM', 'Lunch', 'After school', '10:40 AM']) expect(screen.getByText(word)).toBeInTheDocument()
     expect(document.querySelectorAll('[data-now]')).toHaveLength(1)
@@ -47,7 +47,7 @@ describe('BellWeek', () => {
       selected: 'Assembly',
       items: [timed('Assembly', 'school', '2027-02-08', 600, 645, { where: 'Auditorium', who: 'All 438 students', status: { word: '3 haven’t seen it', tone: 'warning' } })],
     })
-    const monday = screen.getByRole('gridcell', { name: 'Monday, February 8' })
+    const monday = screen.getByRole('group', { name: 'Monday, February 8' })
     const tile = within(monday).getByRole('button', { name: 'Assembly, 10:00 AM to 10:45 AM, Auditorium, All 438 students, 3 haven’t seen it' })
     expect(tile).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(tile)

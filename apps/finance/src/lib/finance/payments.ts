@@ -2,8 +2,7 @@
  * One definition for every payment number on Payments: when money came in,
  * what was kept after refunds, and the cash drawer.
  */
-import { isoDateInTimeZone } from '@edforge/date-utils'
-import { monthKey, monthOf, type CalendarKind } from './calendar'
+import { isoDateInTimeZone, schoolDayOf } from '@edforge/date-utils'
 
 export type PaymentMethod = 'cash' | 'bank_transfer' | 'cheque' | 'online'
 
@@ -50,7 +49,6 @@ export function keptAmount(p: PaymentFigures): number {
   return isReceived(p) ? Math.max(0, p.amount - completedRefunds(p)) : 0
 }
 
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
 const readable = (iso: string | null | undefined): iso is string => !!iso && !Number.isNaN(Date.parse(iso))
 
 /**
@@ -61,7 +59,7 @@ const readable = (iso: string | null | undefined): iso is string => !!iso && !Nu
  */
 export function paymentDay(p: Pick<PaymentFigures, 'paidAt' | 'createdAt'>, timeZone: string | undefined): string {
   const recorded = isoDateInTimeZone(timeZone, readable(p.createdAt) ? new Date(p.createdAt) : new Date())
-  const paid = p.paidAt && DATE_ONLY.test(p.paidAt) && readable(p.paidAt) ? p.paidAt : readable(p.paidAt) ? isoDateInTimeZone(timeZone, new Date(p.paidAt)) : null
+  const paid = readable(p.paidAt) ? schoolDayOf(p.paidAt, timeZone) : null
   // A paid day years away from when it was recorded is a typing slip or a probe record ('2099-01-01').
   return paid && Math.abs(Number(paid.slice(0, 4)) - Number(recorded.slice(0, 4))) <= 1 ? paid : recorded
 }
@@ -70,74 +68,6 @@ export function paymentDay(p: Pick<PaymentFigures, 'paidAt' | 'createdAt'>, time
 export function paymentMoment(p: Pick<PaymentFigures, 'paidAt' | 'createdAt'>): string {
   if (readable(p.createdAt)) return p.createdAt
   return readable(p.paidAt) ? p.paidAt : ''
-}
-
-export function paymentMonthKey(p: Pick<PaymentFigures, 'paidAt' | 'createdAt'>, timeZone: string | undefined, kind: CalendarKind): string {
-  return monthKey(monthOf(paymentDay(p, timeZone), kind))
-}
-
-export interface MethodTotals {
-  cash: number
-  bank_transfer: number
-  cheque: number
-  online: number
-  kept: number
-  count: number
-}
-
-export function emptyMethodTotals(): MethodTotals {
-  return { cash: 0, bank_transfer: 0, cheque: 0, online: 0, kept: 0, count: 0 }
-}
-
-function addPayment(t: MethodTotals, p: PaymentFigures): void {
-  if (!isReceived(p)) return
-  const kept = keptAmount(p)
-  t[paymentMethod(p.gateway)] += kept
-  t.kept += kept
-  t.count += 1
-}
-
-export function totalsByMonth(payments: readonly PaymentFigures[], timeZone: string | undefined, kind: CalendarKind): { months: Map<string, MethodTotals>; all: MethodTotals } {
-  const months = new Map<string, MethodTotals>()
-  const all = emptyMethodTotals()
-  for (const p of payments) {
-    addPayment(all, p)
-    if (!isReceived(p)) continue
-    const key = paymentMonthKey(p, timeZone, kind)
-    let t = months.get(key)
-    if (!t) {
-      t = emptyMethodTotals()
-      months.set(key, t)
-    }
-    addPayment(t, p)
-  }
-  return { months, all }
-}
-
-export interface DayGroup<P> {
-  day: string
-  payments: P[]
-  totals: MethodTotals
-}
-
-/** Payments grouped by the day the money came in, newest day first, newest payment first within a day. */
-export function groupByDay<P extends PaymentFigures>(payments: readonly P[], timeZone: string | undefined): DayGroup<P>[] {
-  const byDay = new Map<string, P[]>()
-  for (const p of payments) {
-    const day = paymentDay(p, timeZone)
-    const list = byDay.get(day) ?? []
-    list.push(p)
-    byDay.set(day, list)
-  }
-  const stamp = (p: P) => Date.parse(paymentMoment(p)) || 0
-  return [...byDay.entries()]
-    .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
-    .map(([day, list]) => {
-      const sorted = [...list].sort((a, b) => stamp(b) - stamp(a))
-      const totals = emptyMethodTotals()
-      for (const p of sorted) addPayment(totals, p)
-      return { day, payments: sorted, totals }
-    })
 }
 
 export interface Drawer {

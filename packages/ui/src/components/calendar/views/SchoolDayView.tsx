@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn, focusRing } from '../../../utils'
 import { glyphOf, keepTogether, type BellRow, type CalendarItem, type DayNeed, type KindRegistry, type LayerId, type LessonMarkType, type SchoolDay, type StatusTone } from '../engine'
+import { RowTarget } from './ItemRow'
 import { KindMark } from './KindMark'
 import { HATCH, LAYER_VALUES, NEUTRAL_BADGE } from './layer-style'
 
@@ -42,6 +43,8 @@ export interface SchoolDayViewProps {
   actionFor?: (need: DayNeed) => ReactNode
   /** Opens every class, period by period. */
   onShowAll?: () => void
+  /** The address of that page. */
+  allHref?: string
   /** The open quick look (`QuickLookInline`); a phone uses the sheet instead. */
   look?: ReactNode
   formatTime: (minute: number) => string
@@ -54,7 +57,7 @@ const OUTLINE = 'shadow-[inset_0_0_0_1px_rgb(var(--separator))]'
 const TONE: Record<StatusTone, string> = { warning: 'text-state-warning-fg', danger: 'text-state-danger-fg' }
 
 /** The school's day for whoever runs it: the bell, and what needs someone. Two cards of its own, so it takes no `CalendarPane`. */
-export function SchoolDayView({ label, day, classes, kinds, now, selected, onSelect, actionFor, onShowAll, look, formatTime, words = SCHOOL_DAY_VIEW_WORDS, className }: SchoolDayViewProps) {
+export function SchoolDayView({ label, day, classes, kinds, now, selected, onSelect, actionFor, onShowAll, allHref, look, formatTime, words = SCHOOL_DAY_VIEW_WORDS, className }: SchoolDayViewProps) {
   const chip = { kinds, onSelect, formatTime }
   const heading = useId()
   const needed = day.needs.length > 0
@@ -81,7 +84,7 @@ export function SchoolDayView({ label, day, classes, kinds, now, selected, onSel
       {beside && (
         <section aria-labelledby={needed ? heading : undefined} className={cn(CARD, 'flex min-w-0 flex-col gap-2.5 p-4', needed && 'touch:-order-1')}>
           {needed && (
-            <h2 id={heading} className="m-0 mb-0.5 flex items-baseline gap-2 font-display text-phone-body font-[650] leading-5.5 tracking-normal [font-variation-settings:'wdth'_88]">
+            <h2 id={heading} className="m-0 mb-0.5 flex items-baseline gap-2 font-display text-phone-body font-semibold leading-5.5 tracking-normal [font-variation-settings:'wdth'_88]">
               {words.needsSomeone}
               <span className="font-sans text-phone-footnote font-medium leading-4.5 text-text-secondary">{words.things(day.needs.length)}</span>
             </h2>
@@ -101,13 +104,13 @@ export function SchoolDayView({ label, day, classes, kinds, now, selected, onSel
             </ul>
           )}
           {onShowAll && (
-            <button type="button" onClick={onShowAll} className={cn('mt-1 flex cursor-pointer items-center justify-between gap-3 rounded-xl border-0 bg-transparent p-3 text-left', OUTLINE, focusRing)}>
+            <RowTarget id="all" href={allHref} onSelect={onShowAll} className={cn('mt-1 flex cursor-pointer items-center justify-between gap-3 rounded-xl border-0 bg-transparent p-3 text-left', OUTLINE, focusRing)}>
               <span className="flex flex-col">
                 {day.needs.length + day.notes.length > 0 && <b className="text-sm font-semibold leading-4.5">{words.asPlanned}</b>}
                 <span className="text-xs leading-4 text-tint-ink">{words.seeAll(classes)}</span>
               </span>
               <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" strokeWidth={1.75} />
-            </button>
+            </RowTarget>
           )}
         </section>
       )}
@@ -175,7 +178,7 @@ function Chip({ item, on, kinds, onSelect, formatTime }: { item: CalendarItem; o
     <button
       type="button"
       data-item={item.id}
-      aria-label={[item.title, item.startMinute !== undefined && formatTime(item.startMinute), item.where, item.status?.word].filter(Boolean).join(', ')}
+      aria-label={[allDay ? (item.short ?? item.title) : item.title, item.startMinute !== undefined && formatTime(item.startMinute), item.where, item.status?.word].filter(Boolean).join(', ')}
       aria-expanded={onSelect ? on : undefined}
       onClick={() => onSelect?.(item.id)}
       className={cn(

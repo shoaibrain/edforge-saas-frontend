@@ -5,14 +5,6 @@
 import { expect, it } from 'vitest'
 import * as published from '@aibrains/shared-types'
 
-it.each([
-  ['counterMethodsResponseSchema', 'CounterMethods in useBillingTools.ts (edforge PR 2414)'],
-  ['sectionBreakdownSchema', 'OwedBySection in useBillingTools.ts (edforge PR 2415)'],
-  ['initiateMultiPaymentResponseSchema', 'PayBillsStarted in useBillingTools.ts (edforge PR 2418)'],
-])('%s is not published, so we keep %s', (schema, copy) => {
-  expect(Object.keys(published), `Published now: replace ${copy}`).not.toContain(schema)
-})
-
 // Edforge keeps these in its own service for now, so any name that looks like theirs counts.
 it.each([
   [/feeReminder/i, 'edforge PR 2485'],

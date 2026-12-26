@@ -83,16 +83,18 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const out = useAbsentToday(schoolId, data.yearId, { canRead: absentView || (calls && !!raw.sel), shown: absentView })
 
   const shortGrade = useCallback((g: string) => (numeric(g) ? formatNumber(Number(g)) : gradeName(g, t)), [formatNumber, t])
+  // The server lists a teacher only their own classes, so it can't show that a grade has one section: a teacher always reads the letter.
+  const perGrade = useMemo(() => (persona === 'teacher' ? new Map([...data.perGrade.keys()].map((g) => [g, 2])) : data.perGrade), [persona, data.perGrade])
   const nameOfSection = useCallback(
-    (s: Pick<ClassSection, 'grade' | 'letter'>) => classCode(s.grade, s, data.perGrade, { gradeName: (g) => gradeName(g, t), short: shortGrade, section: (grade, letter) => t('phoneLists.classes.section', { grade, letter }) }),
-    [data.perGrade, shortGrade, t],
+    (s: Pick<ClassSection, 'grade' | 'letter'>) => classCode(s.grade, s, perGrade, { gradeName: (g) => gradeName(g, t), short: shortGrade, section: (grade, letter) => t('phoneLists.classes.section', { grade, letter }) }),
+    [perGrade, shortGrade, t],
   )
   // The Class column's code as the approved frame writes it: "7 B", "5" for a grade's only section, "LKG".
   const classOf = useCallback(
-    (r: StudentRow) => classCode(r.grade, r.section, data.perGrade, { gradeName: (g) => (numeric(g) ? shortGrade(g) : gradeName(g, t)), short: shortGrade, section: (grade, letter) => t('phoneLists.classes.section', { grade, letter }) }),
-    [data.perGrade, shortGrade, t],
+    (r: StudentRow) => classCode(r.grade, r.section, perGrade, { gradeName: (g) => (numeric(g) ? shortGrade(g) : gradeName(g, t)), short: shortGrade, section: (grade, letter) => t('phoneLists.classes.section', { grade, letter }) }),
+    [perGrade, shortGrade, t],
   )
-  const presetName = useCallback((s: Pick<ClassSection, 'grade' | 'letter'>) => (s.letter && (data.perGrade.get(s.grade) ?? 0) > 1 ? `${gradeName(s.grade, t)} ${s.letter}` : gradeName(s.grade, t)), [data.perGrade, t])
+  const presetName = useCallback((s: Pick<ClassSection, 'grade' | 'letter'>) => (s.letter && (perGrade.get(s.grade) ?? 0) > 1 ? `${gradeName(s.grade, t)} ${s.letter}` : gradeName(s.grade, t)), [perGrade, t])
   const classNameOf = useCallback((r: StudentRow) => presetName({ grade: r.grade, letter: r.section?.letter ?? '' }), [presetName])
 
   const grades = useMemo<SheetChoice[]>(() => sortGradeCodes(data.rows.map((r) => r.grade)).map((g) => ({ value: g, label: gradeName(g, t) })), [data.rows, t])
@@ -242,16 +244,18 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     : data.loading && total === 0
       ? undefined
       : teacher
-        ? t('studentsList.teacherSub', { count: myClasses, n: formatNumber(count), classes: formatNumber(myClasses) })
+        ? t('studentsList.teacherSub', { count: myClasses, students: t('studentsList.studentCount', { count, n: formatNumber(count) }), classes: formatNumber(myClasses) })
         : enrolled === null
-          ? data.termName ?? undefined
+          ? // Pages still on their way: say how far it is, so a search that misses is not read as "not here".
+            t('studentsList.subLoading', { count: data.total ?? total, n: formatNumber(total), total: formatNumber(data.total ?? total) })
           : data.termName
             ? t(allEnrolled ? 'studentsList.sub' : 'studentsList.subEnrolled', { count: enrolled, n: formatNumber(enrolled), term: data.termName })
             : t(allEnrolled ? 'studentsList.subNoTerm' : 'studentsList.subEnrolledNoTerm', { count: enrolled, n: formatNumber(enrolled) })
 
   // The approved frame's error card stands alone: no head actions while the list couldn't load.
   // Admit a student is for whoever holds students:create (each school decides who); Import students sits beside it on a desktop.
-  const admit = perms.create && !empty && !denied && !failed
+  // The vice principal's Absent today is for calling, so it offers no admitting.
+  const admit = perms.create && !empty && !denied && !failed && !(persona === 'vice-principal' && preset === 'today')
   const toImport = () => void navigate({ to: '/students/import' })
   const toAdmit = () => void navigate({ to: '/students/new', search: {} as never })
   const barActions: BarAction[] | null = admit && !docked
@@ -282,7 +286,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     absentView && preset === 'today' && out.byStudent && (rows.length > 0 || waiting.length > 0) && !nobody ? (
       <p className="mb-3 text-sm text-text-secondary max-md:text-phone-footnote" aria-live="polite">
         {[
-          quiet > 0 && t('studentsList.out.noWord', { count: quiet, n: formatNumber(quiet) }),
+          quiet > 0 && t(rows.some((r) => out.byStudent!.get(r.id)?.unsure) ? 'studentsList.out.noReasonCount' : 'studentsList.out.noWord', { count: quiet, n: formatNumber(quiet) }),
           waiting.length > 0 &&
             (waitingNames.length === waiting.length && waiting.length <= 3
               ? t('studentsList.out.waiting', { count: waiting.length, classes: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(waitingNames) })
@@ -317,22 +321,23 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   else if (empty)
     body = (
       <EmptyListShape columns={[t('studentsList.col.student'), t('studentsList.col.class'), t('studentsList.col.attendance'), t('studentsList.col.parent')]} label={t('studentsList.emptyTitle')}>
+        {/* The frame's state card, on a phone too; inside the list's shape it sits 4px tighter. */}
         <EmptyState
-          size="inline"
+          className="sm:pb-6 sm:pt-7"
           icon={<Users />}
           title={t('studentsList.emptyTitle')}
-          description={t(data.sections.size > 0 ? 'studentsList.emptyBody' : 'studentsList.emptyBodyNoClasses')}
+          description={t(!perms.create ? 'studentsList.emptyBodyReadOnly' : data.sections.size > 0 ? 'studentsList.emptyBody' : 'studentsList.emptyBodyNoClasses')}
           action={
             perms.create ? (
               // The frame keeps both on one line at 390px, past the card's padding.
               <span className="flex flex-wrap items-center justify-center gap-2 max-sm:-mx-3">
-                <Button variant="filled" onClick={toImport}>
-                  <Upload className="h-4 w-4" aria-hidden="true" />
+                <button type="button" className="ef-btn filled" onClick={toImport}>
+                  <Upload aria-hidden="true" />
                   {t('studentsList.importSheet')}
-                </Button>
-                <Button variant="plain" onClick={toAdmit}>
+                </button>
+                <button type="button" className="ef-btn plain" onClick={toAdmit}>
                   {t('studentsList.admitOne')}
-                </Button>
+                </button>
               </span>
             ) : undefined
           }
@@ -359,6 +364,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
                   row={openRow}
                   persona={persona!}
                   absence={out.byStudent?.get(openRow.id)}
+                  formatDay={formatDay}
                   t={t}
                   formatNumber={formatNumber}
                   classOf={classNameOf}
@@ -374,7 +380,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
             sheet={sheet}
             rows={rows}
             url={url}
-            counts={state === 'loading' ? undefined : counts}
+            counts={state === 'loading' || !complete ? undefined : counts}
             total={data.rows.length}
             matching={rows.length}
             selection={selection}
@@ -405,7 +411,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
 
   if (phone)
     return (
-      <MobilePageFrame chrome="root" title={t('studentsList.title')} state="ready">
+      // A state card stands on the page's own ground: the frame doesn't paint it a second time.
+      <MobilePageFrame chrome="root" title={t('studentsList.title')} state="ready" className={empty || failed || denied ? 'bg-transparent' : undefined}>
         {/* The line sits right under the school's name, as the frame's (kit `.lsub`). */}
         {sub && <p className="-mb-1.25 -mt-3 text-phone-subhead leading-5.5 text-text-secondary">{subLine}</p>}
         {body}

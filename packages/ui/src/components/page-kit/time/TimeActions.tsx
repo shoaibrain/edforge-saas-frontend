@@ -18,7 +18,8 @@ export interface TimeActionsProps {
   onNext: () => void
   /** The Day · Week · Month · Term · Year segmented control. */
   views: ReactNode
-  onSchedule: () => void
+  /** Left out where Schedule is the only view, so there is nothing to switch from. */
+  onSchedule?: () => void
   /** The Add button for a role that owns a kind of event. */
   add?: ReactNode
   /** Drawn invisibly where Add would be, so the controls never move. */
@@ -34,7 +35,7 @@ export function TimeActions({ view, onPrevious, onToday, onNext, views, onSchedu
       <TimeNav view={view} onPrevious={onPrevious} onToday={onToday} onNext={onNext} labels={labels} />
       <span aria-hidden="true" className="w-2" />
       {views}
-      <TimeScheduleToggle on={view === 'schedule'} onToggle={onSchedule} label={scheduleLabel} />
+      {onSchedule && <TimeScheduleToggle on={view === 'schedule'} onToggle={onSchedule} label={scheduleLabel} />}
       {add ?? (addRoom && <span aria-hidden="true" className="pointer-events-none invisible">{addRoom}</span>)}
     </div>
   )

@@ -4,6 +4,7 @@
  */
 import ts from 'typescript'
 import {
+  cutsDayFromMoment,
   findAiMentions,
   findColourLiteralClasses,
   findFirstPerson,
@@ -61,6 +62,7 @@ export const SOURCE_RULES = [
   'ui/legacy-status-chip',
   'ui/legacy-select',
   'edfi/local-dto',
+  'dates/day-cut-from-moment',
 ]
 
 /**
@@ -124,6 +126,7 @@ export function scanSource(path, src) {
   }
 
   src.split('\n').forEach((text, i) => {
+    if (cutsDayFromMoment(text)) add('dates/day-cut-from-moment', i + 1, `${text.trim().slice(0, 100)} — use schoolDayOf from @edforge/date-utils`)
     if (isCountryBranch(text)) add('boundaries/country-branch', i + 1, text.trim())
     for (const tag of findLegacyStatusChips(text)) add('ui/legacy-status-chip', i + 1, `<${tag}> — use StatusWord`)
     for (const tag of findLegacySelects(text)) add('ui/legacy-select', i + 1, `<${tag}> — use NativeSelect (ruling 00:26)`)

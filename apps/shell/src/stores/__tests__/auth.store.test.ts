@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const amplifyLogout = vi.fn()
 const revokeSession = vi.fn()
 const calls: string[] = []
+const session = vi.hoisted(() => ({ authenticated: false, check: 'signed-out' as 'valid' | 'unreachable' | 'signed-out', listener: (_event: string) => {} }))
 
 vi.mock('@edforge/auth', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -18,7 +19,11 @@ vi.mock('@edforge/auth', async (importOriginal) => ({
   beginSignOut: () => {
     calls.push('beginSignOut')
   },
-  subscribeToAuthChanges: vi.fn(),
+  subscribeToAuthChanges: (listener: (event: string) => void) => {
+    session.listener = listener
+  },
+  isAuthenticated: async () => session.authenticated,
+  checkSession: async () => session.check,
 }))
 vi.mock('../../services/users.service', () => ({
   revokeSession: (...args: unknown[]) => {
@@ -153,5 +158,39 @@ describe('auth store sign-out', () => {
 
     expect(revokeSession).not.toHaveBeenCalled()
     expect(amplifyLogout).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('opening the app when the token cannot be checked', () => {
+  const stored = { state: { isAuthenticated: true, user: { id: 'user-1', tenantId: 'tenant-1', globalRole: 'StandardUser' } }, version: 0 }
+
+  async function open(check: typeof session.check) {
+    localStorage.setItem('edforge-auth', JSON.stringify(stored))
+    session.check = check
+    const useAuthStore = await loadStore()
+    await useAuthStore.getState().initializeAuth()
+    return useAuthStore.getState()
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+
+  it('keeps the person signed in while the server is out of reach', async () => {
+    expect(await open('unreachable')).toMatchObject({ isAuthenticated: true, isLoading: false, user: { id: 'user-1' }, sessionUnchecked: true })
+  })
+
+  it('hides kept names in an open app whose token expired with no signal, until it renews', async () => {
+    const useAuthStore = await loadStore()
+    useAuthStore.setState({ isAuthenticated: true })
+    session.listener('tokenRefresh_unreachable')
+    expect(useAuthStore.getState()).toMatchObject({ isAuthenticated: true, sessionUnchecked: true })
+    session.listener('tokenRefresh')
+    expect(useAuthStore.getState().sessionUnchecked).toBe(false)
+  })
+
+  it('signs them out when the server says the session is over', async () => {
+    expect(await open('signed-out')).toMatchObject({ isAuthenticated: false, user: null, sessionUnchecked: false })
   })
 })

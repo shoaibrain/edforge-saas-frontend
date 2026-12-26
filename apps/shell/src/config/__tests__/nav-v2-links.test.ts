@@ -14,7 +14,7 @@ describe('placeHref: a design link as a URL on uat', () => {
     expect(placeHref('classes/list#not-marked', 'teacher')).toBe('/academics/classrooms#not-marked')
     expect(placeHref('accounts/by-family#late', 'accountant')).toBe('/finance/accounts#late')
     expect(placeHref('leave/leave', 'principal')).toBe('/people/leave')
-    expect(placeHref('counter', 'accountant')).toBe('/finance/payments/record')
+    expect(placeHref('counter', 'accountant')).toBe('/finance/counter')
   })
 
   it('a view other than the first rides as ?view=, only where the role\'s v2 page reads it', () => {

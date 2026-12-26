@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
@@ -16,7 +16,7 @@ const notice = vi.hoisted(() => ({
   updatedAt: '2027-02-10T14:00:00Z',
   version: 1,
 }))
-const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string> }))
+const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string>, talksError: undefined as unknown }))
 const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), acked: vi.fn(), started: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
@@ -26,6 +26,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     ...real,
     useConversations: (_s: string, o: { role: string; canRead: boolean }) => {
       calls.reads.push(`talks:${o.role}:${o.canRead}`)
+      if (state.talksError) return { ...pages([]), state: 'missing', error: state.talksError }
       return pages([
         {
           conversationId: 'c1',
@@ -125,6 +126,7 @@ import MessagesPage from '../index'
 import { forgetAllUnsent } from '../unsent'
 
 beforeEach(() => {
+  state.talksError = undefined
   state.role = 'parent'
   state.search = {}
   calls.reads.length = 0
@@ -136,10 +138,18 @@ beforeEach(() => {
   calls.navigate.mockClear()
 })
 
+/**
+ * A find resolves as soon as the page is drawn, which can be before React has run
+ * the effects that listen for typing and mark a message read. On a busy runner a
+ * click then lands first. Call this after a find and before acting on the page.
+ */
+const settled = () => act(() => new Promise<void>((done) => setTimeout(done, 20)))
+
 describe('Messages', () => {
   it('opens a parent on School and reads as the parent', async () => {
     render(<MessagesPage />)
     expect((await screen.findAllByText('Anna was marked absent')).length).toBeGreaterThan(0)
+    await settled()
     expect(calls.reads).toContain('talks:Parent:true')
     expect(calls.reads).toContain('school:Parent')
     expect(calls.reads.every((r) => !r.includes('Staff'))).toBe(true)
@@ -150,6 +160,7 @@ describe('Messages', () => {
     state.search = { view: 'school', c: 'n1:2027-02-10T15:00:00Z' }
     render(<MessagesPage />)
     await screen.findAllByText('Period 1, today.')
+    await settled()
     expect(screen.getByText(/From Alder Ridge School/)).toBeTruthy()
     expect(calls.noteRead).toHaveBeenCalledWith({ sendId: 'n1', deliveredAt: '2027-02-10T15:00:00Z' })
     expect(screen.queryByRole('textbox')).toBeNull()
@@ -160,8 +171,11 @@ describe('Messages', () => {
     state.search = { view: 'teachers', c: 'c1' }
     render(<MessagesPage />)
     const box = await screen.findByRole('textbox')
+    await settled()
     fireEvent.change(box, { target: { value: ' Thank you. ' } })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'conversation.send' })).not.toHaveAttribute('aria-disabled'))
     fireEvent.click(screen.getByRole('button', { name: 'conversation.send' }))
+    await waitFor(() => expect(calls.sent).toHaveBeenCalled())
     expect(calls.sent).toHaveBeenCalledWith(expect.objectContaining({ text: 'Thank you.' }))
     expect(calls.writes).toContain('send:Parent')
     expect(calls.writes).toContain('read:Parent')
@@ -173,6 +187,7 @@ describe('Messages', () => {
     state.search = { view: 'teachers', c: 'c1' }
     render(<MessagesPage />)
     const box = await screen.findByRole('textbox')
+    await settled()
     fireEvent.change(box, { target: { value: ' Thank you. ' } })
     fireEvent.click(screen.getByRole('button', { name: 'conversation.send' }))
     expect(screen.getByRole('button', { name: 'conversation.send' })).toHaveAttribute('aria-disabled', 'true')
@@ -187,8 +202,10 @@ describe('Messages', () => {
     calls.sent.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)))
     const first = render(<MessagesPage />)
     const box = (await first.findAllByRole('textbox'))[0]!
+    await settled()
     fireEvent.change(box, { target: { value: 'Thank you.' } })
     fireEvent.click(first.getAllByRole('button', { name: 'conversation.send' })[0]!)
+    await waitFor(() => expect(calls.sent).toHaveBeenCalled())
     expect(calls.sent).toHaveBeenCalled()
     fireEvent.change(box, { target: { value: 'One more thing' } })
     cleanup()
@@ -196,6 +213,7 @@ describe('Messages', () => {
     await act(async () => fail(new Error('500')))
     render(<MessagesPage />)
     expect((await screen.findAllByText('Thank you.')).length).toBeGreaterThan(0)
+    await settled()
     expect(screen.getAllByText('Didn’t send').length).toBeGreaterThan(0)
     expect((screen.getAllByRole('textbox')[0] as HTMLTextAreaElement).value).toBe('One more thing')
   })
@@ -204,6 +222,7 @@ describe('Messages', () => {
     state.role = 'student'
     render(<MessagesPage />)
     await screen.findAllByText('Anna was marked absent')
+    await settled()
     expect(calls.reads).toContain('school:Student')
     expect(screen.queryByRole('tab', { name: /Office/ })).toBeNull()
   })
@@ -212,8 +231,10 @@ describe('Messages', () => {
     state.search = { view: 'office', about: '' }
     render(<MessagesPage />)
     const box = await screen.findByRole('textbox')
+    await settled()
     fireEvent.change(box, { target: { value: 'Her bus pass is torn.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send to the office' }))
+    await waitFor(() => expect(calls.started).toHaveBeenCalled())
     expect(calls.started).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'direct', parties: [{ kind: 'office', id: 'sc' }], studentId: 'k1', text: 'Her bus pass is torn.' })
     )
@@ -225,6 +246,7 @@ describe('Messages', () => {
     state.search = { view: 'school', c: 'n1:2027-02-10T15:00:00Z' }
     render(<MessagesPage />)
     await screen.findAllByText('Period 1, today.')
+    await settled()
     expect(screen.queryByRole('button', { name: /Write to the office/ })).toBeNull()
   })
 
@@ -233,6 +255,7 @@ describe('Messages', () => {
     state.search = { view: 'supervised' }
     render(<MessagesPage />)
     expect(await screen.findByText('Brenda Cooper')).toBeTruthy()
+    await settled()
     expect(screen.queryByRole('textbox')).toBeNull()
 
     cleanup()
@@ -240,7 +263,24 @@ describe('Messages', () => {
     calls.reads.length = 0
     render(<MessagesPage />)
     await screen.findByRole('heading', { level: 1 })
+    await settled()
     expect(calls.reads).not.toContain('supervised')
+  })
+
+  it('says an account with no staff record cannot use Messages, and keeps Supervised open', async () => {
+    state.role = 'admin'
+    state.talksError = { isAxiosError: true, response: { status: 404, data: { code: 'NO_MESSAGE_PARTY' } } }
+    render(<MessagesPage />)
+    expect(await screen.findByText("This account can't use Messages")).toBeTruthy()
+    expect(screen.queryByText("Couldn't load messages")).toBeNull()
+    expect(screen.queryByRole('button', { name: /try again|retry/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /supervised/i })).toBeTruthy()
+
+    cleanup()
+    state.search = { view: 'supervised' }
+    render(<MessagesPage />)
+    expect(await screen.findByText('Brenda Cooper')).toBeTruthy()
+    expect(screen.queryByText("This account can't use Messages")).toBeNull()
   })
 
   it('starts a conversation with a picked colleague', async () => {
@@ -248,9 +288,11 @@ describe('Messages', () => {
     state.search = { view: 'colleagues' }
     render(<MessagesPage />)
     fireEvent.click((await screen.findAllByRole('button', { name: 'New conversation' }))[0])
+    await settled()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Karen Price' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'First message' }), { target: { value: 'Can you cover period 4?' } })
     fireEvent.click(screen.getByRole('button', { name: 'Message Karen' }))
+    await waitFor(() => expect(calls.started).toHaveBeenCalled())
     expect(calls.started).toHaveBeenCalledWith(expect.objectContaining({ kind: 'direct', parties: [{ kind: 'staff', id: 't2' }], text: 'Can you cover period 4?' }))
   })
 
@@ -262,6 +304,7 @@ describe('Messages', () => {
     state.search = { view: 'notice', c: 'nt1' }
     render(<MessagesPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'Tell the school I’ve read it' }))
+    await settled()
     expect(calls.acked).toHaveBeenCalledWith('nt1')
     expect(calls.reads).toContain(`notice:${role}`)
     expect(calls.writes).toContain(`ack:${role}`)

@@ -18,7 +18,7 @@
   }
   .ef-btn svg { width: 20px; height: 20px; flex: none; stroke-width: 1.75; }
   .ef-btn.filled { background: rgb(var(--tint)); color: rgb(var(--on-tint)); }
-  .ef-btn.filled:hover { background: rgb(var(--tint-pressed)); }
+  .ef-btn.filled:hover:not(:where([disabled], [aria-disabled="true"])) { background: rgb(var(--tint-pressed)); }
   .ef-btn:active { transform: scale(.96); }
   .ef-btn.plain { background: transparent; color: rgb(var(--tint)); }
   .ef-btn.plain:hover { background: rgb(var(--tint-soft)); color: rgb(var(--tint-ink)); }

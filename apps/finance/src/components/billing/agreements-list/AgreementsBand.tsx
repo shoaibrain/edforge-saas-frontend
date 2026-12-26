@@ -33,6 +33,8 @@ export function AgreementsBand({ view, search, todayLabel, money, onFlag, loadin
   const flags = FLAGS.filter((f) => view.flags[f.id] > 0)
   return (
     <PulseBand
+      // On a phone the columns are two to a row while each has room for its words; with large text they stack.
+      className="max-sm:[&>div:last-child]:grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))]"
       label={k('band')}
       head={
         <span>

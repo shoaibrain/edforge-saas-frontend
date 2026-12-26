@@ -224,6 +224,8 @@ export function Sheet({
           leaveTo="ef-sheet-slide-gone"
         >
           <DialogPanel
+            as="aside"
+            role="none"
             ref={panelRef}
             data-sheet=""
             data-height={height}

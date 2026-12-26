@@ -1,0 +1,11 @@
+/* Small phones and large text: the family pages wrap and shrink instead of running off. */
+[data-family-portal] .fp-term-switcher { flex-wrap: wrap; max-width: 100%; border-radius: 26px; }
+[data-family-portal] .fp-term-opt { flex: 1 1 auto; }
+
+@media (max-width: 480px) {
+  [data-family-portal] .fp-progress-hero { grid-template-columns: minmax(0, 1fr); padding: 28px 16px; }
+  [data-family-portal] .fp-ring-wrap svg { width: min(260px, 100%); height: auto; }
+  [data-family-portal] .fp-hero-right { min-width: 0; overflow-wrap: anywhere; }
+  [data-family-portal] .fp-hero-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 24px; }
+  [data-family-portal] .fp-signal-banner { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 12px; padding: 20px 16px; }
+}

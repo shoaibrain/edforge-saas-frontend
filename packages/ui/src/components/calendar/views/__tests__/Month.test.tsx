@@ -59,14 +59,14 @@ describe('MonthGrid', () => {
     expect(screen.getByText('The day')).toBeInTheDocument()
   })
 
-  it('moves over the weekend with the arrow keys', () => {
+  it('moves from day to day with the arrow keys', () => {
     render(<Month onSelect={() => {}} />)
     const day = (n: number) => screen.getByRole('button', { name: new RegExp(`^February ${n},`) })
     day(12).focus()
     fireEvent.keyDown(day(12), { key: 'ArrowRight' })
-    expect(day(15)).toHaveFocus()
-    fireEvent.keyDown(day(15), { key: 'ArrowUp' })
-    expect(day(8)).toHaveFocus()
+    expect(day(13)).toHaveFocus()
+    fireEvent.keyDown(day(13), { key: 'ArrowUp' })
+    expect(day(6)).toHaveFocus()
   })
 
   it('takes the exam rule’s words away beside a layer that leads', () => {
@@ -86,7 +86,7 @@ describe('PhoneMonth', () => {
   it('lists the picked day with its times', () => {
     render(<Phone />)
     const month = screen.getByRole('group', { name: 'February 2027' })
-    expect(within(month).getByRole('button', { name: 'February 10, 2 items' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(month).getByRole('button', { name: 'February 10, 2 items' })).toHaveAttribute('aria-current')
     expect(screen.getByText('Morning briefing')).toBeInTheDocument()
     expect(screen.getByText(/at 470/)).toBeInTheDocument()
     fireEvent.click(within(month).getByRole('button', { name: 'February 16, winter term exams, 1 item' }))

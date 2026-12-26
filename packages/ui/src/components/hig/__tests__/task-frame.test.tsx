@@ -120,7 +120,7 @@ describe('the kit task bar and save pill (FS-8 fixes)', () => {
     setPhone()
     const bar = render(<StickySaveBar primary={{ label: 'Add staff' }} />).container.querySelector('[data-save-bar]') as HTMLElement
     expect(bar.dataset.device).toBe('phone')
-    expect(bar.className).toContain('rounded-full')
+    expect(bar.className).toContain('rounded-[32px]')
     expect(bar.style.left).toBe('10px')
     expect(bar.style.right).toBe('10px')
     expect(bar.style.bottom).toBe('calc(28px + var(--content-safe-bottom, 0px))')

@@ -13,10 +13,10 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { Archive, Check, Users } from 'lucide-react'
+import { Check, Users } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { Button, DateInput, InlineAlert, RadioGroup, Select } from '@edforge/ui'
+import { Button, DateInput, InlineAlert, NativeSelect, RadioGroup, Skeleton, SkeletonStatus } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useCourse } from '../../../hooks/useCourses'
 import { useAllSchoolSections, useCloseSection, useSectionRoster } from '../../../hooks/useSections'
@@ -74,7 +74,17 @@ export function CloseClassroomPage({
 
   const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: !!schoolId })
   const course = useCourse({ courseId: section.courseId ?? '', schoolId, enabled: !!section.courseId })
-  const { sections } = useAllSchoolSections(schoolId, section.academicYearId)
+  const others = useAllSchoolSections(schoolId, section.academicYearId)
+  const { sections } = others
+  // Until the students, the course and the other classrooms have answered,
+  // "nobody" and "no other classroom" are not known.
+  const failed = (roster.isError && !roster.data) || (!!section.courseId && course.isError && !course.data) || others.isError
+  const ready = !failed && !!roster.data && (!section.courseId || !!course.data) && !others.isLoading
+  const retry = () => {
+    void roster.refetch()
+    void course.refetch()
+    others.retry()
+  }
   const courseGrades = useMemo(() => course.data?.gradeLevels ?? [], [course.data])
   const title = classroomTitle(section)
 
@@ -101,12 +111,8 @@ export function CloseClassroomPage({
         const enough = free >= inGrade.length
         return {
           value: s.sectionId,
-          label: parts.join(' · '),
-          description: Number.isFinite(free)
-            ? enough
-              ? t('classrooms.close.seatsFree', { count: free })
-              : t('classrooms.close.notEnoughSeats', { count: Math.max(0, free) })
-            : undefined,
+          // The seats are part of the label: the browser's own list shows one line per choice.
+          label: [...parts, Number.isFinite(free) ? (enough ? t('classrooms.close.seatsFree', { count: free }) : t('classrooms.close.notEnoughSeats', { count: Math.max(0, free) })) : null].filter(Boolean).join(' · '),
           disabled: !enough,
         }
       }),
@@ -144,9 +150,6 @@ export function CloseClassroomPage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] shadow-lg">
       <div className="flex items-center gap-3 px-6 py-5">
-        <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-[rgb(var(--state-danger-bg))] text-[rgb(var(--state-danger-fg))]" aria-hidden="true">
-          <Archive className="h-5 w-5" />
-        </span>
         <div className="min-w-0 flex-1">
           <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-[rgb(var(--text-primary))] !outline-none">
             {t('classrooms.close.title', { name: title })}
@@ -155,9 +158,18 @@ export function CloseClassroomPage({
         </div>
       </div>
 
-      <Step n={1} title={students.length > 0 ? t('classrooms.close.whereTitle', { count: students.length }) : t('classrooms.close.noStudentsTitle')}>
-        {roster.isLoading ? (
-          <div className="h-16 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+      <Step n={1} title={!ready ? t('classrooms.close.studentsTitle') : students.length > 0 ? t('classrooms.close.whereTitle', { count: students.length }) : t('classrooms.close.noStudentsTitle')}>
+        {failed ? (
+          <InlineAlert variant="danger">
+            <span className="flex flex-wrap items-center gap-3">
+              {t('classrooms.close.loadFailed')}
+              <button type="button" className="font-semibold underline" onClick={retry}>{t('classrooms.people.add.retry')}</button>
+            </span>
+          </InlineAlert>
+        ) : !ready ? (
+          <SkeletonStatus>
+            <Skeleton className="h-16 rounded-xl" />
+          </SkeletonStatus>
         ) : students.length === 0 ? (
           <p className="text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.close.noStudentsBody')}</p>
         ) : (
@@ -175,7 +187,7 @@ export function CloseClassroomPage({
                     <span className="text-[rgb(var(--text-tertiary))]">· {names(inGrade)}</span>
                   </p>
                   {targets.length > 0 ? (
-                    <Select
+                    <NativeSelect
                       label={t('classrooms.close.moveTo')}
                       optionalText={null}
                       value={moveChoice}
@@ -251,7 +263,7 @@ export function CloseClassroomPage({
       )}
 
       <div className="flex flex-wrap items-center gap-3 border-t border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))] px-6 py-4">
-        <Button variant="danger" onClick={submit} isLoading={close.isPending} disabled={close.isPending || roster.isLoading}>
+        <Button variant="danger" onClick={submit} isLoading={close.isPending} disabled={close.isPending || !ready}>
           {isToday ? t('classrooms.close.closeToday') : t('classrooms.close.closeOn', { date: longDate(closesOn, calendar) })}
         </Button>
         <Button variant="ghost" onClick={onCancel} disabled={close.isPending}>

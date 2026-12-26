@@ -38,7 +38,7 @@ describe('SchoolDayView', () => {
     const onSelect = vi.fn()
     show({ onSelect })
     fireEvent.click(screen.getByRole('button', { name: 'Morning briefing, at 540, Staff room' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Ryan Doyle, at a science training, Covered' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ryan Doyle, training, Covered' }))
     expect(onSelect.mock.calls).toEqual([['briefing'], ['ryan']])
   })
 

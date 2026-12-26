@@ -73,7 +73,7 @@ describe('useFinancePaginatedQuery', () => {
   it('reports `partial` from the last page read', async () => {
     const queryFn = vi
       .fn<(params: { limit: number; cursor?: string }) => Promise<FinancePaginatedResponse<{ id: string }>>>()
-      .mockResolvedValueOnce({ items: [], hasMore: true, lastEvaluatedKey: 'c2', partial: true })
+      .mockResolvedValueOnce({ items: [{ id: '1' }], hasMore: true, lastEvaluatedKey: 'c2', partial: true })
       .mockResolvedValueOnce({ items: [{ id: '9' }], hasMore: false })
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const { result } = renderHook(

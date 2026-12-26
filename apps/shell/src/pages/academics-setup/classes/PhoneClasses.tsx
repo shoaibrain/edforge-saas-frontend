@@ -76,7 +76,7 @@ function CheckBanner({ checks, actionable }: { checks: CheckItem[]; actionable: 
   const cls = cn('flex min-h-11 items-center gap-2.5 rounded-[14px] bg-[rgb(var(--state-warning-bg))] px-3 py-2.5 text-[rgb(var(--state-warning-fg))]')
   const body = (
     <>
-      <span aria-hidden="true" className="grid h-6.5 w-6.5 flex-none place-items-center rounded-full bg-[rgb(var(--state-warning-mark))] text-phone-footnote font-extrabold text-[rgb(var(--text-inverted))]">
+      <span aria-hidden="true" className="grid h-6.5 w-6.5 flex-none place-items-center rounded-full bg-[rgb(var(--state-warning-mark))] text-phone-footnote font-extrabold text-[rgb(var(--on-state-warning-mark))]">
         {n(checks.length)}
       </span>
       <span className="flex-1 text-phone-footnote leading-4.25">

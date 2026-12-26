@@ -8,7 +8,7 @@
 
 export type BulkRowResult = 'created' | 'updated' | 'cleared' | 'unchanged' | 'conflict' | 'refused' | 'failed'
 
-export interface BulkRowOutcome {
+interface BulkRowOutcome {
   studentId: string
   result: BulkRowResult
   code?: string

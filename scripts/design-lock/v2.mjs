@@ -148,7 +148,7 @@ export async function build(designDir, record, previousMap = { screens: {} }, pr
       design: v.path,
       place: `${place.id}/${v.id}`,
       kind: v.kind,
-      ...(place.route ? { route: place.route } : {}),
+      ...((v.route ?? place.route) ? { route: v.route ?? place.route } : {}),
       persona: first,
       devices: v.devices,
       themes: ['light', 'dark'],

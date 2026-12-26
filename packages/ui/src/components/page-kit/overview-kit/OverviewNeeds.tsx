@@ -8,7 +8,10 @@
 import { useId, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useIsPhone } from '../../../hooks/useBreakpoint'
-import { cn, focusRing } from '../../../utils'
+import { cn, focusRingInset } from '../../../utils'
+
+/** A row's ring is drawn inside it: the card clips anything past a row's edge. */
+const ROW_RING = cn(focusRingInset, 'focus-visible:-outline-offset-2!')
 
 export interface NeedRow {
   key: string
@@ -51,12 +54,11 @@ export function OverviewNeeds({ title, rows, error, beside = false, className }:
                 key={r.key}
                 href={link?.href}
                 onClick={link?.onSelect && ((e) => { e.preventDefault(); link.onSelect?.() })}
-                aria-label={link?.label}
                 className={cn(
                   'flex items-center gap-3.5 px-4 py-3 max-[19em]:flex-wrap!',
                   beside && 'flex-wrap phone:flex-nowrap',
                   i > 0 && 'border-t-[0.5px] border-separator',
-                  link && cn('text-inherit no-underline', focusRing),
+                  link && cn('text-inherit no-underline', ROW_RING),
                 )}
               >
                 <span aria-hidden="true" className="grid h-9 w-9 flex-none place-items-center rounded-[10px] [&_svg]:h-5 [&_svg]:w-5">
@@ -68,6 +70,7 @@ export function OverviewNeeds({ title, rows, error, beside = false, className }:
                     <span className={cn('block text-phone-footnote leading-4.5', r.subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{r.sub}</span>
                   )}
                 </span>
+                {link && <span className="sr-only">{link.label}</span>}
                 {link
                   ? <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5 flex-none text-text-tertiary" />
                   : r.action && <span className={cn('flex-none', beside && 'ml-12.5 phone:ml-0')}>{r.action}</span>}

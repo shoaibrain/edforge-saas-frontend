@@ -361,6 +361,9 @@ export async function mockSchoolAtScale(
     const params = new URL(r.request().url()).searchParams
     // The dated timetable (#1628 R4B-11): "me" is the signed-in user's staff record; one period each, around lunch.
     if (params.get('view') === 'timetable') {
+      // With a date range the backend answers the week shape a parent's or student's Today reads.
+      const [from, to] = [params.get('from'), params.get('to')]
+      if (from || to) return r.fulfill(json({ schoolId: SCHOOL_ID, from, to, scope: params.get('scope'), items: [], nonSchoolDates: [] }))
       const slots: Array<[string, string, string]> = [['period-1', '10:00', '10:45'], ['period-2', '10:45', '11:30'], ['period-3', '11:30', '12:15'], ['period-5', '13:00', '13:45'], ['period-6', '13:45', '14:30'], ['period-7', '14:30', '15:15']]
       const own = user.staffId ? data.sections.filter((s) => s.primaryTeacherId === user.staffId).slice(0, slots.length) : []
       const periods = own.map((s, i) => ({ classPeriodId: slots[i][0], order: i + 1, startTime: slots[i][1], endTime: slots[i][2], sectionId: s.sectionId, sectionName: s.sectionName, periodName: `Period ${slots[i][0].slice(7)}`, room: null, courseName: null, staff: [{ staffId: user.staffId!, role: 'primary' }], cover: null, attendanceTaken: null }))
@@ -419,6 +422,10 @@ export async function mockSchoolAtScale(
   }))
   await page.route(api('/academics/sections/grade-mismatches'), get((r) => r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, mismatchCount: 0, sections: [] }))))
   await page.route(api('/academics/courses'), get((r) => paged(r, data.courses, 100)))
+  // A child's own reads, as a parent's and a student's Today ask them, in the backend's shapes (nothing yet).
+  await page.route(api('/academics/students/*/sections'), get((r) => r.fulfill(json([]))))
+  await page.route(api('/academics/students/*/grades'), get((r) => r.fulfill(json({ studentId: new URL(r.request().url()).pathname.split('/').at(-2), academicYearId: AY_ID, grades: [], gpa: null }))))
+  await page.route(api('/academics/students/*/attendance'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
   // Per-classroom gradebook reads (Classrooms › Attendance and Gradebook): a plain array, as the backend answers.
   await page.route(api('/academics/grades/section/*'), get((r) => r.fulfill(json([]))))
   await page.route(api('/academics/grading-policies'), get((r) => r.fulfill(json({ items: [], hasMore: false }))))
@@ -445,7 +452,8 @@ export async function mockSchoolAtScale(
   // #1628 R4B-3: today's absent and late records with the guardian to call (Today's "Students to follow up").
   await page.route(api('/academics/attendance'), get((r) => {
     const params = new URL(r.request().url()).searchParams
-    if (params.get('status') !== 'absent,late') return r.fallback()
+    // The second is the new Today's read, which names no guardian.
+    if (!['absent,late', 'absent,excused,late,tardy'].includes(params.get('status') ?? '')) return r.fallback()
     const withContact = (params.get('include') ?? '').split(',').includes('guardianContact')
     const items = data.students.slice(0, 3).map((st, i) => ({
       attendanceId: `att-${st.id}`, studentId: st.id, studentName: st.fullName, schoolId: SCHOOL_ID, date: params.get('date') ?? today(),
@@ -590,6 +598,9 @@ export async function mockSchoolAtScale(
       truncated: false,
     }))
   }))
+  await page.route(api('/finance/schools/*/payment-gateways/counter-methods'), get((r) =>
+    r.fulfill(json({ switchOn: false, methods: { cash: true, cheque: true, bank_transfer: true }, version: 0 })),
+  ))
   await page.route(api('/finance/schools/*/student-accounts'), get((r) => {
     const search = (new URL(r.request().url()).searchParams.get('search') ?? '').toLowerCase()
     return paged(r, search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS, PARITY.financePageLimit)

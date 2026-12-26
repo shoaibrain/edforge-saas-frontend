@@ -22,7 +22,8 @@ import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
 import { ActiveText, ClassesText, CoverText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
 
 export interface StaffLeaderFacts {
-  word: DayWord
+  /** Today's word; none on a day off. */
+  word?: DayWord
   seen: LastSeen
   /** On the Away preset: the kind of absence and when they are back, in place of Today. */
   away?: string
@@ -88,7 +89,7 @@ export function StaffQuickLook({
                 { term: t('staffDir.look.away'), value: leader.away },
                 ...(leader.cover && (leader.cover.teaches || leader.cover.hasClassrooms !== undefined) ? [{ term: t('staffDir.look.goesTo'), value: <CoverText cover={leader.cover} plain /> }] : []),
               ]
-            : [
+            : leader.word ? [
                 {
                   term: t('staffDir.look.today'),
                   value: (
@@ -98,7 +99,7 @@ export function StaffQuickLook({
                     </span>
                   ),
                 },
-              ]),
+              ] : []),
           { term: t('staffDir.look.seen'), value: <LastSeenText seen={leader.seen} name={row.name} /> },
           // The frame leaves the year's leave out of the Away quick look, and where none is taken or ahead.
           ...(leader.away || (!leaveQuery.isError && leave && leave.taken === 0 && leave.ahead === 0) ? [] : [

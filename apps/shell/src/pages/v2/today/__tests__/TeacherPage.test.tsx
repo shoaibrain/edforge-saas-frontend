@@ -37,3 +37,12 @@ describe('a teacher nobody has given a class yet', () => {
     today.value = null
   })
 })
+
+describe('a teacher on a closed day', () => {
+  it('is told there is no school, not shown a blank page', () => {
+    today.value = { state: 'no-school', noClasses: false }
+    render(<TeacherPage schoolId="school" href={() => null} />)
+    expect(screen.getByText('No school today')).toBeInTheDocument()
+    today.value = null
+  })
+})

@@ -42,7 +42,7 @@ describe('before typing', () => {
   it.each([
     ['TenantAdmin', 'Calendar', 'Classes, exams and school events', ['Admit a student', 'Bill students', 'Approve leave']],
     ['Principal', 'Finance', 'Payments, invoices and accounts', ['Approve leave']],
-    ['Accountant', 'Payments', 'Finance', ['Take a payment', 'Bill students']],
+    ['Accountant', 'Payments', 'Every payment and its receipt', ['Take a payment', 'Bill students']],
   ])('%s gets the place that left their dock, and their usual jobs', (role, place, line, jobs) => {
     signIn(role)
     const { first, jobs: usual } = index()

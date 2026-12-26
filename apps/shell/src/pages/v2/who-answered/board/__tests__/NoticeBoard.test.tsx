@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({ list: 'ready', stale: false, items: [] as unkn
 
 vi.mock('@edforge/api-client/hooks', async (orig) => ({
   ...(await orig<typeof Hooks>()),
+  usePeopleGroups: () => ({ state: 'ready', data: { items: [] } }),
   useNotices: () => ({ state: state.list, stale: state.stale, data: state.list === 'ready' ? { items: state.items } : undefined, refetch: vi.fn() }),
   useNoticeReceipts: (_s: string, id: string) => ({ state: state.receipts, stale: false, data: state.receipts === 'ready' ? boardReceipts(id) : undefined, refetch: vi.fn() }),
   useUpdateNotice: () => ({ mutate: vi.fn(), isPending: false }),

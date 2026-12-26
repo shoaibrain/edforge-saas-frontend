@@ -10,7 +10,7 @@ export const finance: SearchModule = {
       kind: 'action',
       title: 'search.action.payment',
       icon: Banknote,
-      href: '/finance/payments/record',
+      href: '/finance/counter',
       roles: ['admin', 'accountant'],
       permission: { action: 'manage', resource: 'billing' },
       requiresActiveSchool: true,

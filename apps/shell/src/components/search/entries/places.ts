@@ -42,5 +42,5 @@ export function placesFor(role: V2Role): PlaceEntry[] {
 export const GAVE_WAY: Partial<Record<V2Role, { id: string; icon?: LucideIcon; line?: string }>> = {
   admin: { id: 'calendar', line: 'search.about.calendar' },
   principal: { id: 'finance', line: 'search.about.finance' },
-  accountant: { id: 'payments', icon: Banknote },
+  accountant: { id: 'payments', icon: Banknote, line: 'search.about.payments' },
 }

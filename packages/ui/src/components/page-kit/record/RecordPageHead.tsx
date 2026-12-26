@@ -20,6 +20,8 @@ export interface RecordContact {
 export interface RecordPageHeadProps {
   name: string
   photoUrl?: string | null
+  /** The record's id, for the generated picture when there is no photo. */
+  personId?: string | null
   personKind?: AvatarKind
   /** The line under the name: "Grade 8 B · Homeroom teacher Claire Greene". */
   context?: ReactNode
@@ -35,13 +37,14 @@ export interface RecordPageHeadProps {
   className?: string
 }
 
-export function RecordPageHead({ name, photoUrl, personKind = 'user', context, status, line, contact, contactLabel, actions, className }: RecordPageHeadProps) {
+export function RecordPageHead({ name, photoUrl, personId, personKind = 'user', context, status, line, contact, contactLabel, actions, className }: RecordPageHeadProps) {
   return (
     <>
-      <div className={cn('mb-5 flex items-start gap-4 phone:mx-0 phone:mb-4 phone:mt-1 phone:flex-col phone:items-center phone:gap-2 phone:text-center', className)}>
+      <div className={cn('mb-6 mt-2 flex items-start gap-5 phone:mx-0 phone:mb-4 phone:mt-1 phone:flex-col phone:items-center phone:gap-2 phone:text-center', className)}>
         <Avatar
           name={name}
           photoUrl={photoUrl}
+          personId={personId}
           personKind={personKind}
           decorative
           className="h-18 w-18 text-2xl phone:h-22 phone:w-22 phone:text-phone-title1"
@@ -50,7 +53,7 @@ export function RecordPageHead({ name, photoUrl, personKind = 'user', context, s
           <h1 className="m-0 font-[family-name:var(--font-display)] text-3xl font-bold leading-9 tracking-[-0.02em] text-text-primary phone:text-phone-title1 phone:leading-8.5">
             {name}
           </h1>
-          {context && <div className="mt-0.5 text-sm leading-5 text-text-secondary">{context}</div>}
+          {context && <div className="mt-0.5 text-phone-subhead leading-5 text-text-primary">{context}</div>}
           {status && <div className="mt-2">{status}</div>}
           <div className="phone:hidden">
             <Reach line={line} contact={contact} contactLabel={contactLabel} />
@@ -73,7 +76,7 @@ function Reach({ line, contact, contactLabel }: Pick<RecordPageHeadProps, 'line'
         <div
           role="group"
           aria-label={contactLabel}
-          className={cn('mb-0 flex gap-2 touch:mb-6 phone:justify-center', !line && 'mt-4')}
+          className={cn('mb-0 flex gap-2 phone:mb-6 phone:justify-center', !line && 'mt-4')}
         >
           {contact.map((c) => (
             <ContactTile key={c.label} contact={c} />
@@ -88,13 +91,22 @@ function Reach({ line, contact, contactLabel }: Pick<RecordPageHeadProps, 'line'
 function ContactTile({ contact }: { contact: RecordContact }) {
   const cls = cn(
     'flex min-h-14.5 min-w-19 flex-col items-center justify-center gap-1 rounded-xl border-0 bg-background-secondary px-3 py-2',
-    'text-xs font-semibold leading-4 text-tint no-underline [&_svg]:h-5 [&_svg]:w-5 phone:max-w-30 phone:flex-1',
+    'text-xs font-semibold leading-4 text-tint-ink no-underline [&_svg]:h-5 [&_svg]:w-5 phone:max-w-30 phone:flex-1',
     'transition-colors duration-150 hover:bg-[color-mix(in_srgb,rgb(var(--tint))_8%,rgb(var(--background-secondary)))]',
     recordFocus,
   )
   if (contact.href !== undefined) {
     return (
       <a href={contact.href} onClick={contact.onPress} className={cls}>
+        {contact.icon}
+        {contact.label}
+      </a>
+    )
+  }
+  // Nothing to open yet: the tile stands as words, not as a button that does nothing.
+  if (!contact.onPress) {
+    return (
+      <a aria-disabled="true" className={cn(cls, 'cursor-default')}>
         {contact.icon}
         {contact.label}
       </a>

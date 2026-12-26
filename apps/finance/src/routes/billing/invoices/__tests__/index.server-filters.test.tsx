@@ -144,6 +144,16 @@ describe('Invoices list: the list API filters (S4-08)', () => {
     expect(loadMore).toHaveBeenCalled()
   })
 
+  it('never says nothing matches while there are pages left to read', () => {
+    state.invoices = []
+    state.hasMore = true
+    renderPage()
+    expect(screen.getByText(/invoicesMonth\.empty\.soFar/)).toBeTruthy()
+    expect(screen.queryByText(/invoicesMonth\.empty\.(month|filters)/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /invoicesMonth\.phone\.loadMore/ }))
+    expect(loadMore).toHaveBeenCalled()
+  })
+
   it('says how many are loaded while more are left', () => {
     state.hasMore = true
     renderPage()

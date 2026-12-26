@@ -1,4 +1,4 @@
-// The new Today no longer lists setup problems; the admin still reaches them in two steps.
+// The new Today no longer lists setup problems; the admin still reaches them through Settings.
 import type { Page } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { mockSampleSchool } from '../../fixtures/sample-school'
@@ -19,7 +19,9 @@ for (const [screen, tag] of [['a phone', ' @phone'], ['a desktop', '']] as const
   test(`the admin reaches setup problems from Today on ${screen}${tag}`, async ({ page }) => {
     await school(page)
     await page.goto('/home')
-    await page.getByRole('navigation').getByRole('link', { name: 'Academics', exact: true }).first().click()
+    // Setup is under Settings: in the sidebar on a desktop, behind the account circle on a phone.
+    if (tag) await page.getByRole('button', { name: /^Your account/ }).click()
+    await page.getByRole('link', { name: 'Settings', exact: true }).click()
     await page.getByRole('link', { name: /School setup/ }).first().click()
     await expect(page).toHaveURL(/\/academics\/setup$/)
     await expect(page.getByRole('main').getByText('1 class has no teacher yet')).toBeVisible()

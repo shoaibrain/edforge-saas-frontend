@@ -477,7 +477,7 @@ export const financeScenarios: Record<string, RequestHandler[]> = {
 
   ...screen('billing-invoices', { default: A, selected: A, bulk: A, empty: () => unbilledSchool(A()), loading: none, error: none, offline: none, big }),
 
-  ...screen('billing-invoice', { default: A, paid: B, voided: () => voidInvoice(A(), 'INV-2083-0533'), loading: none, error: none, offline: none }),
+  ...screen('billing-invoice', { default: A, paid: B, voided: () => voidInvoice(A(), 'INV-2083-0533'), loading: none, error: none, offline: none, 'void-asked': A }),
 
   // Bill students: `empty` has no fees set up to bill; `issuing` never answers the bulk-issue call.
   ...screen('billing-bill-students', {

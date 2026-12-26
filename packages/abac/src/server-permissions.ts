@@ -29,12 +29,14 @@ const pairs = (resource: string, actions: Action[]): Partial<Record<Action, stri
 const FINANCE_STAFF_ROLES: readonly SchoolRole[] = ['Principal', 'VicePrincipal', 'Accountant']
 
 export const SERVER_RULES: Partial<Record<Resource, ServerRule>> = {
+  settings: { actions: pairs('settings', ['manage']) },
   students: { actions: pairs('students', ['view', 'create', 'edit', 'delete']) },
   scheduling: { actions: pairs('scheduling', ['view', 'create', 'edit', 'delete']) },
   calendar: { actions: pairs('calendar', ['view', 'edit']) },
   classwork: { actions: pairs('classwork', ['view']) },
   attendance: { actions: pairs('attendance', ['view', 'create', 'edit', 'export']) },
   courses: { actions: pairs('courses', ['view', 'create', 'edit', 'delete']) },
+  'course-copy': { actions: pairs('course-copy', ['create']) },
   grades: { actions: pairs('grades', ['view', 'create', 'edit', 'delete']) },
   enrollment: { actions: pairs('enrollment', ['view', 'create', 'edit']) },
   gradelevels: { actions: pairs('gradelevels', ['edit']) },

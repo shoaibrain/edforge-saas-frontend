@@ -58,11 +58,12 @@ describe('StatusSteps', () => {
     expect(badge.style.backgroundColor).toBe('rgb(var(--area-academics-mark))')
   })
 
-  it('lays steps out in equal columns and lets labels wrap to two lines', () => {
+  it('shares the width, lets labels wrap to two lines and never splits a word', () => {
     render(<StatusSteps steps={STEPS} current="draft" aria-label="Steps" />)
     const list = screen.getByRole('list')
-    expect(list.style.gridTemplateColumns).toBe('repeat(4, minmax(0, 1fr))')
-    expect(list.className).not.toMatch(/overflow-x/)
+    expect(list.style.gridTemplateColumns).toBe('repeat(4, minmax(min-content, 1fr))')
+    // Very large text on a narrow phone scrolls the steps, not the page.
+    expect(list.className).toMatch(/overflow-x-auto/)
     expect(screen.getByText('Published to families').className).toContain('line-clamp-2')
   })
 

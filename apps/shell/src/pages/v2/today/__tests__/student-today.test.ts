@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { initI18n } from '@edforge/i18n'
+import { clockText } from '../../clock-text'
 import { dueDays, latestScores, studentToday, type StudentPeriod } from '../model/student-today'
 
 const at = (n: number, start: string, end: string, courseName: string): StudentPeriod => ({
@@ -10,8 +12,15 @@ const periods = [
 ]
 const bell = periods.map((p) => ({ periodId: p.classPeriodId, name: p.periodName!, startTime: p.startTime!, endTime: p.endTime!, pause: false }))
 
+const i18n = initI18n()
+const words = { t: (key: string, values?: Record<string, unknown>) => String(i18n.t(`portal:${key}`, values as never)), time: (v: string) => clockText(v, 'en'), n: (v: number) => String(v) }
+
 describe("a student's Today", () => {
-  const view = studentToday({ periods, bell, teachers: new Map([['s3', 'Brenda Shepherd']]), now: '10:48' })
+  let view: ReturnType<typeof studentToday>
+  beforeAll(async () => {
+    await i18n.changeLanguage('en')
+    view = studentToday({ periods, bell, teachers: new Map([['s3', 'Brenda Shepherd']]), now: '10:48', words })
+  })
 
   it('leads with the next class', () => {
     expect(view.card).toEqual({ eyebrow: 'Next · in 12 minutes', title: 'Spanish', line: '11:00 AM · Period 3 · Room 203 · Brenda Shepherd' })
@@ -26,7 +35,7 @@ describe("a student's Today", () => {
   })
 
   it('has no next class after the last one', () => {
-    expect(studentToday({ periods, bell, teachers: new Map(), now: '14:00' }).card).toBeNull()
+    expect(studentToday({ periods, bell, teachers: new Map(), now: '14:00', words }).card).toBeNull()
   })
 
   it('groups what is due by day, within a week', () => {
@@ -34,13 +43,13 @@ describe("a student's Today", () => {
       { id: 'a', title: 'Lab write-up', due: '2027-02-11' }, { id: 'b', title: 'Reading, chapter 7', due: '2027-02-11' },
       { id: 'c', title: 'Already due', due: '2027-02-10' }, { id: 'd', title: 'Next month', due: '2027-03-11' },
     ]
-    expect(dueDays(work, '2027-02-10')).toEqual([{ date: '2027-02-11', title: '2 assignments are due', sub: 'Lab write-up · Reading, chapter 7' }])
+    expect(dueDays(work, '2027-02-10', words)).toEqual([{ date: '2027-02-11', title: '2 assignments are due', sub: 'Lab write-up · Reading, chapter 7' }])
   })
 })
 
 describe("the rest of a student's day", () => {
   it('holds every class in order, earlier ones too, behind the four shown', () => {
-    const late = studentToday({ periods, bell, teachers: new Map(), now: '13:10' })
+    const late = studentToday({ periods, bell, teachers: new Map(), now: '13:10', words })
     expect(late.day?.rows).toHaveLength(2)
     expect(late.day?.all.map((r) => r.title)).toEqual(['Math', 'History', 'Spanish', 'Science', 'English'])
     expect(late.day?.more).toBe(3)

@@ -5,17 +5,21 @@
  */
 import { useMemo } from 'react'
 import { keepPreviousData, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { useAcadFlag, usePersonas } from '@edforge/abac'
+import { usePersonas } from '@edforge/abac'
+import { useSchoolTimetable, useSectionsSummary, useTimetable } from '@edforge/api-client/hooks'
 import type { TimetableOccurrenceDto } from '@aibrains/shared-types'
-import { createCalendarEngine, createKindRegistry, type BellPeriod, type CalendarEngine, type CalendarRange, type CalendarRead, type KindRegistry, type LayerId } from '@edforge/ui'
+import { createCalendarEngine, createKindRegistry, type BellPeriod, type CalendarEngine, type CalendarRange, type CalendarRead, type KindRegistry, type LayerId, type WallClass } from '@edforge/ui'
+import { useCurrentUserProfile } from '../../hooks/useCurrentUserAvatar'
 import { useClassPeriods } from '../../hooks/useClassPeriods'
 import { useShiftProfile } from '../../hooks/useShiftProfile'
+import { useSchoolGradeChips } from '../scheduling/useSchoolGradeChips'
 import { useSettings, useShell } from '../../lib/shell-context'
 import { getTimetableRange } from '../../services/timetable.service'
 import { closuresOf, type Shut } from './data/closures'
 import { examsOf, examTermsOf, examWindowsOf, type ExamDates } from './data/exams'
 import { calendarFeeds } from './data/feeds'
 import { bellOf, ownLessons, type OwnLesson } from './data/lessons'
+import { schoolLessons, wallClasses, type SchoolLesson } from './data/school-lessons'
 import { schoolYearQuery } from './data/school-year'
 import { termAt, type SchoolTerm } from './data/term'
 import { EXAMS, isFor } from './data/who-sees'
@@ -44,24 +48,32 @@ const NOTHING_HIDDEN: ReadonlySet<LayerId> = new Set()
 interface CalendarReadOptions {
   hidden?: ReadonlySet<LayerId>
   find?: string
+  /** A list that grows by the week keeps what it shows while the next one is read. */
+  grows?: boolean
 }
 
 /** `kinds` draws the items, so the page and the feeds agree on every mark. `isError` is for a calendar nothing answered for; one layer that could not be read is `unavailable` in `read.layers`. */
-export function useCalendarRead(range: CalendarRange, { hidden = NOTHING_HIDDEN, find = '' }: CalendarReadOptions = {}): Reading & { read: CalendarRead | undefined; kinds: KindRegistry } {
+export function useCalendarRead(range: CalendarRange, { hidden = NOTHING_HIDDEN, find = '', grows = false }: CalendarReadOptions = {}): Reading & { read: CalendarRead | undefined; kinds: KindRegistry; /** When what is on screen was read, in ms. */ readAt: number } {
   const client = useQueryClient()
   const { activeSchoolId: schoolId } = useShell()
   const personas = usePersonas()
+  const staffId = useCurrentUserProfile().data?.staffId
   const query = useQuery({
-    queryKey: ['calendar', 'items', schoolId, personas, range.from, range.to, [...hidden].sort(), find.trim()],
-    queryFn: ({ signal }) => engineOf(client).read(range, { schoolId: schoolId!, personas }, { hidden, find, signal }),
+    queryKey: ['calendar', 'items', schoolId, personas, range.from, range.to, [...hidden].sort(), find.trim(), staffId],
+    queryFn: ({ signal }) => engineOf(client).read(range, { schoolId: schoolId!, personas, ...(staffId && { staffId }) }, { hidden, find, signal }),
     enabled: !!schoolId && personas.length > 0,
     staleTime: FIVE_MINUTES,
     refetchOnWindowFocus: false,
     // Typing in Find or hiding a layer keeps what is on screen until the answer is here; another school or another week never does.
-    placeholderData: (last, before) => (before && before.queryKey[2] === schoolId && before.queryKey[4] === range.from && before.queryKey[5] === range.to ? keepPreviousData(last) : undefined),
+    placeholderData: (last, before) => {
+      if (!before || before.queryKey[2] !== schoolId) return undefined
+      const [, , , , from, to] = before.queryKey as string[]
+      const same = grows ? range.from <= from! && to! <= range.to : from === range.from && to === range.to
+      return same ? keepPreviousData(last) : undefined
+    },
   })
   const read = query.data
-  return { read, kinds, isLoading: query.isPending, isError: query.isError || (!!read && read.failed.length > 0 && read.layers.every((layer) => layer.absent || layer.unavailable)), retry: () => void query.refetch() }
+  return { read, kinds, isLoading: query.isPending, isError: query.isError || (!!read && read.failed.length > 0 && read.layers.every((layer) => layer.absent || layer.unavailable)), readAt: query.dataUpdatedAt, retry: () => void query.refetch() }
 }
 
 function useSchoolYear() {
@@ -104,11 +116,10 @@ async function everyMeeting(schoolId: string, range: CalendarRange): Promise<Tim
 export function useOwnPeriods(range: CalendarRange, formatTime: (minute: number) => string = minuteWords): Reading & { periods: OwnLesson[] } {
   const { activeSchoolId } = useShell()
   const personas = usePersonas()
-  const on = useAcadFlag('acadSectionsSetup')
   const query = useQuery({
     queryKey: ['calendar', 'own-lessons', activeSchoolId, range.from, range.to],
     queryFn: () => everyMeeting(activeSchoolId!, range),
-    enabled: on && !!activeSchoolId && (personas.includes('teacher') || personas.includes('student')),
+    enabled: !!activeSchoolId && (personas.includes('teacher') || personas.includes('student')),
     staleTime: 60 * 1000,
     refetchOnWindowFocus: false,
   })
@@ -140,8 +151,15 @@ interface SchoolYearDates {
   exams: ExamDates[]
 }
 
-/** What the Month, Term and Year draw their marks from; undefined with no current year. */
-export function useSchoolDates(): Reading & { dates: SchoolYearDates | undefined } {
+interface SchoolTermDates {
+  id: string
+  name: string
+  start: string
+  end: string
+}
+
+/** What the Month, Term and Year draw their marks from; undefined with no current year. `isEmpty` is a school with nothing on its calendar but its terms. */
+export function useSchoolDates(): Reading & { dates: SchoolYearDates | undefined; terms: SchoolTermDates[]; isEmpty: boolean } {
   const query = useSchoolYear()
   const everyExam = isFor(usePersonas(), EXAMS)
   const weekStart = useWeekStart()
@@ -153,5 +171,34 @@ export function useSchoolDates(): Reading & { dates: SchoolYearDates | undefined
         : undefined,
     [year, weekStart, everyExam],
   )
-  return { dates, ...reading(query) }
+  const terms = useMemo(() => (year?.terms ?? []).map(({ termId, name, startDate, endDate }) => ({ id: termId, name, start: startDate.slice(0, 10), end: endDate.slice(0, 10) })).sort((a, b) => a.start.localeCompare(b.start)), [year])
+  const isEmpty = year === null || (!!year && !year.blocks?.length && !year.exams?.length && closuresOf(year).length === 0)
+  return { dates, terms, isEmpty, ...reading(query) }
+}
+
+const NO_LESSONS: SchoolLesson[] = []
+
+/** Every class's lessons on a day, for whoever runs the school. `coverUnknown` when the server could not read who is away. */
+export function useSchoolLessons(date: string, now: number, on: boolean): Reading & { lessons: SchoolLesson[]; coverUnknown: boolean } {
+  const { activeSchoolId } = useShell()
+  const read = useSchoolTimetable(activeSchoolId, date, { canRead: on })
+  const lessons = useMemo(() => (read.data ? schoolLessons(read.data, now) : NO_LESSONS), [read.data, now])
+  return { lessons, coverUnknown: !!read.data?.coverUnavailable, isLoading: on && read.state === 'loading', isError: read.state === 'failed', retry: read.refetch }
+}
+
+/** The wall's rows in the school's order of grades. */
+export function useWallClasses(lessons: readonly SchoolLesson[], date: string, on: boolean): WallClass[] {
+  const { activeSchoolId } = useShell()
+  const { data } = useSectionsSummary(activeSchoolId, { date }, { canRead: on })
+  // The school's record is read for its grades, so only once the wall is drawn.
+  const { grades } = useSchoolGradeChips(on ? activeSchoolId : null)
+  return useMemo(() => wallClasses(lessons, new Map(data?.items.flatMap(({ sectionId, gradeLevel }) => (gradeLevel ? [[sectionId, gradeLevel] as const] : []))), grades.map((grade) => grade.code)), [lessons, data, grades])
+}
+
+/** A teacher's lessons on one day, with whether each class's attendance is in. */
+export function useTeacherLessons(date: string, now: number, on: boolean): Reading & { lessons: SchoolLesson[] } {
+  const { activeSchoolId } = useShell()
+  const read = useTimetable(activeSchoolId, { mine: true }, date, { canRead: on })
+  const lessons = useMemo(() => (read.data ? schoolLessons(read.data, now) : NO_LESSONS), [read.data, now])
+  return { lessons, isLoading: on && read.state === 'loading', isError: read.state === 'failed', retry: read.refetch }
 }

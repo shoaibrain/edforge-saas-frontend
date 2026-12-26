@@ -678,7 +678,7 @@ function Compose({ schoolId, role, editId }: { schoolId: string | null; role: V2
         commit={
           phone && dead && online
             ? undefined
-            : { label: words.commit, icon: later ? Clock : Send, onPress: () => void commit(), enabled: !dead }
+            : { label: words.commit, icon: later ? <Clock aria-hidden="true" className="h-5 w-5 flex-none" /> : <Send aria-hidden="true" className="h-5 w-5 flex-none" />, onPress: () => void commit(), enabled: !dead }
         }
         busy={busy ? 'Publishing…' : undefined}
         failed={failed ? failLine : undefined}

@@ -15,7 +15,7 @@ test.describe('Fee structures', () => {
 
   test('lists the fees grouped by type and opens a quick look', async ({ page }) => {
     await mockFinanceApi(page)
-    await page.goto('/finance/configuration/fee-structures?chip=all')
+    await page.goto('/finance/configuration/fee-structures?view=list&chip=all')
     await expect(page.getByRole('region', { name: 'What a year at school costs' })).toBeVisible()
     await page.getByRole('row', { name: /Tuition Fee/ }).click()
     const quick = page.getByRole('complementary', { name: 'Fee quick look' })
@@ -25,7 +25,7 @@ test.describe('Fee structures', () => {
 
   test('the price sheet is a view in the URL', async ({ page }) => {
     await mockFinanceApi(page)
-    await page.goto('/finance/configuration/fee-structures')
+    await page.goto('/finance/configuration/fee-structures?view=list')
     await page.getByRole('tab', { name: 'Price sheet' }).click()
     await expect(page).toHaveURL(/view=sheet/)
     await expect(page.getByRole('table', { name: 'Price sheet: fees by grade' })).toBeVisible()
@@ -33,7 +33,7 @@ test.describe('Fee structures', () => {
 
   test('New fee opens its own page', async ({ page }) => {
     await mockFinanceApi(page)
-    await page.goto('/finance/configuration/fee-structures')
+    await page.goto('/finance/configuration/fee-structures?view=list')
     await page.getByRole('button', { name: 'New fee' }).click()
     await expect(page).toHaveURL(/\/configuration\/fee-structures\/new/)
     await expect(page.getByRole('heading', { name: /^New fee for / })).toBeVisible()

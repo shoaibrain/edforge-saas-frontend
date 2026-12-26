@@ -215,7 +215,7 @@ export function Drawer({
           leaveFrom="ef-panel-slide-shown"
           leaveTo={side === 'left' ? 'ef-panel-left-hidden' : 'ef-panel-slide-hidden'}
         >
-          <DialogPanel className={cn('ef-panel', side === 'left' && 'ef-panel--left', className)}>
+          <DialogPanel as="aside" role="none" className={cn('ef-panel', side === 'left' && 'ef-panel--left', className)}>
             <div className="ef-sheet-head">
               {icon && <div className="flex-shrink-0">{icon}</div>}
               <div className="min-w-0 flex-1">

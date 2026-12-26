@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, Field, Input, RadioGroup, useFocusTrap } from '@edforge/ui'
-import { formatSchoolDate, type SchoolDateOptions } from '@edforge/date-utils'
+import { billingPeriodName, formatSchoolDate, type SchoolDateOptions } from '@edforge/date-utils'
 import { isCode } from '@edforge/api-client/errors'
 import { useStudentCreditNotes, useStudentPayables, type ApplyCreditNoteRequest } from '@edforge/finance-services'
 import type { CreditNote, Invoice } from '@edforge/types'
@@ -38,7 +38,7 @@ export interface ApplyCreditNoteDialogProps {
 }
 
 export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, isPending, onConfirm, onClose }: ApplyCreditNoteDialogProps) {
-  const { t } = useTranslation('payments')
+  const { t, i18n } = useTranslation('payments')
   const { vals } = useLocalNumbers()
   const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.apply.${key}`, vals(o))
   const fromNote = target.from === 'note'
@@ -132,7 +132,7 @@ export function ApplyCreditNoteDialog({ schoolId, target, today, dates, money, i
                 fromNote
                   ? invoices.map((i) => ({
                       value: i.id,
-                      label: [i.invoiceNumber, i.billingPeriod].filter(Boolean).join(' · '),
+                      label: [i.invoiceNumber, billingPeriodName(i, i18n.language)].filter(Boolean).join(' · '),
                       description: k('invoiceLine', { due: money(i.amountDue), date: day(i.dueDate) }),
                     }))
                   : usable.map((n) => ({

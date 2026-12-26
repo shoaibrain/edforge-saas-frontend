@@ -31,6 +31,7 @@ import { createServer as createNetServer } from 'node:net'
 import { extname, join, normalize, resolve } from 'node:path'
 import { readFile, stat } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
+import { MOCKED_API, internalIds } from '../capture-flags.mjs'
 
 const REPO = resolve(new URL('../..', import.meta.url).pathname)
 const MAP = JSON.parse(readFileSync(new URL('./map.json', import.meta.url), 'utf8'))
@@ -120,6 +121,9 @@ async function up(url) {
   try { return (await fetch(url)).ok } catch { return false }
 }
 const needsApp = !(mode === 'sweep' && opts.target === 'design')
+if (BASE && needsApp && !(await up(new URL('/capture-flags.json', BASE).href))) {
+  console.warn(`[design-parity] WARNING: ${BASE} is not the mocked capture build, so the sample school's places are hidden and pages score lower than in CI. Unset PLAYWRIGHT_BASE_URL, or build with VITE_API_URL=${MOCKED_API} bash scripts/build-deploy.sh.`)
+}
 if (!BASE && !needsApp) BASE = DESIGN
 else if (!BASE) {
   // The shell resolves the workspace packages from their dist/ (dev:mvp builds them in watch mode).
@@ -133,8 +137,8 @@ else if (!BASE) {
     cwd: REPO,
     detached: true,
     stdio: ['ignore', 'ignore', 'inherit'],
-    // The proxy target is never reached: every /api call is answered in the browser.
-    env: { ...process.env, NODE_ENV: 'development', VITE_API_URL: process.env.VITE_API_URL ?? 'http://localhost:9999' },
+    // The mocked build, as CI captures it: the API answered in the browser, the sample school internal (its places shown).
+    env: { ...process.env, NODE_ENV: 'development', VITE_API_URL: MOCKED_API, VITE_INTERNAL_TENANT_IDS: internalIds({ ...process.env, VITE_API_URL: MOCKED_API }).join(',') },
   })
   const t0 = Date.now()
   while (!(await up(`${BASE}/home`))) {

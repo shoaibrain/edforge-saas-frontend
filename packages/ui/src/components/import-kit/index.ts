@@ -3,9 +3,10 @@ export { useImportNumber, type FormatNumber } from './number'
 export { IMPORT_STEP_IDS, useImportSteps, type ImportStep, type ImportStepId } from './steps'
 export { ImportSteps, type ImportStepsProps } from './ImportSteps'
 export { ImportStepFrame, type ImportStepFrameProps } from './ImportStepFrame'
-export { ImportFileFacts, ImportNotice, type ImportNoticeProps } from './Notice'
+export { ImportChoices, ImportFileFacts, ImportNotice, type ImportNoticeProps } from './Notice'
 export {
   BringDropZone,
+  ImportTemplateNote,
   BringSheetPicker,
   BringSourceList,
   BringWaiting,

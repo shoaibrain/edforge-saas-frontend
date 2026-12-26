@@ -59,11 +59,12 @@ export function YearTiles({ months, terms, ledger, days, today, calendar, langua
             )}
             <div className="flex min-w-0 flex-col gap-0.5">
               {term && (
-                <span className={cn('inline-flex h-4 w-fit max-w-full items-center truncate rounded-full px-1.5 text-[0.5625rem] font-bold leading-none', termTone(index, terms.length).chip)}>
-                  {shortTerm(term.name)}
+                <span className="flex min-w-0 items-center gap-1 text-2xs font-semibold leading-4 text-[rgb(var(--text-primary))]">
+                  <span aria-hidden="true" className={cn('h-2 w-2 flex-none rounded-full', termTone(index, terms.length).dot)} />
+                  <span className="truncate">{shortTerm(term.name)}</span>
                 </span>
               )}
-              <p className="m-0 truncate text-[0.625rem] leading-3 text-[rgb(var(--text-tertiary))]">
+              <p className="m-0 truncate text-2xs leading-4 text-[rgb(var(--text-secondary))]">
                 {[
                   school !== null ? t('schoolDays', { count: school, n: n(school) }) : null,
                   calendar === 'bikram_sambat' ? adSpan(m, language) : null,

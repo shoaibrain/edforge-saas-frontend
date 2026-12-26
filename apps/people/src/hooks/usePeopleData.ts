@@ -4,7 +4,7 @@
  * One query key each, so the overview, the staff list and the leave board
  * read the same data and their figures agree.
  */
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CalendarDateResponseDto, LeaveRequestResponseDto, MarkStaffAttendanceDto, PeopleAuditEventDto, SchoolLeaveListResponse, SchoolResponseDto, StaffAttendanceDayDto, StaffAttendanceRangeResponseDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { useSchoolToday } from '@edforge/date-utils'
@@ -12,12 +12,13 @@ import { useTenantContext } from '@edforge/forms'
 import { SCHOOL_READ_STALE_MS, schoolConfigurationKey, schoolProfileKey } from '@edforge/api-client/school-reads'
 import { apiGet, apiPut } from '../lib/api'
 import { addDays, buildRoster, defaultSchoolDays, isSchoolClosed, normalizeSchoolDays, rosterCounts } from '../lib/people'
-import type { AccountInfo, SchoolConfigLite, SectionLite } from '../lib/people'
+import type { AccountInfo, GatePunch, SchoolConfigLite, SectionLite } from '../lib/people'
 import { useIsSchoolLead, useIsTenantAdmin, usePermission } from '@edforge/abac'
 import { staffCantSignInFromSummary } from '@edforge/types'
 import { staffKeys } from './useStaff'
 import { useCurrentAcademicYear } from './useAcademicYear'
 import { staffService } from '../services/staff.service'
+import { useActiveSchoolId } from '../stores/app.store'
 
 const ROSTER_PAGE = 100
 const ROSTER_MAX_PAGES = 20
@@ -146,21 +147,28 @@ interface CalendarDatesPage {
   hasMore?: boolean
 }
 
+export interface SchoolClosure {
+  day: string
+  name?: string
+  /** Staff work and students stay home, so its name is a kind of day ("Staff learning day"), not a holiday's. */
+  staffDay?: boolean
+}
+
 /** The holidays and closures of a range, each with the calendar's name for it. The weekly days off are `useSchoolDays`. */
 export function useSchoolClosures(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
-  return useQuery<Array<{ day: string; name?: string }>>({
+  return useQuery<SchoolClosure[]>({
     queryKey: ['calendar-dates', schoolId ?? '', 'closures', from, to],
     enabled: enabled && !!schoolId,
     staleTime: SCHOOL_READ_STALE_MS,
     queryFn: async () => {
-      const out: Array<{ day: string; name?: string }> = []
+      const out: SchoolClosure[] = []
       let cursor: string | undefined
       do {
         const page: CalendarDatesPage = await apiGet<CalendarDatesPage>(`/schools/${schoolId}/calendar-dates`, { startDate: from, endDate: to, limit: 100, ...(cursor && { cursor }) })
         for (const d of page.items ?? []) {
           if (!d.isHoliday && d.isInstructionalDay !== false) continue
           const name = d.calendarEvents?.find((e) => e.description?.trim())?.description?.trim()
-          out.push({ day: d.date.slice(0, 10), ...(name && { name }) })
+          out.push({ day: d.date.slice(0, 10), ...(name && { name }), ...(d.calendarEvents?.some((e) => e.eventType === 'teacher_only') && { staffDay: true }) })
         }
         cursor = page.hasMore ? page.lastEvaluatedKey : undefined
       } while (cursor)
@@ -186,6 +194,16 @@ export function useSchoolClosedDays(schoolId: string | null | undefined, from: s
 
 const NO_DAYS: ReadonlySet<string> = new Set()
 
+/** A school day's first tap in and last tap out, staff or students (`acadDevices`). */
+export function useGatePunches(schoolId: string | null | undefined, date: string, personType: 'staff' | 'student', enabled: boolean) {
+  return useQuery<{ items: GatePunch[] }>({
+    queryKey: ['gate-punches', schoolId ?? '', date, personType],
+    enabled: enabled && !!schoolId,
+    staleTime: 30_000,
+    queryFn: () => apiGet<{ items: GatePunch[] }>('/academics/devices/punches', { schoolId, date, personType }),
+  })
+}
+
 export function useStaffAttendance(schoolId: string | null | undefined, from: string, to: string, enabled = true) {
   return useQuery<StaffAttendanceRangeResponseDto>({
     queryKey: peopleKeys.attendance(schoolId ?? '', from, to),
@@ -193,6 +211,18 @@ export function useStaffAttendance(schoolId: string | null | undefined, from: st
     staleTime: 15_000,
     queryFn: () => apiGet<StaffAttendanceRangeResponseDto>(`/schools/${schoolId}/staff-attendance`, { from, to }),
   })
+}
+
+/** After a day is written: it shows at once, and every read of attendance is made again. */
+export function useStaffDayWritten(schoolId: string) {
+  const qc = useQueryClient()
+  return useCallback(
+    (day: StaffAttendanceDayDto) => {
+      qc.setQueryData<StaffAttendanceRangeResponseDto>(peopleKeys.attendance(schoolId, day.date, day.date), { enabled: true, days: [day] })
+      void qc.invalidateQueries({ queryKey: peopleKeys.attendanceAll(schoolId) })
+    },
+    [qc, schoolId],
+  )
 }
 
 export function useMarkStaffAttendance(schoolId: string) {
@@ -357,13 +387,27 @@ export interface LedClass {
 }
 
 /**
+ * What to name when reading a teacher's classes: the chosen school. The server
+ * refuses that read with no school to everyone but the tenant admin, who reads
+ * across all schools only when none is chosen. Null: don't read yet.
+ */
+export function useTeacherClassesScope(schoolId: string | null): { schoolId?: string } | null {
+  const admin = useIsTenantAdmin()
+  return schoolId ? { schoolId } : admin ? {} : null
+}
+
+/**
  * Open classes a staff member is the teacher of record on (#1736). The school
  * decides who takes them over; the status dialog only warns. Null while unread
  * or when the read fails.
  */
 export function useLedOpenClasses(staffId: string, enabled: boolean) {
+  const activeSchoolId = useActiveSchoolId()
+  // A school role must name its school. A tenant admin reads every school's classes.
+  const isTenantAdmin = useIsTenantAdmin()
+  const schoolId = isTenantAdmin ? undefined : activeSchoolId
   return useQuery<LedClass[] | null>({
-    queryKey: ['sections', 'teacher', staffId, 'open'],
+    queryKey: ['sections', 'teacher', staffId, 'open', schoolId],
     queryFn: async () => {
       const items: LedSection[] = []
       let cursor: string | undefined
@@ -371,6 +415,7 @@ export function useLedOpenClasses(staffId: string, enabled: boolean) {
       do {
         const page = await apiGet<{ items?: LedSection[]; lastEvaluatedKey?: string; hasMore?: boolean } | LedSection[]>('/academics/sections', {
           teacherId: staffId,
+          ...(schoolId && { schoolId }),
           limit: 200,
           ...(cursor && { cursor }),
         })

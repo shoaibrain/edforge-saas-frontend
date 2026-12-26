@@ -578,7 +578,7 @@ function Outcome({ props, form, outcome }: { props: FirstYearProps; form: Form; 
               <li>{k('result.holidaysSkipped')}</li>
             ) : (
               <li>
-                {k('result.holidays', { added: n(outcome.holidays.added), total: n(outcome.holidays.total) })}
+                {k('result.holidays', { count: outcome.holidays.total, added: n(outcome.holidays.added), total: n(outcome.holidays.total) })}
                 {failedNames.length > 0 && ` ${k('result.notAdded', { names: failedNames.join(', ') })}`}
               </li>
             ))}

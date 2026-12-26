@@ -10,7 +10,7 @@
  * when there is no value (a birthday opens years back, not on this month).
  */
 
-import { useState, useMemo, useCallback, useRef, useEffect, useId } from 'react'
+import { useState, useMemo, useCallback, useRef, useEffect, useId, useLayoutEffect, type SelectHTMLAttributes } from 'react'
 import { Portal } from '@headlessui/react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -44,8 +44,16 @@ interface BsDatePickerProps {
   className?: string
 }
 
-const SELECT_CLASS =
-  'min-w-0 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-1.5 py-1 text-xs font-medium text-[rgb(var(--text-primary))] disabled:opacity-50 phone:min-h-11 phone:text-sm'
+/** The calendar header's year and month menus: compact, inside the picker, where a labelled Select does not fit. */
+function HeaderSelect({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select
+      // allow-native-form-control: the date picker's own control, built into the shared calendar
+      className={`min-w-0 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-1.5 py-1 text-xs font-medium text-[rgb(var(--text-primary))] disabled:opacity-50 phone:min-h-11 phone:text-sm ${className ?? ''}`}
+      {...props}
+    />
+  )
+}
 
 function deviceToday(): string {
   const now = new Date()
@@ -207,6 +215,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
           {tr('typedLabel', 'Type the date (BS)')}
         </label>
         <input
+          // allow-native-form-control: the date picker's own control, built into the shared calendar
           id={typedId}
           ref={typedRef}
           type="text"
@@ -251,17 +260,16 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
         >
           &laquo;
         </button>
-        <select
+        <HeaderSelect
           aria-label={tr('year', 'Year')}
           value={viewYear}
           disabled={disabled}
           onChange={(e) => setViewYear(Number(e.target.value))}
-          className={SELECT_CLASS}
         >
           {years.map((y) => (
             <option key={y} value={y}>{num(y)} BS</option>
           ))}
-        </select>
+        </HeaderSelect>
         <button
           type="button"
           onClick={() => navigateYear(1)}
@@ -283,17 +291,17 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <div className="flex flex-col items-center">
-          <select
+          <HeaderSelect
             aria-label={tr('month', 'Month')}
             value={viewMonth}
             disabled={disabled}
             onChange={(e) => setViewMonth(Number(e.target.value))}
-            className={`${SELECT_CLASS} font-semibold text-sm`}
+            className="font-semibold text-sm"
           >
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
               <option key={m} value={m}>{bsMonthName(m, bsLocale)}</option>
             ))}
-          </select>
+          </HeaderSelect>
           <div className="text-xs text-[rgb(var(--text-tertiary))]">
             {adSpan}
           </div>
@@ -311,7 +319,7 @@ export function BsDatePicker({ value, onChange, minDate, maxDate, today, default
       {/* Day headers */}
       <div className="grid grid-cols-7 mb-1">
         {dayNames.map(d => (
-          <div key={d} className="text-center text-xs font-semibold text-[rgb(var(--text-tertiary))] py-1 uppercase tracking-wide">
+          <div key={d} className="text-center text-xs font-semibold text-[rgb(var(--text-tertiary))] py-1">
             {d}
           </div>
         ))}
@@ -426,20 +434,33 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
     return () => window.removeEventListener('resize', onResize)
   }, [showPicker])
 
+  // The panel's own height, measured so it is placed where all of it can be reached.
+  const [popupHeight, setPopupHeight] = useState(0)
+  useLayoutEffect(() => {
+    const height = showPicker ? (popupRef.current?.scrollHeight ?? 0) : 0
+    if (height !== popupHeight) setPopupHeight(height)
+  }, [showPicker, popupHeight])
+
   // Calculate popup position
   const getPopupStyle = (): React.CSSProperties => {
     if (!triggerRef.current) return { position: 'fixed', top: 0, left: 0 }
     const rect = triggerRef.current.getBoundingClientRect()
-    const spaceBelow = window.innerHeight - rect.bottom
-    const openAbove = spaceBelow < 320
     // The panel is 20rem, or on a phone up to 22rem and never wider than the screen less 1rem; keep 8px clear on both sides.
     const width = window.innerWidth < 768 ? Math.min(352, window.innerWidth - 16) : 320
+    // Under the field if it fits there, else above it, else over it from as low as it fits; a screen
+    // shorter than the panel gets a panel that scrolls.
+    const lowest = window.innerHeight - 8 - popupHeight
+    const below = rect.bottom + 4
+    const above = rect.top - 4 - popupHeight
+    const top = below <= lowest ? below : above >= 8 ? above : Math.max(8, lowest)
 
     return {
       position: 'fixed',
       left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
-      top: openAbove ? undefined : rect.bottom + 4,
-      bottom: openAbove ? window.innerHeight - rect.top + 4 : undefined,
+      top,
+      // Scrolls if it grows afterwards (an error under the typed date) or the screen is shorter than it.
+      maxHeight: window.innerHeight - top - 8,
+      overflowY: 'auto',
       zIndex: 9999,
     }
   }
@@ -532,6 +553,7 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
         <label className={`flex h-8 items-center gap-1.5 rounded-lg phone:h-11 border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] pl-2.5 pr-1.5 text-sm focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]`}>
           {label && <span className="whitespace-nowrap text-xs font-medium text-[rgb(var(--text-tertiary))]">{label}</span>}
           <input
+            // allow-native-form-control: the date picker's own control, built into the shared calendar
             id={id}
             type="date"
             value={value || ''}
@@ -549,6 +571,7 @@ export function DateInput({ id, value, onChange, calendarSystem = 'gregorian', l
     <div className={className}>
       {label && <label htmlFor={fieldId} className="block text-xs font-medium text-[rgb(var(--text-secondary))] mb-1.5">{label}</label>}
       <input
+        // allow-native-form-control: the date picker's own control, built into the shared calendar
         id={fieldId}
         type="date"
         value={value || ''}

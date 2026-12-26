@@ -4,7 +4,7 @@
 
 import { test, expect } from '../../fixtures/test'
 import { collectConsoleErrors, expectNoConsoleErrors } from '../../fixtures/roles'
-import { mockAcademicsApi } from '../../fixtures/academics'
+import { mockAcademicsApi, ACADEMICS_ROSTER } from '../../fixtures/academics'
 
 test.describe('Academics students', () => {
   test.beforeEach(async ({ page }) => {
@@ -67,5 +67,64 @@ test.describe('Academics students — empty state', () => {
     await expect(page.getByText(/could not be loaded|module error/i)).toHaveCount(0)
     // No roster names present.
     await expect(page.getByText('Aarav Sharma')).toHaveCount(0)
+  })
+})
+
+test.describe('Academics students — admitting from Today', () => {
+  // The session is seeded: the sign-in form itself is not exercised here.
+  test('admits a student and finds them in Students', async ({ page }) => {
+    test.setTimeout(60_000)
+    await page.clock.setFixedTime(new Date('2026-02-10T04:30:00Z'))
+    const roster: Array<Record<string, unknown>> = [...ACADEMICS_ROSTER]
+    await mockAcademicsApi(page, { students: roster })
+    const admissions: Array<{ student: { firstName: string; lastName: string } & Record<string, unknown>; enrollment: Record<string, unknown> }> = []
+    await page.route('**/api/academics/schools/*/years/*/admissions**', (route) => {
+      const body = route.request().postDataJSON()
+      admissions.push(body)
+      const { firstName, lastName } = body.student
+      roster.push({ id: 'stu-new', studentId: 'stu-new', firstName, lastName, fullName: `${firstName} ${lastName}`, gradeLevel: '9', currentGradeLevel: '9', status: 'active', studentNumber: '004' })
+      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ studentId: 'stu-new', studentNumber: '004', enrollmentId: 'enr-new', outcome: 'admitted' }) })
+    })
+
+    await page.goto('/home')
+    await page.getByRole('link', { name: 'Admit a student' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Admit a student' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Admit the child' })).toBeDisabled()
+
+    // The family comes first, found by the parent's mobile; a new number names its parents.
+    await page.getByRole('textbox', { name: 'Parent\'s mobile' }).fill('9800000000')
+    await page.getByRole('textbox', { name: 'Mother\'s name' }).fill('Maya Gurung')
+
+    await page.getByRole('textbox', { name: 'Given name' }).fill('Sunita')
+    await page.getByRole('textbox', { name: 'Family name' }).fill('Gurung')
+    // This school keeps the Bikram Sambat calendar: 21 Falgun 2068 is 4 March 2012.
+    await page.locator('button#admit-dob').click()
+    const typed = page.getByRole('textbox', { name: 'Type the date (BS)' })
+    await typed.fill('2068/11/21')
+    await typed.press('Enter')
+    await page.getByRole('radio', { name: 'Girl' }).click()
+
+    await page.getByRole('combobox', { name: 'Grade', exact: true }).selectOption('9')
+    // The button takes the child's name once it is typed.
+    await page.getByRole('button', { name: 'Admit Sunita' }).click()
+
+    await expect.poll(() => admissions.length).toBe(1)
+    // What the page sent, field by field: the mocked server accepts anything.
+    expect(admissions[0].student).toMatchObject({
+      firstName: 'Sunita',
+      lastName: 'Gurung',
+      dateOfBirth: '2012-03-04',
+      gender: 'female',
+      currentGradeLevel: '9',
+      guardians: [{ firstName: 'Maya', lastName: 'Gurung', phone: '9800000000', isPrimary: true }],
+    })
+    expect(admissions[0].enrollment).toMatchObject({ gradeLevel: '9' })
+    await expect(page.getByRole('main').getByText(/Sunita Gurung/).first()).toBeVisible()
+
+    await page.getByRole('link', { name: 'Students', exact: true }).first().click()
+    const students = page.getByRole('grid', { name: 'Students' })
+    await page.getByRole('searchbox', { name: 'Search students' }).fill('Sunita')
+    await expect(students.getByRole('gridcell', { name: /^Sunita Gurung 004/ })).toBeVisible()
+    await expect(students.getByRole('gridcell', { name: /^Aarav Sharma/ })).toHaveCount(0)
   })
 })

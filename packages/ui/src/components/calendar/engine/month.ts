@@ -73,7 +73,7 @@ export function monthDays(days: readonly MonthDate[], items: readonly CalendarIt
     const exam = isExam(dates, day.date)
     const closed = closureOn(dates, day.date)
     // The exam rule says these; the closed day's name says why it is shut, so its cell needs no line for it.
-    const ruled = (item: CalendarItem) => exam && (item.fold ?? item.opens) !== undefined && kinds.layerOf(item.kind) === 'exams'
+    const ruled = (item: CalendarItem) => kinds.layerOf(item.kind) === 'exams' && (item.opens !== undefined || (exam && item.fold !== undefined))
     const named = (item: CalendarItem) => closed !== undefined && kinds.layerOf(item.kind) === 'holidays'
     const list = dayRows(
       items.filter((item) => !ruled(item)),
@@ -127,7 +127,7 @@ function layBars(week: MonthDay[], leave: readonly CalendarItem[]) {
     const status = on.length > 1 ? item.status?.word : undefined
     runs.push({ from: on[0]!, to: on[on.length - 1]!, bar: { id: item.id, type: 'leave', title: item.short ?? item.title, ...(status && { status }) } })
   }
-  runs.sort((a, b) => a.from - b.from || Number(b.bar.type === 'exam') - Number(a.bar.type === 'exam'))
+  runs.sort((a, b) => a.from - b.from || Number(b.bar.type === 'exam') - Number(a.bar.type === 'exam') || b.to - a.to)
   const ends: number[] = []
   for (const { from, to, bar } of runs) {
     let lane = ends.findIndex((end) => end < from)

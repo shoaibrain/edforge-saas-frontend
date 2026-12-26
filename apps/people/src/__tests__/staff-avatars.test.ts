@@ -25,6 +25,7 @@ describe('staff avatars', () => {
     const hits = sources(SRC)
       .filter((f) => /personPicture\(\s*'staff'|RowInitials|personKind="staff"/.test(readFileSync(f, 'utf8')))
       .map((f) => relative(SRC, f))
-    expect(hits).toEqual(['components/people-ui/StaffAvatar.tsx'])
+    // The profile's head is the Record kit's: it reads the photo the way StaffAvatar does (useApiImage, rowPhotoPath).
+    expect(hits).toEqual(['components/people-ui/StaffAvatar.tsx', 'routes/staff/profile.tsx'])
   })
 })

@@ -54,7 +54,7 @@ export function RefundWaiting({ title, what, note, approveLabel, onApprove, onDe
 }
 
 /** A decline carries a note for the person who asked; it can't be sent without one. */
-export function DeclineSheet({ open, title, asker, busy, onConfirm, onCancel }: { open: boolean; title: string; asker: string; busy: boolean; onConfirm: (reason: string) => void; onCancel: () => void }) {
+export function DeclineSheet({ open, title, asker, busy, offline, onConfirm, onCancel }: { open: boolean; title: string; asker: string; busy: boolean; offline?: string; onConfirm: (reason: string) => void; onCancel: () => void }) {
   const { t } = useTranslation('payments')
   const [reason, setReason] = useState('')
   const [shown, setShown] = useState(open)
@@ -71,14 +71,14 @@ export function DeclineSheet({ open, title, asker, busy, onConfirm, onCancel }: 
       body={
         <div className="flex flex-col gap-2">
           <Input aria-label={t('receiptPage.declineWhy', { name: asker })} placeholder={t('receiptPage.declineWhy', { name: asker })} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} disabled={busy} />
-          <p className="m-0 text-xs text-text-secondary">{t('receiptPage.declineHint', { name: asker })}</p>
+          <p className="m-0 text-xs text-text-secondary">{offline ?? t('receiptPage.declineHint', { name: asker })}</p>
         </div>
       }
       confirmLabel={t('receiptPage.declineConfirm')}
       cancelLabel={t('actions.cancel')}
       tone="primary"
       busy={busy}
-      confirmDisabled={reason.trim().length === 0}
+      confirmDisabled={!!offline || reason.trim().length === 0}
       onConfirm={() => onConfirm(reason.trim())}
       onCancel={onCancel}
     />

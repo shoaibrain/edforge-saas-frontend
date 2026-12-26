@@ -11,7 +11,7 @@ export interface ClassroomSearch {
   focus?: 'today' | 'attendance' | 'marks' | 'grade' | 'blank'
   grade?: string
   student?: string
-  mode?: 'add' | 'roster' | 'rolls' | 'close' | 'attendance' | 'marks' | 'finalize' | 'new' | 'edit'
+  mode?: 'add' | 'roster' | 'rolls' | 'close' | 'attendance' | 'marks' | 'finalize' | 'new' | 'edit' | 'post'
   term?: string
   lens?: 'register'
   date?: string
@@ -25,7 +25,7 @@ const opt = <T extends z.ZodTypeAny>(schema: T, value: unknown) => schema.option
 export function parseClassroomSearch(search: Record<string, unknown>): ClassroomSearch {
   const rawTab = opt(z.enum(['classwork', 'people', 'progress', 'grades', 'attendance']), search.tab)
   const view = opt(z.enum(['overview', 'gradebook', 'attendance']), search.view)
-  let mode = opt(z.enum(['add', 'roster', 'rolls', 'close', 'attendance', 'marks', 'finalize', 'new', 'edit']), search.mode)
+  let mode = opt(z.enum(['add', 'roster', 'rolls', 'close', 'attendance', 'marks', 'finalize', 'new', 'edit', 'post']), search.mode)
   let lens = opt(z.enum(['marks', 'register']), search.lens)
   const legacy = rawTab === 'grades' || rawTab === 'attendance'
   const tab = legacy ? 'progress' : rawTab

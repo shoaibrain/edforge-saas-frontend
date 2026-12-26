@@ -7,12 +7,14 @@ import type {
   CreateGuardianFormDto,
   CreateNoticeDto,
   GuardianFormListDto,
+  GuardianFormRemindResultDto,
   GuardianFormResponseDto,
   GuardianFormResponsesListDto,
   GuardianFormStudentResponseDto,
   NoticeListDto,
   NoticeReadersDto,
   NoticeReceiptsDto,
+  NoticeRemindResultDto,
   NoticeResponseDto,
   SubmitGuardianFormResponseDto,
   UpdateGuardianFormDto,
@@ -21,7 +23,11 @@ import type {
 import type { RoleContext } from '../../index'
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { asStaff, given, metaFor, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
-import type { FormReminded, NoticeReminded } from './unpublished'
+
+/** `nobody`: everyone has read it. `disabled`: messages from the school are off. */
+export type NoticeReminded = NoticeRemindResultDto
+/** A form's reminder, counted in guardians. */
+export type FormReminded = GuardianFormRemindResultDto
 
 const NOTICES = '/academics/notices'
 const FORMS = '/academics/forms'

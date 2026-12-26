@@ -61,7 +61,9 @@ async function serveReadyExams(page: Page): Promise<void> {
 // Today (approved design) has no "exams ready to publish" or "classrooms expected today" figure, and no other
 // surface shows either to the admin this signs in, so neither can be compared. Today's late money and
 // today's payments are compared with Finance's.
-const MUST_COMPARE = ['owed', 'late', 'students', 'marked', 'classroomsTaken', 'paymentsToday']
+// The approved Academics overview draws no "marked" figure (it names the classes still to take attendance),
+// so no surface is left to compare it with. Where one still shows it, the check above holds it to one value.
+const MUST_COMPARE = ['owed', 'late', 'students', 'classroomsTaken', 'paymentsToday']
 
 const QUIET_MS = 2_000
 const CAP_MS = 20_000
