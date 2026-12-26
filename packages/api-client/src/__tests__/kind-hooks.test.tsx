@@ -289,6 +289,7 @@ const message = [
   write('useSendMessage', () => kinds.useSendMessage(S, 'v1'), { text: 'Hi' }, 'POST', `${M}/v1/messages`, { schoolId: S, text: 'Hi' }),
   write('useMarkConversationRead', () => kinds.useMarkConversationRead(S, 'v1'), 41, 'POST', `${M}/v1/read`, { schoolId: S, seq: 41 }),
   read('useSchoolMessages', () => kinds.useSchoolMessages(S), '/messages/system/inbox', { schoolId: S }),
+  read('useStaffInbox', () => kinds.useStaffInbox(S), '/messages/inbox', { schoolId: S }),
   read('useMessagePrefs', () => kinds.useMessagePrefs(S), '/messages/preferences', { schoolId: S }),
   write('useSaveMessagePrefs', () => kinds.useSaveMessagePrefs(S), { push: true, mutedCategories: [] }, 'PUT', '/messages/preferences', { push: true, mutedCategories: [], schoolId: S }),
   read('usePushKey', () => kinds.usePushKey(), '/messages/push/key'),

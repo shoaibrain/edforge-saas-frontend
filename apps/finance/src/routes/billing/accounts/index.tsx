@@ -162,7 +162,8 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const [promise, setPromise] = useState<AccountRow | null>(null)
   const notes = useCreateCollectionNote(schoolId)
 
-  const failed = !!list.error && list.items.length === 0
+  // A later page that failed leaves a preset or grade with no rows: the unread pages may hold matches.
+  const failed = !!list.error && (list.items.length === 0 || rows.length === 0)
   const state: ListStateKind | null = failed ? 'error' : !settingsReady || (list.isLoading && list.items.length === 0) || readOn ? 'loading' : rows.length === 0 ? (url.narrowed || view.chip !== 'all' ? 'filtered' : 'empty') : null
 
   // Every row of the view, once every page is loaded: an export of a part would read as the whole.
@@ -288,7 +289,9 @@ function Accounts({ schoolId }: { schoolId: string }) {
           {byFamily ? k('byStudent') : k('byFamily')}
         </Button>
       )}
-      {byFamily ? (
+      {byFamily && families.error && families.items.length === 0 ? (
+        <ErrorState size="inline" title={l('empty.error')} onRetry={() => void families.refetch()} />
+      ) : byFamily ? (
         <AccountFamiliesList
           families={families.items}
           loading={families.isLoading}
