@@ -208,7 +208,7 @@ describe('papers', () => {
     expect(gradesWithoutPaper([p], ['9', '10', '8'])).toEqual(['8'])
   })
 
-  it('diffs papers: create, patch, remove, and replace (create first) when parts change', () => {
+  it('diffs papers: create, patch, remove, and changes parts in place (never delete and add: marks)', () => {
     const saved = [
       { examCourseId: 'p1', courseId: 'a', maxMarks: 100, passingMarks: 35, learningStandardIds: ['ls'] },
       { examCourseId: 'p2', courseId: 'b', maxMarks: 100, passingMarks: 35 },
@@ -221,8 +221,10 @@ describe('papers', () => {
       paperDraftFromCourse(course({ courseId: 'd' }), 35),
     ]
     const d = diffPapers(saved, drafts)
-    expect(d.replace.map((r) => [r.old.examCourseId, r.draft.learningStandardIds])).toEqual([['p1', ['ls']]])
-    expect(d.update).toEqual([{ draft: drafts[1], examCourseId: 'p2', data: { passingMarks: 40, creditHours: 4 } }])
+    expect(d.update).toEqual([
+      { draft: drafts[0], examCourseId: 'p1', data: { components: [{ code: 'TH', label: 'Theory', fullMarks: 75, passMarks: 27 }, { code: 'PR', label: 'Practical', fullMarks: 25, passMarks: 9 }], passingMarks: 36, creditHours: 4 } },
+{ draft: drafts[1], examCourseId: 'p2', data: { passingMarks: 40, creditHours: 4 } },
+    ])
     expect(d.create.map((c) => c.courseId)).toEqual(['d'])
     expect(d.remove.map((r) => r.examCourseId)).toEqual(['p3'])
   })
