@@ -8,22 +8,25 @@
  */
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
-import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto } from '../fixtures/sample-school'
+import { type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto, GRADE_LEVEL_OPTIONS } from '@aibrains/shared-types'
+import { SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf, workspaceSettingsDto, staffDto, staffNamed, classByKey, userIdOf, academicYearDto, schoolDto } from '../fixtures/sample-school'
 import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
-import { TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
+import { childBus, tripAt, TRANSPORT_RULES } from '../fixtures/sample-school/transport'
+import { CHANGED_BODY, DRAWN_NOTICE, drawnNotice, sampleTags } from '../fixtures/sample-school/notices'
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
+import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
+import { formsList } from '../fixtures/sample-school/forms-list'
+import { surveyForm, surveyResponses, tripForm, tripResponses } from '../fixtures/sample-school/form-answers'
+import { DRAWN_INVOICE, askedVoid, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, expectedNotes } from '../fixtures/sample-school/money'
+import { SWITCHES_ON, scoresAsked, cashTodayOf, moneyDashboard, paymentsSummaryOf, switchesOn, configuration } from './sample-school'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
-import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
-import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
-import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -260,6 +263,27 @@ const collectors = (answer: Parameters<typeof http.get>[1]) => http.get('/api/ac
 
 /** The moment and the last place the lost-signal states draw. */
 export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, '08:03') }, parent: { now: at(TODAY, '08:10'), last: at(TODAY, '08:03') } } as const
+
+const NOTICE = 'final-notices-compose'
+const drawn = (...args: Parameters<typeof drawnNotice>) => http.get(`/api/academics/notices/${DRAWN_NOTICE}`, () => HttpResponse.json(drawnNotice(...args)))
+/**
+ * The conflict: the live notice as it was opened, then, in the seconds after Save is refused, Daniel
+ * Okafor's edit of 10:41 AM. Held by the time of the refusal, so every capture starts on the notice as opened.
+ */
+function changedUnderneath(): HttpHandler[] {
+  let refusedAt = 0
+  const refused = () => Date.now() - refusedAt < 10_000
+  const live = { status: 'published' as const, updatedAt: '2027-02-10T15:00:00.000Z' }
+  return [
+    http.get(`/api/academics/notices/${DRAWN_NOTICE}`, () => HttpResponse.json(refused() ? drawnNotice('bus', { ...live, body: CHANGED_BODY, version: 4, updatedAt: '2027-02-10T17:41:00.000Z' }) : drawnNotice('bus', live))),
+    http.patch(`/api/academics/notices/${DRAWN_NOTICE}`, () => {
+      refusedAt = Date.now()
+      return HttpResponse.json({ code: 'NOTICE_CHANGED', message: 'The notice changed' }, { status: 409 })
+    }),
+  ]
+}
+const noticesOff = http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadNotices: false } }))
+const publishFails = http.patch(`/api/academics/notices/${DRAWN_NOTICE}`, () => HttpResponse.json({ message: 'unavailable' }, { status: 503 }))
 
 /** A quiet morning: every class took attendance, no leave is waiting, every exam paper is written. */
 const QUIET_MORNING: readonly HttpHandler[] = [
@@ -607,6 +631,38 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
 }
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  'final-notices-board:default': [],
+  'pending-forms-list:default': [],
+  'pending-forms-list:off': [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadGuardianForms: false } }))],
+  'pending-forms-list:empty': [http.get(`${A}/forms`, () => HttpResponse.json({ items: [] }))],
+  'pending-forms-list:loading': [http.get(`${A}/forms`, held)],
+  'pending-forms-list:error': [http.get(`${A}/forms`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
+  'pending-forms-list:offline': [],
+  'pending-forms-list:big': [http.get(`${A}/forms`, () => HttpResponse.json({ items: formsList(true) }))],
+  'pending-forms-responses:default': [],
+  'pending-forms-responses:teacher': [
+    http.get(`${A}/forms/:formId`, () => HttpResponse.json(surveyForm())),
+    http.get(`${A}/forms/:formId/responses`, ({ request }) => HttpResponse.json(surveyResponses(new URL(request.url).searchParams.get('state') ?? 'answered'))),
+  ],
+  'pending-forms-responses:offline': [],
+  'pending-forms-responses:closed': [http.get(`${A}/forms/:formId`, () => HttpResponse.json({ ...tripForm(), status: 'closed' }))],
+  'pending-forms-responses:empty': [http.get(`${A}/forms/:formId/responses`, ({ request }) => {
+    const all = tripResponses('missing')
+    const asked = tripResponses('answered')
+    return HttpResponse.json(new URL(request.url).searchParams.get('state') === 'missing' && all.state === 'missing' && asked.state === 'answered'
+      ? { state: 'missing', missingStudentIds: [...all.missingStudentIds, ...asked.items.map((i) => i.studentId)], missingTotal: all.missingTotal + asked.items.length }
+      : { state: 'answered', items: [] })
+  })],
+  'pending-forms-responses:error': [http.get(`${A}/forms/:formId/responses`, () => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 }))],
+  'pending-forms-responses:loading': [http.get(`${A}/forms/:formId/responses`, held)],
+  'pending-forms-responses:off': [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadGuardianForms: false } }))],
+  'pending-forms-compose:default': [http.get(`${A}/forms/${DRAFT_FORM}`, () => HttpResponse.json(draftForm()))],
+  'pending-forms-compose:published': [http.get(`${A}/forms/${DRAFT_FORM}`, () => HttpResponse.json({ ...draftForm(), status: 'published' }))],
+  'pending-forms-compose:loading': [http.get(`${A}/forms/${DRAFT_FORM}`, held)],
+  'pending-forms-compose:error': [http.get(`${A}/forms/${DRAFT_FORM}`, failed('Form'))],
+  'pending-forms-compose:off': [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadGuardianForms: false } }))],
+  'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
+  'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
@@ -680,11 +736,18 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${MESSAGES}:loading`]: inbox(held),
   [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
   [`${MESSAGES}:offline`]: [],
+  [`${NOTICE}:default`]: [drawn('bus')],
+  [`${NOTICE}:scheduled`]: [drawn('scheduled')],
+  [`${NOTICE}:staff`]: [drawn('staff')],
+  [`${NOTICE}:too-large`]: [drawn('tag'), http.get('/api/academics/schools/:schoolId/tags', () => HttpResponse.json(sampleTags(3240)))],
+  [`${NOTICE}:empty`]: [],
+  [`${NOTICE}:loading`]: [http.get('/api/tenants/my/settings', held)],
+  [`${NOTICE}:error`]: [drawn('bus'), publishFails],
+  [`${NOTICE}:offline`]: [drawn('bus')],
+  [`${NOTICE}:conflict`]: changedUnderneath(),
+  [`${NOTICE}:off`]: [noticesOff],
   [`${MESSAGES}:big`]: [],
   [`${MESSAGES}:second`]: [],
-  'final-notices-board:default': [],
-  'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
-  'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
   [`${ABSENCE}:default`]: absentMorning,
   [`${TEXT_QUEUE}:default`]: absentMorning,
   // Nobody absent, or a read that failed.
