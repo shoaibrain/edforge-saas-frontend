@@ -137,7 +137,7 @@ export function useAttendanceToday(schoolId: Id, academicYearId: Id, date: strin
   })
   return useMemo(() => {
     const of = (pick: keyof AttendanceToday) => read({ data, error }, canRead, (overview) => attendanceToday(overview)[pick])
-    return { in: of('in'), late: of('late'), absent: of('absent'), notMarked: of('notMarked'), classes: read({ data, error }, canRead, homeroomClasses) }
+    return { in: of('in'), late: of('late'), absent: of('absent'), remote: of('remote'), notMarked: of('notMarked'), classes: read({ data, error }, canRead, homeroomClasses) }
   }, [data, error, canRead])
 }
 
