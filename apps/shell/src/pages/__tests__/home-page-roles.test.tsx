@@ -1,6 +1,6 @@
 /**
  * Every seedable role has a Home (S9-07): staff get the one Today at every width,
- * staff with no school Today's no-school frame, students their dashboard,
+ * staff with no school Today's no-school frame, students their portal,
  * parents the widget layout. The roles are e2e's E2E_ROLES.
  */
 import { render, screen } from '@testing-library/react'
@@ -21,8 +21,9 @@ vi.mock('../../components/today/TodayPage', () => ({
 vi.mock('../../components/today/WideToday', () => ({
   NoSchoolToday: ({ persona }: { persona: string }) => <div data-home="no-school-today">{persona}</div>,
 }))
-vi.mock('../../components/home/StudentDashboard', () => ({
-  StudentDashboard: () => <div data-home="student" />,
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  Navigate: ({ to }: { to: string }) => <div data-home="student-portal">{to}</div>,
 }))
 vi.mock('../../components/dynamic-page', () => ({
   DynamicPageLayout: () => <div data-home="portal" />,
@@ -53,7 +54,7 @@ function home() {
 }
 
 /** Staff get the one Today, which picks its sections from their jobs (TodayPage's own tests). */
-const EXPECTED: Record<string, { kind: 'today' | 'student' | 'portal' }> = {
+const EXPECTED: Record<string, { kind: 'today' | 'student-portal' | 'portal' }> = {
   TenantAdmin: { kind: 'today' },
   Principal: { kind: 'today' },
   VicePrincipal: { kind: 'today' },
@@ -62,7 +63,7 @@ const EXPECTED: Record<string, { kind: 'today' | 'student' | 'portal' }> = {
   Teacher: { kind: 'today' },
   Counselor: { kind: 'today' },
   Nurse: { kind: 'today' },
-  Student: { kind: 'student' },
+  Student: { kind: 'student-portal' },
   Parent: { kind: 'portal' },
 }
 
