@@ -7553,6 +7553,7 @@
     "failedBody": "The scores are safe. Contact EdForge support to make them again.",
     "emptyTitle": "No report cards",
     "emptyBody": "No student has a score in this exam.",
+    "partial_one": "Only the first {{value}} report cards are shown, so publishing is off here.",
     "partial": "Only the first {{value}} report cards are shown, so publishing is off here.",
     "loading": "Loading the results",
     "errorTitle": "Results couldn't load",

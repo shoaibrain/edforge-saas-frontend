@@ -135,7 +135,7 @@ export function ResultsStage({ read, examId }: { read: ExamStageRead; examId: st
         <EmptyState title={k('emptyTitle')} description={k('emptyBody')} />
       ) : (
         <>
-          {whole ? null : <p role="alert" className="mx-1 mb-4 text-phone-footnote text-state-warning-fg">{k('partial', { value: formatNumber(all.length) })}</p>}
+          {whole ? null : <p role="alert" className="mx-1 mb-4 text-phone-footnote text-state-warning-fg">{k('partial', { count: all.length, value: formatNumber(all.length) })}</p>}
           <div className="mb-1 flex items-center justify-between gap-3">
             <h2 className="m-0 text-phone-body font-semibold">{k('reportCards')}</h2>
             <Button variant="plain" onClick={(e) => { from.current = e.currentTarget; setLaid('all') }}>{k('openAll', { value: formatNumber(all.length) })}</Button>
