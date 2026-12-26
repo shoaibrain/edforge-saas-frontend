@@ -222,8 +222,8 @@ function Family({ student, data, canEdit, onOpen }: RecordSubPageProps) {
               <RecordRow
                 key={g.guardianId ?? `${g.firstName} ${g.lastName}`}
                 title={`${g.firstName} ${g.lastName}`}
-                // A contact-restricted guardian never gets Call.
-                sub={[relationshipLabel(g.relationship, t), may === 'restricted' ? k('contactRestricted') : may === 'unchecked' ? k('askOffice') : phone].filter(Boolean).join(' · ')}
+                // A contact-restricted guardian never gets Call, and a family is never told which adult that is.
+                sub={[relationshipLabel(g.relationship, t), may === 'restricted' ? (data.sees.family ? '' : k('contactRestricted')) : may === 'unchecked' ? k('askOffice') : phone].filter(Boolean).join(' · ')}
                 job={!data.sees.family && phone ? { label: k('call'), icon: <Phone aria-hidden="true" />, onPress: () => window.location.assign(`tel:${phone}`) } : undefined}
               />
             )
