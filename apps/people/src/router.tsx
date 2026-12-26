@@ -20,11 +20,15 @@ import { validateAttendanceSearch, validateLeaveSearch, validateProfileSearch, v
 // One chunk per area (named below), not one for the whole module: a phone on a slow
 // link fetches the area it opens. Finer than this, the extra chunks cost more than they save.
 const StaffPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff'))
-const StaffDetailPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/detail'))
+const StaffPersonPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/person'))
 const StaffNewPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/new'))
 const StaffEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/edit'))
 const AttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/attendance'))
 const LeavePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/leave'))
+const ResidencePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence'))
+const RoomsPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence/rooms'))
+const NightPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence/night'))
+const DrivePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/drive'))
 
 // ============================================================================
 // ROOT ROUTE
@@ -60,11 +64,11 @@ const staffNewRoute = createRoute({
     component: StaffNewPage,
 })
 
-// Staff Detail
+// One person: the design 2 profile in the v2 frame, the tabbed page before it (routes/staff/person.tsx).
 const staffDetailRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/staff/$staffId',
-    component: StaffDetailPage,
+    component: StaffPersonPage,
     validateSearch: validateProfileSearch,
 })
 
@@ -74,6 +78,27 @@ const staffEditRoute = createRoute({
     path: '/staff/$staffId/edit',
     component: StaffEditPage,
     validateSearch: validateStaffEditSearch,
+})
+
+// Night attendance
+const nightRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/residence/night-attendance',
+    component: NightPage,
+})
+
+// Residence: its views are chosen in the address
+const residenceRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/residence',
+    component: ResidencePage,
+})
+
+// Rooms and beds
+const roomsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/residence/rooms',
+    component: RoomsPage,
 })
 
 // Leave board
@@ -92,14 +117,25 @@ const attendanceRoute = createRoute({
     validateSearch: validateAttendanceSearch,
 })
 
+// Drive mode: the driver's trip
+const driveRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport/drive',
+    component: DrivePage,
+})
+
 const routeTree = rootRoute.addChildren([
     indexRoute,
     staffRoute,
     staffNewRoute,
     staffDetailRoute,
     staffEditRoute,
+    nightRoute,
+    residenceRoute,
+    roomsRoute,
     leaveRoute,
     attendanceRoute,
+    driveRoute,
 ])
 
 export const router = createRemoteRouter({

@@ -3,12 +3,15 @@
  * the server, a link to the agreement, and nothing when there is none.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 
-const h = vi.hoisted(() => ({ data: undefined as unknown }))
+const h = vi.hoisted(() => ({ data: undefined as unknown, error: null as unknown, paused: false, refetch: vi.fn() }))
 
 vi.mock('@edforge/finance-services', () => ({
-  useStudentAgreementSummary: () => ({ data: h.data }),
+  useStudentAgreementSummary: () => ({ data: h.data, error: h.error, isError: !!h.error, fetchStatus: h.paused ? 'paused' : 'idle', refetch: h.refetch }),
+}))
+vi.mock('@edforge/api-client/errors', () => ({
+  readApiError: (e: { status?: number }) => ({ status: e.status }),
 }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, to, params, search, className }: { children: React.ReactNode; to: string; params?: { agreementId?: string }; search?: Record<string, string>; className?: string }) => (
@@ -37,7 +40,8 @@ const format = (n: number) => `Rs ${n}`
 
 afterEach(() => {
   cleanup()
-  h.data = undefined
+  Object.assign(h, { data: undefined, error: null, paused: false })
+  h.refetch.mockReset()
 })
 
 describe('AccountAgreementCard', () => {
@@ -48,6 +52,20 @@ describe('AccountAgreementCard', () => {
   })
 
   it('renders nothing while the summary is absent', () => {
+    const { container } = render(<AccountAgreementCard schoolId="s" studentId="stu-1" settings={settings} format={format} />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it.each([['the read fails', { error: { status: 500 } }], ['the read waits offline', { paused: true }]])('says so and offers to try again when %s', (_, state) => {
+    Object.assign(h, state)
+    render(<AccountAgreementCard schoolId="s" studentId="stu-1" settings={settings} format={format} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('studentAccount.agreementHistory.failed')
+    fireEvent.click(screen.getByRole('button', { name: 'studentAccount.agreementHistory.retry' }))
+    expect(h.refetch).toHaveBeenCalled()
+  })
+
+  it.each([403, 404])('stays out of the way on a %i', (status) => {
+    h.error = { status }
     const { container } = render(<AccountAgreementCard schoolId="s" studentId="stu-1" settings={settings} format={format} />)
     expect(container).toBeEmptyDOMElement()
   })
