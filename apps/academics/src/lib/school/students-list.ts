@@ -150,9 +150,9 @@ export function isLeader(persona: StudentsPersona): boolean {
   return persona === 'admin' || persona === 'principal' || persona === 'vice-principal'
 }
 
-/** Absent today, with a call on each row, is the admin's and the principal's. */
+/** Absent today, with a call on each row, is the leaders': the vice principal follows up on students. */
 export function callsAbsent(persona: StudentsPersona): boolean {
-  return persona === 'admin' || persona === 'principal'
+  return isLeader(persona)
 }
 
 /** A parent's phone in full for leaders and the office; anyone else sees "(970) •••-0123". */
