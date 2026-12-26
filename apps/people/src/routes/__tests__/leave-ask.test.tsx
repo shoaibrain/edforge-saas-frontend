@@ -30,7 +30,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype: world.archetype }) }))
-vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: (flag: string) => ['acadStudentLeaveQueue', 'acadLeaveAsk'].includes(flag) }))
+vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: (flag: string) => ['acadLeaveAsk'].includes(flag) }))
 vi.mock('@edforge/date-utils', async (orig) => {
   const real = await orig<{ useSchoolDate: () => object }>()
   return { ...real, useSchoolToday: () => TODAY, useSchoolDate: () => ({ ...real.useSchoolDate(), today: TODAY, calendar: world.calendar }) }
