@@ -95,10 +95,14 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const staff = role === 'Staff'
   const me = useMyParty(persona)
   const own = segmentsFor(persona)
+  // Every staff login reads both stores: an urgent alert can land in either, whatever the role's segments.
   const sent = useStaffInbox(schoolId, { canRead: staff })
+  const system = useSchoolMessages(schoolId, { role, canRead: staff || own.includes('school') })
+  const unasked = (state: ReadState) => (!own.includes('school') && (state === 'refused' || state === 'off') ? null : state)
   const staffState = staff && sent.state !== 'refused' && sent.state !== 'off' ? sent.state : null
+  const systemState = unasked(system.state)
   // Roles drawn without "From the school" get it once something was sent to them, or couldn't be read.
-  const added = !own.includes('school') && (sent.rows.length > 0 || staffState === 'failed')
+  const added = !own.includes('school') && (system.rows.length > 0 || sent.rows.length > 0 || staffState === 'failed' || systemState === 'failed')
   const segments: readonly Segment[] = added ? [...own, 'school'] : own
   const asked = typeof search.view === 'string' ? search.view : null
   const segment = asked === 'school' && added ? 'school' : openingSegment(persona, asked)
@@ -106,11 +110,10 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   const when: When = { timeZone: settings.timezone, language: i18n.language, today: schoolToday(settings.timezone), yesterdayWord: t('yesterday') }
   const talks = useConversations(schoolId, { role, canRead: segments.some((s) => s !== 'school') })
-  const system = useSchoolMessages(schoolId, { role, canRead: own.includes('school') })
-  const schoolRows = newestFirst([...(own.includes('school') ? system.rows : []), ...sent.rows.map(asNote)])
+  const schoolRows = newestFirst([...system.rows, ...sent.rows.map(asNote)])
   const school = {
     rows: schoolRows,
-    state: schoolState(own.includes('school') ? system.state : null, staffState, schoolRows.length),
+    state: schoolState(systemState, staffState, schoolRows.length),
     hasMore: system.hasMore || sent.hasMore,
     error: system.error ?? sent.error,
     loadMore: () => {
@@ -118,7 +121,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
       if (sent.hasMore) sent.loadMore()
     },
     refetch: () => {
-      if (own.includes('school')) system.refetch()
+      if (staff || own.includes('school')) system.refetch()
       if (staff) sent.refetch()
     },
   }
