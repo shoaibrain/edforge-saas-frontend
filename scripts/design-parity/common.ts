@@ -42,6 +42,8 @@ export interface MapEntry {
   state?: string
   size?: string
   open?: { role: 'button' | 'link' | 'tab'; name: string }
+  /** A sheet that opens on another view's route: the query the capture adds, `$params` filled like the route's (map-check: sheets only). */
+  search?: string
   /** After `open`: more clicks, typing into a field found by its label, or choosing a sample file, in order. */
   steps?: Step[]
   /**
@@ -477,7 +479,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     await page.context().grantPermissions(['geolocation'])
     await page.context().setGeolocation({ latitude: 39.74, longitude: -104.99 })
   }
-  await page.goto(s.school === 'review' ? sampleRoute(s.id, s.route) : s.route)
+  await page.goto(s.school === 'review' ? sampleRoute(s.id, s.route, s.search) : s.route)
   if (s.score === false) {
     await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
     await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 }).catch(() => undefined)

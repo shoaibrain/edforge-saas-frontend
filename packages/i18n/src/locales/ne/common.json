@@ -9,6 +9,7 @@
   "conflict": {
     "reloaded": "अरू कसैले यो परिवर्तन गर्नुभयो। हामीले फेरि लोड गर्‍यौं; हेरेर फेरि सेभ गर्नुहोस्।"
   },
+  "needsConnection": "इन्टरनेट छैन। यसका लागि जडान चाहिन्छ।",
   "apiBusy": "EdForge व्यस्त छ — केही बेरमा फेरि प्रयास गर्नुहोस्",
   "update": {
     "available": "नयाँ संस्करण उपलब्ध छ",
@@ -100,7 +101,13 @@
       "cellLabel": "{{column}}, पङ्क्ति {{n}}",
       "saveFix": "सच्याइ राख्नुहोस्",
       "leaveThisRowOut": "यो पङ्क्ति छोड्नुहोस्",
-      "notBroughtIn": "ल्याइएन: {{columns}}"
+      "notBroughtIn": "ल्याइएन: {{columns}}",
+      "rowsLeft_one": "{{rows}} पङ्क्ति सच्याउनुपर्छ",
+      "rowsLeft_other": "{{rows}} पङ्क्ति सच्याउनुपर्छ",
+      "questionThenRows_one": "{{questions}} प्रश्न, त्यसपछि {{rows}} पङ्क्ति",
+      "questionThenRows_other": "{{questions}} प्रश्न, त्यसपछि {{rows}} पङ्क्ति",
+      "questionsOnly_one": "{{questions}} प्रश्न",
+      "questionsOnly_other": "{{questions}} प्रश्न"
     },
     "add": {
       "progress": "अहिलेसम्म थपिएका",

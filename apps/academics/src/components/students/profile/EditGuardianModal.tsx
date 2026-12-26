@@ -20,6 +20,7 @@ import { guardianRelationshipSchema, phoneFormatForArchetype } from '@aibrains/s
 import { useUpdateStudent } from '../../../hooks'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { saveGuardians } from '../../../lib/school/save-guardians'
+import { leftOutOf } from '../../../lib/school/not-saved'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -161,6 +162,7 @@ export function EditGuardianModal({
     const before = shown.current?.values
     let found: typeof conflict = null
     let gone = false
+    let reply: object | undefined
     try {
       const saved = await saveGuardians(
         student.studentId,
@@ -183,7 +185,7 @@ export function EditGuardianModal({
           // field this form does not expose survive; the backend replaces the whole array.
           return latest.guardians.map((g) => (g.guardianId === guardianId ? { ...g, ...changed } : g))
         },
-        (body) => updateMutation.mutateAsync({ studentId: student.studentId, data: body, silent: true }),
+        async (body) => (reply = await updateMutation.mutateAsync({ studentId: student.studentId, data: body, silent: true })),
       )
       if (gone) {
         toast.error(t('studentProfile.guardian.gone'))
@@ -194,7 +196,8 @@ export function EditGuardianModal({
         setConflict(found)
         return
       }
-      toast.success(t('studentProfile.guardian.saved'))
+      // The hook has already said what was left out.
+      if (leftOutOf(reply).length === 0) toast.success(t('studentProfile.guardian.saved'))
       onClose()
     } catch (error) {
       const parsed = parseApiError(error)
