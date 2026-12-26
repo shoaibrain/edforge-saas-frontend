@@ -16,7 +16,7 @@ const notice = vi.hoisted(() => ({
   updatedAt: '2027-02-10T14:00:00Z',
   version: 1,
 }))
-const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string>, talksError: undefined as unknown }))
+const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string>, talksError: undefined as unknown, sent: [] as unknown[], sentFailed: false }))
 const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), acked: vi.fn(), started: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
@@ -57,6 +57,10 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
             refetch: vi.fn(),
           }
         : { state: 'off', data: undefined, refetch: vi.fn() }
+    },
+    useStaffInbox: (_s: string, o: { canRead: boolean }) => {
+      if (!o.canRead) return { ...pages([]), state: 'refused' }
+      return state.sentFailed ? { ...pages([]), state: 'failed' } : pages(state.sent)
     },
     useSupervisedConversations: () => {
       calls.reads.push('supervised')
@@ -129,6 +133,8 @@ beforeEach(() => {
   state.talksError = undefined
   state.role = 'parent'
   state.search = {}
+  state.sent = []
+  state.sentFailed = false
   calls.reads.length = 0
   calls.writes.length = 0
   forgetAllUnsent()
@@ -308,5 +314,33 @@ describe('Messages', () => {
     expect(calls.acked).toHaveBeenCalledWith('nt1')
     expect(calls.reads).toContain(`notice:${role}`)
     expect(calls.writes).toContain(`ack:${role}`)
+  })
+
+  const alert = { sendId: 'a1', schoolId: 'sc', subject: 'Absent at night roll call: Test house', body: '1 boarder marked absent on 2027-02-10 with no leave covering the night: Olivia Gordon.', sectionIds: [], sentAt: '2027-02-10T20:10:00Z', sentBy: 'w1' }
+
+  it.each(['staff', 'teacher'])('lists what was sent to a %s under From the school, with the night page on an alert', async (persona) => {
+    state.role = persona
+    state.search = { view: 'school' }
+    state.sent = [alert]
+    render(<MessagesPage />)
+    expect((await screen.findAllByText(alert.subject)).length).toBeGreaterThan(0)
+    expect((await screen.findByRole('link', { name: 'Open night attendance' })).getAttribute('href')).toBe('/people/residence/night-attendance?night=2027-02-10')
+  })
+
+  it.each(['principal', 'warden', 'admin'])('gives a %s From the school once something was sent to them', async (persona) => {
+    state.role = persona
+    state.search = { view: 'school' }
+    state.sent = [alert]
+    render(<MessagesPage />)
+    expect((await screen.findAllByText(alert.subject)).length).toBeGreaterThan(0)
+  })
+
+  it('says it failed, never an empty list, when the staff inbox cannot be read', async () => {
+    state.role = 'principal'
+    state.search = { view: 'school' }
+    state.sentFailed = true
+    render(<MessagesPage />)
+    expect(await screen.findByRole('button', { name: /retry|try/i })).toBeTruthy()
+    expect(screen.queryByText('Nothing from the school yet')).toBeNull()
   })
 })

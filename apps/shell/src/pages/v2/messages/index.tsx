@@ -31,7 +31,7 @@ import {
 } from '@edforge/ui'
 import { useSchoolBranding } from '@edforge/identity-services'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { useConversations, useRecipients, useSchoolMessages, type Conversation, type ReadState, type SchoolMessage } from '@edforge/api-client/hooks'
+import { useConversations, useRecipients, useSchoolMessages, useStaffInbox, type Conversation, type ReadState, type SchoolMessage } from '@edforge/api-client/hooks'
 import { readApiError, type RoleContext } from '@edforge/api-client'
 import { useFramePage } from '@edforge/config/dock-place'
 import { formatSchoolTime, schoolToday } from '@edforge/date-utils'
@@ -42,10 +42,11 @@ import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { v2Role } from '../../../config/nav-v2'
 import { others, titleOf, viewerIn } from './conversation-model'
 import { NotePane } from './NotePane'
+import { asNote, newestFirst, schoolState } from './staff-inbox'
 import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { PageTitle } from '../PageTitle'
 import { NoticesView } from './NoticesView'
-import { openingSegment, segmentsFor, showsSegmentControl, sortIntoSegments, type MessagesPersona, type Segment } from './segments'
+import { openingSegment, segmentsFor, sortIntoSegments, type MessagesPersona, type Segment } from './segments'
 import { ThreadPane } from './ThreadPane'
 import { readUnsent, threadKey, useUnsentChanges, type ThreadUnsent } from './unsent'
 import { useAbout } from './useAbout'
@@ -93,13 +94,34 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const role = contextOf(persona)
   const staff = role === 'Staff'
   const me = useMyParty(persona)
-  const segments = segmentsFor(persona)
-  const segment = openingSegment(persona, typeof search.view === 'string' ? search.view : null)
+  const own = segmentsFor(persona)
+  const sent = useStaffInbox(schoolId, { canRead: staff })
+  const staffState = staff && sent.state !== 'refused' && sent.state !== 'off' ? sent.state : null
+  // Roles drawn without "From the school" get it once something was sent to them, or couldn't be read.
+  const added = !own.includes('school') && (sent.rows.length > 0 || staffState === 'failed')
+  const segments: readonly Segment[] = added ? [...own, 'school'] : own
+  const asked = typeof search.view === 'string' ? search.view : null
+  const segment = asked === 'school' && added ? 'school' : openingSegment(persona, asked)
   const openId = typeof search.c === 'string' ? search.c : undefined
 
   const when: When = { timeZone: settings.timezone, language: i18n.language, today: schoolToday(settings.timezone), yesterdayWord: t('yesterday') }
   const talks = useConversations(schoolId, { role, canRead: segments.some((s) => s !== 'school') })
-  const school = useSchoolMessages(schoolId, { role, canRead: segments.includes('school') })
+  const system = useSchoolMessages(schoolId, { role, canRead: own.includes('school') })
+  const schoolRows = newestFirst([...(own.includes('school') ? system.rows : []), ...sent.rows.map(asNote)])
+  const school = {
+    rows: schoolRows,
+    state: schoolState(own.includes('school') ? system.state : null, staffState, schoolRows.length),
+    hasMore: system.hasMore || sent.hasMore,
+    error: system.error ?? sent.error,
+    loadMore: () => {
+      if (system.hasMore) system.loadMore()
+      if (sent.hasMore) sent.loadMore()
+    },
+    refetch: () => {
+      if (own.includes('school')) system.refetch()
+      if (staff) sent.refetch()
+    },
+  }
   const sorted = sortIntoSegments(talks.rows, persona)
   const unreadNotes = school.rows.filter((n) => !n.readAt).length
   const unreadOf = (s: Segment) => (s === 'school' ? unreadNotes : sorted.unread[s])
@@ -159,9 +181,9 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
       {t('supervised')}
     </button>
   ) : null
-  const bar = showsSegmentControl(persona) || supervise ? (
+  const bar = segments.length > 1 || supervise ? (
     <div className="mb-4 flex flex-wrap items-center gap-2">
-      {showsSegmentControl(persona) && (
+      {segments.length > 1 && (
       <Tabs
         // The design's segments are 32px high here.
         variant="segmented"
