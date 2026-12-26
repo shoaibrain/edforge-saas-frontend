@@ -1,0 +1,37 @@
+/**
+ * Lists that refuse a page larger than this with a 400, which a page shows as an
+ * empty list. The other lists answer any size. A new list with a maximum goes here.
+ */
+interface PageLimit {
+  path: RegExp
+  max: number
+  /** When only one view of the list has the maximum. */
+  view?: string
+}
+
+export const PAGE_LIMITS: readonly PageLimit[] = [
+  { path: /^\/staff$/, max: 100 },
+  { path: /^\/schools\/[^/]+\/staff$/, max: 100 },
+  { path: /^\/schools\/[^/]+\/calendar-dates$/, max: 400 },
+  { path: /^\/calendar-blocks$/, max: 200 },
+  { path: /^\/users$/, max: 100 },
+  { path: /^\/users\/[^/]+\/timeline$/, max: 100 },
+  { path: /^\/audit\/people$/, max: 100 },
+  { path: /^\/academics\/audit$/, max: 100 },
+  { path: /^\/academics\/sections$/, max: 500, view: 'timetable' },
+  { path: /^\/academics\/schools\/[^/]+\/guardians$/, max: 100 },
+  { path: /^\/academics\/schools\/[^/]+\/families\/search$/, max: 20 },
+  { path: /^\/academics\/schools\/[^/]+\/movements$/, max: 200 },
+  { path: /^\/finance\/schools\/[^/]+\/audit$/, max: 100 },
+]
+
+export function pageMax(url: string, params?: Record<string, unknown>): number | undefined {
+  const path = `/${url.split('?')[0]!.replace(/^\/+/, '')}`
+  return PAGE_LIMITS.find((l) => l.path.test(path) && (!l.view || params?.view === l.view))?.max
+}
+
+/** The query with its page size brought within what the list accepts: the next page follows by cursor. */
+export function withinPageMax(url: string, params: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+  const max = pageMax(url, params)
+  return max !== undefined && Number(params?.limit) > max ? { ...params, limit: max } : params
+}

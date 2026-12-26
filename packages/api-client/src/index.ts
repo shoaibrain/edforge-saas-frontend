@@ -8,6 +8,7 @@
  * Shell registers response interceptors (401 redirect, 403 toast) on top.
  */
 
+import { withinPageMax } from './page-limits'
 import axios, {
   type AxiosError,
   type AxiosInstance,
@@ -110,6 +111,8 @@ api.interceptors.request.use(
       config.headers.delete('X-Tenant-Id')
       return config
     }
+
+    config.params = withinPageMax(config.url ?? '', config.params)
 
     try {
       const token = await getIdToken()
