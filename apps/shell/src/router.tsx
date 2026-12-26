@@ -28,6 +28,7 @@ import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
 import { placePage } from './components/layout/PlacePage'
+import { coverParams } from './pages/v2/timetable/cover/href'
 import { todayRedirect, v2FrameOn, v2Role } from './config/nav-v2'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { RoutePending } from './components/RoutePending'
@@ -715,6 +716,12 @@ const academicsTimetableRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { date?: string } =>
     typeof search.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.date) ? { date: search.date } : {},
 })
+// The design's Timetable place (pages/v2/timetable): its Cover a class sheet, ?view=cover.
+const timetablePlaceRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/timetable',
+  component: placePage('timetable', NotFound, undefined, (search) => coverParams(search) !== null),
+})
 const academicsYearRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/setup/year',
@@ -1002,6 +1009,7 @@ const routeTree = rootRoute.addChildren([
     academicsClassesRoute,
     academicsDayRoute,
     academicsTimetableRoute,
+    timetablePlaceRoute,
     academicsRoomsRoute,
     academicsSetupRoute,
     academicsYearRoute,

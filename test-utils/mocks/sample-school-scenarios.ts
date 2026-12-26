@@ -20,6 +20,8 @@ import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoiceP
 import { scoresAsked, SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, switchesOn } from './sample-school'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { MONEY_BIG } from '../fixtures/sample-school/drawn'
+import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn } from './sample-school'
+import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 import { SWITCHES_ON, cashTodayOf, configuration, moneyDashboard, paymentsSummaryOf, scoresAsked } from './sample-school'
