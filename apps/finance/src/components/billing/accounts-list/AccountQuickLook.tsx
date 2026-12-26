@@ -12,6 +12,7 @@ import { useStudentFamily, useStudentPayables } from '@edforge/finance-services'
 import { FollowUpActions, FollowUpCell } from '../follow-up/FollowUpCell'
 import { ageBuckets, daysPastDue, dayLabel, type CalendarKind } from '../../../lib/finance'
 import type { AccountRow } from './accounts-view'
+import { PayerPhone } from './PayerPhone'
 
 export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, gradeLabel, onClose, returnFocus, onPay, onOpen, onRemind, onPromise }: {
   row: AccountRow
@@ -78,9 +79,7 @@ export function AccountQuickLook({ row, schoolId, today, calendar, lang, money, 
           {row.contact.phone && (
             <>
               {' · '}
-              <a href={`tel:${row.contact.phone.replace(/[^\d+]/g, '')}`} className="tabular-nums text-tint hover:underline" aria-label={k('contact.call', { name: row.contact.name, phone: row.contact.phone })}>
-                {row.contact.phone}
-              </a>
+              <PayerPhone contact={row.contact} studentId={row.account.studentId} className="tabular-nums text-tint hover:underline" />
             </>
           )}
         </p>
