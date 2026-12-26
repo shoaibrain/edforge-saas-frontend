@@ -161,4 +161,5 @@
 
 /* The dock lead is clear glass without the glass edge (rollcall 2.0.2). Outside
    the layer, because .ef-glass-clear-control is unlayered. */
-.ef-savebar > .circ.ef-glass-clear-control { border: 0; }
+.ef-savebar > .circ.ef-glass-clear-control,
+[data-task-way-out].ef-glass-clear-control { border: 0; }
