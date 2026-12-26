@@ -25,6 +25,10 @@ const StaffNewPage = lazyRouteComponent(() => import(/* webpackChunkName: "peopl
 const StaffEditPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-staff" */ './routes/staff/edit'))
 const AttendancePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/attendance'))
 const LeavePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-time" */ './routes/leave'))
+const ResidencePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence'))
+const RoomsPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence/rooms'))
+const NightPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence/night'))
+const DrivePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/drive'))
 
 // ============================================================================
 // ROOT ROUTE
@@ -76,6 +80,27 @@ const staffEditRoute = createRoute({
     validateSearch: validateStaffEditSearch,
 })
 
+// Night attendance
+const nightRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/residence/night-attendance',
+    component: NightPage,
+})
+
+// Residence: its views are chosen in the address
+const residenceRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/residence',
+    component: ResidencePage,
+})
+
+// Rooms and beds
+const roomsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/residence/rooms',
+    component: RoomsPage,
+})
+
 // Leave board
 const leaveRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -92,14 +117,25 @@ const attendanceRoute = createRoute({
     validateSearch: validateAttendanceSearch,
 })
 
+// Drive mode: the driver's trip
+const driveRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport/drive',
+    component: DrivePage,
+})
+
 const routeTree = rootRoute.addChildren([
     indexRoute,
     staffRoute,
     staffNewRoute,
     staffDetailRoute,
     staffEditRoute,
+    nightRoute,
+    residenceRoute,
+    roomsRoute,
     leaveRoute,
     attendanceRoute,
+    driveRoute,
 ])
 
 export const router = createRemoteRouter({
