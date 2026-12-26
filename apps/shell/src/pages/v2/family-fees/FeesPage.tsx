@@ -341,7 +341,7 @@ function Family({ schoolId, list }: { schoolId: string; list: ChildOfMine[] }) {
     <PageTitle
       money
       title={t('familyFees.title')}
-      line={school || fresh ? <>{school && <span className="block">{school}</span>}{fresh && <span className={cn('ef-fresh block', !school && (phone ? '-mt-1' : tablet && '-mt-3'))}>{t('fresh.asOf', { ns: 'common', time: fresh })}</span>}</> : undefined}
+      line={school || fresh ? <>{school && <span className="block">{school}</span>}{fresh && <span className={cn('ef-fresh block', !phone && !tablet && 'mt-0.5 text-sm leading-5', !school && (phone ? '-mt-1' : tablet && '-mt-3'))}>{t('fresh.asOf', { ns: 'common', time: fresh })}</span>}</> : undefined}
     />
   )
   // The Finance drawing's own offline band (.f-off): a white card with a hairline.
