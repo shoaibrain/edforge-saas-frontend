@@ -9,11 +9,8 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
-import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, classByKey, name, relatedId, studentNamed, studentsOf, sampleFamily, workspaceSettingsDto, staffDto, staffNamed, userIdOf, academicYearDto } from '../fixtures/sample-school'
-import { SECTIONS, addDays, at, attendanceOverview, lessonSectionDto, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
+import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto } from '../fixtures/sample-school'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
@@ -21,26 +18,12 @@ import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { CHANGED_BODY, DRAWN_NOTICE, drawnNotice, sampleTags } from '../fixtures/sample-school/notices'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
-import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked } from './sample-school'
-import { schoolDto } from '../fixtures/sample-school'
-import { SECTIONS, courseDto, lessonSectionDto } from '../fixtures/sample-school/day'
-import { LESSONS } from '../fixtures/sample-school/drawn'
+import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
+import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
-import { scoresAsked, SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, switchesOn, configuration } from './sample-school'
-import { coverHandlers, drawnOffer } from './sample-school-cover'
-import { MONEY_BIG } from '../fixtures/sample-school/drawn'
-import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
-import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
-import { configuration } from './sample-school'
-import { scoresAsked, switchesOn, SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, configuration } from './sample-school'
-import { DRAWN_INVOICE, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, drawnAccount, expectedNotes, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
-import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
-import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
-import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
-import { configuration } from './sample-school'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -727,9 +710,6 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${NOTICE}:off`]: [noticesOff],
   [`${MESSAGES}:big`]: [],
   [`${MESSAGES}:second`]: [],
-  'final-notices-board:default': [],
-  'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
-  'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
   [`${ABSENCE}:default`]: absentMorning,
   [`${TEXT_QUEUE}:default`]: absentMorning,
   // Nobody absent, or a read that failed.
