@@ -9,18 +9,19 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf, workspaceSettingsDto, staffNamed, userIdOf, staffDto, academicYearDto, classByKey } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto } from '../fixtures/sample-school/day'
+import { SAMPLE, classByKey, name, relatedId, studentNamed, studentsOf, sampleFamily, workspaceSettingsDto, staffDto, staffNamed, userIdOf, academicYearDto } from '../fixtures/sample-school'
+import { SECTIONS, addDays, at, attendanceOverview, lessonSectionDto, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
+import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
 import { scoresAsked, SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, switchesOn, configuration } from './sample-school'
 import { sampleTalks } from '../fixtures/sample-school/messages'
-import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
+import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 
@@ -857,6 +858,14 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${SCORES}:error`]: [scores(() => HttpResponse.json({ message: 'Scores could not be read' }, { status: 500 }))],
   [`${SCORES}:loading`]: [scores(held)],
 
+  // The whole school's week as the design draws it.
+  ...Object.fromEntries(['default', 'quicklook', 'find', 'week', 'school', 'offline'].map((state) => [`academics-timetable-whole-school:${state}`, timetableHandlers()])),
+  'academics-timetable-whole-school:friday': [...timetableHandlers(), ...winterPaperHandlers()],
+  'academics-timetable-whole-school:no-access': [http.get('/api/academics/sections', ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? HttpResponse.json({ message: 'Forbidden' }, { status: 403 }) : undefined))],
+  'academics-timetable-whole-school:big': timetableHandlers({ big: true }),
+  'academics-timetable-whole-school:empty': [http.get('/api/academics/sections', ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? HttpResponse.json({ date: '2027-02-10', schoolId: SAMPLE.school.id, isSchoolDay: true, bell: null, periods: [] }) : undefined))],
+  'academics-timetable-whole-school:error': [http.get('/api/academics/sections', ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? HttpResponse.json({ message: 'The timetable could not be read' }, { status: 500 }) : undefined))],
+  'academics-timetable-whole-school:loading': [http.get('/api/academics/sections', async ({ request }) => { if (new URL(request.url).searchParams.get('view') === 'timetable') await delay('infinite') })],
   [`${COVER}:default`]: [],
   // Elena Cooper was asked at 10:48 AM and hasn't answered.
   [`${COVER}:asked`]: coverHandlers({ persona: 'admin', offers: [drawnOffer('asked')] }),
