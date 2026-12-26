@@ -2,8 +2,9 @@
  * Calendar app kit (#717 CK-03a): the event and layer roles, their colours
  * (calendar spec §4.2) and the words, from the `calendar` namespace.
  */
+import { createContext, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { adMonthShort, bsMonthName, bsRange, localDigits, weekdayName } from '@edforge/date-utils'
+import { adMonthShort, localDigits, schoolMonths, weekdayName, type SchoolCalendarSystem } from '@edforge/date-utils'
 
 export type CalendarRole = 'event' | 'closure' | 'exam' | 'staff' | 'fee' | 'leave' | 'timetable'
 
@@ -66,14 +67,29 @@ export const ROLE_CLASSES: Record<CalendarRole, { band: string; mark: string; in
   },
 }
 
+/**
+ * The calendar the school counts in. Bikram Sambat unless a page says otherwise;
+ * a Gregorian school's page wraps its views in the provider, and then months and
+ * day numbers are Gregorian and no second date is written beside them.
+ */
+const CalendarSystemContext = createContext<SchoolCalendarSystem>('bikram_sambat')
+export const CalendarSystemProvider = CalendarSystemContext.Provider
+export function useSchoolMonths() {
+  return schoolMonths(useContext(CalendarSystemContext))
+}
+
 const isNe = (lang?: string | null) => /^ne(\b|[-_])/i.test(lang ?? '')
 
 export function useCalendarKitText() {
   const { t, i18n } = useTranslation('calendar')
   const lang = i18n.language
+  const months = useSchoolMonths()
+  const gregorian = months.system === 'gregorian'
   const n = (value: string | number) => localDigits(value, lang)
   const tc = (key: string, defaultValue: string, values: Record<string, unknown> = {}) => t(key, { defaultValue, ...values })
+  /** The Gregorian date written beside a Bikram Sambat one; empty for a Gregorian school. */
   const adDay = (iso: string, withYear = false) => {
+    if (gregorian) return ''
     const text = `${adMonthShort(Number(iso.slice(5, 7)), lang)} ${n(Number(iso.slice(8, 10)))}`
     return withYear ? `${text}, ${n(iso.slice(0, 4))}` : text
   }
@@ -82,14 +98,16 @@ export function useCalendarKitText() {
     lang,
     ne: isNe(lang),
     n,
-    month: (month: number) => bsMonthName(month, lang),
+    /** The school's own year, month and day for an ISO day. */
+    of: months.of,
+    month: (month: number) => months.monthName(month, lang),
     weekday: (weekday: number, form: 'long' | 'short' | 'narrow' = 'short') => weekdayName(weekday, lang, form),
     adDay,
-    monthYear: (year: number, month: number) => tc('monthYear', '{{month}} {{year}}', { month: bsMonthName(month, lang), year: n(year) }),
+    monthYear: (year: number, month: number) => tc('monthYear', '{{month}} {{year}}', { month: months.monthName(month, lang), year: n(year) }),
     /** "Nov 16 – Dec 15, 2026", or with both years when the month crosses the AD new year. */
     adRange: (year: number, month: number) => {
-      const range = bsRange(year, month)
-      if (!range) return ''
+      const range = months.range(year, month)
+      if (!range || gregorian) return ''
       const sameYear = range.start.slice(0, 4) === range.end.slice(0, 4)
       return tc('adRange', '{{from}} – {{to}}', { from: adDay(range.start, !sameYear), to: adDay(range.end, true) })
     },
