@@ -1210,6 +1210,7 @@
         "risk_one": "{{n}} student below {{pct}}%",
         "risk_other": "{{n}} students below {{pct}}%",
         "riskTerm": "This term, from marked days only",
+        "riskFailed": "Couldn't load the students under {{pct}}% attendance.",
         "riskYear": "This year, from marked days only",
         "backlog_one": "{{n}} class day not marked",
         "backlog_other": "{{n}} class days not marked",
