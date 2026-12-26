@@ -120,7 +120,11 @@ export const KIND_RIGHTS: Record<KindId, KindRights> = {
       principal: { 'void-asked': j('approve', 'decline'), owes: quiet('remind') },
       parent: { owes: j('pay') },
     },
-    more: { ...each(['admin', 'accountant'], ['print-invoice', 'propose-credit-note', 'ask-to-void']), principal: ['print-invoice'] },
+    more: {
+      admin: ['print-invoice', 'propose-credit-note', 'void-invoice'],
+      accountant: ['print-invoice', 'propose-credit-note', 'ask-to-void'],
+      principal: ['print-invoice', 'void-invoice'],
+    },
   },
   payment: {
     create: ['admin', 'accountant', 'principal'],

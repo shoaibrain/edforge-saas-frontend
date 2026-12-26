@@ -19,7 +19,7 @@ vi.mock('@edforge/abac', async (actual) => ({ ...(await actual<object>()), isSam
 describe('nav-v2.json', () => {
   it('is the copy from the locked design', () => {
     // 2.0.14; the design pin moves with its own change.
-    expect(NAV_DESIGN).toBe('57a96c3dca8bcc09bbad7a8337448ad49232483d')
+    expect(NAV_DESIGN).toBe('5ab5c4cf621a78e6e53f08c5d2f8214afe9107b6')
   })
 
   it('every route the uat table moves or hides is one the design names', () => {

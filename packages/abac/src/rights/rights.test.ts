@@ -81,9 +81,10 @@ describe('nobody at the school', () => {
 
 describe('the money rule (R-9)', () => {
   it('a principal who is also the admin or accountant is offered no request to themselves', () => {
-    for (const asker of ['admin', 'accountant'] as const) {
-      expect(moreActions('invoice', { personas: [asker] })).toEqual(['print-invoice', 'propose-credit-note', 'ask-to-void'])
-      expect(moreActions('invoice', { personas: [asker, 'principal'] })).toEqual(['print-invoice'])
+    // The admin and the principal void alone; only the accountant asks.
+    for (const [asker, voids] of [['admin', 'void-invoice'], ['accountant', 'ask-to-void']] as const) {
+      expect(moreActions('invoice', { personas: [asker] })).toEqual(['print-invoice', 'propose-credit-note', voids])
+      expect(moreActions('invoice', { personas: [asker, 'principal'] })).toEqual(['print-invoice', 'void-invoice'])
       expect(dockJob('payment', 'refund-asked', { personas: [asker] })?.actions).toEqual(['share', 'print'])
       expect(dockJob('payment', 'refund-asked', { personas: ['principal'] })?.actions).toEqual(['approve', 'decline'])
     }
