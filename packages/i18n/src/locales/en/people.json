@@ -2858,6 +2858,7 @@
     "leaves": "Leaves {{time}}"
   },
   "buses": {
+    "crumb": "Buses",
     "liveUnknown": "Can’t tell right now whether this bus is out",
     "title": "Buses and their papers",
     "noAccess": "Buses aren't yours to open",
