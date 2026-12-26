@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   today: '2027-02-10',
   payment: {} as unknown,
   waiting: [] as unknown[],
+  audit: [] as unknown[],
   invoice: undefined as unknown,
   online: true,
   calendar: 'gregorian',
@@ -33,7 +34,8 @@ vi.mock('@edforge/finance-services', () => ({
   useInvoice: () => ({ data: h.invoice }),
   useMoneyRequests: () => ({ state: h.askFlag ? 'ready' : 'off' }),
   usePaperDelivery: () => ({ data: [] }),
-  useRefundRequests: () => ({ rows: h.waiting }),
+  useRefundRequests: (_: unknown, o?: { status?: string }) => ({ rows: o?.status === 'pending_approval' ? h.waiting : [] }),
+  useLedgerAudit: () => ({ items: h.audit }),
   useUserDisplayNames: () => ({ cashier: 'Kevin Doyle' }),
   useMoneyApprovals: () => ({ data: { items: [] } }),
   useApproveRefund: () => idle,
@@ -82,12 +84,12 @@ const receipt: Receipt = {
   paidBy: 'Jennifer Adams',
 }
 
-const paid = { id: 'p1', invoiceId: 'i1', studentId: 'st1', status: 'completed', amount: 7950, gateway: 'bank_transfer', refunds: [] } as unknown as Payment
+const paid = { id: 'p1', invoiceId: 'i1', studentId: 'st1', status: 'completed', amount: 7950, gateway: 'bank_transfer', refunds: [], createdAt: '2027-01-28T23:15:00Z' } as unknown as Payment
 
 const has = (name: RegExp) => screen.queryByRole('button', { name }) !== null
 
 beforeEach(() => {
-  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', zone: 'America/Denver', payment: paid, waiting: [], invoice: undefined, online: true, calendar: 'gregorian' })
+  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', zone: 'America/Denver', payment: paid, waiting: [], audit: [], invoice: undefined, online: true, calendar: 'gregorian' })
 })
 afterEach(cleanup)
 
@@ -208,8 +210,10 @@ describe('receipt money facts', () => {
     h.payment = { ...paid, status: 'partially_refunded', refunds: [{ id: 'f1', amount: 1425, reason: 'Refund request 0f8fad5b-d9cb-469f-a165-70867728950e: Nights away', status: 'completed', createdAt: '2027-02-10T16:00:00Z' }] }
     render(<FinanceReceiptPage />)
     expect(screen.getByText('receiptPage.partlyRefunded')).toBeTruthy()
-    expect(screen.getByText('−1,425'.replace(',', ''))).toBeTruthy()
-    expect(screen.getByText('Nights away')).toBeTruthy()
+    const history = screen.getByRole('region', { name: 'receiptPage.history.title' }).textContent
+    expect(history).toContain('receiptPage.history.refunded')
+    expect(history).toContain('“Nights away”')
+    expect(history).not.toContain('Refund request')
   })
 
   it('does not call a cheque paid until the bank clears it', () => {
@@ -237,6 +241,35 @@ describe('receipt money facts', () => {
     expect(idle.mutateAsync).not.toHaveBeenCalled()
     expect(screen.getByText(/receiptPage\.offlineAsOf/)).toBeTruthy()
     h.online = true
+  })
+})
+
+describe('what happened to the money', () => {
+  const refunded = { ...paid, status: 'refunded', createdAt: '2027-01-28T23:15:00Z', createdByName: 'Kevin Doyle', refunds: [{ id: 'f1', amount: 1425, reason: 'Nights away', status: 'completed', createdAt: '2027-02-10T16:50:00Z' }] }
+
+  it('says who recorded it, then who sent the money back and why', () => {
+    h.payment = refunded
+    h.audit = [{ id: 'a1', action: 'payment.refunded', actorId: 'cashier', amount: 1425, reason: 'Nights away', occurredAt: '2027-02-10T16:50:00Z' }]
+    render(<FinanceReceiptPage />)
+    const history = screen.getByRole('region', { name: 'receiptPage.history.title' })
+    expect(history.textContent).toContain('receiptPage.history.recorded')
+    expect(history.textContent).toContain('4:15 PM')
+    expect(history.textContent).toContain('receiptPage.history.refunded')
+    expect(history.textContent).toContain('receiptPage.history.by')
+    expect(history.textContent).toContain('“Nights away”')
+  })
+
+  it('still lists the refund when the audit trail names nobody', () => {
+    h.payment = refunded
+    render(<FinanceReceiptPage />)
+    expect(screen.getByRole('region', { name: 'receiptPage.history.title' }).textContent).toContain('receiptPage.history.refunded')
+  })
+
+  it('is for the office only', () => {
+    h.personas = []
+    h.payment = refunded
+    render(<FinanceReceiptPage />)
+    expect(screen.queryByRole('region', { name: 'receiptPage.history.title' })).toBeNull()
   })
 })
 

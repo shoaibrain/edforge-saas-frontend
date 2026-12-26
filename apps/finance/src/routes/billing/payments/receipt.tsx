@@ -56,8 +56,8 @@ import { VoidReceiptAlert } from '../../../components/billing/payments/VoidRecei
 import { canRefund } from '../../../components/billing/payments/usePaymentReversals'
 import { ReceiptPaper } from '../../../components/billing/receipt/ReceiptPaper'
 import { DeclineSheet, RefundWaiting } from '../../../components/billing/receipt/RefundWaiting'
+import { WhatHappened } from '../../../components/billing/receipt/WhatHappened'
 import { DangerRow, Fact, Row, Section } from '../../../components/billing/receipt/sections'
-import { refundWord } from '../../../lib/finance-words'
 import { paymentShareRows } from '../../../components/billing/receipt/receipt-shares'
 
 // The drawn receipt dock carries the full 20px glyphs; the frame's group rule would shrink them on an iPad.
@@ -392,25 +392,28 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
         })}
       </Section>
 
-      {(status === 'partially_refunded' || refunds.length > 1) && (
-        <Section heading={k('refunds')}>
-          {refunds.map((r) => (
-            <Fact
-              key={r.id}
-              title={shortDate(r.refundedAt ?? r.createdAt)}
-              sub={[refundReason(r.reason), r.status === 'completed' ? null : refundWord(r.status, t).label].filter(Boolean).join(' · ')}
-              value={plain(-r.amount)}
-            />
-          ))}
-        </Section>
-      )}
-
       {!!receipt.discounts?.length && (
         <Section heading={k('discounts')}>
           {receipt.discounts.map((d) => (
             <Fact key={`${d.invoiceId}-${d.lineItemId}`} title={d.description} sub={[d.reason, k(status === 'cancelled' ? 'discountReversed' : 'notReceived')].filter(Boolean).join(' · ')} value={plain(-d.reduction)} />
           ))}
         </Section>
+      )}
+
+      {personas.length > 0 && (
+        <WhatHappened
+          schoolId={schoolId}
+          payment={payment}
+          method={method}
+          voidReason={receipt.voidReason}
+          paidOn={paidOn}
+          waiting={waiting}
+          approver={approver}
+          asks={askLive}
+          money={money}
+          day={shortDate}
+          timeZone={settings.timezone}
+        />
       )}
 
       {(refundMode || voidMode) && (

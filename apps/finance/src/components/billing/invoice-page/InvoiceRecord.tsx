@@ -13,7 +13,7 @@ import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { useDownloadInvoicePdf, usePaperDelivery, useStudentAccountsInfinite, useChildReach } from '@edforge/finance-services'
+import { useDownloadInvoicePdf, usePaperDelivery, useStudentAccountsInfinite, useChildReach, useUserDisplayNames } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
@@ -27,7 +27,7 @@ import { calendarKind, dayLabel } from '../../../lib/finance'
 import { useShareInvoice } from '../../../lib/share-receipt'
 import { overdueDaysOf, isPayable } from '../invoice-detail/invoice-detail-utils'
 import { useInvoiceEvents } from '../invoice-detail/useInvoiceEvents'
-import { Row, Section } from '../receipt/sections'
+import { Row, Section, Timeline } from '../receipt/sections'
 import { InvoicePaper } from './InvoicePaper'
 
 const GLYPH = { width: 20, height: 20 }
@@ -95,12 +95,13 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const delivery = usePaperDelivery(schoolId, 'invoice', [invoice.id])
   const sends = [...(delivery.data?.[0]?.deliveryKnown ? delivery.data[0].messages : [])].reverse()
   const billedTo = sends.at(-1)?.people[0]?.name
+  const senders = useUserDisplayNames(sends.map((m) => m.sentBy))
   const history = [
     ...events.map((e) => ({ key: e.key, at: e.at, title: e.kind === 'issued' ? k('issued') : e.title, sub: e.sub, time: '', strong: e.strong })),
     ...sends.map((m, i) => {
       const who = m.people[0]?.name
       const word = m.state === 'failed' ? 'messageFailed' : m.state === 'delivered' ? 'messageDelivered' : 'messageSent'
-      return { key: m.messageId, at: m.sentAt, title: k(i === 0 ? word : `${word}Again`, { name: who ?? k('theFamily') }), sub: null, time: clock(m.sentAt), strong: false }
+      return { key: m.messageId, at: m.sentAt, title: k(i === 0 ? word : `${word}Again`, { name: who ?? k('theFamily') }), sub: senders[m.sentBy] ? t('invoiceDetail.timeline.by', { name: senders[m.sentBy] }) : null, time: clock(m.sentAt), strong: false }
     }),
     ...(request
       ? [{ key: request.id, at: request.requestedAt, title: k('voidAsked'), sub: k('voidAskedSub', { asker, name: approver }), time: '', strong: true }]
@@ -337,20 +338,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       </Section>
 
       {history.length > 0 && (
-        <section aria-label={k('happened')}>
-          <h2 className="rcp-gh">{k('happened')}</h2>
-          <div className="rcp-tl">
-            {history.map((event) => (
-              <div key={event.key} className="rcp-ev">
-                <span aria-hidden="true" className="rcp-dot" data-on={event.strong || undefined} />
-                <span>
-                  <b>{event.title}</b>
-                  <small>{[shortDay(event.at), event.time, event.sub].filter(Boolean).join(' · ')}</small>
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
+        <Timeline heading={k('happened')} events={history.map((e) => ({ key: e.key, title: e.title, strong: e.strong, line: [shortDay(e.at), e.time, e.sub].filter(Boolean).join(' · ') }))} />
       )}
 
       {children && <div className="mt-5 flex flex-col gap-4 empty:hidden">{children}</div>}
