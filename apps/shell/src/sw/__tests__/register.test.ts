@@ -11,7 +11,7 @@ const toastFn = vi.fn()
 vi.mock('sonner', () => ({ toast: (...a: unknown[]) => toastFn(...a) }))
 
 import { initI18n, i18n } from '@edforge/i18n'
-import { UPDATE_TOAST_ID, activateWaitingWorker, applyUpdate, registerServiceWorker, showUpdateToast } from '../register'
+import { UPDATE_CHECK_MS, UPDATE_TOAST_ID, activateWaitingWorker, applyUpdate, registerServiceWorker, showUpdateToast } from '../register'
 
 type Listener = () => void
 function fakeWorker(state = 'installed') {
@@ -32,6 +32,7 @@ function fakeContainer({ controller = true, waiting = null as ReturnType<typeof 
     waiting,
     installing: null as ReturnType<typeof fakeWorker> | null,
     addEventListener: (t: string, fn: Listener) => (regListeners[t] ??= []).push(fn),
+    update: vi.fn(async () => undefined),
   }
   const container = {
     controller: controller ? ({} as ServiceWorker) : null,
@@ -67,6 +68,20 @@ describe('registerServiceWorker (S1-18)', () => {
     const sw = fakeContainer()
     expect(await registerServiceWorker({ enabled: false })).toBeNull()
     expect(sw.register).not.toHaveBeenCalled()
+  })
+
+  it('looks for a release when the app is reopened, at most hourly', async () => {
+    vi.useFakeTimers()
+    const sw = fakeContainer()
+    await registerServiceWorker({ enabled: true, onUpdate: vi.fn() })
+    const reopen = () => document.dispatchEvent(new Event('visibilitychange'))
+    reopen()
+    expect(sw.reg.update).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(UPDATE_CHECK_MS)
+    reopen()
+    reopen()
+    expect(sw.reg.update).toHaveBeenCalledTimes(1)
+    vi.useRealTimers()
   })
 
   it('registers /sw.js for the whole site', async () => {
