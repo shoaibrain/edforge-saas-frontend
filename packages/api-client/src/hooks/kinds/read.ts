@@ -6,7 +6,7 @@ import { useCallback, useMemo } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryKey, type UseMutationResult } from '@tanstack/react-query'
 import { readApiError, retryTransient } from '../../errors'
 import { useReadPastEmpty } from '../../read-past-empty'
-import { featureSwitchesKey, featureSwitchesQuery, switchIsOn, type FeatureKey } from '../../features'
+import { featureSwitchesKey, featureSwitchesQuery, switchIsOn, switchUnread, type FeatureKey } from '../../features'
 import type { RoleContext } from '../../index'
 
 export type Id = string | null | undefined
@@ -75,6 +75,7 @@ function useGate(feature: ReadOptions<unknown>['feature'], canRead: boolean) {
   if (!canRead) gate = 'refused'
   else if (feature && status === 'pending') gate = 'loading'
   else if (feature && status === 'error') gate = 'failed'
+  else if (feature && [feature].flat().some((key) => switchUnread(data, key))) gate = 'failed'
   else if (feature && ![feature].flat().every((key) => switchIsOn(data, key))) gate = 'off'
   const askSwitches = useCallback(() => void client.invalidateQueries({ queryKey: featureSwitchesKey() }), [client])
   return { gate, askSwitches }
