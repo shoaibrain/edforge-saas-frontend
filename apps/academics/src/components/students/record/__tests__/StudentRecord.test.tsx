@@ -4,7 +4,7 @@
  * guardian never gets Call.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { recordSees } from '../../../../lib/school/record'
 import type { StudentRecordData } from '../useStudentRecord'
@@ -13,7 +13,12 @@ vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), Link: ({ 
 vi.mock('../../../../lib/i18n', () => ({
   useAcademicsI18n: () => ({ t: (key: string) => key, i18n: { t: (key: string) => key, language: 'en' }, formatDate: (d: string) => d, formatNumber: (n: number) => String(n), locale: 'en' }),
 }))
-vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: undefined }) }))
+vi.mock('../../../../hooks/useFamily', () => ({ useStudentFamily: () => ({ data: { siblings: [] } }) }))
+const reads = vi.hoisted(() => ({ guardians: [] as object[], in: true, failed: false }))
+vi.mock('../../../../hooks/useContactReach', async () => {
+  const { mayReachContact } = await import('@edforge/types')
+  return { useContactReach: () => ({ known: reads.in, failed: reads.failed, mayReach: (c: object) => mayReachContact(c, reads.guardians) }) }
+})
 
 import { StudentRecord } from '../StudentRecord'
 
@@ -32,6 +37,7 @@ const student = {
 } as never
 
 const data = (persona: StudentRecordData['persona']): StudentRecordData => ({
+  schoolId: 'school-1',
   persona,
   sees: recordSees(persona),
   today: '2027-02-10',
@@ -49,6 +55,11 @@ const show = (persona: StudentRecordData['persona'], page: Parameters<typeof Stu
   render(<StudentRecord student={record} data={data(persona)} page={page} actions={[]} canEdit={false} />)
 
 describe('student record', () => {
+  it('opens a record that has no grade, and says it is not known', () => {
+    show('teacher', null, { ...(student as object), currentGradeLevel: undefined } as never)
+    expect(screen.getByText(/school\.grade\.unknown/)).toBeInTheDocument()
+  })
+
   it('gives a teacher no fees row and says who reads health', () => {
     show('teacher', null)
     expect(screen.queryByText('studentRecord.fees')).not.toBeInTheDocument()
@@ -78,6 +89,41 @@ describe('student record', () => {
     show('principal', 'details', { ...(student as object), withheldFields: ['medicalInfo', 'specialPrograms', 'accommodations', 'demographics'] } as never)
     expect(screen.getAllByText('studentRecord.notShown')).toHaveLength(7)
     expect(screen.queryByText('yesNo.no')).not.toBeInTheDocument()
+  })
+
+  it('offers no number or Call for a guardian marked no contact on a sibling’s record', () => {
+    reads.guardians = [{ firstName: 'Sarah', lastName: 'Carter', phone: '555-0100', contactRestricted: true }]
+    show('principal', 'family')
+    expect(screen.queryByRole('button', { name: /studentRecord.call/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/555-010/)).not.toBeInTheDocument()
+    cleanup()
+    const { container } = show('principal', null)
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull()
+    reads.guardians = []
+  })
+
+  it('offers no number or Call until the brothers’ and sisters’ records are in', () => {
+    reads.in = false
+    show('principal', 'family')
+    expect(screen.queryByRole('button', { name: /studentRecord.call/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/555-010/)).not.toBeInTheDocument()
+    reads.in = true
+  })
+
+  it('says to ask the office when a sibling’s record can’t be read, without claiming a mark', () => {
+    reads.in = false
+    reads.failed = true
+    show('teacher', 'family')
+    expect(screen.getByText("Sarah Carter")).toBeInTheDocument()
+    expect(screen.getAllByText(/studentRecord.askOffice/).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /studentRecord.call/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/555-010/)).not.toBeInTheDocument()
+    cleanup()
+    const { container } = show('teacher', null)
+    expect(screen.getAllByText(/studentRecord.askOffice/).length).toBeGreaterThan(0)
+    expect(container.querySelector('a[href^="tel:"]')).toBeNull()
+    reads.in = true
+    reads.failed = false
   })
 
   it('offers no Call for a guardian who must not be contacted', () => {

@@ -20,6 +20,7 @@ import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, ErrorState, NoAccess, Skeleton, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { formatSchoolTime, isoDateInTimeZone, weekdayName } from '@edforge/date-utils'
 import {
   useApproveRefund,
   useAskForMoneyChange,
@@ -232,26 +233,35 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
 
   const status = payment.status
   const reversed = status === 'refunded' || status === 'cancelled'
-  const statusWord = k(`status.${status}`, { defaultValue: status })
+  // A cheque the bank has not cleared is not yet "Paid".
+  const uncleared = status === 'completed' && payment.gateway === 'cheque' && payment.clearance === 'pending'
+  const statusWord = uncleared ? t('words.payment.chequeNotCleared') : k(`status.${status}`, { defaultValue: status })
   const number = receipt.receiptNumber
   const paidAt = payment.paidAt?.includes('T') ? new Date(payment.paidAt) : null
-  const inZone = (options: Intl.DateTimeFormatOptions) => (paidAt ? new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: settings.timezone, ...options }).format(paidAt) : null)
-  const time = inZone({ hour: 'numeric', minute: '2-digit' })
+  // Browsers carry no Nepali date data, so the clock and weekday come from the school-date helpers.
+  const time = paidAt ? formatSchoolTime(paidAt, { timeZone: settings.timezone, language: lang }) : null
+  const weekday = paidAt ? weekdayName(new Date(`${isoDateInTimeZone(settings.timezone, paidAt)}T00:00:00Z`).getUTCDay(), lang) : null
   const shortDay = shortDate(receipt.paidDate.slice(0, 10))
   const longDay = calendar === 'bs' ? shortDay : `${shortDay}, ${receipt.paidDate.slice(0, 4)}`
   const word = formatPaymentGateway(receipt.gateway, t)
   const method = ['bank_transfer', 'card', 'cash', 'cheque', 'stripe'].includes(receipt.gateway) ? word.toLocaleLowerCase(lang) : word
   const reference = receipt.transactionId && receipt.transactionId !== receipt.paymentId ? receipt.transactionId : undefined
-  const payer = payment.payerName || receipt.paidBy
+  // Only a recorded payer is named as one: the receipt's `paidBy` is who entered the payment.
+  const payer = payment.payerName
   const grade = payment.gradeLevel ? k('grade', { grade: payment.gradeLevel }) : undefined
   const words = settings.currency === 'NPR' || settings.currency === 'INR' ? amountInWords(receipt.amount, lang) : dollarsInWords(receipt.amount)
-  const receivedBy = payment.createdByName
+  // At the desk that person is who received the money. The server puts the student's name there when it has none.
+  const atDesk = ['cash', 'cheque', 'bank_transfer'].includes(receipt.gateway)
+  const receivedBy = payment.createdByName || (atDesk && receipt.paidBy !== receipt.studentName ? receipt.paidBy : undefined)
   // A figure in a column drops the currency sign, never the minus.
   const plain = (n: number) => `${n < 0 ? '−' : ''}${money(Math.abs(n)).replace(/^\D+/, '')}`
   const refunds = (payment.refunds ?? []).filter((r) => r.status !== 'failed')
   const refunded = Math.max(receipt.refundedAmount ?? 0, Math.round(refunds.reduce((sum, r) => sum + r.amount, 0) * 100) / 100)
   const linesTotal = Math.round(receipt.lineItems.reduce((sum, l) => sum + l.total, 0) * 100) / 100
   const tax = receipt.taxBreakdown?.taxAmount ?? 0
+  // What had come off the bill when this receipt was issued; later credits never change it.
+  const issuedAt = payment.paidAt && payment.gatewaySessionId ? payment.paidAt : payment.createdAt
+  const credited = Math.round((invoice?.adjustments ?? []).filter((a) => a.createdAt <= issuedAt).reduce((sum, a) => sum + a.amount, 0) * 100) / 100
   const pan = receipt.taxBreakdown?.panNumber
   const balance = invoice?.amountDue === undefined ? undefined : k(invoice.amountDue > 0 ? 'owedNow' : 'balance', { amount: money(invoice.amountDue) })
   const lastRefund = payment.refunds?.filter((r) => r.status === 'completed').at(-1)
@@ -268,16 +278,21 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
       label={k('theReceipt')}
       school={receipt.schoolName}
       schoolLine={[pan ? t('receiptDetail.card.pan', { pan }) : null, receipt.schoolAddress, receipt.schoolPhone].filter(Boolean).join(' · ') || undefined}
-      stamp={{ word: status === 'cancelled' ? k('stampVoid') : statusWord, tone: status === 'cancelled' ? 'void' : status === 'refunded' ? 'refunded' : 'paid' }}
+      stamp={{ word: status === 'cancelled' ? k('stampVoid') : statusWord, tone: status === 'cancelled' ? 'void' : status === 'refunded' || uncleared ? 'refunded' : 'paid' }}
       numberLabel={k('receipt')}
       number={number}
       dateLabel={k('date')}
       date={longDay}
-      time={paidAt ? `${inZone({ weekday: 'long' })} · ${time}` : undefined}
-      fromLabel={k('receivedFrom')}
+      time={paidAt ? `${weekday} · ${time}` : undefined}
+      fromLabel={k(payer ? 'receivedFrom' : 'paperFor')}
       from={
         <>
-          <b>{payer}</b> {k('for')} <b>{receipt.studentName}</b>
+          {payer && (
+            <>
+              <b>{payer}</b> {k('for')}{' '}
+            </>
+          )}
+          <b>{receipt.studentName}</b>
           {grade && `, ${grade}`}
         </>
       }
@@ -285,6 +300,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
         ...receipt.lineItems.map((l) => ({ label: l.discount ? k('discounted', { item: l.description, amount: money(l.discount) }) : l.description, amount: plain(l.total) })),
         // A part payment: the lines are the bill's, so their sum is named before what this receipt took.
         ...(linesTotal !== receipt.amount ? [{ label: k('invoiceTotal'), amount: plain(linesTotal) }] : []),
+        ...(credited > 0 ? [{ label: k('credited'), amount: plain(-credited) }] : []),
       ]}
       totalLabel={k('total')}
       total={money(receipt.amount).replace(/^\$\s/, '$')}
@@ -300,8 +316,8 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
   const main = (
     <div className="min-w-0">
       <div className="mt-1 flex items-center gap-2.5">
-        <span className="rcp-badge" data-tone={reversed ? undefined : 'paid'}>
-          {status === 'completed' && <Check aria-hidden="true" size={14} strokeWidth={2.25} />}
+        <span className="rcp-badge" data-tone={reversed || uncleared ? undefined : 'paid'}>
+          {status === 'completed' && !uncleared && <Check aria-hidden="true" size={14} strokeWidth={2.25} />}
           {status === 'refunded' && <Undo2 aria-hidden="true" size={14} strokeWidth={2.25} />}
           {statusWord}
         </span>
@@ -340,7 +356,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
           <AlertCircle aria-hidden="true" size={20} strokeWidth={1.75} />
           <div>
             <b>{k('undelivered')}</b>
-            <p>{k(bounceKnown ? 'emailBounced' : 'undeliveredDetail', { name: payer })}</p>
+            <p>{payer ? k(bounceKnown ? 'emailBounced' : 'undeliveredDetail', { name: payer }) : k(bounceKnown ? 'familyEmailBounced' : 'familyUndeliveredDetail')}</p>
           </div>
         </div>
       )}
@@ -349,10 +365,10 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
           title={deciding ? k('waitsForYou') : k('waitsFor', { name: approver })}
           what={
             <>
-              <b>{k('amountBack', { amount: money(waiting.amount).replace(/^\$\s/, '$') })}</b> {k('waitingWhat', { name: payer, method, why: waiting.reason })}
+              <b>{k('amountBack', { amount: money(waiting.amount).replace(/^\$\s/, '$') })}</b> {k(payer ? 'waitingWhat' : 'waitingWhatUnnamed', { name: payer, method, why: waiting.reason })}
             </>
           }
-          note={deciding ? k('approveNote', { asker, name: payer, when: askedWhen }) : k('waitingNote', { asker: mine ? k('you') : asker, name: approver, when: askedWhen })}
+          note={deciding ? k(payer ? 'approveNote' : 'approveNoteUnnamed', { asker, name: payer, when: askedWhen }) : k('waitingNote', { asker: mine ? k('you') : asker, name: approver, when: askedWhen })}
           approveLabel={k('approveAmount', { amount: money(waiting.amount) })}
           onApprove={deciding ? approveWaiting : undefined}
           onDecline={deciding ? declineWaiting : undefined}
@@ -471,7 +487,7 @@ function ReceiptView({ schoolId, receipt, payment }: { schoolId: string; receipt
         <div className="rcp-cols">
           {main}
           <div className="sticky top-18">
-            <div className="rcp-label">{k('asReceived', { name: payer })}</div>
+            <div className="rcp-label">{payer ? k('asReceived', { name: payer }) : k('theReceipt')}</div>
             {paper}
           </div>
         </div>

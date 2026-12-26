@@ -87,12 +87,14 @@ export interface MapEntry {
  * `label` are matched as written, so a screen captured in Nepali needs `selector`.
  */
 export type Step = (
-  | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string } }
+  | { click: { role: 'button' | 'link' | 'tab' | 'option' | 'menuitem'; name: string } | { selector: string }; button?: 'right' }
   | { fill: ({ label: string } | { selector: string }) & { text: string } }
   /** Gives a file input (hidden ones too) a file kept in scripts/design-parity/samples, named without a path. */
   | { upload: { selector: string; file: string } }
   /** The signal goes, after what came before: the page keeps what it read and hears the browser's offline event. */
   | { offline: true }
+  /** Back to the top with the pointer away, after presses that scrolled or left a button hovered: the frame is drawn at rest. */
+  | { top: true }
 ) & {
   /** Only on these devices: a step the frame draws on some widths (a quick look beside the list, never on a phone). */
   devices?: Device[]
@@ -395,6 +397,8 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'academics-classes-rollcall:saving': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:save-error': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:changing': '2027-02-10T17:46:00.000Z',
+  // Payments offline shows figures from 9:40 AM.
+  'finance-payments-payments:offline': '2027-02-10T16:40:00.000Z',
   'shell-today-new-school:default': '2026-08-21T17:20:00.000Z',
   'shell-today-new-school:loading': '2026-08-21T17:20:00.000Z',
   'shell-today-new-school:error': '2026-08-21T17:20:00.000Z',
@@ -417,6 +421,8 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'people-transport-parent-bus:default': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:late': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:not-riding': '2027-02-10T15:04:00.000Z',
+  // The night count is drawn at 8 PM at school: a pass due at 5 PM reads late.
+  'people-residence-warden-roll-call:default': '2027-02-11T03:00:00.000Z',
   'people-transport-parent-bus:two-children': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:offline': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:loading': '2027-02-10T15:04:00.000Z',
@@ -486,8 +492,12 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     if (step.devices && !step.devices.includes(d)) continue
     try {
       if ('offline' in step) await goOffline(page)
+      else if ('top' in step) {
+        await page.mouse.move(0, 0)
+        await page.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('main, main *').forEach((el) => { el.scrollTop = 0 }) })
+      }
       else if ('upload' in step) await page.locator(step.upload.selector).first().setInputFiles(sampleFile(step.upload.file), { timeout: 5_000 })
-      else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000 })
+      else if ('click' in step) await ('selector' in step.click ? page.locator(step.click.selector) : page.getByRole(step.click.role, { name: new RegExp(step.click.name) })).first().click({ timeout: 5_000, button: step.button })
       else await ('selector' in step.fill ? page.locator(step.fill.selector) : page.getByLabel(new RegExp(step.fill.label))).first().fill(step.fill.text, { timeout: 5_000 })
       await page.waitForTimeout(400)
     } catch {

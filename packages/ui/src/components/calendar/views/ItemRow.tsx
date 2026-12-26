@@ -1,12 +1,44 @@
-import type { ReactNode } from 'react'
+import type { AriaAttributes, MouseEvent, ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn, focusRing } from '../../../utils'
+import { isModifiedClick } from '../../data-table/row-href'
 import type { KindRegistry } from '../engine'
 import { KindTile, OrganizationMark } from './KindMark'
 
 export const HAIR = 'border-separator'
 export const ROW = 'flex min-h-15 w-full items-center gap-3.5 border-b-[0.5px] px-4.5 py-2 text-left phone:gap-3 phone:px-3.5 phone:py-2.5'
 export const TIME = 'flex w-21 flex-none flex-col phone:w-17.5'
+
+export interface RowTargetProps {
+  id: string
+  /** The address with this row's quick look open; without one the row is a button. */
+  href?: string
+  current?: AriaAttributes['aria-current']
+  onSelect?: (id: string) => void
+  className: string
+  children: ReactNode
+}
+
+/** A line that opens its quick look here, or in a new tab as any link does. */
+export function RowTarget({ id, href, current, onSelect, className, children }: RowTargetProps) {
+  if (href === undefined) {
+    return (
+      <button type="button" data-item={id} aria-current={current} onClick={() => onSelect?.(id)} className={className}>
+        {children}
+      </button>
+    )
+  }
+  const open = (event: MouseEvent<HTMLElement>) => {
+    if (isModifiedClick(event)) return
+    event.preventDefault()
+    onSelect?.(id)
+  }
+  return (
+    <a data-item={id} href={href} aria-current={current} onClick={open} className={cn('text-text-primary no-underline', className)}>
+      {children}
+    </a>
+  )
+}
 
 export interface ItemRowProps {
   id: string
@@ -20,18 +52,19 @@ export interface ItemRowProps {
   detail?: ReactNode
   /** "Set by the organization", for what only it can change. */
   organization?: string
+  href?: string
   on: boolean
   onSelect?: (id: string) => void
 }
 
 /** One line of a calendar list: when, the kind on its layer's fill, what, and a line under it. */
-export function ItemRow({ id, kind, kinds, title, time, under, detail, organization, on, onSelect }: ItemRowProps) {
+export function ItemRow({ id, kind, kinds, title, time, under, detail, organization, href, on, onSelect }: ItemRowProps) {
   return (
-    <button
-      type="button"
-      data-item={id}
-      aria-current={on || undefined}
-      onClick={() => onSelect?.(id)}
+    <RowTarget
+      id={id}
+      href={href}
+      current={on || undefined}
+      onSelect={onSelect}
       className={cn(ROW, HAIR, 'cursor-pointer', on ? 'bg-background-tertiary' : 'hover:bg-[color-mix(in_srgb,rgb(var(--text-primary))_4%,transparent)]', focusRing, 'focus-visible:ring-inset')}
     >
       <span className={TIME}>
@@ -47,7 +80,7 @@ export function ItemRow({ id, kind, kinds, title, time, under, detail, organizat
         {detail && <span className="text-phone-footnote leading-4.5 text-text-secondary">{detail}</span>}
       </span>
       <ChevronRight aria-hidden="true" className="hidden h-4.5 w-4.5 flex-none text-text-tertiary phone:block" strokeWidth={1.75} />
-    </button>
+    </RowTarget>
   )
 }
 
