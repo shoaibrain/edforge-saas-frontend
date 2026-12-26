@@ -186,7 +186,7 @@ const SPLAT_PARAMS = new Set(['*', '_splat'])
 const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)[^/]+$/]
 
 /** Records whose approved frame draws no trail: the page names its way back itself. */
-const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/finance\/invoices\/(?!(?:generate|repeats)$)[^/]+$/]
+const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/messages\/sent\/[^/]+$/, /^\/finance\/invoices\/(?!(?:generate|repeats)$)[^/]+$/]
 
 /**
  * Id segments whose own path has no page; the crumb is left out of the trail.
