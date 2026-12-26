@@ -23,9 +23,10 @@ export function useStudentAsks(schoolId: string, today: string, canRead = true) 
   const online = useOnlineStatus()
   const { made, saveOf } = useDecisions()
 
-  const rows = (inbox.data?.items ?? []).flatMap((i): Array<Row & { child: string }> => {
+  const rows = (inbox.data?.items ?? []).flatMap((i): Array<Row & { child: string; coversToday: boolean }> => {
     const row = i.studentLeave && i.approve ? rowOf(i, today) : null
-    return row && i.studentLeave ? [{ ...row, child: i.studentLeave.studentId }] : []
+    const leave = i.studentLeave
+    return row && leave ? [{ ...row, child: leave.studentId, coversToday: leave.fromDate <= today && today <= leave.toDate }] : []
   })
   const sent = [...made.values()].filter((d) => d.row.group === 'students' && d.saveId && !saveOf(d.row.id)).length
   useEffect(() => {

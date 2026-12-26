@@ -90,7 +90,8 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
     // The card stands for a request even before the register gives it anything to say.
     const ownName = read.context?.homeroom?.name
     const title = home?.view.title ?? (ownName ? `Your class, ${ownName.replace(/^Grade\s+/, '')}` : 'Your class')
-    const asking = new Set(asks.rows.map((r) => r.child))
+    // A request for other days says nothing about today, so that child's own row stays.
+    const asking = new Set(asks.rows.filter((r) => r.coversToday).map((r) => r.child))
     const askRows = asks.rows.map((r) => ({
       key: r.id, title: r.title,
       body: (

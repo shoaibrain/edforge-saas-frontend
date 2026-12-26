@@ -54,11 +54,21 @@ describe('a teacher on a closed day', () => {
 describe('a homeroom teacher with a family’s request', () => {
   it('decides it on the class card, once, in place of the child’s row', () => {
     today.value = { ...HOMEROOM, homeroom: { sectionId: 'home', view: { ...HOMEROOM.homeroom.view, summary: '1 is absent today.', rows: [{ key: 's1', studentId: 's1', name: 'Zoe Morris', sub: 'Absent' }] } } }
-    inbox.items = [{ id: 'l1', kind: 'student_leave', studentLeave: { studentId: 's1', studentName: 'Zoe Morris', category: 'sick', fromDate: '2027-02-10', toDate: '2027-02-12', days: 3, requestedVia: 'guardian' }, approve: { method: 'PATCH', path: '/x' }, reject: { method: 'PATCH', path: '/x' } }]
+    inbox.items = [{ id: 'l1', kind: 'student_leave', studentLeave: { studentId: 's1', studentName: 'Zoe Morris', category: 'sick', fromDate: '2000-01-01', toDate: '2099-12-31', days: 3, requestedVia: 'guardian' }, approve: { method: 'PATCH', path: '/x' }, reject: { method: 'PATCH', path: '/x' } }]
     render(<TeacherPage schoolId="school" href={() => null} />)
     expect(screen.getByText('1 is absent today. 1 leave request waits for you.')).toBeInTheDocument()
     expect(screen.getAllByText('Zoe Morris')).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Approve 3 days' })).toBeInTheDocument()
+    today.value = null
+    inbox.items = []
+  })
+
+  it('keeps the child’s own row when the request is for other days', () => {
+    today.value = { ...HOMEROOM, homeroom: { sectionId: 'home', view: { ...HOMEROOM.homeroom.view, summary: '1 is absent today.', rows: [{ key: 's1', studentId: 's1', name: 'Zoe Morris', sub: 'Absent, no note yet', warning: true }] } } }
+    inbox.items = [{ id: 'l1', kind: 'student_leave', studentLeave: { studentId: 's1', studentName: 'Zoe Morris', category: 'family', fromDate: '2099-03-01', toDate: '2099-03-02', days: 2, requestedVia: 'guardian' }, approve: { method: 'PATCH', path: '/x' }, reject: { method: 'PATCH', path: '/x' } }]
+    render(<TeacherPage schoolId="school" href={() => null} />)
+    expect(screen.getByText('Absent, no note yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Approve 2 days' })).toBeInTheDocument()
     today.value = null
     inbox.items = []
   })
