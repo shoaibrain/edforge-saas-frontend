@@ -13,6 +13,7 @@ vi.mock('../NewSchoolToday', () => ({ NewSchoolToday: ({ children }: { children:
 vi.mock('../ParentPage', () => ({ ParentPage: () => <p>parent</p> }))
 vi.mock('../StudentPage', () => ({ StudentPage: () => <p>student</p> }))
 vi.mock('../TeacherPage', () => ({ TeacherPage: () => <p>teacher</p> }))
+vi.mock('../TeacherCountdown', () => ({ TeacherCountdown: ({ children }: { children: ReactNode }) => children }))
 
 import TodayV2 from '..'
 

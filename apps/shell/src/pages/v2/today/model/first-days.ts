@@ -56,3 +56,19 @@ export function morningWords(registers: readonly { sectionId: string; studentCou
     line: counted ? `${present} of ${plural(students, 'student is', 'students are')} here so far.` : '',
   }
 }
+
+export const seatsSaid = (all: number, away: number) => (away ? `${all - away} here, ${away} absent` : `All ${all} are here`)
+
+/** A teacher's lessons on the first day, the homeroom's first one starting with attendance. */
+export function teacherDay(today: string, firstDay: string, homeroom: string, periods: readonly { sectionName: string; courseName?: string | null; room?: string | null; startTime?: string | null }[]) {
+  const soon = Date.parse(firstDay) - Date.parse(today) < 7 * 86_400_000
+  const rows = periods
+    .filter((p): p is typeof p & { startTime: string } => !!p.startTime)
+    .sort((a, b) => a.startTime.localeCompare(b.startTime))
+    .map((p, i) => {
+      const lesson = [p.courseName, p.room].filter(Boolean).join(' · ')
+      const attendance = i === 0 && p.sectionName === homeroom
+      return { time: p.startTime, what: p.sectionName, where: attendance ? ['Attendance', lesson].filter(Boolean).join(', then ') : lesson }
+    })
+  return { when: soon ? weekday(firstDay) : shortDay(firstDay), title: soon ? `Your ${weekday(firstDay)}` : 'Your first day', rows }
+}

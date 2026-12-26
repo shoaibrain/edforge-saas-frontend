@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countdownWords, morningWords, signedIn } from '../first-days'
+import { countdownWords, morningWords, seatsSaid, signedIn, teacherDay } from '../first-days'
 
 const person = (staffId: string, accessStatus: string, over = {}) => ({ staffId, firstName: staffId, lastSurname: 'Cooper', accessStatus, ...over })
 
@@ -36,5 +36,20 @@ describe('the first morning', () => {
         { sectionId: 'b', studentCount: 18, recordedCount: 0 },
       ]),
     ).toEqual({ waiting: ['b'], headline: '1 of 2 classes are in', line: '16 of 35 students are here so far.' })
+  })
+})
+
+describe('a teacher before the first day', () => {
+  it('lists their lessons in order, attendance first in their own class', () => {
+    const got = teacherDay('2026-08-21', '2026-08-24', 'Grade 8 B', [
+      { sectionName: 'Grade 10 A', courseName: 'Science', room: 'Room 208', startTime: '11:00' },
+      { sectionName: 'Grade 8 B', courseName: 'Math', room: 'Room 203', startTime: '09:30' },
+    ])
+    expect([got.when, got.title]).toEqual(['Monday', 'Your Monday'])
+    expect(got.rows.map((r) => [r.time, r.what, r.where])).toEqual([
+      ['09:30', 'Grade 8 B', 'Attendance, then Math · Room 203'],
+      ['11:00', 'Grade 10 A', 'Science · Room 208'],
+    ])
+    expect([seatsSaid(17, 0), seatsSaid(17, 2)]).toEqual(['All 17 are here', '15 here, 2 absent'])
   })
 })

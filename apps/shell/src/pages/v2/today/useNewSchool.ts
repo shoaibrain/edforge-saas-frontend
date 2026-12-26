@@ -3,8 +3,8 @@
  * step (design shell/today/new-school). Every read stands still once the school
  * year has begun, so an open school asks for nothing more.
  */
-import { useQuery } from '@tanstack/react-query'
-import { figureValue, useFamiliesEnrolled, useSectionsSummary, useStaffSummary, useStudentsEnrolled } from '@edforge/api-client/hooks'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { countKeys, figureValue, useFamiliesEnrolled, useSectionsSummary, useStaffSummary, useStudentsEnrolled } from '@edforge/api-client/hooks'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { useFeeStructures } from '@edforge/finance-services'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
@@ -52,6 +52,7 @@ export type NewSchool =
 const longDate = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 
 export function useNewSchool(schoolId: string, today: string): NewSchool {
+  const queries = useQueryClient()
   const current = useHomeAcademicYear(schoolId)
   // An open school: its year began before today. Nothing below is read for it.
   const begun = !!current.data?.startDate && current.data.startDate.slice(0, 10) < today
@@ -85,8 +86,8 @@ export function useNewSchool(schoolId: string, today: string): NewSchool {
   if (opening) return { state: 'first-morning' }
   if (!before) return { state: 'ordinary' }
 
-  const retry = () => void Promise.all([school.refetch(), config.refetch(), terms.refetch(), sections.refetch(), bell.refetch(), staff.refetch(), timetable.refetch(), fees.refetch()])
-  if (school.isError || bell.isError || fees.isError || (firstDay && timetable.isError) || sections.state === 'failed' || staff.state === 'failed') return { state: 'failed', retry }
+  const retry = () => void Promise.all([school.refetch(), config.refetch(), terms.refetch(), sections.refetch(), bell.refetch(), staff.refetch(), queries.refetchQueries({ queryKey: countKeys.enrollment(on, yearId) }), timetable.refetch(), fees.refetch()])
+  if (school.isError || bell.isError || fees.isError || (firstDay && timetable.isError) || sections.state === 'failed' || staff.state === 'failed' || students.state === 'unavailable') return { state: 'failed', retry }
   const waiting = school.isLoading || config.isLoading || terms.isLoading || sections.state === 'loading' || bell.isLoading || staff.state === 'loading' || students.state === 'loading' || (!!firstDay && timetable.isLoading) || fees.isLoading
   if (waiting || !school.data) return { state: 'loading' }
 
