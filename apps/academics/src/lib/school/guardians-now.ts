@@ -9,5 +9,5 @@ import { isOmitted } from './optional-fields'
 export async function guardiansNow(studentId: string, schoolId: string | null | undefined) {
   const student = await getStudent(studentId, schoolId ?? undefined)
   if (isOmitted(student, 'guardians')) throw new Error('guardians-not-read')
-  return student.guardians ?? []
+  return { guardians: student.guardians ?? [], version: (student as { version?: number }).version, updatedAt: student.updatedAt }
 }

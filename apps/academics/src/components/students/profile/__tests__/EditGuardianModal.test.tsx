@@ -222,4 +222,32 @@ describe('EditGuardianModal', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(mutateAsyncSpy).not.toHaveBeenCalled()
   })
+
+  const changedElsewhere = () => readStudent.mockResolvedValue(makeStudent({ version: 7, guardians: [{ ...GUARDIAN_A, phone: '9800000055' }, GUARDIAN_B] }))
+  const typeAndSubmit = () => {
+    const { container } = render(<EditGuardianModal open onClose={() => {}} student={makeStudent()} guardianId="g-1" />)
+    fireEvent.change(screen.getByDisplayValue('9800000001'), { target: { value: '9812345678' } })
+    fireEvent.submit(container.querySelector('form')!)
+    return screen.findByRole('dialog', { name: 'This guardian has changed' })
+  }
+
+  it('asks before writing over a field someone else changed, and saves mine against the version read', async () => {
+    changedElsewhere()
+    const ask = await typeAndSubmit()
+    expect(within(ask).getByText('9800000055')).toBeInTheDocument()
+    expect(within(ask).getByText('9812345678')).toBeInTheDocument()
+    expect(mutateAsyncSpy).not.toHaveBeenCalled()
+    fireEvent.click(within(ask).getByRole('button', { name: 'Save mine' }))
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    const { data } = mutateAsyncSpy.mock.calls[0][0]
+    expect(data.expectedVersion).toBe(7)
+    expect(data.guardians[0].phone).toBe('9812345678')
+  })
+
+  it('takes their value on Use the latest, writing nothing', async () => {
+    changedElsewhere()
+    fireEvent.click(within(await typeAndSubmit()).getByRole('button', { name: 'Use the latest' }))
+    await waitFor(() => expect(screen.getByDisplayValue('9800000055')).toBeInTheDocument())
+    expect(mutateAsyncSpy).not.toHaveBeenCalled()
+  })
 })
