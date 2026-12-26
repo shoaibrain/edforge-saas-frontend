@@ -37,8 +37,9 @@ async function readChildren(schoolId: string): Promise<Row[]> {
 const childrenKey = (schoolId: string) => ['parent-today', 'children', schoolId] as const
 
 /** The parent's own children. */
-export function useMyChildren(schoolId: string) {
+export function useMyChildren(schoolId: string, enabled = true) {
   const list = useQuery({
+    enabled,
     queryKey: childrenKey(schoolId),
     queryFn: () => readChildren(schoolId),
     staleTime: 10 * 60_000,

@@ -1,0 +1,51 @@
+import { describe, expect, it, vi } from 'vitest'
+import { renderHook, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { createElement, type ReactNode } from 'react'
+import type { Conversation } from '@edforge/api-client/hooks'
+
+const get = vi.hoisted(() => vi.fn())
+vi.mock('@edforge/api-client', () => ({ apiGet: get }))
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string, v: Record<string, unknown>) => `${key}:${Object.values(v).join(' ')}` }) }))
+vi.mock('../../today/useParentToday', () => ({ useMyChildren: () => ({ children: [] }) }))
+
+import { useAbout } from '../useAbout'
+import { listTime } from '../when'
+
+const talk = { studentId: 'st1' } as Conversation
+
+const about = () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return renderHook(() => useAbout('sc', 'admin', [talk]), {
+    wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children),
+  })
+}
+
+describe('the line that says whom a conversation is about', () => {
+  it('adds the class letter, reading further pages until the student is found', async () => {
+    get.mockImplementation((path: string, params: { cursor?: string }) => {
+      if (path.endsWith('/st1')) return Promise.resolve({ firstName: 'Anna', currentGradeLevel: '5' })
+      return Promise.resolve(params.cursor ? { items: [{ studentId: 'st1', classSection: 'A' }], hasMore: false } : { items: [], hasMore: true, lastEvaluatedKey: 'next' })
+    })
+    const { result } = about()
+    await waitFor(() => expect(result.current(talk)).toBe('aboutClass:Anna 5 A'))
+  })
+
+  it('keeps the grade when the class letter cannot be read', async () => {
+    get.mockImplementation((path: string) =>
+      path.endsWith('/st1') ? Promise.resolve({ firstName: 'Anna', currentGradeLevel: '5' }) : Promise.reject(new Error('switched off')),
+    )
+    const { result } = about()
+    await waitFor(() => expect(result.current(talk)).toBe('aboutGrade:Anna 5'))
+  })
+})
+
+describe('a list row’s time', () => {
+  const when = { timeZone: 'America/Denver', language: 'en', today: '2027-02-10', yesterdayWord: 'Yesterday' }
+  it('names the weekday within the week and the date before it', () => {
+    expect(listTime('2027-02-09T20:00:00Z', when)).toBe('Yesterday')
+    expect(listTime('2027-02-08T20:00:00Z', when)).toBe('Monday')
+    expect(listTime('2027-02-04T20:00:00Z', when)).toBe('Thursday')
+    expect(listTime('2027-02-03T20:00:00Z', when)).toBe('Feb 3')
+  })
+})

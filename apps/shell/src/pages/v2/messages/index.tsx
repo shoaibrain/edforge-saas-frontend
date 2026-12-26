@@ -189,7 +189,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   // The frame draws no title on a phone yet, so the page draws the title and the school under it.
   const head = phone ? (
-    <div className="pb-3">
+    <div className="pb-3 pt-2 [&>button]:mt-4">
       <h1 className="ef-display m-0 text-3xl leading-9 font-[650]">{t('title')}</h1>
       <SchoolLine />
     </div>
