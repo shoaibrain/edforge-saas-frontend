@@ -26,7 +26,7 @@ import type {
   TimetablePeriodDto,
 } from '@aibrains/shared-types'
 import { SAMPLE, classByKey, name, relatedId, sampleFamily, sampleStaff, sampleStudent, sectionDto, staffDto, staffNamed, studentNamed, studentsOf, userIdOf, type SampleClass, type SampleStaff } from '.'
-import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, LEFT_ON, STAFF_LEAVE_AHEAD, STUDENT_LEAVE_APPROVED, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, STUDENT_LEAVE_REASON, TEACHER_LEAVE_CLASSES, LESSONS, OWN_LEAVE, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
+import { COVERS, ENROLLED_IN_ANOTHER_GRADE, HOMEROOM_ROLL, LEAVE_KIND, LEFT_ON, PROFILES, STAFF_LEAVE_AHEAD, STUDENT_LEAVE_APPROVED, STUDENT_LEAVE_ASKED, STUDENT_LEAVE_KIND, STUDENT_LEAVE_REASON, TEACHER_LEAVE_CLASSES, LESSONS, OWN_LEAVE, NOT_IN_YET, PERIOD_MARKS, PLANNED_TODAY, PRESENT_TODAY, STAFF_LATE, STAFF_LIST, WEEK_EVENTS, seatsIn } from './drawn'
 
 const SCHOOL = SAMPLE.school.id
 const TENANT = SAMPLE.tenant.id
@@ -363,6 +363,16 @@ export const STAFF_LEAVE: readonly LeaveRequestResponseDto[] = [
     return leaveDto(leaveIdOf(id), id, l.type, { startDate: l.from, endDate: l.to, totalDays: daysBetween(l.from, l.to).filter(isSchoolDay).length, status: 'approved', approvedByName: SAMPLE.school.principal, createdAt: STAMP })
   }),
 ]
+/**
+ * The year's other leave the Staff profile and My leave draw for the four people the profile opens. The Leave
+ * month does not draw it, so only a person's own read carries it, never the school's.
+ */
+export const STAFF_LEAVE_HISTORY: readonly (typeof STAFF_LEAVE)[number][] = Object.entries(PROFILES).flatMap(([who, p]) =>
+  p.leave.map(([kind, from, to, days]) => {
+    const staffId = staffNamed(who).id
+    return leaveDto(relatedId(leaveIdOf(staffId), `a${from.replaceAll('-', '').slice(1)}`), staffId, kind, { startDate: from, endDate: to, totalDays: days, status: 'approved', approvedByName: SAMPLE.school.principal, createdAt: at(addDays(from, -14), '08:00') })
+  }),
+)
 /** One person's own leave this year, as the server lists it: the latest ask first. */
 export const ownLeave = (staffId: string): LeaveRequestResponseDto[] =>
   OWN_LEAVE.map((l, i) => {
@@ -409,7 +419,7 @@ export function staffAttendanceDay(): StaffAttendanceDayDto {
   const out = new Set([...SAMPLE.staffAway.map((a) => a.staffId), ...SAMPLE.staffNotIn])
   const entries = SAMPLE.staff
     .filter((p) => !out.has(p.id))
-    .map((p, i) => (STAFF_LATE[name(p)] ? { staffId: p.id, status: 'late' as const, checkIn: STAFF_LATE[name(p)] } : { staffId: p.id, status: 'present' as const, checkIn: `08:${String(10 + (i % 45)).padStart(2, '0')}` }))
+    .map((p, i) => (STAFF_LATE[name(p)] ? { staffId: p.id, status: 'late' as const, checkIn: STAFF_LATE[name(p)] } : { staffId: p.id, status: 'present' as const, checkIn: PROFILES[name(p)]?.checkIn ?? `08:${String(10 + (i % 45)).padStart(2, '0')}` }))
   const by = SAMPLE.personas.find((p) => p.id === 'principal')!
   const onLeave = SAMPLE.staffAway.map((a) => ({ staffId: a.staffId, status: 'on_leave' as const }))
   return { schoolId: SCHOOL, date: TODAY, entries: [...entries, ...onLeave], markedBy: by.userId, markedByName: name(by), markedAt: at(TODAY, '09:20'), version: 3 }
