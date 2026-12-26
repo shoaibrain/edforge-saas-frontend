@@ -66,6 +66,15 @@ export function notMarkedWords(classes: readonly NotMarked[], period: string, en
   }
 }
 
+/** A finished period on a morning when no class at all has taken attendance. */
+export function noneMarkedWords(count: number, period: string, endedAt?: string) {
+  return {
+    title: 'No class took attendance',
+    sub: `${period} ${endedAt ? `ended at ${clock(endedAt)}` : 'has ended'}. Until a class does, no one shows as absent or late.`,
+    action: `See the ${count} classes`,
+  }
+}
+
 /** A class with nobody teaching it now. */
 export function noTeacherWords(o: { className: string; subject: string; teacher: string; room: string; waiting?: number }) {
   return {
@@ -126,6 +135,12 @@ export const quietWords = {
   marked: (endedAt: string) => `Every class took attendance by ${clock(endedAt)}.`,
   taught: (classes: number) => `All ${classes} classes have their teacher.`,
   dismissal: 'Nothing is waiting for you before dismissal.',
+}
+
+/** "No class has taken attendance yet", rather than an empty lead: a school day with no mark at all. */
+export function noneMarkedSentence(noneTaken: boolean, enrolled: Figure): string | null {
+  const n = figureValue(enrolled)
+  return noneTaken && n !== undefined && n > 0 ? 'No class has taken attendance yet' : null
 }
 
 /** "All 438 students are marked": once every enrolled student has a mark, in or absent. */

@@ -44,7 +44,7 @@ describe('the counts on Today', () => {
     }))
     const today = mount(() => hooks.useAttendanceToday(S, Y, now.date))
     await waitFor(() => expect(today.current).toEqual({
-      in: known(counts.inToday), late: known(day.late), absent: known(counts.absent), notMarked: known(counts.notMarked), classes: known(counts.classes),
+      in: known(counts.inToday), late: known(day.late), absent: known(counts.absent), notMarked: known(counts.notMarked), classes: known(counts.classes), noneTaken: false,
     }))
     expect(counts.inToday + counts.absent + counts.notMarked).toBe(counts.students)
   })

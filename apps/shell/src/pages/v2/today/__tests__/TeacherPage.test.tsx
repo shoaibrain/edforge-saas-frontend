@@ -34,6 +34,7 @@ describe('a teacher nobody has given a class yet', () => {
     today.value = { state, noClasses: true, view: { card: null, bell: null, day: null }, homeroom: null, context: { grades: new Set(), periodAt: () => undefined } }
     render(<TeacherPage schoolId="school" href={() => null} />)
     expect(screen.getByText('You have no classes yet')).toBeInTheDocument()
+    expect(screen.queryByText(/outside class/)).not.toBeInTheDocument()
     today.value = null
   })
 })

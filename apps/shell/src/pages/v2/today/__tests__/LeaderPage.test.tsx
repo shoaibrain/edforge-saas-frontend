@@ -1,3 +1,5 @@
+import { attendanceToday } from '@edforge/api-client/hooks'
+import { noneMarkedSentence } from '../model/words'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -14,6 +16,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     useStudentsEnrolled: () => (school.noYear ? { state: 'loading' } : real.known(438)),
     useAttendanceToday: () => ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), notMarked: real.known(attendance.notMarked) }),
     useStaffToday: () => ({ in: real.known(44), onStaff: real.known(48) }),
+    useStudentClasses: (_school: string, studentId?: string) => ({ data: studentId ? [{ courseId: 'c', sectionName: 'Art' }, { sectionName: 'Grade 10 A' }] : undefined }),
   }
 })
 const counterRead = { failed: false, refetch: vi.fn() }
@@ -303,6 +306,26 @@ describe('LeaderPage (vice principal), Students to follow up', () => {
     followRead.value = ready({ absent: 24, noWord: [], late: 6 })
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.queryByText('Students to follow up')).toBeNull()
+  })
+})
+
+describe('the lead sentence before any attendance', () => {
+  const day = (todaySummary: { totalRecorded: number; remote?: number }, isInstructionalDay = true) =>
+    attendanceToday({
+      isInstructionalDay,
+      todaySummary: { present: 0, absent: 0, excused: 0, late: 0, ...todaySummary },
+      sectionCompletion: { sections: [] },
+    } as unknown as Parameters<typeof attendanceToday>[0])
+  const lead = (of: ReturnType<typeof day>) => noneMarkedSentence(of.noneTaken, { state: 'known', value: 438 })
+
+  it('says no class has taken it when nothing is recorded', () => {
+    expect(lead(day({ totalRecorded: 0 }))).toBe('No class has taken attendance yet')
+    expect(noneMarkedSentence(true, { state: 'known', value: 0 })).toBeNull()
+  })
+
+  it('does not say it once anyone has a mark, even when all are remote, or on a day with no school', () => {
+    expect(lead(day({ totalRecorded: 20, remote: 20 }))).toBeNull()
+    expect(lead(day({ totalRecorded: 0 }, false))).toBeNull()
   })
 })
 

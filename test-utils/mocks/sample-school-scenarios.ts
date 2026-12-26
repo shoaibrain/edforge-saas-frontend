@@ -9,8 +9,9 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto } from '../fixtures/sample-school/day'
+import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto, sessionPersona } from '../fixtures/sample-school'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto, staffRef } from '../fixtures/sample-school/day'
+import { calendarEventDtos } from '../fixtures/sample-school/calendar'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
@@ -124,6 +125,63 @@ const bigSchool = students(({ request }) => {
   })
   return HttpResponse.json({ items: rows, hasMore: false, total: rows.length })
 })
+/** Today before the first roll is saved: no class is marked and nobody is down as absent. */
+const NONE_MARKED = [
+  http.get(`${A}/attendance/overview`, () => {
+    const overview = attendanceOverview(TODAY)
+    return HttpResponse.json({
+      ...overview,
+      todaySummary: { ...overview.todaySummary, totalRecorded: 0, present: 0, absent: 0, excused: 0, late: 0 },
+      sectionCompletion: { ...overview.sectionCompletion, sections: overview.sectionCompletion.sections?.map((s) => ({ ...s, recordedCount: 0 })) },
+    })
+  }),
+  http.get(`${A}/sections/summary`, () => {
+    const summary = sectionsSummary()
+    return HttpResponse.json({ ...summary, items: summary.items.map((s) => ({ ...s, attendance: { ...s.attendance, state: 'not_started' } })) })
+  }),
+  http.get(`${A}/attendance`, () => HttpResponse.json({ items: [], hasMore: false })),
+]
+/** A teacher who isn't on the timetable yet. */
+const NO_CLASSES = [
+  http.get(`${A}/sections`, ({ request }) => {
+    const q = new URL(request.url).searchParams
+    if (q.get('view') !== 'timetable') return HttpResponse.json({ items: [], hasMore: false, total: 0 })
+    return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods: [] })
+  }),
+  http.get(`${A}/sections/summary`, () => HttpResponse.json({ ...sectionsSummary('-') })),
+  // What the whole staff has next: the two things the drawing lists.
+  http.get('/api/schools/:schoolId/calendar-events', ({ params, request }) => {
+    const q = new URL(request.url).searchParams
+    const [from, to] = [String(q.get('from')), String(q.get('to'))]
+    const items = calendarEventDtos(from, to).filter((e) => e.description !== 'Exams due from teachers' && e.description !== 'Proctors’ briefing')
+    return HttpResponse.json({ schoolId: params.schoolId, from, to, items })
+  }),
+]
+const PRINCIPAL_TEACHES = [{ order: 3, section: 'Grade 12 A', course: 'Government' }, { order: 7, section: 'Grade 11 A', course: 'Civics' }]
+/** A principal who also teaches two periods, as drawn: Government in Period 3 and Civics after lunch. */
+const TEACHES = [
+  http.get(`${A}/sections`, ({ request }) => {
+    const q = new URL(request.url).searchParams
+    if (q.get('view') !== 'timetable' || q.get('from') || q.get('teacher')) return undefined
+    const { staffId, firstName, lastName } = sessionPersona('principal').persona
+    const periods = periodsOn(TODAY).map((p) => {
+      const taught = PRINCIPAL_TEACHES.find((t) => t.order === p.order && t.section === p.sectionName)
+      return taught && staffId ? { ...p, sectionId: `taught-${p.sectionId}`, courseName: taught.course, staff: [staffRef(staffNamed(`${firstName} ${lastName}`))] } : p
+    })
+    return HttpResponse.json({ date: TODAY, schoolId: SAMPLE.school.id, isSchoolDay: true, bell: { bellScheduleId: null, name: null, dayType: null, source: 'class_periods' }, periods })
+  }),
+  // Their two classes are their own, and not yet marked.
+  http.get(`${A}/sections/summary`, () => {
+    const summary = sectionsSummary()
+    const own = summary.items
+      .flatMap((s) => {
+        const taught = PRINCIPAL_TEACHES.find((t) => t.section === s.sectionName)
+        const period = taught && periodsOn(TODAY).find((p) => p.order === taught.order && p.sectionName === taught.section)
+        return period ? [{ ...s, sectionId: `taught-${period.sectionId}`, attendance: { ...s.attendance, state: 'not_started' as const } }] : []
+      })
+    return HttpResponse.json({ ...summary, items: [...summary.items, ...own] })
+  }),
+]
 const LEAVE_SCHOOL = 'pending-leaving-leave-school'
 const withdraw = (answer: Parameters<typeof http.post>[1]) => http.post('/api/academics/schools/:schoolId/years/:yearId/students/:studentId/withdraw', answer)
 const ROLL = 'academics-classes-rollcall'
@@ -727,6 +785,9 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     // The accountant asks for the day's takings from today on.
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => (new URL(request.url).searchParams.has('to') ? undefined : held())),
   ],
+  [`${TODAY_PAGE}:none-marked`]: NONE_MARKED,
+  [`${TODAY_PAGE}:no-classes`]: NO_CLASSES,
+  [`${TODAY_PAGE}:teaches`]: TEACHES,
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
   ['shell-today-counselor:default']: [],
   ['shell-today-counselor:offline']: [],

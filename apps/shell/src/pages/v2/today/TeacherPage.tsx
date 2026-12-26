@@ -165,7 +165,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
       {up.state === 'ready' && up.view && (
         <OverviewSection
           title={COMING_UP_TITLE}
-          summary={up.view.summary}
+          summary={'noClasses' in read && read.noClasses ? 'What the whole staff has next.' : up.view.summary}
           rows={up.view.rows.map((r) => ({ key: r.key, date: { day: r.time, date: r.per }, title: r.title, sub: r.sub, href: dayHref(href('calendar/day'), r.on) }))}
           foot={seeWeek ? { text: `${up.view.count} events in the next 7 days`, label: 'See the calendar', href: seeWeek } : undefined}
         />
