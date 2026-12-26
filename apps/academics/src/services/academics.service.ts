@@ -2837,7 +2837,7 @@ export interface PublishResultCardsResult {
   failed: Array<{ cardId: string; errorCode: string }>
 }
 
-/** Publish every draft card of an exam. POST /academics/result-cards?action=publish (edforge#1770, behind acadExamReads). */
+/** Publish every draft card of an exam. POST /academics/result-cards?action=publish (edforge#1770, behind acadExamBulkPublish). */
 export async function publishExamResultCards(schoolId: string, examId: string, notes?: string): Promise<PublishResultCardsResult> {
   return apiPost<PublishResultCardsResult>('/academics/result-cards?action=publish', { schoolId, examId, ...(notes ? { notes } : {}) })
 }
