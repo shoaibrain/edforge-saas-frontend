@@ -188,7 +188,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
     const student = q.ids[0] ? nameOf(q.ids[0]) : ''
     let detail = who
     if (q.kind === 'differ') detail = q.changes!.map((c) => k('change', { name: nameOf(c.id), saved: c.saved ?? k('notTaking'), sheet: c.sheet })).join(' · ')
-    else if (q.kind === 'stranger') detail = k(q.shared ? 'q.sharedDetail' : 'q.strangerDetail')
+    else if (q.kind === 'stranger') detail = k(q.shared ? 'q.sharedDetail' : 'q.strangerDetail', { line: q.lines[0] })
     else if (q.kind === 'mismatch') detail = k(q.only ? 'q.mismatchOnly' : 'q.mismatchDetail', { line: q.lines[0] })
     else if (q.kind === 'repeated') detail = k('q.repeatedDetail', { lines: q.lines.join(', ') })
     else if (part) detail = q.ids.map((id) => k('cell', { name: nameOf(id), value: rowOf(id)?.values[part.code] })).join(' · ')
@@ -196,7 +196,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
     const other = q.kind === 'stranger' || (q.kind === 'mismatch' && q.only) ? null : k(q.kind === 'differ' ? 'q.differSkip' : q.kind === 'mismatch' ? 'q.strangerUse' : 'q.fixSheet')
     return {
       id: q.id,
-      title: k(`q.${q.kind}`, {
+      title: k(q.shared ? 'q.shared' : `q.${q.kind}`, {
         count: q.kind === 'differ' ? q.changes!.length : q.ids.length,
         part: part?.label,
         full: part?.full,
