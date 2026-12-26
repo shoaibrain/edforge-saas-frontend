@@ -149,6 +149,13 @@ test.describe('Calendar on a phone — accountant', () => {
 test.describe('Calendar — parent', () => {
   test.use({ role: 'Parent' })
 
+  test('says it did not load when the year comes back without its days @phone', async ({ page }) => {
+    await page.route('**/api/academics/attendance/school-calendar**', (route) => route.fulfill({ json: {} }))
+    await page.goto('/calendar')
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+    await expect(page.getByText("This page couldn't open")).toHaveCount(0)
+  })
+
   test('opens what is coming, with no other view @phone', async ({ page }) => {
     // The shared mock answers an unnamed read with {}, which no server sends and the page cannot draw.
     await page.route('**/api/academics/attendance/school-calendar**', (route) =>
