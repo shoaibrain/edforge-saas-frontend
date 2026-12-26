@@ -17,6 +17,7 @@ import { PageTitle } from '../PageTitle'
 import type { Words } from './model/student-today'
 import { longDay } from '../long-day'
 import { useSchoolClock } from './useSchoolClock'
+import { NoSchool } from './NoSchool'
 import { useStudentToday } from './useStudentToday'
 import { useTermName, useTerms } from './useTermName'
 import { dayHref } from './day-href'
@@ -64,6 +65,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   return (
     <>
       {day.state === 'loading' && <Loading />}
+      {day.state === 'no-school' && <NoSchool />}
       {day.state === 'failed' && (
         <OverviewSection title={t('studentToday.yourDay')} rows={[]} error={<ErrorState size="inline" title={t('studentToday.timetableError')} onRetry={day.retry} />} />
       )}
