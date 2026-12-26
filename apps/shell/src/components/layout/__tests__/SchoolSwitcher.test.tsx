@@ -5,7 +5,7 @@
  * which opens the Schools hub (P-6 board 2).
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { i18n, initI18n } from '@edforge/i18n'
@@ -165,6 +165,19 @@ describe('SchoolSwitcher', () => {
       expect(within(menu).queryByRole('menuitem', { name: /All schools/ })).not.toBeInTheDocument()
       expect(rowNames(menu)).toEqual(['Golden Gate School'])
     })
+  })
+
+  it('the sidebar head claims nothing about a school while the list has not arrived', async () => {
+    getSchools.mockRejectedValue(new Error('offline'))
+    state.user = PERSONAS.orgAdmin
+    state.activeSchoolId = SCHOOLS.goldenGate.id
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <SidebarSchoolHead />
+      </QueryClientProvider>,
+    )
+    await waitFor(() => expect(container).toBeEmptyDOMElement())
+    expect(getSchools).toHaveBeenCalled()
   })
 
   it('the sidebar head names a parent’s one school with their role, and opens nothing', async () => {

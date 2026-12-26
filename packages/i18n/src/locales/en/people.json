@@ -2302,8 +2302,11 @@
     "night": "Night attendance",
     "firstNight": "Starts the first night a student sleeps here",
     "notTaken": "Not taken last night",
+    "allIn_one": "{{count}} student was in last night",
     "allIn": "All {{count}} were in last night",
+    "allInAt_one": "{{count}} student was in at {{time}} last night",
     "allInAt": "All {{count}} were in at {{time}} last night",
+    "someIn_one": "{{in}} of {{count}} was in last night",
     "someIn": "{{in}} of {{count}} were in last night",
     "pass": "Out on a pass",
     "noPass": "No one from this room",
@@ -2430,5 +2433,323 @@
     "cancel": "Cancel",
     "commit": "Give {{name}} bed {{bed}} in {{room}}",
     "saving": "Saving…"
+  },
+  "attendanceDay": {
+    "sub": "{{date}} · {{count}} staff",
+    "savedBy": "Saved at {{time}} by {{name}}",
+    "savedOn": "{{date}} · saved by {{name}}",
+    "anAdmin": "an admin",
+    "trayHint": "Tap the face of anyone who isn’t in.",
+    "lateCame": "Late · came {{time}}",
+    "sum": "{{in}} in · {{absent}} absent · {{late}} late",
+    "othersIn": "Everyone else is in",
+    "allIn": "Everyone is in",
+    "offlineKeeps": "Saves on this phone · sends when online",
+    "offlineNote": "changes save on this phone",
+    "save": "Save attendance",
+    "halfDay": "Half day",
+    "leaveToday": "On leave, so not counted today: {{names}}",
+    "leaveThatDay": "On leave, so not counted that day: {{names}}",
+    "until": "{{name}} until {{until}}",
+    "morning": "{{name}} this morning",
+    "afternoon": "{{name}} this afternoon",
+    "today": "{{name}} today",
+    "closedToday": "No school today",
+    "closedThatDay": "No school that day",
+    "closedBody": "{{day}} is a closed day, so there is no attendance to take.",
+    "closedNext": "The next school day is {{day}}.",
+    "savedToast": "Saved. {{parts}}.",
+    "partIn": "{{n}} in",
+    "partAbsent": "{{n}} absent",
+    "partLate": "{{n}} late",
+    "partLeave": "{{n}} on leave",
+    "keptToast": "Saved on this phone. It sends when you’re online.",
+    "keptLine": "Saved on this phone · waiting to send",
+    "error": "Couldn't load today’s attendance",
+    "errorThatDay": "Couldn't load that day’s attendance",
+    "saveFail": "Couldn’t save attendance.",
+    "saveFailKept": "Your marks are kept.",
+    "undoFailed": "Couldn’t undo the save.",
+    "discardTitle": "Leave without saving?",
+    "discardBody": "The marks you made on this page are not saved.",
+    "discard": "Leave",
+    "keep": "Keep marking"
+  },
+  "attendanceMonth": {
+    "thisMonth": "This month",
+    "sub_one": "{{month}} · {{n}} school day",
+    "sub_other": "{{month}} · {{n}} school days",
+    "show": "Show",
+    "everyone": "Everyone",
+    "oftenLatePreset": "Late 3 or more",
+    "absent": "Absent",
+    "oftenLate": "Often late",
+    "find": "Find a name",
+    "col": {
+      "name": "Name",
+      "in": "In",
+      "late": "Late",
+      "absent": "Absent",
+      "leave": "Leave"
+    },
+    "partIn": "{{n}} in",
+    "partLate": "{{n}} late",
+    "partAbsent": "{{n}} absent",
+    "partLeave": "{{n}} on leave",
+    "mark": {
+      "in": "In",
+      "late": "Late",
+      "absent": "Absent",
+      "leave": "On leave",
+      "closed": "Closed",
+      "unmarked": "Not marked"
+    },
+    "legend": "Gray bars are in, darker gray is approved leave, outlined is a closed day, and a short mark is a day nobody marked. Late and absent carry their word in the row.",
+    "exportUnread": "The month couldn't be read, so there is nothing to export yet.",
+    "export": "Export for pay",
+    "markToday": "Mark today",
+    "error": "Couldn't load this month",
+    "offlineNote": "showing what was last read",
+    "empty": {
+      "started": "The month has just started.",
+      "title": "Nothing marked yet this month",
+      "body": "Each day you save shows here, so you can see who is often late or absent."
+    },
+    "csv": {
+      "name": "Name",
+      "number": "Staff number",
+      "in": "Days in",
+      "late": "Days late",
+      "absent": "Days absent",
+      "leave": "Days on leave",
+      "schoolDays": "School days"
+    }
+  },
+  "gateTimes": {
+    "title": "Gate times",
+    "noAccess": "Gate times are for school leaders",
+    "sub": "{{day}} · from the gate readers",
+    "markStaff": "Mark staff attendance",
+    "whose": "Whose times",
+    "staff": "Staff",
+    "students": "Students",
+    "classPick": "Class",
+    "allClasses": "All classes",
+    "class": "Grade {{grade}} {{section}}",
+    "noClass": "No class",
+    "today": "Today",
+    "nextDay": "Next day",
+    "thisMorning": "this morning",
+    "onDay": "on {{day}}",
+    "leadStaff": "{{in}} of {{all}} staff tapped in {{day}}.",
+    "leadStudents": "{{in}} of {{all}} students tapped in {{day}}.",
+    "leadClassToday": "{{in}} of {{all}} in {{class}} tapped in.",
+    "leadClass": "{{in}} of {{all}} in {{class}} tapped in {{day}}.",
+    "afterNamed": "{{names}} came after the {{bell}} bell.",
+    "afterCount": "{{n}} came after the {{bell}} bell.",
+    "and": " and ",
+    "bell": "Bell {{time}}",
+    "chart": "First taps from {{from}} to {{to}}: {{in}} people.",
+    "key": {
+      "first": "First tap in",
+      "present": "First tap in · marked present",
+      "each": "Students tapping in, each 5 minutes",
+      "after": "After the bell"
+    },
+    "tappedIn": "Tapped in · {{n}}",
+    "firstIn": "First in",
+    "lastOut": "Last out",
+    "noOut": "No out yet",
+    "noTapHead": "No tap · {{n}}",
+    "noTapToday": "No tap today",
+    "noTap": "No tap",
+    "onLeave": "On leave · {{type}}",
+    "byClass": "By class",
+    "of": "{{in}} of {{all}}",
+    "lateCount": "{{n}} after the bell",
+    "noneLate": "none after the bell",
+    "note": {
+      "staff": "Tap times don’t mark staff attendance",
+      "staffBody": "The principal still marks who is in, late or absent. These times are there to check against.",
+      "students": "Student taps mark attendance",
+      "studentsBody": "A tap marks the student present, the same as a QR scan.",
+      "wholeBody": "A tap marks a student present, the same as a QR scan. Homeroom teachers mark the {{n}} with no tap."
+    },
+    "off": {
+      "title": "This school doesn’t use gate readers",
+      "body": "Students are marked by their teachers and staff by the principal, in the app."
+    },
+    "refused": {
+      "title": "You can’t see these gate times",
+      "body": "Ask an organization admin for access."
+    },
+    "empty": {
+      "today": "No gate reader has sent a tap yet",
+      "past": "No taps on this day",
+      "how": "When a card reader or QR scanner is at the gate, each morning lands here as it happens.",
+      "readers": "Readers are added by an organization admin",
+      "meanwhile": "Staff attendance works as before meanwhile."
+    },
+    "error": "Couldn't load today’s gate times",
+    "errorPast": "Couldn’t load the gate times",
+    "errorBody": "Check your connection and try again. Nothing you saved is lost."
+  },
+  "staffProfile": {
+    "back": "Staff",
+    "loading": "Opening the profile…",
+    "range": "{{from}} to {{to}}",
+    "and": " and ",
+    "days_one": "{{n}} day",
+    "days_other": "{{n}} days",
+    "schoolDays_one": "{{n}} school day",
+    "schoolDays_other": "{{n}} school days",
+    "asked": {
+      "today": "today",
+      "yesterday": "yesterday",
+      "on": "{{date}}"
+    },
+    "pages": {
+      "teaches": "Teaches",
+      "leave": "Leave",
+      "contact": "Contact",
+      "details": "Details"
+    },
+    "error": {
+      "title": "Couldn't load this profile",
+      "description": "Check your connection and try again. Nothing you saved is lost."
+    },
+    "head": {
+      "inToday": "In today, {{time}}",
+      "inTodayNoTime": "In today",
+      "left": "Left the school",
+      "contact": "Contact {{name}}",
+      "call": "Call",
+      "message": "Message",
+      "email": "Email"
+    },
+    "job": {
+      "ask": "Ask for leave"
+    },
+    "more": {
+      "label": "More",
+      "edit": "Edit details",
+      "record": "Record leave",
+      "login": "Give a login",
+      "card": "Print ID card"
+    },
+    "groups": {
+      "attention": "Needs attention",
+      "work": "Work",
+      "contact": "Contact",
+      "record": "Record"
+    },
+    "attention": {
+      "asked": "{{first}} asked for {{when}} off",
+      "askedSub": "{{kind}} · {{days}} · asked {{on}}",
+      "mine": "Your {{when}} leave is waiting",
+      "mineSub": "{{kind}} · {{who}} decides it",
+      "paper": "{{first}}’s {{paper}} runs out {{date}}",
+      "paper_female": "Her {{paper}} runs out {{date}}",
+      "paper_male": "His {{paper}} runs out {{date}}",
+      "paperMine": "Your {{paper}} runs out {{date}}",
+      "paperDays_one": "In {{n}} day · bring the renewed one to the office",
+      "paperDays_other": "In {{n}} days · bring the renewed one to the office",
+      "paperWeeks_one": "{{n}} week from today",
+      "paperWeeks_other": "{{n}} weeks from today"
+    },
+    "work": {
+      "teaches": "Teaches",
+      "classes_one": "{{n}} class",
+      "classes_other": "{{n}} classes",
+      "leave": "Leave",
+      "leaveSub": "{{taken}} taken · {{next}} next",
+      "leaveNone": "{{taken}} taken · nothing coming up",
+      "homeroom": "{{classes}} · homeroom teacher of {{cls}}"
+    },
+    "reach": {
+      "phoneHome": "Phone and home"
+    },
+    "record": {
+      "details": "Details",
+      "since": "Here since {{year}}",
+      "staffNo": "staff no. {{no}}",
+      "papers": "Papers",
+      "papersSub_one": "{{first}} and {{n}} more",
+      "papersSub_other": "{{first}} and {{n}} more",
+      "papersSub_zero": "{{first}}",
+      "signIn": "Sign-in",
+      "hasLogin": "Has a login · {{email}}",
+      "noLogin": "No login yet",
+      "closed": "Closed on {{date}}",
+      "closedNoDate": "Closed"
+    },
+    "teaches": {
+      "grade": "Grade {{cls}}",
+      "line_one": "{{subjects}} · {{n}} student",
+      "line_other": "{{subjects}} · {{n}} students",
+      "footer": "Each opens the class in Academics.",
+      "homeroomLine_one": "{{subjects}} · homeroom · {{n}} student",
+      "homeroomLine_other": "{{subjects}} · homeroom · {{n}} students"
+    },
+    "leave": {
+      "waiting": "Waiting",
+      "coming": "Coming up",
+      "taken": "Taken this year",
+      "waitingTitle": "{{kind}} leave, {{when}}",
+      "waitingSub": "{{days}} · asked {{on}}",
+      "decideFooter": "You decide it from Today or Leave.",
+      "whoDecides": "{{who}} decides it.",
+      "comingTitle": "{{kind}} leave",
+      "comingSub": "{{when}} · approved",
+      "nothing": "Nothing is waiting or coming up.",
+      "askFooter": "Ask for leave from your Leave page.",
+      "left": "No leave is open. {{first}}’s record of leave stays here.",
+      "left_female": "No leave is open. Her record of leave stays here.",
+      "left_male": "No leave is open. His record of leave stays here."
+    },
+    "contact": {
+      "contact": "Contact",
+      "emergency": "In an emergency",
+      "workEmail": "Work email",
+      "mobile": "Mobile",
+      "home": "Home",
+      "footer": "Only the school's leaders, an organization admin and {{first}} see this page."
+    },
+    "details": {
+      "work": "Work",
+      "role": "Role",
+      "department": "Department",
+      "since": "Here since",
+      "sinceLine_one": "{{year}} · {{n}} year",
+      "sinceLine_other": "{{year}} · {{n}} years",
+      "sinceLeft": "{{years}} · left on {{date}}",
+      "staffNo": "Staff number"
+    },
+    "numberWords": {
+      "1": "One",
+      "2": "Two",
+      "3": "Three",
+      "4": "Four",
+      "5": "Five",
+      "6": "Six",
+      "7": "Seven",
+      "8": "Eight",
+      "9": "Nine"
+    },
+    "paperKinds": {
+      "appointment_letter": "Appointment letter",
+      "staff_id_copy": "ID copy",
+      "qualification": "Qualification",
+      "licence": "License",
+      "staff_photo": "Photo",
+      "other": "Other paper"
+    },
+    "card": {
+      "heading": "ID card",
+      "staffNo": "Staff no.",
+      "footer": "The back carries {{first}}’s emergency contact.",
+      "footer_female": "The back carries her emergency contact.",
+      "footer_male": "The back carries his emergency contact."
+    }
   }
 }

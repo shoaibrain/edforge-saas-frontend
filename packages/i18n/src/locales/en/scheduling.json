@@ -881,6 +881,7 @@
         "day": "Every room has a day class."
       }
     },
+    "shown_one": "{{n}} room shown",
     "shown": "{{n}} rooms shown",
     "free": "Free",
     "shift": {
