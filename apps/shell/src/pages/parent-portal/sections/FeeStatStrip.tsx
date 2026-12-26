@@ -104,9 +104,9 @@ export function FeeStatStrip({ invoices, loading, formatCurrency }: FeeStatStrip
   return (
     <dl className="animate-fade-in stagger-1 rounded-xl border border-[rgb(var(--border-primary)/0.35)] bg-[rgb(var(--background-secondary))] divide-y divide-[rgb(var(--border-primary)/0.35)]">
       {items.map((item) => (
-        <div key={item.label} className="flex items-baseline justify-between gap-3 px-4 py-3">
+        <div key={item.label} className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-3 max-[19em]:px-2">
           <dt className="text-sm text-[rgb(var(--text-secondary))]">{item.label}</dt>
-          <dd className="text-base font-semibold tabular-nums text-[rgb(var(--text-primary))]">
+          <dd className="ml-auto text-right text-base font-semibold tabular-nums text-[rgb(var(--text-primary))]">
             {loading || item.loading ? <Skeleton className="h-5 w-16" /> : item.value}
           </dd>
         </div>

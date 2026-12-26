@@ -16,7 +16,7 @@ import { toast } from 'sonner'
 import { Check, Users } from 'lucide-react'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
-import { Button, DateInput, InlineAlert, RadioGroup, NativeSelect } from '@edforge/ui'
+import { Button, DateInput, InlineAlert, NativeSelect, RadioGroup, Skeleton, SkeletonStatus } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { useCourse } from '../../../hooks/useCourses'
 import { useAllSchoolSections, useCloseSection, useSectionRoster } from '../../../hooks/useSections'
@@ -76,8 +76,8 @@ export function CloseClassroomPage({
   const course = useCourse({ courseId: section.courseId ?? '', schoolId, enabled: !!section.courseId })
   const others = useAllSchoolSections(schoolId, section.academicYearId)
   const { sections } = others
-  // Who is here, what the course teaches and where they can go: until all three
-  // answer, "nobody" and "no other classroom" are not known.
+  // Until the students, the course and the other classrooms have answered,
+  // "nobody" and "no other classroom" are not known.
   const failed = (roster.isError && !roster.data) || (!!section.courseId && course.isError && !course.data) || others.isError
   const ready = !failed && !!roster.data && (!section.courseId || !!course.data) && !others.isLoading
   const retry = () => {
@@ -111,12 +111,8 @@ export function CloseClassroomPage({
         const enough = free >= inGrade.length
         return {
           value: s.sectionId,
-          label: parts.join(' · '),
-          description: Number.isFinite(free)
-            ? enough
-              ? t('classrooms.close.seatsFree', { count: free })
-              : t('classrooms.close.notEnoughSeats', { count: Math.max(0, free) })
-            : undefined,
+          // The seats are part of the label: the browser's own list shows one line per choice.
+          label: [...parts, Number.isFinite(free) ? (enough ? t('classrooms.close.seatsFree', { count: free }) : t('classrooms.close.notEnoughSeats', { count: Math.max(0, free) })) : null].filter(Boolean).join(' · '),
           disabled: !enough,
         }
       }),
@@ -171,7 +167,9 @@ export function CloseClassroomPage({
             </span>
           </InlineAlert>
         ) : !ready ? (
-          <div className="h-16 rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+          <SkeletonStatus>
+            <Skeleton className="h-16 rounded-xl" />
+          </SkeletonStatus>
         ) : students.length === 0 ? (
           <p className="text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.close.noStudentsBody')}</p>
         ) : (
@@ -232,7 +230,7 @@ export function CloseClassroomPage({
               max={today}
             />
           </div>
-          <fieldset className="flex min-w-60 flex-1 flex-col gap-1.5">
+          <fieldset className="flex min-w-0 flex-1 flex-col gap-1.5">
             <legend className="mb-1.5 text-sm font-medium text-[rgb(var(--text-secondary))]">{t('classrooms.close.reason')}</legend>
             <RadioGroup
               name="close-reason"
