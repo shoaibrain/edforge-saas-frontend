@@ -10,6 +10,7 @@ import { recordSees } from '../../../../lib/school/record'
 import type { StudentRecordData } from '../useStudentRecord'
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), Link: ({ children }: { children: ReactNode }) => <a>{children}</a> }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => false, usePersonas: () => [] }))
 vi.mock('../../../../lib/i18n', () => ({
   useAcademicsI18n: () => ({ t: (key: string) => key, i18n: { t: (key: string) => key, language: 'en' }, formatDate: (d: string) => d, formatNumber: (n: number) => String(n), locale: 'en' }),
 }))
