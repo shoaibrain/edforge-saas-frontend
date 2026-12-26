@@ -6,10 +6,15 @@
 
 export interface ClassesSearch {
   grade?: string
+  /** The planner itself, opened from the drawn settings page. */
+  manage?: true
 }
 
 export const NEW_GRADE = 'new'
 
 export function validateClassesSearch(search: Record<string, unknown>): ClassesSearch {
-  return typeof search.grade === 'string' && /^[A-Za-z0-9-]{1,8}$/.test(search.grade) ? { grade: search.grade } : {}
+  const out: ClassesSearch = {}
+  if (typeof search.grade === 'string' && /^[A-Za-z0-9-]{1,8}$/.test(search.grade)) out.grade = search.grade
+  if (search.manage) out.manage = true
+  return out
 }

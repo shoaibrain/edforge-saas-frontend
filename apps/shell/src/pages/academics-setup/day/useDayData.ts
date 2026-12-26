@@ -60,8 +60,12 @@ export function useDayData(schoolId: string) {
   const reads = [profile, bells]
   return {
     isLoading: reads.some((r) => r.isLoading),
-    isError: reads.some((r) => r.isError),
-    retry: () => reads.filter((r) => r.isError).forEach((r) => void r.refetch()),
+    // The shift form offers the school's grades and saves what is picked: not from a stand-in list.
+    isError: grades.failed || reads.some((r) => r.isError),
+    retry: () => {
+      if (grades.failed) grades.retry()
+      reads.filter((r) => r.isError).forEach((r) => void r.refetch())
+    },
     today,
     profile: profile.data ?? null,
     /** The date has no calendar row (the shift profile answered 404). */

@@ -88,7 +88,7 @@ test.describe('School year page — principal', () => {
     test(`terms with Done and Now, the glance row, no sideways scroll at ${width} @phone`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       await mockYear(page)
-      await page.goto('/academics/setup/year')
+      await page.goto('/academics/setup/year?manage=true')
       await expect(page.getByRole('heading', { level: 1, name: 'School year 2083' })).toBeVisible()
       // The way back is the dock's Back circle (DK-16, #1558).
       await expect(page.locator('[data-dock] [data-dock-back]')).toHaveAccessibleName(/Academics/)
@@ -104,7 +104,7 @@ test.describe('School year page — principal', () => {
   test('the year at a glance shows twelve mini months in two columns @phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await mockYear(page)
-    await page.goto('/academics/setup/year')
+    await page.goto('/academics/setup/year?manage=true')
     await page.getByRole('button', { name: 'See the year as a calendar' }).click()
     await expect(page.getByRole('heading', { level: 1, name: '2083 at a glance' })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Calendar key' })).toBeVisible()
@@ -114,14 +114,14 @@ test.describe('School year page — principal', () => {
 
   test('no old planner entry is left (S5-10) @phone', async ({ page }) => {
     await mockYear(page)
-    await page.goto('/academics/setup/year')
+    await page.goto('/academics/setup/year?manage=true')
     await expect(page.getByRole('heading', { level: 1, name: 'School year 2083' })).toBeVisible()
     await expect(page.getByText(/old planner/i)).toHaveCount(0)
   })
 
   test('Close year… asks for 2083 typed, then opens the flow @phone', async ({ page }) => {
     await mockYear(page)
-    await page.goto('/academics/setup/year')
+    await page.goto('/academics/setup/year?manage=true')
     await page.getByRole('button', { name: 'More actions' }).click()
     await page.getByRole('dialog', { name: 'School year' }).getByRole('button', { name: 'Close year…' }).click()
     const confirm = page.getByRole('alertdialog', { name: 'Close 2083?' })
@@ -134,7 +134,7 @@ test.describe('School year page — principal', () => {
   test('year page renders months and terms @smoke', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await mockYear(page)
-    await page.goto('/academics/setup/year')
+    await page.goto('/academics/setup/year?manage=true')
     await expect(page.getByRole('heading', { level: 1, name: 'School year 2083' })).toBeVisible()
     const months = page.getByRole('region', { name: 'The year by month' })
     await expect(months.getByRole('grid')).toHaveCount(12)
@@ -150,7 +150,7 @@ test.describe('School year planner — teacher', () => {
 
   test('a teacher is told the year is not theirs to change @phone', async ({ page }) => {
     await mockYear(page)
-    await page.goto('/academics/setup/year')
+    await page.goto('/academics/setup/year?manage=true')
     await expect(page.getByText(/can't change this school's year/)).toBeVisible()
   })
 })
@@ -165,11 +165,13 @@ test.describe('Old school year links (QA-01)', () => {
     ['/settings/school/year?step=holidays', /\/academics\/setup\/year\?panel=holidays$/],
   ]
   for (const [from, to] of landings) {
-    test(`${from} lands on the planner`, async ({ page }) => {
+    test(`${from} lands on the school year`, async ({ page }) => {
       await mockYear(page)
       await page.goto(from)
       await expect(page).toHaveURL(to)
-      await expect(page.getByRole('heading', { level: 1, name: 'School year 2083' })).toBeVisible()
+      // With nothing asked for it is the settings page; a step opens the planner.
+      const name = from.includes('terms') || from.includes('holidays') ? 'School year 2083' : 'School year'
+      await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible()
     })
   }
 
@@ -185,7 +187,7 @@ test.describe('Old school year links (QA-01)', () => {
   // Academics sidebar no longer carries it, and the steps are the page's own navigation.
   test('School setup is not in the Academics sidebar; the page lists its four steps', async ({ page }) => {
     await mockYear(page)
-    await page.goto('/academics/setup/year')
+    await page.goto('/academics/setup/year?manage=true')
     const nav = page.getByRole('complementary', { name: 'Navigation', exact: true })
     await expect(nav.getByRole('link', { name: 'Academics' })).toBeVisible()
     await expect(nav.getByRole('link', { name: 'School setup' })).toHaveCount(0)

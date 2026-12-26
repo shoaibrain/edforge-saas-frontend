@@ -63,6 +63,24 @@
     "comingUp": "Coming up"
   },
   "year": {
+    "drawn": {
+      "theYear": "The year",
+      "terms": "Terms",
+      "nextYear": "Next year",
+      "runs": "The {{year}} school year runs from {{from}} to {{to}}",
+      "has": "It has {{terms}}",
+      "daysOff": "Days off come from the calendar: {{closed}} this year, so {{school}} school days.",
+      "openCalendar": "Open Calendar",
+      "now": "now",
+      "addTerm": "Add a term",
+      "planner": "Holidays, school week and more",
+      "seePlanner": "See the whole year",
+      "notSetUp": "The next year isn’t set up yet.",
+      "setUp": "Set it up",
+      "planning": "{{year}} is being set up.",
+      "show": "Show it",
+      "readOnly": "An organization admin changes these."
+    },
     "title": "School year",
     "yearTitle": "School year {{year}}",
     "back": "Academics",

@@ -8,7 +8,8 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { usePermission } from '@edforge/abac'
 import { academicYearLabel, localDigits } from '@edforge/date-utils'
-import { InlineAlert, useBreakpoint } from '@edforge/ui'
+import { InlineAlert, useAccountBack, useBreakpoint } from '@edforge/ui'
+import { v2FrameOn } from '@/config/nav-v2'
 import { useActiveSchool, useSettings } from '@/lib/shell-context'
 import { useSchedulingAccess } from '@/lib/scheduling/access'
 import { SettingsFrame } from '@/components/settings/SettingsShared'
@@ -21,6 +22,7 @@ import { DeskClasses } from './DeskClasses'
 import { PhoneClasses } from './PhoneClasses'
 import { GradeForm } from './GradeForm'
 import { GradeSheet } from './GradeSheet'
+import { DrawnClassesPage } from './DrawnClasses'
 import { NEW_GRADE, type ClassesSearch } from './search'
 import { useClassesText } from './parts'
 
@@ -50,7 +52,7 @@ export default function ClassesPage() {
       </SettingsFrame>
     )
   }
-  return <Classes key={activeSchoolId} schoolId={activeSchoolId!} grade={search.grade} canEditGrades={canEditGrades} canEditShift={access.canEditBell} canAddClassroom={access.canCreateBell} />
+  return <Classes key={activeSchoolId} schoolId={activeSchoolId!} grade={search.grade} manage={search.manage} canEditGrades={canEditGrades} canEditShift={access.canEditBell} canAddClassroom={access.canCreateBell} />
 }
 
 /** Every grade has a classroom and nothing to check: ready; otherwise to check. Unknown classrooms say nothing. */
@@ -60,7 +62,7 @@ function stepStateOf(data: ClassesData): SetupStepState | undefined {
   return data.checks.length === 0 ? 'done' : 'check'
 }
 
-function Classes({ schoolId, grade, canEditGrades, canEditShift, canAddClassroom }: { schoolId: string; grade?: string; canEditGrades: boolean; canEditShift: boolean; canAddClassroom: boolean }) {
+function Classes({ schoolId, grade, manage, canEditGrades, canEditShift, canAddClassroom }: { schoolId: string; grade?: string; manage?: true; canEditGrades: boolean; canEditShift: boolean; canAddClassroom: boolean }) {
   const { k, n, language } = useClassesText()
   const navigate = useNavigate()
   const back = useBack()
@@ -71,7 +73,9 @@ function Classes({ schoolId, grade, canEditGrades, canEditShift, canAddClassroom
   const yearName = data.year ? localDigits(academicYearLabel(data.year, calendarSystem) || data.year.name, language) : ''
   const state = data.isLoading ? 'loading' : data.isError ? 'error' : 'ready'
   const canEdit = canEditGrades || canEditShift
-  const go = (next?: string) => void navigate({ to: ROUTE, search: next ? { grade: next } : {}, replace: !next } as never)
+  // With the v2 frame the address alone is the drawn settings page; `?manage` is this planner.
+  const drawn = v2FrameOn() && !manage
+  const go = (next?: string) => void navigate({ to: ROUTE, search: { ...(manage && { manage }), ...(next && { grade: next }) }, replace: !next } as never)
   const open = grade && state === 'ready' && canEdit && !data.shiftOptionsLoading ? (grade === NEW_GRADE ? (canEditGrades ? null : undefined) : data.rows.some((r) => r.code === grade) ? grade : undefined) : undefined
   const caption = [yearName ? k('yearCaption', { year: yearName }) : null, ...(phone ? [] : summaryParts(data, k, n))]
     .filter(Boolean)
@@ -82,7 +86,7 @@ function Classes({ schoolId, grade, canEditGrades, canEditShift, canAddClassroom
     state,
     caption,
     canOpen: canEdit,
-    canAdd: canEditGrades,
+    canAdd: canEditGrades && state === 'ready',
     canAddClassroom,
     canEditShift,
     stepState: stepStateOf(data),
@@ -90,16 +94,35 @@ function Classes({ schoolId, grade, canEditGrades, canEditShift, canAddClassroom
     onAdd: () => go(NEW_GRADE),
   } as const
 
+  const settingsPage = <DrawnClassesPage data={data} canOpen={canEdit} canAdd={view.canAdd} />
+
   if (phone) {
     return (
       <>
-        <PhoneClasses {...view} back={back} />
+        {drawn ? settingsPage : <PhoneClasses {...view} back={back} />}
         {open !== undefined && <Sheet data={data} schoolId={schoolId} code={open} yearName={yearName} canAddClassroom={canAddClassroom} onClose={() => go()} />}
       </>
     )
   }
   if (open !== undefined) return <Form data={data} schoolId={schoolId} code={open} yearName={yearName} canAddClassroom={canAddClassroom} onClose={() => go()} />
-  return <DeskClasses {...view} />
+  if (drawn) return settingsPage
+  return (
+    <>
+      {v2FrameOn() && <ToSettings />}
+      <DeskClasses {...view} />
+    </>
+  )
+}
+
+/** The planner on a wide screen has no back of its own; a phone goes back from the dock. */
+function ToSettings() {
+  const { k } = useClassesText()
+  const back = useAccountBack(useSetupBack(k('title'), ROUTE))
+  return (
+    <button type="button" className="ef-tlink ml-7 mt-4 self-start" onClick={back.onPress}>
+      {back.label}
+    </button>
+  )
 }
 
 type Text = ReturnType<typeof useClassesText>

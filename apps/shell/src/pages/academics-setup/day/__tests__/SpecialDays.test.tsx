@@ -21,7 +21,7 @@ import { chunks } from '../shift-delete'
 import { BELLS, EXAM_DAY, GRADED } from './fixtures'
 
 const perms = vi.hoisted(() => ({ granted: new Set<string>() }))
-const route = vi.hoisted(() => ({ search: {} as Record<string, string>, navigate: vi.fn() }))
+const route = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
 
 vi.mock('sonner', () => {
   const fn = Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() })
@@ -77,7 +77,7 @@ beforeEach(() => {
   posted = []
   profile = GRADED
   deletes = [() => new HttpResponse(null, { status: 204 })]
-  route.search = {}
+  route.search = { manage: true }
   perms.granted = new Set(['view:scheduling', 'edit:scheduling', 'create:scheduling', 'delete:scheduling', 'view:calendar', 'edit:calendar'])
   datesReply = (url) => {
     const page = url.searchParams.get('cursor') === 'p2' ? 2 : 1
@@ -174,7 +174,7 @@ describe('a bell set on the date', () => {
 
 describe('deleting a shift', () => {
   async function startDelete() {
-    route.search = { shift: 'bell-exam' }
+    route.search = { manage: true, shift: 'bell-exam' }
     renderPage()
     await screen.findByRole('heading', { level: 1, name: /^Edit Exam day/ })
     await settle()
@@ -221,7 +221,7 @@ describe('deleting a shift', () => {
 
   it('is not offered without delete permission', async () => {
     perms.granted.delete('delete:scheduling')
-    route.search = { shift: 'bell-exam' }
+    route.search = { manage: true, shift: 'bell-exam' }
     renderPage()
     await screen.findByRole('heading', { level: 1, name: /^Edit Exam day/ })
     expect(screen.queryByRole('button', { name: 'Delete shift' })).not.toBeInTheDocument()

@@ -119,6 +119,8 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     )
   }
 
+  // The week is saved whole, so it is changed only once the saved one has been read.
+  const weekRead = data.config !== undefined
   const weekNow = data.config?.schoolDays?.length ? [...data.config.schoolDays] : []
   const setView = (view: YearSearch['view']) =>
     void navigate({ to: '/academics/setup/year', search: (prev: YearSearch) => ({ ...prev, view, select: undefined }), replace: true } as never)
@@ -129,7 +131,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
         schoolId={schoolId}
         years={data.years}
         week={weekNow}
-        canChangeWeek={isAdmin && !data.years.some((y) => y.status === 'active')}
+        canChangeWeek={isAdmin && weekRead && !data.years.some((y) => y.status === 'active')}
         archetype={archetype ?? 'PABSON'}
         calendar={calendar}
         language={language}
@@ -216,14 +218,14 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     language,
     search,
     setSearch,
-    week: { days: weekDays, text: weekText(weekDays, language, t), lock, canChange: isAdmin && !lock },
+    week: { days: weekDays, text: weekText(weekDays, language, t), lock, canChange: isAdmin && weekRead && !lock },
     onChangeWeek: () => setChangingWeek(true),
     write: writable
       ? {
           editTerm: (id) => setSearch({ select: `term:${id}` }),
           editHoliday: (id) => setSearch({ select: `holiday:${id}` }),
           editEvent: (id) => setSearch({ select: `event:${id}` }),
-          addPublicHolidays: seedYear ? () => setAddingPublic(true) : null,
+          addPublicHolidays: seedYear && data.holidaysRead ? () => setAddingPublic(true) : null,
           openYear: year.status === 'planning' ? () => setOpeningYear(true) : null,
           opensFrom: year.status === 'planning' && today < year.startDate.slice(0, 10) ? formatSchoolDate(year.startDate, 'long', { calendar, language }) : null,
           makeCurrent:

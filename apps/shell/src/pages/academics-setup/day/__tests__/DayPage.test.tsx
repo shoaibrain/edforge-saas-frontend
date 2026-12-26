@@ -4,6 +4,7 @@
  * source in words, exam, closed and out-of-year days, the shift cards with
  * one Default badge, the day-type preview and the phone dock.
  */
+import { useAuthStore } from '@/stores/auth.store'
 import type { ReactNode } from 'react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
@@ -15,8 +16,8 @@ import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-u
 import { BELLS, EXAM_DAY, GRADED, HOLIDAY, WEEKEND } from './fixtures'
 
 const perms = vi.hoisted(() => ({ granted: new Set<string>() }))
-const route = vi.hoisted(() => ({ search: {} as Record<string, string>, navigate: vi.fn() }))
-const svc = vi.hoisted(() => ({ profile: vi.fn(), bells: vi.fn(), year: vi.fn(), dates: vi.fn() }))
+const route = vi.hoisted(() => ({ search: {} as Record<string, unknown>, navigate: vi.fn() }))
+const svc = vi.hoisted(() => ({ schoolUnread: false, hours: vi.fn(), profile: vi.fn(), bells: vi.fn(), year: vi.fn(), dates: vi.fn() }))
 
 vi.mock('@edforge/abac', () => ({
   useAcadFlag: () => false,
@@ -36,13 +37,14 @@ vi.mock('@/lib/shell-context', () => ({
   useActiveSchool: () => ({ activeSchoolId: 'school-hill', activeSchool: { name: 'Hill School' } }),
   useSettings: () => ({ timezone: 'Asia/Kathmandu', calendarSystem: 'gregorian' }),
 }))
+vi.mock('@/services/tenant.service', () => ({ tenantService: { getSchoolConfiguration: () => svc.hours() } }))
 vi.mock('@/services/shift-profile.service', () => ({ getShiftProfile: svc.profile }))
 vi.mock('@/services/bell-schedule.service', () => ({ getBellSchedules: svc.bells }))
 vi.mock('@/services/home.service', () => ({ getCurrentAcademicYear: svc.year }))
 vi.mock('@/services/calendar.service', () => ({ getCalendarDates: svc.dates }))
 vi.mock('@edforge/api-client/school-reads', async (importOriginal) => ({
   ...(await importOriginal<typeof SchoolReads>()),
-  useSchoolEnabledGradeOptions: () => ({ options: [], isLoading: false, source: 'enabledGradeLevels', labels: { PG: { en: 'Playgroup' }, NUR: { en: 'Nursery' } } }),
+  useSchoolEnabledGradeOptions: () => ({ options: [], isLoading: false, failed: svc.schoolUnread, retry: () => {}, source: 'enabledGradeLevels', labels: { PG: { en: 'Playgroup' }, NUR: { en: 'Nursery' } } }),
 }))
 
 import SchoolDayPage from '../index'
@@ -66,8 +68,10 @@ afterAll(() => vi.useRealTimers())
 
 beforeEach(() => {
   vi.clearAllMocks()
+  svc.schoolUnread = false
+  svc.hours.mockResolvedValue({ startTime: '10:00', endTime: '16:00', periodDuration: 45, schoolDays: [1, 2, 3, 4, 5] })
   perms.granted = new Set(['view:scheduling', 'edit:scheduling', 'create:scheduling'])
-  route.search = {}
+  route.search = { manage: true }
   svc.profile.mockResolvedValue(GRADED)
   svc.bells.mockResolvedValue({ items: BELLS, total: BELLS.length, hasMore: false })
   svc.year.mockResolvedValue({ yearId: 'y-1', name: '2026-27' })
@@ -108,7 +112,7 @@ describe('desktop (DeskDay)', () => {
     expect(within(aside).getByRole('link', { name: 'Edit Next year day' })).toHaveTextContent('Starts on')
     expect(within(aside).queryByRole('link', { name: 'Edit Old shift' })).not.toBeInTheDocument()
     fireEvent.click(within(aside).getByRole('button', { name: 'Add shift' }))
-    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/day', search: { shift: 'new' } })
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/day', search: { manage: true, shift: 'new' } })
   })
 
   it('lists special days with a Use on dates button, and previews an exam day; Half day is off with its reason', async () => {
@@ -164,6 +168,22 @@ describe('desktop (DeskDay)', () => {
     expect(await screen.findByText("Couldn't load the school day")).toBeInTheDocument()
   })
 
+  it('shows no made-up school hours and no Edit while the saved ones could not be read', async () => {
+    useAuthStore.setState({ user: { globalRole: 'TenantAdmin' } as never })
+    svc.hours.mockRejectedValue(new Error('down'))
+    renderPage()
+    expect(await screen.findByText("The school's hours couldn't be read")).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
+  })
+
+  it('offers no shift form from a stand-in grade list when the school record could not be read', async () => {
+    svc.schoolUnread = true
+    route.search = { manage: true, shift: 'new' }
+    renderPage()
+    expect(await screen.findByText("Couldn't load the school day")).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Save/ })).not.toBeInTheDocument()
+  })
+
   it('hides Add shift from someone who may not create a bell', async () => {
     perms.granted = new Set(['view:scheduling'])
     renderPage()
@@ -196,7 +216,7 @@ describe('phone (PhoneDay)', () => {
     const chrome = getPhoneChrome()
     expect(chrome).toMatchObject({ chrome: 'pushed', title: 'School day', primaryAction: { label: 'Add shift' } })
     chrome!.primaryAction!.onPress()
-    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/day', search: { shift: 'new' } })
+    expect(route.navigate).toHaveBeenLastCalledWith({ to: '/academics/setup/day', search: { manage: true, shift: 'new' } })
   })
 
   it('keeps School hours as one quiet row at the foot of the page, after the shifts', async () => {
@@ -214,5 +234,34 @@ describe('phone (PhoneDay)', () => {
     expect(getPhoneChrome()?.primaryAction).toBeUndefined()
     expect(screen.queryByRole('link', { name: /shift/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /School hours/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('settings page (drawn)', () => {
+  beforeEach(() => {
+    route.search = {}
+    useAuthStore.setState({ user: { globalRole: 'TenantAdmin' } as never })
+  })
+
+  it('leaves the school week and hours to an admin, who alone can save them', async () => {
+    useAuthStore.setState({ user: { globalRole: 'SchoolUser' } as never })
+    renderPage()
+    expect(await screen.findByText('Monday to Friday')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Monday to Friday' })).toBeNull()
+  })
+
+  it('writes the bell as sentences and opens a shift in the shift form', async () => {
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Monday to Friday' })).toBeInTheDocument()
+    const shifts = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.includes('shift='))
+    expect(shifts.length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: 'Hours, routines, special days and more' })).toHaveAttribute('href', '/academics/setup/day?manage=true')
+  })
+
+  it('reads only for someone who cannot change bells', async () => {
+    perms.granted = new Set(['view:scheduling'])
+    renderPage()
+    expect(await screen.findByText(/A principal or an organization admin can change these/)).toBeInTheDocument()
+    expect(screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.includes('shift='))).toHaveLength(0)
   })
 })
