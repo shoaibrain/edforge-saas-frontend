@@ -123,8 +123,12 @@ export interface AttendanceSearch {
   mode?: 'mark'
   /** The phone day list's filters. */
   filters?: string
-  /** `month`: who was late or away over a month. */
-  view?: 'month'
+  /** `month`: who was late or away over a month. `gate`: who tapped in when (the day is `date`). */
+  view?: 'month' | 'gate'
+  /** Gate times: whose taps; staff when absent. */
+  who?: 'students'
+  /** Gate times: one class ("8-A"); every class when absent. */
+  class?: string
   /** `YYYY-MM-DD`, any day of the month shown; this month when absent. */
   month?: string
   /** The month list's preset: `late` or `absent`. */
@@ -132,5 +136,5 @@ export interface AttendanceSearch {
 }
 
 export function validateAttendanceSearch(raw: Raw): AttendanceSearch {
-  return { date: isoDay(raw.date), q: typed(raw.q), mode: oneOf(raw.mode, ['mark'] as const), filters: filterParam(raw.filters), view: oneOf(raw.view, ['month'] as const), month: isoDay(raw.month), show: oneOf(raw.show, ['late', 'absent'] as const) }
+  return { date: isoDay(raw.date), q: typed(raw.q), mode: oneOf(raw.mode, ['mark'] as const), filters: filterParam(raw.filters), view: oneOf(raw.view, ['month', 'gate'] as const), who: oneOf(raw.who, ['students'] as const), class: typed(raw.class), month: isoDay(raw.month), show: oneOf(raw.show, ['late', 'absent'] as const) }
 }

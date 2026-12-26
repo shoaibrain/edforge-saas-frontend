@@ -325,6 +325,9 @@ function january() {
 }
 const monthRead = (days: () => unknown[]) => staffDay(() => HttpResponse.json({ enabled: true, days: days() }))
 
+const GATE = 'pending-devices-punches'
+const gateRead = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/devices/punches', answer)
+
 const STAFF = 'people-staff-staff'
 /** Everyone in: the day marks all 48 present and nobody has leave today. */
 function staffAllIn(): HttpHandler[] {
@@ -517,6 +520,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${STAFF_MONTH}:empty`]: [monthRead(() => [])],
   [`${STAFF_MONTH}:loading`]: [staffDay(held)],
   [`${STAFF_MONTH}:error`]: [staffDay(failed('Staff attendance'))],
+  ...Object.fromEntries(['default', 'students', 'big', 'offline'].map((s) => [`${GATE}:${s}`, []])),
+  [`${GATE}:empty`]: [gateRead(() => HttpResponse.json({ items: [] }))],
+  [`${GATE}:loading`]: [gateRead(held)],
+  [`${GATE}:error`]: [gateRead(failed('Gate times'))],
+  [`${GATE}:off`]: [http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadDevices: false } }))],
   'pending-forms-compose:default': [http.get('/api/academics/forms/:formId', ({ params }) => (params.formId === DRAFT_FORM ? HttpResponse.json(draftForm()) : undefined))],
   'final-inquiries-public-form:default': [
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),

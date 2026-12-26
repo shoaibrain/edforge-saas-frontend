@@ -2524,5 +2524,74 @@
       "leave": "Days on leave",
       "schoolDays": "School days"
     }
+  },
+  "gateTimes": {
+    "title": "Gate times",
+    "noAccess": "Gate times are for school leaders",
+    "sub": "{{day}} · from the gate readers",
+    "markStaff": "Mark staff attendance",
+    "whose": "Whose times",
+    "staff": "Staff",
+    "students": "Students",
+    "classPick": "Class",
+    "allClasses": "All classes",
+    "class": "Grade {{grade}} {{section}}",
+    "noClass": "No class",
+    "today": "Today",
+    "nextDay": "Next day",
+    "thisMorning": "this morning",
+    "onDay": "on {{day}}",
+    "leadStaff": "{{in}} of {{all}} staff tapped in {{day}}.",
+    "leadStudents": "{{in}} of {{all}} students tapped in {{day}}.",
+    "leadClassToday": "{{in}} of {{all}} in {{class}} tapped in.",
+    "leadClass": "{{in}} of {{all}} in {{class}} tapped in {{day}}.",
+    "afterNamed": "{{names}} came after the {{bell}} bell.",
+    "afterCount": "{{n}} came after the {{bell}} bell.",
+    "and": " and ",
+    "bell": "Bell {{time}}",
+    "chart": "First taps from {{from}} to {{to}}: {{in}} people.",
+    "key": {
+      "first": "First tap in",
+      "present": "First tap in · marked present",
+      "each": "Students tapping in, each 5 minutes",
+      "after": "After the bell"
+    },
+    "tappedIn": "Tapped in · {{n}}",
+    "firstIn": "First in",
+    "lastOut": "Last out",
+    "noOut": "No out yet",
+    "noTapHead": "No tap · {{n}}",
+    "noTapToday": "No tap today",
+    "noTap": "No tap",
+    "onLeave": "On leave · {{type}}",
+    "byClass": "By class",
+    "of": "{{in}} of {{all}}",
+    "lateCount": "{{n}} after the bell",
+    "noneLate": "none after the bell",
+    "note": {
+      "staff": "Tap times don’t mark staff attendance",
+      "staffBody": "The principal still marks who is in, late or absent. These times are there to check against.",
+      "students": "Student taps mark attendance",
+      "studentsBody": "A tap marks the student present, the same as a QR scan.",
+      "wholeBody": "A tap marks a student present, the same as a QR scan. Homeroom teachers mark the {{n}} with no tap."
+    },
+    "off": {
+      "title": "This school doesn’t use gate readers",
+      "body": "Students are marked by their teachers and staff by the principal, in the app."
+    },
+    "refused": {
+      "title": "You can’t see these gate times",
+      "body": "Ask an organization admin for access."
+    },
+    "empty": {
+      "today": "No gate reader has sent a tap yet",
+      "past": "No taps on this day",
+      "how": "When a card reader or QR scanner is at the gate, each morning lands here as it happens.",
+      "readers": "Readers are added by an organization admin",
+      "meanwhile": "Staff attendance works as before meanwhile."
+    },
+    "error": "Couldn't load today’s gate times",
+    "errorPast": "Couldn’t load the gate times",
+    "errorBody": "Check your connection and try again. Nothing you saved is lost."
   }
 }

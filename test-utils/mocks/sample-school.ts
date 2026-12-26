@@ -75,6 +75,7 @@ import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtu
 import { EXAM_ONLY_COURSES, UNIT_CHANGE_REQUESTS, UNIT_PAPERS, UNIT_SCORES, UNIT_TEST, WINTER_EXAM, WINTER_PAPERS, unitSheets } from '../fixtures/sample-school/exam-sheets'
 import { FALL_CARDS } from '../fixtures/sample-school/result-cards'
 import { GRADING_POLICY } from '../fixtures/sample-school/scores'
+import { staffTaps, studentTaps } from '../fixtures/sample-school/gate'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
 
 const A = '/api/academics'
@@ -168,6 +169,7 @@ export const SWITCHES_ON = {
   acadStandards: true,
   acadClassworkSchedule: true,
   acadScoreSheets: true,
+  acadDevices: true,
   acadClassworkAttachments: true,
   acadTransferCertificate: true,
   acadStudentDocuments: true,
@@ -675,6 +677,11 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (body.expectedVersion !== undefined && body.expectedVersion !== day.version) return HttpResponse.json({ message: 'Someone saved this day first', code: 'STAFF_ATTENDANCE_VERSION_CONFLICT' }, { status: 409 })
       day = { ...day, entries: body.entries, version: day.version + 1, markedAt: SAMPLE.now.iso } satisfies StaffAttendanceDayDto
       return HttpResponse.json(day)
+    }),
+    http.get('/api/academics/devices/punches', ({ request }) => {
+      const q = new URL(request.url).searchParams
+      const date = q.get('date') ?? TODAY
+      return HttpResponse.json({ items: date !== TODAY ? [] : q.get('personType') === 'student' ? studentTaps(date) : staffTaps(date) })
     }),
     http.get('/api/users/summary', () => HttpResponse.json({ items: staffLastSeen() })),
     http.get('/api/users/:userId/display-name', ({ params }) => {
