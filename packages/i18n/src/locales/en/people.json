@@ -1017,7 +1017,10 @@
       "gender": "Gender",
       "staffId": "Staff ID",
       "middle": "Middle name",
-      "dob": "Date of birth"
+      "dob": "Date of birth",
+      "folded": "{{name}} · joins {{date}}",
+      "change": "Change",
+      "changeLabel": "Change who is joining"
     },
     "job": {
       "title": "What they do",
@@ -1065,7 +1068,8 @@
       "city": "City",
       "street": "Street",
       "pickProvince": "Pick a province",
-      "emergencyPh": "Name, relation and phone"
+      "emergencyPh": "Name, relation and phone",
+      "workEmail": "Work email"
     },
     "login": {
       "title": "Sign-in",
@@ -1080,7 +1084,13 @@
         "they": "They go on the staff list without a login. Send one from their profile a few days before they start."
       },
       "goes": "The invite goes to {{email}} when you press Add staff. The link works for 7 days.",
-      "placeholder": "This email is a placeholder, so no invite can be sent. They'll be added without a login until you enter their real email."
+      "placeholder": "This email is a placeholder, so no invite can be sent. They'll be added without a login until you enter their real email.",
+      "inviteTo": "Invite to {{email}}",
+      "ownPassword": {
+        "she": "She sets her own password",
+        "he": "He sets his own password",
+        "they": "They set their own password"
+      }
     },
     "link": {
       "found": "{{name}} already has a login with this email.",
@@ -1161,7 +1171,9 @@
       "toFinish_one": "{{n}} thing to finish: {{what}}",
       "toFinish_other": "{{n}} things to finish: {{what}}",
       "another": "Add another after this",
-      "starts": "starts {{date}}"
+      "starts": "starts {{date}}",
+      "joins": "joins {{date}}",
+      "joinsTeaches": "joins {{date}}, teaches {{classes}}"
     },
     "saveAs": "Add {{name}} as {{job}}",
     "card": {
@@ -1172,7 +1184,25 @@
       "note": "In the school's own colors and crest, as set in Settings."
     },
     "saveAsA": "Add {{name}} as a {{job}}",
-    "saveAsAn": "Add {{name}} as an {{job}}"
+    "saveAsAn": "Add {{name}} as an {{job}}",
+    "classes": {
+      "canWait": "optional, can wait",
+      "add": "Add a class",
+      "pick": "Pick a class",
+      "teachesNow": "{{teacher}} teaches it now",
+      "keeps": "{{teacher}} keeps {{classes}}.",
+      "moves": "{{class}} moves to {{name}} when you save.",
+      "them": "them",
+      "and": " and ",
+      "notMoved": "{{name}} was added, but these classes didn't move: {{classes}}. Set the teacher from the class.",
+      "timetable": {
+        "she": "Her timetable fills in from these classes",
+        "he": "His timetable fills in from these classes",
+        "they": "Their timetable fills in from these classes"
+      },
+      "later": "Give them classes from {{date}}, their first day, from the class."
+    },
+    "more": "More details (optional)"
   },
   "statusChange": {
     "from": "From",

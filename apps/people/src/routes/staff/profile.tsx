@@ -57,6 +57,7 @@ import {
   type Paper,
   type ProfilePage,
 } from '../../lib/people'
+import { teachingByStaff } from '../../lib/people/roster'
 
 const H1 = 'mb-4 mt-0 font-[family-name:var(--font-display)] text-3xl font-[650] leading-9 tracking-[-0.005em] text-text-primary touch:text-2xl touch:leading-7.5 phone:mt-2 phone:text-3xl phone:leading-9'
 const ONE_LINE = 'mx-4 mb-6 mt-0 text-sm leading-5 text-text-secondary'
@@ -477,7 +478,7 @@ export default function StaffProfilePage() {
       {!page && <div aria-hidden="true" className="hidden h-6 phone:block" />}
       {!online && <OfflineLine offline asOf={formatSchoolTime(new Date(p.detail.dataUpdatedAt), { language: i18n.language })} />}
       {body}
-      {givingLogin && !isDirectory(staff) && <GiveLoginDialog staff={staff} onClose={() => setGivingLogin(false)} />}
+      {givingLogin && !isDirectory(staff) && <GiveLoginDialog staff={staff} row={{ teaching: teachingByStaff(p.sections ?? []).get(staffId) ?? { classrooms: [], students: 0, periods: null } }} onClose={() => setGivingLogin(false)} />}
     </>
   )
 }
