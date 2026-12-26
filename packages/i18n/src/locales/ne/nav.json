@@ -377,6 +377,7 @@
       "invoiceNumber": "बिल {{number}}"
     },
     "action": {
+      "staffGate": "कर्मचारी गेट समय",
       "leave": "बिदा स्वीकृत",
       "attendance": "हाजिरी लिनुहोस्",
       "admit": "विद्यार्थी भर्ना",
