@@ -399,11 +399,13 @@ export function useAccountantToday(schoolId: string): AccountantContent {
   })
   const needs = finance.isLoading ? null : needsYouRows('accountant', { overdueAccounts: finance.data?.accountsOver30, draftInvoices: drafts })
   const todays = (finance.data?.recentPayments ?? []).filter((p) => p.status !== 'failed' && schoolDayOf(p.paidAt ?? p.createdAt, settings.timezone) === today)
+  // A payment given only a day would read as midnight UTC, so its time of day is when it was recorded.
+  const momentOf = (p: (typeof todays)[number]) => (p.paidAt?.includes('T') ? p.paidAt : p.createdAt)
   const items: DayItem[] = todays.slice(0, JUST_NOW).map((p) => {
     const method = formatGatewayLabel(p.gateway)
     return {
       key: p.id,
-      when: num(shortClock(clockIn(settings.timezone, new Date(p.paidAt ?? p.createdAt)))),
+      when: num(shortClock(clockIn(settings.timezone, new Date(momentOf(p))))),
       title: p.studentName || method,
       sub: [p.receiptNumber, p.studentName ? method : null].filter(Boolean).join(' · ') || undefined,
       amount: money(p.amount),
@@ -413,7 +415,7 @@ export function useAccountantToday(schoolId: string): AccountantContent {
   const settled = !summary.isLoading && !year.isLoading && !finance.isLoading
   // The strip: the day's payments the summary lists, oldest first, one block each.
   const blocks: PaymentBlock[] = todays
-    .map((p) => ({ id: p.id, amount: p.amount, cash: p.gateway === 'cash', at: clockIn(settings.timezone, new Date(p.paidAt ?? p.createdAt)), ts: Date.parse(p.paidAt ?? p.createdAt) }))
+    .map((p) => ({ id: p.id, amount: p.amount, cash: p.gateway === 'cash', at: clockIn(settings.timezone, new Date(momentOf(p))), ts: Date.parse(momentOf(p)) }))
     .sort((a, b) => a.ts - b.ts)
     .map(({ ts: _ts, ...block }) => block)
   return {
