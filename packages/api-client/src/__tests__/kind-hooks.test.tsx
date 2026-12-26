@@ -54,6 +54,15 @@ interface Row {
 const read = (hook: keyof typeof kinds, use: () => unknown, url: string, params?: object): Row => ({ hook, use, call: ['GET', url, params] })
 const write = (hook: keyof typeof kinds, use: () => unknown, input: unknown, ...call: Call): Row => ({ hook, use, input: input ?? null, call })
 
+const healthRoom = [
+  read('useHealthDay', () => kinds.useHealthDay(S), '/academics/health-room', { schoolId: S }),
+  read('useMedicineDue', () => kinds.useMedicineDue(S), '/academics/health-room/medicine', { schoolId: S }),
+  read('useHealthVisit', () => kinds.useHealthVisit(S, 'v1'), '/academics/health-room/visits/v1', { schoolId: S }),
+  write('useRecordVisit', () => kinds.useRecordVisit(S), { studentId: 'st1' }, 'POST', '/academics/health-room/visits', { schoolId: S, studentId: 'st1' }),
+  write('useUpdateVisit', () => kinds.useUpdateVisit(S), { visitId: 'v1', why: 'injury' }, 'PATCH', '/academics/health-room/visits/v1', { schoolId: S, why: 'injury' }),
+  write('useGiveDose', () => kinds.useGiveDose(S), { orderId: 'o1', studentId: 'st1' }, 'POST', '/academics/health-room/orders/o1/doses', { schoolId: S, studentId: 'st1' }),
+]
+
 const student = [
   read('useStudentList', () => kinds.useStudentList(S, { search: 'eth', gradeLevel: '7', include: ['sections', 'attendanceRate'] }), '/academics/students', { schoolId: S, search: 'eth', gradeLevel: '7', include: 'sections,attendanceRate', total: true }),
   read('useStudentRecord', () => kinds.useStudentRecord(S, 'st1'), '/academics/students/st1', { schoolId: S }),
@@ -371,7 +380,7 @@ const calendar = [
   write('useRemoveCalendarEvent', () => kinds.useRemoveCalendarEvent(S), { date: DAY, eventKey: 'other.0a1b2c3d4e.0' }, 'DELETE', `/schools/s1/calendar-dates/${DAY}/events/other.0a1b2c3d4e.0`),
 ]
 
-const ROWS: Row[] = [calendar, timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document].flat()
+const ROWS: Row[] = [calendar, timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document, healthRoom].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
 function mount<T>(use: () => T, on: Record<string, boolean> = switches(true)) {
