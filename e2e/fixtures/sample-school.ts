@@ -94,7 +94,19 @@ function importDryRun(students: Record<string, string>[], classes: ReadonlySet<s
 export async function mockSampleSchool(page: Page, opts: { persona: string; /** Another moment than the school's `now` (ISO): a state the design draws on another day. */ now?: string }): Promise<void> {
   const school = SAMPLE.school
 
-  await page.clock.setFixedTime(new Date(opts.now ?? SAMPLE.now.iso))
+  // Fix only Date. page.clock also replaces the timers, and in Safari they can stall, so the page never redraws.
+  await page.addInitScript((at) => {
+    const Real = Date
+    class Fixed extends Real {
+      constructor(...args: unknown[]) {
+        super(...((args.length ? args : [at]) as [number]))
+      }
+      static override now() {
+        return at
+      }
+    }
+    globalThis.Date = Fixed as DateConstructor
+  }, new Date(opts.now ?? SAMPLE.now.iso).getTime())
   await serveHandlers(page, sampleSchoolHandlers({ persona: opts.persona, drawn: true, now: opts.now }), { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
 
   if (opts.persona === 'visitor') {
