@@ -16,27 +16,30 @@ const HOMEWORK = postId(1)
 /** A time of day at the school, seven hours behind UTC in February. */
 const at = (day: string, time: string) => new Date(`${day}T${time}:00-07:00`).toISOString()
 
+/** Who wrote a post, as the server names them (edforge#2775). */
+const by = (who: string) => ({ authorId: staffNamed(who).id, authorName: who })
+
 export function classroomPosts(persona?: string): StreamPostDto[] {
   const comments = { commentsOpen: true, canComment: persona !== 'counselor', commentCount: 0 }
   return [
     {
-      kind: 'classwork', postId: HOMEWORK, postedAt: at('2027-02-10', '10:31'), authorId: staffNamed('Claire Greene').id, title: 'Fractions worksheet',
+      kind: 'classwork', postId: HOMEWORK, postedAt: at('2027-02-10', '10:31'), ...by('Claire Greene'), title: 'Fractions worksheet',
       text: 'Do problems 1 to 12 on adding and subtracting fractions with unlike denominators. Show your work; the worksheet has room for it.',
-      classwork: { type: 'assignment', dueDate: '2027-02-12', attachments: [{ attachmentId: postId(9), fileName: 'Fractions worksheet', fileType: 'application/pdf', fileSize: 184_000, fileUrl: '/sample/fractions-worksheet.pdf' }] },
+      classwork: { type: 'assignment', dueDate: '2027-02-12', attachments: [{ attachmentId: postId(9), fileName: 'Fractions worksheet', fileType: 'application/pdf', fileSize: 86_016, fileUrl: '/sample/fractions-worksheet.pdf' }] },
       ...comments, commentCount: 2,
     },
     {
-      kind: 'notice', postId: postId(2), postedAt: at('2027-02-10', '08:05'), authorId: staffNamed('Margaret Whitfield').id, title: 'No school on Wednesday, Feb 24, Conference day',
+      kind: 'notice', postId: postId(2), postedAt: at('2027-02-10', '08:05'), ...by('Margaret Whitfield'), title: 'No school on Wednesday, Feb 24, Conference day',
       text: 'Families of Kindergarten to Grade 7 meet the teachers that day. The history exam is on Monday, Feb 22, and scores still close on Friday, Feb 26.',
       notice: { requiresAck: true }, commentsOpen: false, canComment: false, commentCount: 0,
     },
     {
-      kind: 'notice', postId: postId(3), postedAt: at('2027-02-09', '11:02'), authorId: staffNamed('Daniel Okafor').id, title: 'Winter term exam schedule',
+      kind: 'notice', postId: postId(3), postedAt: at('2027-02-09', '11:02'), ...by('Daniel Okafor'), title: 'Winter term exam schedule',
       text: 'February · 1:00 to 3:30 PM each day. Testing tickets on Thursday, Feb 11.',
       notice: { requiresAck: false }, commentsOpen: false, canComment: false, commentCount: 0,
     },
     {
-      kind: 'notice', postId: postId(4), postedAt: at('2027-02-07', '15:10'), authorId: staffNamed('Claire Greene').id, title: 'Parent-teacher meeting before the exams',
+      kind: 'notice', postId: postId(4), postedAt: at('2027-02-07', '15:10'), ...by('Claire Greene'), title: 'Parent-teacher meeting before the exams',
       text: 'I’d like ten minutes with each family on Thursday or Friday afternoon, in Room 203.',
       notice: { requiresAck: false }, commentsOpen: false, canComment: false, commentCount: 0,
     },
