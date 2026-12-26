@@ -267,7 +267,7 @@ function LinkFamilyModal({
                   {t('error.retry')}
                 </Button>
               </div>
-            ) : families.data && families.data.items.length === 0 ? (
+            ) : families.data && families.data.items.length === 0 && !families.isFetching ? (
               <p className="text-sm text-text-tertiary py-2">{t('family.group.noMatches')}</p>
             ) : (
               <ul className="max-h-64 overflow-y-auto rounded-lg border border-border-secondary divide-y divide-border-tertiary">

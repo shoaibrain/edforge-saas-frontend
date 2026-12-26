@@ -303,7 +303,7 @@ function FindStudent({ schoolId, onPick }: { schoolId: string; onPick: (s: { stu
           aria-label={k('results')}
           items={items}
           getKey={(s) => s.studentId}
-          state={results.isLoading ? 'loading' : results.isError ? 'error' : items.length === 0 ? 'empty' : 'ready'}
+          state={results.isLoading || (results.isPlaceholderData && items.length === 0) ? 'loading' : results.isError ? 'error' : items.length === 0 ? 'empty' : 'ready'}
           empty={{ title: k('noMatch', { query }) }}
           errorTitle={k('searchFailed')}
           onRetry={() => void results.refetch()}
