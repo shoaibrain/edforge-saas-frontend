@@ -20,8 +20,10 @@ const PARTS = [
 /**
  * `ownTitle`: the page draws its title as a visible h1 itself (e.g. in its
  * band's head row), so on wider screens the frame adds no hidden one.
+ * `head` draws the drawn page head above the parts: the title, a line under it
+ * and the page's own controls.
  */
-export function SetupFrame({ title, ownTitle = false, children }: { title: string; ownTitle?: boolean; children: ReactNode }) {
+export function SetupFrame({ title, ownTitle = false, head, children }: { title: string; ownTitle?: boolean; head?: { line?: string; actions?: ReactNode }; children: ReactNode }) {
   const { t } = useTranslation('payments')
   const navigate = useNavigate()
   const phone = useIsPhone()
@@ -40,14 +42,26 @@ export function SetupFrame({ title, ownTitle = false, children }: { title: strin
   if (phone) {
     return (
       <MobilePageFrame chrome="pushed" title={title} back={back}>
+        {head?.line ? <p className="mb-3 text-phone-subhead text-[rgb(var(--text-secondary))]">{head.line}</p> : null}
         {tabs ? <div className="mb-3">{tabs}</div> : null}
+        {head?.actions ? <div className="mb-3 flex flex-wrap items-center gap-2">{head.actions}</div> : null}
         {children}
       </MobilePageFrame>
     )
   }
   return (
     <div className="flex flex-col gap-5 p-6">
-      {!ownTitle && <h1 className="sr-only">{title}</h1>}
+      {head ? (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-[rgb(var(--text-primary))]">{title}</h1>
+            {head.line ? <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{head.line}</p> : null}
+          </div>
+          {head.actions ? <div className="flex flex-wrap items-center gap-2">{head.actions}</div> : null}
+        </div>
+      ) : (
+        !ownTitle && <h1 className="sr-only">{title}</h1>
+      )}
       {tabs ? <div>{tabs}</div> : null}
       {children}
     </div>

@@ -17,8 +17,6 @@ export interface GradeFeesProps {
   money: (n: number) => string
   /** A fee's price in its row and a grade's in the list, without the currency sign. */
   figure: (n: number) => string
-  /** The first and last month the school year bills, when its dates are known. */
-  months?: { first: string; last: string }
   k: (key: string, options?: Record<string, unknown>) => string
   onGrade: (g: string) => void
   onOpen: (row: CatalogEntry) => void
@@ -28,6 +26,9 @@ export interface GradeFeesProps {
 /** What every student pays first, then what some do, then what is paid once on joining. */
 const TYPE_ORDER = ['tuition', 'hostel', 'transport', 'miscellaneous', 'admission']
 const rank = (type: string) => (TYPE_ORDER.indexOf(type) + 1 || TYPE_ORDER.length + 1)
+
+/** The row of grades scrolls so the chosen one shows. */
+const keepInView = (el: HTMLButtonElement | null) => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
 
 /** The fees a grade is billed today: retired ones and test records are not a price. */
 const feesOfGrade = (entries: readonly CatalogEntry[], grade: string) =>
@@ -59,7 +60,7 @@ export function GradeFees(p: GradeFeesProps) {
     const who = whoPays(e)
     const students = e.fee.assignmentMode === 'opt_in' ? e.usage?.students : undefined
     return [
-      e.fee.frequency === 'monthly' && p.months ? p.k('byGrade.monthlyRange', p.months) : p.k(`byGrade.how.${e.fee.frequency}`),
+      p.k(`byGrade.how.${e.fee.frequency}`),
       p.k(`byGrade.who.${who}`),
       students ? p.k('byGrade.students', { count: students }) : undefined,
     ]
@@ -102,7 +103,7 @@ export function GradeFees(p: GradeFeesProps) {
       <div>
         <div role="group" aria-label={p.k('byGrade.grades')} className="mb-3 flex gap-2 overflow-x-auto pb-1">
           {p.grades.map((g) => (
-            <button key={g} type="button" aria-pressed={g === p.grade} onClick={() => p.onGrade(g)} className={cn('ef-press min-h-11 flex-none rounded-full px-3.5 text-sm font-semibold', g === p.grade ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]' : 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]')}>
+            <button key={g} ref={g === p.grade ? keepInView : undefined} type="button" aria-pressed={g === p.grade} onClick={() => p.onGrade(g)} className={cn('ef-press min-h-11 flex-none rounded-full px-3.5 text-sm font-semibold', g === p.grade ? 'bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]' : 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))]')}>
               {p.gradeLabel(g)}
             </button>
           ))}
