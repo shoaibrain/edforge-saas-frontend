@@ -153,6 +153,8 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   const rootTitle = useRootTitle(chrome)
   const published = usePublishedPageActions()
   const line = useBarLine()
+  // A student's record opens on the student: the approved frame names no section above it.
+  const record = /^\/academics\/students\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(pathname)
   const onRecord = useDockPlaceValue()?.shape === 'record'
   // A page that draws the school after its own line has the bar leave the name out (kit Finance `.f-school`).
   const pageNamesSchool = useSchoolLinePlaces().some((place) => place.dataset.pageSchoolLine === 'plain')
@@ -201,7 +203,7 @@ function PhoneTopBar({ chrome }: { chrome: PhoneChrome | null }) {
   // the dock carries the module's places (SH-4).
   return (
     <header className="flex min-h-11 items-center gap-2 pt-[calc(var(--safe-top)+8px)] pl-[max(1rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))]">
-      <p className="m-0 min-w-0 flex-1 truncate text-phone-subhead font-semibold leading-5 text-[rgb(var(--text-secondary))]">{sections?.section}</p>
+      <p className="m-0 min-w-0 flex-1 truncate text-phone-subhead font-semibold leading-5 text-[rgb(var(--text-secondary))]">{record ? '' : sections?.section}</p>
       {trailing}
     </header>
   )

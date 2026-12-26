@@ -474,11 +474,13 @@ export function Breadcrumbs() {
     return role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
   }, [trail, pathname, role, persona, tNav, sent])
 
-  // A family's class page hangs off no list they can open ("Classrooms" is for teaching staff).
-  const familyClass = !!portalPersona(user, activeSchoolId) && /^\/academics\/classrooms\/[^/]+$/.test(pathname)
+  // A family reads a record or a class from Today, and has no staff list to go back to.
+  const familyPage =
+    portalPersona(user, activeSchoolId) !== null &&
+    (pathname.startsWith('/academics/students/') || /^\/academics\/classrooms\/[^/]+$/.test(pathname))
 
   // A trail of the page alone says nothing the title does not.
-  if (familyClass || breadcrumbs.length < 2) {
+  if (familyPage || breadcrumbs.length < 2) {
     return null
   }
 
