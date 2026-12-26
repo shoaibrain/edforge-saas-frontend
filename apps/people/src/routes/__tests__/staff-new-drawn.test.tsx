@@ -76,6 +76,27 @@ describe('Add staff as drawn', () => {
     expect(screen.getByLabelText(/First name/)).toHaveValue('Joanna')
   })
 
+  it('never folds under someone still typing, and keeps the same-name warning in view', async () => {
+    const user = userEvent.setup()
+    render(
+      <AsPersona persona="TenantAdmin">
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <StaffNewPage />
+        </QueryClientProvider>
+      </AsPersona>,
+    )
+    await user.click(screen.getByRole('radio', { name: 'Teacher' }))
+    await user.type(screen.getByLabelText(/First name/), 'Ryan')
+    await user.type(screen.getByLabelText(/Last name/), 'Doyle')
+    expect(screen.getByLabelText(/Last name/)).toHaveValue('Doyle')
+    await user.click(screen.getByRole('radio', { name: 'Teacher' }))
+    expect(screen.getByRole('button', { name: 'This is someone else' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/First name/)).toHaveValue('Ryan')
+    await user.click(screen.getByRole('button', { name: 'This is someone else' }))
+    await user.click(screen.getByRole('radio', { name: 'Teacher' }))
+    expect(screen.queryByLabelText(/First name/)).not.toBeInTheDocument()
+  })
+
   it('creates the person, then moves the picked class to them, and sends the invite', async () => {
     const user = userEvent.setup()
     await fill(user)

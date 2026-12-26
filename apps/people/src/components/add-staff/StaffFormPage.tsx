@@ -170,6 +170,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   /** The classes picked for a new teacher, and whether the first step was opened again. */
   const [picked, setPicked] = useState<string[]>([])
   const [whoOpen, setWhoOpen] = useState(false)
+  const [movedOn, setMovedOn] = useState(false)
   const [newSubject, setNewSubject] = useState<string | null>(null)
   const [emailTaken, setEmailTaken] = useState<StaffResponseDto | null>(null)
   /** The workspace login that already signs in with the email typed and backs no staff record. */
@@ -435,8 +436,14 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   // The dock's line: the job, then when they start (only once a job is picked, so it never opens on a lone "·").
   const dockParts = [jobName, jobName && startsOn ? t('addStaff.dock.starts', { date: startsOn }) : ''].filter(Boolean)
   const registerFilled = !!(form.emisStaffId.trim() && !errors.emisStaffId)
-  // Folded once the job is picked, as drawn, unless it was opened again or something in it needs fixing.
-  const folded = drawn && !whoOpen && !!form.job && !!form.firstName.trim() && !!form.lastSurname.trim() && !!form.hireDate && !errors.hireDate
+  const whoFilled = !!form.firstName.trim() && !!form.lastSurname.trim() && !!form.hireDate && !errors.hireDate
+  /** The person has moved on from the first step with it filled; it never folds under someone still typing there. */
+  const moveOn = () => {
+    if (whoFilled) setMovedOn(true)
+  }
+  // Folded once the job is picked, as drawn, unless it was opened again, something in it needs fixing
+  // or the same-name warning is still unanswered.
+  const folded = drawn && movedOn && !whoOpen && !!form.job && whoFilled && !match
 
   const nameFields = (
     <>
@@ -611,7 +618,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
           </section>
           )}
 
-          <section className={STEP} aria-labelledby="add-job">
+          <section className={STEP} aria-labelledby="add-job" onFocus={moveOn} onPointerDown={moveOn}>
             <RuleHead
               n={next()}
               id="add-job"
@@ -619,7 +626,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
               title={t('addStaff.job.title')}
             />
             {drawn && <span className="-mb-2 text-sm font-medium text-[rgb(var(--text-primary))]">{t('addStaff.job.label')}</span>}
-            <JobPicker value={form.job} onChange={(job) => set({ job })} disabled={editing} invalid={!!show('job')} describedBy={show('job') ? 'add-job-error' : editing ? 'add-job-locked' : undefined} />
+            <JobPicker value={form.job} onChange={(job) => { set({ job }); moveOn() }} disabled={editing} invalid={!!show('job')} describedBy={show('job') ? 'add-job-error' : editing ? 'add-job-locked' : undefined} />
             {show('job') && <p id="add-job-error" className="text-sm font-semibold text-[rgb(var(--state-danger-fg))]">{show('job')}</p>}
             {editing && (
               <Note>

@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Send } from 'lucide-react'
 import { toast } from 'sonner'
+import { useAcadFlag } from '@edforge/abac'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { isUnansweredWrite, readApiError } from '@edforge/api-client/errors'
@@ -54,13 +55,15 @@ function GiveLoginSheet({ staff, row, onClose, delayMs = SEND_DELAY_MS }: GiveLo
   const rooms = classes.length
   const students = row?.teaching.students ?? 0
   const role = staff.role ? suggestedSignInRole(staff.role) : undefined
+  // Said only where staff can ask for leave themselves.
+  const asksLeave = useAcadFlag('acadLeaveAsk')
   // A placeholder can't receive the invite; the server refuses it (400 EMAIL_NOT_DELIVERABLE).
   const placeholder = isPlaceholderEmail(staff.email)
   const able = [
     ...(rooms > 0 ? [t('giveLogin.able.classes', { classes: classes.join(t('addStaff.classes.and')) })] : []),
     ...(students > 0 ? [t('giveLogin.able.guardians', { n: n(students) })] : []),
     ...(rooms === 0 && role ? [t('giveLogin.able.signIn', { role: t(`lifecycle.schoolRole.${role}`, { defaultValue: role }) })] : []),
-    ...(role ? [t('giveLogin.able.leave')] : []),
+    ...(role && asksLeave ? [t('giveLogin.able.leave')] : []),
   ]
 
   // A principal or vice principal reads colleagues' confidential details; nobody else does.
