@@ -16,7 +16,7 @@ const notice = vi.hoisted(() => ({
   updatedAt: '2027-02-10T14:00:00Z',
   version: 1,
 }))
-const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string>, talksError: undefined as unknown }))
+const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string>, talksError: undefined as unknown, recipients: undefined as object[] | undefined }))
 const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), acked: vi.fn(), started: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
@@ -62,7 +62,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
       calls.reads.push('supervised')
       return pages([{ conversationId: 'v1', schoolId: 'sc', kind: 'direct', members: [{ party: { kind: 'guardian', id: 'g2' }, label: 'Brenda Cooper' }, { party: { kind: 'staff', id: 't1' }, label: 'Claire Greene' }], lastSeq: 1, lastMessageAt: '2027-02-10T17:00:00Z', lastMessagePreview: 'She will be back Monday.', unread: 0, createdAt: '2027-02-10T16:00:00Z' }])
     },
-    useRecipients: (_s: string, o: { canRead: boolean }) => (o.canRead ? { ...pages([{ party: { kind: 'staff', id: 't2' }, kind: 'staff', name: 'Karen Price' }]) } : { ...pages([]), state: 'off' }),
+    useRecipients: (_s: string, o: { canRead: boolean }) => (o.canRead !== false ? { ...pages(state.recipients ?? [{ party: { kind: 'staff', id: 't2' }, kind: 'staff', name: 'Karen Price' }]) } : { ...pages([]), state: 'off' }),
     useStartConversation: (_s: string, role: string) => {
       calls.writes.push(`start:${role}`)
       return { mutateAsync: calls.started, isPending: false, isError: false }
@@ -127,6 +127,7 @@ import { forgetAllUnsent } from '../unsent'
 
 beforeEach(() => {
   state.talksError = undefined
+  state.recipients = undefined
   state.role = 'parent'
   state.search = {}
   calls.reads.length = 0
@@ -239,6 +240,29 @@ describe('Messages', () => {
       expect.objectContaining({ kind: 'direct', parties: [{ kind: 'office', id: 'sc' }], studentId: 'k1', text: 'Her bus pass is torn.' })
     )
     expect(calls.writes).toContain('start:Parent')
+  })
+
+  it('writes to a child’s teacher from the record’s address, as the parent', async () => {
+    state.search = { view: 'teachers', to: 't9', about: 'k1' }
+    state.recipients = [{ party: { kind: 'staff', id: 't9' }, kind: 'staff', name: 'Claire Greene', about: { studentId: 'k1', name: 'Anna Carter' } }]
+    render(<MessagesPage />)
+    const box = await screen.findByRole('textbox')
+    await settled()
+    fireEvent.change(box, { target: { value: 'She will be late.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(calls.started).toHaveBeenCalled())
+    expect(calls.started).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'direct', parties: [{ kind: 'staff', id: 't9' }], studentId: 'k1', text: 'She will be late.' })
+    )
+    expect(calls.writes).toContain('start:Parent')
+  })
+
+  it('offers no message box for a teacher the server does not list for that child', async () => {
+    state.search = { view: 'teachers', to: 't9', about: 'k1' }
+    state.recipients = []
+    render(<MessagesPage />)
+    expect(await screen.findByText('You can’t message this teacher from here')).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
   })
 
   it('offers a student no way to write to the office', async () => {

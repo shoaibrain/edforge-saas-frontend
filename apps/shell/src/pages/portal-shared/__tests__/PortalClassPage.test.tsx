@@ -20,6 +20,7 @@ vi.mock('../../../hooks/useStudentIdentity', () => ({ useStudentIdentity: () => 
 vi.mock('../../../lib/api', () => ({ apiGet: vi.fn(async (path: string) => (path.endsWith('/stream') ? state.stream : state.sections)) }))
 vi.mock('@edforge/api-client', async (real) => ({ ...(await real<object>()), apiGet: vi.fn(async () => ({ items: state.scores })) }))
 vi.mock('@edforge/api-client/hooks', () => ({
+  useRecipients: () => ({ rows: [] }),
   useClassPosts: (_s: string, _x: string, access: { role: string }) => {
     state.seenRole = access.role
     return { state: 'ready', rows: state.rows, hasMore: false, loadMore: vi.fn() }

@@ -7,11 +7,14 @@
 
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQueries } from '@tanstack/react-query'
+import { MessageSquare } from 'lucide-react'
 import { ClassStream } from '@edforge/academics/class-stream'
 import type { RoleContext } from '@edforge/api-client'
+import { useRecipients } from '@edforge/api-client/hooks'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useTranslation } from '@edforge/i18n'
-import { MobilePageFrame, PageHero, StreamError, StreamLoading, StreamNoAccess, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { useDockPlace } from '@edforge/config/dock-place'
+import { MobilePageFrame, PageHero, StreamError, StreamLoading, StreamNoAccess, useConversationDevice, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useParentChildren } from '../../hooks/useParentChildren'
 import { useStudentIdentity } from '../../hooks/useStudentIdentity'
 import type { StudentSection } from '../../hooks/useStudentSections'
@@ -31,6 +34,7 @@ export default function FamilyClassroomPage() {
   const schoolId = useAppStore((s) => s.activeSchoolId) ?? ''
   const { activeSchoolYear } = useShell()
   const phone = useIsPhone()
+  const desktop = useConversationDevice() === 'desktop'
   const navigate = useNavigate()
   const parent = useParentChildren()
   const student = useStudentIdentity()
@@ -55,13 +59,27 @@ export default function FamilyClassroomPage() {
     }),
   })
 
+  // A parent may write to this class's teacher from here. Offered only when the
+  // server lists exactly one teacher of that name for that child.
+  const teachers = useRecipients(schoolId, { role: 'Parent', canRead: on && role === 'Parent' })
+
+  const at = read.sections.findIndex((list) => list.some((s) => s.sectionId === sectionId))
+  const section = on ? read.sections[at]?.find((s) => s.sectionId === sectionId) : undefined
+  const childId = section ? people[at].studentId : undefined
+  const named = teachers.rows.filter((r) => r.party.kind === 'staff' && r.about?.studentId === childId && r.name === section?.teacherName)
+  const teacher = role === 'Parent' && section && named.length === 1 ? named[0] : undefined
+  const write = teacher && {
+    label: t('classroom.message', { name: teacher.name }),
+    press: () => void navigate({ to: '/messages' as never, search: { view: 'teachers', to: teacher.party.id, about: childId } as never }),
+  }
+  // On a phone and an iPad the job lives in the dock, with Back to Today.
+  useDockPlace(write ? { shape: 'record', kind: 'Section (class)', values: { name: teacher.name }, jobs: { 'Message {name}': { label: write.label, onPress: write.press, style: 'filled' } }, back: { label: t('classroom.today'), href: '/home' } } : null)
+
   const loading = switches.status === 'loading' || parent.isLoading || student.isLoading || read.loading
   if (loading) {
     return <div className="p-4 lg:p-6"><StreamLoading aside={false} /></div>
   }
 
-  const at = read.sections.findIndex((list) => list.some((s) => s.sectionId === sectionId))
-  const section = on ? read.sections[at]?.find((s) => s.sectionId === sectionId) : undefined
   if (!section) {
     // Offline, a class that was never read is unknown, not someone else's.
     const failed = !online || (on && (read.failed || !!parent.error || !!student.error))
@@ -116,7 +134,7 @@ export default function FamilyClassroomPage() {
   }
   return (
     <div className="mx-auto flex w-full max-w-160 flex-col gap-4 p-4 lg:p-6">
-      <PageHero variant="page" title={name} description={subtitle} summary={<p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{subtitle}</p>} className="pb-0 md:pb-0" />
+      <PageHero variant="page" primary={desktop && write ? { label: write.label, onClick: write.press, icon: <MessageSquare aria-hidden="true" /> } : undefined} title={name} description={subtitle} summary={<p className="m-0 text-phone-subhead text-[rgb(var(--text-secondary))]">{subtitle}</p>} className="pb-0 md:pb-0" />
       {homework}
       {stream}
     </div>

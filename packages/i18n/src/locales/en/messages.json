@@ -201,5 +201,10 @@
     "send": "Send to the school",
     "answerHere": "The answer shows here.",
     "ifApproved": "If it’s approved, the teacher marks {{name}} excused in attendance on those days."
+  },
+  "writeTeacherAbout": "Write to {{name}} about {{child}}",
+  "teacherClosed": {
+    "title": "You can’t message this teacher from here",
+    "body": "Write to the school office and they will help."
   }
 }
