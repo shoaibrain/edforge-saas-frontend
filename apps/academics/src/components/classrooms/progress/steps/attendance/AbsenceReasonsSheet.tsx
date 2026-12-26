@@ -4,7 +4,7 @@
  * sheet per tap, then answers the reasons together. The students listed are
  * fixed when the sheet opens, so a row does not jump away once answered.
  */
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Avatar, Button, Sheet, cn, focusRing } from '@edforge/ui'
 import { personPicture } from '@edforge/ui/avatar'
 import { EXCUSE_TYPES } from '../../../../attendance/roster/excuseTypes'
@@ -13,24 +13,27 @@ import type { RollCall } from './useRollCall'
 type Translate = (key: string, values?: Record<string, unknown>) => string
 
 export interface AbsenceReasonsSheetProps {
-  open: boolean
+  /** The students to ask about; null while the sheet is shut. */
+  ids: string[] | null
   onClose: () => void
   roll: RollCall
   /** The one-line counts shown above the button, as on the save bar. */
   summary: string
   saveLabel: string
+  /** Someone else saved this day while the sheet was open: said here, where Save is. */
+  conflict?: ReactNode
   onSave: () => void
   t: Translate
 }
 
-export function AbsenceReasonsSheet({ open, onClose, roll, summary, saveLabel, onSave, t }: AbsenceReasonsSheetProps) {
+export function AbsenceReasonsSheet({ ids: asked, onClose, roll, summary, saveLabel, conflict, onSave, t }: AbsenceReasonsSheetProps) {
+  const open = asked !== null
+  // Kept while the sheet closes, so its rows don't vanish under it.
   const [ids, setIds] = useState<string[]>([])
-  const [wasOpen, setWasOpen] = useState(false)
-  if (open !== wasOpen) {
-    setWasOpen(open)
-    if (open) setIds(roll.needReasonIds)
-  }
-  const missing = ids.filter((id) => !roll.entries[id]?.reason).length
+  if (asked && asked !== ids) setIds(asked)
+  // Only an excuse has to say why; an absence may be saved without.
+  const missing = ids.filter((id) => roll.needReasonIds.includes(id)).length
+  const unexplained = ids.some((id) => !roll.entries[id]?.reason)
 
   return (
     <Sheet
@@ -38,16 +41,17 @@ export function AbsenceReasonsSheet({ open, onClose, roll, summary, saveLabel, o
       onClose={onClose}
       closeOnBack
       title={t('attendance.phone.reasons.title')}
-      description={t('attendance.phone.reasons.body', { count: ids.length })}
+      description={missing > 0 ? t('attendance.phone.reasons.body', { count: missing }) : t('attendance.phone.reasons.optional')}
       footer={
         <div className="flex flex-col gap-2">
           <p className="m-0 text-sm font-semibold text-[rgb(var(--text-primary))]">{summary}</p>
-          <Button size="lg" className="w-full" disabled={missing > 0} onClick={onSave}>
-            {missing > 0 ? t('attendance.phone.reasons.remaining', { count: missing }) : saveLabel}
+          <Button size="lg" className="w-full" disabled={missing > 0 || !!conflict} onClick={onSave}>
+            {missing > 0 ? t('attendance.phone.reasons.remaining', { count: missing }) : unexplained && !conflict ? t('attendance.phone.reasons.saveWithout') : saveLabel}
           </Button>
         </div>
       }
     >
+      {conflict && <div role="alert" className="mb-3 rounded-xl bg-[rgb(var(--background-secondary))] p-4 text-sm text-[rgb(var(--text-primary))]">{conflict}</div>}
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {ids.map((id) => {
           const name = roll.nameOf(id)
