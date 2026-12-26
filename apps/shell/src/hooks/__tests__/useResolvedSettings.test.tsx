@@ -22,9 +22,14 @@ describe('useResolvedSettings time zone', () => {
 
   it('falls back to the system default (UTC) when the tenant has none', () => {
     const { result } = renderHook(() =>
-      useResolvedSettings({ workspaceSettings: null, activeSchool: { id: 'school-1' } as School }),
+      useResolvedSettings({ workspaceSettings: {} as WorkspaceSettings['regional'], activeSchool: { id: 'school-1' } as School }),
     )
     expect(result.current.timezone).toBe(SYSTEM_DEFAULTS.timezone)
+  })
+
+  it("is the device's zone, not the UTC stand-in, while the settings are not loaded", () => {
+    const { result } = renderHook(() => useResolvedSettings({ workspaceSettings: null, activeSchool: null }))
+    expect(result.current.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
   })
 })
 
