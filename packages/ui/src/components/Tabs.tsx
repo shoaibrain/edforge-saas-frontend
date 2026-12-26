@@ -30,23 +30,27 @@ export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChang
   onChange: (value: string) => void
   variant?: 'line' | 'segmented'
   'aria-label'?: string
+  /** False where a tab that cannot be chosen yet is drawn like the others, such as a stage not yet reached. */
+  dimDisabled?: boolean
 }
 
 type TabsMode = 'tabs' | 'segmented'
 
 const ARROW_KEYS = ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End']
 
-function tabItemClasses(variant: 'line' | 'segmented', selected: boolean) {
+function tabItemClasses(variant: 'line' | 'segmented', selected: boolean, dimDisabled: boolean) {
   if (variant === 'segmented') {
     // The kit's segment (.ef-seg button, theme components.css): 36px, 14/600, the chosen one lifts.
     return cn(
-      'inline-flex items-center justify-center disabled:pointer-events-none disabled:opacity-50',
+      'inline-flex items-center justify-center disabled:pointer-events-none',
+      dimDisabled && 'disabled:opacity-50',
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]'
     )
   }
   return cn(
     'relative inline-flex items-center justify-center gap-2 text-sm font-medium transition-colors duration-fast ease-standard',
-    'disabled:pointer-events-none disabled:opacity-50',
+    'disabled:pointer-events-none',
+    dimDisabled && 'disabled:opacity-50',
     'px-4 py-3',
     selected
       ? 'text-[rgb(var(--text-primary))]'
@@ -57,7 +61,7 @@ function tabItemClasses(variant: 'line' | 'segmented', selected: boolean) {
 
 const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
   (
-    { className, tabs, value, onChange, variant = 'line', mode, 'aria-label': ariaLabel = 'Tabs', ...props },
+    { className, tabs, value, onChange, variant = 'line', mode, dimDisabled = true, 'aria-label': ariaLabel = 'Tabs', ...props },
     ref
   ) => {
     const buttonRefs = useRef<(HTMLButtonElement | null)[]>([])
@@ -130,7 +134,7 @@ const TabsImpl = forwardRef<HTMLDivElement, TabsProps & { mode: TabsMode }>(
               tabIndex={selected || (!tabs.some((t) => t.id === value) && index === 0) ? 0 : -1}
               disabled={tab.disabled}
               onClick={() => !tab.disabled && onChange(tab.id)}
-              className={tabItemClasses(variant, selected)}
+              className={tabItemClasses(variant, selected, dimDisabled)}
             >
               <span>{tab.label}</span>
               {tab.badge !== undefined ? (
