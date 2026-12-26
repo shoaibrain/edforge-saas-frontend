@@ -117,6 +117,7 @@ export function billsSheet(o: BillsSheetOptions): TableSheet<Invoice> {
       key: 'preset',
       all: k('preset.all'),
       allAt: 'last',
+      wrap: true,
       choices: [
         ...(o.accountant ? [{ value: 'late', label: k('preset.late') }] : [{ value: 'old', label: k('preset.old') }, { value: 'late', label: k('preset.late') }]),
         { value: 'due', label: k('preset.due') },
