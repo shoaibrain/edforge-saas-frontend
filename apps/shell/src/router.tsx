@@ -37,6 +37,7 @@ import { RequirePermission } from './components/secure/RequirePermission'
 import { LoginPage } from './components/layout/LoginPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
+import { useRenewPush } from './lib/push-renew'
 import { useAppStore } from './stores/app.store'
 import { phonePersona, phoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
@@ -71,6 +72,7 @@ const PrivacyPage = lazyRouteComponent(() => import('./components/public/pages/P
 const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
+const ChildBusPage = lazyRouteComponent(() => import('./pages/family/ChildBusPage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
 /** A page that shows the words Settings keeps out of the first load. */
 const withSettingsWords = <T,>(load: () => Promise<T>) => () => loadSettingsWords().then(load)
@@ -209,6 +211,8 @@ function ProtectedLayout() {
   useSessionLifecycle()
   usePresenceHeartbeat(isAuthenticated)
   useSignInLanguage()
+  const userId = useAuthStore((s) => s.user?.id)
+  useRenewPush(isAuthenticated && !isAuthLoading && !isBootstrapping ? userId : undefined)
 
   // The persisted isAuthenticated:true passes beforeLoad at t0;
   // if the async Cognito check then fails, this is the recovery path.
@@ -406,6 +410,15 @@ const securityLandingRoute = createRoute({
   component: SecurityLandingPage,
 })
 
+// A school's public inquiry link: outside the app frame, no sign-in.
+const publicInquiryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  // The approved route (`/inquire/$schoolSlug`); what stands there is the school's link token.
+  path: '/inquire/$token',
+  component: lazyRouteComponent(() => import('./pages/inquiry/InquiryPage')),
+  errorComponent: PublicErrorBoundary,
+})
+
 // Keep the /auth/callback route as a fallback
 const authCallbackRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -509,6 +522,14 @@ const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
   component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
+})
+
+const childBusRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/home/bus/$studentId',
+  component: ChildBusPage,
+  // "Someone else collects" is drawn as a sheet over this address.
+  validateSearch: (search: Record<string, unknown>): { collect?: boolean } => (search.collect ? { collect: true } : {}),
 })
 
 const schoolsRoute = createRoute({
@@ -743,6 +764,18 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
+// Messages (design v2): every role writes and reads here.
+const messagesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages',
+  component: placePage('messages', NotFound),
+  validateSearch: (search: Record<string, unknown>): { view?: string; c?: string; about?: string } => ({
+    ...(typeof search.view === 'string' ? { view: search.view } : {}),
+    ...(typeof search.c === 'string' ? { c: search.c } : {}),
+    ...(typeof search.about === 'string' ? { about: search.about } : {}),
+  }),
+})
+
 // The design's address for a parent's Fees. A role with no v2 page goes to the old one's address.
 const OldFees = () => <Navigate to="/parent-portal/fees" replace />
 const feesRoute = createRoute({
@@ -938,6 +971,7 @@ const routeTree = rootRoute.addChildren([
   forgotPasswordRoute,
   authCallbackRoute,
   onboardingRoute,
+  publicInquiryRoute,
   publicRoute.addChildren([
     privacyRoute,
     termsRoute,
@@ -945,7 +979,8 @@ const routeTree = rootRoute.addChildren([
   ]),
   protectedRoute.addChildren([
     homeRoute,
-      schoolsRoute,
+    childBusRoute,
+    schoolsRoute,
     ...devRoutes,
     settingsRoute.addChildren([
       settingsIndexRoute,
@@ -973,6 +1008,7 @@ const routeTree = rootRoute.addChildren([
     academicsClassroomRoute,
     academicsRoute,
     calendarRoute,
+    messagesRoute,
     feesRoute,
     financeRoute,
     ...shellLegacyRoutes,

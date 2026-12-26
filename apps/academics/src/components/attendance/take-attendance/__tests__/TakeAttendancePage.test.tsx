@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 
@@ -24,6 +24,7 @@ const clearMark = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const records = vi.hoisted(() => ({ value: [] as Array<Record<string, unknown>> }))
 const leave = vi.hoisted(() => ({ on: false, items: [] as Array<Record<string, unknown>> }))
 const paused = vi.hoisted(() => ({ value: false }))
+const healthAlerts = vi.hoisted(() => vi.fn(() => Promise.resolve([] as Array<{ studentId: string; alert: string; source: 'nurse' | 'record' }>)))
 const section: Record<string, unknown> = { sectionId: 'sec-8b', schoolId: 'school-1', sectionName: 'Grade 8 B' }
 
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), warning: vi.fn() }) }))
@@ -40,6 +41,7 @@ vi.mock('@edforge/api-client/school-life', async (orig) => ({
   ...(await orig<object>()),
   listLeaveQueue: () => Promise.resolve({ items: leave.items }),
 }))
+vi.mock('../../../../services/health-alert.service', () => ({ listHealthAlerts: healthAlerts }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('@edforge/abac', () => ({ usePermission: () => allowed.value, useAcadFlag: (flag: string) => flag === 'acadTakeAttendancePage' && switchedOn.value }))
 vi.mock('../../../../hooks/useSections', () => ({
@@ -204,6 +206,42 @@ describe('Take attendance', () => {
     expect(screen.getByRole('alert')).toHaveTextContent("Couldn't save attendance.")
   })
 
+  it('while marks are being cleared, an earlier failure does not give Save back', async () => {
+    let done = () => {}
+    clearMark.mockImplementationOnce(() => new Promise<void>((resolve) => { done = () => resolve() }))
+    saveStatus.value = 'error'
+    search.value = { day: '2027-02-09' }
+    records.value = savedDay
+    show()
+    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByRole('button', { name: /^Simon Myers, Absent/ }) })
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Clear saved mark' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear mark' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Save changes' })[0])
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    for (const button of screen.queryAllByRole('button', { name: /Sav/ })) await userEvent.click(button)
+    expect(clearMark).toHaveBeenCalledTimes(1)
+    await act(async () => done())
+  })
+
+  it('a re-read of the roll keeps what is being typed in the reason sheet', async () => {
+    search.value = { saved: 1 }
+    const view = show()
+    const reread = (version: number) => {
+      records.value = [{ studentId: 's2', status: 'absent', version }]
+      view.rerender(
+        <QueryClientProvider client={new QueryClient()}>
+          <TakeAttendancePage />
+        </QueryClientProvider>,
+      )
+    }
+    // Marked on another device after this page opened.
+    reread(1)
+    await userEvent.click(await screen.findByRole('button', { name: 'Add reason', description: /Simon Myers/ }))
+    await userEvent.type(screen.getByRole('textbox'), 'Has a cold')
+    reread(2)
+    expect(screen.getByRole('textbox')).toHaveValue('Has a cold')
+  })
+
   it('a closed classroom is read only and says when it closed', async () => {
     section.status = 'closed'
     section.endDate = '2026-11-24'
@@ -272,8 +310,19 @@ describe('Take attendance', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.getByText('Leave without saving?')).toBeInTheDocument()
     expect(screen.getByText("You marked Simon Myers absent. Nothing is saved yet, and parents aren't told.")).toBeInTheDocument()
+    expect(screen.queryByText(/for this day yet/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Keep marking' }))
     expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('Cancel on a past day with nothing saved says nothing is saved for that day', async () => {
+    search.value = { day: '2027-02-09' }
+    records.value = []
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'Ethan Carter, Not marked' }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0])
+    expect(screen.getByText('You marked Ethan Carter here. Nothing is saved for this day yet.')).toBeInTheDocument()
+    expect(screen.queryByText(/parents aren't told/)).toBeNull()
   })
 
   it('a failed save keeps the marks and says so; when the retry gets through, the page is saved', async () => {
@@ -396,6 +445,52 @@ describe('Take attendance', () => {
     show()
     expect(screen.getByTestId('to')).toHaveTextContent('{"tab":"progress","mode":"attendance"}')
     expect(screen.queryByRole('button', { name: 'Save attendance' })).toBeNull()
+  })
+})
+
+describe('Take attendance: health alerts', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    search.value = {}
+    paused.value = false
+    allowed.value = true
+    switchedOn.value = true
+    online.value = true
+    records.value = []
+    waiting.value = null
+    saveStatus.value = 'idle'
+    leave.on = false
+  })
+
+  it('names each student on the roll with an alert, marks the seat, and leaves other students out', async () => {
+    healthAlerts.mockResolvedValue([
+      { studentId: 's1', alert: "Asthma · inhaler in the nurse's room", source: 'nurse' },
+      { studentId: 'elsewhere', alert: 'Peanuts', source: 'record' },
+    ])
+    show()
+    expect(await screen.findByRole('note')).toHaveTextContent("Ethan Carter · Asthma · inhaler in the nurse's room")
+    expect(screen.queryByText(/Peanuts/)).toBeNull()
+    expect(screen.getAllByRole('button', { name: /^Ethan Carter.*Alert/ }).length).toBeGreaterThan(0)
+  })
+
+  it('says the alerts did not load, never nothing, and reads again on Try again', async () => {
+    healthAlerts.mockRejectedValueOnce(Object.assign(new Error('Not Found'), { response: { status: 404 } }))
+    healthAlerts.mockResolvedValue([{ studentId: 's2', alert: 'Bee stings', source: 'nurse' }])
+    show()
+    const note = await screen.findByRole('note')
+    expect(note).toHaveTextContent("Health alerts didn't load. Some students may have one.")
+    await userEvent.click(within(note).getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.getByRole('note')).toHaveTextContent('Simon Myers · Bee stings'))
+  })
+
+  it('says it is still loading, and shows no line when nobody has an alert', async () => {
+    let answer: (items: []) => void = () => undefined
+    healthAlerts.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    show()
+    expect(await screen.findByText('Loading health alerts…')).toBeInTheDocument()
+    answer([])
+    await waitFor(() => expect(screen.queryByText('Loading health alerts…')).toBeNull())
+    expect(screen.queryByRole('note')).toBeNull()
   })
 })
 

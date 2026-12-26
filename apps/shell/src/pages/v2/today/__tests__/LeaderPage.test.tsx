@@ -7,7 +7,7 @@ import type * as Hooks from '@edforge/api-client/hooks'
 // Alder Ridge School at 10:48 AM, Wednesday February 10 2027: the admin's Today (admin23 dump).
 const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false }))
 const flags = vi.hoisted(() => ({ sample: false }))
-const school = vi.hoisted(() => ({ noYear: false }))
+const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, askAgain: vi.fn() }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useAcadFlag: () => flags.sample }))
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
@@ -30,7 +30,7 @@ vi.mock('@edforge/finance-services', async () => {
   }
 })
 vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQuery: () => ({ data: [{ name: 'Fall term', startDate: '2026-08-24', endDate: '2026-11-24' }, { name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26' }] }) }))
-vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: school.noYear ? null : { yearId: 'y' }, isLoading: false }) }))
+vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: school.noYear || school.yearFailed ? undefined : { yearId: 'y' }, isLoading: false, isError: school.yearFailed, refetch: school.askAgain }) }))
 vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver', weekStartsOn: 'sunday' }) }))
 const screenIs = vi.hoisted(() => ({ phone: false }))
 vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<object>()), useIsPhone: () => screenIs.phone }))
@@ -82,6 +82,15 @@ vi.mock('../useFollowUp', () => ({ useFollowUp: (_s: string, _d: string, { canRe
 import { LeaderPage } from '../LeaderPage'
 
 describe('LeaderPage (admin)', () => {
+  it('says attendance couldn’t load when the current year read fails, with a way to ask again', () => {
+    school.yearFailed = true
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('Couldn\'t load attendance. The rest of Today is up to date.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }))
+    expect(school.askAgain).toHaveBeenCalled()
+    school.yearFailed = false
+  })
+
   it.each(['admin', 'principal', 'vice-principal'] as const)('opens today’s absent students from the attendance sentence, for the %s', (persona) => {
     render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('link', { name: '412 of 438 students are in' })).toHaveAttribute('href', '/students?show=today')

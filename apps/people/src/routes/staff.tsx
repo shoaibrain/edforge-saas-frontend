@@ -62,6 +62,7 @@ import {
   buildRegister,
   byLeaveAsked,
   classLabelOf,
+  clockIn,
   dayCounts,
   dayPlaceOf,
   dayWordOf,
@@ -106,19 +107,6 @@ function LineLink({ onPress, children }: { onPress: () => void; children: ReactN
       {children}
     </a>
   )
-}
-
-/** The school's clock now, HH:MM, as staff attendance keeps check-in times. */
-function clockNow(timeZone: string | undefined): string {
-  const parts = (zone: string | undefined) => new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }).formatToParts(new Date())
-  let p: Intl.DateTimeFormatPart[]
-  try {
-    p = parts(timeZone)
-  } catch {
-    p = parts(undefined)
-  }
-  const part = (type: string) => p.find((x) => x.type === type)?.value ?? '00'
-  return `${part('hour').padStart(2, '0')}:${part('minute')}`
 }
 
 export default function StaffPage() {
@@ -218,7 +206,7 @@ export default function StaffPage() {
   const timetable = useSchoolTimetable(schoolId, today, { canRead: leader })
   const byId = useMemo(() => new Map(onStaff.map((r) => [r.id, r])), [onStaff])
   const labels = useMemo(() => new Map(onStaff.flatMap((r) => r.teaching.classrooms.map((c) => [c.sectionId, classLabelOf(c)] as const))), [onStaff])
-  const clock = clockNow(timeZone)
+  const clock = clockIn(timeZone)
   const coverOf = useCallback(
     (r: PersonRow) =>
       placeOf(r) === 'in'
@@ -279,7 +267,7 @@ export default function StaffPage() {
    */
   const markIn = async (r: PersonRow) => {
     if (!schoolId || pending.has(r.id) || kept.has(r.id)) return
-    const entry: StaffAttendanceEntryDto = { staffId: r.id, status: 'present', checkIn: clockNow(timeZone) }
+    const entry: StaffAttendanceEntryDto = { staffId: r.id, status: 'present', checkIn: clockIn(timeZone) }
     fail(r.id, false)
     clash(r.id, false)
     if (!connected) {

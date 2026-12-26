@@ -95,7 +95,7 @@ test.describe('Phone chrome — organization admin', () => {
   })
 
   test('a task screen hides the tabs @phone', async ({ page }) => {
-    await page.goto('/finance/payments/record')
+    await page.goto('/finance/counter')
     // The task screen draws its own bar with its title.
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     await expect(tabBar(page)).toHaveCount(0)
@@ -129,7 +129,7 @@ test.describe('Phone chrome — accountant', () => {
     await page.goto('/home')
     await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Counter/, /Accounts/, /Calendar/])
     await expect(page.getByRole('searchbox', { name: 'Find a student to take a payment' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Take a payment' })).toHaveAttribute('href', /^\/finance\/payments\/record(\?|$)/)
+    await expect(page.getByRole('link', { name: 'Take a payment' })).toHaveAttribute('href', /^\/finance\/counter(\?|$)/)
   })
 })
 
@@ -157,7 +157,7 @@ test.describe('Phone chrome — parent', () => {
 const RAIL_PLACES: Array<[role: 'TenantAdmin' | 'Principal' | 'Teacher' | 'Accountant', places: string[]]> = [
   ['TenantAdmin', ['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Settings']],
   ['Principal', ['Today', 'Academics', 'People', 'Calendar', 'Finance', 'Settings']],
-  ['Teacher', ['Today', 'Classes', 'Students', 'Calendar', 'Settings']],
+  ['Teacher', ['Today', 'Classes', 'Students', 'Calendar', 'Messages', 'Settings']],
   ['Accountant', ['Today', 'Counter', 'Accounts', 'Calendar', 'Payments', 'Bill students', 'Fee setup', 'Collections', 'Settings']],
 ]
 
