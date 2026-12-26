@@ -31,7 +31,7 @@ describe('a switch the server could not read', () => {
 
   it.each([
     ['none of the academics switches are named', { acadSsoPortal: false }, 'failed'],
-    ['the answer is empty', {}, 'failed'],
+    ['the answer has no switches at all', {}, 'off'],
     ['others are named and this one is not', { acadLibrary: true }, 'off'],
     ['it is named off', { acadConversations: false }, 'off'],
   ] as const)('when %s, it reads right', async (_when, switches, state) => {

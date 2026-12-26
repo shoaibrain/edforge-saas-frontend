@@ -80,12 +80,13 @@ export async function fetchFeatureSwitches(): Promise<FeatureSwitches> {
 
 /**
  * The server asks academics for its switches and leaves them all out when that read
- * fails, so an answer naming none of these says nothing about them: not "off".
+ * fails, so an answer naming none of these says nothing about them: not "off". An answer
+ * with no switches at all is a server that has none: everything off.
  */
 const ACADEMICS_ALWAYS_NAMES: readonly FeatureKey[] = ['acadConversations', 'acadSystemMessages', 'acadLibrary']
 
 export const switchUnread = (switches: FeatureSwitches | undefined, key: FeatureKey): boolean =>
-  !LOCAL_DEFAULT_ON.has(key) && !!switches && switches[key] === undefined && ACADEMICS_ALWAYS_NAMES.every((k) => switches[k] === undefined)
+  !LOCAL_DEFAULT_ON.has(key) && !!switches && Object.keys(switches).length > 0 && switches[key] === undefined && ACADEMICS_ALWAYS_NAMES.every((k) => switches[k] === undefined)
 
 const FRESH_SWITCHES_MS = 5 * 60 * 1000
 const PART_ANSWER_MS = 15 * 1000
