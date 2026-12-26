@@ -4,9 +4,12 @@ import { getDockPlace, publishDockPlace, setDockOwnsBack, setDockOwnsSearch, sub
 
 const list: DockPlace = { shape: 'list', kind: 'Student' }
 
+// The hooks are still mounted here (cleanup runs after), so the reset is an update too.
 afterEach(() => {
-  setDockOwnsSearch(false)
-  setDockOwnsBack(false)
+  act(() => {
+    setDockOwnsSearch(false)
+    setDockOwnsBack(false)
+  })
 })
 
 describe('publishDockPlace', () => {
