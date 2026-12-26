@@ -6,7 +6,7 @@
  * else). Route: /finance/credit-notes/new.
  */
 import { useCarriedName } from '@edforge/config/carried-name'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
@@ -69,6 +69,9 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
   const [touched, setTouched] = useState(false)
   const [refused, setRefused] = useState<string | null>(null)
 
+  /** One key per filled form, so a create sent again after a lost reply makes one note. */
+  const keyRef = useRef<{ signature: string; key: string } | null>(null)
+
   const amount = parseAmountInput(amountText)
   const errors: Partial<Record<FormField, string>> = {}
   if (!student) errors.student = k('errors.student')
@@ -85,21 +88,25 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
     setTouched(true)
     setRefused(null)
     if (Object.keys(errors).length > 0 || !student || create.isPending) return
+    const body = {
+      studentId: student.studentId,
+      amount,
+      ...(currency && { currency }),
+      type,
+      description: description.trim(),
+      ...(fundingSource.trim() && { fundingSource: fundingSource.trim() }),
+      effectiveDate,
+      ...(expires && { expiryDate }),
+    }
+    const signature = JSON.stringify([schoolId, body])
+    if (keyRef.current?.signature !== signature) keyRef.current = { signature, key: crypto.randomUUID() }
     try {
-      const note = await create.mutateAsync({
-        studentId: student.studentId,
-        amount,
-        ...(currency && { currency }),
-        type,
-        description: description.trim(),
-        ...(fundingSource.trim() && { fundingSource: fundingSource.trim() }),
-        effectiveDate,
-        ...(expires && { expiryDate }),
-      })
+      const note = await create.mutateAsync({ ...body, idempotencyKey: keyRef.current.key })
       toast.success(k('created', { amount: formatWhole(amount), name: student.name }))
       void navigate({ to: '/credit-notes', search: { sel: note.id } })
     } catch (err) {
-      const { status, message } = readApiError(err)
+      const { status, message, code } = readApiError(err)
+      if (code === 'IDEMPOTENCY_KEY_REUSED') keyRef.current = null
       setRefused(creditNoteRefusal(err, t) ?? (status === 404 ? k('noAccount') : status === 400 ? message : k('failed')))
     }
   }

@@ -1812,6 +1812,9 @@
       "paid": "Paid"
     }
   },
+  "saveConflict": {
+    "schoolDays": "School days"
+  },
   "serverErrors": {
     "lastAdmin": "This is the last organization admin who can sign in. Make someone else an organization admin first.",
     "self": "You can't change your own role, disable or remove yourself. Ask another organization admin.",

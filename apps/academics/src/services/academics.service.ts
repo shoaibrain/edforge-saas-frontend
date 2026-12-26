@@ -566,7 +566,7 @@ export async function getStudentProfile(studentId: string, schoolId?: string): P
  */
 export async function updateStudent(
   studentId: string,
-  data: UpdateStudentDto,
+  data: UpdateStudentDto & { expectedVersion?: number },
   schoolId?: string,
 ): Promise<StudentResponseDto> {
   const url = schoolId
@@ -603,8 +603,10 @@ export interface StudentDescriptorPatchInput {
 export async function updateStudentDescriptors(
   studentId: string,
   data: StudentDescriptorPatchInput,
+  expectedVersion?: number,
 ): Promise<StudentResponseDto> {
-  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors`, data)
+  const version = expectedVersion === undefined ? '' : `?expectedVersion=${expectedVersion}`
+  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors${version}`, data)
 }
 
 /**

@@ -14,7 +14,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Loader2, Users } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, Select, Checkbox, isVersionConflict } from '@edforge/ui'
 import { useDiscardConfirm } from '../../common/useDiscardConfirm'
 import { useTenantContext } from '@edforge/forms'
 import { phoneFormatForArchetype } from '@aibrains/shared-types'
@@ -139,17 +139,20 @@ export function AddGuardianModal({
     }
 
     try {
-      const existingGuardians = await guardiansNow(student.studentId, schoolId)
+      const { guardians: existingGuardians, version } = await guardiansNow(student.studentId, schoolId)
       await updateMutation.mutateAsync({
         studentId: student.studentId,
         data: {
           guardians: [...existingGuardians, newGuardian],
+          expectedVersion: version,
         },
         silent: true,
       })
       toast.success(t('studentProfile.guardian.added'))
       onClose()
     } catch (error) {
+      // The hook has already said that the record changed; saving again reads it afresh.
+      if (isVersionConflict(error)) return
       const parsed = parseApiError(error as Error)
       if (!parsed.fieldErrors) toast.error(t('studentProfile.guardian.notSaved'))
       if (parsed.fieldErrors) {
