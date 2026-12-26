@@ -10,6 +10,9 @@ vi.mock('@edforge/i18n', async (importOriginal) => ({
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
 }))
 
+let activeSchool: string | null = null
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => activeSchool }))
+
 import { StaffMustKnow } from '../StaffMustKnow'
 
 const draw = () =>
@@ -23,6 +26,7 @@ describe('StaffMustKnow', () => {
   afterEach(() => {
     cleanup()
     getHealthAlert.mockReset()
+    activeSchool = null
   })
 
   it('shows the line and where it came from', async () => {
@@ -31,6 +35,13 @@ describe('StaffMustKnow', () => {
     expect(await screen.findByText('Allergy: peanut')).toBeInTheDocument()
     expect(screen.getByText('studentProfile.staffMustKnow.fromRecord')).toBeInTheDocument()
     expect(getHealthAlert).toHaveBeenCalledWith('sch-1', 's-1')
+  })
+
+  it('asks with the school being worked in, not the student record’s', async () => {
+    activeSchool = 'sch-2'
+    getHealthAlert.mockResolvedValue(null)
+    draw()
+    await waitFor(() => expect(getHealthAlert).toHaveBeenCalledWith('sch-2', 's-1'))
   })
 
   it('draws nothing when there is no line', async () => {
