@@ -1,3 +1,4 @@
+import type * as Ui from '@edforge/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { LeaderOverview } from '../LeaderOverview'
@@ -6,7 +7,7 @@ const state = vi.hoisted(() => ({ remind: vi.fn(), canRemind: true, attendanceEr
 const read = vi.hoisted(() => <T,>(data: T) => ({ data, error: null, isError: false, isLoading: false, isSuccess: true, refetch: vi.fn() }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
-vi.mock('@edforge/ui', async (actual) => ({ ...(await actual<typeof import('@edforge/ui')>()), useIsPhone: () => state.phone }))
+vi.mock('@edforge/ui', async (actual) => ({ ...(await actual<typeof Ui>()), useIsPhone: () => state.phone }))
 vi.mock('@edforge/abac', () => ({ usePermission: () => true }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10', useSchoolSettings: () => ({ timezone: 'UTC' }) }))
 vi.mock('@edforge/api-client/features', () => ({ useFeature: () => state.canRemind }))
