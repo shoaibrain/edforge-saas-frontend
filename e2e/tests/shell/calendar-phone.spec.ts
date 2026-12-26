@@ -5,7 +5,7 @@
 // goes back and the dock keeps no Back circle, upright and on its side;
 // Month fits without sideways scroll; the Calendars sheet lists only the
 // layers the role can read; view, date and layers live in the URL and survive
-// Back; parents go to their portal's calendar. /academics/calendar redirects
+// Back; a parent gets the approved Calendar's Schedule (pages/v2/calendar). /academics/calendar redirects
 // to /calendar (QA-01).
 //
 // The page has no rollout flag (S2-11), so every test here always runs.
@@ -149,9 +149,11 @@ test.describe('Calendar on a phone — accountant', () => {
 test.describe('Calendar — parent', () => {
   test.use({ role: 'Parent' })
 
-  test('goes to the portal calendar @phone', async ({ page }) => {
-    await page.goto('/calendar')
-    await expect(page).toHaveURL(/\/parent-portal\/attendance$/)
+  test('opens what is coming, with no other view @phone', async ({ page }) => {
+    await page.goto('/calendar?view=month')
+    await expect(page.locator('[data-unit="shell-calendar-schedule"]')).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Month' })).toHaveCount(0)
+    await expectNoHorizontalOverflow(page)
   })
 })
 
