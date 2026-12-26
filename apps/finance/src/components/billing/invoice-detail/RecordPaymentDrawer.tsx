@@ -20,7 +20,8 @@
  *    again, and a payment found there is shown as recorded. Otherwise only
  *    the SAME request can be sent again (same key, so recorded at most
  *    once); changing it needs an explicit confirm, because a changed request
- *    is a new payment.
+ *    is a new payment. Closing the drawer or leaving the page does not drop
+ *    it (held-payment.ts): opening again checks the invoice first.
  */
 
 import { carryName } from '@edforge/config/carried-name'
@@ -48,6 +49,7 @@ import {
   validateRecordPayment,
   type ManualPaymentGateway,
 } from './record-payment-validation'
+import { holdPayment, readHeldPayment, releaseHeldPayment } from './held-payment'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
 import {
   extractApiErrorCode,
@@ -156,8 +158,25 @@ export function RecordPaymentDrawer({
       setConfirmingChange(false)
       paymentIdsBefore.current = null
       attempted.current = null
+
+      const held = readHeldPayment(schoolId, invoice.id)
+      if (held) {
+        const { dto } = held
+        const method = dto.gateway as ManualPaymentGateway
+        setAmountText(amountInputValue(dto.amount))
+        setGateway(method)
+        setReference(dto.referenceNumber ?? '')
+        setNote(dto.notes ?? '')
+        paidDateTouched.current = true
+        setPaidDate(dto.paidDate ?? schoolToday)
+        idempotencyRef.current = { signature: JSON.stringify(dto), key: held.key }
+        attempted.current = { amount: dto.amount, gateway: method }
+        paymentIdsBefore.current = held.paymentIdsBefore ? new Set(held.paymentIdsBefore) : null
+        void checkLanded()
+      }
     }
     wasOpen.current = open
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on the closed→open transition only
   }, [open, due, schoolToday])
 
   const amount = useMemo(() => parseAmountInput(amountText), [amountText])
@@ -200,6 +219,7 @@ export function RecordPaymentDrawer({
       const fresh = await rereadInvoice(invoice.id)
       const landed = landedIn(fresh.payments)
       if (landed) {
+        releaseHeldPayment(schoolId, invoice.id)
         idempotencyRef.current = null
         setUncertain(null)
         setSubmitError(null)
@@ -213,6 +233,7 @@ export function RecordPaymentDrawer({
   }
 
   const confirmChange = () => {
+    releaseHeldPayment(schoolId, invoice.id)
     idempotencyRef.current = null
     setUncertain(null)
     setConfirmingChange(false)
@@ -239,8 +260,15 @@ export function RecordPaymentDrawer({
     if (idempotencyRef.current?.signature !== signature) {
       idempotencyRef.current = { signature, key: crypto.randomUUID() }
     }
+    // Held before it goes out: the page may be left while it is in flight.
+    holdPayment(schoolId, invoice.id, {
+      dto,
+      key: idempotencyRef.current.key,
+      paymentIdsBefore: paymentIdsBefore.current ? [...paymentIdsBefore.current] : null,
+    })
     try {
       const payment: Payment = await recordPayment.mutateAsync({ ...dto, idempotencyKey: idempotencyRef.current.key })
+      releaseHeldPayment(schoolId, invoice.id)
       idempotencyRef.current = null
       setUncertain(null)
       // The panel reports what the SERVER recorded and what it says is still
@@ -268,7 +296,11 @@ export function RecordPaymentDrawer({
       const keyDone = code === 'PAYMENT_IDEMPOTENCY_KEY_VOIDED' || code === 'IDEMPOTENCY_KEY_REUSED'
       if (keyDone) idempotencyRef.current = null
       const inFlight = code === 'IDEMPOTENCY_REQUEST_IN_FLIGHT'
-      if (!keyDone && (inFlight || keepsIdempotencyKey(err))) {
+      const unanswered = !keyDone && (inFlight || keepsIdempotencyKey(err))
+      // A refusal of a request that was already in doubt says nothing about
+      // the first try, so only a first refusal lets it go.
+      if (keyDone || (!unanswered && !uncertain)) releaseHeldPayment(schoolId, invoice.id)
+      if (unanswered) {
         setSubmitError(inFlight ? t('recordPayment.drawer.inFlight') : t('recordPayment.drawer.mayBeRecorded'))
         await checkLanded()
         return
@@ -445,19 +477,21 @@ export function RecordPaymentDrawer({
             )}
             {/* This drawer pays one invoice. Other invoices and a previous
                 balance are collected together on the Record Payment page. */}
-            <button
-              type="button"
-              onClick={() =>
-                navigate({
-                  to: '/payments/record',
-                  search: { studentId: invoice.studentId },
-                  state: carryName(invoice.studentName),
-                })
-              }
-              className="mt-2 text-xs font-medium text-[rgb(var(--state-info-fg))] underline-offset-4 hover:underline"
-            >
-              {t('recordPayment.drawer.payEverything')}
-            </button>
+            {!locked && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate({
+                    to: '/payments/record',
+                    search: { studentId: invoice.studentId },
+                    state: carryName(invoice.studentName),
+                  })
+                }
+                className="mt-2 text-xs font-medium text-[rgb(var(--state-info-fg))] underline-offset-4 hover:underline"
+              >
+                {t('recordPayment.drawer.payEverything')}
+              </button>
+            )}
             <div className="mt-2 flex gap-1.5">
               <AmountChip
                 label={t('recordPayment.drawer.chipFull')}
