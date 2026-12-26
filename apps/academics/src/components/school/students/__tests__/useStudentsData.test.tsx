@@ -165,7 +165,7 @@ describe('useStudentsData', () => {
       { id: 'f2', name: 'Ansel family', primaryContact: { name: 'Aliman Ansel' }, memberStudentIds: [] },
     ]
     const { result } = renderHook(() => useStudentsData('school-1'))
-    expect(familiesArgs).toHaveBeenCalledWith('school-1', { enabled: true, staleTime: 5 * 60 * 1000 })
+    expect(familiesArgs).toHaveBeenCalledWith('school-1', { enabled: true, staleTime: 5 * 60 * 1000, all: true })
     expect(result.current.families.map((f) => f.studentIds)).toEqual([['a', 'c'], []])
     expect(result.current.familyOf.get('c')).toEqual({ familyId: 'f1', name: 'Gurung family' })
     familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'], children: [{ studentId: 'a' }], guardians: [] }]
