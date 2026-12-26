@@ -22,6 +22,7 @@ import type { StaffActivity } from './unpublished'
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { countKeys } from '../useCounts'
 import { given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, type Access, type Id } from './read'
+import { useSettledQuery } from '../../settled-term'
 
 const quiet = metaFor()
 
@@ -45,10 +46,11 @@ export const staffKindKeys = {
 const touched = [['staff']]
 
 export function useStaffList(schoolId: Id, query: StaffListQuery = {}, { canRead }: Access = {}) {
+  const { query: asked, hold } = useSettledQuery(query)
   return useKindPages({
-    queryKey: staffKindKeys.list(schoolId, query),
-    fetch: (cursor) => apiGet<StaffListResponseDto>('/staff', given({ schoolId, ...query, cursor }), quiet),
-    ready: !!schoolId, canRead,
+    queryKey: staffKindKeys.list(schoolId, asked),
+    fetch: (cursor) => apiGet<StaffListResponseDto>('/staff', given({ schoolId, ...asked, cursor }), quiet),
+    ready: !!schoolId && !hold, canRead,
   })
 }
 

@@ -35,6 +35,7 @@ import type {
 } from '@aibrains/shared-types'
 import { apiGet, apiPatch, apiPost, apiPut } from '../../index'
 import { asStaff, given, metaFor, seg, SLOW_MS, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import { useSettledQuery } from '../../settled-term'
 
 const BASE = '/academics/sections'
 const quiet = metaFor()
@@ -75,10 +76,11 @@ export const sectionKindKeys = {
 const touched = [['sections'], ['students'], ['courses']]
 
 export function useSectionList(schoolId: Id, query: SectionListQuery = {}, { canRead, role }: Access = {}) {
+  const { query: asked, hold } = useSettledQuery(query)
   return useKindPages({
-    queryKey: sectionKindKeys.list(schoolId, query, role),
-    fetch: (cursor) => apiGet<SectionListResponseDto>(BASE, given({ schoolId, ...query, cursor }), metaFor(role)),
-    ready: !!schoolId, canRead,
+    queryKey: sectionKindKeys.list(schoolId, asked, role),
+    fetch: (cursor) => apiGet<SectionListResponseDto>(BASE, given({ schoolId, ...asked, cursor }), metaFor(role)),
+    ready: !!schoolId && !hold, canRead,
   })
 }
 

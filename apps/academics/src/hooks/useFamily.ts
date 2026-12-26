@@ -33,6 +33,8 @@ import {
   type FamilyListParams,
 } from '../services/academics.service'
 import type { FamilyListResponseDto } from '@aibrains/shared-types'
+import { keepRowsWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { useSettledTerm } from '@edforge/api-client/settled-term'
 
 // ============================================================================
 // QUERY KEYS
@@ -95,12 +97,18 @@ export function useFamilies(
   options: { enabled?: boolean; staleTime?: number } = {},
 ) {
   const allowed = useCanListFamilies(schoolId)
-  return useQuery<FamilyListResponseDto, Error>({
-    queryKey: familyKeys.list(schoolId, params),
-    queryFn: ({ signal }) => listFamilies(schoolId, params, signal),
-    enabled: (options.enabled ?? true) && !!schoolId && allowed,
+  const { term, pending } = useSettledTerm(params?.namePrefix)
+  const asked = params && 'namePrefix' in params ? { ...params, namePrefix: term || undefined } : params
+  const queryKey = familyKeys.list(schoolId, asked)
+  const hold = pending && !term
+  const query = useQuery<FamilyListResponseDto, Error>({
+    queryKey,
+    queryFn: ({ signal }) => listFamilies(schoolId, asked, signal),
+    enabled: (options.enabled ?? true) && !!schoolId && allowed && !hold,
     staleTime: options.staleTime ?? 60 * 1000,
+    placeholderData: keepRowsWhileSearching(queryKey),
   })
+  return { ...query, isFetching: query.isFetching || pending }
 }
 
 /**

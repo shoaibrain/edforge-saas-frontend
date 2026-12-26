@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { cn } from '@edforge/ui'
 import { searchStudents } from '@edforge/finance-services'
 import { useRuleWords } from './rule-words'
+import { keepRowsAcrossTerms } from '@edforge/api-client/keep-while-searching'
+import { useSettledTerm } from '@edforge/api-client/settled-term'
 
 const CHIP =
   'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-[rgb(var(--tint-soft))] pl-3 pr-1.5 text-sm font-semibold text-[rgb(var(--tint-ink))]'
@@ -24,17 +26,14 @@ export function StudentPicker({ schoolId, selected, onChange, max, label, helper
   const w = useRuleWords()
   const k = (key: string, o?: Record<string, unknown>) => w.k(`form.${key}`, o)
   const [raw, setRaw] = useState('')
-  const [query, setQuery] = useState('')
+  const { term: query, pending } = useSettledTerm(raw)
   const [localNames, setLocalNames] = useState<Record<string, string>>({})
 
-  useEffect(() => {
-    const id = setTimeout(() => setQuery(raw.trim()), 250)
-    return () => clearTimeout(id)
-  }, [raw])
-
-  const enabled = query.length >= 2
+  const enabled = !!query
+  const queryKey = ['discount-rule-student-search', schoolId, query]
   const results = useQuery({
-    queryKey: ['discount-rule-student-search', schoolId, query],
+    queryKey,
+    placeholderData: keepRowsAcrossTerms(queryKey),
     queryFn: () => searchStudents(schoolId, query, 20),
     enabled,
   })
@@ -68,7 +67,7 @@ export function StudentPicker({ schoolId, selected, onChange, max, label, helper
   const remove = (id: string) => onChange(selected.filter((x) => x !== id))
 
   const rows = results.data ?? []
-  const showNoMatches = enabled && !results.isPending && !results.isError && rows.length === 0
+  const showNoMatches = enabled && !pending && !results.isPending && !results.isPlaceholderData && !results.isError && rows.length === 0
 
   return (
     <div className="flex flex-col gap-3">

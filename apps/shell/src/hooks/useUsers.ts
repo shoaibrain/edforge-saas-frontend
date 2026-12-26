@@ -44,6 +44,7 @@ import {
 import type { ExtraConfig } from '@/lib/api'
 import { accountCensus, COUNT_PAGE_CAP, COUNT_PARAMS, type AccountCensus } from '@/lib/users-access'
 import type { GlobalRole } from '@edforge/types'
+import { useSettledQuery } from '@edforge/api-client/settled-term'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -89,12 +90,13 @@ export function useUsers(params: Omit<ListUsersParams, 'cursor'> = {}, enabled =
  * `cursor`, every filter applied by the server. The rows on show stay while
  * the next page loads. `next` is the cursor of the page after, when there is one.
  */
-export function useUsersPage(params: ListUsersParams, enabled = true) {
+export function useUsersPage(typed: ListUsersParams, enabled = true) {
+  const { query: params, hold } = useSettledQuery(typed)
   const query = useQuery({
     queryKey: userKeys.page(params),
     queryFn: () => listUsers(params),
     placeholderData: keepPreviousData,
-    enabled,
+    enabled: enabled && !hold,
     staleTime: 30 * 1000,
   })
   const page = query.data

@@ -2,6 +2,7 @@
 import type { CourseFilterDto, CourseOfferingCopyRequest, CourseOfferingCopyResponse, CourseListResponseDto, CourseOfferingListResponseDto, CourseResponseDto, CourseUsageResponseDto, CreateCourseDto, UpdateCourseDto } from '@aibrains/shared-types'
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../index'
 import { asStaff, given, seg, useKindPages, useKindRead, useKindWrite, withSchool, type Access, type Id } from './read'
+import { useSettledQuery } from '../../settled-term'
 
 const BASE = '/academics/courses'
 
@@ -22,10 +23,11 @@ export interface OfferingQuery {
 const touched = [['courses'], ['sections']]
 
 export function useCourseList(schoolId: Id, query: CourseListQuery = {}, { canRead }: Access = {}) {
+  const { query: asked, hold } = useSettledQuery(query)
   return useKindPages({
-    queryKey: courseKindKeys.list(schoolId, query),
-    fetch: (cursor) => apiGet<CourseListResponseDto>(BASE, given({ schoolId, ...query, cursor }), asStaff),
-    ready: !!schoolId, canRead,
+    queryKey: courseKindKeys.list(schoolId, asked),
+    fetch: (cursor) => apiGet<CourseListResponseDto>(BASE, given({ schoolId, ...asked, cursor }), asStaff),
+    ready: !!schoolId && !hold, canRead,
   })
 }
 

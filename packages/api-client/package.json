@@ -19,7 +19,8 @@
     "./school-life": "./src/school-life/index.ts",
     "./hooks": "./src/hooks/index.ts",
     "./read-past-empty": "./src/read-past-empty.ts",
-    "./keep-while-searching": "./src/keep-while-searching.ts"
+    "./keep-while-searching": "./src/keep-while-searching.ts",
+    "./settled-term": "./src/settled-term.ts"
   },
   "files": ["src"],
   "scripts": {
