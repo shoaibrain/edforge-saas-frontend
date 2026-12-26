@@ -37,6 +37,7 @@ import {
   OfflineLine,
   useIsPhone,
   useOnlineStatus,
+  PageSchoolLine,
   type LiveMoment,
   type LiveStop,
 } from '@edforge/ui'
@@ -57,6 +58,7 @@ function Head({ title, sub }: { title: string; sub?: string }) {
   return (
     <header className="mb-5">
       <h1 className={phone ? 'm-0' : 'm-0 touch:text-2xl touch:leading-tight'}>{title}</h1>
+      <PageSchoolLine className="[&>button]:mt-2.75" />
       {sub && <p className={phone ? 'm-0 mt-3.5 text-phone-subhead leading-5.5' : 'm-0 mt-1 text-sm leading-5'}>{sub}</p>}
     </header>
   )

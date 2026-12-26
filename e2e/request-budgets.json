@@ -21,6 +21,90 @@
         "the day: timetable, class periods, class summaries, the week's events",
         "after the first screen: staff marks, leave, term; admin: payments this week and today, latest two payments, finance summary, latest-due account, exams (phone); principal and teacher-principal: staff list, school calendar days, exams"
       ]
+    },
+    "the frame's People count, /academics/students, /academics/classrooms, /academics/classrooms?tab=gradebook, /finance, /finance/payments, /finance/invoices, /finance/accounts, /finance/configuration/fee-structures, /finance/invoices/generate?mode=batch, /finance/counter, /people, /people/staff, /settings/school, /academics/setup/year, /calendar": {
+      "ends": "2027-01-31",
+      "was": {
+        "/academics/students": [
+          16,
+          20,
+          20
+        ],
+        "/academics/classrooms": [
+          17,
+          19,
+          19
+        ],
+        "/academics/classrooms?tab=gradebook": [
+          18,
+          17,
+          17
+        ],
+        "/finance": [
+          15,
+          14,
+          14
+        ],
+        "/finance/payments": [
+          15,
+          15,
+          15
+        ],
+        "/finance/invoices": [
+          14,
+          17,
+          17
+        ],
+        "/finance/accounts": [
+          14,
+          15,
+          15
+        ],
+        "/finance/configuration/fee-structures": [
+          15,
+          14,
+          14
+        ],
+        "/finance/invoices/generate?mode=batch": [
+          17,
+          18,
+          18
+        ],
+        "/finance/counter": [
+          11,
+          13,
+          13
+        ],
+        "/people": [
+          15,
+          15,
+          15
+        ],
+        "/people/staff": [
+          15,
+          16,
+          16
+        ],
+        "/settings/school": [
+          12,
+          12,
+          12
+        ],
+        "/academics/setup/year": [
+          17,
+          16,
+          16
+        ],
+        "/calendar": [
+          16,
+          15,
+          15
+        ]
+      },
+      "reason": "Ruled a must-fix 26 Dec 2026: the approved frame shows a leader's waiting leave on People on every page, and it showed only where a page had already read it. Each of these rows rose by one, for that one read. It is asked once, shared with Today and the staff pages, and held for five minutes. A count carried by a read the frame already makes takes this back.",
+      "reads": [
+        "GET /staff/summary: administrators and principals, the count on People in the sidebar and the dock"
+      ]
     }
   },
   "/home": {
@@ -44,19 +128,19 @@
     "desktop": 19
   },
   "/academics/students": {
-    "phone": 16,
+    "phone": 17,
     "tablet": 20,
     "desktop": 20
   },
   "/academics/classrooms": {
-    "phone": 17,
+    "phone": 18,
     "tablet": 19,
     "desktop": 19
   },
   "/academics/classrooms?tab=gradebook": {
     "phone": 18,
-    "tablet": 17,
-    "desktop": 17
+    "tablet": 18,
+    "desktop": 18
   },
   "/academics/exams": {
     "phone": 18,
@@ -65,62 +149,62 @@
   },
   "/finance": {
     "phone": 15,
-    "tablet": 14,
-    "desktop": 14
+    "tablet": 15,
+    "desktop": 15
   },
   "/finance/payments": {
     "phone": 15,
-    "tablet": 15,
-    "desktop": 15
+    "tablet": 16,
+    "desktop": 16
   },
   "/finance/invoices": {
     "phone": 14,
-    "tablet": 17,
-    "desktop": 17
-  },
-  "/finance/accounts": {
-    "phone": 14,
-    "tablet": 15,
-    "desktop": 15
-  },
-  "/finance/configuration/fee-structures": {
-    "phone": 15,
-    "tablet": 14,
-    "desktop": 14
-  },
-  "/finance/invoices/generate?mode=batch": {
-    "phone": 17,
     "tablet": 18,
     "desktop": 18
   },
+  "/finance/accounts": {
+    "phone": 15,
+    "tablet": 16,
+    "desktop": 16
+  },
+  "/finance/configuration/fee-structures": {
+    "phone": 15,
+    "tablet": 15,
+    "desktop": 15
+  },
+  "/finance/invoices/generate?mode=batch": {
+    "phone": 17,
+    "tablet": 19,
+    "desktop": 19
+  },
   "/finance/counter": {
     "phone": 11,
-    "tablet": 13,
-    "desktop": 13
+    "tablet": 14,
+    "desktop": 14
   },
   "/people": {
     "phone": 15,
-    "tablet": 15,
-    "desktop": 15
-  },
-  "/people/staff": {
-    "phone": 15,
     "tablet": 16,
     "desktop": 16
+  },
+  "/people/staff": {
+    "phone": 16,
+    "tablet": 17,
+    "desktop": 17
   },
   "/settings/school": {
     "phone": 12,
-    "tablet": 12,
-    "desktop": 12
+    "tablet": 13,
+    "desktop": 13
   },
   "/academics/setup/year": {
     "phone": 17,
-    "tablet": 16,
-    "desktop": 16
+    "tablet": 17,
+    "desktop": 17
   },
   "/calendar": {
     "phone": 16,
-    "tablet": 15,
-    "desktop": 15
+    "tablet": 16,
+    "desktop": 16
   }
 }

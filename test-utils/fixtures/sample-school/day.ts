@@ -443,6 +443,7 @@ export function staffSummary(): StaffSummaryDto {
     awayToday: SAMPLE.staffAway.length,
     // As the server counts it: everyone without a present or late mark, the ones away included.
     notSignedInToday: SAMPLE.staffNotIn.length + SAMPLE.staffAway.length,
+    leaveWaiting: SAMPLE.staffLeaveWaiting.length,
   }
 }
 

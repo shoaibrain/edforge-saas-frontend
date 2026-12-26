@@ -21,6 +21,7 @@ import type {
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import type { RoleContext } from '../../index'
 import { apiGet, apiPatch, apiPost } from '../../index'
+import { retryTransient } from '../../errors'
 import { askStudentLeave, decideStudentLeave, listLeaveQueue, listStudentLeave, studentLeaveKeys, type StudentLeaveQueueQuery } from '../../school-life/student-leave'
 import { metaFor, seg, useKindRead, useKindWrite, type Access, type Id } from './read'
 import { timetableKeys } from './timetable'
@@ -92,18 +93,27 @@ function useHeld<T>(queryKey: QueryKey, queryFn: () => Promise<T>, canRead: bool
 }
 
 /**
- * How many of those wait, for a figure in the frame. It costs no request of its
- * own: it comes from the staff summary a leader's Today reads, or from the list
- * above where a page has read that. Undefined until then. A decision makes both
- * stale, so the figure follows it from whichever page it is made on.
+ * How many of those wait, for the figure in the frame, which every page draws.
+ * The staff summary is read under the key a leader's Today reads it with, so
+ * Today asks nothing more. Where the summary has no count, it comes from a list
+ * a page has read. A decision makes both stale, so the figure follows it.
  */
-export function useStaffLeaveWaitingHeld(schoolId: Id, today: string, { canRead = true }: Access = {}): number | undefined {
+export function useStaffLeaveWaiting(schoolId: Id, today: string, { canRead = true }: Access = {}): number | undefined {
   const range = waitingLeaveRange(today)
   const may = canRead && !!schoolId
-  const summary = useHeld(countKeys.staffSummary(schoolId), () => apiGet<StaffSummaryDto>('/staff/summary', { schoolId }, quiet), may)
+  const summary = useQuery({
+    queryKey: countKeys.staffSummary(schoolId),
+    queryFn: () => apiGet<StaffSummaryDto>('/staff/summary', { schoolId }, quiet),
+    enabled: may,
+    staleTime: 5 * 60 * 1000,
+    gcTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: retryTransient(2),
+  }).data
   const list = useHeld(leaveKeys.school(schoolId, range), () => readSchoolLeave(schoolId, range), may)
   const unfiltered = { from: range.from, to: range.to }
   const all = useHeld(leaveKeys.school(schoolId, unfiltered), () => readSchoolLeave(schoolId, unfiltered), may)
+  if (!may) return undefined
   const rows = list ?? (all?.truncated ? undefined : all)
   return summary?.leaveWaiting ?? rows?.items.filter((leave) => leave.status === 'pending').length
 }

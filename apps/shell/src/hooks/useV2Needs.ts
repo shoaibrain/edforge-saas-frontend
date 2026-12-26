@@ -1,16 +1,15 @@
 /**
  * The v2 frame's Needs you figures, by place id (app/host.js `NEEDS`): leave
  * waiting on People for whoever decides it, classes not marked on a teacher's
- * Classes, bills waiting on a parent's Fees, and nothing anywhere else. A
- * teacher and a parent have theirs on every page: the frame reads today's
+ * Classes, bills waiting on a parent's Fees, and nothing anywhere else. Each
+ * shows on every page: the frame reads a leader's waiting leave and a teacher's
  * classes here and a parent's bills in `ParentBillsRead`, under the keys their
- * pages read, so those pages ask nothing more. A leader's waiting leave is drawn
- * once a page has read it.
+ * pages read, so those pages ask nothing more.
  */
 import { useMemo } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import type { AttendancePolicy } from '@aibrains/shared-types'
-import { useSectionsSummary, useStaffLeaveWaitingHeld, useTimetable } from '@edforge/api-client/hooks'
+import { useSectionsSummary, useStaffLeaveWaiting, useTimetable } from '@edforge/api-client/hooks'
 import { schoolToday } from '@edforge/date-utils'
 import { useSettings } from '../lib/shell-context'
 import { useAppStore } from '../stores/app.store'
@@ -47,7 +46,7 @@ export function useV2Needs(role: V2Role | null, peopleOpen: boolean): ReadonlyMa
   const hub = useRouterState({ select: (s) => isSchoolsHub(s.location.pathname) })
   const decides = !!role && DECIDERS.has(role)
   const today = schoolToday(useSettings().timezone)
-  const waiting = useStaffLeaveWaitingHeld(schoolId, today, { canRead: decides && peopleOpen && !hub })
+  const waiting = useStaffLeaveWaiting(schoolId, today, { canRead: decides && peopleOpen && !hub })
   const notMarked = useOwnClassesNotMarked(schoolId ?? '', role === 'teacher' && !hub, today, useAttendanceMode())
   const bills = useBillsDueHeld(schoolId ?? '', role === 'parent' && !hub)
   return useMemo(() => {

@@ -15,7 +15,7 @@ import type { School } from '@edforge/types'
 import { HeadControls, PageSchoolLine } from '@edforge/ui'
 import { registerSearch } from '@edforge/config/search-channel'
 import { publishPageActions, type PageActionsHandle } from '@edforge/config/phone-chrome'
-import { publishDockPlace, setDockOwnsBack } from '@edforge/config/dock-place'
+import { publishDockPlace, setDockOwnsBack, useFramePage } from '@edforge/config/dock-place'
 import { schoolRow } from '@/test/personas'
 import type * as PhonePersonaModule from '../../../lib/phone-persona'
 import type * as UiModule from '@edforge/ui'
@@ -159,7 +159,7 @@ describe('Today: a root screen titled "Today" (SH-2, FS-7)', () => {
     expect(screen.queryByRole('heading', { name: /^Today/ })).not.toBeInTheDocument()
   })
 
-  it('a record page on the phone has nothing over it: it names itself and the dock goes back', () => {
+  it('a record page on the phone has no words over it: it names itself and the dock goes back', () => {
     state.pathname = '/people/staff/s03'
     const { container } = show()
     const section = container.textContent
@@ -168,14 +168,50 @@ describe('Today: a root screen titled "Today" (SH-2, FS-7)', () => {
     act(() => {
       handle = publishDockPlace({ shape: 'record', kind: 'Staff' })
     })
-    expect(container).toBeEmptyDOMElement()
+    expect(container.textContent).toBe('')
+    expect(container.querySelector('[data-glass-bar]')).not.toBeNull()
     act(() => handle.release())
     expect(container.textContent).toBe(section)
   })
 
-  it('a pushed page draws its own bar: the shell draws none', () => {
-    const { container } = render(<TopBar kind="phone" chrome={{ chrome: 'pushed', title: 'Class 7 B', hideTabBar: false }} />)
-    expect(container).toBeEmptyDOMElement()
+  const pushed = { chrome: 'pushed', title: 'Class 7 B', hideTabBar: false } as const
+
+  it('a pushed page that draws only a head gets the glass, clear until its name is under it (kit .pbar)', () => {
+    const { container } = render(<TopBar kind="phone" chrome={pushed} />)
+    const bar = container.querySelector('[data-glass-bar]')!
+    expect(bar).toHaveAttribute('data-titled', 'false')
+    expect(bar.querySelector('button, a')).toBeNull()
+    cleanup()
+    state.titled = true
+    render(
+      <main id="main-content">
+        <TopBar kind="phone" chrome={pushed} />
+        <h1>Winter term exams</h1>
+      </main>,
+    )
+    expect(document.querySelector('[data-glass-bar] [data-bar-title]')).toHaveTextContent('Winter term exams')
+    state.titled = false
+  })
+
+  it('a page with a bar of its own keeps only that one', () => {
+    render(
+      <main id="main-content">
+        <TopBar kind="phone" chrome={pushed} />
+        <div data-top-bar="" />
+      </main>,
+    )
+    expect(document.querySelector('[data-glass-bar]')).toBeNull()
+  })
+
+  it('a page drawn as designed has no section word over it, only the glass', () => {
+    state.pathname = '/people/transport/drive'
+    function Page() {
+      useFramePage()
+      return <TopBar kind="phone" chrome={null} />
+    }
+    const { container } = render(<Page />)
+    expect(container.textContent).toBe('')
+    expect(container.querySelector('[data-glass-bar]')).not.toBeNull()
   })
 
   it('inside a module the bar draws no avatar either: you are on Today and in the dock (kit phoneBar)', () => {
@@ -434,10 +470,10 @@ describe('the screen’s own actions in the bar (FS-7, kit .pact / .ih-act)', ()
     expect(screen.getByRole('button', { name: 'Admit a student' })).toBeInTheDocument()
   })
 
-  it('a pushed screen keeps its own bar: the shell draws no actions', () => {
+  it('a pushed screen keeps its actions to itself: the shell draws none', () => {
     publishActions()
-    const { container } = render(<TopBar kind="phone" chrome={{ chrome: 'pushed', title: 'Class 7 B', hideTabBar: false }} />)
-    expect(container).toBeEmptyDOMElement()
+    render(<TopBar kind="phone" chrome={{ chrome: 'pushed', title: 'Class 7 B', hideTabBar: false }} />)
+    expect(screen.queryByRole('button', { name: 'Admit a student' })).not.toBeInTheDocument()
   })
 
   it('on its side, a root screen’s actions end the bar the same way', () => {

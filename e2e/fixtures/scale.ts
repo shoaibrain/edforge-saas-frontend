@@ -710,6 +710,7 @@ export async function mockSchoolAtScale(
       byEmploymentStatus: { active: PARITY.staffIn, suspended: 0, on_leave: PARITY.staffAway, terminated: 0, retired: 0, resigned: 0 },
       byEmploymentType: { full_time: PARITY.staff, part_time: 0, contract: 0, substitute: 0, volunteer: 0, intern: 0 },
       withoutLogin: PARITY.cantSignIn,
+      leaveWaiting: PARITY.staffLeaveWaiting,
       // Staff on staff by their role here (Today's "N staff", #921).
       byRole: SCALE_STAFF.reduce<Record<string, { active: number; inactive: number }>>((acc, s) => {
         const role = (acc[s.role] ??= { active: 0, inactive: 0 })

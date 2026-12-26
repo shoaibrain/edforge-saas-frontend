@@ -180,6 +180,9 @@ const NONE: NavItemGroup[] = []
 
 const NO_BADGES: ReadonlyMap<string, number> = new Map()
 
+/** Settings pages drawn without the section list under Settings, which leads back to it. */
+const DRAWN_WITHOUT_SECTIONS: ReadonlySet<string> = new Set(['student-photos', 'transport-rules'])
+
 /** The v2 frame's sidebar for the person, with its places already through the ABAC filter; null outside it. */
 function useV2Side(): { side: V2Side; items: ReadonlyMap<string, NavItem>; needs: ReadonlyMap<string, number> } | null {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -219,8 +222,8 @@ export function Sidebar({ folded = false }: SidebarProps) {
     const { side, items, needs } = v2
     const inModule = (id: string) => (side.module ? id.slice(side.module.length + 1) : id)
     const pages: NavItemGroup[] = [{ id: 'v2-pages', items: side.pages.flatMap((id) => (items.has(id) ? [{ ...items.get(id)!, id: inModule(id) }] : [])) }]
-    // Settings keeps its sections under it until the settings layout draws its own list.
-    const settings = side.lit === 'settings' && nav.moduleId === 'settings'
+    // A page with no drawing keeps the sections under Settings: nothing else lists them on a computer.
+    const settings = side.lit === 'settings' && nav.moduleId === 'settings' && !DRAWN_WITHOUT_SECTIONS.has(nav.activeId ?? '')
     const v2Row = (id: string) => {
       const item = items.get(id)
       if (!item) return null
