@@ -22,7 +22,9 @@ export function useSchoolGradeChips(schoolId: string | null): { grades: GradeChi
   // or a page outside Settings lists raw keys.
   const [words, setWords] = useState(() => !!i18n.getResource?.(i18n.resolvedLanguage ?? language, 'settings', 'wizard'))
   useEffect(() => {
-    void loadSettingsWords().finally(() => setWords(true))
+    // If they can't be fetched the chips still show, under the names `gradeLabel` falls back to.
+    const done = () => setWords(true)
+    void loadSettingsWords().then(done, done)
   }, [])
   const grades = useMemo(
     () =>
