@@ -25,7 +25,7 @@ import { useFinanceSettings, useFinanceSettingsReady } from '../../layouts/Finan
 import { useSchoolToday } from '../../hooks/useSchoolToday'
 import { useSchoolGradeOptions } from '../../hooks/useSchoolGradeOptions'
 import { useYearLabel } from '../../hooks/useYearLabel'
-import { FEE_CHIPS, FEE_GROUPS, calendarKind, catalogEntries, dayLabel, perBill, usageById, type CatalogEntry, type FeesSearch, type SheetPer } from '../../lib/finance'
+import { FEE_CHIPS, FEE_GROUPS, calendarKind, catalogEntries, dayLabel, monthName, monthOf, perBill, usageById, type CatalogEntry, type FeesSearch, type SheetPer } from '../../lib/finance'
 import { gradeLabelOf } from '../../components/billing/generate-invoice/labels'
 import { FeesBand } from '../../components/configuration/fees-page/FeesBand'
 import { FeesList } from '../../components/configuration/fees-page/FeesList'
@@ -79,6 +79,9 @@ export default function FeeStructuresPage() {
   const ready = settingsReady && feesQuery.isSuccess && yearsQuery.isSuccess && (!year || !usageQuery.isLoading)
   const money = (n: number) => (ready ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
   const short = (n: number) => (ready ? formatCompact(n) : '—')
+  const figure = (n: number) => (ready ? new Intl.NumberFormat(settings.locale || 'en-US', { maximumFractionDigits: 2 }).format(n) : '—')
+  const monthOfYear = (iso: string) => monthName(monthOf(iso, calendar), calendar, lang)
+  const months = year?.startDate && year.endDate ? { first: monthOfYear(year.startDate), last: monthOfYear(year.endDate) } : undefined
 
   const yearFees = useMemo(() => {
     const all = Array.isArray(feesQuery.data) ? feesQuery.data : []
@@ -241,6 +244,8 @@ export default function FeeStructuresPage() {
               selectedId={search.sel}
               gradeLabel={gradeLabel}
               money={money}
+              figure={figure}
+              months={months}
               k={k}
               onGrade={(grade) => set({ grade, sel: undefined })}
               onOpen={(row) => set({ sel: row.fee.id })}

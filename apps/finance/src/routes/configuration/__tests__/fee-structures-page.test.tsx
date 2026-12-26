@@ -144,7 +144,7 @@ describe('Fee setup by grade', () => {
     h.search = { view: undefined }
     render(<Page />)
     expect(screen.getByRole('heading', { level: 2, name: /1/ })).toBeInTheDocument()
-    expect(names_()).toEqual(['adm', 'spt', 'pri'])
+    expect(names_()).toEqual(['pri', 'spt', 'adm'])
     fireEvent.click(screen.getByRole('button', { name: /Tuition · Primary/ }))
     expect(h.navigate.mock.calls[0]![0].search({})).toEqual({ sel: 'pri' })
   })
@@ -168,7 +168,7 @@ describe('Fee setup by grade', () => {
   it('leaves another grade’s tuition out', () => {
     h.search = { view: undefined, grade: '2' }
     render(<Page />)
-    expect(names_()).toEqual(['adm', 'spt'])
+    expect(names_()).toEqual(['spt', 'adm'])
   })
 })
 
