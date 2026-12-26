@@ -6,6 +6,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
+import type { AcademicYearResponseDto, GradingPeriodResponseDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 
 // ============================================================================
@@ -50,6 +51,28 @@ export interface GradingPeriod {
   reportCardDate?: string
 }
 
+// The pages' names for the published response's fields. A row without its id is a failed read.
+
+function toYear({ yearId, schoolId, name, startDate, endDate, isCurrent, status }: AcademicYearResponseDto): AcademicYear {
+  if (!yearId) throw new Error('The school year arrived without its id')
+  return { id: yearId, schoolId, name, startDate, endDate, isCurrent, status }
+}
+
+function toPeriod(p: GradingPeriodResponseDto): GradingPeriod {
+  if (!p.termId) throw new Error('A grading period arrived without its id')
+  return {
+    id: p.termId,
+    academicYearId: p.yearId,
+    name: p.name,
+    startDate: p.startDate,
+    endDate: p.endDate,
+    sortOrder: p.sequence,
+    type: p.termType,
+    isActive: p.isActive,
+    reportCardDate: p.reportCardDate,
+  }
+}
+
 // ============================================================================
 // HOOKS
 // ============================================================================
@@ -62,10 +85,10 @@ export interface GradingPeriod {
 export function usePortalCurrentAcademicYear(schoolId: string) {
   return useQuery({
     queryKey: portalAcademicYearKeys.current(schoolId),
-    queryFn: () =>
-      apiGet<AcademicYear>(
+    queryFn: async () =>
+      toYear(await apiGet<AcademicYearResponseDto>(
         `/schools/${schoolId}/academic-years/current`
-      ),
+      )),
     enabled: !!schoolId,
     staleTime: 10 * 60 * 1000,
     retry: false, // Don't retry — if it fails, pages fall back to activeSchoolYear from shell context
@@ -76,11 +99,11 @@ export function usePortalGradingPeriods(schoolId: string, yearId: string) {
   return useQuery({
     queryKey: portalGradingPeriodKeys.list(schoolId, yearId),
     queryFn: async () => {
-      const res = await apiGet<{ items: GradingPeriod[] } | GradingPeriod[]>(
+      const res = await apiGet<{ items: GradingPeriodResponseDto[] } | GradingPeriodResponseDto[]>(
         `/schools/${schoolId}/academic-years/${yearId}/grading-periods`
       )
       // Removed periods stay in the list with isActive false (there is no delete).
-      return (Array.isArray(res) ? res : res?.items ?? []).filter((p) => p.isActive !== false)
+      return (Array.isArray(res) ? res : res?.items ?? []).filter((p) => p.isActive !== false).map(toPeriod)
     },
     enabled: !!schoolId && !!yearId,
     staleTime: 10 * 60 * 1000,

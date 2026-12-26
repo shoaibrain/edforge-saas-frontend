@@ -28,6 +28,11 @@ export interface ProgressPeriod {
 /** A period's date as YYYY-MM-DD, or '' when the period has none (a term saved without dates). */
 const day = (d: string | undefined | null) => (d ?? '').slice(0, 10)
 
+/** The server does not mark the current term, so a term that holds today is it. */
+export function isCurrentTerm(p: ProgressPeriod, today: string): boolean {
+  return !!p.isCurrent || (day(p.startDate) !== '' && day(p.startDate) <= today && today <= day(p.endDate))
+}
+
 /**
  * The term to show first: the current one, else the one holding today, else
  * the latest started, else the first. A term without dates never holds today
