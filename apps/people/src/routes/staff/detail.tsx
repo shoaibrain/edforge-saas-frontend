@@ -1045,10 +1045,10 @@ function DesktopStaffDetail() {
         enabled: tab === 'work' || isTenantAdmin,
     })
     const { data: sections } = useQuery<SectionData[]>({
-        queryKey: ['sections', 'teacher', staffId],
+        queryKey: ['sections', 'teacher', staffId, isTenantAdmin ? null : schoolId],
         queryFn: async () => {
             try {
-                const response = await apiGet<{ items: SectionData[] } | SectionData[]>('/academics/sections', { teacherId: staffId })
+                const response = await apiGet<{ items: SectionData[] } | SectionData[]>('/academics/sections', { teacherId: staffId, ...(!isTenantAdmin && schoolId && { schoolId }) })
                 return Array.isArray(response) ? response : response.items ?? []
             } catch {
                 return []

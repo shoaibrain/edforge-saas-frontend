@@ -136,8 +136,8 @@ function MarksBlock({ row, t }: { row: PeopleRow; t: Translate }) {
   )
 }
 
-function FamilyBlock({ studentId, t }: { studentId: string; t: Translate }) {
-  const { data, isLoading, isError } = useStudent({ studentId })
+function FamilyBlock({ studentId, schoolId, t }: { studentId: string; schoolId: string; t: Translate }) {
+  const { data, isLoading, isError } = useStudent({ studentId, schoolId })
   const guardian = guardianToShow(data?.guardians)
   if (isLoading) return <Placeholder />
   if (isError) return <p className="text-sm text-[rgb(var(--text-tertiary))]">{t('classrooms.people.panel.familyError')}</p>
@@ -312,7 +312,7 @@ export function StudentPanel({
       </Block>
 
       <Block title={t('classrooms.people.panel.familyTitle')}>
-        <FamilyBlock studentId={row.studentId} t={t} />
+        <FamilyBlock studentId={row.studentId} schoolId={schoolId} t={t} />
       </Block>
 
       <Block title={t('classrooms.people.panel.othersTitle')}>
