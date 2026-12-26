@@ -4632,7 +4632,7 @@
     "toPay": "To pay",
     "dueOn": "Due {{date}}",
     "wasDue": "Was due {{date}}",
-    "payNote": "Pay at the school office or online, with invoice number {{number}}.",
+    "payNote": "Pay at the school office. Quote invoice {{number}}.",
     "nothingToPay": "Voided. Nothing to pay.",
     "leftOf": "Left to pay of {{amount}}",
     "paidInFull": "Paid in full, {{amount}}",
@@ -4660,6 +4660,19 @@
     "shareInvoice": "Share the invoice"
   },
   "receiptPage": {
+    "history": {
+      "title": "What happened",
+      "recorded": "Recorded",
+      "refunded": "Refunded {{amount}} by {{method}}",
+      "askedFor": "Refund asked for",
+      "declined": "Refund declined",
+      "voided": "Voided",
+      "by": "by {{name}}",
+      "byBeforeClose": "by {{name}}, before the day was closed",
+      "askedBy": "asked by {{name}}",
+      "askedApproved": "asked by {{asker}}, approved by {{approver}}",
+      "waits": "waits for {{name}}"
+    },
     "payments": "Payments",
     "title": "Receipt {{number}}",
     "receipt": "Receipt",

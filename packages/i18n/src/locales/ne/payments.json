@@ -4632,7 +4632,7 @@
     "toPay": "तिर्नुपर्ने",
     "dueOn": "म्याद {{date}}",
     "wasDue": "म्याद {{date}} थियो",
-    "payNote": "विद्यालय कार्यालयमा वा अनलाइन, बिल नम्बर {{number}} सहित तिर्नुहोस्।",
+    "payNote": "विद्यालयको कार्यालयमा भुक्तानी गर्नुहोस्। बिल नं. {{number}} उल्लेख गर्नुहोस्।",
     "nothingToPay": "रद्द भयो। तिर्नु पर्दैन।",
     "leftOf": "{{amount}} मध्ये बाँकी",
     "paidInFull": "पूरै भुक्तान, {{amount}}",
@@ -4660,6 +4660,19 @@
     "shareInvoice": "बिल साझा गर्नुहोस्"
   },
   "receiptPage": {
+    "history": {
+      "title": "के के भयो",
+      "recorded": "प्रविष्ट गरियो",
+      "refunded": "{{method}} बाट {{amount}} फिर्ता",
+      "askedFor": "फिर्ता मागियो",
+      "declined": "फिर्ता अस्वीकृत",
+      "voided": "रद्द गरियो",
+      "by": "{{name}} द्वारा",
+      "byBeforeClose": "{{name}} द्वारा, दिन बन्द हुनुअघि",
+      "askedBy": "{{name}} ले मागेको",
+      "askedApproved": "{{asker}} ले मागेको, {{approver}} ले स्वीकृत गरेको",
+      "waits": "{{name}} को स्वीकृति बाँकी"
+    },
     "payments": "भुक्तानी",
     "title": "रसिद {{number}}",
     "receipt": "रसिद",
