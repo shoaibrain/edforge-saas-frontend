@@ -111,7 +111,8 @@
     "invoices": "बिलहरू",
     "categoryBreakdown": "श्रेणी अनुसार",
     "allFeesCurrent": "सबै शुल्क चुक्ता छ",
-    "daysUntilDue": "{{count}} दिन"
+    "daysUntilDue": "{{count}} दिन",
+    "daysUntilDue_one": "{{count}} दिन"
   },
   "home": {
     "greeting": "नमस्ते, {{name}}।",

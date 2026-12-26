@@ -111,7 +111,8 @@
     "invoices": "Invoices",
     "categoryBreakdown": "By Category",
     "allFeesCurrent": "All fees are current",
-    "daysUntilDue": "{{count}} days"
+    "daysUntilDue": "{{count}} days",
+    "daysUntilDue_one": "{{count}} day"
   },
   "home": {
     "greeting": "Hi, {{name}}.",
