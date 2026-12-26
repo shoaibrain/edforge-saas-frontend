@@ -4,7 +4,6 @@
  * times, the nurse's note and the day's incidents. Only the sample school
  * draws them, so no school is told something EdForge doesn't know.
  */
-import { ChevronRight } from 'lucide-react'
 import { Avatar, RecordRow } from '@edforge/ui'
 
 const START = 16
@@ -44,8 +43,9 @@ export function EveningLine({ residences }: { residences: readonly EveningDot[] 
             className={`absolute top-3 flex flex-col whitespace-nowrap ${m.hour === START ? 'items-start' : m.hour === END ? '-translate-x-full items-end' : '-translate-x-1/2 items-center'} ${m.wide ? 'phone:hidden' : ''}`}
             style={{ left: at(m.hour) }}
           >
-            <b className="text-phone-footnote font-semibold text-text-primary">{m.label}</b>
-            <small className="text-xs tabular-nums text-text-secondary">{m.time}</small>
+            <span aria-hidden="true" className={`absolute -top-3.5 h-2 w-px bg-separator ${m.hour === START ? 'left-0' : m.hour === END ? 'right-0' : 'left-1/2'}`} />
+            <b className="text-phone-footnote font-semibold leading-5.5 text-text-primary">{m.label}</b>
+            <small className="text-xs leading-5.5 tabular-nums text-text-secondary">{m.time}</small>
           </span>
         ))}
         {dots.map((d) => (
@@ -57,7 +57,7 @@ export function EveningLine({ residences }: { residences: readonly EveningDot[] 
           />
         ))}
         <span className="absolute -top-6.5 -translate-x-1/2" style={{ left: at(NOW) }}>
-          <small className="whitespace-nowrap text-xs font-semibold text-tint-ink">Now 8:10</small>
+          <small className="whitespace-nowrap text-xs font-semibold leading-5.5 text-tint-ink">Now 8:10</small>
           <span className="absolute left-1/2 top-4.5 h-4.5 w-0.5 -translate-x-1/2 rounded-full bg-tint" />
         </span>
       </div>
@@ -69,17 +69,18 @@ export function EveningLine({ residences }: { residences: readonly EveningDot[] 
 export function When({ time, word, open }: { time?: string; word?: string; open?: boolean }) {
   return (
     <span className={`w-14 shrink-0 tabular-nums ${open ? 'text-state-warning-fg' : ''}`}>
-      {time && <b className="block text-base font-semibold leading-5.5">{time}</b>}
+      {time && <b className="block text-phone-body font-semibold leading-5.5">{time}</b>}
       {word && <small className={`block text-xs leading-4 ${open ? '' : 'text-text-secondary'}`}>{word}</small>}
     </span>
   )
 }
 
-const more = <ChevronRight className="size-4" aria-hidden />
+// Drawn as links; their pages don't exist yet, so the sample school stays where it is.
+const stay = () => undefined
 
 export function ProgramRows() {
   return PROGRAMS.map((p) => (
-    <RecordRow key={p.name} lead={<When time={p.time} word="closed" />} title={p.name} sub={<span data-clarity-mask="true">{`${p.staff} · ${p.found}`}</span>} value={more} />
+    <RecordRow key={p.name} lead={<When time={p.time} word="closed" />} title={p.name} sub={<span data-clarity-mask="true">{`${p.staff} · ${p.found}`}</span>} href="/people/residence" onPress={stay} />
   ))
 }
 
@@ -89,15 +90,15 @@ export function ShiftRows({ warden }: { warden: boolean }) {
     <>
       <RecordRow
         lead={<Avatar decorative name="Grace Holloway" size="md" />}
-        title={<span className="text-phone-footnote font-normal text-text-secondary">Note from Grace Holloway, the nurse, at 6:10 PM</span>}
-        sub={<span className="text-base leading-5.5 text-text-primary" data-clarity-mask="true">{warden ? '“Sophia Webb is in the health room with a fever. Acetaminophen at 10 PM, the dose is in her order.”' : 'Sophia Webb is in the health room for the night. The note is for the residence staff.'}</span>}
-        value={more}
+        title={<span className="block text-sm font-normal leading-4.5 text-text-secondary phone:text-phone-footnote">Note from Grace Holloway, the nurse, at 6:10 PM</span>}
+        sub={<span className="block text-phone-subhead leading-5.5 text-text-primary" data-clarity-mask="true">{warden ? '“Sophia Webb is in the health room with a fever. Acetaminophen at 10 PM, the dose is in her order.”' : 'Sophia Webb is in the health room for the night. The note is for the residence staff.'}</span>}
+        href="/people/residence" onPress={stay}
       />
       <RecordRow
         lead={<When time="4:40" word="PM" />}
         title="1 incident today"
         sub={<span data-clarity-mask="true">Anna Carter in after-school care · her mother has read it</span>}
-        value={more}
+        href="/people/residence" onPress={stay}
       />
     </>
   )

@@ -8,13 +8,13 @@
  */
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { BedDouble, Plus } from 'lucide-react'
+import { BedDouble } from 'lucide-react'
 import { ABACContext, isSampleCapture, useIsTenantAdmin, usePersonas } from '@edforge/abac'
 import { useNightAttendance, useOwnAccount, usePasses, useResidenceRooms, useResidences, useResidencies, useStaffList } from '@edforge/api-client/hooks'
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, OverviewSection, PageHero, RecordGroup, RecordRow, type PageHeroPrimary, useIsPhone, PageSchoolLine } from '@edforge/ui'
+import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, OverviewSection, PageHero, RecordGroup, RecordRow, useIsPhone, useMediaQuery, PageSchoolLine, Button, cn, focusRing } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
 import { tonightOf, type Tonight } from '../../lib/care-transport/overview'
@@ -50,6 +50,9 @@ export default function ResidenceOverview() {
   const admin = useIsTenantAdmin()
   const headTakes = useHeadTakes()
   const phone = useIsPhone()
+  // Drawn: no head button on a phone or iPad. The iPad's dock carries the job; a phone's keeps the module's places.
+  const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
+  const barAction = !phone && !touch
   const sample = isSampleCapture(() => user?.tenantId)
   const residences = useResidences(schoolId)
   const open = useMemo(() => (residences.data ?? []).filter((r) => r.isActive), [residences.data])
@@ -68,9 +71,12 @@ export default function ResidenceOverview() {
   const boarders = all.every(Boolean) ? all.reduce((n, r) => n + r.boarders, 0) : undefined
   const residenceCount = t('care.residences', { count: open.length })
   const sub = [sample ? `${residenceCount}, after-school care and homework club` : residenceCount, boarders !== undefined ? t('care.boarders', { count: boarders }) : null].filter(Boolean).join(' · ')
-  const page = (body: React.ReactNode, description?: React.ReactNode, primary?: PageHeroPrimary) => (
+  const page = (body: React.ReactNode, description?: string, secondary?: React.ReactNode) => (
     <div className="flex w-full flex-col gap-4">
-      <PageHero variant="page" title={title} description={description} descriptionBelow primary={primary} />
+      <PageHero variant="page" title={title} description={description} descriptionBelow secondary={secondary}
+        // The head draws its line from 768 px up; a phone takes it here, under the school's name.
+        summary={description && <><PageSchoolLine /><p className="m-0 text-phone-subhead leading-5.5 text-text-secondary">{description}</p></>}
+      />
       {body}
     </div>
   )
@@ -87,12 +93,11 @@ export default function ResidenceOverview() {
       <Lead reports={all} sample={sample} />
       {sample && (
         <>
-          <p className="-mt-3 mb-0 text-phone-footnote text-text-secondary">As of 8:10 PM</p>
+          <p className="-mt-3 mb-0 text-phone-footnote leading-4.5 text-text-secondary">As of 8:10 PM</p>
           <EveningLine residences={open.map((r) => ({ key: r.residenceId, name: r.name, hour: reports[r.residenceId]?.tonight?.done ? 20.08 : 20, done: !!reports[r.residenceId]?.tonight?.done }))} />
         </>
       )}
-      <RecordGroup aria-label={t('care.tonight')}>
-        <div className="ef-group">
+      <RecordGroup variant="list" aria-label={t('care.tonight')}>
         {open.map((r) => (
           <ResidenceRow
             key={r.residenceId}
@@ -105,16 +110,13 @@ export default function ResidenceOverview() {
           />
         ))}
         {sample && <ProgramRows />}
-        </div>
       </RecordGroup>
       <Duty schoolId={schoolId} residences={open} sample={sample} warden={!!own} />
       <Out schoolId={schoolId} residences={open} />
       {access === 'read' && <p className="text-phone-footnote text-[rgb(var(--text-secondary))]">{t('care.readOnly')}</p>}
     </>,
-    // The drawn phone names the school under the title; wider, the head does.
-    phone ? <><PageSchoolLine />{sub}</> : sub,
-    // The drawn phone keeps the module's places in the dock; a bed is given from Rooms there.
-    give && !phone ? { label: t('rooms.give'), icon: <Plus aria-hidden />, onClick: give } : undefined,
+    sub,
+    give && barAction ? <Button variant="filled" onClick={give}><BedDouble aria-hidden="true" className="h-5! w-5!" />{t('rooms.give')}</Button> : undefined,
   )
 }
 
@@ -175,6 +177,7 @@ function ResidenceRow({ schoolId, residence, takes, onReport, sample }: RowProps
     : tonight.done
       ? [t('care.in', { count: tonight.in }), tonight.away ? t('care.away', { count: tonight.away }) : null, tonight.missing ? t('care.notFound', { count: tonight.missing }) : null].filter(Boolean).join(', ')
       : sample ? 'not started yet' : t('care.notTaken')
+  const to = takes && !tonight?.done ? `/people/residence/night-attendance?residence=${encodeURIComponent(residenceId)}` : `/people/residence/rooms?residence=${encodeURIComponent(residenceId)}`
   return (
     <RecordRow
       lead={
@@ -188,7 +191,8 @@ function ResidenceRow({ schoolId, residence, takes, onReport, sample }: RowProps
       title={name}
       sub={[head ? `${head.firstName} ${head.lastSurname}` : null, found].filter(Boolean).join(' · ')}
       value={!phone && beds ? t('care.free', { count: beds.free }) : undefined}
-      onPress={() => void navigate({ href: takes && !tonight?.done ? `/people/residence/night-attendance?residence=${encodeURIComponent(residenceId)}` : `/people/residence/rooms?residence=${encodeURIComponent(residenceId)}` })}
+      href={to}
+      onPress={() => void navigate({ href: to })}
     />
   )
 }
@@ -202,20 +206,20 @@ function Duty({ schoolId, residences, sample, warden }: { schoolId: string; resi
   const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' })
   const theirs = residences.filter((r) => heads.some((h) => r.wardenStaffIds?.includes(h.staffId))).map((r) => r.name)
   return (
-    <OverviewSection title={t('care.onDuty')} link={sample ? { label: 'Duty for the week', onSelect: () => undefined } : undefined} className="mb-0 w-full">
-      <RecordGroup aria-label={t('care.onDuty')}>
-        <div className="ef-group">
+    <OverviewSection title={t('care.onDuty')} link={sample ? { label: <span className="leading-5.5">Duty for the week</span>, href: '/people/residence', onSelect: () => undefined, plain: true } : undefined} className="mb-0 w-full">
+      <RecordGroup variant="list" aria-label={t('care.onDuty')}>
         <RecordRow
           lead={<span className="flex shrink-0 gap-1">{heads.map((h) => <Avatar key={h.staffId} decorative name={`${h.firstName} ${h.lastSurname}`} size="md" />)}</span>}
           title={list.format(heads.map((h) => `${h.firstName} ${h.lastSurname}`))}
           sub={sample ? 'Girls’ and boys’ residences until 6 AM' : list.format(theirs)}
         />
         {sample && <ShiftRows warden={warden} />}
-        </div>
       </RecordGroup>
     </OverviewSection>
   )
 }
+
+const PASSES = '/people/residence?view=passes'
 
 /** Who is away tonight, and how many are waiting for an answer. */
 function Out({ schoolId, residences }: { schoolId: string; residences: readonly Residence[] }) {
@@ -228,24 +232,31 @@ function Out({ schoolId, residences }: { schoolId: string; residences: readonly 
   const out = groups.flatMap((g) => g.out)
   const asking = groups.reduce((n, g) => n + g.asking.length, 0)
   if (read.state !== 'ready') return null
-  const passes = () => void navigate({ href: '/people/residence?view=passes' })
+  const passes = () => void navigate({ href: PASSES })
   return (
-    <OverviewSection title={t('care.outTonight')} link={{ label: asking ? `${t('care.passes')} · ${t('care.asking', { count: asking })}` : t('care.passes'), onSelect: passes }} className="mb-0 w-full">
-    <RecordGroup aria-label={t('care.outTonight')} footer={t('care.fees')}>
-      <div className="ef-group">
+    <OverviewSection title={t('care.outTonight')} link={{ label: <span className="leading-5.5">{asking ? `${t('care.passes')} · ${t('care.asking', { count: asking })}` : t('care.passes')}</span>, href: PASSES, onSelect: passes, plain: true }} className="mb-0 w-full">
+    <RecordGroup variant="list" aria-label={t('care.outTonight')} footer={t('care.fees')}>
       {out.map((p) => {
         const s = students.get(p.studentId)
         return (
-          <RecordRow
+          // The drawn pass row has no chevron, which the kit's row would add.
+          <a
             key={p.leaveId}
-            lead={<Avatar decorative name={p.studentName ?? ''} size="md" />}
-            title={<span data-clarity-mask="true">{p.studentName}{s?.currentGradeLevel ? ` · ${t('rooms.grade', { grade: [s.currentGradeLevel, s.classSection].filter(Boolean).join(' ') })}` : ''}</span>}
-            sub={<span data-clarity-mask="true">{[p.destination, t(p.overdue ? 'passes.due' : 'passes.back', { when: words.when(p.expectedReturn) })].filter(Boolean).join(' · ')}</span>}
-            onPress={passes}
-          />
+            href={PASSES}
+            onClick={(e) => { e.preventDefault(); passes() }}
+            className={cn('ef-rowitem flex min-h-14 w-full items-center gap-3 px-4 py-2 text-inherit no-underline', focusRing)}
+          >
+            <Avatar decorative name={p.studentName ?? ''} size="md" />
+            <span className="min-w-0 flex-1" data-clarity-mask="true">
+              <span className="block text-phone-subhead font-medium leading-5.5 text-text-primary">
+                {p.studentName}
+                {s?.currentGradeLevel && <span className="font-normal">{` · ${t('rooms.grade', { grade: [s.currentGradeLevel, s.classSection].filter(Boolean).join(' ') })}`}</span>}
+              </span>
+              <span className="block text-phone-footnote leading-4.5 text-text-secondary">{[p.destination, t(p.overdue ? 'passes.due' : 'passes.back', { when: words.when(p.expectedReturn) })].filter(Boolean).join(' · ')}</span>
+            </span>
+          </a>
         )
       })}
-      </div>
     </RecordGroup>
     </OverviewSection>
   )
