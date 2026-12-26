@@ -18,6 +18,7 @@ import type { TFunction } from 'i18next'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { readApiError } from '@edforge/api-client'
 import { Button, GroupedList, InlineAlert, Input, ListRow, Sheet, cn } from '@edforge/ui'
+import { Select } from '@edforge/ui/forms'
 import { SaveConflictSheet } from '@/components/settings/SaveConflictSheet'
 import { saveOverLatest } from '@/lib/settings/save-over-latest'
 import { tenantService } from '@/services/tenant.service'
@@ -197,11 +198,14 @@ function SchoolHoursSheet({ schoolId, values, onClose }: { schoolId: string; val
         </label>
         <label className="flex items-center justify-between gap-3 text-base">
           <span>{t('day.schoolHours.period')}</span>
-          <select aria-label={t('day.schoolHours.period')} className="min-h-11 w-36 rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 text-base text-[rgb(var(--text-primary))]" value={draft.periodDuration} onChange={(e) => setDraft({ ...draft, periodDuration: Number(e.target.value) })}>
-            {DURATIONS.map((d) => (
-              <option key={d} value={d}>{t('day.schoolHours.minutes', { minutes: d })}</option>
-            ))}
-          </select>
+          <Select
+            aria-label={t('day.schoolHours.period')}
+            className="w-36"
+            buttonClassName="min-h-11"
+            options={DURATIONS.map((d) => ({ value: String(d), label: t('day.schoolHours.minutes', { minutes: d }) }))}
+            value={String(draft.periodDuration)}
+            onChange={(v) => v && setDraft({ ...draft, periodDuration: Number(v) })}
+          />
         </label>
         {usual !== null && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('day.schoolHours.periodFromBells', { minutes: usual })}</p>}
         {conflict && (
