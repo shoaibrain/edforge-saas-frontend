@@ -145,6 +145,7 @@ function weekBlock(week: ThisWeek, href: PlaceHref, calm: boolean): LeaderTodayV
 const PARTS: TodayParts = {
   Filled: ({ to, children }) => <a className={buttonVariants({ variant: 'filled', className: 'touch:text-base phone:text-base' })} href={to}>{children}</a>,
 }
+const QUIET_PARTS: typeof PARTS = { ...PARTS, Filled: ({ to, children }) => <OverviewPill href={to}>{children}</OverviewPill> }
 
 export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
   const findCover = useAcadFlag('acadTodayFindCover')
@@ -299,7 +300,8 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       </div>
       {/* A missing boarder stands above everything the day holds. */}
       <NightCard night={night} className="mb-5" />
-      <LeaderToday view={view} parts={PARTS} />
+      {/* While the night alert shows, its button is the page's one filled button. */}
+      <LeaderToday view={view} parts={night.missing.length || night.notTaken.length ? QUIET_PARTS : PARTS} />
       {inboxOn && (
         <ApprovalsPanel
           open={deciding}

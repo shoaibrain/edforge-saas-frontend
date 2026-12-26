@@ -27,5 +27,5 @@ export default function MissingBoarders() {
 
 function Missing({ schoolId }: { schoolId: string }) {
   const night = useNightCheck(schoolId, useSchoolToday(), { canRead: true })
-  return <NightCard night={night} className="px-4 pt-3 md:px-6" />
+  return <NightCard night={night} className="px-4 pb-3 pt-3 md:px-6" />
 }

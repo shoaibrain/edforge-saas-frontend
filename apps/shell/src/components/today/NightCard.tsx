@@ -79,7 +79,7 @@ export function NightCard({ night, className }: { night: NightCheck; className?:
         </Card>
       ))}
       {unchecked && (
-        <section role="alert" className="ef-card flex flex-wrap items-start gap-3 px-4 py-3.5">
+        <section role="alert" className="flex flex-wrap items-start gap-3 rounded-xl bg-[rgb(var(--background-secondary))] px-4 py-3.5">
           <CircleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[rgb(var(--state-danger-fg))]" />
           <p className="m-0 min-w-0 flex-[1_1_16rem] text-sm">
             <b className="block font-semibold">{t('todayPage.missingBoarders.uncheckedTitle')}</b>
@@ -106,7 +106,7 @@ function Card({ tone, title, children }: { tone: 'danger' | 'warning'; title: st
     <section
       role="alert"
       aria-labelledby={id}
-      className={cn('ef-card border px-4.5 pb-4.5 pt-4', tone === 'danger' ? 'border-[rgb(var(--state-danger-fg))]' : 'border-[rgb(var(--state-warning-fg))]')}
+      className={cn('rounded-xl border bg-[rgb(var(--background-secondary))] px-4.5 pb-4.5 pt-4', tone === 'danger' ? 'border-[rgb(var(--state-danger-fg))]' : 'border-[rgb(var(--state-warning-fg))]')}
     >
       <h2 id={id} className={cn('m-0 flex items-start gap-2.5 text-xl font-semibold leading-6.5', tone === 'danger' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--state-warning-fg))]')}>
         <CircleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0" />
