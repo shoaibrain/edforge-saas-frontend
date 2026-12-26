@@ -12,9 +12,10 @@ vi.mock('@edforge/i18n', () => ({
   useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o ? `${k} ${Object.values(o).join(' ')}` : k), i18n: { language: 'en' } }),
 }))
 const money = vi.hoisted(() => ({ currencyConfigured: true }))
+const school = vi.hoisted(() => ({ timezone: 'UTC' }))
 vi.mock('@edforge/abac', () => ({ useFinanceFlag: () => false }))
 vi.mock('@edforge/config/dock-place', () => ({ useFramePage: () => {} }))
-vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'UTC', currency: 'USD', ...money }) }))
+vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: school.timezone, currency: 'USD', ...money }) }))
 vi.mock('../../../../hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ schools: [{ id: SCHOOL }], activeSchool: { name: 'Alder Ridge School' }, isLoading: false }) }))
 vi.mock('../../PageTitle', () => ({ PageTitle: ({ title, line }: { title: React.ReactNode; line?: React.ReactNode }) => <header><h1>{title}</h1>{line}</header> }))
 vi.mock('../../today/useParentToday', () => ({
@@ -82,6 +83,15 @@ describe('a parent’s Fees', () => {
     expect(await screen.findByText('familyFees.nothing')).toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: /\$4,500.*familyFees\.receiptLine Ethan/ }))
     expect(server.opened).toEqual([{ paymentId: 'p', schoolId: SCHOOL, receiptNumber: 'R-1' }])
+  })
+
+  it('dates a receipt saved with only its day on that day, at a school west of UTC', async () => {
+    school.timezone = 'America/Denver'
+    server.bills.set('a', [invoice({ status: 'paid', amountDue: 0, amountPaid: 4500 })])
+    server.payments = [{ id: 'p', receiptNumber: 'R-1', amount: 4500, paidAt: '2020-01-28', gateway: 'cash', status: 'completed' } as Payment]
+    open()
+    expect(await screen.findByRole('button', { name: /Jan 28/ })).toBeInTheDocument()
+    school.timezone = 'UTC'
   })
 
   it('reaches every receipt through All, past the first year of bills', async () => {
