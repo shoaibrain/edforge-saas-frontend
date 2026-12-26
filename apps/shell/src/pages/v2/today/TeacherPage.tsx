@@ -7,10 +7,11 @@ import { useMemo, useRef } from 'react'
 import { BookOpen, ClipboardCheck, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
 import { useSchoolDocuments } from '@edforge/api-client/hooks'
-import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus, cn } from '@edforge/ui'
+import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, SkeletonRows, SkeletonStatus, useOnlineStatus, cn } from '@edforge/ui'
 import { schoolToday } from '@edforge/date-utils'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useSchoolClock } from './useSchoolClock'
+import { useSeen } from './useSeen'
 import { useTeacherToday } from './useTeacherToday'
 import { useTermName } from './useTermName'
 import type { PlaceHref } from './LeaderPage'
@@ -56,7 +57,10 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
   const ownPapers = useSchoolDocuments(schoolId, { staffId })
   // The server lets only the school add a paper, so a teacher gets no "Add your new license" (TD-1).
   const papers = useMemo(() => yourPapers(ownPapers.data?.items, today), [ownPapers.data, today])
-  const up = useComingUp(schoolId, today, now, userId ?? '', read.state === 'ready' || read.state === 'failed' ? read.context : undefined)
+  // Coming up is at the foot of the page: its reads wait until it comes into view.
+  const [upRef, upSeen] = useSeen()
+  const context = read.state === 'ready' || read.state === 'failed' ? read.context : undefined
+  const up = useComingUp(schoolId, today, now, userId ?? '', upSeen ? context : undefined)
   const seeWeek = href('calendar/week') ?? href('calendar/day')
 
   const body = useMemo(() => {
@@ -163,6 +167,12 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
           action: addPaper ? <OverviewPill href={addPaper}>Add your new license</OverviewPill> : undefined,
           open: addPaper ? { href: addPaper, label: 'Add your new license' } : undefined,
         }))} />
+      )}
+      <span ref={upRef} aria-hidden="true" />
+      {(up.state === 'loading' || (!upSeen && !!context)) && (
+        <OverviewSection title={COMING_UP_TITLE} rows={[]}>
+          <SkeletonStatus><SkeletonRows rows={2} /></SkeletonStatus>
+        </OverviewSection>
       )}
       {up.state === 'failed' && (
         <OverviewSection title={COMING_UP_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load what's coming up. The rest of Today is up to date." onRetry={up.retry} />} />
