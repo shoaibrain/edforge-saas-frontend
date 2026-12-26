@@ -8,6 +8,7 @@
  * remote with its own copy of this client reaches it too).
  */
 import type { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
+import { isHostingChallenge } from './errors'
 
 export const RATE_LIMIT_MAX_RETRIES = 2
 /** No `Retry-After`: wait a second. */
@@ -67,7 +68,8 @@ export function installRateLimitBackoff(instance: AxiosInstance, opts: RateLimit
     (response) => response,
     async (error: AxiosError) => {
       const config = error.config as RetriedConfig | undefined
-      if (error.response?.status !== 429 || !config) return Promise.reject(error)
+      // The hosting's browser check can also answer 429; waiting does not clear it (hosting-guard).
+      if (error.response?.status !== 429 || !config || isHostingChallenge(error)) return Promise.reject(error)
       const tries = config.rateLimitRetries ?? 0
       const read = READS.has((config.method ?? 'get').toLowerCase())
       if (read && tries < maxRetries && !config.signal?.aborted) {
