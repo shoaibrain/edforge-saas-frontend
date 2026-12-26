@@ -4722,6 +4722,7 @@
     "waitingNote": "{{asker}} asked {{when}}. No money goes back until {{name}} approves.",
     "amountBack": "{{amount}} back",
     "askedWhen": "on {{date}} at {{time}}",
+    "askedOn": "on {{date}}",
     "approveAmount": "Approve {{amount}}",
     "goesBack": "{{amount}} goes back",
     "decline": "Decline",

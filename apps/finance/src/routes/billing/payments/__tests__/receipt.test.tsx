@@ -51,7 +51,7 @@ vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ paymentId: 'p1' }
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activeSchoolId: string }) => unknown) => pick({ activeSchoolId: 's1' }) }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: h.zone, calendarSystem: h.calendar }) }))
-vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => h.today }))
+vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => h.today, useSchoolTimeZone: () => h.zone }))
 vi.mock('../../../../hooks/useCurrentUserName', () => ({ useCurrentUserName: () => 'Kevin Doyle' }))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareReceipt: () => idle }))
 vi.mock('../../../../components/billing/payments/RefundPaymentDialog', () => ({ RefundPaymentDialog: () => null }))

@@ -42,7 +42,7 @@ import type { CreateRefundDto, Payment, Receipt } from '@edforge/types'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { usePrincipalName } from '../../../hooks/usePrincipalName'
-import { useSchoolToday } from '../../../hooks/useSchoolToday'
+import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday'
 import { calendarKind, dayLabel, refundReason } from '../../../lib/finance'
 import { billedFor } from '../../../lib/billed-for'
 import { moneyRight, decides, type MoneyAction, isFinancePersona, reversalRight } from '../../../lib/money/rights'
@@ -116,6 +116,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const isPhone = useIsPhone()
   const online = useOnlineStatus()
   const settings = useFinanceSettings()
+  const zone = useSchoolTimeZone()
   const calendar = calendarKind(settings.calendarSystem)
   const { format, formatWhole } = useCurrency(settings, { platformLanguage: i18n.language })
   const money = (n: number) => (Number.isInteger(n) ? formatWhole(n) : format(n))
@@ -188,16 +189,18 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const declineWaiting = whenOnline(() => setDeclining(true))
   const withdrawWaiting = whenOnline(() => void withdraw.mutateAsync({ refundId: waiting!.id }).then(() => toast.success(k('withdrawn')), (err) => fail(err, k('withdrawFailed'))))
   const shortDate = (iso: string) =>
-    calendar === 'bs' ? dayLabel(schoolDayOf(iso, settings.timezone) ?? iso, calendar, lang) : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(schoolDayOf(iso, settings.timezone) ?? iso))
+    calendar === 'bs' ? dayLabel(schoolDayOf(iso, zone) ?? iso, calendar, lang) : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(schoolDayOf(iso, zone) ?? iso))
   const mine = !!waiting && canWithdraw
   const deciding = !!waiting && decides(right('refund')) && !mine
 
-  const askedWhen = waiting
-    ? k('askedWhen', {
-        date: shortDate(waiting.createdAt),
-        time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: settings.timezone, hour: 'numeric', minute: '2-digit' }).format(new Date(waiting.createdAt)),
-      })
-    : ''
+  const askedWhen = !waiting
+    ? ''
+    : zone
+      ? k('askedWhen', {
+          date: shortDate(waiting.createdAt),
+          time: new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(new Date(waiting.createdAt)),
+        })
+      : k('askedOn', { date: shortDate(waiting.createdAt) })
 
   // The paper is a PDF the server makes, so printing and sharing need a connection too.
   const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: online }
@@ -219,11 +222,11 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const statusWord = uncleared ? t('words.payment.chequeNotCleared') : k(`status.${status}`, { defaultValue: status })
   const number = receipt.receiptNumber
   const paidAt = payment.paidAt?.includes('T') ? new Date(payment.paidAt) : null
-  // Browsers carry no Nepali date data, so the clock and weekday come from the school-date helpers.
-  const time = paidAt ? formatSchoolTime(paidAt, { timeZone: settings.timezone, language: lang }) : null
-  const weekday = paidAt ? weekdayName(new Date(`${schoolDayOf(paidAt, settings.timezone)}T00:00:00Z`).getUTCDay(), lang) : null
+  /* No clock time while the school's zone is unknown. Browsers carry no Nepali date data, so the school-date helpers write both. */
+  const time = paidAt && zone ? formatSchoolTime(paidAt, { timeZone: zone, language: lang }) : null
+  const weekday = paidAt && zone ? weekdayName(new Date(`${schoolDayOf(paidAt, zone)}T00:00:00Z`).getUTCDay(), lang) : null
   // A date entered by hand stays; a recorded moment is the school's day.
-  const paidOn = schoolDayOf(receipt.paidDate, settings.timezone) ?? receipt.paidDate
+  const paidOn = schoolDayOf(receipt.paidDate, zone) ?? receipt.paidDate.slice(0, 10)
   const shortDay = shortDate(paidOn)
   const longDay = calendar === 'bs' ? shortDay : `${shortDay}, ${paidOn.slice(0, 4)}`
   const word = formatPaymentGateway(receipt.gateway, t)
@@ -266,7 +269,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
       number={number}
       dateLabel={k('date')}
       date={longDay}
-      time={paidAt ? `${weekday} · ${time}` : undefined}
+      time={time ? `${weekday} · ${time}` : undefined}
       fromLabel={k(payer ? 'receivedFrom' : 'paperFor')}
       from={
         <>

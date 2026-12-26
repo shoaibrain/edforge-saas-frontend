@@ -128,7 +128,8 @@ function Payments({ schoolId }: { schoolId: string }) {
   const dateOf = (iso: string) => schoolDayOf(iso, timeZone) ?? iso.slice(0, 10)
   const dayOf = (iso: string, year = false) =>
     calendar === 'bs' ? dayLabel(dateOf(iso), calendar, lang) : new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', year: year ? 'numeric' : undefined, timeZone: 'UTC' }).format(new Date(dateOf(iso)))
-  const timeOf = (iso: string) => formatSchoolTime(iso, { timeZone, language: i18n.language })
+  // Empty while the school's zone is unknown: a clock time read in another zone is wrong.
+  const timeOf = (iso: string) => (timeZone ? formatSchoolTime(iso, { timeZone, language: i18n.language }) : '')
   /** A school that bills in dollars writes checks. */
   const checks = settings.currency === 'USD'
   const methodOf = (gateway: string | undefined) => (gateway === 'apple_pay' ? k('method.apple_pay') : gateway === 'cheque' && checks ? k('method.check') : formatPaymentGateway(gateway, t))
@@ -201,7 +202,7 @@ function Payments({ schoolId }: { schoolId: string }) {
     money,
     figure: (n) => money(n).replace(/^\D+/, ''),
     methodOf: (p) => methodOf(p.gateway),
-    whenOf: (p) => (paymentDay(p, timeZone) === today ? timeOf(paymentMoment(p)) : dayOf(paymentDay(p, timeZone), paymentDay(p, timeZone).slice(0, 4) !== today.slice(0, 4))),
+    whenOf: (p) => (timeZone && paymentDay(p, timeZone) === today ? timeOf(paymentMoment(p)) : dayOf(paymentDay(p, timeZone), paymentDay(p, timeZone).slice(0, 4) !== today.slice(0, 4))),
     dayOf,
     staffName,
     onPrint: print,
@@ -325,7 +326,7 @@ function Payments({ schoolId }: { schoolId: string }) {
     <div role="status" data-page-offline="" className="phone:-mb-2 flex items-center gap-2.5 rounded-xl bg-background-secondary px-3.5 py-2.5 text-sm leading-5.5 text-text-secondary shadow-[inset_0_0_0_0.5px_rgb(var(--separator))]">
       <WifiOff aria-hidden="true" className="h-5 w-5 flex-none" strokeWidth={1.75} />
       <span>
-        <b className="font-semibold text-text-primary">{k('offline.title')}</b> {readAt && `${k('offline.asOf', { time: timeOf(new Date(readAt).toISOString()) })} `}
+        <b className="font-semibold text-text-primary">{k('offline.title')}</b> {readAt && timeZone && `${k('offline.asOf', { time: timeOf(new Date(readAt).toISOString()) })} `}
         {needs.charAt(0).toLocaleUpperCase(lang) + needs.slice(1)}
       </span>
     </div>
