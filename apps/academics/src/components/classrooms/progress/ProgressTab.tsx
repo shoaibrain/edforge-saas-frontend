@@ -9,9 +9,9 @@
  * A closed classroom reads only: no attendance, marks or finalizing.
  */
 import { useCallback, useMemo, useState } from 'react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
 import { BookAlert, ClipboardCheck, ClipboardList, PenLine, Search, TrendingDown } from 'lucide-react'
-import { useResourcePermissions, usePermission } from '@edforge/abac'
+import { useAcadFlag, useResourcePermissions, usePermission } from '@edforge/abac'
 import { Button, Input, SegmentedControl, cn, useIsPhone } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
@@ -63,6 +63,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   const gradePerms = useResourcePermissions('grades')
   const canTakeAttendance = usePermission('create', 'attendance')
   const isOnStaff = useClassroomStaffWrite()
+  const attendancePage = useAcadFlag('acadTakeAttendancePage')
   const onStaff = isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
 
   const policy = useAttendancePolicy(schoolId)
@@ -140,6 +141,10 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   const canFinalize = gradePerms.edit && !!termId && !closed
   const panelRow = search.student ? peopleById.get(search.student) ?? null : null
 
+  // Where the Take attendance page is on, every button that opens the step lands there instead.
+  if (search.mode === 'attendance' && attendancePage && canTakeAttendance) {
+    return <Navigate to="/classrooms/$sectionId/attendance" params={{ sectionId: section.sectionId }} search={(search.date ? { day: search.date } : {}) as never} replace />
+  }
   if (search.mode === 'attendance') {
     const day = search.date && search.date <= data.today ? search.date : data.today
     return (
@@ -161,7 +166,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   if ((search.mode === 'marks' || search.mode === 'finalize') && (data.gradesLoading || people.isLoading)) {
     return (
       <div className="flex flex-col gap-3" aria-busy="true">
-        {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" />)}
+        {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-12 rounded-lg bg-[rgb(var(--background-tertiary))]" />)}
       </div>
     )
   }
@@ -374,7 +379,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
 
           {people.isLoading || (lens === 'marks' && data.gradesLoading) ? (
             <div className="flex flex-col gap-2" aria-busy="true">
-              {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-12 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" />)}
+              {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-12 rounded-lg bg-[rgb(var(--background-tertiary))]" />)}
             </div>
           ) : total === 0 ? (
             <p className="rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.progress.noStudents')}</p>
@@ -385,7 +390,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
               <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[rgb(var(--border-primary)/0.5)] px-6 py-10 text-center">
                 <p className="font-semibold text-[rgb(var(--text-primary))]">{t('classrooms.progress.noAssessmentsTitle')}</p>
                 <p className="max-w-md text-sm text-[rgb(var(--text-secondary))]">{t('classrooms.progress.noAssessmentsBody')}</p>
-                {canRecord && <Button onClick={() => openMarks('new')}>{t('classrooms.progress.lens.addAssessment')}</Button>}
+                {canRecord && <Button variant="outline" onClick={() => openMarks('new')}>{t('classrooms.progress.lens.addAssessment')}</Button>}
               </div>
             ) : (
               <MarksLens
