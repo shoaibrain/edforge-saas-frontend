@@ -273,6 +273,12 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
   })
 
+  it('a teacher reads the class letter even where they teach the grade’s only section they can see', async () => {
+    who.role = 'Teacher'
+    await show()
+    expect(preset(/^Grade 10 A\d/)).toBeInTheDocument()
+  })
+
   it('a teacher gets their classes as presets and no grade pill', async () => {
     who.role = 'Teacher'
     await show()
