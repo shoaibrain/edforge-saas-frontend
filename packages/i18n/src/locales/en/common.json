@@ -12,6 +12,12 @@
   "unreachable": "Couldn’t reach EdForge. Check your connection and try again.",
   "needsConnection": "No internet. This needs a connection.",
   "apiBusy": "EdForge is busy — try again in a moment",
+  "hostingCheck": {
+    "reloadMessage": "This page didn't load everything, so numbers may be missing. Reload to run a quick connection check.",
+    "keepMessage": "This page didn't load everything, so numbers may be missing. Run the connection check in a new tab, then come back and try again.",
+    "saveMessage": "That didn't reach EdForge. Run the connection check in a new tab, then come back and try again.",
+    "open": "Run check"
+  },
   "update": {
     "available": "New version available",
     "reload": "Reload"
