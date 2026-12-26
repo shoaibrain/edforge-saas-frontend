@@ -28,6 +28,8 @@ vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: unknown) => unknown) => pick({ activeSchoolId: 's1' }) }))
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: () => {}, useFramePage: () => {} }))
 
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+
 import ChildResidence from '../ChildResidence'
 
 const ASK: FamilyResidentialPass = { leaveId: 'p', status: 'requested', familyAgreement: 'waiting', reason: 'I want to see Grandma.', expectedOut: '2027-02-23T23:00:00Z', expectedReturn: '2027-02-25T15:00:00Z' }

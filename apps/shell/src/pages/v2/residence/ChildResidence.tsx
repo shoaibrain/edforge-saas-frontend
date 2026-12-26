@@ -4,15 +4,17 @@
  * and Not this time, the trips before it, and the room. The server admits only
  * a guardian without a contact restriction.
  */
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { Check, DoorOpen, House, UserRoundCheck, type LucideIcon } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
 import type { FamilyResidentialPass } from '@edforge/api-client/hooks'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useTranslation } from '@edforge/i18n'
 import { localDigits } from '@edforge/date-utils'
 import { formatGradeLabel } from '@edforge/types'
-import { Avatar, Button, Drawer, DrawerFooter, EmptyState, ErrorState, NoAccess, OfflineBanner, RecordGroup, RecordRow, Skeleton, StatusWord, useOnlineStatus, type StatusWordTone } from '@edforge/ui'
+import { Avatar, Button, Drawer, DrawerFooter, EmptyState, ErrorState, NoAccess, OfflineBanner, RecordGroup, RecordRow, Skeleton, StatusWord, useConversationDevice, useOnlineStatus, type StatusWordTone } from '@edforge/ui'
 import { toast } from 'sonner'
 import { PortalRoleProvider } from '../../../lib/portal-role'
 import { useSettings } from '../../../lib/shell-context'
@@ -65,7 +67,7 @@ function AnswerSheet({ schoolId, child, pass, onClose, onAnswered, onLapsed }: {
   const nights = nightsOf(pass, zone)
 
   return (
-    <Drawer open onClose={onClose} title={<span data-clarity-mask="true">{t('childResidence.asks', { name })}</span>}>
+    <Drawer open onClose={onClose} presentation="auto" sheetHeight="auto" title={<span data-clarity-mask="true">{t('childResidence.asks', { name })}</span>}>
       <div className="flex flex-col gap-4" data-clarity-mask="true">
         <div className="flex items-center gap-3">
           <Avatar decorative name={`${name} ${child.lastName}`} personId={child.studentId} personKind="student" size="lg" />
@@ -219,6 +221,14 @@ function Residence({ childId }: { childId: string }) {
   const family = useMyChildren(schoolId ?? '')
   useFramePage({ wide: false })
   useDockPlace({ shape: 'list', kind: 'StudentLeave', places: false, back: { label: t('familyToday.title'), href: '/home' } })
+  // Pushed on a phone: the page draws its own title, and the frame's Today heading stands down.
+  const navigate = useNavigate()
+  const phone = useConversationDevice() === 'phone'
+  const back = t('familyToday.title')
+  useLayoutEffect(() => {
+    if (!phone) return
+    return publishPhoneChrome({ chrome: 'pushed', title: back, hideTabBar: false, pageBack: { label: back, onPress: () => void navigate({ to: '/home' }) } }).release
+  }, [phone, back, navigate])
 
   if (!schoolId) return <NoAccess page={t('myRoom.residence')} />
   if (family.isLoading) return <Skeleton className="h-36 rounded-2xl" />
