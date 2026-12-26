@@ -154,7 +154,9 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const mark = markOf(attendance.data ?? [], w.today, days.schoolDay)
   const ride = bus.data?.bus
   const offBus = ride?.ride?.droppedAt && ride.trip?.direction === 'to_school' ? t('parentToday.offBus', { bus: ride.routeName }) : ''
-  const due = dueSoonOf(classwork.data.map((c) => c.dueDate), w.today, w.timeZone)
+  // A count from only the classes that answered would be too low, so none is said.
+  const homeworkFailed = (sections.isError && !sections.data) || classwork.queries.some((q) => q.isError && !q.data)
+  const due = homeworkFailed ? null : dueSoonOf(classwork.data.map((c) => c.dueDate), w.today, w.timeZone)
   const exam = examDayOf(days.days, child.gradeLevel, w.today, days.until)
   const owed = owedOf(invoices.data?.items ?? [], w.today)
 
@@ -187,7 +189,7 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
               : term ? t('parentToday.termExamsOn', { term, day: w.day(exam.date) }) : t('parentToday.examsOn', { day: w.day(exam.date) })}
           </Line>
         )}
-        {!owed && <Line icon={Wallet}>{t('familyToday.paidUp')}</Line>}
+        {invoices.data && !owed && <Line icon={Wallet}>{t('familyToday.paidUp')}</Line>}
       </ul>
       {ask && (
         <div className="flex flex-col gap-2 border-t-[0.5px] border-separator pt-3.5">
@@ -201,6 +203,13 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
         </div>
       )}
       {unchecked && <ErrorState size="inline" title={t('childResidence.cardError', { name: child.firstName })} onRetry={() => void boards.refetch()} />}
+      {homeworkFailed && (
+        <ErrorState
+          size="inline"
+          title={t('parentToday.childFailed', { name: child.firstName })}
+          onRetry={() => { void sections.refetch(); classwork.queries.forEach((q) => q.isError && void q.refetch()) }}
+        />
+      )}
       {owed && (
         <div className="flex items-center gap-3 border-t-[0.5px] border-separator pt-3.5 phone:flex-col phone:items-stretch">
           <div className="min-w-0 flex-1">
