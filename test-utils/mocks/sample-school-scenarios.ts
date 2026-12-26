@@ -398,6 +398,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${MESSAGES}:loading`]: inbox(held),
   [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
   [`${MESSAGES}:offline`]: [],
+  [`${MESSAGES}:big`]: [],
+  [`${MESSAGES}:second`]: [],
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
