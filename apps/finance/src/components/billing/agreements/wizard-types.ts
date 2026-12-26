@@ -30,7 +30,7 @@ import {
 import { toBSString } from '@edforge/date-utils'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { parseAmountInput } from '../../../utils/amount'
-import { formatDate } from '../../../utils/format-date'
+import { formatDateAd } from '../../../utils/format-date'
 import { AGREEMENT_DATE_REFUSAL_KEYS } from '../../../lib/agreement-errors'
 
 /** Max students an agreement may cover (backend invariant). */
@@ -186,7 +186,7 @@ export function agreementDateEcho(
   iso: string,
   settings: ResolvedSettings,
 ): string {
-  const ad = formatDate(iso, settings)
+  const ad = formatDateAd(iso, settings)
   const bs = toBSString(iso)
   return bs
     ? t('agreement.wizard.terms.dateEcho', { ad, bs })

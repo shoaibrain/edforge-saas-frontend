@@ -4,6 +4,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 "/
 /academics
 /academics/$
+/academics/absence-notes
 /academics/assessments  → /academics/classrooms?tab=gradebook
 /academics/attendance  → /academics/classrooms?tab=attendance
 /academics/attendance/dashboard  → /academics/classrooms?tab=attendance
@@ -115,6 +116,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /people/residence
 /people/residence/night-attendance
 /people/residence/rooms
+/people/residence/sick-bay
 /people/roles  → /settings/organization/access?tab=roles
 /people/staff
 /people/staff/$staffId

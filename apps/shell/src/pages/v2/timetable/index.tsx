@@ -1,16 +1,26 @@
 /**
- * The design's Timetable place (/academics/timetable). The server scopes what
- * each role reads; a leader can also act on what is wrong.
+ * The design's Timetable place (/academics/timetable): the whole school, scoped by
+ * the server to what each role reads, and the Cover a class sheet at
+ * `?view=cover&section=<sectionId>&period=<classPeriodId>`.
  */
 import { NoAccess } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { v2Role } from '../../../config/nav-v2'
+import { CoverTask } from './cover/CoverTask'
+import { coverParams } from './cover/href'
 import { roles } from './roles'
 import { WholeSchool } from './school/WholeSchool'
 
-export default function TimetableV2() {
+export default function TimetablePage() {
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const cover = coverParams(window.location.search)
+  if (cover && schoolId) return <CoverTask key={`${cover.sectionId}~${cover.classPeriodId}`} schoolId={schoolId} sectionId={cover.sectionId} classPeriodId={cover.classPeriodId} />
+  return <SchoolTimetable />
+}
+
+function SchoolTimetable() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const role = v2Role(user, schoolId)
