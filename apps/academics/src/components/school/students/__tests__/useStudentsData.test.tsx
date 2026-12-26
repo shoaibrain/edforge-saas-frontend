@@ -82,6 +82,8 @@ describe('useStudentsData', () => {
     expect(d.classrooms?.get('a')).toBe(1)
     expect(d.familyOf.get('a')).toEqual({ familyId: 'f1', name: 'Gurung family' })
     expect(d.families).toEqual([{ familyId: 'f1', name: 'Gurung family', contact: { name: 'Hari Gurung', phone: '9841000002' }, studentIds: ['a'] }])
+    // Every household, not the server's first 200: the Families tab has no other way to the rest.
+    expect(familiesArgs).toHaveBeenCalledWith('school-1', expect.objectContaining({ all: true }))
     expect(rosterArgs).toHaveBeenCalledWith({
       schoolId: 'school-1',
       limit: 500,
