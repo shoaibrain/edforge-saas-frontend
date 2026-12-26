@@ -23,7 +23,7 @@ import ParentAttendancePage from '../../parent-portal/ParentAttendancePage'
 import ParentGradesPage from '../../parent-portal/ParentGradesPage'
 
 describe('a portal page whose read failed', () => {
-  it.each([['attendance', ParentAttendancePage, 'attendance.noRecords'], ['grades', ParentGradesPage, 'No courses underway yet.']])(
+  it.each([['attendance', ParentAttendancePage, 'attendance.noRecords'], ['grades', ParentGradesPage, 'No grades yet.']])(
     'says %s could not load, not that there is none',
     (_name, Page, none) => {
       render(<Page />)
