@@ -123,7 +123,8 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const tokenText = (token: WhoToken) => (token.kind === 'student' ? token.name : token.kind === 'family' ? token.name : gradeLabel(token.grade))
   const tokenSub = (token: WhoToken) => (token.kind === 'student' ? (token.grade ? gradeLabel(token.grade) : '') : token.kind === 'grade' ? String(token.count) : k('family'))
   const showList = open && options.length > 0
-  const showNone = !familiesUnread && open && q.length >= 2 && term === wanted && options.length === 0 && !students.isFetching
+  const studentsUnread = !!term && students.data === undefined && students.isError
+  const showNone = !familiesUnread && !studentsUnread && open && q.length >= 2 && term === wanted && options.length === 0 && !students.isFetching
 
   return (
     <div className="flex flex-col gap-2">
@@ -132,12 +133,12 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
           className={cn(
             'flex flex-wrap items-center gap-2 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
             look === 'search'
-              ? 'min-h-10 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] px-3 text-[rgb(var(--text-secondary))]'
+              ? 'relative rounded-[var(--radius-md)] text-[rgb(var(--text-secondary))]'
               : 'min-h-14 rounded-2xl border-2 border-[rgb(var(--tint))] bg-[rgb(var(--background-primary))] px-3 py-2',
           )}
           onClick={() => input.current?.focus()}
         >
-          {look === 'search' && <Search className="h-4 w-4 flex-none" aria-hidden="true" />}
+          {look === 'search' && <Search className="pointer-events-none absolute start-3 h-4.5 w-4.5" aria-hidden="true" />}
           {tokens.map((token) => {
             const key = tokenKey(token)
             return (
@@ -171,8 +172,8 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
             }}
             onKeyDown={onKeyDown}
             className={cn(
-              'h-9 flex-1 appearance-none border-0 bg-transparent p-0 text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 placeholder:text-[rgb(var(--text-tertiary))] focus:border-0 focus:shadow-none focus:outline-none focus:ring-0',
-              look === 'search' ? 'min-w-0 text-phone-subhead' : 'min-w-48 text-base',
+              'flex-1 appearance-none border-0 text-[rgb(var(--text-primary))] shadow-none outline-none ring-0 focus:border-0 focus:shadow-none focus:outline-none focus:ring-0',
+              look === 'search' ? 'h-10 min-w-0 rounded-[var(--radius-md)] bg-[rgb(var(--background-tertiary))] py-0 pe-3 ps-10 text-base placeholder:text-[rgb(var(--text-secondary))]' : 'h-9 min-w-48 bg-transparent p-0 text-base placeholder:text-[rgb(var(--text-tertiary))]',
             )}
           />
         </div>
@@ -203,6 +204,12 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
         <p role="alert" className="flex flex-wrap items-center gap-x-3 px-1 text-sm text-[rgb(var(--text-secondary))]">
           {k('familiesFailed')}
           <button type="button" className="min-h-11 font-semibold text-[rgb(var(--text-primary))] underline" onClick={() => void familyRead.refetch()}>{k('retry')}</button>
+        </p>
+      )}
+      {studentsUnread && (
+        <p role="alert" className="flex flex-wrap items-center gap-x-3 px-1 text-sm text-[rgb(var(--text-secondary))]">
+          {t('loadFailed.students')}
+          <button type="button" className="min-h-11 font-semibold text-[rgb(var(--text-primary))] underline" onClick={() => void students.refetch()}>{k('retry')}</button>
         </p>
       )}
       {showNone && (

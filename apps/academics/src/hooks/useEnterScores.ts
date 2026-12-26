@@ -429,6 +429,7 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
         if (diff.creates.length) {
           const r = await createBulkExamScores(exam.examId, schoolId, {
             correlationId: newUuid(),
+            ...(hasSheets ? { source: 'imported' as const } : {}),
             scores: diff.creates.map((c) =>
               c.notTaking
                 ? { examCourseId: mp.examCourseId, enrollmentId: c.enrollmentId, notTaking: true }

@@ -41,11 +41,20 @@ describe('Residence overview', () => {
     expect(screen.getByText(/Diane Sherman · 1 in/)).toBeInTheDocument()
   })
 
+  it('names the residence heads without saying who is on duty, and draws nothing no read answers', () => {
+    render(<ResidenceOverview />)
+    expect(screen.getByRole('heading', { name: 'Residence heads' })).toBeInTheDocument()
+    expect(screen.queryByText(/on duty|parents asked/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/health room/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Homework club')).not.toBeInTheDocument()
+    expect(screen.queryByText(/incident|Duty for the week|Now 8:10|after-school/)).not.toBeInTheDocument()
+  })
+
   it('opens night attendance from a residence still to take, for its head', () => {
     state.version = 0
     render(<ResidenceOverview />)
     expect(screen.getByRole('heading', { name: /still to take: Girls’ residence/ })).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Girls’ residence'))
+    fireEvent.click(screen.getAllByText('Girls’ residence')[0]!)
     expect(state.gone).toEqual(['/people/residence/night-attendance?residence=r1'])
   })
 
@@ -58,7 +67,7 @@ describe('Residence overview', () => {
     Object.assign(state, { personas: ['principal'], staffId: 'st-other', version: 0 })
     render(<ResidenceOverview />)
     expect(screen.queryByRole('button', { name: 'Give a bed' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByText('Girls’ residence'))
+    fireEvent.click(screen.getAllByText('Girls’ residence')[0]!)
     expect(state.gone).toEqual(['/people/residence/rooms?residence=r1'])
   })
 

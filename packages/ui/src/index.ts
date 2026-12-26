@@ -39,7 +39,7 @@ export {
   type AvatarProps,
   type AvatarGroupProps,
 } from './components/Avatar'
-export { Monogram, initialsOf, type MonogramProps } from './components/Monogram'
+export { Monogram, initialsOf, personInitialsOf, type MonogramProps } from './components/Monogram'
 export {
   IdentityCell,
   type IdentityCellProps,
@@ -142,6 +142,9 @@ export {
   EmptyLine,
   EmptyListShape,
   ErrorState,
+  ReadState,
+  type Read,
+  type ReadStateProps,
   RouteError,
   NoAccess,
   InlineAlert,

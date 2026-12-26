@@ -12,7 +12,7 @@
 import { QueryClient, QueryCache, MutationCache } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { i18n } from '@edforge/i18n'
-import { isUnansweredWrite, retryTransient } from '@edforge/api-client/errors'
+import { isUnansweredWrite, retryTransient, setNoAnswerWords } from '@edforge/api-client/errors'
 import { queryMatchesSchool } from './school-queries'
 
 // Errors surface as a toast only when they belong to the school the user
@@ -58,6 +58,10 @@ class AppQueryClient extends QueryClient {
     return defaulted
   }) as unknown as QueryClient['defaultQueryOptions']
 }
+
+setNoAnswerWords((kind) =>
+  String(i18n.t(kind === 'offline' ? 'common:needsConnection' : kind === 'write' ? 'common:unanswered' : 'common:unreachable')),
+)
 
 export const queryClient = new AppQueryClient({
   queryCache: new QueryCache({
