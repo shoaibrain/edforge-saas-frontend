@@ -401,7 +401,7 @@ export function CollectionsPage() {
       {settled && <PrintSheet blocks={blocks} />}
       <TopBarActions actions={barActions} />
       {!!all.dataUpdatedAt && <OfflineBanner className="mb-5" message={c('offlineSince', { time: asOfTime })} />}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-5">
         <section className={CARD} aria-label={c('chart')}>
           <p className="m-0 text-lg leading-6.5 font-medium text-[rgb(var(--text-primary))]">
             {lead.includes(', ') ? (
@@ -415,9 +415,10 @@ export function CollectionsPage() {
           </p>
           <p className="mt-1.5 mb-7 text-phone-footnote leading-5.5 touch:leading-4.5 text-[rgb(var(--text-secondary))]">{notes.join(' ')}</p>
           {months ? (
-            <ul className="m-0 flex list-none items-end gap-2 p-0 md:gap-3.5">
+            /* A school with many months still out has more bars than a phone is wide: the chart scrolls, no amount is cut. */
+            <ul data-scrolls="" className="m-0 flex list-none items-end gap-2 overflow-x-auto p-0 md:gap-3.5">
               {columns.map((m) => (
-                <li key={m.month} className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-center text-xs/5.5">
+                <li key={m.month} className="flex min-w-fit flex-1 flex-col items-center gap-1.5 text-center text-xs/5.5">
                   <span className="font-semibold tabular-nums">{m.out > 0 ? formatWhole(m.out) : ''}</span>
                   {m.out > 0 ? (
                     <span aria-hidden="true" className="w-full max-w-14 rounded-md rounded-b-sm shadow-[0_-2px_0_rgb(var(--background-secondary))] bg-[rgb(var(--text-secondary))]" style={{ height: Math.max(6, Math.round((m.out / max) * 104)) }} />

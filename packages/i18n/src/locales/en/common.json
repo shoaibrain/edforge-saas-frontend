@@ -9,8 +9,15 @@
   "conflict": {
     "reloaded": "Someone else changed this. We reloaded it; check and save again."
   },
+  "unreachable": "Couldn’t reach EdForge. Check your connection and try again.",
   "needsConnection": "No internet. This needs a connection.",
   "apiBusy": "EdForge is busy — try again in a moment",
+  "hostingCheck": {
+    "reloadMessage": "This page didn't load everything, so numbers may be missing. Reload to run a quick connection check.",
+    "keepMessage": "This page didn't load everything, so numbers may be missing. Run the connection check in a new tab, then come back and try again.",
+    "saveMessage": "That didn't reach EdForge. Run the connection check in a new tab, then come back and try again.",
+    "open": "Run check"
+  },
   "update": {
     "available": "New version available",
     "reload": "Reload"
@@ -473,7 +480,8 @@
     "loading": "Loading",
     "offline": {
       "now": "No internet. Some things won't load or save until you are back online.",
-      "since": "No internet. Showing what was here at {{since}}."
+      "since": "No internet. Showing what was here at {{since}}.",
+      "limits": "Some things won’t load or save until you’re back online."
     },
     "tryAgain": "Try again",
     "back": "Back",

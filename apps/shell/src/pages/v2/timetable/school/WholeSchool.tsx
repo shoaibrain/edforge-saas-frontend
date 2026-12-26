@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { CalendarDays, Printer } from 'lucide-react'
+import { CalendarDays, ChevronLeft, Printer } from 'lucide-react'
 import {
   EmptyState,
   ErrorState,
@@ -163,7 +163,8 @@ export function WholeSchool({ schoolId, teacher, leader }: { schoolId: string; t
     if (cls) {
       return (
         <>
-          <Button variant="plain" className="mb-4 print:hidden" onClick={() => setCls(null)}>
+          <Button variant="plain" className="mb-4 gap-2 print:hidden" onClick={() => setCls(null)}>
+            <ChevronLeft aria-hidden="true" className="h-4.5 w-4.5" />
             Whole school
           </Button>
           <Week schoolId={schoolId} days={days} shape={plan} cls={cls} />
