@@ -29,7 +29,7 @@ import { YearUnavailable } from '../../../components/shared/YearUnavailable'
 import { decides, isFinancePersona, reversalRight, type Reversal } from '../../../lib/money/rights'
 import { backendPending } from '../../../lib/backend-pending'
 import { paymentSearchText, paymentStudentLine, paymentTargetLabel } from '../../../lib/payment-targets'
-import { addIsoDays } from '@edforge/date-utils'
+import { addIsoDays, schoolDayOf } from '@edforge/date-utils'
 import { calendarKind, dayLabel, isVoided, keptAmount, monthKey, monthName, monthOf, monthsPeriod, paymentMethod, paymentMoment, receivedOf, withPageReset, yearMonths, type PageSize, type PaymentMethod, type PaymentsSearch } from '../../../lib/finance'
 import { PaymentsActions, PaymentsBand } from '../../../components/billing/payments-month/PaymentsBand'
 import { CounterOpen } from '../../../components/billing/payments-month/CounterOpen'
@@ -93,7 +93,7 @@ function DesktopPayments() {
   }
   const voids = (p: Payment) => {
     const at = p.paidAt ?? p.createdAt
-    const day = at.includes('T') ? new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(at)) : at
+    const day = schoolDayOf(at, timeZone)
     return reverses(day === schoolToday ? 'void-payment-same-day' : 'void-payment-after-close')
   }
 
@@ -174,8 +174,8 @@ function DesktopPayments() {
   const pickedCash = pickedRows.filter((p) => paymentMethod(p.gateway) === 'cash').reduce((n, p) => n + keptAmount(p), 0)
   const sendPending = () => backendPending(k('pending.send'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
   const exportRows = (rows: Payment[]) => {
-    const head = ['Receipt', 'Paid at', 'Paid for', 'Applied to', 'Method', 'Amount', 'Kept', 'Status']
-    const cells = rows.map((p) => [p.receiptNumber ?? '', p.paidAt ?? p.createdAt, who(p), applied(p), paymentMethod(p.gateway), p.amount, keptAmount(p), p.status])
+    const head = ['Receipt', 'Paid on', 'Paid for', 'Applied to', 'Method', 'Amount', 'Kept', 'Status']
+    const cells = rows.map((p) => [p.receiptNumber ?? '', schoolDayOf(p.paidAt ?? p.createdAt, timeZone) ?? '', who(p), applied(p), paymentMethod(p.gateway), p.amount, keptAmount(p), p.status])
     const csv = [head, ...cells].map((r) => r.map(csvCell).join(',')).join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const a = document.createElement('a')
@@ -237,7 +237,7 @@ function DesktopPayments() {
           variant="page"
           title={t('paymentsList.title')}
           description={k('counterOpen.today', { date: dayLabel(schoolToday, calendar, lang) })}
-          menu={<PaymentsActions onTakePayment={can('take-payment') ? () => void navigate({ to: '/payments/record' }) : undefined} />}
+          menu={<PaymentsActions onTakePayment={can('take-payment') ? () => void navigate({ to: '/counter' }) : undefined} />}
         />
         <CounterOpen schoolId={schoolId} today={schoolToday} money={formatWhole} />
       </div>
@@ -255,7 +255,7 @@ function DesktopPayments() {
             onExport={() => exportCsv.mutate(schoolId, { onError: () => toast.error(k('error.exportFailed')) })}
             exporting={exportCsv.isPending}
             onBill={can('bill-students') ? () => void navigate({ to: '/invoices/generate' }) : undefined}
-            onTakePayment={can('take-payment') ? () => void navigate({ to: '/payments/record' }) : undefined}
+            onTakePayment={can('take-payment') ? () => void navigate({ to: '/counter' }) : undefined}
           />
         }
       />
