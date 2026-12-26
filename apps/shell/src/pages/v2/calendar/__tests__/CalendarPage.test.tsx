@@ -96,6 +96,15 @@ describe('what opens', () => {
   })
 })
 
+describe('what is coming', () => {
+  it.each(['2027-02-12', '2027-02-13'])('reaches into next week when %s leaves too little of this one', async (day) => {
+    open('parent', `?day=${day}`)
+    await ready()
+    // A day of the week after, which starts on the 14th.
+    await waitFor(() => expect([...document.querySelectorAll('section')].some((each) => /February (1[4-9]|20)/.test(each.textContent ?? ''))).toBe(true))
+  })
+})
+
 describe('moving through time', () => {
   it('keeps the view and the day in the address', async () => {
     open('admin', '?view=week')
