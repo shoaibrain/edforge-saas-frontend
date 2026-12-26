@@ -149,7 +149,7 @@ describe('Finance overview (S10-02)', () => {
     expect(text(band())).toMatch(/4,200/)
     expect(text(band())).toMatch(/overviewPage\.hero\.dueWeek\.unit:\{"count":3\}/)
     fireEvent.click(within(band()).getByRole('link', { name: /overviewPage\.hero\.drafts\.go/ }))
-    expect(h.navigate.mock.calls[0][0]).toMatchObject({ to: '/invoices' })
+    expect(h.navigate.mock.calls[0][0]).toMatchObject({ to: '/accounts', search: { view: 'bills', preset: 'draft' } })
   })
 
   it('leaves out Due this week on a server that does not send it, never a 0', () => {
@@ -268,7 +268,7 @@ describe('Finance overview (S10-02)', () => {
     render(<Overview />)
     const also = screen.getByRole('list', { name: 'overviewPage.hero.links.also' })
     expect(within(also).getByRole('link', { name: /links\.accounts/ })).toHaveAttribute('href', '/finance/accounts')
-    expect(within(also).getByRole('link', { name: /links\.invoices/ })).toHaveAttribute('href', '/finance/invoices')
+    expect(within(also).getByRole('link', { name: /links\.invoices/ })).toHaveAttribute('href', '/finance/accounts?view=bills')
     expect(within(also).getByRole('link', { name: /links\.payments/ })).toHaveAttribute('href', '/finance/payments')
     expect(within(also).getByRole('link', { name: /links\.agreements/ })).toHaveAttribute('href', '/finance/agreements')
     expect(within(also).getByRole('link', { name: /links\.agreements/ })).toHaveTextContent('2')

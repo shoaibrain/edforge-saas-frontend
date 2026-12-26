@@ -33,7 +33,7 @@ export const BUDGET_ROUTES = [
   '/academics/exams',
   '/finance',
   '/finance/payments',
-  '/finance/invoices',
+  '/finance/accounts?view=bills',
   '/finance/accounts',
   '/finance/configuration/fee-structures',
   '/finance/invoices/generate?mode=batch',

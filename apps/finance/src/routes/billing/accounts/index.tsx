@@ -81,7 +81,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
   // The money pages an accountant has no place for are linked here.
   const moneyWays = isAccountant
     ? [
-        { href: '/finance/invoices', label: t('overviewPage.hero.links.invoices') },
+        { href: '/finance/accounts?view=bills', label: t('overviewPage.hero.links.invoices') },
         { href: '/finance/agreements', label: t('overviewPage.hero.links.agreements') },
         { href: '/finance/configuration/discount-rules', label: t('overviewPage.hero.links.discounts') },
       ]

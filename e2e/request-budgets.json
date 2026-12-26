@@ -73,10 +73,10 @@
     "tablet": 15,
     "desktop": 15
   },
-  "/finance/invoices": {
-    "phone": 14,
-    "tablet": 17,
-    "desktop": 17
+  "/finance/accounts?view=bills": {
+    "phone": 13,
+    "tablet": 15,
+    "desktop": 15
   },
   "/finance/accounts": {
     "phone": 14,

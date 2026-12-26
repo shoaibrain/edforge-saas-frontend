@@ -29,7 +29,7 @@ type Size = keyof typeof VIEWPORTS
  * Classrooms › Attendance folded into the Academics overview (S10-01); the Classrooms page's band shows
  * the classrooms taken today.
  */
-const SURFACES = ['/home', '/finance', '/finance/accounts', '/finance/invoices', '/academics', '/academics/students', '/academics/classrooms']
+const SURFACES = ['/home', '/finance', '/finance/accounts', '/finance/accounts?view=bills', '/academics', '/academics/students', '/academics/classrooms']
 
 /** Two exams with results built and draft cards left: "2 exams ready to publish" (L-23). */
 async function serveReadyExams(page: Page): Promise<void> {
