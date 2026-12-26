@@ -16,6 +16,7 @@ import { calendarKind, counterLate, counterOwed } from '../../../lib/finance'
 import { lateText } from '../../shared/late-tone'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { WhoField } from '../bill/WhoField'
+import { HeldPaymentNotice } from '../../shared/HeldPaymentNotice'
 import { MoneyPanel } from './MoneyPanel'
 import { OwedList } from './OwedList'
 import { PaidPanel } from './PaidPanel'
@@ -76,6 +77,8 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
           </Button>
         }
       />
+
+      <HeldPaymentNotice schoolId={schoolId} students={p.payer ? p.children.map((c) => c.studentId) : []} onShow={(studentId) => p.setTokens([{ kind: 'student', studentId, name: '' }])} />
 
       {p.result ? (
         <PaidPanel result={p.result} money={money} onOpen={(id) => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: id }, search: { recorded: true } as never })} onPrint={(id) => download.mutate({ schoolId, paymentId: id, receiptNumber: p.result?.recorded.find((r) => r.id === id)?.receiptNumber ?? undefined })} onSend={sendPending} onAnother={p.reset} />

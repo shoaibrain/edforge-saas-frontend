@@ -77,7 +77,7 @@ export function PaymentDone({
       {result.failed && (
         <p role="alert" className="m-0 flex gap-2 rounded-xl bg-[rgb(var(--state-danger-bg))] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none" />
-          {t('takePayment.paid.partly', { count: result.failed.left, message: result.failed.message })}
+          {result.failed.unsure ? t('heldPayment.partly', { count: result.failed.left }) : t('takePayment.paid.partly', { count: result.failed.left, message: result.failed.message })}
         </p>
       )}
 
