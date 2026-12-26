@@ -807,13 +807,9 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
-// Who answered and the notice board (design place who-answered); /messages/sent/all is the board with nothing chosen.
+// Who answered and the notice board (design place who-answered); /messages/sent/all is the board with
+// nothing chosen, /messages/sent/forms the list of family forms.
 // No page until roles.ts lists a role.
-const messagesSentRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/messages/sent',
-  component: placePage('who-answered', NotFound),
-})
 const messagesSentOneRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/messages/sent/$sendId',
@@ -1076,7 +1072,6 @@ const routeTree = rootRoute.addChildren([
     absenceNotesRoute,
     academicsRoute,
     calendarRoute,
-    messagesSentRoute,
     messagesSentOneRoute,
     messagesRoute,
     sendToFamiliesRoute,

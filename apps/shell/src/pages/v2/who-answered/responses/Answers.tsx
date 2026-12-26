@@ -34,7 +34,7 @@ export function Answers({ formId }: { formId: string }) {
   useFramePage()
   const messages = role ? placeHref('messages', role) : null
   useDockPlace(
-    device === 'desktop' ? null : { shape: 'list', kind: 'Notice and form', places: false, back: units['pending-forms-list'].length ? { label: 'Forms', href: '/messages/sent' } : messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' } },
+    device === 'desktop' ? null : { shape: 'list', kind: 'Notice and form', places: false, back: units['pending-forms-list'].length ? { label: 'Forms', href: '/messages/sent/forms' } : messages ? { label: 'Messages', href: messages } : { label: 'Today', href: '/home' } },
   )
   if (!schoolId || !role) return null
   return <Body key={`${schoolId} ${formId}`} schoolId={schoolId} formId={formId} reads={READERS.has(role)} mine={role === 'teacher'} phone={device === 'phone'} />
