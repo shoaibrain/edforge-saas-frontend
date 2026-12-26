@@ -97,7 +97,8 @@ function Payments({ schoolId }: { schoolId: string }) {
   const seesWaiting = rulesOn && refundRight !== 'none'
   const wallets = useFinanceFlag('finWalletNames')
   const delivery = useFinanceSwitches(accountant ? schoolId : undefined).data?.finDeliveryStatus === true
-  const approver = usePrincipalName(schoolId) || t('receiptPage.thePrincipal')
+  // Named only where a refund or a void waits for the principal, so a school without that rule doesn't read it.
+  const approver = usePrincipalName(seesWaiting ? schoolId : '') || t('receiptPage.thePrincipal')
 
   // ── What the address asks for ──
   const raw = useSearch({ strict: false }) as PaymentsSearch

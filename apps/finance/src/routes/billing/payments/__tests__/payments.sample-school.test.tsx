@@ -187,6 +187,37 @@ describe('Payments on the sample school', () => {
     expect(screen.getAllByRole('row')).toHaveLength(4)
   })
 
+  /** The first page holds only today, and the rest of the month is held back; which statuses the page then asks for. */
+  const askedStatuses = () => {
+    const asked: string[] = []
+    server.use(
+      http.get('/api/finance/schools/:schoolId/payments', ({ request }) => {
+        const q = new URL(request.url).searchParams
+        const status = q.get('status')
+        if (status) return void asked.push(status)
+        if (q.has('cursor')) return new Promise<never>(() => {})
+        return HttpResponse.json({ items: [{ id: 'new', schoolId: SAMPLE.school.id, studentName: 'Nora Vance', status: 'completed', amount: 75, gateway: 'cash', receiptNumber: 'R-0001', paidAt: SAMPLE.now.iso, createdAt: SAMPLE.now.iso, refunds: [] }], hasMore: true, lastEvaluatedKey: '1' })
+      }),
+    )
+    return asked
+  }
+
+  it('admin: refunds and voids not on the first page are asked for by the statuses the month’s summary counts, and no other', async () => {
+    open('admin')
+    const asked = askedStatuses()
+    await seen('June Jordan')
+    expect(screen.getAllByRole('row')).toHaveLength(4)
+    expect(asked.sort()).toEqual(['cancelled', 'refunded'])
+  })
+
+  it('admin: when the month’s summary fails, every status is asked for', async () => {
+    open('admin')
+    const asked = askedStatuses()
+    fail('payments/summary')
+    await seen('June Jordan')
+    await waitFor(() => expect(asked.sort()).toEqual(['cancelled', 'partially_refunded', 'refunded']))
+  })
+
   it('principal: what waits, when its reads failed, says so with no count, and Try again reads it', async () => {
     open('principal', { show: 'waiting' }, 'waiting')
     fail('refunds', 'money-requests')

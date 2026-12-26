@@ -2,15 +2,17 @@
  * What the Payments page reads. The counts and the sums are the server's own
  * summaries, so a busy month is right before its rows are here. The rows come
  * a page at a time, the latest first, only as far back as this month's first
- * day, unless a link asks for an earlier month or for every payment. When the first page doesn't hold the month, refunds and voids are asked
- * for by status too, so they are never lost behind a page that didn't load.
+ * day, unless a link asks for an earlier month or for every payment. When the
+ * first page doesn't hold the month, refunds and voids are asked for by status
+ * too, so they are never lost behind a page that didn't load. A status whose
+ * rows, by the month's summary, are all here is not asked for.
  * A read that failed says so: it is never a none or a 0.
  */
 import { useEffect, useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { getPayment, paymentKeys, useDashboardSummary, useMoneyRequests, usePaperDelivery, usePaymentsSummary, useRefundRequests, useSchoolPaymentsInfinite } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
-import { everReceived, keptAmount, monthsPeriod, monthOf, reachesPast, receivedIn, receivedOf, takenBackIn, type CalendarKind, type PaymentRow, type Span, type WaitingMoney } from '../../../lib/finance'
+import { everReceived, keptAmount, monthsPeriod, monthOf, paymentDay, reachesPast, receivedIn, receivedOf, takenBackIn, type CalendarKind, type PaymentRow, type Span, type WaitingMoney } from '../../../lib/finance'
 import { roundMoney } from '../../../utils/amount'
 
 const PAGE = 100
@@ -69,10 +71,20 @@ export function usePaymentsData(o: PaymentsWanted) {
   const back = o.everything ? '' : o.asked && o.asked.from < month.from ? o.asked.from : month.from
   const reached = useReadBackTo(list, back, timeZone)
   const complete = readBackTo(list, month.from, timeZone)
-  const reversedAt = o.reversals && !list.isLoading && !complete ? schoolId : ''
-  const voided = useSchoolPaymentsInfinite(reversedAt, { status: 'cancelled' }, { limit: PAGE })
-  const refunded = useSchoolPaymentsInfinite(reversedAt, { status: 'refunded' }, { limit: PAGE })
-  const partly = useSchoolPaymentsInfinite(reversedAt, { status: 'partially_refunded' }, { limit: PAGE })
+  const listFailed = !!list.error && list.items.length === 0
+  const bySummary = listFailed || monthSummary.data?.truncated ? undefined : monthSummary.data
+  /** The summary is on its way and will say which statuses to ask for; one that failed or waits offline won't. */
+  const summaryComing = !listFailed && !monthSummary.data && monthSummary.fetchStatus === 'fetching' && monthSummary.failureCount === 0
+  const wantsReversed = o.reversals && !list.isLoading && !complete
+  const askFor = (status: Payment['status'], count: number | undefined) => {
+    if (!wantsReversed || summaryComing) return ''
+    const here = list.items.filter((p) => p.status === status && paymentDay(p, timeZone) >= month.from && paymentDay(p, timeZone) <= month.to).length
+    return count === undefined || here < count ? schoolId : ''
+  }
+  // The server counts a payment cancelled before it was paid as failed.
+  const voided = useSchoolPaymentsInfinite(askFor('cancelled', bySummary && bySummary.voided.count + bySummary.failed.count), { status: 'cancelled' }, { limit: PAGE })
+  const refunded = useSchoolPaymentsInfinite(askFor('refunded', bySummary?.refunded.count), { status: 'refunded' }, { limit: PAGE })
+  const partly = useSchoolPaymentsInfinite(askFor('partially_refunded', bySummary?.partiallyRefunded.count), { status: 'partially_refunded' }, { limit: PAGE })
   useReadBackTo(voided, month.from, timeZone)
   useReadBackTo(refunded, month.from, timeZone)
   useReadBackTo(partly, month.from, timeZone)
@@ -158,8 +170,8 @@ export function usePaymentsData(o: PaymentsWanted) {
     waits: { loading: waits.some((r) => r.state === 'loading'), failed: waitsFailed.length > 0, retry: () => waitsFailed.forEach((r) => r.refetch()) },
     unsent,
     delivery: sent.data,
-    list: { loading: list.isLoading, failed: !!list.error && list.items.length === 0, earlierFailed: !!list.error && list.items.length > 0, complete, reached, hasMore: list.hasMore, loadMore: list.loadMore, retry: () => (list.items.length > 0 ? list.loadMore() : list.refetch()) },
-    reversed: { loading: list.isLoading || reversedReads.some((r) => r.isLoading), failed: reversedReads.some((r) => !!r.error), retry: () => [list, ...reversedReads].filter((r) => r.error).forEach((r) => r.refetch()) },
+    list: { loading: list.isLoading, failed: listFailed, earlierFailed: !!list.error && list.items.length > 0, complete, reached, hasMore: list.hasMore, loadMore: list.loadMore, retry: () => (list.items.length > 0 ? list.loadMore() : list.refetch()) },
+    reversed: { loading: list.isLoading || (wantsReversed && summaryComing) || reversedReads.some((r) => r.isLoading), failed: reversedReads.some((r) => !!r.error), retry: () => [list, ...reversedReads].filter((r) => r.error).forEach((r) => r.refetch()) },
     found: { items: found.items.map(way), loading: found.isLoading, failed: !!found.error && found.items.length === 0, hasMore: found.hasMore, loadMore: found.loadMore, loadingMore: found.isFetchingNextPage, retry: found.refetch },
   }
 }
