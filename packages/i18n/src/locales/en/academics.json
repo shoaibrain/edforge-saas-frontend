@@ -1676,6 +1676,8 @@
       "EXAM_LOCKED": "This exam has started, so it can no longer be changed.",
       "EXAM_COURSE_GRADE_MISMATCH": "This course isn't taught in the exam's grades.",
       "EXAM_COURSE_DUPLICATE": "This course is already a paper on this exam.",
+      "EXAM_COURSE_HAS_MARKS": "This subject already has marks, so it can't be removed or have its parts changed.",
+      "COMPONENTS_SUM_MISMATCH": "The Theory and Practical marks don't add up to the full marks.",
       "SCORE_STUDENT_NOT_IN_EXAM_GRADE": "This student's grade is not part of this exam.",
       "EXAM_MARKS_MISSING": "Some marks are still missing. Confirm to continue.",
       "PASSING_MARKS_EXCEEDS_MAX": "The pass mark is higher than the full marks.",
@@ -2138,7 +2140,8 @@
         "order": "The last day is before the first day.",
         "outside": "These days are outside {{term}}.",
         "parts": "Fix the marks on the papers marked in red.",
-        "paperFailed": "{{course}} wasn't saved: {{reason}}"
+        "paperFailed": "{{course}} wasn't saved: {{reason}}",
+        "partsNotSaved": "the Theory and Practical parts weren't changed. Try again later."
       },
       "saved": {
         "draft": "Exam saved as a draft",

@@ -183,7 +183,7 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
               : term ? t('parentToday.termExamsOn', { term, day: w.day(exam.date) }) : t('parentToday.examsOn', { day: w.day(exam.date) })}
           </Line>
         )}
-        {!owed && <Line icon={Wallet}>{t('familyToday.paidUp')}</Line>}
+        {invoices.data && !owed && <Line icon={Wallet}>{t('familyToday.paidUp')}</Line>}
       </ul>
       {homeworkFailed && (
         <ErrorState

@@ -88,7 +88,8 @@ function ChildCard({ child, schoolId, today, academicYearId, day }: { child: Chi
   const late = oldest ? daysBetween(oldest.dueDate.slice(0, 10), today) : 0
   const what = (oldest && billingPeriodName(oldest, language)) || t('familyToday.fees')
   const feesFailed = !!invoices.error || invoices.isPartialError
-  const feesKnown = !invoices.isLoading && !feesFailed
+  // Offline with nothing read, the read waits without failing: nothing is paid up yet.
+  const feesKnown = !!invoices.data && !feesFailed
   const failed = [
     attendance.isError && !attendance.data && (() => void attendance.refetch()),
     day.failed && !record && day.retry,

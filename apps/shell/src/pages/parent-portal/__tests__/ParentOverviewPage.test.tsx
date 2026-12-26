@@ -106,6 +106,13 @@ describe('ParentOverviewPage', () => {
     expect(navigate).toHaveBeenCalledWith({ to: '/parent-portal/fees' })
   })
 
+  it('does not say "paid up" while the bills have not been read', () => {
+    serve()
+    useInvoices.mockReturnValue({ data: undefined, isLoading: false, error: null, hasMore: false })
+    renderPage()
+    expect(screen.queryByText('familyToday.paidUp')).not.toBeInTheDocument()
+  })
+
   it('says nothing about marking in on a day with no school', async () => {
     serve({ schoolDay: false })
     renderPage()
