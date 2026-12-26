@@ -12,6 +12,7 @@ const save = vi.fn(() => Promise.resolve())
 let records: Array<{ studentId: string; status: string; excuseReason?: string; notes?: string; version?: number }> = []
 let calendarDay: { isInstructionalDay: boolean; calendarEvents?: Array<{ description?: string; eventType: string }> } | null = { isInstructionalDay: true }
 let refusal: unknown = null
+let kept: Array<Record<string, unknown>> | null = null
 const THREE = [
   { studentId: 's1', studentName: 'Abby Kent', studentNumber: 'S-141' },
   { studentId: 's2', studentName: 'Ben Garner', studentNumber: 'S-174' },
@@ -38,7 +39,7 @@ vi.mock('../../../../../hooks/useAttendance', () => ({
   usePresenceLocks: () => ({ data: { locks } }),
 }))
 vi.mock('../../../../../hooks/useOfflineAttendance', () => ({
-  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: null, refusal }),
+  useOfflineAttendance: () => ({ saveStatus: 'idle', isOnline: true, persistLocally, save, keepDraft: vi.fn(), dropDraft: vi.fn(), clearSaved: vi.fn(), draft: kept, refusal }),
 }))
 
 const section = { sectionId: 'sec-1', schoolId: SCHOOL } as SectionResponseDto
@@ -57,6 +58,7 @@ describe('TakeAttendanceStep', () => {
     calendarDay = { isInstructionalDay: true }
     locks = []
     refusal = null
+    kept = null
     rosterStudents = THREE
     recordsRead = {}
   })
@@ -224,4 +226,27 @@ describe('TakeAttendanceStep', () => {
     render(<Harness />)
     expect(screen.queryByRole('button', { name: /Change this day's attendance/ })).not.toBeInTheDocument()
   })
+
+  it("shows what someone else marked, and writes over it only when told to", async () => {
+    const user = userEvent.setup()
+    records = [{ studentId: 's1', status: 'present', version: 1 }, { studentId: 's2', status: 'present', version: 1 }, { studentId: 's3', status: 'present', version: 1 }]
+    const { rerender } = render(<Harness />)
+    await user.click(screen.getByRole('button', { name: /change/i }))
+    await user.click(within(row('Bikash Gurung')).getByRole('radio', { name: 'Late' }))
+    records = [records[0], { studentId: 's2', status: 'absent', version: 2 }, records[2]]
+    rerender(<Harness />)
+    expect(screen.getByText('Bikash Gurung: now Absent, yours Late.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Save (attendance|\d)/ })).toBeDisabled()
+    expect(persistLocally).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Save mine' }))
+    expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', status: 'late', expectedVersion: 2 })])
+  })
+
+  it('still says someone else saved when a tap comes back after a reload', () => {
+    records = [{ studentId: 's1', status: 'present', version: 1 }, { studentId: 's2', status: 'absent', version: 2 }, { studentId: 's3', status: 'present', version: 1 }]
+    kept = [{ studentId: 's2', status: 'late', notes: '', expectedVersion: 1 }]
+    render(<Harness />)
+    expect(screen.getByText('Bikash Gurung: now Absent, yours Late.')).toBeInTheDocument()
+  })
+
 })

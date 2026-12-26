@@ -41,6 +41,7 @@ import { useAcademicsI18n } from '../../../../../lib/i18n'
 import { classroomTitle } from '../../../../../lib/classroom-title'
 import { filterRoll, rollRefusalText, sortRoll, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
 import { AbsenceReasonsSheet } from './AbsenceReasonsSheet'
+import { ConflictNotice } from './ConflictNotice'
 import { ClearSheet } from './ClearSheet'
 import { StudentRollSheet } from './StudentRollSheet'
 import { RollMoreButton, RollPill } from './RollMore'
@@ -146,13 +147,13 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
       ? t('attendance.phone.saveN', { count: changedIds.length, value: n(changedIds.length) })
       : t('classrooms.progress.roll.save')
 
-  const save = () => {
+  const save = (keepMine = false) => {
     if (keptOnPhone) {
       void offline.save()
       return
     }
     setEditingPending(false)
-    if (roll.requestSave() === 'needsReason') setReasonsOpen(true)
+    if (roll.requestSave(keepMine) === 'needsReason') setReasonsOpen(true)
   }
 
   const go = (target: { to: 'back' } | { to: 'day'; day: string }) => {
@@ -203,10 +204,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
       {(closed || !canTake) && !holiday && <InlineAlert variant="info">{closed ? t('classrooms.progress.roll.closedReadOnly') : t('classrooms.progress.roll.readOnly')}</InlineAlert>}
       {conflicts.length > 0 && (
         <InlineAlert variant="warning">
-          <span className="flex flex-col items-start gap-2">
-            {t('classrooms.progress.roll.conflict', { count: conflicts.length, names: conflicts.map(roll.nameOf).join(', ') })}
-            <Button variant="outline" size="sm" onClick={roll.useTheirs}>{t('classrooms.progress.roll.useTheirs')}</Button>
-          </span>
+          <ConflictNotice roll={roll} onSaveMine={() => save(true)} t={t} />
         </InlineAlert>
       )}
     </>
@@ -263,8 +261,8 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
               statusTone={status?.tone}
               primary={{
                 label: keptOnPhone ? t('attendance.phone.pending.sendNow') : saveLabel,
-                onPress: save,
-                disabled: saving || !roll.complete || !roll.rulesReady || (!dirty && !keptOnPhone),
+                onPress: () => save(),
+                disabled: saving || !roll.complete || !roll.rulesReady || (!keptOnPhone && (!dirty || conflicts.length > 0)),
                 busy: saving,
                 busyLabel: t('attendance.phone.state.saving'),
               }}
