@@ -20,7 +20,7 @@ import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, ErrorState, NoAccess, Skeleton, shellScroll, useIsPhone, useOnlineStatus } from '@edforge/ui'
-import { formatSchoolTime, isoDateInTimeZone, weekdayName } from '@edforge/date-utils'
+import { formatSchoolTime, weekdayName, schoolDayOf } from '@edforge/date-utils'
 import {
   useApproveRefund,
   useAskForMoneyChange,
@@ -208,7 +208,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const declineWaiting = whenOnline(() => setDeclining(true))
   const withdrawWaiting = whenOnline(() => void withdraw.mutateAsync({ refundId: waiting!.id }).then(() => toast.success(k('withdrawn')), (err) => fail(err, k('withdrawFailed'))))
   const shortDate = (iso: string) =>
-    calendar === 'bs' ? dayLabel(iso, calendar, lang) : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: iso.includes('T') ? settings.timezone : 'UTC' }).format(new Date(iso))
+    calendar === 'bs' ? dayLabel(schoolDayOf(iso, settings.timezone) ?? iso, calendar, lang) : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(schoolDayOf(iso, settings.timezone) ?? iso))
   const mine = !!waiting && canWithdraw
   const deciding = !!waiting && decides(right('refund')) && !mine
 
@@ -241,9 +241,11 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const paidAt = payment.paidAt?.includes('T') ? new Date(payment.paidAt) : null
   // Browsers carry no Nepali date data, so the clock and weekday come from the school-date helpers.
   const time = paidAt ? formatSchoolTime(paidAt, { timeZone: settings.timezone, language: lang }) : null
-  const weekday = paidAt ? weekdayName(new Date(`${isoDateInTimeZone(settings.timezone, paidAt)}T00:00:00Z`).getUTCDay(), lang) : null
-  const shortDay = shortDate(receipt.paidDate.slice(0, 10))
-  const longDay = calendar === 'bs' ? shortDay : `${shortDay}, ${receipt.paidDate.slice(0, 4)}`
+  const weekday = paidAt ? weekdayName(new Date(`${schoolDayOf(paidAt, settings.timezone)}T00:00:00Z`).getUTCDay(), lang) : null
+  // A date entered by hand stays; a recorded moment is the school's day.
+  const paidOn = schoolDayOf(receipt.paidDate, settings.timezone) ?? receipt.paidDate
+  const shortDay = shortDate(paidOn)
+  const longDay = calendar === 'bs' ? shortDay : `${shortDay}, ${paidOn.slice(0, 4)}`
   const word = formatPaymentGateway(receipt.gateway, t)
   const method = ['bank_transfer', 'card', 'cash', 'cheque', 'stripe'].includes(receipt.gateway) ? word.toLocaleLowerCase(lang) : word
   const reference = receipt.transactionId && receipt.transactionId !== receipt.paymentId ? receipt.transactionId : undefined
@@ -268,7 +270,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const lastRefund = payment.refunds?.filter((r) => r.status === 'completed').at(-1)
 
   // Same day: the person who takes money may void it. After the day closes the principal does, and the office asks.
-  const sameDay = receipt.paidDate.slice(0, 10) === today
+  const sameDay = paidOn === today
   const voidRight = reversalRight(personas, sameDay ? 'void-payment-same-day' : 'void-payment-after-close', flag)
   const voidMode = status !== 'completed' || waiting ? null : voidRight === 'do' || decides(voidRight) ? 'do' : voidRight === 'ask' && askLive ? 'ask' : null
   const refundRight = reversalRight(personas, 'refund', flag)

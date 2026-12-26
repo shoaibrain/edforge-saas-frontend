@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LeaveRequestResponseDto } from '@aibrains/shared-types'
-import { awayRows, dayOrder, leaveGroups, leaveRows, leaveSummary, monthWeeks, schoolMonthOf, waitingRows } from '..'
+import { awayRows, covers, leaveDayCounts, dayOrder, leaveGroups, leaveRows, leaveSummary, monthWeeks, schoolMonthOf, waitingRows } from '..'
 
 const TODAY = '2026-11-25' // a Wednesday
 const SUN_FRI = [0, 1, 2, 3, 4, 5]
@@ -87,5 +87,53 @@ describe('a month as weeks', () => {
     expect(day('2026-11-12').closed).toEqual({ name: undefined })
     expect(day('2026-11-10').closed).toBe(false)
     expect(day('2026-12-05')).toMatchObject({ inMonth: false, closed: false })
+  })
+})
+
+describe('a busy week reads the same as a list and as a month', () => {
+  const half = (id: string, staffId: string, day: string, part: 'am' | 'pm', status: 'approved' | 'pending') =>
+    l(id, staffId, { startDate: day, endDate: day, durationType: `half_day_${part}`, status })
+  const span = (id: string, staffId: string, startDate: string, endDate: string, status: 'approved' | 'pending' = 'approved') =>
+    l(id, staffId, { startDate, endDate, status })
+  // Sun 22 to Sat 28 November, with Thursday a holiday.
+  const closures = new Map([['2026-11-26', 'Holiday']])
+  const busy = leaveRows({
+    today: TODAY,
+    schoolDays: SUN_FRI,
+    closures,
+    leaves: [
+      span('1', 'anita', '2026-11-22', '2026-11-23'),
+      span('2', 'bikash', '2026-11-23', '2026-11-25'),
+      half('3', 'pooja', TODAY, 'am', 'approved'),
+      half('4', 'pooja', TODAY, 'pm', 'approved'),
+      span('5', 'dipak', '2026-11-24', '2026-11-27'),
+      span('6', 'hari', TODAY, TODAY),
+      half('7', 'ram', '2026-11-27', 'am', 'approved'),
+      half('8', 'ram', '2026-11-27', 'pm', 'pending'),
+      span('9', 'gita', '2026-11-22', '2026-11-22', 'pending'),
+      span('10', 'maya', '2026-11-23', '2026-11-24', 'pending'),
+      span('11', 'nabin', TODAY, '2026-11-27', 'pending'),
+      half('12', 'sita', '2026-11-27', 'am', 'pending'),
+      half('13', 'sita', '2026-11-27', 'pm', 'pending'),
+      span('14', 'kiran', '2026-11-28', '2026-11-28', 'pending'),
+    ],
+  })
+  const schoolDaysOfMonth = monthWeeks(month, SUN_FRI, TODAY, closures).flat().filter((d) => d.inMonth && !d.closed).map((d) => d.day)
+  const listed = (today: string, day: string) => {
+    const on = leaveGroups(busy, month, today, SUN_FRI).flatMap((g) => g.rows).filter((r) => covers(r.leave, day))
+    const count = (asking: boolean) => new Set(on.filter((r) => (r.state === 'wait') === asking).map((r) => r.leave.staffId)).size
+    return { away: count(false), asking: count(true) }
+  }
+
+  it('counts on every school day the people the list names, read from today or from another month', () => {
+    for (const today of [TODAY, '2026-12-10']) {
+      for (const day of schoolDaysOfMonth) expect([day, leaveDayCounts(busy, day)]).toEqual([day, listed(today, day)])
+    }
+  })
+
+  it('counts a person once, however many requests they have that day', () => {
+    expect(leaveDayCounts(busy, TODAY)).toEqual({ away: 4, asking: 1 })
+    expect(leaveDayCounts(busy, '2026-11-27')).toEqual({ away: 2, asking: 3 })
+    expect(leaveSummary(busy, month).awayToday).toBe(listed(TODAY, TODAY).away)
   })
 })
