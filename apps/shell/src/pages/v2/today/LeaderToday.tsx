@@ -41,6 +41,10 @@ export interface LeaderTodayView {
   rows: LeaderRowView[]
   jobs: Array<{ key: string; label: string; icon: ReactNode; to: string }>
   needs: NeedRow[]
+  /** Children to check on, ahead of everything else. */
+  urgent?: NeedRow[]
+  /** Night attendance couldn't be read. */
+  urgentRetry?: () => void
   blocks: LeaderBlock[]
 }
 
@@ -57,8 +61,17 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{j.label}</JobChip>)}
     </nav>
   )
+  const urgent = (
+    <OverviewNeeds
+      beside={!phone}
+      title="Children to check"
+      rows={view.urgent ?? []}
+      error={view.urgentRetry && !view.urgent?.length ? <ErrorState size="inline" title="Couldn't check night attendance." onRetry={view.urgentRetry} /> : undefined}
+    />
+  )
   const side = (
     <>
+      {!phone && urgent}
       {!phone && jobs}
       <OverviewNeeds beside title="Not on the clock" rows={view.needs} />
       {view.blocks.map((b) => (
@@ -97,6 +110,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       ) : (
         <>
           <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} sentenceHref={view.sentence ? view.sentenceHref : undefined} figures={view.figures} />
+          {phone && urgent}
           {phone && jobs}
           <DaySpine
             label="The school day, period by period"

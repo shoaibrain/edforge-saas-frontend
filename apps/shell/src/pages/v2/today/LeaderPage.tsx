@@ -5,7 +5,7 @@
  */
 import { useCurrentUserProfile } from '../../../hooks/useCurrentUserAvatar'
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
-import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
+import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users, Moon } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
@@ -29,6 +29,7 @@ import { useThisWeek, type ThisWeek } from './useThisWeek'
 import { WEEK_TITLE, calmWeek } from './model/this-week'
 import { useFollowUp, type FollowUp } from './useFollowUp'
 import { useStaffAway, type StaffAway } from './useStaffAway'
+import { useNightCheck } from './useNightCheck'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useTermName } from './useTermName'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
@@ -74,6 +75,9 @@ function footOf(f: { text?: string; label: string; to: string; aria: string } | 
   const to = f && href(f.to)
   return f && to ? { text: f.text, label: f.label, to, aria: f.aria } : undefined
 }
+
+const NIGHT_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-state-warning-bg text-state-warning-fg"><Moon aria-hidden="true" /></span>
+const NIGHT_PAGE = '/people/residence/night-attendance'
 
 const FOLLOW_UP_TITLE = 'Students to follow up'
 
@@ -201,6 +205,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     staleTime: 5 * 60_000,
   })
   const late = useLateBills(schoolId, { canRead: desked })
+  const night = useNightCheck(schoolId, today, { canRead: usable })
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' && usable })
   const followUp = useFollowUp(schoolId, today, { canRead: persona === 'vice-principal' && usable, yearId })
   const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' && usable })
@@ -225,7 +230,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     // Nothing on the day asks anything of the leader, and every exam paper is known to be written.
     // With no current year read, the overview is never asked, so a failed year read is a failed attendance read.
     const attendanceRetry = yearFailed ? () => void askYear() : day.attendanceFailed
-    const calm = !!toWrite && !exams && !attendanceRetry && (!inboxOn || waiting.answered) && !waiting.results && !waiting.refunds && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
+    const calm = !night.items.length && !night.retry && !!toWrite && !exams && !attendanceRetry && (!inboxOn || waiting.answered) && !waiting.results && !waiting.refunds && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
@@ -246,6 +251,11 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         }),
       ],
       rows: day.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ ...it, action: withHref(it.action, href) })) })),
+      urgent: night.items.map((n) => {
+        const to = `${NIGHT_PAGE}?residence=${encodeURIComponent(n.residenceId)}&night=${n.night}`
+        return { key: n.key, tile: NIGHT_TILE, title: n.title, sub: n.sub, subTone: 'warning' as const, action: <OverviewPill href={to}>Open night attendance</OverviewPill>, open: { href: to, label: 'Open night attendance' } }
+      }),
+      urgentRetry: night.retry,
       jobs: leaderJobs(persona, { takesPayments: canMoney }).flatMap((j) => {
         // The calendar page only shows the year. A new event is written in the year's own editor, by who may write it.
         const to = j.key === 'event' ? (canEditCalendar ? NEW_EVENT : null) : href(j.to)
@@ -264,7 +274,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...followUpBlock(followUp, href), ...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
     }
-  }, [year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
+  }, [night, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
 
   return (
     <>
