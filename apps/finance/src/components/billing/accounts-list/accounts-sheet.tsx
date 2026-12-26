@@ -32,7 +32,7 @@ export function lastContact(row: AccountRow, t: Translate, day: (iso: string) =>
   const promise = row.account.promise
   if (promise) return t('accountsFamily.promised', { date: day(promise.promisedDate) })
   const notice = row.account.lastNotice
-  return notice ? t('accountsFamily.messaged', { date: day(notice.sentAt.slice(0, 10)) }) : null
+  return notice ? t('accountsFamily.messaged', { date: day(notice.sentAt) }) : null
 }
 
 export function accountsSheet(o: AccountsSheetOptions): TableSheet<AccountRow> {

@@ -197,7 +197,8 @@ function DesktopInvoices() {
         ? k(by === 'due' ? 'showing.due' : 'showing.issued', { month: pickedName ?? search.month })
         : k('showing.year', { year: yearLabel })
   const filtered = !!(search.q || search.grade || search.term || search.chip || search.late || search.flag || search.status)
-  const emptyText = filtered ? k('empty.filters') : k('empty.month', { month: (range && pickedName) || yearLabel })
+  // With pages still to read, nothing is known to be missing yet.
+  const emptyText = invoicesQuery.hasMore ? k('empty.soFar') : filtered ? k('empty.filters') : k('empty.month', { month: (range && pickedName) || yearLabel })
   const loadMore = (
     <Button variant="secondary" size="sm" disabled={invoicesQuery.isFetchingNextPage} onClick={() => invoicesQuery.loadMore()}>
       {k('phone.loadMore', { count: PAGE })}
@@ -270,7 +271,8 @@ function DesktopInvoices() {
     { id: 'export', label: k('selection.exportRows'), applicableIds: [...picked], onAction: () => exportRows(pickedRows) },
   ]
 
-  if (yearsQuery.isError) {
+  /* Offline, a first read waits with no data and no error: that is not an empty school. */
+  if (yearsQuery.isError || (yearsQuery.fetchStatus === 'paused' && !yearsQuery.data)) {
     return (
       <div className="p-6">
         <PageHero variant="page" title={t('invoices.title')} />
@@ -487,6 +489,7 @@ function DesktopInvoices() {
                 emptyText={emptyText}
                 onClear={filtered ? () => set({ q: undefined, grade: undefined, term: undefined, chip: undefined, late: undefined, flag: undefined, status: undefined }) : undefined}
               />
+              {rows.length === 0 && more && <div className="flex justify-center">{loadMore}</div>}
               {quick && (
                 <div className="xl:sticky xl:top-4">
                   <InvoiceQuickLook
