@@ -3,6 +3,7 @@
  * academics/overview). One sentence, the line to the exams, what needs someone
  * and what waits. Attendance is here only while a class keeps someone waiting.
  */
+import { navigateApp } from '@edforge/config/school-context-channel'
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
@@ -61,6 +62,8 @@ export function LeaderOverview() {
   const schoolId = useActiveSchoolId() || ''
   const today = useSchoolToday()
   const canAttendance = usePermission('view', 'attendance', schoolId || undefined)
+  const canSetUpSchool = usePermission('view', 'settings:school', schoolId || undefined)
+  const canSetUpYear = usePermission('edit', 'scheduling', schoolId || undefined)
   const examPerms = useExamPermissions(schoolId)
 
   const year = useCurrentAcademicYear(schoolId, !!schoolId)
@@ -163,6 +166,18 @@ export function LeaderOverview() {
       {exam && <ExamLine line={track(exam, today)} from={today} brief={phone} />}
       {needs.length > 0 && <NeedList title="Needs you" rows={needs} lead />}
       {also.length > 0 && <NeedList title="Also waiting" rows={also} />}
+      {(canSetUpSchool || canSetUpYear) && (
+        <a
+          href="/academics/setup"
+          className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-tint no-underline"
+          onClick={(e) => {
+            e.preventDefault()
+            navigateApp('/academics/setup')
+          }}
+        >
+          School setup
+        </a>
+      )}
     </>
   )
 
