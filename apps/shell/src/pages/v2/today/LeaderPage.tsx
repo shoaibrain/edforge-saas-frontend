@@ -146,7 +146,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const { on: inboxOn, open: deciding, money: sees, close } = useDecisionsPanel(schoolId)
   // A part with no page behind it is drawn only where its flag is on (the capture build), and leads nowhere there.
   const href = useCallback<PlaceHref>((to, params) => {
-    const drawn = (to === 'timetable/cover' && findCover) || (to === 'send-to-families/notice' && messageParents) || (to === 'exam' && assignWriters)
+    // The server's side of Cover a class isn't switched on, so no way into the sheet is offered until the flag is.
+    if (to === 'timetable/cover' && !findCover) return null
+    const drawn = to === 'timetable/cover' || (to === 'send-to-families/notice' && messageParents) || (to === 'exam' && assignWriters)
     // The By bill view isn't built yet, so the late invoices open on the Invoices list, narrowed to them.
     const late = to === 'accounts/by-bill#late' && placed('accounts') ? '/finance/invoices?late=true' : null
     if ((to === 'leave/leave' || to === 'approvals') && inboxOn) return DECISIONS_HREF
