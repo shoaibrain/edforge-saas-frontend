@@ -1451,9 +1451,9 @@ function PhoneRows<Row>({
           </span>
         )}
         {p.face?.(row)}
-        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
-          {/* With large text the figure drops under the name rather than squeezing either. */}
-          <span className="min-w-0 flex-[1_1_8em]" data-clarity-mask="true">
+        {/* With large text the words take the row's width under the face, and the figure drops under the name. */}
+        <span className="flex min-w-0 flex-[1_1_7em] flex-wrap items-center justify-between gap-x-3 text-base">
+          <span className="min-w-0 flex-[1_1_7em]" data-clarity-mask="true">
             <span
               className={cn(
                 "block break-words text-base font-medium leading-5.5",
@@ -1469,7 +1469,7 @@ function PhoneRows<Row>({
             )}
           </span>
           {p.value && (
-            <span className="ms-auto flex min-w-0 max-w-full justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate [&>[data-tone]]:leading-5.5">
+            <span className="ms-auto flex min-w-0 max-w-full justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>[data-tone]]:leading-5.5">
               {p.value(row)}
             </span>
           )}
@@ -1477,7 +1477,7 @@ function PhoneRows<Row>({
       </>
     );
     const cls = cn(
-      "flex min-h-14 w-full items-center gap-3 px-4 py-2 text-start transition-colors duration-100",
+      "flex min-h-14 w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-start transition-colors duration-100",
       on && "bg-tint-soft",
       on && LIFT_FAINT,
     );

@@ -5,6 +5,7 @@
  * Overview kit; the page's one filled button is the shared button from the
  * forms lane, passed in as `parts.Filled` so this page never draws its own.
  */
+import { CircleCheck } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
 import { DaySpine, DaySpineSkeleton, ErrorState, JobChip, OverviewColumns, OverviewLead, OverviewLeadSkeleton, OverviewNeeds, OverviewPill, OverviewSection, SkeletonRows, SkeletonStatus, useIsPhone, type LeadFigure, type NeedRow, type OverviewRow } from '@edforge/ui'
 import type { ItemAction, LeaderRowView } from './model/leader-view'
@@ -21,6 +22,8 @@ interface LeaderBlock {
   summary?: ReactNode
   rows: OverviewRow[]
   foot?: { text?: string; label: string; to: string; aria?: string }
+  /** One quiet line in place of rows; `done` marks it with a check. */
+  quiet?: { text: string; done?: boolean }
   /** The block couldn't be read: its line in its own place, the rest of Today stays. */
   failed?: { what: string; retry: () => void }
   /** Still being read: its rows' places are held. */
@@ -75,6 +78,12 @@ export function LeaderToday({ view, parts, sideRef }: { view: LeaderTodayView; p
           )}
         >
           {b.loading && <SkeletonStatus><SkeletonRows rows={2} /></SkeletonStatus>}
+          {b.quiet && (
+            <p className="m-0 flex items-center gap-1.5 text-sm leading-5 text-text-secondary">
+              {b.quiet.done && <CircleCheck aria-hidden="true" className="h-4.5 w-4.5 flex-none text-state-success-fg" />}
+              {b.quiet.text}
+            </p>
+          )}
         </OverviewSection>
       ))}
     </>

@@ -37,10 +37,10 @@ export interface FigureParts {
   label: string
 }
 
-/** Enrolled students with no mark yet today: neither in nor absent. Unknown unless all three were read. */
-export function unmarkedStudents(enrolled: Figure, present: Figure, absent: Figure): number | undefined {
-  const all = figureValue(enrolled), a = figureValue(present), b = figureValue(absent)
-  return all === undefined || a === undefined || b === undefined ? undefined : Math.max(all - a - b, 0)
+/** Enrolled students with no mark yet today: not in, absent or learning remotely. Unknown unless all were read. */
+export function unmarkedStudents(enrolled: Figure, present: Figure, absent: Figure, remote: Figure): number | undefined {
+  const all = figureValue(enrolled), a = figureValue(present), b = figureValue(absent), c = figureValue(remote)
+  return all === undefined || a === undefined || b === undefined || c === undefined ? undefined : Math.max(all - a - b - c, 0)
 }
 
 export const PART_UNREAD = 'Part of today couldn’t load. What’s shown may be missing things.'
