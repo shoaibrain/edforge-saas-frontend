@@ -3,6 +3,7 @@ import { CircleCheck, RefreshCw, TriangleAlert, type LucideIcon } from 'lucide-r
 import { useReducedMotion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../utils'
+import { StateCircle } from '../states/EmptyState'
 import { buttons, card, sectionTitle, tile } from './styles'
 import { useImportNumber } from './number'
 
@@ -71,7 +72,7 @@ export interface AddResultProps {
   kind?: 'done' | 'undone'
   title: string
   body: ReactNode
-  /** Next steps, the first one filled: "See the students", then "Download rows left out". */
+  /** Next steps, the first one filled (gray once undone): "See the students", then "Download rows left out". */
   actions?: readonly { label: string; onSelect: () => void }[]
   /**
    * The server can undo this import: today only a students import job
@@ -90,16 +91,16 @@ export function AddResult({ kind = 'done', title, body, actions, canUndo = false
   const Icon = RESULT_ICONS[kind]
   const undo = canUndo && onUndo ? onUndo : undefined
   return (
-    <div role="status" className={cn('flex flex-col items-center gap-2.5 px-6 pt-7 pb-6 text-center', className)}>
-      <span aria-hidden="true" className="grid h-18 w-18 place-items-center rounded-full bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]">
-        <Icon className="h-10 w-10" strokeWidth={1.5} />
-      </span>
+    <div role="status" className={cn('flex flex-col items-center gap-2.5 [&>.ef-state-circle]:mb-0 px-6 pt-12 pb-12 text-center md:pt-6', className)}>
+      <StateCircle>
+        <Icon />
+      </StateCircle>
       <h2 className={cn(sectionTitle, 'px-0')}>{title}</h2>
       <p className="m-0 max-w-90 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{body}</p>
       {(actions?.length || undo) && (
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           {actions?.map((a, i) => (
-            <button key={a.label} type="button" className={i === 0 ? buttons.filled : buttons.plain} onClick={a.onSelect}>
+            <button key={a.label} type="button" className={i > 0 ? buttons.plain : kind === 'undone' ? buttons.gray : buttons.filled} onClick={a.onSelect}>
               {a.label}
             </button>
           ))}
@@ -174,10 +175,12 @@ export function AddOutcome({ title, groups, className }: { title: string; groups
  * Under the commit: "4 rows left out if you add now · Undo for 7 days". The undo part only when the caller has
  * a window from the server; the students import undo API states none today, so callers leave undoDays out.
  */
-export function ImportCommitNote({ leftOut, undoDays, className }: { leftOut: number; undoDays?: number; className?: string }) {
+/** `next`: the columns are matched and the rows come next ("Next: check the rows"). */
+export function ImportCommitNote({ leftOut, undoDays, next, className }: { leftOut: number; undoDays?: number; next?: boolean; className?: string }) {
   const { t } = useTranslation('common')
   const n = useImportNumber()
   const parts = [
+    next ? t('importKit.add.nextCheck') : null,
     leftOut > 0 ? t('importKit.add.leftOutIfAdd', { count: leftOut, n: n(leftOut) }) : null,
     undoDays ? t('importKit.add.undoFor', { count: undoDays, n: n(undoDays) }) : null,
   ].filter(Boolean)

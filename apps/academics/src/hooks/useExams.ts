@@ -123,14 +123,16 @@ export interface TransitionExamStatusVars {
   notes?: string
   /** EXM-1: why an exam closes before its last day (10–500 characters). */
   overrideReason?: string
+  /** #1870: closes although marks are still missing. */
+  acknowledgeMissingMarks?: boolean
 }
 
 export function useTransitionExamStatus(opts: { quiet?: boolean } = {}) {
   const queryClient = useQueryClient()
   const { t } = useAcademicsI18n()
   return useMutation<ExamResponseDto, Error, TransitionExamStatusVars>({
-    mutationFn: ({ examId, schoolId, targetStatus, notes, overrideReason }) =>
-      transitionExamStatus(examId, schoolId, targetStatus, notes, { overrideReason }),
+    mutationFn: ({ examId, schoolId, targetStatus, notes, overrideReason, acknowledgeMissingMarks }) =>
+      transitionExamStatus(examId, schoolId, targetStatus, notes, { overrideReason, acknowledgeMissingMarks }),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: [...examKeys.details(), updated.examId] })
       queryClient.invalidateQueries({ queryKey: examKeys.lists() })
