@@ -54,6 +54,7 @@ import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { NOT_CASH, calendarKind, dayLabel, moneyIn, monthKey, monthName, monthOf, monthsPeriod, paidAndTakenBy, parseMonthKey, paymentDay, paymentMoment, takenBack, type PaymentPreset, type PaymentRow, type PaymentsSearch } from '../../../lib/finance'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { decides, isFinancePersona, moneyRight } from '../../../lib/money/rights'
+import { useCanMoney } from '../../../lib/money/useCanMoney'
 import { paymentStudentLine } from '../../../lib/payment-targets'
 import { showErrorToast } from '../../../lib/requestIdToast'
 import { useShareReceipt } from '../../../lib/share-receipt'
@@ -91,7 +92,8 @@ function Payments({ schoolId }: { schoolId: string }) {
   const me = useContext(ABACContext)?.user?.id
   const personas = usePersonas(undefined, schoolId).filter(isFinancePersona)
   const accountant = personas.includes('accountant') && !personas.some((p) => p === 'admin' || p === 'principal')
-  const canTake = moneyRight(personas, 'take-payment') === 'do'
+  const mayMoney = useCanMoney(schoolId)
+  const canTake = moneyRight(personas, 'take-payment') === 'do' && mayMoney('take-payment')
   const refundRight = moneyRight(personas, 'refund')
   const rulesOn = useFinanceFlag('finMoneyApprovals')
   const seesWaiting = rulesOn && refundRight !== 'none'

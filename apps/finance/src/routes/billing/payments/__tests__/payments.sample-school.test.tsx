@@ -15,10 +15,10 @@ import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-sc
 import { SAMPLE, samplePersona } from '../../../../../../../test-utils/fixtures/sample-school'
 import { resetViewport, setDesktop, setPhone } from '../../../../../../../test-utils/phone'
 
-const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, flags: new Set<string>() }))
+const h = vi.hoisted(() => ({ navigate: vi.fn(), search: {} as Record<string, unknown>, flags: new Set<string>(), mayCreate: true }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => h.navigate, useSearch: () => h.search }))
-vi.mock('@edforge/abac', async (load) => ({ ...(await load<Record<string, unknown>>()), useFinanceFlag: (flag: string) => h.flags.has(flag) }))
+vi.mock('@edforge/abac', async (load) => ({ ...(await load<Record<string, unknown>>()), useFinanceFlag: (flag: string) => h.flags.has(flag), usePermission: (...a: unknown[]) => (a[1] === 'billing' && a[0] === 'create' ? h.mayCreate : true) }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activeSchoolId: string }) => unknown) => pick({ activeSchoolId: SAMPLE.school.id }) }))
 vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: 'America/Denver', calendarSystem: 'gregorian', numberFormat: 'international' }), useFinanceSettingsReady: () => true }))
 vi.mock('../../../../layouts/settings-status', () => ({ useFinanceSettingsStatus: () => ({ failed: false }) }))
@@ -70,6 +70,7 @@ beforeEach(() => {
   setDesktop()
   h.navigate.mockReset()
   h.flags = new Set(['finMoneyApprovals', 'finWalletNames'])
+  h.mayCreate = true
 })
 afterEach(() => {
   // React Query stops listening once nothing is mounted, so it hears this first.
@@ -110,6 +111,13 @@ describe('Payments on the sample school', () => {
 
   it('vice principal: reads the page and takes no payment', async () => {
     open('vice-principal')
+    await seen('June Jordan')
+    expect(button(/^Take payment$/)).toBeNull()
+  })
+
+  it('an accountant whose own permission to take money is withdrawn is offered no Take payment', async () => {
+    h.mayCreate = false
+    open('accountant')
     await seen('June Jordan')
     expect(button(/^Take payment$/)).toBeNull()
   })
