@@ -1,6 +1,6 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSchoolEnabledGradeOptions } from '@edforge/api-client/school-reads'
-import { useTranslation } from '@edforge/i18n'
+import { loadSettingsWords, useTranslation } from '@edforge/i18n'
 import { gradeLabel } from '@/components/settings/school-wizard/school-wizard.labels'
 import type { GradeChip } from './GradeChips'
 
@@ -18,12 +18,18 @@ export function useSchoolGradeChips(schoolId: string | null): { grades: GradeChi
   const { options, isLoading, source, labels } = useSchoolEnabledGradeOptions(schoolId)
   const { t, i18n } = useTranslation('settings')
   const language = i18n.language
+  // Grade names are among the words Settings keeps out of the first load: no chips until they are in,
+  // or a page outside Settings lists raw keys.
+  const [words, setWords] = useState(() => !!i18n.getResource?.(i18n.resolvedLanguage ?? language, 'settings', 'wizard'))
+  useEffect(() => {
+    void loadSettingsWords().finally(() => setWords(true))
+  }, [])
   const grades = useMemo(
     () =>
-      source === 'enabledGradeLevels'
+      words && source === 'enabledGradeLevels'
         ? options.map((o) => ({ code: o.value, label: ownLabel(labels, o.value, language) ?? gradeLabel(t, o.value) }))
         : [],
-    [options, source, labels, language, t],
+    [words, options, source, labels, language, t],
   )
   return { grades, isLoading }
 }
