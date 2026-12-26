@@ -8,7 +8,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { MessageSquare, ListChecks, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
 import { ABACContext, isSampleCapture, useIsTenantAdmin, usePersonas } from '@edforge/abac'
-import { useGiveBed, useOwnAccount, useResidenceRooms, useResidences, useStaffList, useStudentList } from '@edforge/api-client/hooks'
+import { useGiveBed, useOwnAccount, useResidenceRooms, useResidences, useStudentList } from '@edforge/api-client/hooks'
+import { useAllStaff } from '../../hooks/useAllStaff'
 import { useSchoolToday } from '@edforge/date-utils'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
@@ -74,7 +75,7 @@ function Give({ schoolId, residence, studentId, sample }: GiveProps) {
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const occupancy = useResidenceRooms(schoolId, residence.residenceId)
   const students = useRoll(schoolId)
-  const staff = useStaffList(schoolId, { limit: 200 })
+  const staff = useAllStaff(schoolId)
   const [picked, setPicked] = useState(studentId)
   const [search, setSearch] = useState('')
   const [bedKey, setBedKey] = useState<string>()

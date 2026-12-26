@@ -66,4 +66,15 @@ describe('a student’s own room', () => {
     fireEvent.click(send)
     expect(state.asked).not.toHaveBeenCalled()
   })
+
+  it('sends one request for a double press', () => {
+    draw()
+    fireEvent.click(screen.getByText('Ask to go home'))
+    fireEvent.change(screen.getByLabelText('Why'), { target: { value: 'Family visit' } })
+    for (const [label, value] of [['Leave on', '2099-02-12'], ['Leave at', '16:00'], ['Back on', '2099-02-14'], ['Back at', '18:00']] as const) fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    const send = screen.getByRole('button', { name: 'Send' })
+    fireEvent.click(send)
+    fireEvent.click(send)
+    expect(state.asked.mock.calls.length).toBe(1)
+  })
 })

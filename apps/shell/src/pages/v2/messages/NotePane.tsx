@@ -6,6 +6,7 @@ import { ArrowRight, ChevronLeft, SquarePen } from 'lucide-react'
 import { Button, buttonVariants, cn, useConversationDevice } from '@edforge/ui'
 import { useMarkSchoolMessageRead, type SchoolMessage } from '@edforge/api-client/hooks'
 import type { RoleContext } from '@edforge/api-client'
+import { NIGHT_PAGE } from './staff-inbox'
 
 /** The server paths this page can open: a conversation or a notice. Others have no screen yet. */
 const CONVERSATION = /^\/messages\/(?:conversations\/)?([0-9a-f-]{36})\/?$/i
@@ -42,7 +43,8 @@ export function NotePane({ schoolId, note, role, at, school, onBack, onWriteOffi
   const conversation = note.link ? CONVERSATION.exec(note.link.trim())?.[1] : undefined
   const notice = note.link ? NOTICE.exec(note.link.trim())?.[1] : undefined
   const form = note.link ? FORM.exec(note.link.trim())?.[1] : undefined
-  const job = !conversation && !notice && !form ? jobOf(note, role) : undefined
+  const night = note.link?.startsWith(NIGHT_PAGE) ? note.link : undefined
+  const job = !conversation && !notice && !form && !night ? jobOf(note, role) : undefined
   return (
     <section aria-label={note.title} data-clarity-mask="true" className={cn('flex flex-col', !phone && 'min-h-0 overflow-y-auto rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-5 shadow-raised')}>
       {phone && (
@@ -68,6 +70,12 @@ export function NotePane({ schoolId, note, role, at, school, onBack, onWriteOffi
         <Link to="/messages" search={{ view: 'form', c: form, about: note.studentId }} className={cn(buttonVariants({ variant: 'filled' }), 'mt-5 self-start no-underline')}>
           {t('form.answer')}
         </Link>
+      )}
+      {night && (
+        <a href={night} className={cn(buttonVariants({ variant: 'filled' }), 'mt-5 self-start no-underline [&_svg]:!size-5')}>
+          <ArrowRight aria-hidden="true" />
+          {t('openNight')}
+        </a>
       )}
       {job && (
         <Link to={job.to} className={cn(buttonVariants({ variant: 'filled' }), 'mt-5 self-start no-underline [&_svg]:!size-5')}>
