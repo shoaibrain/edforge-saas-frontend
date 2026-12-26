@@ -157,8 +157,10 @@ export interface RollCallProps {
   /** Adds "Clear saved mark" to the menu of the seats in `clearable`; the menu then names the person and ticks their mark. */
   onClear?: (personId: string) => void
   clearable?: ReadonlySet<string>
-  /** "Came in" beside an absent person in the tray; off for a day that has passed. @default true */
+  /** The tray's own marking ("Came in", and tapping a face back to here); off for a day that has passed, where the tray only lists. @default true */
   cameInAction?: boolean
+  /** The faces only show the marks (a closed classroom, a saved day that has passed): no button, nothing to press. */
+  still?: boolean
   /** The heading over the saved rows, in place of "Add a reason (optional)". */
   savedTitle?: ReactNode
   /** For tests and fixtures. */
@@ -226,6 +228,7 @@ export function RollCall({
   onClear,
   clearable,
   cameInAction = true,
+  still = false,
   savedTitle,
   now = () => new Date(),
   className,
@@ -474,25 +477,29 @@ export function RollCall({
     count.absent > 0 && !blocked ? (
       <>
         <b className="text-[rgb(var(--text-primary))]">{t('attendanceRoll.missingCount', { n: n(count.absent) })}</b>
-        <small className="block text-xs">{pending ? t('attendanceRoll.pending') : t('attendanceRoll.savingAsks')}</small>
+        <small>{pending ? t('attendanceRoll.pending') : t('attendanceRoll.savingAsks')}</small>
       </>
     ) : blocked ? (
       <>
         <b className="text-[rgb(var(--text-primary))]">{t('attendanceRoll.stillToCount', { n: n(count.uncounted) })}</b>
-        <small id={reasonId} className="block text-xs">
+        <small id={reasonId}>
           {pending ? (
             t('attendanceRoll.pending')
           ) : (
             <>
               {t('attendanceRoll.saveWaits')}
               {' · '}
-              <button
-                type="button"
-                onClick={() => setSeeWho(true)}
-                className="font-semibold text-[rgb(var(--tint-ink))] underline-offset-2 hover:underline"
+              <a
+                href="#"
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  event.preventDefault()
+                  setSeeWho(true)
+                }}
+                className="-my-1 py-1 text-sm font-medium leading-4.5 text-[rgb(var(--tint))] no-underline"
               >
                 {t('attendanceRoll.seeWho')}
-              </button>
+              </a>
             </>
           )}
         </small>
@@ -500,7 +507,7 @@ export function RollCall({
     ) : (
       <>
         <b className="text-[rgb(var(--text-primary))]">{t('attendanceRoll.allCounted')}</b>
-        <small className="block text-xs">{pending ? t('attendanceRoll.pending') : t('attendanceRoll.readyToSave')}</small>
+        <small>{pending ? t('attendanceRoll.pending') : t('attendanceRoll.readyToSave')}</small>
       </>
     )
   ) : (
@@ -518,12 +525,12 @@ export function RollCall({
   )
 
   const menuEntry = menu ? roll.find((e) => e.personId === menu.personId) : undefined
-  const handlers = { plainUncounted: showNotMarked, focus, seats, textOf: seatText, register: registerSeat, onTap: tap, onChoose: choose, onMove: move, onFocusSeat: focus.set, onMenu: openMenu }
+  const handlers = { still, plainUncounted: showNotMarked, focus, seats, textOf: seatText, register: registerSeat, onTap: tap, onChoose: choose, onMove: move, onFocusSeat: focus.set, onMenu: openMenu }
 
   return (
     <div className={cn('relative flex flex-col', className)} data-attendance-kind={kind} data-attendance-saved={saved || undefined}>
       {safety ? (
-        <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-2">
+        <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-2 lg:-mb-0.5 lg:mt-3.5">
           <p
             className={
               /* allow-arbitrary-spacing: the safety headcount leads at the review's 40px figure (RC-4) */
@@ -531,7 +538,7 @@ export function RollCall({
             }
           >
             {t('attendanceRoll.headcount', { counted: n(count.here + count.late), total: n(count.total) })}
-            <span className="mt-1 block font-sans text-phone-body tracking-normal sm:ml-1.5 sm:mt-0 font-medium leading-6 sm:leading-11 text-[rgb(var(--text-secondary))] sm:inline">
+            <span className="mt-1 block font-sans text-phone-body tracking-normal sm:ml-1.5 sm:mt-0 font-medium leading-11 text-[rgb(var(--text-secondary))] sm:inline">
               {hint ?? t('attendanceRoll.counted')}
             </span>
           </p>
@@ -540,7 +547,7 @@ export function RollCall({
         </div>
       ) : saved ? (
         <div ref={savedRef} tabIndex={-1} className="rounded-[var(--radius-md)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]">
-          <Reasons entries={showNotMarked ? roll.filter((e) => !e.away && seatStateOf(e) !== 'here') : notHere} wordFor={wordFor} note={savedNote} title={savedTitle} onAddReason={onAddReason} t={t} />
+          <Reasons entries={showNotMarked && uncounted.length < markable.length - uncounted.length ? roll.filter((e) => !e.away && seatStateOf(e) !== 'here') : notHere} wordFor={wordFor} note={savedNote} title={savedTitle} onAddReason={onAddReason} t={t} />
         </div>
       ) : (
         <>
@@ -560,14 +567,14 @@ export function RollCall({
               ))}
             </div>
           )}
-          <Tray inert={saving} entries={notHere} notMarked={notMarked} names={names} wordFor={wordFor} num={num} flyFrom={flyFrom} onUndo={fromTray(undo)} onCameIn={cameInAction ? fromTray(cameIn) : undefined} trayHint={trayHint} t={t} />
+          <Tray inert={saving} entries={notHere} notMarked={notMarked} names={names} wordFor={wordFor} num={num} flyFrom={flyFrom} onUndo={cameInAction ? fromTray(undo) : undefined} onCameIn={cameInAction ? fromTray(cameIn) : undefined} trayHint={trayHint} t={t} />
         </>
       )}
 
-      <div className={groupColumns ? 'lg:mt-4 lg:grid lg:grid-cols-3 lg:gap-x-6 lg:gap-y-1' : 'contents'}>
+      <div className={groupColumns ? 'flex flex-col gap-1 lg:mt-4 lg:grid lg:grid-cols-3 lg:gap-x-6 lg:gap-y-1' : 'contents'}>
       {groups.map((group) => (
         <section key={group.key} aria-label={group.heading} inert={saving || undefined} aria-busy={saving || undefined}>
-          {group.heading && <h2 className={cn('text-phone-subhead', groupColumns && 'leading-normal tracking-normal', 'mb-1.5 mt-4 font-semibold text-[rgb(var(--text-secondary))]')}>{group.heading}</h2>}
+          {group.heading && <h2 className={cn('text-phone-subhead', groupColumns && 'leading-[1.45] tracking-normal', 'mb-1.5 mt-4 font-semibold text-[rgb(var(--text-secondary))]')}>{group.heading}</h2>}
           {view === 'faces' ? (
             <ul
               role="list"
@@ -600,7 +607,7 @@ export function RollCall({
       {footBar && (
           <>
             <div aria-hidden="true" className="ef-savebar-room" />
-            {onTouch(device, (
+            {outsidePage(safety || device !== 'desktop', (
               <div
                 ref={barRef}
                 className="ef-savebar"
@@ -622,7 +629,7 @@ export function RollCall({
                 <span
                   aria-live="polite"
                   className={cn(
-                    device === 'desktop' || (saveFail && device === 'phone')
+                    safety || device === 'desktop' || (saveFail && device === 'phone')
                       ? 'sum'
                       : cn(saveFail ? 'text-sm' : 'text-phone-footnote', 'leading-4.5 text-[rgb(var(--text-primary))]'),
                     saveFail && device !== 'ipad' && 'sum-bad',
@@ -819,6 +826,7 @@ const ViewSwitch = memo(function ViewSwitch({ view, onChange, t }: { view: Atten
 })
 
 interface SeatHandlers {
+  still: boolean
   plainUncounted: boolean
   focus: FocusStore
   seats: SeatStore
@@ -935,17 +943,16 @@ const Seat = memo(function Seat({ entry: given, shownName, compact, ...handlers 
   const { state, word, unsaid } = handlers.textOf(entry)
   const disabled = state === 'away'
   const events = useSeatEvents(entry.personId, disabled, handlers)
+  const Tag = handlers.still ? 'div' : 'button'
   return (
     <li>
-      <button
-        type="button"
-        {...events}
-        aria-disabled={disabled || undefined}
+      <Tag
+        {...(handlers.still ? {} : { type: 'button' as const, ...events, 'aria-disabled': disabled || undefined })}
         data-mark={state}
         className={cn(
           'group flex w-full flex-col items-center gap-1.5 rounded-[var(--radius-md)] px-1 pb-2.5 pt-2 text-center text-phone-footnote font-medium leading-4.5 [overflow-wrap:anywhere]',
           'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]',
-          disabled ? 'cursor-default text-[rgb(var(--text-secondary))]' : 'cursor-pointer hover:bg-[rgb(var(--background-tertiary))]',
+          disabled ? 'cursor-default text-[rgb(var(--text-secondary))]' : !handlers.still && 'cursor-pointer hover:bg-[rgb(var(--background-tertiary))]',
           state === 'uncounted' ? 'text-[rgb(var(--text-secondary))]' : !disabled && 'text-[rgb(var(--text-primary))]',
         )}
       >
@@ -970,7 +977,7 @@ const Seat = memo(function Seat({ entry: given, shownName, compact, ...handlers 
         <span aria-hidden="true" className={cn('min-h-4 text-xs font-semibold leading-4', state === 'uncounted' && handlers.plainUncounted ? QUIET_WORD : WORD_TONE[state])}>
           {word}
         </span>
-      </button>
+      </Tag>
     </li>
   )
 })
@@ -984,12 +991,11 @@ const Row = memo(function Row({ entry: given, ...handlers }: RowProps) {
   const { state, word, unsaid } = handlers.textOf(entry)
   const disabled = state === 'away'
   const events = useSeatEvents(entry.personId, disabled, handlers)
+  const Tag = handlers.still ? 'div' : 'button'
   return (
     <li className="border-b-[0.5px] border-[rgb(var(--separator))] last:border-b-0">
-      <button
-        type="button"
-        {...events}
-        aria-disabled={disabled || undefined}
+      <Tag
+        {...(handlers.still ? {} : { type: 'button' as const, ...events, 'aria-disabled': disabled || undefined })}
         data-mark={state}
         className={cn(
           'flex min-h-15 w-full items-center gap-3 px-4 text-left',
@@ -1020,7 +1026,7 @@ const Row = memo(function Row({ entry: given, ...handlers }: RowProps) {
         <span aria-hidden="true" className={cn('text-phone-footnote font-semibold', state === 'uncounted' && handlers.plainUncounted ? QUIET_WORD : WORD_TONE[state])}>
           {word}
         </span>
-      </button>
+      </Tag>
     </li>
   )
 })
@@ -1033,7 +1039,7 @@ interface TrayProps {
   wordFor: (entry: AttendanceRollEntry, state: AttendanceSeatState) => string
   num: Intl.NumberFormat
   flyFrom: React.MutableRefObject<Map<string, Element>>
-  onUndo: (personId: string, event: { detail: number }) => void
+  onUndo?: (personId: string, event: { detail: number }) => void
   onCameIn?: (personId: string, event: { detail: number }) => void
   /** While saving, the tray stops taking taps like the seats (T-1). */
   inert?: boolean
@@ -1128,7 +1134,7 @@ const TrayItem = memo(function TrayItem({
   shownName: string
   word: string
   flyFrom: React.MutableRefObject<Map<string, Element>>
-  onUndo: (personId: string, event: { detail: number }) => void
+  onUndo?: (personId: string, event: { detail: number }) => void
   onCameIn?: (personId: string, event: { detail: number }) => void
   t: Translate
 }) {
@@ -1166,12 +1172,26 @@ const TrayItem = memo(function TrayItem({
 
   return (
     <div className="flex items-center gap-2 text-sm leading-5">
-      <button
-        type="button"
-        onClick={(event) => onUndo(entry.personId, event)}
-        aria-label={t('attendanceRoll.markHereNamed', { name: entry.name })}
-        className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]"
-      >
+      {onUndo ? (
+        <button
+          type="button"
+          onClick={(event) => onUndo(entry.personId, event)}
+          aria-label={t('attendanceRoll.markHereNamed', { name: entry.name })}
+          className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]"
+        >
+          <span ref={scope} className="block origin-top-left">
+            <Avatar
+              decorative
+              name={entry.name}
+              personKind={entry.personKind ?? 'student'}
+              personId={entry.personId}
+              photoUrl={entry.photoUrl}
+              schoolPhotoUrl={entry.schoolPhotoUrl}
+              className="h-10 w-10 text-sm"
+            />
+          </span>
+        </button>
+      ) : (
         <span ref={scope} className="block origin-top-left">
           <Avatar
             decorative
@@ -1183,7 +1203,7 @@ const TrayItem = memo(function TrayItem({
             className="h-10 w-10 text-sm"
           />
         </span>
-      </button>
+      )}
       <div className="text-[rgb(var(--text-primary))]">
         {shownName}
         <small className="block text-xs leading-4 tabular-nums text-[rgb(var(--text-secondary))]">{word}</small>
@@ -1206,7 +1226,7 @@ function Banner({ icon, children }: { icon: 'saved' | 'change' | 'offline'; chil
   const Icon = icon === 'saved' ? CircleCheck : icon === 'offline' ? WifiOff : PenLine
   return (
     <div className="mb-4 flex items-start gap-3 rounded-[12px] bg-[rgb(var(--background-tertiary))] px-3.5 py-3 text-sm leading-5 text-[rgb(var(--text-primary))]">
-      <Icon aria-hidden="true" className="mt-px h-4.5 w-4.5 flex-none" />
+      <Icon aria-hidden="true" className="mt-px h-4.5 w-4.5 flex-none text-[rgb(var(--text-secondary))]" />
       <span className="min-w-0 flex-1">{children}</span>
     </div>
   )
@@ -1279,8 +1299,9 @@ function Reasons({
 }
 
 /** On touch the bar is the task dock, a sibling of the page rather than part of it. */
-function onTouch(device: string, bar: ReactNode): ReactNode {
-  return device === 'desktop' ? bar : createPortal(bar, document.body)
+/** The kit draws its bar beside the page, not in it: always on touch, and for a safety roll on a desktop too. */
+function outsidePage(outside: boolean, bar: ReactNode): ReactNode {
+  return outside ? createPortal(bar, document.body) : bar
 }
 
 function MarkMenu({
@@ -1331,7 +1352,7 @@ function MarkMenu({
     }
   }
 
-  const left = typeof window === 'undefined' ? x : Math.min(x, window.innerWidth - 176)
+  const left = typeof window === 'undefined' ? x : Math.min(x, window.innerWidth - 216)
   const top = typeof window === 'undefined' ? y : Math.min(y, window.innerHeight - (heading ? 232 : 160))
   return (
     <div
@@ -1341,7 +1362,7 @@ function MarkMenu({
       onKeyDown={onKeyDown}
       // allow-presentation-style: the menu opens where the press or the seat is
       style={{ left, top }}
-      className="fixed z-50 flex min-w-40 flex-col rounded-[var(--radius-lg)] bg-[rgb(var(--background-elevated))] p-1.5 shadow-[var(--shadow-float)]"
+      className="fixed z-50 flex min-w-52 flex-col rounded-[var(--radius-lg)] bg-[rgb(var(--background-elevated))] p-1.5 shadow-[var(--shadow-float)]"
     >
       {heading && <div className="px-3 py-1.5 text-phone-footnote text-[rgb(var(--text-secondary))]">{heading}</div>}
       {(
@@ -1359,7 +1380,7 @@ function MarkMenu({
           onClick={() => onChoose(choice)}
           className={MENU_ITEM}
         >
-          {heading && <span className="inline-flex w-4">{current === choice && <Check aria-hidden="true" className="h-4 w-4" />}</span>}
+          {heading && <span className="inline-flex w-4.5">{current === choice && <Check aria-hidden="true" className="h-4 w-4" />}</span>}
           {text}
         </button>
       ))}
@@ -1367,7 +1388,7 @@ function MarkMenu({
         <>
           <div role="separator" className="my-1 border-t-[0.5px] border-[rgb(var(--separator))]" />
           <button type="button" role="menuitem" onClick={onClear} className={cn(MENU_ITEM, 'text-[rgb(var(--state-danger-fg))] hover:bg-[rgb(var(--state-danger-bg))] focus-visible:bg-[rgb(var(--state-danger-bg))]')}>
-            <span className="inline-flex w-4">
+            <span className="inline-flex w-4.5">
               <X aria-hidden="true" className="h-4 w-4" />
             </span>
             {t('attendanceRoll.clearMark')}
@@ -1379,4 +1400,4 @@ function MarkMenu({
 }
 
 const MENU_ITEM =
-  'flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] px-3 text-left text-sm font-semibold text-[rgb(var(--tint-ink))] hover:bg-[rgb(var(--tint-soft))] focus-visible:bg-[rgb(var(--tint-soft))] focus-visible:outline-none'
+  'flex min-h-10 items-center gap-2 rounded-[var(--radius-md)] px-3 text-left text-sm font-semibold text-[rgb(var(--tint))] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:text-base [@media(pointer:coarse)]:leading-[1.4] [&_svg]:h-4.5 [&_svg]:w-4.5 hover:bg-[rgb(var(--tint-soft))] focus-visible:bg-[rgb(var(--tint-soft))] focus-visible:outline-none'
