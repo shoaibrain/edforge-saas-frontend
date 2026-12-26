@@ -5223,7 +5223,6 @@
           "ambiguous": "Matches more than one record, one of them a student who left: admit or re-enroll them one by one",
           "section": "No class “{{value}}” this year"
         },
-        "admit": "Admit new students into {{year}} in their grade",
         "downloadFixes": "Download the {{count}} row to fix",
         "downloadFixes_other": "Download the {{count}} rows to fix",
         "added": "{{n}} student added",
@@ -5283,7 +5282,11 @@
           "noClass": "Add without a class",
           "classDetail": "There is no {{missing}} this year. Your classes in {{grade}} are {{list}}.",
           "classNone": "There are no classes in {{grade}} this year.",
-          "orderDetail": "Read month first, {{value}} is {{date}}."
+          "orderDetail": "Read month first, {{value}} is {{date}}.",
+          "same": "2 rows are {{name}}, same birthday",
+          "sameDetail": "Rows {{first}} and {{second}}.",
+          "keepRow": "Keep row {{row}}",
+          "twoChildren": "They are two children"
         },
         "clear": {
           "title": "{{n}} row is ready",
@@ -5336,13 +5339,16 @@
           "failed": "The import couldn't be undone: {{message}}"
         },
         "progressNote": "{{done}} of {{total}} done.",
-        "admitWithClass": "Admit new students into {{year}} in their grade and class",
         "grid": {
           "name": "Name",
           "class": "Class",
           "born": "Date of birth",
           "mobile": "Parent's mobile"
-        }
+        },
+        "admit_one": "Admit this {{n}} student to {{year}}",
+        "admit_other": "Admit these {{n}} students to {{year}}",
+        "admitHelp": "Each one is admitted into their grade and shows up in attendance and bills. Without this, they're added to Students only.",
+        "admitWithClassHelp": "Each one joins the class in your list and shows up in attendance and bills. Without this, they're added to Students but not to a class."
       },
       "report": {
         "title": "Student reports",
