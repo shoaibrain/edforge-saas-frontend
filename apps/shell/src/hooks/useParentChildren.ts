@@ -22,10 +22,6 @@ export interface ChildProfile {
   [key: string]: unknown
 }
 
-interface StudentsResponse {
-  items: ChildProfile[]
-}
-
 export function useParentChildren() {
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
@@ -37,7 +33,7 @@ export function useParentChildren() {
   const { data, isLoading, isPaused, error, refetch } = useQuery({
     queryKey: ['parent-children', activeSchoolId],
     queryFn: async () => {
-      const response = await apiGet<StudentsResponse>(
+      const response = await apiGet<{ items: ChildProfile[] }>(
         '/academics/students',
         { schoolId: activeSchoolId, limit: 50 },
         roleRequest('Parent'),
