@@ -126,7 +126,7 @@ describe('the sheet', () => {
     await chooseType(sheet, 'Personal')
     await choose(sheet, 'Feb 18 to 19')
     expect(await within(sheet).findByText(HELP)).toBeInTheDocument()
-    expect(within(sheet).getByText('Margaret Whitfield').closest('p')).toHaveTextContent('Goes to Margaret Whitfield. You’ll see the answer here and in your notifications.')
+    expect(within(sheet).getByText('Margaret Whitfield').closest('p')).toHaveTextContent('Goes to Margaret Whitfield. You’ll see the answer here.')
     await userEvent.type(within(sheet).getByRole('textbox', { name: /Why/ }), 'Parent-teacher meeting')
     await userEvent.click(await button(sheet, 'Ask for 1 day off'))
     await waitFor(() => expect(sent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ reason: 'Parent-teacher meeting' })))

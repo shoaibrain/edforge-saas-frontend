@@ -3113,6 +3113,7 @@
         "notTaken": "हाजिरी बाँकी"
       },
       "roll": {
+        "leaveWord": { "approved": "बिदा स्वीकृत", "asked": "बिदा मागिएको" },
         "correctTitle": "हाजिरी सच्याउनुहोस् · {{date}}",
         "dayLabel": "दिन",
         "day": "दिन",

@@ -79,6 +79,8 @@ export interface PhoneRollCallProps {
   onDay: (day: string) => void
   t: Translate
   roll: RollCall
+  /** Leave asked for or approved that day, said beside the mark. */
+  leaveOf?: (studentId: string) => string | undefined
 }
 
 function samePending(roll: RollCall): boolean {
@@ -90,7 +92,7 @@ function samePending(roll: RollCall): boolean {
   })
 }
 
-export function PhoneRollCall({ section, day, today, calendar, canTake, closed, onBack, onDay, t, roll }: PhoneRollCallProps) {
+export function PhoneRollCall({ section, day, today, calendar, canTake, closed, onBack, onDay, t, roll, leaveOf }: PhoneRollCallProps) {
   const { formatNumber, i18n } = useAcademicsI18n()
   const language = i18n.language
   const toast = useHigToast()
@@ -206,6 +208,8 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
       if (e.reason) parts.push(t(`classrooms.progress.roll.reason.${e.reason}`))
     }
     if (correcting && roll.server.size > 0 && changedIds.includes(s.studentId)) parts.push(t('classrooms.progress.roll.changed'))
+    const leave = leaveOf?.(s.studentId)
+    if (leave) parts.push(leave)
     if (parts.length === 0) return undefined
     return <span className={cn(e.status ? META_TONE[e.status] : undefined)}>{parts.join(' · ')}</span>
   }
