@@ -743,12 +743,12 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
-// Who answered and the notice board (design place who-answered); /messages/sent/all is the board with nothing chosen.
-const WhoAnsweredBefore = lazy(() => import('./pages/v2/who-answered'))
+// Who answered and the notice board (design place who-answered); /messages/sent/all is the board with
+// nothing chosen. No page until roles.ts lists a role.
 const messagesSentOneRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/messages/sent/$sendId',
-  component: placePage('who-answered', WhoAnsweredBefore),
+  component: placePage('who-answered', NotFound),
 })
 
 // Messages (design v2): every role writes and reads here.
