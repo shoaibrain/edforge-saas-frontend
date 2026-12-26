@@ -243,12 +243,13 @@ export function buildReportCardHtml(
   td.subj { text-align: left; }
   .components { font-size: 11px; color: #666; margin-top: 2px; }
   tr.total td { font-weight: 700; background: #fafafa; }
+  tr, .closing { break-inside: avoid; }
   .ok { color: #15803d; font-weight: 600; }
   .fail { color: #b91c1c; font-weight: 600; }
   .ab { color: #b45309; font-weight: 600; }
   .summary { display: flex; gap: 18px; flex-wrap: wrap; margin: 14px 0; }
   .sum-cell { min-width: 90px; }
-  .sum-label { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: .03em; }
+  .sum-label { font-size: 11px; color: #666; }
   .sum-value { font-size: 16px; font-weight: 700; }
   .remarks { margin-top: 10px; font-size: 12.5px; }
   .remark { margin-top: 4px; }
@@ -283,6 +284,7 @@ export function buildReportCardHtml(
       <tbody>${subjectRows(card, division, labels)}</tbody>
     </table>
 
+    <div class="closing">
     <div class="summary">${summaryBlock(card, division, labels)}</div>
 
     <div class="remarks">
@@ -296,7 +298,8 @@ export function buildReportCardHtml(
       <div class="sign"><div class="line">${esc(labels.parentGuardian)}</div></div>
     </div>
 
-    <div class="footer">${esc(labels.generatedBy)}${card.status === 'published' ? ` &middot; ${esc(labels.published)}` : ` &middot; ${esc(labels.draftNotPublished)}`}</div>
+    <div class="footer">${esc(studentName(card))} &middot; ${esc(exam.examName)} &middot; ${esc(labels.generatedBy)}${card.status === 'published' ? ` &middot; ${esc(labels.published)}` : ` &middot; ${esc(labels.draftNotPublished)}`}</div>
+    </div>
   </div>
 </body>
 </html>`

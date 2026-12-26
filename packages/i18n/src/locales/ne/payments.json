@@ -1701,6 +1701,7 @@
       "all_other": "{{count}} बिल"
     },
     "empty": {
+      "soFar": "अहिलेसम्म केही भेटिएन। थप खोज्न थप लोड गर्नुहोस्।",
       "month": "{{month}} मा कुनै बिल छैन",
       "filters": "यी फिल्टरसँग मिल्ने बिल छैन",
       "clear": "फिल्टर हटाउनुहोस्"
@@ -3182,7 +3183,8 @@
       "filtered": "कुनै खाता मेल खाएन।",
       "clear": "सबै खाता देखाउनुहोस्",
       "noneLate": "कोही पनि ढिला छैन।",
-      "latePartial": "केही बिल अहिले पढ्न सकिएन, त्यसैले ढिला सूची अपूर्ण छ।"
+      "latePartial": "केही बिल अहिले पढ्न सकिएन, त्यसैले ढिला सूची अपूर्ण छ।",
+      "lateByAmountCut": "रकम अनुसार मिलाउँदा पहिलो ५० ढिला खाता मात्र देखिन्छन्। सबै हेर्न ढिला भएका दिन अनुसार मिलाउनुहोस्।"
     },
     "table": {
       "child": "विद्यार्थी",
@@ -3808,7 +3810,9 @@
       "links": {
         "also": "वित्तमा अरू",
         "setUp": "सेटअप",
+        "accounts": "विद्यार्थी खाताहरू",
         "invoices": "इनभ्वाइसहरू",
+        "payments": "भुक्तानीहरू",
         "agreements": "सम्झौता",
         "creditNotes": "क्रेडिट नोटहरू",
         "repeats": "दोहोरो बिल गरिएका शुल्क",
@@ -4714,7 +4718,8 @@
     "leftOf": "{{amount}} मध्ये बाँकी",
     "paidInFull": "पूरै भुक्तान, {{amount}}",
     "offline": "इन्टरनेट छैन।",
-    "offlineDetail": "जोडिएपछि मात्र परिवर्तन हुन्छ।",
+    "offlineDetail": "फेरि अनलाइन नभएसम्म छाप्न, साझा गर्न वा परिवर्तन गर्न सकिँदैन।",
+    "offlineAsOf": "{{time}} सम्मको विवरण।",
     "undelivered": "बिलको इमेल पुगेन।",
     "student": "विद्यार्थी",
     "happened": "के भयो",
@@ -4769,7 +4774,8 @@
     "shareTitle": "रसिद {{number}} · {{name}}",
     "downloaded": "यो उपकरणले फाइल सेयर गर्न सक्दैन, त्यसैले रसिद PDF डाउनलोड भयो।",
     "offline": "अफलाइन।",
-    "offlineDetail": "रसिद सेयर र प्रिन्ट गर्न सकिन्छ। फिर्ता अनलाइन भएपछि मात्र हुन्छ।",
+    "offlineDetail": "साझा गर्न, छाप्न र रकम फिर्ता गर्न इन्टरनेट चाहिन्छ।",
+    "offlineAsOf": "{{time}} सम्मको विवरण।",
     "undelivered": "यो रसिदको सन्देश पुगेन",
     "undeliveredDetail": "{{name}} कहाँ पुगेन। रसिद अर्को तरिकाले पठाउनुहोस् वा ठेगाना जाँच्नुहोस्।",
     "emailBounced": "{{name}} को इमेल ठेगानाबाट फर्कियो। रसिद अर्को तरिकाले पठाउनुहोस् वा ठेगाना जाँच्नुहोस्।",
@@ -4837,7 +4843,12 @@
     "print": "प्रिन्ट",
     "asOf": "{{date}} सम्म",
     "showAll": "सबै देखाउनुहोस्",
-    "file": {"month": "महिना", "bills": "ढिलो बिल", "days": "ढिला दिन", "amount": "रकम"},
+    "file": {
+      "month": "महिना",
+      "bills": "ढिलो बिल",
+      "days": "ढिला दिन",
+      "amount": "रकम"
+    },
     "title": "Collections",
     "sub": "{{year}} · what is billed and what has come in",
     "failed": "The figures didn’t load.",
@@ -4874,6 +4885,9 @@
     "billed": "Billed",
     "out": "Still out",
     "who": "Who is late",
-    "showing": "Showing {{shown}} of {{total}}, most still out first."
+    "showing": "Showing {{shown}} of {{total}}, most still out first.",
+    "year": "शैक्षिक वर्ष",
+    "stillOutFrom": "यस वर्षका बिलको {{amount}} अझै आउन बाँकी छ, सबै {{from}} देखि {{to}} सम्मको।",
+    "paidThrough": "{{from}} देखि {{to}} सम्म पूरा तिरिएको छ।"
   }
 }
