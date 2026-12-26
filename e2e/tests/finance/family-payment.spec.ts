@@ -1,11 +1,10 @@
-// Take a payment for brothers and sisters (FB-4.x on the one counter). Pins:
+// Take a payment for brothers and sisters on the counter. Pins:
 //   - the student→family resolve request CARRIES ?schoolId= (backend 400s
 //     without it — the fixture mirrors that, so a missing param fails loudly)
-//   - the family header and both children come along; the amount starts empty
-//   - one receipt pays both children, with its PDF one tap away
+//   - a sister's bill is listed but not ticked until the cashier ticks it
 //   - the POST body for two children: { familyId, applications, amount ===
 //     sum(applications) }, NO top-level invoiceId, NO currency
-//   - a bank transfer can't pay more than is owed, and never POSTs
+//   - money over the ticked bills by bank transfer is never taken
 
 import { test, expect } from '../../fixtures/test'
 import { invoice, mockFinanceApi, SCHOOL_ID } from '../../fixtures/finance'
@@ -26,25 +25,17 @@ test.describe('Take a payment — brothers and sisters', () => {
   test('happy path — the family comes along and one receipt pays both children @smoke', async ({ page }) => {
     const captured = await mockFinanceApi(page, { invoices: familyInvoices })
     const familyRequest = page.waitForRequest((req) => /\/api\/academics\/students\/stu-aarav\/family/.test(req.url()))
-    await page.goto('/finance/payments/record?studentId=stu-aarav&studentName=Aarav%20Sharma')
+    await page.goto('/finance/counter?studentId=stu-aarav')
 
     // REGRESSION: the family resolve MUST carry ?schoolId= (400 without it).
     const req = await familyRequest
     expect(new URL(req.url()).searchParams.get('schoolId')).toBe(SCHOOL_ID)
 
-    await expect(page.getByRole('heading', { name: 'Sharma Family' })).toBeVisible()
-    const children = page.getByRole('group', { name: 'Brothers and sisters' })
-    await expect(children.getByRole('checkbox')).toHaveCount(2)
+    await expect(page.getByText('Also in this family')).toBeVisible()
+    await page.getByRole('checkbox', { name: 'Tuition Fee' }).last().click()
+    await page.getByRole('button', { name: 'Take NPR 6,500' }).click()
 
-    const amount = page.getByLabel('Amount received')
-    await expect(amount).toHaveValue('')
-    await amount.fill('6500')
-    await page.getByRole('button', { name: /^Record NPR/ }).click()
-
-    // One receipt for both children, offered to open or print as a PDF.
-    await expect(page.getByText('NPR 6,500 recorded · 1 receipt')).toBeVisible()
-    await expect(page.getByText('RCT-2082-0042')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Receipt PDF' })).toBeVisible()
+    await expect(page.getByText(/Receipt RCT-2082-0042/)).toBeVisible()
     const write = captured.writes.find((w) => w.url.includes('/payments/manual'))
     expect(write).toBeTruthy()
     const body = write!.body as Record<string, any>
@@ -62,11 +53,10 @@ test.describe('Take a payment — brothers and sisters', () => {
 
   test('a bank transfer can not pay more than is owed', async ({ page }) => {
     const captured = await mockFinanceApi(page, { invoices: familyInvoices })
-    await page.goto('/finance/payments/record?studentId=stu-aarav&studentName=Aarav%20Sharma')
-    await expect(page.getByRole('heading', { name: 'Sharma Family' })).toBeVisible()
-    await page.getByRole('radio', { name: /Bank/ }).click()
+    await page.goto('/finance/counter?studentId=stu-aarav')
+    await page.getByText('Bank transfer', { exact: true }).click()
     await page.getByLabel('Amount received').fill('9000')
-    await expect(page.getByRole('button', { name: /can't pay more than is owed/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Take NPR/ })).toBeDisabled()
     expect(captured.writes.filter((w) => w.url.includes('/payments/manual'))).toHaveLength(0)
   })
 })
@@ -75,24 +65,22 @@ test.describe('An accountant at the counter, from Today', () => {
   test.use({ role: 'Accountant' })
 
   // The session is seeded: the sign-in form itself is not exercised here.
-  test('finds a family, takes a payment and opens the receipt', async ({ page }) => {
+  test('finds a family, takes a payment and sees the receipt', async ({ page }) => {
     test.setTimeout(60_000)
     const captured = await mockFinanceApi(page, { invoices: familyInvoices })
     await page.goto('/home')
     await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
     await page.getByRole('link', { name: 'Counter', exact: true }).click()
 
-    await page.getByRole('combobox', { name: 'Search a student or a family' }).fill('Aarav')
-    await page.getByRole('option', { name: /Aarav Sharma/ }).click()
-    await expect(page.getByRole('heading', { name: 'Sharma Family' })).toBeVisible()
-    await page.getByLabel('Amount received').fill('6500')
-    await page.getByRole('button', { name: /^Record NPR/ }).click()
+    await page.getByRole('searchbox', { name: 'Find a student by name or a parent’s phone' }).fill('Aarav')
+    await page.getByRole('button', { name: /Aarav Sharma/ }).first().click()
+    await expect(page.getByText('Also in this family')).toBeVisible()
+    await page.getByRole('checkbox', { name: 'Tuition Fee' }).last().click()
+    await page.getByRole('button', { name: 'Take NPR 6,500' }).click()
 
-    await expect(page.getByText('NPR 6,500 recorded · 1 receipt')).toBeVisible()
+    await expect(page.getByText(/Receipt RCT-2082-0042/)).toBeVisible()
     expect(captured.writes.filter((w) => w.url.includes('/payments/manual'))).toHaveLength(1)
-    await page.getByRole('button', { name: 'Open receipt' }).click()
-    await expect(page).toHaveURL(/\/finance\/payments\/pay-new/)
-    await expect(page.getByRole('main').getByText('RCT-2082-0042').first()).toBeVisible()
-    await expect(page.getByRole('main').getByText('NPR 6,500').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Next payment' })).toBeVisible()
   })
 })
