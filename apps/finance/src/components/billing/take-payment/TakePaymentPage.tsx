@@ -16,6 +16,7 @@ import { calendarKind, counterLate, counterOwed } from '../../../lib/finance'
 import { lateText } from '../../shared/late-tone'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { WhoField } from '../bill/WhoField'
+import { HeldPaymentNotice } from '../../shared/HeldPaymentNotice'
 import { MoneyPanel } from './MoneyPanel'
 import { OwedList } from './OwedList'
 import { PaidPanel } from './PaidPanel'
@@ -77,6 +78,8 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
         }
       />
 
+      <HeldPaymentNotice schoolId={schoolId} students={p.payer ? p.children.map((c) => c.studentId) : []} onShow={(studentId) => p.setTokens([{ kind: 'student', studentId, name: '' }])} />
+
       {p.result ? (
         <PaidPanel result={p.result} money={money} onOpen={(id) => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: id }, search: { recorded: true } as never })} onPrint={(id) => download.mutate({ schoolId, paymentId: id, receiptNumber: p.result?.recorded.find((r) => r.id === id)?.receiptNumber ?? undefined })} onSend={sendPending} onAnother={p.reset} />
       ) : !p.payer ? (
@@ -104,7 +107,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
             <div className="flex min-w-0 flex-col gap-2">
               <div className="flex items-baseline justify-between text-xs">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
+                <h2 className="text-xs font-bold text-[rgb(var(--text-tertiary))]">
                   {included.length === 1 ? k('owed.titleOne', { who: included[0]!.name.split(' ')[0], count: p.included.size }) : k('owed.title', { count: p.included.size })}
                 </h2>
                 <span className="flex items-baseline gap-3">

@@ -6,11 +6,11 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Check, Download, Printer } from 'lucide-react'
+import { Check, Download, FileClock, Printer } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useFinanceFlag } from '@edforge/abac'
 import { isoDateInTimeZone } from '@edforge/date-utils'
-import { Button, cn, focusRingInset, InlineAlert, NativeSelect, Skeleton, useIsPhone } from '@edforge/ui'
+import { MoreMenu, Button, cn, focusRingInset, InlineAlert, NativeSelect, Skeleton, useIsPhone } from '@edforge/ui'
 import { useAcademicYears, useDashboardSummary } from '@edforge/finance-services'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
@@ -20,6 +20,7 @@ import { calendarKind, dayLabel, monthName, monthOf } from '../../../lib/finance
 import { methodShares } from '../../overview/overview-view'
 import { gradeLabelOf } from '../../billing/generate-invoice/labels'
 import { downloadCsv } from '../../billing/audit/audit-export'
+import { AuditExportDialog } from '../../billing/audit/AuditExportDialog'
 import { collectionsCsv, type Block } from './export'
 import { PrintSheet } from './PrintSheet'
 import { classRows, monthsOut, totals, type CollectionsSummary } from './model'
@@ -66,6 +67,13 @@ export function CollectionsPage() {
   // The fee filter narrows only the class table; the rest of the page stays on every fee.
   const narrowed = useDashboardSummary(schoolId, { ...base, ...(feeType ? { feeType } : {}) } as typeof base, { enabled: !!year && !!feeType })
 
+  const [auditOpen, setAuditOpen] = useState(false)
+  const todayIso = isoDateInTimeZone(settings.timezone, new Date())
+  // Export audit sits in the new Finance overview's place for the people who had it: a computer or tablet.
+  const audit = { label: c('exportAudit'), icon: <FileClock className="h-4 w-4" aria-hidden="true" />, onSelect: () => setAuditOpen(true) }
+  // It doesn't wait for the report: with no figures to export, the menu holds the audit alone.
+  const auditOnly = schoolId && !phone ? <MoreMenu label={c('export')} text={c('export')} items={[audit]} /> : undefined
+
   const yearChoice = years.length > 1 && year && (
     <NativeSelect
       aria-label={c('year')}
@@ -95,8 +103,9 @@ export function CollectionsPage() {
   )
   const page = (body: ReactNode, actions?: ReactNode) => (
     <div className="mx-auto max-w-6xl p-4 md:p-6">
-      {title(actions)}
+      {title(actions ?? auditOnly)}
       {body}
+      {auditOpen && <AuditExportDialog schoolId={schoolId} settings={settings} today={todayIso} onClose={() => setAuditOpen(false)} />}
     </div>
   )
 
@@ -189,10 +198,21 @@ export function CollectionsPage() {
   const settled = !feeType || (!!narrowed.data && !narrowed.isError && !tablePartial)
   const actions = (
     <div className="flex gap-2">
-      <Button variant="outline" className="max-lg:h-11" onClick={download} disabled={!settled}>
-        <Download aria-hidden="true" className="mr-1.5 h-4 w-4" />
-        {c('export')}
-      </Button>
+      {phone ? (
+        <Button variant="outline" className="max-lg:h-11" onClick={download} disabled={!settled}>
+          <Download aria-hidden="true" className="mr-1.5 h-4 w-4" />
+          {c('export')}
+        </Button>
+      ) : (
+        <MoreMenu
+          label={c('export')}
+          text={c('export')}
+          items={[
+            { label: c('exportReport'), icon: <Download className="h-4 w-4" aria-hidden="true" />, onSelect: download, disabled: !settled, disabledReason: settled ? undefined : c('exportWaits') },
+            audit,
+          ]}
+        />
+      )}
       <Button variant="outline" className="max-lg:h-11" onClick={() => window.print()} disabled={!settled}>
         <Printer aria-hidden="true" className="mr-1.5 h-4 w-4" />
         {c('print')}
