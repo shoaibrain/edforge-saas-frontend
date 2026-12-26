@@ -23,6 +23,7 @@ import {
   figureAttrs,
   Button,
   DataTable,
+  ErrorState,
   InlineAlert,
   MobilePageFrame,
   PageHero,
@@ -364,7 +365,8 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
   const notMarked = rows.filter((r) => r.today === 'notTaken').length
   const taken = rows.filter((r) => r.today === 'taken').length
   // Counted from the school's students: a sum over classes counts each once per class.
-  const students = useStudentTotal(data.schoolId, { status: 'active' }).data
+  const total = useStudentTotal(data.schoolId, { status: 'active' })
+  const students = total.data
   const gradeCount = new Set(rows.filter((r) => r.grade).map((r) => r.grade)).size
   const n = (count: number) => <b className="font-semibold text-text-primary">{num(count)}</b>
   // A sentence with its number bold, wherever the language puts it.
@@ -402,6 +404,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
           </>
         )}
       </p>
+      {total.isError && total.data === undefined && <ErrorState size="inline" title={t('classes.facts.studentsFailed')} onRetry={() => void total.refetch()} />}
       {applied === 'nowork' && noWorkRooms > 0 && (
         <p className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
           {counted('classes.noWork.classrooms', noWorkRooms)} · {counted('classes.noWork.classes', noWork.size)}

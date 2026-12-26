@@ -161,7 +161,8 @@ vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object
 vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useRemindAttendance: () => ({ mutate: remindMutate }) }))
 // Which classrooms the server says have had classwork this term; one left out is unknown.
 const classwork: Record<string, boolean> = {}
-vi.mock('../../../../hooks/useStudents', () => ({ useStudentTotal: () => ({ data: 41 }) }))
+const total = vi.hoisted(() => ({ value: { data: 41 as number | undefined, isError: false, refetch: () => {} } }))
+vi.mock('../../../../hooks/useStudents', () => ({ useStudentTotal: () => total.value }))
 vi.mock('../../../../hooks/useSections', () => ({
   sectionKeys: { all: ['sections'] },
   useDownloadRosterPdf: () => ({ mutateAsync: vi.fn() }),
@@ -218,6 +219,13 @@ describe('Classes', () => {
     expect(remindMutate).toHaveBeenCalledWith(expect.objectContaining({ sectionIds: [expect.any(String)] }), expect.anything())
     expect(await screen.findByText(/^Reminded /)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' })).toBeNull()
+  })
+
+  it('says the student count did not load, rather than leaving it out quietly', () => {
+    total.value = { data: undefined, isError: true, refetch: vi.fn() }
+    renderPage()
+    expect(screen.getByText("Couldn't count the students.")).toBeInTheDocument()
+    total.value = { data: 41, isError: false, refetch: () => {} }
   })
 
   it('gives the principal Add a section, and the vice-principal none', () => {

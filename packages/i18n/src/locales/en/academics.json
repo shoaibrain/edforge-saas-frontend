@@ -6428,6 +6428,7 @@
     "addSection": "Add a section",
     "addSectionShort": "Add section",
     "facts": {
+      "studentsFailed": "Couldn't count the students.",
       "grades_one": "grade",
       "grades_other": "grades",
       "classes_one": "class",

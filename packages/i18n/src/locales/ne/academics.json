@@ -6428,6 +6428,7 @@
     "addSection": "सेक्सन थप्नुहोस्",
     "addSectionShort": "सेक्सन थप्नुहोस्",
     "facts": {
+      "studentsFailed": "विद्यार्थी गन्न सकिएन।",
       "grades_one": "कक्षा तह",
       "grades_other": "कक्षा तह",
       "classes_one": "कक्षा",
