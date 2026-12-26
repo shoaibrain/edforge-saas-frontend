@@ -1140,6 +1140,58 @@
     "saved": "Your photo is saved.",
     "notPicture": "Choose a JPEG, PNG or WebP picture."
   },
+  "studentPhotos": {
+    "title": "Student photos",
+    "back": "Settings",
+    "leadOff": "Only the school office adds student photos",
+    "leadOn": "Students 13 to 18 can add their own photo",
+    "switch": "Students 13 to 18 add their own photo",
+    "switchHelp": "Their profile picture only. Off unless the school turns it on.",
+    "turnedOn": "Students 13 to 18 can now add their own photo",
+    "turnedOff": "Only the school office adds student photos",
+    "undo": "Undo",
+    "failedOff": "Couldn’t save, so it’s still off. Check the internet and switch it on again.",
+    "failedOn": "Couldn’t save, so it’s still on. Check the internet and switch it off again.",
+    "needsInternet": "Changing this needs the internet.",
+    "adminOnly": "Only an organization admin can change this.",
+    "offHides": "Switching it off hides their own photos straight away, and the school photo shows again.",
+    "on": "On",
+    "off": "Off",
+    "noAccessTitle": "Student photos are set by the school’s leaders",
+    "noAccessWho": "Only the organization admin and the principal open these settings.",
+    "preview": {
+      "title": "What a student 13 to 18 sees in their account menu",
+      "alt": "Switched off, the account menu has no photo row. Switched on, it has Your picture, Add your own.",
+      "now": "Now",
+      "addOwn": "Add your own",
+      "appearance": "Appearance",
+      "contrast": "Contrast",
+      "language": "Language",
+      "settings": "Settings",
+      "signOut": "Sign out"
+    },
+    "who": {
+      "title": "Who adds a student’s photo",
+      "office": "The school office",
+      "officeHelp": "At admission, and any time after",
+      "always": "Always",
+      "teens": "Students 13 to 18",
+      "teensHelp": "Their own, from Your picture in their account",
+      "under13": "Students under 13",
+      "under13Help": "The office adds theirs",
+      "officeOnly": "Office only"
+    },
+    "which": {
+      "title": "Which picture shows",
+      "own": "Their own photo",
+      "ownHelp": "if they added one",
+      "school": "The school photo",
+      "schoolHelp": "if the office has one",
+      "initials": "Their initials",
+      "initialsHelp": "when there is no photo",
+      "foot": "Other families see a child’s initials, never a photo. ID cards and testing tickets use the school photo."
+    }
+  },
   "notificationSettings": {
     "entry": "Choose what may reach your devices",
     "open": "Open",

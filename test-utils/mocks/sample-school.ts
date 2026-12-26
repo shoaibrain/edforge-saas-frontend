@@ -124,7 +124,7 @@ function byGrade(): Record<string, number> {
   return out
 }
 
-function configuration(): SchoolConfigResponseDto {
+export function configuration(): SchoolConfigResponseDto {
   const stamp = `${SAMPLE.year.startDate}T08:00:00.000Z`
   return {
     schoolId: SAMPLE.school.id,

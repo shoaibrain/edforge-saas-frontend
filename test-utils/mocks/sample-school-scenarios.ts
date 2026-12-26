@@ -21,6 +21,7 @@ import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn } from './sample-school'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
+import { SWITCHES_ON, cashTodayOf, configuration, moneyDashboard, paymentsSummaryOf, scoresAsked } from './sample-school'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
@@ -370,6 +371,20 @@ const sixNotTaken = overviewDay(() => {
   const sections = day.sectionCompletion.sections.map((x) => (late.has(x.sectionId) ? { ...x, isComplete: false, recordedCount: 0, presentCount: undefined, takenAt: undefined } : x))
   return HttpResponse.json({ ...day, sectionCompletion: { ...day.sectionCompletion, sections } })
 })
+const PHOTOS = 'pending-settings-student-photos'
+const photoConfig = '/api/schools/:schoolId/configuration'
+/** The school with students' own photos switched on. */
+const photosOn = http.get(photoConfig, () => HttpResponse.json({ ...configuration(), features: { ...configuration().features, studentSelfPhotoUpload: true } }))
+const PHOTO_SCENARIOS: Record<string, readonly HttpHandler[]> = {
+  [`${PHOTOS}:default`]: [],
+  [`${PHOTOS}:offline`]: [],
+  [`${PHOTOS}:on`]: [photosOn],
+  // The switch is pressed by the capture: the save answers and the school reads as on.
+  [`${PHOTOS}:saved`]: [http.patch(photoConfig, () => HttpResponse.json(configuration()))],
+  [`${PHOTOS}:error`]: [http.patch(photoConfig, failed('The setting'))],
+  // Held only for the page itself: Settings reads the same record before the capture opens the page.
+  [`${PHOTOS}:loading`]: [http.get(photoConfig, ({ request }) => (request.referrer.includes('view=student-photos') || request.headers.get('referer')?.includes('view=student-photos') ? held() : undefined))],
+}
 // Notification settings: each persona's own categories and the titles the design prints for them.
 const PREFS = 'pending-messages-preferences'
 const NOTES: Record<string, ReadonlyArray<readonly [string, string, string]>> = {
@@ -632,6 +647,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'final-inquiries-public-form:default': [
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
   ],
+  ...PHOTO_SCENARIOS,
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),

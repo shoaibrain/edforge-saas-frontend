@@ -97,10 +97,11 @@
     "view-attendance": "उपस्थिति",
     "view-schedule": "तालिका",
     "school-overview": "विद्यालय प्रोफाइल",
-    "school-setup": "विद्यालय सेटअप",
+    "student-photos": "विद्यार्थीका फोटो",
     "academics-setup": "विद्यालय सेटअप",
     "school-attendance": "हाजिरी नीति",
-    "agreements": "सम्झौताहरू"
+    "agreements": "सम्झौताहरू",
+    "school-setup": "विद्यालय सेटअप"
   },
   "group": {
     "main": "मुख्य",

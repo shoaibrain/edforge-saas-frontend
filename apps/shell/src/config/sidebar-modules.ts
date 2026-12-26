@@ -14,6 +14,7 @@
  */
 
 import {
+  Camera,
   GraduationCap,
   GalleryVerticalEnd,
   Users,
@@ -335,6 +336,15 @@ const settingsModule: ModuleConfig = {
           icon: School,
           href: '/settings/school',
           permission: { action: 'view', resource: 'settings:school' },
+          requiresActiveSchool: true,
+        },
+        {
+          id: 'student-photos',
+          label: 'Student photos',
+          icon: Camera,
+          href: '/settings?view=student-photos',
+          permission: { action: 'view', resource: 'settings' },
+          visibleTo: canSeeActivity,
           requiresActiveSchool: true,
         },
         {
