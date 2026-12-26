@@ -17,11 +17,15 @@ export interface CalendarSearch {
   school?: string
   view?: CalendarPageView
   date?: string
+  /** The day and the opened day of the approved Calendar (pages/v2/calendar). */
+  day?: string
+  all?: string
   layers?: string
   lens?: CalendarLens
   event?: string
 }
 
+export const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 const BS_DAY = /^(\d{4})-(\d{2})-(\d{2})$/
 
 export function parseBsDay(value: string | undefined): { year: number; month: number; day: number } | null {
@@ -51,7 +55,9 @@ export function formatLayers(ids: readonly LayerId[]): string {
 const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined)
 
 export function validateCalendarSearch(raw: Record<string, unknown>): CalendarSearch {
-  const view = CALENDAR_VIEWS.find((v) => v === raw.view)
+  // `term` is a view of the approved Calendar only (pages/v2/calendar); the router must not drop it on the way there.
+  const view = raw.view === 'term' ? (raw.view as CalendarPageView) : CALENDAR_VIEWS.find((v) => v === raw.view)
+  const day = text(raw.day)
   const date = text(raw.date)
   const layers = text(raw.layers)
   const parsedLayers = parseLayers(layers)
@@ -59,6 +65,8 @@ export function validateCalendarSearch(raw: Record<string, unknown>): CalendarSe
     school: text(raw.school),
     view,
     date: parseBsDay(date) ? date : undefined,
+    ...(day && ISO_DAY.test(day) && { day }),
+    ...(String(raw.all) === '1' && { all: '1' }),
     layers: parsedLayers ? formatLayers(parsedLayers) : undefined,
     lens: isCalendarLens(raw.lens) ? raw.lens : undefined,
     event: text(raw.event),

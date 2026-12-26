@@ -5,7 +5,7 @@
 // goes back and the dock keeps no Back circle, upright and on its side;
 // Month fits without sideways scroll; the Calendars sheet lists only the
 // layers the role can read; view, date and layers live in the URL and survive
-// Back; parents go to their portal's calendar. /academics/calendar redirects
+// Back; a parent gets the approved Calendar's Schedule (pages/v2/calendar). /academics/calendar redirects
 // to /calendar (QA-01).
 //
 // The page has no rollout flag (S2-11), so every test here always runs.
@@ -149,9 +149,23 @@ test.describe('Calendar on a phone — accountant', () => {
 test.describe('Calendar — parent', () => {
   test.use({ role: 'Parent' })
 
-  test('goes to the portal calendar @phone', async ({ page }) => {
+  test('says it did not load when the year comes back without its days @phone', async ({ page }) => {
+    await page.route('**/api/academics/attendance/school-calendar**', (route) => route.fulfill({ json: {} }))
     await page.goto('/calendar')
-    await expect(page).toHaveURL(/\/parent-portal\/attendance$/)
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+    await expect(page.getByText("This page couldn't open")).toHaveCount(0)
+  })
+
+  test('opens what is coming, with no other view @phone', async ({ page }) => {
+    // The shared mock answers an unnamed read with {}, which no server sends and the page cannot draw.
+    await page.route('**/api/academics/attendance/school-calendar**', (route) =>
+      route.fulfill({ json: { schoolWeek: [0, 1, 2, 3, 4, 5], startDate: '2026-04-14', endDate: '2027-04-13', days: [], months: [], blocks: [], terms: [], exams: [], fees: [] } }),
+    )
+    await page.route('**/api/finance/schools/*/invoices**', (route) => route.fulfill({ json: { items: [] } }))
+    await page.goto('/calendar?view=month')
+    await expect(page.locator('[data-unit="shell-calendar-schedule"]')).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Month' })).toHaveCount(0)
+    await expectNoHorizontalOverflow(page)
   })
 })
 

@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button } from '@edforge/ui'
+import { Button, Skeleton } from '@edforge/ui'
 import { useCollectionNotes, useCreateCollectionNote } from '@edforge/finance-services'
 import type { CollectionNote } from '@edforge/types'
 
@@ -43,7 +43,7 @@ export function FollowUpHistory({ schoolId, studentId, dayLabel, money, canEdit 
     <section className="space-y-3 rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-4">
       <h3 className="text-sm font-semibold text-[rgb(var(--text-primary))]">{k('title')}</h3>
 
-      {notes.isLoading && <div className="h-4 w-2/3 animate-pulse rounded bg-[rgb(var(--background-secondary))]" aria-hidden="true" />}
+      {notes.isLoading && <Skeleton className="h-4 w-2/3" />}
 
       {notes.isError && (
         <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">
@@ -60,7 +60,7 @@ export function FollowUpHistory({ schoolId, studentId, dayLabel, money, canEdit 
           return (
             <article key={note.id} className="space-y-1 border-t border-[rgb(var(--border-primary))] pt-3 first:border-t-0 first:pt-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-[rgb(var(--text-secondary))]">{dayLabel(note.createdAt.slice(0, 10))}</span>
+                <span className="text-xs text-[rgb(var(--text-secondary))]">{dayLabel(note.createdAt)}</span>
                 {note.kind === 'notice' && (
                   <span className="text-sm text-[rgb(var(--text-primary))]">
                     {k('notice', { channel: t(`followUp.channel.${note.channel ?? 'other'}`) })}
