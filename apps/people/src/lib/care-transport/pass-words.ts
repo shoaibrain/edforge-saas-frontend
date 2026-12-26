@@ -8,7 +8,8 @@ export const isOverdue = (until: string, now: number): boolean => Date.parse(unt
 export function clockLabel(until: string, language: string, timeZone?: string): string {
   const at = new Date(until)
   const minutes = new Intl.DateTimeFormat('en-US', { minute: 'numeric', timeZone }).format(at)
-  return new Intl.DateTimeFormat(language, { hour: 'numeric', ...(minutes !== '0' && { minute: '2-digit' }), timeZone }).format(at)
+  // "4 PM" never breaks across two lines.
+  return new Intl.DateTimeFormat(language, { hour: 'numeric', ...(minutes !== '0' && { minute: '2-digit' }), timeZone }).format(at).replace(/\s(?=[AP]M\b)/, '\u00a0')
 }
 
 /** Nothing for today, "tomorrow", else the weekday. `today` is the school's date (YYYY-MM-DD). */
