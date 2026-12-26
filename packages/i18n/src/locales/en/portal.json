@@ -109,12 +109,9 @@
   "fees": {
     "yearOnOneLine": "The year on one line",
     "invoices": "Invoices",
-    "paymentHistory": "Payment History",
     "categoryBreakdown": "By Category",
-    "noPayments": "No payments recorded yet.",
     "allFeesCurrent": "All fees are current",
-    "daysUntilDue": "{{count}} days",
-    "receipt": "Receipt"
+    "daysUntilDue": "{{count}} days"
   },
   "home": {
     "greeting": "Hi, {{name}}.",

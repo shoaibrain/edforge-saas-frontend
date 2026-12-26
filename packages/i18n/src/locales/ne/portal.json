@@ -109,12 +109,9 @@
   "fees": {
     "yearOnOneLine": "एक लाइनमा वर्ष",
     "invoices": "बिलहरू",
-    "paymentHistory": "भुक्तानी इतिहास",
     "categoryBreakdown": "श्रेणी अनुसार",
-    "noPayments": "अझै भुक्तानी रेकर्ड छैन।",
     "allFeesCurrent": "सबै शुल्क चुक्ता छ",
-    "daysUntilDue": "{{count}} दिन",
-    "receipt": "रसिद"
+    "daysUntilDue": "{{count}} दिन"
   },
   "home": {
     "greeting": "नमस्ते, {{name}}।",
