@@ -50,6 +50,7 @@ export const FEATURE_KEYS = [
   'acadDining',
   'acadWardens',
   'acadWardenDecides',
+  'acadResidentialFamily',
   'acadRollCallAlerts',
   'acadInquiries',
   'acadGuardianLinkGrant',

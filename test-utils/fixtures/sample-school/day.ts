@@ -319,6 +319,18 @@ export function absences(): AttendanceListItemDto[] {
   })
 }
 
+/** Today's late arrivals: the ones the drawn rolls name, then others who are in, up to the school's figure. */
+export function lates(): AttendanceListItemDto[] {
+  const out = new Set(absentNames())
+  const named = [...new Set([HOMEROOM_ROLL, ...PERIOD_MARKS].flatMap((r) => Object.keys(r.late)))].filter((n) => !out.has(n))
+  const rest = SAMPLE.classes.flatMap((c) => studentsOf(c).map(name)).filter((n) => !out.has(n) && !(n in LEFT_ON) && !named.includes(n))
+  const saved = at(TODAY, HOMEROOM_ROLL.savedAt)
+  return [...named, ...rest].slice(0, SAMPLE.attendanceToday.late).map((n) => {
+    const s = studentNamed(n)
+    return { attendanceId: relatedId(s.id, 'ae000000'), studentId: s.id, studentName: n, schoolId: SCHOOL, academicYearId: SAMPLE.year.id, date: TODAY, status: 'late', attendanceType: 'daily', parentNotified: false, locationVerified: false, createdAt: saved, updatedAt: saved }
+  })
+}
+
 /** A class's saved marks today: Grade 8 B's homeroom and the two subject classes marked so far. No other class's are drawn student by student. */
 export function sectionAttendance(s: SampleSection, day: string): SectionAttendanceResponseDto[] {
   const roll = s.lesson ? marksOf(s.lesson) : s.class.key === HOMEROOM_ROLL.classKey ? HOMEROOM_ROLL : undefined
@@ -413,6 +425,16 @@ export const STUDENT_LEAVE: readonly StudentLeaveResponseDto[] = [
     return { ...asked, status: 'approved', decidedBy: SAMPLE.personas.find((p) => p.id === 'principal')!.userId, decidedAt: STAMP, version: 2 }
   }),
 ]
+
+/**
+ * A child's leave that is already over, as the family's sheet draws it. Not part of
+ * STUDENT_LEAVE: the queues list only what waits and what is coming.
+ */
+export const EARLIER_LEAVE: readonly StudentLeaveResponseDto[] = ((): StudentLeaveResponseDto[] => {
+  const { id } = studentNamed('Ethan Carter')
+  const asked = studentLeaveDto({ id: relatedId(id, '1eaf0001'), studentId: id, type: 'Sick', from: '2027-02-02', to: '2027-02-02', days: 1, askedAt: STAMP })
+  return [{ ...asked, status: 'approved', decidedBy: SAMPLE.personas.find((p) => p.id === 'teacher')!.userId, decidedAt: STAMP, version: 2 }]
+})()
 
 /**
  * The leave queue as the server answers it: a leader reads the school, a teacher only their own students,
