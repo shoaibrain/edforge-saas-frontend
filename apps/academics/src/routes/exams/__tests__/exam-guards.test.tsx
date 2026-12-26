@@ -109,6 +109,43 @@ describe('Closing before the last exam day (EXM-1)', () => {
   })
 })
 
+describe('Closing or publishing with marks missing', () => {
+  it('"Close exam anyway" sends the acknowledgement and keeps the early-close reason', async () => {
+    withExam({ status: 'in_progress', endDate: day(3) })
+    apiPatch.mockRejectedValueOnce(conflict({ code: 'EXAM_MARKS_MISSING', marksLeft: 4 })).mockResolvedValue(makeExam({ examId: 'mid', examName: 'Exam X', status: 'closed' }))
+    renderPage()
+    const primary = await screen.findByRole('button', { name: 'Close exam and build results' })
+    await waitFor(() => expect(primary).not.toBeDisabled())
+    fireEvent.click(primary)
+    const sheet = await screen.findByRole('alertdialog')
+    fireEvent.change(within(sheet).getByRole('textbox', { name: /Why close early/ }), { target: { value: 'The last paper moved to an earlier day.' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Close exam and build results' }))
+    const ask = await screen.findByRole('alertdialog', { name: 'Some marks are still missing' })
+    fireEvent.click(within(ask).getByRole('button', { name: 'Close exam anyway' }))
+    await waitFor(() => expect(statusCalls()).toHaveLength(2))
+    expect(statusCalls()[1]![1]).toEqual({ targetStatus: 'closed', overrideReason: 'The last paper moved to an earlier day.', acknowledgeMissingMarks: true })
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+  })
+
+  it('says so when "Publish exam anyway" fails', async () => {
+    params.current = { examId: 'unit' }
+    const cards = [{ cardId: 'a', enrollmentId: 'en-a', status: 'draft', courseScores: [], totalScore: 0, totalMaxMarks: 100, classTeacherRemark: 'Steady work.', conduct: 'Good' }]
+    withExam({ status: 'closed', resultGenerationStatus: 'generated' }, (url) => (url === '/academics/result-cards' ? { items: cards, hasMore: false } : url === '/academics/result-cards/a' ? cards[0] : undefined))
+    let statusTries = 0
+    apiPatch.mockImplementation(async (url: string) => {
+      if (!url.includes('/status')) return { status: 'published' }
+      if (++statusTries === 1) throw conflict({ code: 'EXAM_MARKS_MISSING', marksLeft: 4 })
+      throw new Error('offline')
+    })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Publish exam/ }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: /Publish exam/ }))
+    const ask = await screen.findByRole('alertdialog', { name: 'Some marks are still missing' })
+    fireEvent.click(within(ask).getByRole('button', { name: 'Publish exam anyway' }))
+    expect(await within(ask).findByRole('alert')).toHaveTextContent(/1 of 1/)
+  })
+})
+
 describe('Publishing with cards missing a remark or conduct (EXM-2)', () => {
   const card = (id: string, o: Record<string, unknown> = {}) => ({ cardId: id, enrollmentId: `en-${id}`, status: 'draft', courseScores: [], totalScore: 0, totalMaxMarks: 100, classTeacherRemark: 'Steady work.', conduct: 'Good', ...o })
 
