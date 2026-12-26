@@ -107,3 +107,13 @@ describe('runPublish: cards missing a remark or conduct (EXM-2)', () => {
     expect(okDeps.publishExam).toHaveBeenCalledWith('e', 's', { acknowledgeMissingMarks: true })
   })
 })
+
+describe('runPublish when publish-all gets no answer', () => {
+  it('goes card by card, skipping what already went out, and publishes the exam', async () => {
+    const d = deps([card('a'), card('b')])
+    d.bulkPublish = vi.fn(async () => { throw new Error('timeout') })
+    d.readCard = vi.fn(async (c) => (c.cardId === 'a' ? { ...c, status: 'published' } as ResultCardResponseDto : c))
+    await expect(runPublish(exam, d, () => {})).resolves.toMatchObject({ ok: true, done: 2, total: 2 })
+    expect(d.order).toEqual(['pub:b', 'exam'])
+  })
+})
