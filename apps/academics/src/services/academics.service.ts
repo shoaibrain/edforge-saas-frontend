@@ -512,10 +512,8 @@ export async function getStudents(
  * Get student by ID
  * GET /academics/students/:id?schoolId=
  */
-export async function getStudent(studentId: string, schoolId?: string): Promise<StudentResponseDto> {
-  const params: Record<string, unknown> = {}
-  if (schoolId) params.schoolId = schoolId
-  return apiGet<StudentResponseDto>(`/academics/students/${studentId}`, params)
+export async function getStudent(studentId: string, schoolId: string): Promise<StudentResponseDto> {
+  return apiGet<StudentResponseDto>(`/academics/students/${studentId}`, { schoolId })
 }
 
 /**
@@ -532,10 +530,8 @@ export async function getStudentAtSchool(studentId: string, schoolId: string): P
  *
  * GET /academics/students/:id/profile
  */
-export async function getStudentProfile(studentId: string, schoolId?: string): Promise<StudentProfileResponseDto> {
-  const params: Record<string, unknown> = {}
-  if (schoolId) params.schoolId = schoolId
-  return apiGet<StudentProfileResponseDto>(`/academics/students/${studentId}/profile`, params)
+export async function getStudentProfile(studentId: string, schoolId: string): Promise<StudentProfileResponseDto> {
+  return apiGet<StudentProfileResponseDto>(`/academics/students/${studentId}/profile`, { schoolId })
 }
 
 /**
@@ -545,12 +541,9 @@ export async function getStudentProfile(studentId: string, schoolId?: string): P
 export async function updateStudent(
   studentId: string,
   data: UpdateStudentDto,
-  schoolId?: string,
+  schoolId: string,
 ): Promise<StudentResponseDto> {
-  const url = schoolId
-    ? `/academics/students/${studentId}?schoolId=${schoolId}`
-    : `/academics/students/${studentId}`
-  return apiPatch<StudentResponseDto>(url, data)
+  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}?schoolId=${encodeURIComponent(schoolId)}`, data)
 }
 
 /**
@@ -600,11 +593,8 @@ export async function createStudent(
  * Delete student
  * DELETE /academics/students/:id?schoolId=
  */
-export async function deleteStudent(studentId: string, schoolId?: string): Promise<void> {
-  const url = schoolId
-    ? `/academics/students/${studentId}?schoolId=${schoolId}`
-    : `/academics/students/${studentId}`
-  return apiDelete(url)
+export async function deleteStudent(studentId: string, schoolId: string): Promise<void> {
+  return apiDelete(`/academics/students/${studentId}?schoolId=${encodeURIComponent(schoolId)}`)
 }
 
 // ============================================================================
@@ -1113,7 +1103,9 @@ export async function getStudentSections(
  * POST /academics/sections/check
  */
 export async function checkSection(body: CheckSectionRequest): Promise<CheckSectionResponse> {
-  return apiPost<CheckSectionResponse>('/academics/sections/check', body)
+  // The server's permission guard reads the school from the query or the top of the body; a create nests it.
+  const schoolId = body.mode === 'create' ? body.section.schoolId : body.schoolId
+  return apiPost<CheckSectionResponse>(`/academics/sections/check?schoolId=${encodeURIComponent(schoolId)}`, body)
 }
 
 /**
@@ -1466,12 +1458,9 @@ export async function updateSectionAttendance(
   sectionId: string,
   studentId: string,
   data: { status?: AttendanceStatus; notes?: string; excuseReason?: string; expectedVersion?: number; mutationId?: string },
-  schoolId?: string,
+  schoolId: string,
 ): Promise<SectionAttendanceRecord> {
-  const url = schoolId
-    ? `/academics/section-attendance/${date}/${sectionId}/${studentId}?schoolId=${schoolId}`
-    : `/academics/section-attendance/${date}/${sectionId}/${studentId}`
-  return apiPatch<SectionAttendanceRecord>(url, data)
+  return apiPatch<SectionAttendanceRecord>(`/academics/section-attendance/${date}/${sectionId}/${studentId}?schoolId=${encodeURIComponent(schoolId)}`, data)
 }
 
 /**

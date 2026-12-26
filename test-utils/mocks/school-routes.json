@@ -1,5 +1,5 @@
 {
- "serverSha": "6036daadf048877840b5e24e9411d143965f17bd",
+ "serverSha": "14793eb61e8edf43a2cfc5e94d4e88d1f0c6e73d",
  "routes": [
   "DELETE /academics/classwork/:itemId query",
   "DELETE /academics/classwork/:itemId/attachments/:attachmentId query-or-body",

@@ -1,5 +1,6 @@
 import { useQueries } from '@tanstack/react-query'
 import { isRestrictedContact, mayReachContact, type ContactSnapshot } from '@edforge/types'
+import { requireSchool } from '../lib/school/require-school'
 import { getStudent } from '../services/academics.service'
 import { studentKeys } from './useStudents'
 
@@ -13,7 +14,8 @@ export function useContactReach(studentIds: readonly string[], schoolId?: string
     queries: ids.map((studentId) => ({
       // The server refuses a read that names no school to everyone but the tenant admin.
       queryKey: schoolId ? studentKeys.atSchool(studentId, schoolId) : studentKeys.detail(studentId),
-      queryFn: () => getStudent(studentId, schoolId),
+      queryFn: () => getStudent(studentId, requireSchool(schoolId)),
+      enabled: !!schoolId,
       staleTime: 5 * 60 * 1000,
     })),
   })
