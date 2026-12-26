@@ -9,5 +9,5 @@ export async function guardiansNow(studentId: string, schoolId: string | null | 
   const student = await getStudent(studentId, schoolId ?? undefined)
   const { withheldFields } = student as { withheldFields?: string[] }
   if (withheldFields?.includes('guardians')) throw new Error('guardians-not-read')
-  return { guardians: student.guardians ?? [], version: (student as { version?: number }).version, updatedAt: student.updatedAt }
+  return student.guardians ?? []
 }
