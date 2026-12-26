@@ -3629,6 +3629,7 @@
     "counting": "Counting this year's bills for this fee…"
   },
   "overviewPage": {
+    "chartsPartial": "The server read only part of the bills and payments, so the figures below are incomplete.",
     "phone": {
       "title": "Finance",
       "search": "Find a student to take a payment",

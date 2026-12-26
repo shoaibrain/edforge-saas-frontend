@@ -143,6 +143,7 @@ function OverviewBody({ data }: { data: FinanceOverview }) {
       {band}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22.5rem)]">
         <div className="flex min-w-0 flex-col gap-4">
+          {data.server?.truncated && <InlineAlert variant="warning">{k('chartsPartial')}</InlineAlert>}
           {data.owed?.ok && <OwedByAgeChart owed={data.owed} short={data.currency.formatShort} />}
           <DailyCollectionsChart data={data} />
           <MonthlyCollectionsChart data={data} />
