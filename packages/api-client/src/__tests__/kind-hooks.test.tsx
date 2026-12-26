@@ -60,6 +60,7 @@ const healthRoom = [
   read('useHealthVisit', () => kinds.useHealthVisit(S, 'v1'), '/academics/health-room/visits/v1', { schoolId: S }),
   write('useRecordVisit', () => kinds.useRecordVisit(S), { studentId: 'st1' }, 'POST', '/academics/health-room/visits', { schoolId: S, studentId: 'st1' }),
   write('useUpdateVisit', () => kinds.useUpdateVisit(S), { visitId: 'v1', why: 'injury' }, 'PATCH', '/academics/health-room/visits/v1', { schoolId: S, why: 'injury' }),
+  write('useSetHealthRoom', () => kinds.useSetHealthRoom(S), { beds: 2, chairs: 1 }, 'PUT', '/academics/health-room/room', { schoolId: S, beds: 2, chairs: 1 }),
   write('useGiveDose', () => kinds.useGiveDose(S), { orderId: 'o1', studentId: 'st1' }, 'POST', '/academics/health-room/orders/o1/doses', { schoolId: S, studentId: 'st1' }),
 ]
 
