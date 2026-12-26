@@ -119,8 +119,8 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const bell = useSchoolBell(onTheBell ? day : '')
   const listBells = useSchoolBells(listed ? range : undefined, view === 'week' ? range.from : day)
   const own = useOwnPeriods({ from: week[0]!.date, to: week[6]!.date })
-  // A student's own classes are on their Day. Schedule and a phone's Week name only the next one.
-  const next = role === 'student' && (view === 'schedule' || (view === 'week' && phone)) && !filters.find && !filters.hidden.has('events') ? nextClass(own.periods, today, clock.minute) : undefined
+  // A student's own classes are on their Day. Schedule and a phone's Week and Month name only the next one.
+  const next = role === 'student' && (view === 'schedule' || (phone && (view === 'week' || view === 'month'))) && !filters.find && !filters.hidden.has('events') ? nextClass(own.periods, today, clock.minute) : undefined
   const behind = event.item && view === 'week' && !phone ? [...items, event.item] : next ? [next, ...items] : items
 
   const at = `${view} ${day} ${place.all}`
@@ -183,7 +183,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
     return def.short ?? def.word
   })
   // A student's next class and a teacher's week come from their timetable: a failed read says so, never "no class".
-  const classesLost = own.isError && (role === 'student' ? view === 'schedule' || (view === 'week' && phone) : role === 'teacher' && view === 'week')
+  const classesLost = own.isError && (role === 'student' ? view === 'schedule' || (phone && (view === 'week' || view === 'month')) : role === 'teacher' && view === 'week')
   const lost = calendar.isError || (school.isError && !school.dates) || (onTheBell && bell.isError)
   const loading = !read || school.isLoading || weekLoading || bell.isLoading || listBells.isLoading || (view === 'week' && own.isLoading)
 

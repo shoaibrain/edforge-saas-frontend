@@ -206,7 +206,7 @@ export function OwnDayPane({ scene }: { scene: Scene }) {
     })
     rows = [...timetableRows(bell, lessons, at), ...hours.map((row): OwnDayRow => ({ ...row, type: 'free' }))].sort(byStart)
   } else if (role === 'student') {
-    const lessons = student.periods.map(({ id, period, subject, title, where }) => ({ id, period, title: subject ?? title, ...(where && { detail: where }) }))
+    const lessons = student.periods.map(({ id, period, subject, title, where, teacher: who }) => ({ id, period, title: subject ?? title, ...((where || who) && { detail: [where, who].filter(Boolean).join(' · ') }) }))
     rows = timetableRows(bell, lessons, { ...at, progress: isToday, fromNow: isToday && phone })
   } else {
     rows = hours
@@ -216,7 +216,7 @@ export function OwnDayPane({ scene }: { scene: Scene }) {
   const look = lookOf(scene, teacher.lessons)
   return (
     <>
-      <CalendarPane aside={!phone && look && <QuickLookColumn {...look} />}>
+      <CalendarPane aside={!phone && look && <QuickLookColumn {...look} />} className="phone:rounded-[18px]">
         {rows.length + coming.length === 0 ? (
           <EmptyLine>{WORDS.nothing(isToday ? 'Today' : dates.weekday(place.day))}</EmptyLine>
         ) : (
