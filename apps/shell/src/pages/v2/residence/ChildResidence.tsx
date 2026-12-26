@@ -10,6 +10,8 @@ import { readApiError } from '@edforge/api-client/errors'
 import type { FamilyResidentialPass } from '@edforge/api-client/hooks'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
+import { localDigits } from '@edforge/date-utils'
+import { formatGradeLabel } from '@edforge/types'
 import { Avatar, Button, Drawer, DrawerFooter, EmptyState, ErrorState, NoAccess, OfflineBanner, RecordGroup, RecordRow, Skeleton, StatusWord, useOnlineStatus, type StatusWordTone } from '@edforge/ui'
 import { toast } from 'sonner'
 import { PortalRoleProvider } from '../../../lib/portal-role'
@@ -146,6 +148,15 @@ function useRowWords(name: string, answered: Answer | undefined) {
   }
 }
 
+/** "Grade 9 A · Girls’ residence". */
+function Sub({ child, residence }: { child: ChildOfMine; residence?: string }) {
+  const { t, i18n } = useTranslation('portal')
+  const level = child.gradeLevel
+  const grade = !level ? '' : /^\d+$/.test(level) ? t('familyToday.grade', { grade: localDigits(level, i18n.language) }) : formatGradeLabel(level)
+  const line = [child.section && grade ? `${grade} ${child.section}` : grade, residence].filter(Boolean).join(' · ')
+  return line ? <p className="m-0 -mt-3 text-sm text-text-secondary">{line}</p> : null
+}
+
 function Body({ schoolId, child }: { schoolId: string; child: ChildOfMine }) {
   const { t } = useTranslation('portal')
   const read = useChildPasses(schoolId, child.studentId)
@@ -180,6 +191,7 @@ function Body({ schoolId, child }: { schoolId: string; child: ChildOfMine }) {
 
   return (
     <>
+      <Sub child={child} residence={room?.residenceName} />
       <div className="grid gap-6 lg:grid-cols-2" data-clarity-mask="true">
         <div className="flex min-w-0 flex-col gap-6">
           {waiting && late && <TooLate schoolId={schoolId} child={child} pass={waiting} />}
