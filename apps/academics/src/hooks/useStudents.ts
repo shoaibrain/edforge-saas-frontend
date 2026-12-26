@@ -367,7 +367,7 @@ export function useUpdateStudent() {
     StudentResponseDto,
     Error,
     /** `silent`: the caller reports the outcome itself (it saves more than the profile). */
-    { studentId: string; data: UpdateStudentDto; silent?: boolean }
+    { studentId: string; data: UpdateStudentDto & { expectedVersion?: number }; silent?: boolean }
   >({
     mutationFn: ({ studentId, data }) => updateStudent(studentId, data),
     onSuccess: (data, variables) => {
@@ -414,9 +414,9 @@ export function useUpdateStudentDescriptors() {
   return useMutation<
     StudentResponseDto,
     Error,
-    { studentId: string; data: StudentDescriptorPatchInput }
+    { studentId: string; data: StudentDescriptorPatchInput; expectedVersion?: number }
   >({
-    mutationFn: ({ studentId, data }) => updateStudentDescriptors(studentId, data),
+    mutationFn: ({ studentId, data, expectedVersion }) => updateStudentDescriptors(studentId, data, expectedVersion),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
       queryClient.setQueryData(studentKeys.detail(variables.studentId), data)
@@ -425,7 +425,15 @@ export function useUpdateStudentDescriptors() {
       })
       toast.success('Demographics updated')
     },
-    onError: (error) => {
+    onError: (error, variables) => {
+      if (isVersionConflict(error)) {
+        void onVersionConflict(
+          queryClient,
+          [studentKeys.detail(variables.studentId), studentKeys.profile(variables.studentId)],
+          i18n.t('common:conflict.reloaded'),
+        )
+        return
+      }
       const parsed = parseApiError(error)
       showErrorToast(parsed.message, error)
     },
