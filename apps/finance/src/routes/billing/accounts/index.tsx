@@ -306,7 +306,7 @@ function DesktopStudentAccounts() {
             emptyText={emptyText}
             onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, show: undefined, chip: 'all', status: undefined }) : undefined}
             footer={footer}
-            unordered={!list.ordered}
+            unordered={!list.ordered || (searching && list.hasMore)}
           />
           {selected && (
             <div className="xl:sticky xl:top-4">

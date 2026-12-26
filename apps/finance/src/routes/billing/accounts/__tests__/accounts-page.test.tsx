@@ -175,6 +175,17 @@ describe('Student accounts', () => {
     expect(h.loadMore).toHaveBeenCalled()
   })
 
+  it('claims no most-owed order over a search that has more matches to load', () => {
+    const owedHeading = () => screen.getByRole('columnheader', { name: /owed/i })
+    h.search = { q: 'aa' }
+    render(<Page />)
+    expect(owedHeading()).toHaveAttribute('aria-sort', 'descending')
+    cleanup()
+    h.hasMore = true
+    render(<Page />)
+    expect(owedHeading()).not.toHaveAttribute('aria-sort')
+  })
+
   it('says how many of the total are loaded, and Export waits until every row is', () => {
     h.hasMore = true
     render(<Page />)
