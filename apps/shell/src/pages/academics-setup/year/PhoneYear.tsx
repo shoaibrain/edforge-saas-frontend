@@ -207,11 +207,11 @@ function PhoneYearList(props: PlannerProps) {
 
       <GroupedList
         header={t('year.week.title')}
-        footer={week.lock ? (week.lock.next ? t('year.week.lockedNoteNext', { year: week.lock.year, next: week.lock.next }) : t('year.week.lockedNote', { year: week.lock.year })) : undefined}
+        footer={week.lock ? (week.lock.next ? t('year.week.lockedNoteNext', { year: week.lock.year, next: week.lock.next }) : t('year.week.lockedNote', { year: week.lock.year })) : week.coming}
       >
         <ListRow
           title={t('year.week.days')}
-          subtitle={[week.text || t('year.week.notSet'), week.coming].filter(Boolean).join(' · ')}
+          subtitle={week.text || t('year.week.notSet')}
           value={
             week.lock ? (
               <span className="inline-flex items-center gap-1 text-sm text-[rgb(var(--text-secondary))]">

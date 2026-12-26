@@ -21,6 +21,9 @@ import type { Ledger, PlanCalendar, PlanTerm } from './plan'
 import { openDaysText } from './view'
 import { defaultStart, sameWeek, weekChangeBody, weekEffect, type WeekChangeBody } from './weekChange'
 
+/** The sheet has the grouped list's own surface, so its groups take the page's. */
+const FILLED = '[&>ul]:bg-[rgb(var(--background-primary))]'
+
 interface ComingWeek {
   from: string
   schoolDays: number[]
@@ -140,7 +143,7 @@ function SchoolDaysForm({ schoolId, schoolName, days, coming, maxDaysAhead, toda
                     'min-h-11 rounded-full text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[rgb(var(--tint))]',
                     on
                       ? 'bg-[rgb(var(--tint)/0.14)] font-semibold text-[rgb(var(--tint-ink))] ring-2 ring-inset ring-[rgb(var(--tint))]'
-                      : 'bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-secondary))]',
+                      : 'bg-[rgb(var(--background-primary))] text-[rgb(var(--text-secondary))]',
                   )}
                 >
                   {weekdayName(d, language, 'short')}
@@ -157,7 +160,7 @@ function SchoolDaysForm({ schoolId, schoolName, days, coming, maxDaysAhead, toda
         </section>
 
         {differs && picked.length > 0 && (
-          <GroupedList header={t('year.days.when')} headingLevel={3}>
+          <GroupedList header={t('year.days.when')} headingLevel={3} className={FILLED}>
             <li className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-4 py-2">
               <label htmlFor="school-days-from" className="text-base text-[rgb(var(--text-primary))]">
                 {t('year.days.starts')}
@@ -193,11 +196,11 @@ function SchoolDaysForm({ schoolId, schoolName, days, coming, maxDaysAhead, toda
 
         {effect && (
           <>
-            <GroupedList header={t('year.days.stays')} headingLevel={3}>
+            <GroupedList header={t('year.days.stays')} headingLevel={3} className={FILLED}>
               <ListRow title={t('year.days.before', { date: date(from) })} subtitle={t('year.days.beforeSay')} />
               <ListRow title={t('year.days.kept')} subtitle={t('year.days.keptSay')} />
             </GroupedList>
-            <GroupedList header={t('year.days.changes')} headingLevel={3}>
+            <GroupedList header={t('year.days.changes')} headingLevel={3} className={FILLED}>
               {effect.stopping.map((d) => (
                 <ListRow key={d.weekday} title={weekdayName(d.weekday, language)} subtitle={t('year.days.noSchool')} value={ledger ? t('year.days.fewer', { count: d.days, n: num(d.days) }) : undefined} />
               ))}
