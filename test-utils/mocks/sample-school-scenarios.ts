@@ -9,16 +9,18 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf, staffNamed, userIdOf, workspaceSettingsDto, staffDto, academicYearDto } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, SECTIONS, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
+import { SAMPLE, classByKey, name, relatedId, studentNamed, studentsOf, sampleFamily, workspaceSettingsDto, staffDto, staffNamed, userIdOf, academicYearDto } from '../fixtures/sample-school'
+import { SECTIONS, addDays, at, attendanceOverview, lessonSectionDto, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
-import { DRAWN_INVOICE, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, drawnAccount, expectedNotes, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice } from '../fixtures/sample-school/money'
-import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
-import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn } from './sample-school'
+import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
+import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
+import { scoresAsked, SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, switchesOn, configuration } from './sample-school'
+import { coverHandlers, drawnOffer } from './sample-school-cover'
+import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 
@@ -91,6 +93,8 @@ const TODAY_PAGE = 'shell-today-today'
 const STUDENT_TODAY = 'shell-today-student'
 const A = '/api/academics'
 const SCORES = 'academics-classes-marks'
+const COVER = 'academics-timetable-cover'
+const coverFails = (status = 500) => HttpResponse.json({ message: 'The cover could not be saved' }, { status })
 const STUDENTS = 'academics-students-list'
 const students = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/students', answer)
 /**
@@ -343,6 +347,22 @@ function staffAllIn(): HttpHandler[] {
 }
 const staffList = (answer: Parameters<typeof http.get>[1]) => http.get('/api/staff', answer)
 
+/** Add a section's drawing copies 7 B's eight subjects and finds every room in use; the school's own data names neither. */
+const SEVEN_B = ['English', 'Spanish', 'Math', 'Science', 'History', 'Computing', 'Health', 'Art'].map((subject, i) => ({
+  ...lessonSectionDto({ classKey: '7B', subject, area: 'other', teacher: 'Stuart Bennett', meets: [] }),
+  sectionId: relatedId(classByKey('7B').id, `ab${String(i).padStart(6, '0')}`),
+}))
+const ADD_SECTION = [
+  http.get(`${A}/sections`, ({ request }) => {
+    if (new URL(request.url).searchParams.get('view')) return undefined
+    const items = [...SECTIONS.map((x) => x.dto), ...SEVEN_B]
+    return HttpResponse.json({ items, hasMore: false, total: items.length })
+  }),
+  http.get('/api/schools/:schoolId/locations', () => {
+    const rooms = [...new Set(SAMPLE.classes.map((c) => c.room).filter(Boolean))]
+    return HttpResponse.json({ items: rooms.map((room, i) => ({ locationId: relatedId(SAMPLE.school.id, `10c${String(i).padStart(5, '0')}`), schoolId: SAMPLE.school.id, roomNumber: room, isActive: true })), hasMore: false })
+  }),
+]
 const NEW = 'shell-today-new-school'
 const none = () => HttpResponse.json({ items: [], hasMore: false })
 /** A school before its first day with nobody enrolled: no timetable and no fees yet. */
@@ -370,6 +390,20 @@ const sixNotTaken = overviewDay(() => {
   const sections = day.sectionCompletion.sections.map((x) => (late.has(x.sectionId) ? { ...x, isComplete: false, recordedCount: 0, presentCount: undefined, takenAt: undefined } : x))
   return HttpResponse.json({ ...day, sectionCompletion: { ...day.sectionCompletion, sections } })
 })
+const PHOTOS = 'pending-settings-student-photos'
+const photoConfig = '/api/schools/:schoolId/configuration'
+/** The school with students' own photos switched on. */
+const photosOn = http.get(photoConfig, () => HttpResponse.json({ ...configuration(), features: { ...configuration().features, studentSelfPhotoUpload: true } }))
+const PHOTO_SCENARIOS: Record<string, readonly HttpHandler[]> = {
+  [`${PHOTOS}:default`]: [],
+  [`${PHOTOS}:offline`]: [],
+  [`${PHOTOS}:on`]: [photosOn],
+  // The switch is pressed by the capture: the save answers and the school reads as on.
+  [`${PHOTOS}:saved`]: [http.patch(photoConfig, () => HttpResponse.json(configuration()))],
+  [`${PHOTOS}:error`]: [http.patch(photoConfig, failed('The setting'))],
+  // Held only for the page itself: Settings reads the same record before the capture opens the page.
+  [`${PHOTOS}:loading`]: [http.get(photoConfig, ({ request }) => (request.referrer.includes('view=student-photos') || request.headers.get('referer')?.includes('view=student-photos') ? held() : undefined))],
+}
 // Notification settings: each persona's own categories and the titles the design prints for them.
 const PREFS = 'pending-messages-preferences'
 const NOTES: Record<string, ReadonlyArray<readonly [string, string, string]>> = {
@@ -537,8 +571,29 @@ const absentMorning: HttpHandler[] = [
     return HttpResponse.json(mine ? { ...all, items: all.items.filter((s) => TAUGHT.includes(s.sectionName ?? '')) } : all)
   }),
 ]
+const RULES = 'people-transport-transport-rules'
+const rulesPath = '/api/academics/transport/rules'
+/** The rules the frame draws (TR-1..TR-8). */
+const rules = (over: Record<string, unknown> = {}) => ({
+  schoolId: configuration().schoolId,
+  rules: {
+    busAideRequired: true, womanAideWhereGirlsRide: true, emptyBusCheckRequired: true, stopWaitMinutes: 2, walkHomeFromGrade: '6',
+    noCollectPlace: 'the homework club', missingToPrincipalMinutes: 10, afternoonChangeCutoff: '11:30',
+    requiredPapers: ['vehicle_registration', 'vehicle_insurance', 'vehicle_inspection', 'vehicle_other'], paperReminderDays: 14, nonStaffCrewTripLogin: false, ...over,
+  },
+})
+const rulesRead = http.get(rulesPath, () => HttpResponse.json(rules()))
+const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
+  [`${RULES}:default`]: [rulesRead],
+  [`${RULES}:offline`]: [rulesRead],
+  [`${RULES}:changed`]: [rulesRead],
+  [`${RULES}:saved`]: [rulesRead, http.patch(rulesPath, () => HttpResponse.json(rules({ stopWaitMinutes: 3 })))],
+  [`${RULES}:error`]: [http.get(rulesPath, failed('The transport rules'))],
+  [`${RULES}:loading`]: [http.get(rulesPath, held)],
+}
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
   'finance-reports-collections:empty': [
@@ -611,6 +666,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${MESSAGES}:loading`]: inbox(held),
   [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
   [`${MESSAGES}:offline`]: [],
+  [`${MESSAGES}:big`]: [],
+  [`${MESSAGES}:second`]: [],
   'final-notices-board:default': [],
   'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
   'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
@@ -632,6 +689,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   'final-inquiries-public-form:default': [
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
   ],
+  ...PHOTO_SCENARIOS,
+  ...RULES_SCENARIOS,
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
@@ -774,6 +833,28 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${SCORES}:error`]: [scores(() => HttpResponse.json({ message: 'Scores could not be read' }, { status: 500 }))],
   [`${SCORES}:loading`]: [scores(held)],
 
+  // The whole school's week as the design draws it.
+  ...Object.fromEntries(['default', 'quicklook', 'find', 'week', 'school', 'offline'].map((state) => [`academics-timetable-whole-school:${state}`, timetableHandlers()])),
+  'academics-timetable-whole-school:friday': [...timetableHandlers(), ...winterPaperHandlers()],
+  'academics-timetable-whole-school:no-access': [http.get('/api/academics/sections', ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? HttpResponse.json({ message: 'Forbidden' }, { status: 403 }) : undefined))],
+  'academics-timetable-whole-school:big': timetableHandlers({ big: true }),
+  'academics-timetable-whole-school:empty': [http.get('/api/academics/sections', ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? HttpResponse.json({ date: '2027-02-10', schoolId: SAMPLE.school.id, isSchoolDay: true, bell: null, periods: [] }) : undefined))],
+  'academics-timetable-whole-school:error': [http.get('/api/academics/sections', ({ request }) => (new URL(request.url).searchParams.get('view') === 'timetable' ? HttpResponse.json({ message: 'The timetable could not be read' }, { status: 500 }) : undefined))],
+  'academics-timetable-whole-school:loading': [http.get('/api/academics/sections', async ({ request }) => { if (new URL(request.url).searchParams.get('view') === 'timetable') await delay('infinite') })],
+  [`${COVER}:default`]: [],
+  // Elena Cooper was asked at 10:48 AM and hasn't answered.
+  [`${COVER}:asked`]: coverHandlers({ persona: 'admin', offers: [drawnOffer('asked')] }),
+  // Elena Cooper took it at 10:48 AM.
+  [`${COVER}:covered`]: coverHandlers({ persona: 'admin', offers: [drawnOffer('covered')] }),
+  // Undo was pressed and Elena Cooper couldn't be told (the capture presses Undo).
+  [`${COVER}:untold`]: coverHandlers({ persona: 'admin', offers: [drawnOffer('covered')], told: false }),
+  // The sheet as it was read; the browser is offline from then on (the capture's steps turn it off).
+  [`${COVER}:offline`]: [],
+  // Assign was pressed and the server didn't take it (the capture presses Assign).
+  [`${COVER}:save-error`]: [http.post('/api/academics/cover-offers', () => coverFails()), http.patch('/api/academics/cover-offers/:offerId', () => coverFails())],
+  [`${COVER}:error`]: [http.get('/api/academics/cover-offers', ({ request }) => (new URL(request.url).searchParams.get('view') === 'free' ? coverFails() : undefined))],
+  [`${COVER}:loading`]: [http.get('/api/academics/cover-offers', held)],
+  [`${COVER}:no-access`]: [http.get('/api/academics/cover-offers', () => HttpResponse.json({ code: 'COVER_LEADERS_ONLY', message: 'Only leaders can arrange cover' }, { status: 403 }))],
   // Grade 8 B at 9:41 AM or later: the school's own marks are the saved roll (Owen Wright late at 9:36 AM, Simon Myers absent).
   [`${ROLL}:default`]: [],
   [`${ROLL}:alert`]: [nursesLine],
