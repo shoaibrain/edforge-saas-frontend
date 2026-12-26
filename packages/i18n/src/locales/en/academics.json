@@ -5165,6 +5165,7 @@
         "checking_other": "Checking {{count}} rows…",
         "checkFailed": "The rows couldn't be checked: {{message}}",
         "checkAgain": "Try again",
+        "addClassFailed": "Class {{name}} couldn't be added. Check the rows again.",
         "enrollNeedsBackground": "Admitting students into the year runs in the background. Import again.",
         "recent": {
           "title": "Recent imports",
@@ -5198,6 +5199,7 @@
           "dayFirst": "No, day first",
           "class": "{{n}} row says “{{value}}”. Which class is that?",
           "class_other": "{{n}} rows say “{{value}}”. Which class is that?",
+          "addClass": "Add class {{name}}",
           "noClass": "Add without a class",
           "classDetail": "There is no {{missing}} this year. Your classes in {{grade}} are {{list}}.",
           "classNone": "There are no classes in {{grade}} this year.",

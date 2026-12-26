@@ -150,6 +150,15 @@ export function dayMonthOrder(values: readonly unknown[]): { count: number; samp
   return { count: found.length, sample, order: !settled ? 'ask' : monthOnly ? 'month' : 'day' }
 }
 
+/** The order a value like 13/02 or 03/03 can only be read in; undefined when both orders give a different day. */
+function onlyOrder(v: unknown): DayMonth | undefined {
+  const m = SLASHED.exec(text(v))
+  if (!m) return undefined
+  const [first, second] = [Number(m[1]), Number(m[2])]
+  if (first === second || (second > 12 && first <= 12)) return 'month'
+  return first > 12 && second <= 12 ? 'day' : undefined
+}
+
 /** A birthday as ISO (AD). Years from 2040 are read as BS and converted; a slashed date needs its order. */
 export function readDate(v: unknown, order?: DayMonth): string | null {
   if (typeof v === 'number') return excelDate(v)
@@ -246,7 +255,7 @@ export function readRows(rows: readonly (readonly unknown[])[], m: Matches, grad
       row: i + 2,
       firstName,
       lastName,
-      dateOfBirth: readDate(dateVal, opts.order),
+      dateOfBirth: readDate(dateVal, opts.order ?? onlyOrder(dateVal)),
       dateRaw: text(dateVal),
       gender: readGender(genderVal),
       genderRaw: text(genderVal),

@@ -9,6 +9,7 @@
  * import runs as a background job, which can be undone once it ends.
  */
 import { useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { Landmark, Upload } from 'lucide-react'
 import {
@@ -46,7 +47,7 @@ import {
   type RowFix,
 } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
-import { useResourcePermissions } from '@edforge/abac'
+import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { readApiError } from '@edforge/api-client/errors'
@@ -97,7 +98,9 @@ import {
 } from '../../../lib/school/import'
 import { GENERIC_IMPORT_MAX_ROWS, GENERIC_IMPORT_SYNC_MAX_ROWS, type GenericImportResult, type ImportJobStatus, type ImportRowResult } from '../../../types/wave1'
 import { gradeName } from '../curriculum/labels'
-import { useAllSchoolSections } from '../../../hooks/useSections'
+import { sectionKeys, useAllSchoolSections } from '../../../hooks/useSections'
+import { useAllSchoolCourses } from '../../../hooks/useCourses'
+import { createSectionsByGrade } from '../../../services/academics.service'
 import { useStudentsData } from './useStudentsData'
 import { readBook, readPasted, type Book, type Sheet } from './import/files'
 import { RecentImports } from './import/RecentImports'
@@ -123,6 +126,8 @@ interface Choices {
 
 const EMPTY_ANSWERS = { order: null, grades: {}, sections: {}, fixes: {} }
 const NO_CLASS = 'none'
+const ADD_CLASS = 'add'
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
 /** A row's class as the file says it: "7C", or the grade and the class column together ("8 B"). */
 function classAsWritten(grade: string, section: string): string {
@@ -173,6 +178,7 @@ function ImportStudents() {
   const { data: year } = useCurrentAcademicYear(schoolId)
   const yearName = useYearLabel()(year)
   const grades = useSchoolEnabledGradeOptions(schoolId).options.map((o) => o.value)
+  const queryClient = useQueryClient()
   const dryRun = usePreviewStudentImport()
   const runImport = useImportStudents()
   const preview = usePreviewIemisImport()
@@ -230,7 +236,7 @@ function ImportStudents() {
     readRows(s.cells, c.matches, grades, {
       order: c.order ?? autoOrder(s, c.matches),
       gradeAnswers: Object.fromEntries(Object.entries(c.grades).filter(([, g]) => g !== LEAVE)),
-      sectionAnswers: Object.fromEntries(Object.entries(c.sections).flatMap(([k, v]) => (v === LEAVE ? [] : [[k, v === NO_CLASS ? '' : v]]))),
+      sectionAnswers: Object.fromEntries(Object.entries(c.sections).flatMap(([k, v]) => (v === LEAVE ? [] : [[k, v === NO_CLASS || v === ADD_CLASS ? '' : v]]))),
       fixes: c.fixes,
     })
 
@@ -302,6 +308,21 @@ function ImportStudents() {
     }
   }
 
+  /* A missing class can be added where one course carries the grade and the letters before it are that course's. */
+  const setsUpClasses = useAcadFlag('acadSectionsSetup')
+  const createsClasses = useResourcePermissions('classrooms').create && setsUpClasses
+  const courses = useAllSchoolCourses(schoolId, {}, createsClasses && unknownSections.size > 0)
+  const newClass = (grade: string, value: string): { courseId: string; count: number } | null => {
+    if (!createsClasses || courses.isLoading || courses.isError) return null
+    const at = LETTERS.indexOf(value.toUpperCase())
+    if (value.length !== 1 || at < 0) return null
+    const carrying = courses.courses.filter((c) => c.isActive !== false && !c.archived && c.gradeLevels?.includes(grade))
+    if (carrying.length !== 1) return null
+    const { courseId } = carrying[0]
+    const here = new Set(classes.sections.filter((s) => s.courseId === courseId).map((s) => (s.sectionNumber ?? '').trim().toUpperCase()))
+    return [...LETTERS.slice(0, at)].every((letter) => here.has(letter)) ? { courseId, count: at + 1 } : null
+  }
+
   const listLocale = locale === 'ne' ? 'ne-NP' : 'en-US'
   const sampleIso = dates?.order === 'ask' ? readDate(dates.sample, 'month') : null
   const monthFirst = sampleIso ? new Intl.DateTimeFormat(listLocale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${sampleIso}T00:00:00Z`)) : null
@@ -324,7 +345,9 @@ function ImportStudents() {
         detail: tr(here.length ? 'question.classDetail' : 'question.classNone', words),
         options: [
           ...here.map((name) => ({ id: name, label: named(name) })),
-          { id: NO_CLASS, label: tr('question.noClass') },
+          newClass(grade, value)
+            ? { id: ADD_CLASS, label: tr('question.addClass', { name: named(value.toUpperCase()) }) }
+            : { id: NO_CLASS, label: tr('question.noClass') },
           { id: LEAVE, label: tr('question.leaveThem') },
         ],
         answer: choices?.sections[key],
@@ -522,6 +545,30 @@ function ImportStudents() {
 
   /* -------------------------------------------------------------------- add */
 
+  /** Nothing is saved before Add, so the classes answered "Add class" are made now (unless one exists by now), then named on their rows. */
+  const placeInAddedClasses = async (rows: ReadRow[], academicYearId: string) => {
+    const names = new Map<string, string>()
+    const placed: ReadRow[] = []
+    for (const r of rows) {
+      const key = r.gradeLevel && r.sectionRaw ? sectionKey(r.gradeLevel, r.sectionRaw) : ''
+      if (!r.gradeLevel || choices?.sections[key] !== ADD_CLASS) {
+        placed.push(r)
+        continue
+      }
+      let name = classNames.get(r.gradeLevel)?.get(key) ?? names.get(key)
+      if (!name) {
+        const make = newClass(r.gradeLevel, r.sectionRaw)
+        if (!make) throw new Error(tr('addClassFailed', { name: classAsWritten(r.gradeLevel, r.sectionRaw.toUpperCase()) }))
+        await createSectionsByGrade({ schoolId, academicYearId, gradeLevel: r.gradeLevel, ...make })
+        void queryClient.invalidateQueries({ queryKey: sectionKeys.lists() })
+        name = r.sectionRaw.toUpperCase()
+        names.set(key, name)
+      }
+      placed.push({ ...r, section: name })
+    }
+    return placed
+  }
+
   const send = async (rows: ReadRow[], admit: boolean) => {
     setPayload(rows)
     setJobId(null)
@@ -529,7 +576,8 @@ function ImportStudents() {
     setCheckError(null)
     const enroll = admit && year?.yearId ? year.yearId : undefined
     try {
-      const res = await runImport.mutateAsync({ students: rows.map((r) => importPayload(r, !!enroll)), schoolId, background: true, ...(enroll && { enrollInAcademicYearId: enroll }) })
+      const placed = enroll ? await placeInAddedClasses(rows, enroll) : rows
+      const res = await runImport.mutateAsync({ students: placed.map((r) => importPayload(r, !!enroll)), schoolId, background: true, ...(enroll && { enrollInAcademicYearId: enroll }) })
       if ('jobId' in res) setJobId(res.jobId)
     } catch (err) {
       setCheckError(refusal(err))

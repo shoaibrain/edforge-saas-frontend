@@ -35,7 +35,10 @@ vi.mock('../../../../lib/api', () => ({
 }))
 vi.mock('@edforge/forms', () => ({ useTenantContext: () => ({ archetype }) }))
 const canCreate = vi.hoisted(() => ({ value: true }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: canCreate.value }) }))
+const setsUpClasses = vi.hoisted(() => ({ value: false }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: canCreate.value }), useAcadFlag: () => setsUpClasses.value }))
+const courses = vi.hoisted(() => ({ list: [] as { courseId: string; gradeLevels: string[] }[] }))
+vi.mock('../../../../hooks/useCourses', () => ({ useAllSchoolCourses: () => ({ courses: courses.list, isLoading: false, isError: false }) }))
 vi.mock('@edforge/config/school-context-channel', async (importOriginal) => ({ ...(await importOriginal<object>()), getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../lib/school/classrooms', () => ({ downloadCsv: (...a: unknown[]) => download(...a) }))
@@ -51,9 +54,11 @@ vi.mock('../../../../hooks/useStudents', async () => ({
   useIemisImportJob: () => ({ data: registerJob }),
 }))
 vi.mock('../../../students/iemis/iemis-parser', () => ({ parseIemisXlsx: (...a: unknown[]) => parseRegister(...a) }))
+const madeClasses = vi.hoisted(() => ({ list: [] as { courseId: string; gradeLevel: string; sectionNumber: string }[] }))
 vi.mock('../../../../hooks/useSections', () => ({
+  sectionKeys: { lists: () => ['sections'] },
   useAllSchoolSections: (_school: string, yearId?: string) => ({
-    sections: yearId ? [{ gradeLevel: '4', sectionNumber: 'A' }, { gradeLevel: '4', sectionNumber: 'B' }] : [],
+    sections: yearId ? [{ courseId: 'c4', gradeLevel: '4', sectionNumber: 'A' }, { courseId: 'c4', gradeLevel: '4', sectionNumber: 'B' }, ...madeClasses.list] : [],
     isLoading: false,
     isError: false,
   }),
@@ -120,6 +125,9 @@ const importCalls = () => apiPost.mock.calls.filter(([url]) => url === '/academi
 
 beforeEach(() => {
   archetype = 'GENERIC'
+  setsUpClasses.value = false
+  courses.list = []
+  madeClasses.list = []
   registerJob = undefined
   mappings = []
   jobs = []
@@ -268,6 +276,73 @@ describe('ImportStudentsPage', () => {
     expect((bodies().at(-1)?.students as Record<string, string>[]).map((r) => [r.gradeLevel, r.section])).toEqual([['4', 'C'], ['4', 'B']])
     await userEvent.click(screen.getByRole('button', { name: '4 A' }))
     await waitFor(() => expect((bodies().at(-1)?.students as Record<string, string>[])[0].section).toBe('A'))
+  })
+
+  it('counts birthdays that read one way while month or day first is asked', async () => {
+    apiPost.mockImplementation(async (_url: string, body: { students: typeof SENT }) =>
+      result(true, body.students.map((s, i) => (s.birthDate ? { row: i + 1, outcome: 'new', reasons: [] } : { row: i + 1, outcome: 'fix', reasons: [{ code: 'birth_date_invalid', field: 'birthDate', message: 'Unreadable' }] }))),
+    )
+    render(page())
+    await drop(`${TEMPLATE}\nSujal,Shrestha,03/19/2014,M,6,,,,\nAnjali,Tamang,03/09/2014,F,4,,,,\nPriya,Rai,05/05/2015,F,6,,,,\nKabita,Rai,04/02/2015,F,6,,,,\nManoj,Rai,01/02/2015,M,6,,,,\nAsha,Rai,02/03/2015,F,6,,,,\nBina,Rai,06/07/2015,F,6,,,,`)
+    expect(await screen.findByRole('button', { name: /Add 2/ })).toBeEnabled()
+    expect(bodies().at(-1)?.students.map((s) => s.birthDate).slice(0, 4)).toEqual(['2014-03-19', '', '2015-05-05', ''])
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, month first' }))
+    expect(await screen.findByRole('button', { name: /Add 7/ })).toBeEnabled()
+  })
+
+  it('offers to add the next class where one course carries the grade, and makes it only on Add', async () => {
+    setsUpClasses.value = true
+    courses.list = [{ courseId: 'c4', gradeLevels: ['4'] }]
+    apiPost.mockImplementation(async (url: string, body: { dryRun?: boolean; background?: boolean }) =>
+      url.startsWith('/academics/sections') ? { courseId: 'c4', gradeLevel: '4', created: [], existing: [] } : body.background ? { jobId: 'job-1', status: 'queued', totalRows: 1, schoolId: 'school-1' } : result(!!body.dryRun, [{ row: 1, outcome: 'new', reasons: [] }]),
+    )
+    const classCalls = () => apiPost.mock.calls.filter(([url]) => url === '/academics/sections?mode=bulk-by-grade')
+    render(page())
+    await drop(`${TEMPLATE}\nSujal,Shrestha,2014-12-19,M,4C,,,,`)
+    await userEvent.click(await screen.findByLabelText('Admit new students into 2083 in their grade and class'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Add class 4 C' }))
+    expect(screen.queryByRole('button', { name: 'Add without a class' })).not.toBeInTheDocument()
+    expect(classCalls()).toHaveLength(0)
+    await userEvent.click(await screen.findByRole('button', { name: /Add 1/ }))
+    await waitFor(() => expect(bodies().at(-1)).toMatchObject({ background: true, students: [{ section: 'C' }] }))
+    expect(classCalls()).toEqual([['/academics/sections?mode=bulk-by-grade', { schoolId: 'school-1', academicYearId: 'y83', gradeLevel: '4', courseId: 'c4', count: 3 }]])
+  })
+
+  it('still names the added class when it exists by the time Add is pressed again', async () => {
+    setsUpClasses.value = true
+    courses.list = [{ courseId: 'c4', gradeLevels: ['4'] }]
+    let refused = false
+    apiPost.mockImplementation(async (url: string, body: { dryRun?: boolean; background?: boolean }) => {
+      if (url.startsWith('/academics/sections')) {
+        madeClasses.list = [{ courseId: 'c4', gradeLevel: '4', sectionNumber: 'C' }]
+        return { courseId: 'c4', gradeLevel: '4', created: [], existing: [] }
+      }
+      if (body.background && !refused) {
+        refused = true
+        throw envelope(503, { message: 'Busy' })
+      }
+      return body.background ? { jobId: 'job-1', status: 'queued', totalRows: 1, schoolId: 'school-1' } : result(!!body.dryRun, [{ row: 1, outcome: 'new', reasons: [] }])
+    })
+    render(page())
+    await drop(`${TEMPLATE}\nSujal,Shrestha,2014-12-19,M,4C,,,,`)
+    await userEvent.click(await screen.findByLabelText('Admit new students into 2083 in their grade and class'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Add class 4 C' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Add 1/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Add 1/ }))
+    await waitFor(() => expect(bodies().filter((b) => b.background)).toHaveLength(2))
+    expect(bodies().at(-1)).toMatchObject({ students: [{ section: 'C' }] })
+    expect(apiPost.mock.calls.filter(([url]) => url === '/academics/sections?mode=bulk-by-grade')).toHaveLength(1)
+  })
+
+  it('keeps "add without a class" when more than one course carries the grade', async () => {
+    setsUpClasses.value = true
+    courses.list = [{ courseId: 'c4', gradeLevels: ['4'] }, { courseId: 'm4', gradeLevels: ['4'] }]
+    apiPost.mockResolvedValue(result(true, [{ row: 1, outcome: 'new', reasons: [] }]))
+    render(page())
+    await drop(`${TEMPLATE}\nSujal,Shrestha,2014-12-19,M,4C,,,,`)
+    await userEvent.click(await screen.findByLabelText('Admit new students into 2083 in their grade and class'))
+    expect(await screen.findByRole('button', { name: 'Add without a class' })).toBeInTheDocument()
   })
 
   it('leaves a row out when told to', async () => {
