@@ -63,6 +63,19 @@ describe('CheckScores', () => {
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Class', 'English', 'Math'])
   })
 
+  it('opens the other papers of a class from its row on a phone', () => {
+    const wide = window.matchMedia
+    window.matchMedia = ((query: string) => ({ matches: query.includes('max-width'), media: query, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as unknown as typeof window.matchMedia
+    try {
+      render(<CheckScores read={read} examId="e1" />)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: /^8A/ }))
+      expect(screen.getByRole('dialog', { name: 'Papers of 8A' })).toHaveTextContent('English')
+    } finally {
+      window.matchMedia = wide
+    }
+  })
+
   it('shows no register when the change requests could not be read', () => {
     changes.current = { state: 'failed', refetch: vi.fn() }
     render(<CheckScores read={read} examId="e1" />)
