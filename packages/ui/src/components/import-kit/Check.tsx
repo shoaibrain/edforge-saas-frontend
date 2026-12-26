@@ -85,7 +85,7 @@ export function CheckQuestion({ id, title, detail, options, answer, onAnswer, po
               className={cn(
                 'min-h-10 rounded-[12px] border px-3.5 text-phone-subhead leading-5 font-medium transition-colors duration-150',
                 on
-                  ? 'border-[rgb(var(--tint))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]'
+                  ? 'border-[rgb(var(--separator))] bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))] ring-[1.5px] ring-[rgb(var(--tint-ink))] ring-inset'
                   : 'border-[rgb(var(--separator))] bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-primary))] hover:bg-[rgb(var(--background-tertiary))]',
                 focusRing,
               )}
@@ -117,7 +117,7 @@ export function CheckQuestions({ questions, onAnswer, layout, className }: Check
 
   if (!one) {
     return (
-      <section className={cn('flex flex-col gap-3', className)}>
+      <section className={cn('mb-1 flex flex-col gap-3', className)}>
         <h2 className={sectionTitle}>{t('importKit.check.answerOnce')}</h2>
         {questions.map((q) => (
           <CheckQuestion key={q.id} {...q} onAnswer={onAnswer} />
@@ -130,7 +130,7 @@ export function CheckQuestions({ questions, onAnswer, layout, className }: Check
   const index = open === -1 ? questions.length - 1 : open
   const q = questions[index]
   return (
-    <section className={cn('flex flex-col gap-2', className)}>
+    <section className={cn('mb-1 flex flex-col gap-2', className)}>
       <h2 className={sectionTitle}>{t('importKit.check.questions')}</h2>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
