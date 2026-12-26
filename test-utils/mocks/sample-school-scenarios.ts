@@ -14,7 +14,8 @@ import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sec
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
-import { childBus, tripAt } from '../fixtures/sample-school/transport'
+import { TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
+import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
@@ -516,6 +517,20 @@ const admittedId = () => studentNamed('Ethan Carter').id.replace(/.$/, '9')
 /** The new child read back to share the sibling's guardians: none of their own yet, so nothing is written. */
 const admittedRecord = http.get(`${A}/students/:studentId`, ({ params }) => (params.studentId === admittedId() ? HttpResponse.json({ studentId: admittedId(), guardians: [] }) : undefined))
 
+/** Weekend passes after 6 PM: the one due back at 5 is late. Two places are worded as the screen draws them. */
+const DRAWN_PLACES: Readonly<Record<string, string>> = { 'Ridgeton Center': 'Dentist in Ridgeton Center', Ridgeton: 'Ridgeton, with her aunt' }
+const passesAfterSix = http.get('/api/academics/schools/:schoolId/residential-leaves', () =>
+  HttpResponse.json(passesAt(at(TODAY, '18:05')).map((p) => ({ ...p, destination: (p.destination && DRAWN_PLACES[p.destination]) || p.destination }))),
+)
+
+/** The Care page at 8:10 PM: the girls' residence counted at 8:05 with everyone not on a pass in, the boys' not started. */
+const careEvening = http.get('/api/academics/schools/:schoolId/residences/:residenceId/roll-calls/:date/:session', ({ params }) => {
+  const girls = String(params.residenceId) === SAMPLE_OCCUPANCY[0]!.residence.residenceId
+  const sheet = sheetFor(String(params.residenceId), String(params.date), 'night', girls ? Infinity : 0)!
+  return HttpResponse.json(girls ? { ...sheet, takenAt: at(TODAY, '20:05') } : sheet)
+})
+
+
 /** The History classes Add a course draws beside each grade's teacher. */
 const historyIn = (classKey: '9A' | '10A', teacher: string) => ({ classKey, subject: 'History', area: 'social_studies' as const, teacher, meets: [] })
 const HISTORY_LESSONS = [historyIn('9A', 'Mark Bishop'), historyIn('10A', 'Nicole Doyle')]
@@ -587,15 +602,7 @@ const absentMorning: HttpHandler[] = [
 ]
 const RULES = 'people-transport-transport-rules'
 const rulesPath = '/api/academics/transport/rules'
-/** The rules the frame draws (TR-1..TR-8). */
-const rules = (over: Record<string, unknown> = {}) => ({
-  schoolId: configuration().schoolId,
-  rules: {
-    busAideRequired: true, womanAideWhereGirlsRide: true, emptyBusCheckRequired: true, stopWaitMinutes: 2, walkHomeFromGrade: '6',
-    noCollectPlace: 'the homework club', missingToPrincipalMinutes: 10, afternoonChangeCutoff: '11:30',
-    requiredPapers: ['vehicle_registration', 'vehicle_insurance', 'vehicle_inspection', 'vehicle_other'], paperReminderDays: 14, nonStaffCrewTripLogin: false, ...over,
-  },
-})
+const rules = (over: Record<string, unknown> = {}) => ({ schoolId: configuration().schoolId, rules: { ...TRANSPORT_RULES, ...over } })
 const rulesRead = http.get(rulesPath, () => HttpResponse.json(rules()))
 const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${RULES}:default`]: [rulesRead],
@@ -722,6 +729,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),
   [`${STAFF}:all-in`]: staffAllIn(),
+  'people-residence-residence-overview:default': [careEvening],
+  'people-residence-out-passes:default': [passesAfterSix],
   [`${STAFF}:empty`]: [staffList(() => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
   [`${STAFF}:loading`]: [staffList(held)],
   [`${STAFF}:error`]: [staffList(failed('The staff list'))],
@@ -732,6 +741,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     http.get('/api/finance/schools/:schoolId/payments/summary', ({ request }) => (new URL(request.url).searchParams.has('to') ? undefined : held())),
   ],
   [`${TODAY_PAGE}:empty`]: QUIET_MORNING,
+  ['shell-today-counselor:default']: [],
+  ['shell-today-counselor:offline']: [],
+  ['shell-today-counselor:empty']: [http.get(`${A}/attendance/follow-ups`, () => HttpResponse.json({ schoolId: 's', date: '2027-02-10', schoolDays: [], items: [], total: 0, hasMore: false, sources: { absences: 'available', referrals: 'not_recorded', selfRequests: 'not_recorded' } }))],
+  ['shell-today-counselor:loading']: [http.get(`${A}/attendance/follow-ups`, held)],
+  ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
   // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
   'academics-classes-marks-bring:default': [],
   [`${STUDENT_TODAY}:default`]: [],

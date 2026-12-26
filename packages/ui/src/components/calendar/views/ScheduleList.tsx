@@ -19,10 +19,8 @@ export interface ScheduleListProps {
   kinds: KindRegistry
   /** ISO day at the school. */
   today: string
-  /** One day's timetable, for the period under each time. */
-  bell?: readonly BellPeriod[]
-  /** The day `bell` was read for. A half or exam day rings differently, so no other day is named from it. */
-  bellDate?: string
+  /** Each day's own periods by ISO date, for the period under each time. A day left out names none. */
+  bells?: Readonly<Record<string, readonly BellPeriod[]>>
   /** Something is being looked for: closed days leave the list. */
   finding?: boolean
   /** The row whose quick look is open. */
@@ -47,7 +45,7 @@ const SWIPE = 24
 
 const NO_BELL: readonly BellPeriod[] = []
 
-export function ScheduleList({ days, items, kinds, today, bell = NO_BELL, bellDate, finding, selected, onSelect, hrefFor, onEarlier, onLater, formatTime, words = SCHEDULE_WORDS, className }: ScheduleListProps) {
+export function ScheduleList({ days, items, kinds, today, bells, finding, selected, onSelect, hrefFor, onEarlier, onLater, formatTime, words = SCHEDULE_WORDS, className }: ScheduleListProps) {
   const list = useRef<HTMLDivElement>(null)
   const end = useRef<HTMLDivElement>(null)
   const groups = scheduleGroups({ days, items, kinds, today, finding })
@@ -55,7 +53,7 @@ export function ScheduleList({ days, items, kinds, today, bell = NO_BELL, bellDa
   return (
     <div ref={list} className={cn('min-w-0 text-sm leading-5.5 text-text-primary [overflow-anchor:none]', className)}>
       {groups.map((group) => (
-        <DayGroup key={group.day.date} group={group} kinds={kinds} bell={group.day.date === bellDate ? bell : NO_BELL} selected={selected} onSelect={onSelect} hrefFor={hrefFor} formatTime={formatTime} words={words} />
+        <DayGroup key={group.day.date} group={group} kinds={kinds} bell={bells?.[group.day.date] ?? NO_BELL} selected={selected} onSelect={onSelect} hrefFor={hrefFor} formatTime={formatTime} words={words} />
       ))}
       {onLater && <div ref={end} aria-hidden="true" />}
     </div>

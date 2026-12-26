@@ -456,7 +456,14 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
             }}
           />
         ) : null}
-        <AnswerBook name={nameOf(book)} line={line(book)} say={say(book)} result={result(book)} next={{ label: k('next'), onPress: next }}>
+        <AnswerBook
+          name={nameOf(book)}
+          line={line(book)}
+          say={say(book)}
+          result={result(book)}
+          reason={canEdit && !edits[book]?.notTaking ? { label: k('menu.open'), onPress: openMenu(book) } : undefined}
+          next={{ label: k('next'), onPress: next }}
+        >
           {edits[book]?.notTaking ? (
             <div className="my-3.5">
               <ReasonChip label={k('exempt')} ariaLabel={k('exemptChip', { name: nameOf(book) })} onPress={canEdit ? openMenu(book) : () => undefined} />
@@ -582,7 +589,8 @@ export function EnterScores({ sectionId, exam: askedExam }: { sectionId: string;
 
   const cancel = { label: k('cancel'), onPress: () => void navigate({ to: '/classrooms/$sectionId', params: { sectionId } }) }
   const nothing = s.saved.size === 0 && order.every((id) => !edits[id]?.notTaking && parts.every((p) => !typedOf(edits[id], p.code)))
-  const outcome = canEdit ? (left ? k('left', { count: left }) : k('booksIn', { n: counts.in, all: counts.all })) : k('reading', { n: counts.in, all: counts.all })
+  const booksLine = dev === 'phone' && view === 'books'
+  const outcome = canEdit ? (left && !booksLine ? k('left', { count: left }) : k('booksIn', { n: counts.in, all: counts.all })) : k('reading', { n: counts.in, all: counts.all })
   const foot =
     dev === 'desktop' ? (
       sendCommit ? <TaskCommit wayOut={cancel} outcome={outcome} {...sendProps} /> : null

@@ -127,3 +127,10 @@ export function vehiclePapers(vehicleId: string): RecordDocumentResponseDto[] {
     fileName: `bus-${n + 1}-${documentType}.pdf`, fileType: 'application/pdf', fileSize: 48_000, expiresOn: PAPER_ENDS[n][i], status: 'ready', uploadedAt: stamp.createdAt, uploadedBy: stamp.createdBy,
   }))
 }
+
+/** The school's own transport rules, as the frame draws them (TR-1..TR-8). */
+export const TRANSPORT_RULES = {
+  busAideRequired: true, womanAideWhereGirlsRide: true, emptyBusCheckRequired: true, stopWaitMinutes: 2, walkHomeFromGrade: '6',
+  noCollectPlace: 'the homework club', missingToPrincipalMinutes: 10, afternoonChangeCutoff: '11:30',
+  requiredPapers: ['vehicle_registration', 'vehicle_insurance', 'vehicle_inspection', 'vehicle_other'], paperReminderDays: 14, nonStaffCrewTripLogin: false,
+}
