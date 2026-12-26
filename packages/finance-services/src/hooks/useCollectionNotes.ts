@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CollectionNote, CollectionNoteInput } from '@edforge/types'
 import { createCollectionNote, getCollectionNotes } from '../services/collection-notes.service'
 import { paymentKeys } from './usePayments'
+import { useMoneyMutation } from './useMoneyMutation'
 
 export const collectionNoteKeys = {
   all: ['collection-notes'] as const,
@@ -19,8 +20,7 @@ export function useCollectionNotes(schoolId: string, studentId: string, enabled 
 
 export function useCreateCollectionNote(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<CollectionNote, Error, CollectionNoteInput>({
-    networkMode: 'always',
+  return useMoneyMutation<CollectionNote, Error, CollectionNoteInput>({
     mutationFn: (body) => createCollectionNote(schoolId, body),
     onSettled: (_note, _error, body) => {
       queryClient.invalidateQueries({ queryKey: collectionNoteKeys.student(schoolId, body.studentId) })

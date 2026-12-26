@@ -165,6 +165,18 @@ describe('when something is missing', () => {
     await ready()
   })
 
+  it.each<[V2Role, string, RegExp]>([
+    ['parent', '/api/academics/students', /Couldn’t load the .*layers?\./],
+    ['student', '/api/academics/students', /Couldn’t load the .*layers?\./],
+    ['student', '/api/academics/sections', /Couldn’t load your classes\./],
+  ])('tells a %s that %s didn’t load, with Try again', async (role, path, line) => {
+    open(role)
+    server.use(http.get(path, () => HttpResponse.json({}, { status: 500 })))
+    await waitFor(() => expect(screen.getByText(line)).toBeInTheDocument(), { timeout: 5000 })
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/No courses are assigned|hasn’t added its dates/)
+  })
+
   it('offers the year’s public holidays to who may add them, and only a line to anyone else', async () => {
     // February holds the term's own report cards and grades due: a calendar with only those is still empty.
     open('admin', '?view=month', 'empty')

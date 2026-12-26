@@ -2,7 +2,7 @@
  * useFeeAssignments — the students an opt-in fee bills (#701).
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { BulkStudentFeeAssignmentDto } from '@edforge/types'
 import {
   bulkFeeAssignments,
@@ -13,6 +13,7 @@ import {
 } from '../services/fee-assignments.service'
 import { feeStructureKeys } from './useFeeStructures'
 import { paymentKeys } from './usePayments'
+import { useMoneyMutation } from './useMoneyMutation'
 
 export const feeAssignmentKeys = {
   all: ['feeAssignments'] as const,
@@ -60,8 +61,7 @@ function useInvalidateAssignments(schoolId: string) {
 
 export function useBulkFeeAssignments(schoolId: string) {
   const invalidate = useInvalidateAssignments(schoolId)
-  return useMutation({
-    networkMode: 'always',
+  return useMoneyMutation({
     mutationFn: ({ feeStructureId, dto }: { feeStructureId: string; dto: BulkStudentFeeAssignmentDto }) =>
       bulkFeeAssignments(schoolId, feeStructureId, dto),
     onSuccess: invalidate,
@@ -70,8 +70,7 @@ export function useBulkFeeAssignments(schoolId: string) {
 
 export function useEndFeeAssignment(schoolId: string) {
   const invalidate = useInvalidateAssignments(schoolId)
-  return useMutation({
-    networkMode: 'always',
+  return useMoneyMutation({
     mutationFn: ({ feeStructureId, studentId }: { feeStructureId: string; studentId: string }) =>
       endFeeAssignment(schoolId, feeStructureId, studentId),
     onSuccess: invalidate,

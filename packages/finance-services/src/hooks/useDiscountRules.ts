@@ -3,7 +3,7 @@
  * one rule, and create / update / delete.
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CreateDiscountRuleDto, DiscountRule, UpdateDiscountRuleDto } from '@edforge/types'
 import {
   createDiscountRule,
@@ -13,6 +13,7 @@ import {
   updateDiscountRule,
 } from '../services/discount-rules.service'
 import { drainPages } from '../utils/drain-pages'
+import { useMoneyMutation } from './useMoneyMutation'
 
 export const discountRuleKeys = {
   all: ['discount-rules'] as const,
@@ -48,8 +49,7 @@ export function useDiscountRule(schoolId: string, discountRuleId: string | undef
 
 export function useCreateDiscountRule(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<DiscountRule, Error, CreateDiscountRuleDto>({
-    networkMode: 'always',
+  return useMoneyMutation<DiscountRule, Error, CreateDiscountRuleDto>({
     mutationFn: (data) => createDiscountRule(schoolId, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: discountRuleKeys.list(schoolId) })
@@ -59,8 +59,7 @@ export function useCreateDiscountRule(schoolId: string) {
 
 export function useUpdateDiscountRule(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<DiscountRule, Error, { id: string; data: UpdateDiscountRuleDto }>({
-    networkMode: 'always',
+  return useMoneyMutation<DiscountRule, Error, { id: string; data: UpdateDiscountRuleDto }>({
     mutationFn: ({ id, data }) => updateDiscountRule(schoolId, id, data),
     onSettled: (_rule, _error, { id }) => {
       queryClient.invalidateQueries({ queryKey: discountRuleKeys.list(schoolId) })
@@ -71,8 +70,7 @@ export function useUpdateDiscountRule(schoolId: string) {
 
 export function useDeleteDiscountRule(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation<DiscountRule, Error, string>({
-    networkMode: 'always',
+  return useMoneyMutation<DiscountRule, Error, string>({
     mutationFn: (id) => deleteDiscountRule(schoolId, id),
     onSettled: (_rule, _error, id) => {
       queryClient.invalidateQueries({ queryKey: discountRuleKeys.list(schoolId) })

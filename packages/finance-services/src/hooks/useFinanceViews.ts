@@ -3,7 +3,7 @@
  * `enabled: useFinanceFlag('finS6Contracts')` so the live API never sees the new parameters.
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { agreementKeys } from './useAgreements'
 import { feeStructureKeys } from './useFeeStructures'
 import { paymentKeys } from './usePayments'
@@ -24,6 +24,7 @@ import {
   type CopyYearRequest,
 } from '../services/finance-views.service'
 import type { EndAgreementDto } from '@edforge/types'
+import { useMoneyMutation } from './useMoneyMutation'
 
 const views = (schoolId: string, ...rest: unknown[]) => ['finance-views', schoolId, ...rest] as const
 const read = (enabled: boolean | undefined, schoolId: string) => ({ enabled: !!schoolId && (enabled ?? false), staleTime: 60_000 })
@@ -59,7 +60,7 @@ export function useAgreementsSummary(schoolId: string, options: { enabled?: bool
 }
 
 export function usePreviewAgreement(schoolId: string) {
-  return useMutation({ networkMode: 'always', mutationFn: (body: Record<string, unknown>) => previewAgreement(schoolId, body) })
+  return useMoneyMutation({ mutationFn: (body: Record<string, unknown>) => previewAgreement(schoolId, body) })
 }
 
 export function useDrawerCloses(schoolId: string, day: string, options: { enabled?: boolean } = {}) {
@@ -68,8 +69,7 @@ export function useDrawerCloses(schoolId: string, day: string, options: { enable
 
 export function useCloseDrawer(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation({
-    networkMode: 'always',
+  return useMoneyMutation({
     mutationFn: (body: { day: string; countedCash: number; note?: string }) => closeDrawer(schoolId, body),
     onSuccess: (_closed, { day }) => queryClient.invalidateQueries({ queryKey: views(schoolId, 'drawer', day) }),
   })
@@ -77,8 +77,7 @@ export function useCloseDrawer(schoolId: string) {
 
 export function useCopyFeeYear(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation({
-    networkMode: 'always',
+  return useMoneyMutation({
     mutationFn: (body: CopyYearRequest) => copyFeeYear(schoolId, body),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: feeStructureKeys.all }),
   })
@@ -86,8 +85,7 @@ export function useCopyFeeYear(schoolId: string) {
 
 export function useEndAgreement(schoolId: string) {
   const queryClient = useQueryClient()
-  return useMutation({
-    networkMode: 'always',
+  return useMoneyMutation({
     mutationFn: ({ agreementId, data }: { agreementId: string; data: EndAgreementDto }) => endAgreement(schoolId, agreementId, data),
     onSuccess: (_result, { agreementId }) => {
       queryClient.invalidateQueries({ queryKey: agreementKeys.lists(schoolId) })

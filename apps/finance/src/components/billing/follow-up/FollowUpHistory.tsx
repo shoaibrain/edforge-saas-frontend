@@ -90,7 +90,7 @@ export function FollowUpHistory({ schoolId, studentId, dayLabel, money, canEdit 
 
               {pending && canEdit && (
                 <div className="pt-1">
-                  <Button className="min-h-11" variant="outline" onClick={() => void cancel(note)} disabled={cancellingId === note.id}>
+                  <Button className="min-h-11" variant="outline" onClick={() => void cancel(note)} disabled={cancellingId !== null}>
                     {cancellingId === note.id && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
                     {cancellingId === note.id ? k('cancelling') : k('cancelPromise')}
                   </Button>

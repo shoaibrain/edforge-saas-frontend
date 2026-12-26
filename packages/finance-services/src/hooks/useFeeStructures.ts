@@ -4,7 +4,7 @@
  * Admin-only hooks for configuring school fee types.
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CreateFeeStructureDto, UpdateFeeStructureDto } from '@edforge/types'
 import {
   getFeeStructures,
@@ -16,6 +16,7 @@ import {
 } from '../services/fee-structures.service'
 import { useFinancePaginatedQuery } from './useFinancePaginatedQuery'
 import { drainPages } from '../utils/drain-pages'
+import { useMoneyMutation } from './useMoneyMutation'
 
 // ============================================================================
 // QUERY KEY FACTORY
@@ -86,8 +87,7 @@ export function useFeeStructuresInfinite(schoolId: string) {
 export function useCreateFeeStructure(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
-    networkMode: 'always',
+  return useMoneyMutation({
     mutationFn: (data: CreateFeeStructureDto) =>
       createFeeStructure(schoolId, data),
     onSuccess: () => {
@@ -99,8 +99,7 @@ export function useCreateFeeStructure(schoolId: string) {
 export function useUpdateFeeStructure(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
-    networkMode: 'always',
+  return useMoneyMutation({
     mutationFn: ({ id, data }: { id: string; data: UpdateFeeStructureDto }) =>
       updateFeeStructure(schoolId, id, data),
     onSuccess: () => {
@@ -112,8 +111,7 @@ export function useUpdateFeeStructure(schoolId: string) {
 export function useDeleteFeeStructure(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation({
-    networkMode: 'always',
+  return useMoneyMutation({
     mutationFn: (id: string) => deleteFeeStructure(schoolId, id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: feeStructureKeys.all })

@@ -1,7 +1,7 @@
 import { cn, focusRing } from '../../../utils'
 
 const BASE = cn(
-  'inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl border-0 px-4 text-sm font-semibold leading-5.5 transition-[background-color,color,transform] duration-150 active:scale-[.96] motion-reduce:active:scale-100 [&_svg]:size-4.5',
+  'inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl border-0 px-4 text-sm font-semibold leading-5.5 transition-[background-color,color,transform] duration-150 active:scale-[.96] motion-reduce:active:scale-100 [&_svg]:size-5',
   focusRing,
 )
 

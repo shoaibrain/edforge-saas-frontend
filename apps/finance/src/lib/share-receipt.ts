@@ -4,8 +4,8 @@
  * Bluetooth on Android). Where the browser cannot share files, the same PDF
  * downloads instead.
  */
-import { useMutation } from '@tanstack/react-query'
 import { downloadInvoicePdf, paymentsService, usePdfErrorToast } from '@edforge/finance-services'
+import { useMoneyMutation } from '@edforge/finance-services'
 
 export type ShareOutcome = 'shared' | 'downloaded' | 'cancelled'
 
@@ -54,8 +54,7 @@ export async function shareOrDownloadPdf(blob: Blob, fileName: string, title: st
 
 export function useShareReceipt() {
   const showPdfError = usePdfErrorToast()
-  return useMutation({
-    networkMode: 'always',
+  return useMoneyMutation({
     mutationFn: async (vars: { paymentId: string; schoolId: string; receiptNumber?: string | null; title: string }) => {
       const blob = await paymentsService.downloadReceiptPdf(vars.paymentId, vars.schoolId)
       return shareOrDownloadPdf(blob, receiptFileName(vars.paymentId, vars.receiptNumber), vars.title)
@@ -66,8 +65,7 @@ export function useShareReceipt() {
 
 export function useShareInvoice() {
   const showPdfError = usePdfErrorToast()
-  return useMutation({
-    networkMode: 'always',
+  return useMoneyMutation({
     mutationFn: async (vars: { schoolId: string; invoiceId: string; invoiceNumber: string; title: string }) =>
       shareOrDownloadPdf(await downloadInvoicePdf(vars.schoolId, vars.invoiceId), `${vars.invoiceNumber || 'invoice'}.pdf`, vars.title),
     onError: (error) => showPdfError(error, 'invoice'),

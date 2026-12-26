@@ -4,11 +4,12 @@
  * rather than give a short file.
  */
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { getFinanceAuditEvents, type FinanceAuditEvent, type FinanceAuditQuery } from '../services/finance-audit.service'
 import { getUserDisplayName } from '../services/user-names.service'
 import { drainPages } from '../utils/drain-pages'
 import { isUserId, userNameKeys } from './useUserDisplayNames'
+import { useMoneyMutation } from './useMoneyMutation'
 
 export interface FinanceAuditExport {
   events: FinanceAuditEvent[]
@@ -18,8 +19,7 @@ export interface FinanceAuditExport {
 
 export function useExportFinanceAudit() {
   const queryClient = useQueryClient()
-  return useMutation<FinanceAuditExport, Error, Omit<FinanceAuditQuery, 'limit' | 'cursor'>>({
-    networkMode: 'always',
+  return useMoneyMutation<FinanceAuditExport, Error, Omit<FinanceAuditQuery, 'limit' | 'cursor'>>({
     mutationFn: async (query) => {
       const events = await drainPages((cursor) => getFinanceAuditEvents({ ...query, limit: 200, cursor }), {
         maxPages: 50,

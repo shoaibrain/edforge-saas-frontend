@@ -8,10 +8,11 @@
  * `openingBalanceRemaining`).
  */
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import type { SetOpeningBalanceDto, SetOpeningBalanceResponse } from '@edforge/types'
 import { setOpeningBalance } from '../services/student-accounts.service'
 import { paymentKeys } from './usePayments'
+import { useMoneyMutation } from './useMoneyMutation'
 
 export interface UseSetOpeningBalanceArgs {
   schoolId: string
@@ -22,12 +23,11 @@ export interface UseSetOpeningBalanceArgs {
 export function useSetOpeningBalance(schoolId: string) {
   const queryClient = useQueryClient()
 
-  return useMutation<
+  return useMoneyMutation<
     SetOpeningBalanceResponse,
     Error,
     { accountId: string; payload: SetOpeningBalanceDto; idempotencyKey?: string }
   >({
-    networkMode: 'always',
     mutationFn: ({ accountId, payload, idempotencyKey }) =>
       setOpeningBalance(schoolId, accountId, payload, idempotencyKey),
     onSuccess: (_data, { accountId }) => {

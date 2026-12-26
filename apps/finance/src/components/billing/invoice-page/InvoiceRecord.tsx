@@ -4,7 +4,7 @@
  * Drafts and written-off invoices keep the older page. The dialogs and the
  * rules for what may be offered belong to the route.
  */
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Banknote, Check, Clock, Phone, Printer, Send, Share, WifiOff, type LucideProps } from 'lucide-react'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
@@ -13,7 +13,7 @@ import { useDockPlace, useFramePage, type DockJobAction } from '@edforge/config/
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
-import { useDownloadInvoicePdf, usePaperDelivery, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { useDownloadInvoicePdf, usePaperDelivery, useStudentAccountsInfinite, useChildReach } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
@@ -107,6 +107,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       : []),
   ].sort((a, b) => (a.at ?? '').slice(0, 10).localeCompare((b.at ?? '').slice(0, 10)))
   const undelivered = delivery.data?.some((d) => d.deliveryKnown && d.state === 'failed')
+  const approving = useRef(false)
   const download = useDownloadInvoicePdf()
   const share = useShareInvoice()
   const sharePdf = () => share.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber, title: invoice.invoiceNumber })
@@ -114,6 +115,9 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const account = useStudentAccountsInfinite(schoolId, { studentId: invoice.studentId, include: 'payerContact' }).items[0]
   const guardian = account?.payerContact
   const guardianName = guardian?.name ?? ''
+  // A "no contact" mark on a brother's or sister's record counts too.
+  const reachOf = useChildReach(schoolId, invoice.studentId)
+  const reach = guardian ? reachOf(guardian) : 'unknown'
   const print = () => download.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber })
 
   const voided = invoice.status === 'cancelled'
@@ -133,11 +137,20 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
 
   /* A decision says why it waits and sends nothing without a connection; its buttons are off then too. */
   const fail = (err: unknown, fallback: string) => showErrorToast(financeErrorMessage(err, t) ?? fallback, err)
-  const approveVoid = () =>
-    void voidRequest.approve.mutateAsync({ requestId: request!.id }).then(
-      () => toast.success(k('voidDone')),
-      (err) => fail(err, k('voidApproveFailed')),
-    )
+  const approveVoid = () => {
+    // The dock stays on screen while the answer is out: one approval at a time.
+    if (approving.current) return
+    approving.current = true
+    void voidRequest.approve
+      .mutateAsync({ requestId: request!.id })
+      .then(
+        () => toast.success(k('voidDone')),
+        (err) => fail(err, k('voidApproveFailed')),
+      )
+      .finally(() => {
+        approving.current = false
+      })
+  }
   const withdrawVoid = () => void voidRequest.withdraw.mutateAsync({ requestId: request!.id }).then(() => toast.success(t('receiptPage.withdrawn')), (err) => fail(err, t('receiptPage.withdrawFailed')))
   const schoolDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: settings.timezone }).format(d)
   const askedWhen = !request
@@ -164,7 +177,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     jobs: voidRequest.deciding
       ? {
           [t('receiptPage.decline')]: { onPress: () => setDeclining(true), style: 'quiet', enabled: online },
-          [k('approveVoid')]: { onPress: approveVoid, style: 'filled', enabled: online },
+          [k('approveVoid')]: { onPress: approveVoid, style: 'filled', enabled: online && !voidRequest.approve.isPending },
         }
       : left > 0 && onTake
         ? { ...remindJob, [takeLabel]: { onPress: onTake, style: 'filled', enabled: online } }
@@ -303,7 +316,12 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
           href={`/finance/accounts/${invoice.studentId}`}
           onPress={() => void navigate({ to: '/accounts/$studentId', params: { studentId: invoice.studentId }, state: carryName(invoice.studentName), search: {} as never })}
         />
-        {guardian?.phone && (
+        {(reach === 'restricted' || reach === 'unchecked') && (
+          <p data-clarity-mask="true" className="text-sm text-text-secondary">
+            {guardianName} · {t(`accountsList.contact.${reach === 'restricted' ? 'restricted' : 'askOffice'}`)}
+          </p>
+        )}
+        {reach === 'allowed' && guardian?.phone && (
           <Row
             lead={
               <span aria-hidden="true" className="grid h-10 w-10 flex-none place-items-center rounded-full bg-background-tertiary text-text-secondary">
