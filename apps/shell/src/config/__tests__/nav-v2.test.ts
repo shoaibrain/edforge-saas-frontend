@@ -8,7 +8,8 @@ import { describe, expect, it, vi } from 'vitest'
 import enNav from '../../../../../packages/i18n/src/locales/en/nav.json'
 import neNav from '../../../../../packages/i18n/src/locales/ne/nav.json'
 import NAV from '../nav-v2.json'
-import { NAV_DESIGN, ON_UAT, modulePlaces, placeAtPath, rolePlaces, routeOnUat, todayRedirect, v2Lit, v2NavGroups, v2Role, type V2Module, type V2Role } from '../nav-v2'
+import { NAV_DESIGN, ON_UAT, modulePlaces, placeAtPath, rolePlaces, routeOnUat, todayRedirect, v2Lit, v2NavGroups, v2Role, v2Side, type V2Module, type V2Role } from '../nav-v2'
+import { deriveDockV2 } from '../../lib/phone-dock'
 
 const ids = (places: { id: string }[]) => places.map((p) => p.id)
 const tabs = enNav.phoneTabs as Record<string, string>
@@ -162,6 +163,24 @@ describe("the capture build's sample school: every approved place is drawn", () 
     }
   })
 
+  it('gives the people dock Trips where the school runs buses and no residence, and Care where it runs both', () => {
+    capture.on = true
+    try {
+      const fourth = (held: string[]) => {
+        const allowed = new Set(['today', 'people', 'finance', 'calendar', ...['staff', 'leave', 'staff-attendance', ...held].map((id) => `people:${id}`)])
+        const dock = deriveDockV2('/people/staff', {}, 'admin', new Map(), { allowed })
+        return dock.level === 'module' ? dock.places.map((p) => p.id).slice(3) : dock.level
+      }
+      expect(fourth(['trips-today'])).toEqual(['trips-today'])
+      expect(fourth(['care', 'trips-today'])).toEqual(['care'])
+      expect(fourth([])).toEqual([])
+      expect(v2Side('/people/staff', 'admin').or).toMatchObject({ 'people:care': 'people:trips-today' })
+      expect(v2NavGroups('admin')[0]!.items.map((i) => i.id)).toEqual(expect.arrayContaining(['people:care', 'people:trips-today']))
+    } finally {
+      capture.on = false
+    }
+  })
+
   it('outside it, a place with no page on uat is never drawn, in any role, module or nav group', () => {
     const hidden = (href: string) => Object.entries(ON_UAT).some(([route, to]) => to === null && route === href)
     for (const role of ROLES) {
@@ -228,5 +247,35 @@ describe('v2NavGroups', () => {
   it('the vice principal never has a money place (R-9)', () => {
     const items = v2NavGroups('vice-principal')[0].items.map((i) => i.id)
     expect(items.filter((id) => /finance|counter|payments|accounts/.test(id))).toEqual([])
+  })
+})
+
+describe('pages on trial', () => {
+  it('opens the Residence pages only on a build marked for uat, and never the health room', () => {
+    for (const place of ['care', 'rooms', 'night-attendance']) {
+      expect(routeOnUat(place, 'warden', false, false)).toBeNull()
+      expect(routeOnUat(place, 'warden', false, true)).toMatch(/^\/people\/residence/)
+    }
+    expect(routeOnUat('sick-bay', 'admin', false, true)).toBeNull()
+  })
+})
+
+describe('bus pages on trial', () => {
+  it('opens the office, driver and helper pages only on a build marked for uat, behind acadBusPages', () => {
+    for (const [place, role] of [['trips-today', 'admin'], ['buses', 'admin'], ['drive-mode', 'driver'], ['helper-trip', 'helper']] as const) {
+      expect(routeOnUat(place, role, false, false)).toBeNull()
+      expect(routeOnUat(place, role, false, true)).toMatch(/^\/people\/transport/)
+    }
+  })
+
+  it('every bus place waits for the switch', async () => {
+    vi.stubEnv('PUBLIC_UAT_PAGES', 'on')
+    vi.resetModules()
+    const nav = await import('../nav-v2')
+    const places = [...nav.modulePlaces('people', 'admin').dock, ...nav.modulePlaces('people', 'admin').more, ...nav.rolePlaces('driver').dock, ...nav.rolePlaces('helper').dock]
+    const bus = places.filter((p) => p.href.startsWith('/people/transport'))
+    expect(bus.map((p) => p.id)).toEqual(expect.arrayContaining(['buses', 'drive-mode', 'helper-trip']))
+    expect(bus.filter((p) => p.requiresAcadFlag !== 'acadBusPages')).toEqual([])
+    vi.unstubAllEnvs()
   })
 })

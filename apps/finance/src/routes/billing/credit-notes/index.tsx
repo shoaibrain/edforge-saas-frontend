@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useTranslation } from '@edforge/i18n'
-import { InlineAlert, PillSelect, cn } from '@edforge/ui'
+import { ErrorState, InlineAlert, PillSelect, cn } from '@edforge/ui'
 import { useIsConcessionApprover, usePermission } from '@edforge/abac'
 import {
   useApplyCreditNote,
@@ -67,7 +67,8 @@ export default function CreditNotesPage() {
   const fromList = list.items.find((n) => n.id === search.sel) ?? school.data?.items.find((n) => n.id === search.sel)
   const detail = useCreditNote(schoolId, search.sel, { enabled: !!search.sel && !fromList && !list.isLoading })
   const selected: CreditNote | undefined = fromList ?? detail.data
-  const { names } = useStudentNames(schoolId, [...list.items.map((n) => n.studentId), selected?.studentId])
+  const students = useStudentNames(schoolId, [...list.items.map((n) => n.studentId), selected?.studentId])
+  const names = { ...students.names, ...Object.fromEntries(students.failed.map((id) => [id, t('loadFailed.name')])) }
   const approvers = useUserDisplayNames([selected?.approvedBy])
   const invoiceNumbers = useInvoiceNumbers(schoolId, (selected?.appliedToInvoices ?? []).map((a) => a.invoiceId))
   const apply = useApplyCreditNote(schoolId)
@@ -85,6 +86,7 @@ export default function CreditNotesPage() {
     <div className="flex flex-col gap-5 p-6">
       <h1 className="sr-only">{k('title')}</h1>
       <CreditNotesBand
+        failed={school.isError && !school.data}
         band={band}
         todayLabel={dayLabel(today, calendarKind(settings.calendarSystem), lang)}
         money={money}
@@ -92,6 +94,8 @@ export default function CreditNotesPage() {
         partial={!!school.data && !school.data.complete}
         onNew={approver ? () => void navigate({ to: '/credit-notes/new' }) : undefined}
       />
+      {school.isError && !school.data && <ErrorState size="inline" title={t('loadFailed.creditTotals')} onRetry={() => void school.refetch()} />}
+      {students.failed.length > 0 && <ErrorState size="inline" title={t('loadFailed.names')} onRetry={students.retry} />}
 
       <div className="flex flex-wrap items-center gap-2">
         <PillSelect

@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { Payment, Receipt } from '@edforge/types'
 
 const h = vi.hoisted(() => ({
+  requestsFailed: false,
   zone: 'America/Denver',
   personas: ['accountant'] as string[],
   askFlag: false,
@@ -31,7 +32,7 @@ vi.mock('@edforge/finance-services', () => ({
   usePaymentReceipt: () => ({ dataUpdatedAt: 1, data: receipt, isLoading: false, isPending: false, refetch: vi.fn() }),
   usePayment: () => ({ data: h.payment, isLoading: false, refetch: vi.fn() }),
   useInvoice: () => ({ data: h.invoice }),
-  useMoneyRequests: () => ({ state: h.askFlag ? 'ready' : 'off' }),
+  useMoneyRequests: () => ({ state: h.requestsFailed ? 'failed' : h.askFlag ? 'ready' : 'off', refetch: vi.fn() }),
   usePaperDelivery: () => ({ data: [] }),
   useRefundRequests: () => ({ rows: h.waiting }),
   useUserDisplayNames: () => ({ cashier: 'Kevin Doyle' }),
@@ -87,7 +88,7 @@ const paid = { id: 'p1', invoiceId: 'i1', studentId: 'st1', status: 'completed',
 const has = (name: RegExp) => screen.queryByRole('button', { name }) !== null
 
 beforeEach(() => {
-  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', zone: 'America/Denver', payment: paid, waiting: [], invoice: undefined, online: true, calendar: 'gregorian' })
+  Object.assign(h, { personas: ['accountant'], askFlag: false, requestsFailed: false, today: '2027-02-10', zone: 'America/Denver', payment: paid, waiting: [], invoice: undefined, online: true, calendar: 'gregorian' })
 })
 afterEach(cleanup)
 
@@ -127,6 +128,14 @@ describe('receipt money rules', () => {
     expect(has(/receiptPage\.askRefund/)).toBe(true)
     expect(has(/receiptPage\.askVoid/)).toBe(true)
     expect(has(/^receiptPage\.(refund|void)/)).toBe(false)
+  })
+
+  it('offers no refund and no void while the requests could not be read', () => {
+    h.personas = ['admin']
+    h.askFlag = true
+    h.requestsFailed = true
+    render(<FinanceReceiptPage />)
+    expect(has(/receiptPage\.(refund|askRefund|void|askVoid)/)).toBe(false)
   })
 
   it('lets the principal refund and void', () => {

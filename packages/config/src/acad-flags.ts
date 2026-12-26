@@ -49,6 +49,8 @@ export const ACAD_UI_FLAGS = {
   acadExamReads: 'internal',
   // A student's and family's Your scores page: shared quiz and test scores (edforge #2650).
   acadScoreSharing: 'off',
+  // Publish-all in one request (edforge#1770): off for real schools until timed on a large exam.
+  acadExamBulkPublish: 'internal',
   acadPhoneReads: 'internal',
   acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
@@ -57,6 +59,8 @@ export const ACAD_UI_FLAGS = {
   // Transport rules settings (edforge#2666) and the recorded handovers its walk-home rule needs.
   acadTransportRules: 'internal',
   acadTransportHandovers: 'internal',
+  /** The residence pages' menu entries, on the builds that draw them on trial (nav-v2 TRIAL_ON_UAT). */
+  acadResidential: 'internal',
   /** Students on the Leave page. A request opens in the staff sheet, which no design draws for a student yet. */
   acadStudentLeaveQueue: 'sample',
   /**
@@ -119,6 +123,7 @@ export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
   'acadPortalTimetable',
   'acadDayRoutines',
   'acadExamReads',
+  'acadExamBulkPublish',
   'acadPhoneReads',
   'acadSectionsSetup',
   'acadCalendarBlockPatch',
