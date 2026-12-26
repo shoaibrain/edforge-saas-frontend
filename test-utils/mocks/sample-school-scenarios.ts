@@ -12,7 +12,7 @@ import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffM
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto } from '../fixtures/sample-school'
 import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
-import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
+import { GRADING_POLICY, SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { TRANSPORT_RULES, childBus, tripAt } from '../fixtures/sample-school/transport'
 import { SAMPLE_OCCUPANCY, passesAt, sheetFor } from '../fixtures/sample-school/residence'
@@ -606,6 +606,13 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
   [`${RULES}:loading`]: [http.get(rulesPath, held)],
 }
 
+/** The policy the grading page is drawn with: letters with + and −, and what a term grade counts. */
+const DRAWN_POLICY = {
+  ...GRADING_POLICY,
+  letterGrades: ([['A', 93], ['A-', 90], ['B+', 87], ['B', 83], ['B-', 80], ['C+', 77], ['C', 73], ['C-', 70], ['D', 60], ['F', 0]] as const).map(([letter, minPercentage]) => ({ letter, minPercentage, maxPercentage: 100, gpaPoints: 0, isPassing: letter !== 'F' })),
+  categoryWeights: [{ categoryId: 'classwork', categoryName: 'classwork', weight: 40 }, { categoryId: 'term-exam', categoryName: 'term exam', weight: 60 }],
+}
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
@@ -734,7 +741,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   ['shell-today-counselor:loading']: [http.get(`${A}/attendance/follow-ups`, held)],
   ['shell-today-counselor:error']: [http.get(`${A}/attendance/follow-ups`, failed('Follow-ups'))],
   // Bring scores in is opened from Enter scores by its button; it reads the school as it is.
-  'academics-classes-grading-policies:default': [],
+  'academics-classes-grading-policies:default': [http.get(`${A}/grading-policies`, () => HttpResponse.json([DRAWN_POLICY]))],
   'academics-classes-marks-bring:default': [],
   [`${STUDENT_TODAY}:default`]: [],
   // A boarder reads the school as it is: the evening routine has no read yet.

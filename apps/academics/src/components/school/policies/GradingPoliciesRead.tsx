@@ -73,7 +73,7 @@ function Group({ title, lines }: { title: string; lines: Line[] }) {
       <ul className="m-0 list-none rounded-[var(--radius-md)] bg-[rgb(var(--background-secondary))] p-0">
         {lines.map(({ icon: Icon, text }) => (
           <li key={text} className="flex min-h-14 items-center gap-3 border-t-[0.5px] border-[rgb(var(--separator))] px-4 py-2 first:border-t-0">
-            <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-[rgb(var(--text-secondary))]" />
+            <Icon aria-hidden="true" className="h-4.5 w-4.5 shrink-0 text-text-primary" />
             <span className="min-w-0 flex-1 text-phone-subhead leading-5.5 text-text-primary">{text}</span>
           </li>
         ))}
