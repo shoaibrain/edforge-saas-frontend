@@ -34,7 +34,6 @@ import { InvoiceDetail } from '../../components/payments/InvoiceDetail'
 import { FeeStatStrip } from './sections/FeeStatStrip'
 import { YearProgressTrack } from './sections/YearProgressTrack'
 import { InvoiceLedger, type TabKey } from './sections/InvoiceLedger'
-import { PaymentHistory, type PaymentHistoryEntry } from './sections/PaymentHistory'
 import { CategoryBreakdown } from './sections/CategoryBreakdown'
 
 type PageView = 'list' | 'detail'
@@ -81,13 +80,6 @@ export default function FeePaymentPage() {
     setSelectedInvoice(null)
     setView('list')
   }
-
-  // ---- Payment history entries from ledger data ----
-  // TODO: derive payment history via useStudentAccounts → useStudentLedger
-  // lookup when billing account resolution is available. The ledger endpoint
-  // expects a billing accountId (not studentId), so we need to first resolve
-  // the student's billing account before fetching the transaction ledger.
-  const paymentEntries: PaymentHistoryEntry[] = []
 
   // ---- Guard: no school ----
   if (!schoolId) {
@@ -175,30 +167,14 @@ export default function FeePaymentPage() {
         />
       </WidgetErrorBoundaryV2>
 
-      {/* Payment history + Category breakdown split */}
-      <div className={`grid grid-cols-1 gap-8 ${paymentEntries.length > 0 ? 'lg:grid-cols-2' : ''}`}>
-        {/* Hidden until it reads the ledger (TODO above): an always-empty
-            history told parents "no payments" even after they had paid. */}
-        {paymentEntries.length > 0 && (
-          <WidgetErrorBoundaryV2>
-            <PaymentHistory
-              payments={paymentEntries}
-              loading={false}
-              formatCurrency={format}
-              staggerIndex={4}
-            />
-          </WidgetErrorBoundaryV2>
-        )}
-
-        <WidgetErrorBoundaryV2>
-          <CategoryBreakdown
-            invoices={allInvoices}
-            loading={allInvoicesLoading}
-            formatCurrency={format}
-            staggerIndex={5}
-          />
-        </WidgetErrorBoundaryV2>
-      </div>
+      <WidgetErrorBoundaryV2>
+        <CategoryBreakdown
+          invoices={allInvoices}
+          loading={allInvoicesLoading}
+          formatCurrency={format}
+          staggerIndex={5}
+        />
+      </WidgetErrorBoundaryV2>
     </div>
   )
 }
