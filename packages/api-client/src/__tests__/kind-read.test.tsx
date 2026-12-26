@@ -26,21 +26,6 @@ beforeEach(() => {
   vi.mocked(apiGet).mockReset()
 })
 
-describe('a switch the server could not read', () => {
-  const useTalk = () => useKindRead<string>({ queryKey: ['talk'], fetch, ready: true, feature: 'acadConversations' })
-
-  it.each([
-    ['none of the academics switches are named', { acadSsoPortal: false }, 'failed'],
-    ['the answer is empty', {}, 'failed'],
-    ['others are named and this one is not', { acadLibrary: true }, 'off'],
-    ['it is named off', { acadConversations: false }, 'off'],
-  ] as const)('when %s, it reads right', async (_when, switches, state) => {
-    const { result } = mount(useTalk, switches as Record<string, boolean>)
-    await waitFor(() => expect(result.current.state).toBe(state))
-    expect(fetch).not.toHaveBeenCalled()
-  })
-})
-
 describe('one read', () => {
   it.each([
     [404, 'LIBRARY_DISABLED', 'off'],

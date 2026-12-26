@@ -78,23 +78,10 @@ export async function fetchFeatureSwitches(): Promise<FeatureSwitches> {
   return readSwitches(settings?.featureSwitches)
 }
 
-/**
- * The server asks academics for its switches and leaves them all out when that read
- * fails, so an answer naming none of these says nothing about them: not "off".
- */
-const ACADEMICS_ALWAYS_NAMES: readonly FeatureKey[] = ['acadConversations', 'acadSystemMessages', 'acadLibrary']
-
-export const switchUnread = (switches: FeatureSwitches | undefined, key: FeatureKey): boolean =>
-  !LOCAL_DEFAULT_ON.has(key) && !!switches && switches[key] === undefined && ACADEMICS_ALWAYS_NAMES.every((k) => switches[k] === undefined)
-
-const FRESH_SWITCHES_MS = 5 * 60 * 1000
-const PART_ANSWER_MS = 15 * 1000
-
 export const featureSwitchesQuery = (who: StorageOwner | null = storageOwner()) => ({
   queryKey: featureSwitchesKey(who),
   queryFn: fetchFeatureSwitches,
-  // A part answer is soon asked for again.
-  staleTime: (query: { state: { data?: FeatureSwitches } }) => (switchUnread(query.state.data, 'acadConversations') ? PART_ANSWER_MS : FRESH_SWITCHES_MS),
+  staleTime: 5 * 60 * 1000,
   retry: false,
   refetchOnWindowFocus: false,
 })

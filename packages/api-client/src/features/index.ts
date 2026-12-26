@@ -7,7 +7,6 @@ export {
   isFeatureOn,
   localOffKeys,
   switchIsOn,
-  switchUnread,
   withFeatures,
   type FeatureSwitches,
 } from './switches'
