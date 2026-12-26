@@ -498,25 +498,29 @@ export function RollCall({
     count.absent > 0 && !blocked ? (
       <>
         <b className="text-[rgb(var(--text-primary))]">{t('attendanceRoll.missingCount', { n: n(count.absent) })}</b>
-        <small className="block text-xs">{pending ? t('attendanceRoll.pending') : t('attendanceRoll.savingAsks')}</small>
+        <small>{pending ? t('attendanceRoll.pending') : t('attendanceRoll.savingAsks')}</small>
       </>
     ) : blocked ? (
       <>
         <b className="text-[rgb(var(--text-primary))]">{t('attendanceRoll.stillToCount', { n: n(count.uncounted) })}</b>
-        <small id={reasonId} className="block text-xs">
+        <small id={reasonId}>
           {pending ? (
             t('attendanceRoll.pending')
           ) : (
             <>
               {t('attendanceRoll.saveWaits')}
               {' · '}
-              <button
-                type="button"
-                onClick={() => setSeeWho(true)}
-                className="font-semibold text-[rgb(var(--tint-ink))] underline-offset-2 hover:underline"
+              <a
+                href="#"
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  event.preventDefault()
+                  setSeeWho(true)
+                }}
+                className="-my-1 py-1 text-sm font-medium leading-4.5 text-[rgb(var(--tint))] no-underline"
               >
                 {t('attendanceRoll.seeWho')}
-              </button>
+              </a>
             </>
           )}
         </small>
@@ -524,7 +528,7 @@ export function RollCall({
     ) : (
       <>
         <b className="text-[rgb(var(--text-primary))]">{t('attendanceRoll.allCounted')}</b>
-        <small className="block text-xs">{pending ? t('attendanceRoll.pending') : t('attendanceRoll.readyToSave')}</small>
+        <small>{pending ? t('attendanceRoll.pending') : t('attendanceRoll.readyToSave')}</small>
       </>
     )
   ) : (
@@ -547,7 +551,7 @@ export function RollCall({
   return (
     <div className={cn('relative flex flex-col', className)} data-attendance-kind={kind} data-attendance-saved={saved || undefined}>
       {safety ? (
-        <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-2">
+        <div className="mb-3 flex flex-wrap items-end gap-x-3 gap-y-2 lg:-mb-0.5 lg:mt-3.5">
           <p
             className={
               /* allow-arbitrary-spacing: the safety headcount leads at the review's 40px figure (RC-4) */
@@ -555,7 +559,7 @@ export function RollCall({
             }
           >
             {t('attendanceRoll.headcount', { counted: n(count.here + count.late), total: n(count.total) })}
-            <span className="mt-1 block font-sans text-phone-body tracking-normal sm:ml-1.5 sm:mt-0 font-medium leading-6 sm:leading-11 text-[rgb(var(--text-secondary))] sm:inline">
+            <span className="mt-1 block font-sans text-phone-body tracking-normal sm:ml-1.5 sm:mt-0 font-medium leading-11 text-[rgb(var(--text-secondary))] sm:inline">
               {hint ?? t('attendanceRoll.counted')}
             </span>
           </p>
@@ -590,10 +594,10 @@ export function RollCall({
         </>
       )}
 
-      <div className={groupColumns ? 'lg:mt-4 lg:grid lg:grid-cols-3 lg:gap-x-6 lg:gap-y-1' : 'contents'}>
+      <div className={groupColumns ? 'flex flex-col gap-1 lg:mt-4 lg:grid lg:grid-cols-3 lg:gap-x-6 lg:gap-y-1' : 'contents'}>
       {groups.map((group) => (
         <section key={group.key} aria-label={group.heading} inert={saving || undefined} aria-busy={saving || undefined}>
-          {group.heading && <h2 className={cn('text-phone-subhead', groupColumns && 'leading-normal tracking-normal', 'mb-1.5 mt-4 font-semibold text-[rgb(var(--text-secondary))]')}>{group.heading}</h2>}
+          {group.heading && <h2 className={cn('text-phone-subhead', groupColumns && 'leading-[1.45] tracking-normal', 'mb-1.5 mt-4 font-semibold text-[rgb(var(--text-secondary))]')}>{group.heading}</h2>}
           {view === 'faces' ? (
             <ul
               role="list"
@@ -626,7 +630,7 @@ export function RollCall({
       {footBar && (
           <>
             <div aria-hidden="true" className="ef-savebar-room" />
-            {onTouch(device, (
+            {outsidePage(safety || device !== 'desktop', (
               <div
                 ref={barRef}
                 className="ef-savebar"
@@ -648,7 +652,7 @@ export function RollCall({
                 <span
                   aria-live="polite"
                   className={cn(
-                    device === 'desktop' || (saveFail && device === 'phone')
+                    safety || device === 'desktop' || (saveFail && device === 'phone')
                       ? 'sum'
                       : cn(saveFail ? 'text-sm' : 'text-phone-footnote', 'leading-4.5 text-[rgb(var(--text-primary))]'),
                     saveFail && device !== 'ipad' && 'sum-bad',
@@ -1324,8 +1328,9 @@ function Reasons({
 }
 
 /** On touch the bar is the task dock, a sibling of the page rather than part of it. */
-function onTouch(device: string, bar: ReactNode): ReactNode {
-  return device === 'desktop' ? bar : createPortal(bar, document.body)
+/** The kit draws its bar beside the page, not in it: always on touch, and for a safety roll on a desktop too. */
+function outsidePage(outside: boolean, bar: ReactNode): ReactNode {
+  return outside ? createPortal(bar, document.body) : bar
 }
 
 function MarkMenu({
