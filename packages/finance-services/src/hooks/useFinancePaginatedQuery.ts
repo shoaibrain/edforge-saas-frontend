@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { i18n } from '@edforge/i18n'
 import { isCode } from '@edforge/api-client/errors'
 import { keepWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { useReadPastEmpty } from '@edforge/api-client/read-past-empty'
 import { useMemo, useCallback } from 'react'
 import type { FinancePaginatedResponse } from '../types/pagination'
 import { flattenFinancePages } from '../utils/flatten-finance-pages'
@@ -30,6 +31,8 @@ export interface UseFinancePaginatedQueryResult<T> {
   error: Error | null
   refetch: () => void
   totalLoaded: number
+  /** When the pages shown were read (ms); undefined before the first read. */
+  updatedAt?: number
   /** The last page read stopped at the server's search budget (see FinancePaginatedResponse.partial). */
   partial: boolean
   /** A new search is loading: the rows shown are still the last answer's. */
@@ -86,6 +89,8 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
     [query.data],
   )
 
+  const reading = useReadPastEmpty(query)
+
   const loadMore = useCallback(() => {
     if (query.hasNextPage && !query.isFetchingNextPage) {
       void query.fetchNextPage()
@@ -97,7 +102,7 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
 
   return {
     items,
-    isLoading: query.isLoading,
+    isLoading: query.isLoading || (reading && items.length === 0),
     isFetchingNextPage: query.isFetchingNextPage,
     // The last answer's next page belongs to the last search.
     hasMore: !query.isPlaceholderData && (query.hasNextPage ?? false),
@@ -106,6 +111,7 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
     error: query.error ?? (unread ? new Error(i18n.t('common:states.load.body')) : null),
     refetch: query.refetch,
     totalLoaded: items.length,
+    updatedAt: query.dataUpdatedAt || undefined,
     partial: query.data?.pages.at(-1)?.partial === true,
     firstPage: query.data?.pages[0],
   }
