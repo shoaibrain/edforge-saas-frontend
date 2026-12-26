@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event'
 import { initI18n } from '@edforge/i18n'
 import { AsPersona } from '../../../__tests__/as-persona'
 
-const flags = vi.hoisted(() => ({ riders: 'ready' }))
+const flags = vi.hoisted(() => ({ riders: 'ready', putError: null as unknown }))
 vi.mock('../../../components/care-transport/GoHome', () => ({ GoHome: () => <p>went to /home</p> }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useRoute: () => ({
@@ -23,7 +23,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
     },
   }),
   useRouteRiders: () => (flags.riders === 'ready' ? { state: 'ready', data: { items: [{ studentId: 's1', pickupStopId: 'po', dropStopId: 'plaza' }] } } : { state: flags.riders, refetch: vi.fn() }),
-  usePutOnRoute: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
+  usePutOnRoute: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: !!flags.putError, error: flags.putError }),
   useTakeOffRoute: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
   useLiveTrips: () => ({ state: 'ready', data: { items: [] } }),
   useBuses: () => ({ data: { items: [{ vehicleId: 'v2', label: 'Bus 2', seats: 32 }] } }),
@@ -79,6 +79,14 @@ describe('A route', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Who rides' }))
     expect(screen.getByRole('searchbox', { name: 'Find a student by name' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Take Dylan Reed off this route' })).toBeInTheDocument()
+  })
+
+  it('says when the bus has no seat left, from the server’s refusal', async () => {
+    flags.putError = Object.assign(new Error('Request failed with status code 409'), { isAxiosError: true, code: 'ERR_BAD_REQUEST', response: { status: 409, data: { code: 'TRANSPORT_ROUTE_FULL', message: 'full' } } })
+    open()
+    await userEvent.click(screen.getByRole('button', { name: 'Who rides' }))
+    expect(screen.getByText('The bus has no seat left')).toBeInTheDocument()
+    flags.putError = null
   })
 
   it('is not a teacher’s to open', () => {

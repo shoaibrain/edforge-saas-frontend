@@ -13,6 +13,7 @@ import { BusFront, Clock, MapPin, Phone } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
+import { isCode } from '@edforge/api-client/errors'
 import { useBuses, useLiveTrips, useRoute, useRouteRiders, useStudentList, usePutOnRoute, useTakeOffRoute } from '@edforge/api-client/hooks'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { Avatar, EmptyState, ErrorState, LiveSkeleton, NoAccess, Segmented, useIsPhone } from '@edforge/ui'
@@ -183,9 +184,12 @@ function RoutePage() {
               stops={r.stops}
               riders={all.map((x) => ({ studentId: x.studentId, name: names.get(x.studentId)?.full ?? t('trips.aChild'), stopId: x.pickupStopId }))}
               onAdd={(x) => put.mutate({ studentId: x.studentId, routeId: r.routeId, pickupStopId: x.stopId })}
-              onRemove={(x) => takeOff.mutate(x.studentId)}
+              onRemove={(x) => {
+                put.reset()
+                takeOff.mutate(x.studentId)
+              }}
               busy={put.isPending || takeOff.isPending}
-              failed={put.isError || takeOff.isError ? t((put.error as { code?: string } | null)?.code === 'TRANSPORT_ROUTE_FULL' ? 'whoRides.full' : 'buses.saveFailed') : undefined}
+              failed={put.isError || takeOff.isError ? t(isCode(put.error, 'TRANSPORT_ROUTE_FULL') ? 'whoRides.full' : 'buses.saveFailed') : undefined}
             />
           </div>
           <button type="button" className="ef-btn plain touch mt-2" onClick={() => setEditing(false)}>
