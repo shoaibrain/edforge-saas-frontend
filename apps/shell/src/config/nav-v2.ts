@@ -104,7 +104,6 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/people/transport/routes/new': null,
   '/people/transport/routes/$routeId': null,
   '/people/documents': null,
-  '/academics/absence-notes': null,
   '/academics/library': null,
   '/academics/inquiries': null,
   '/academics/meeting-day': null,
