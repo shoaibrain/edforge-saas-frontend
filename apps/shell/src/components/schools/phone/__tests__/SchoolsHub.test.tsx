@@ -26,6 +26,8 @@ const state = vi.hoisted(() => ({
   moneyYears: [] as Array<string | undefined>,
 }))
 
+// The older hub: drawn with the v2 frame off, and above ten schools.
+vi.mock('../../../../config/nav-v2', () => ({ v2FrameOn: () => false }))
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigate,
   Navigate: ({ to }: { to: string }) => <p data-testid="redirect">{to}</p>,

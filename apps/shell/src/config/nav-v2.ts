@@ -128,6 +128,8 @@ const OWNED_ON_UAT: Readonly<Record<string, string>> = {
   '/finance/credit-notes': 'accounts',
   '/parent-portal': 'today',
   '/student-portal': 'today',
+  // All schools is the organization admin's Today across schools (SC-9).
+  '/schools': 'today',
 }
 
 /** Pages on uat behind a switch: linked only for a caller who says the switch is on. */
