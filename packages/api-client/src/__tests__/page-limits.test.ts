@@ -1,12 +1,12 @@
 /**
  * No read in the web source may ask a list for more rows than it accepts.
- * Sizes that are only known at run time are brought within the maximum by the client.
+ * Sizes only known at run time are checked by the client.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import ts from 'typescript'
-import { describe, expect, it } from 'vitest'
-import { PAGE_LIMITS, pageMax, withinPageMax } from '../page-limits'
+import { describe, expect, it, vi } from 'vitest'
+import { checkPageSize, pageMax } from '../page-limits'
 
 const ROOT = resolve(__dirname, '../../../..')
 
@@ -110,10 +110,15 @@ describe('page sizes', () => {
     expect(found).toEqual([])
   }, 30_000)
 
-  it('brings a size only known at run time within the maximum, and leaves other lists alone', () => {
-    expect(withinPageMax('/staff', { limit: 200 })).toEqual({ limit: 100 })
-    expect(withinPageMax('/academics/students', { limit: 500 })).toEqual({ limit: 500 })
-    expect(withinPageMax('/academics/sections', { limit: 900 })).toEqual({ limit: 900 })
-    expect(PAGE_LIMITS.length).toBeGreaterThan(0)
+  it('fails a read over the maximum in development, and only logs it in production', () => {
+    expect(() => checkPageSize('/staff', { limit: 200 }, true)).toThrow('takes at most 100')
+    expect(() => checkPageSize('/staff', { limit: 100 }, true)).not.toThrow()
+    expect(() => checkPageSize('/academics/sections', { limit: 900 }, true)).not.toThrow()
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const params = { limit: 200 }
+    checkPageSize('/staff', params, false)
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(params.limit).toBe(200)
+    log.mockRestore()
   })
 })

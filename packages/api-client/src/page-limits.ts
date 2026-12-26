@@ -30,8 +30,15 @@ export function pageMax(url: string, params?: Record<string, unknown>): number |
   return PAGE_LIMITS.find((l) => l.path.test(path) && (!l.view || params?.view === l.view))?.max
 }
 
-/** The query with its page size brought within what the list accepts: the next page follows by cursor. */
-export function withinPageMax(url: string, params: Record<string, unknown> | undefined): Record<string, unknown> | undefined {
+/**
+ * A read over the maximum fails in development and tests. In production it is
+ * logged and sent as written: the server's refusal is shown, where a quietly
+ * smaller page would read as the whole list.
+ */
+export function checkPageSize(url: string, params: Record<string, unknown> | undefined, strict = import.meta.env.DEV): void {
   const max = pageMax(url, params)
-  return max !== undefined && Number(params?.limit) > max ? { ...params, limit: max } : params
+  if (max === undefined || !(Number(params?.limit) > max)) return
+  const why = `[api] ${url.split('?')[0]} takes at most ${max} rows a page; ${params?.limit} were asked for. Read it to the end with useEveryPage.`
+  if (strict) throw new Error(why)
+  console.error(why)
 }
