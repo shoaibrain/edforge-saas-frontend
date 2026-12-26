@@ -622,7 +622,7 @@ describe('rows and tiles (#756 §3.3)', () => {
     const list = screen.getByRole('list')
     expect(list).toHaveClass('rounded-xl', 'phone:rounded-2xl', 'phone:divide-y-[0.5px]')
     const [needs, person] = within(list).getAllByRole('link')
-    expect(needs).toHaveClass('min-h-12', 'phone:min-h-13', /* allow-arbitrary-spacing: asserts the row's fixed padding */ 'phone:px-[14px]', 'py-2')
+    expect(needs).toHaveClass('min-h-12', 'phone:min-h-13', 'phone:px-fixed-14', 'py-2')
     expect(person).toHaveClass('phone:min-h-14')
     const chip = needs.querySelector('[data-tone="violet"]') as HTMLElement
     expect(chip).toHaveClass('h-7.5', 'w-7.5', 'rounded-lg', 'bg-[rgb(var(--crayon-violet))]', /* allow-hardcoded-color: the crayon chip's white icon */ 'text-white')

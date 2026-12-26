@@ -10,7 +10,8 @@ import { useId, type ElementType, type MouseEvent, type ReactNode } from 'react'
 import { Check, ChevronRight, type LucideIcon } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { Avatar } from '../Avatar'
-import { StatusBadge, type StatusTone } from '../StatusBadge'
+import type { StatusTone } from '../StatusBadge'
+import { StatusWord } from '../StatusWord'
 import { IconChip } from './IconChip'
 import type { CrayonHue } from './tones'
 
@@ -90,8 +91,7 @@ export function GroupedListSkeleton({ header, label, rows = 2, className }: Grou
           {header}
         </p>
       )}
-      {/* guardrail-allow style/looping-skeleton: existing skeleton, untouched by the large-text fix */}
-      <div aria-hidden="true" className="flex animate-pulse flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
+      <div aria-hidden="true" className="flex flex-col divide-y divide-[rgb(var(--border-primary)/0.15)] overflow-hidden rounded-xl bg-[rgb(var(--background-secondary))]">
         {Array.from({ length: rows }, (_, i) => (
           <div key={i} className="flex min-h-11 items-center gap-3 px-4 py-3">
             <span className="h-4 flex-1 rounded-md bg-[rgb(var(--track))]" />
@@ -239,8 +239,8 @@ export function ListRow({
         disabled={disabled}
         aria-current={selected ? 'true' : undefined}
         className={cn(
-          // allow-arbitrary-spacing: fixed in px so only the text grows at large text sizes
-          'flex w-full min-w-0 flex-1 items-center gap-[12px] px-[16px] py-2 text-[rgb(var(--text-primary))] phone:px-[14px]',
+          // Fixed spacing: only the text grows at large text sizes.
+          'flex w-full min-w-0 flex-1 items-center gap-fixed-12 px-fixed-16 py-2 text-[rgb(var(--text-primary))] phone:px-fixed-14',
           subtitle || disabledReason ? 'min-h-15 phone:min-h-14' : leading || initials ? 'min-h-12 phone:min-h-14' : 'min-h-12 phone:min-h-13',
           disabled && 'cursor-not-allowed',
         )}
@@ -250,7 +250,7 @@ export function ListRow({
         ) : Icon ? (
           <span
             aria-hidden="true"
-            className={/* allow-arbitrary-spacing: fixed in px so only the text grows at large text sizes */ 'grid h-[32px] w-[32px] flex-none place-items-center rounded-lg bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'}
+            className="grid h-fixed-32 w-fixed-32 flex-none place-items-center rounded-lg bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]"
           >
             <Icon size={18} />
           </span>
@@ -260,7 +260,7 @@ export function ListRow({
           initials !== undefined && <RowInitials name={initials} />
         )}
         {/* Large text: the value moves under a title it would otherwise print over. */}
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-[12px]">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-fixed-12">
           <span className={cn('flex-1 break-words', hasValue && !truncate ? 'min-w-min' : 'min-w-0')}>
             <span
               className={cn(
@@ -281,10 +281,7 @@ export function ListRow({
         </span>
         {badge !== undefined && badge !== null && !status && <span className="flex-none">{badge}</span>}
         {status && (
-          // guardrail-allow ui/legacy-status-chip: existing chip; swapping it would change every list
-          <StatusBadge tone={status.tone} size="sm" className="flex-none phone:rounded-full phone:px-2.25 phone:py-1 phone:font-semibold">
-            {status.label}
-          </StatusBadge>
+          <StatusWord tone={status.tone} label={status.label} glyph={null} className="phone:rounded-full phone:px-2.25 phone:py-1" />
         )}
         {shown === 'chevron' && (
           <ChevronRight aria-hidden="true" size={18} className="flex-none text-[rgb(var(--text-tertiary))]" />
