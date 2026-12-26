@@ -48,8 +48,8 @@ const BOYS: readonly Room[] = Array.from({ length: 8 }, (_, r): Room => [
 ])
 
 const HOUSES = [
-  { n: 1, name: "Girls' residence", gender: 'female', head: 'Diane Sherman', rooms: GIRLS },
-  { n: 2, name: "Boys' residence", gender: 'male', head: 'Stanley Chavez', rooms: BOYS },
+  { n: 1, name: 'Girls’ residence', gender: 'female', head: 'Diane Sherman', rooms: GIRLS },
+  { n: 2, name: 'Boys’ residence', gender: 'male', head: 'Stanley Chavez', rooms: BOYS },
 ] as const
 
 export const GIRLS_RESIDENCE_ID = id('e1', 1)

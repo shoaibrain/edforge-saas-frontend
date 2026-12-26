@@ -123,6 +123,7 @@ export interface TransitionExamStatusVars {
   notes?: string
   /** EXM-1: why an exam closes before its last day (10–500 characters). */
   overrideReason?: string
+  /** #1870: closes although marks are still missing. */
   acknowledgeMissingMarks?: boolean
 }
 

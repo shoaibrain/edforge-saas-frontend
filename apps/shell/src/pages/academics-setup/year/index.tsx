@@ -78,7 +78,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
   const calendar: PlanCalendar = workspaceCalendar === 'gregorian' ? 'gregorian' : 'bikram_sambat'
   const isAdmin = useAuthStore((s) => s.user?.globalRole === 'TenantAdmin')
   const { canEditCalendar } = useSchedulingAccess(schoolId)
-  const canPromote = usePermission('edit', 'grades', schoolId)
+  const canPromote = usePermission('edit', 'enrollment', schoolId)
   const canCloseEnrollment = usePermission('edit', 'enrollment', schoolId)
   const data = usePlannerData(schoolId, calendar, search.year)
   const [changingWeek, setChangingWeek] = useState(false)
@@ -146,9 +146,7 @@ function SchoolPlanner({ schoolId, search, phone, language }: { schoolId: string
     const startYear = canEditCalendar ? () => setView('start') : null
     const empty = (
       <div className="mx-auto mt-14 flex max-w-sm flex-col items-center gap-3 px-6 text-center">
-        <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-2xl bg-[rgb(var(--area-academics))] text-[rgb(var(--text-inverted))]">
-          <CalendarDays className="h-7.5 w-7.5" />
-        </span>
+        <CalendarDays aria-hidden="true" className="h-10 w-10 text-[rgb(var(--area-academics-ink))]" />
         <h2 className="m-0 text-[1.375rem] font-bold leading-7 text-[rgb(var(--text-primary))]">{t('year.firstRun.title')}</h2>
         <p className="m-0 text-[0.9375rem] leading-[1.375rem] text-[rgb(var(--text-secondary))]">{t('year.firstRun.body')}</p>
         {startYear && !phone && (

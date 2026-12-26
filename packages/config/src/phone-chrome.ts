@@ -41,6 +41,8 @@ export interface PhoneChrome {
   /** Absent: the shell keeps its own header for the route, as before C1. */
   chrome?: PhoneChromeKind
   title: string
+  /** A root screen whose page draws its own large title (and registers it as the bar's title part): the shell draws the bar alone. */
+  ownTitle?: boolean
   hideTabBar: boolean
   /** The page has a sticky accessory (the list toolbar): the compact bar drops its hairline above it (#756 §5). */
   accessory?: boolean

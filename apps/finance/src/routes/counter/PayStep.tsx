@@ -73,6 +73,8 @@ export function PayStep({ c }: { c: Counter }) {
           {lead}
         </>
       }
+      // With large text the amount moves under the bill instead of over it.
+      className="flex-wrap leading-snug [&>span.min-w-0]:basis-32 [&>span.min-w-0]:break-words [&>span.whitespace-nowrap]:ml-auto"
       title={l.sibling ? `${l.studentName} · ${l.title}` : l.kind === 'opening' ? k('opening') : l.title}
       detail={
         <>
@@ -277,15 +279,15 @@ export function PayStep({ c }: { c: Counter }) {
   )
 
   const who = (
-    <div className="flex items-center gap-3.5">
+    <div className="flex flex-wrap items-center gap-3.5">
       <Avatar name={name} src={personPicture('student', c.student?.studentId)} size="lg" decorative />
-      <div className="min-w-0 flex-1" data-clarity-mask="true">
-        <b className="block truncate text-lg leading-6.5 font-semibold">{name}</b>
+      <div className="min-w-min grow basis-0" data-clarity-mask="true">
+        <b data-testid="counter-payer" className="block text-lg leading-6.5 font-semibold">{name}</b>
         <span className="block text-sm text-[rgb(var(--text-secondary))]">
           {[(c.student as { currentGradeLevel?: string } | undefined)?.currentGradeLevel, contact ? t('takePayment.payer.contact', { name: contact }) : null, c.contactPhone].filter(Boolean).join(' · ')}
         </span>
       </div>
-      <button type="button" onClick={() => c.pick(null)} disabled={held} className="ef-press min-h-10 text-sm font-semibold text-[rgb(var(--tint))] disabled:opacity-45">
+      <button type="button" onClick={() => c.pick(null)} disabled={held} className="ef-press ml-auto min-h-10 text-sm font-semibold text-[rgb(var(--tint))] disabled:opacity-45">
         {k('change')}
       </button>
     </div>

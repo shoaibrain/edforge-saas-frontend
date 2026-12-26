@@ -34,6 +34,7 @@ import { PEOPLE_IDS, PEOPLE_NOW, SCHOOL_NAME as PEOPLE_SCHOOL } from '../../test
 import { E2E_TENANT, ROLE_USERS } from './role-data.mjs'
 import type { E2ERole } from './role-data.mjs'
 import { serveHandlers } from './msw-route'
+import { fixDate } from './fix-date'
 
 /** The design kit's personas (design-review/src/shell/kit.js PERSONAS). */
 export const REVIEW_PERSONAS: Record<string, { first: string; last: string; role: E2ERole }> = {
@@ -97,7 +98,7 @@ export async function mockReviewSchool(page: Page, opts: ReviewSchoolOptions): P
   const own = opts.scenario ? reviewScenario(opts.scenario) : []
   if (!own && opts.strict !== false) throw new Error(`No review-school scenario named ${opts.scenario}`)
 
-  await page.clock.setFixedTime(new Date(opts.scenario?.startsWith('people-') ? PEOPLE_NOW : REVIEW_NOW))
+  await fixDate(page, opts.scenario?.startsWith('people-') ? PEOPLE_NOW : REVIEW_NOW)
 
   await serveHandlers(page, [
     ...(own ?? []),

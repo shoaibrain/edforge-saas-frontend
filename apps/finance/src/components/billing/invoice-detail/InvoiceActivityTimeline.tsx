@@ -20,7 +20,7 @@ import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { formatDate } from '../../../utils/format-date'
-import { bsSubOf } from './invoice-detail-utils'
+import { adSubOf } from './invoice-detail-utils'
 import type { InvoiceTimelineEventKind } from './build-invoice-timeline'
 import { useInvoiceEvents } from './useInvoiceEvents'
 
@@ -87,7 +87,7 @@ export function InvoiceActivityTimeline({
       <ol className="px-4 pb-3.5 pt-1.5">
         {events.map((e, i) => {
           const tone = KIND_TONE[e.kind]
-          const bs = bsSubOf(e.at, settings)
+          const ad = adSubOf(e.at, settings)
           return (
             <li key={e.key} className="relative flex gap-3 py-2.5">
               {i < events.length - 1 && (
@@ -110,9 +110,9 @@ export function InvoiceActivityTimeline({
               </div>
               <div className="whitespace-nowrap pt-1 text-right text-xs text-[rgb(var(--text-tertiary))]">
                 {formatDate(e.at, settings)}
-                {bs && (
+                {ad && (
                   <span className="block text-2xs text-[rgb(var(--text-tertiary))]">
-                    BS {bs}
+                    {ad}
                   </span>
                 )}
               </div>

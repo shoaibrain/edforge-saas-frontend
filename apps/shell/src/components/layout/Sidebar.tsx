@@ -38,6 +38,7 @@ import { roleLineOf } from '../../lib/shell-people'
 import { AccountMenu } from './AccountMenu'
 import { SidebarSchoolHead } from './SchoolSwitcher'
 import './sidebar.css'
+import { navTarget } from '@/lib/nav-target'
 
 function PlaceIcon({ item, on }: { item: NavItem; on: boolean }) {
   if (item.glyph && hasPlaceGlyph(item.glyph)) return <PlaceGlyph id={item.glyph} on={on} />
@@ -62,7 +63,7 @@ function Named({ folded, label, children }: { folded: boolean; label: string; ch
  * selected; here only `on` says which row is the page.
  */
 function SideLink({ to, on, ...rest }: Omit<ComponentProps<'a'>, 'href'> & { to: string; on: boolean }) {
-  const { 'aria-current': _routerCurrent, 'data-status': _routerStatus, className: _routerClass, ...link } = useLinkProps({ to }) as ComponentProps<'a'> & { 'data-status'?: string }
+  const { 'aria-current': _routerCurrent, 'data-status': _routerStatus, className: _routerClass, ...link } = useLinkProps(navTarget(to) as never) as ComponentProps<'a'> & { 'data-status'?: string }
   return <a {...link} {...rest} aria-current={on ? 'page' : undefined} />
 }
 
@@ -217,7 +218,10 @@ export function Sidebar({ folded = false }: SidebarProps) {
   if (v2) {
     const { side, items, needs } = v2
     const inModule = (id: string) => (side.module ? id.slice(side.module.length + 1) : id)
-    const pages: NavItemGroup[] = [{ id: 'v2-pages', items: side.pages.flatMap((id) => (items.has(id) ? [{ ...items.get(id)!, id: inModule(id) }] : [])) }]
+    const pages: NavItemGroup[] = [{ id: 'v2-pages', items: side.pages.flatMap((page) => {
+      const id = items.has(page) ? page : side.or[page]
+      return id && items.has(id) ? [{ ...items.get(id)!, id: inModule(id) }] : []
+    }) }]
     // Settings keeps its sections under it until the settings layout draws its own list.
     const settings = side.lit === 'settings' && nav.moduleId === 'settings'
     const v2Row = (id: string) => {
