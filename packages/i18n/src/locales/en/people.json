@@ -2947,7 +2947,24 @@
     "allOff": "Everyone gets off",
     "allOn": "Everyone gets on"
   },
+  "whoRides": {
+    "chosen": "Riding this route",
+    "stop": "Stop",
+    "find": "Find a student by name",
+    "none": "No student by that name is left to add",
+    "unread": "Students couldn’t be read. Try again.",
+    "add": "Put {{name}} on at {{stop}}",
+    "putOn": "Put on",
+    "remove": "Take {{name}} off this route",
+    "takeOff": "Take off",
+    "move": "{{name}} rides another route. Move them to this one?",
+    "moveYes": "Move",
+    "done": "Done",
+    "full": "The bus has no seat left",
+    "notAdded": "The route is saved. Not added: {{names}}. Add them from the route."
+  },
   "addRoute": {
+    "stepRiders": "Who rides",
     "nameHint": "Where it goes, like Birch Lane",
     "afterName": "Comes after the name.",
     "parent": "Transport",
