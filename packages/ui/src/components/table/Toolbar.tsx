@@ -6,9 +6,10 @@
  * ticked the bulk bar takes the toolbar's place, same footprint (DT-4).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { LayoutGrid, List, Search, X } from 'lucide-react'
+import { LayoutGrid, List, X } from 'lucide-react'
 import { cn, focusRing } from '../../utils'
 import { MoreMenu, type MoreMenuItem } from '../page-kit/MoreMenu'
+import { SearchPill } from '../page-kit/SearchPill'
 import { useTableLabels, type TableLabels } from './labels'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
 import { useDockOwnsSearch } from '@edforge/config/dock-place'
@@ -111,38 +112,32 @@ export function TableToolbar<Row>({ sheet, url, labels, phone, counts, view, onV
     return () => clearTimeout(timer)
   }, [text, debounceMs, url])
 
+  // The phone's line search draws its own box; this is the bare field inside it.
   const field =
     sheet.search === false ? null : (
-      <>
-        <PlainInput
-          type="search"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={sheet.search.placeholder}
-          aria-label={sheet.search.label ?? labels.search(sheet.label)}
-          maxLength={sheet.search.maxLength ?? 200}
-          className={cn(
-            'min-w-0 flex-1 border-0 bg-transparent text-text-primary outline-none placeholder:text-text-tertiary [&::-webkit-search-cancel-button]:hidden',
-            phone ? 'text-phone-subhead' : 'text-phone-subhead touch:text-base',
-          )}
-        />
-      </>
+      <PlainInput
+        type="search"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={sheet.search.placeholder}
+        aria-label={sheet.search.label ?? labels.search(sheet.label)}
+        maxLength={sheet.search.maxLength ?? 200}
+        className="min-w-0 flex-1 border-0 bg-transparent text-phone-subhead text-text-primary outline-none placeholder:text-text-tertiary [&::-webkit-search-cancel-button]:hidden"
+      />
     )
   // One search (DK-13): while the dock's search circle is on screen it is the list's search, so the list draws none.
   const search =
-    !field || dockSearch ? null : (
-      <label
-        className={cn(
-          'flex h-10 touch:h-11 min-w-0 flex-none items-center gap-2 rounded-xl bg-background-tertiary px-3 text-text-secondary',
-          'focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))]',
-          sheet.presets?.tight && !phone ? 'w-52' : 'w-60',
-        )}
-      >
-        <Search className="h-4.5 w-4.5 flex-none" aria-hidden="true" />
-        {field}
-      </label>
+    sheet.search === false || dockSearch ? null : (
+      <SearchPill
+        value={text}
+        onChange={setText}
+        placeholder={sheet.search.placeholder}
+        label={sheet.search.label ?? labels.search(sheet.label)}
+        clearLabel={labels.clearSearch}
+        maxLength={sheet.search.maxLength ?? 200}
+        className={cn('min-w-0 flex-none', sheet.presets?.tight && !phone ? 'w-52' : 'w-60')}
+      />
     )
-
   const pills = (sheet.filters ?? []).map((f) => <FilterPill key={f.key} filter={f} value={url.filter(f.key)} onChange={(v) => url.setFilter(f.key, v)} />)
   const p = sheet.presets
   const all = p && <Preset choice={{ value: undefined, label: p.all }} count={counts?.['']} on={!url.preset} onPress={() => url.setPreset(undefined)} quiet={!phone} tight={p.tight && !phone} fmt={labels.formatNumber} />

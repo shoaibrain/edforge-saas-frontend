@@ -279,7 +279,7 @@ describe('ListToolbar (#756 §6.5)', () => {
     expect(onOpenFilters).toHaveBeenCalledTimes(1)
   })
 
-  it('desktop (S8-13): the 40-high search pill at up to 320 px, its own accessible name and length cap, then controls and end', () => {
+  it('desktop (S8-13): the drawn 40-high search box at up to 320 px, its own accessible name and length cap, then controls and end', () => {
     render(
       <ListToolbar
         layout="desktop"
@@ -298,8 +298,8 @@ describe('ListToolbar (#756 §6.5)', () => {
     const search = screen.getByRole('searchbox', { name: 'Search classes' })
     expect(search).toHaveAttribute('placeholder', 'Class or room')
     expect(search).toHaveAttribute('maxLength', '100')
-    expect(search).toHaveClass('h-10', 'text-sm')
-    expect(search.parentElement).toHaveClass('h-10', 'rounded-full', 'border')
+    expect(search).toHaveClass('text-phone-subhead')
+    expect(search.parentElement).toHaveClass('h-10', 'touch:h-11', 'rounded-xl', 'bg-background-tertiary')
     expect(search.closest('[role="search"]')).toHaveClass('max-w-80')
     expect(screen.getByRole('button', { name: 'Teacher' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument()
