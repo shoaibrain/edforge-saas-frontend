@@ -161,6 +161,7 @@ vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<object
 vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<object>()), useRemindAttendance: () => ({ mutate: remindMutate }) }))
 // Which classrooms the server says have had classwork this term; one left out is unknown.
 const classwork: Record<string, boolean> = {}
+vi.mock('../../../../hooks/useStudents', () => ({ useStudentTotal: () => ({ data: 41 }) }))
 vi.mock('../../../../hooks/useSections', () => ({
   sectionKeys: { all: ['sections'] },
   useDownloadRosterPdf: () => ({ mutateAsync: vi.fn() }),
@@ -199,7 +200,7 @@ describe('Classes', () => {
     expect(screen.getByRole('heading', { name: 'Classes' })).toBeInTheDocument()
     expect(screen.getByText('Winter term')).toBeInTheDocument()
     const facts = screen.getByText(/not marked today/).closest('p')!
-    expect(facts).toHaveTextContent('5 grades · 7 classes · 156 students · 1 not marked today')
+    expect(facts).toHaveTextContent('5 grades · 7 classes · 41 students · 1 not marked today')
     expect(screen.getByText('Kindergarten to Grade 2')).toBeInTheDocument()
     expect(screen.getByText('3 classes · 59 students')).toBeInTheDocument()
     expect(screen.getByText('2 sections · 49 students · 1 not marked')).toBeInTheDocument()

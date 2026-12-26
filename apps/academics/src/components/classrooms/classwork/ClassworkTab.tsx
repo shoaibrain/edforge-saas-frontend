@@ -14,7 +14,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { ArrowDown, ArrowUp, CalendarClock, ChevronRight, ClipboardList, FileText, FolderPlus, HelpCircle, MessageCircle, NotebookPen, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { useResourcePermissions } from '@edforge/abac'
-import { Button, Input, Select, cn, ConfirmSheet } from '@edforge/ui'
+import { Button, Input, NativeSelect, cn, ConfirmSheet } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useClassroomStaffWrite } from '../../../hooks/useClassroomStaffWrite'
@@ -62,10 +62,13 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
   const navigate = useNavigate()
   const schoolId = useActiveSchoolId() || section.schoolId
   const search = useSearch({ strict: false }) as CwSearch
-  const perms = useResourcePermissions('scheduling')
+  const scheduling = useResourcePermissions('scheduling')
   const gradePerms = useResourcePermissions('grades')
   const isOnStaff = useClassroomStaffWrite()
-  const canRecordMarks = gradePerms.create || isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
+  const onStaff = isOnStaff({ teacherId: section.primaryTeacherId, coTeacherIds: section.coTeacherIds ?? [] })
+  // The server lets a classroom's own staff write its classwork, as the stream's New post does.
+  const perms = { create: scheduling.create || onStaff, edit: scheduling.edit || onStaff, delete: scheduling.delete || onStaff }
+  const canRecordMarks = gradePerms.create || onStaff
   const data = useClassworkData(section, schoolId)
   const [query, setQuery] = useState('')
   const [type, setType] = useState<ClassworkType | null>(null)
@@ -194,13 +197,13 @@ export function ClassworkTab({ section }: { section: SectionResponseDto }) {
             ))}
           </div>
           <span className="flex-1" />
-          <Select value={sort} onChange={(v) => v && setSort(v as StreamSort)} options={(['topic', 'due', 'newest'] as StreamSort[]).map((value) => ({ value, label: t(`classrooms.cw.sort.${value}`) }))} aria-label={t('classrooms.cw.sortLabel')} className="w-52" />
+          <NativeSelect value={sort} onChange={(v) => v && setSort(v as StreamSort)} options={(['topic', 'due', 'newest'] as StreamSort[]).map((value) => ({ value, label: t(`classrooms.cw.sort.${value}`) }))} aria-label={t('classrooms.cw.sortLabel')} className="w-52" />
         </div>
 
         {newTopic !== null && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-[rgb(var(--border-primary)/0.6)] px-4 py-3">
             <Input autoFocus value={newTopic} onChange={(e) => setNewTopic(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addTopic(); if (e.key === 'Escape') setNewTopic(null) }} placeholder={t('classrooms.cw.topicName')} aria-label={t('classrooms.cw.topicName')} maxLength={200} className="w-72" />
-            <Button onClick={addTopic} disabled={!newTopic.trim()} isLoading={createTopic.isPending}>{t('classrooms.cw.addTopic')}</Button>
+            <Button variant="outline" onClick={addTopic} disabled={!newTopic.trim()} isLoading={createTopic.isPending}>{t('classrooms.cw.addTopic')}</Button>
             <Button variant="ghost" onClick={() => setNewTopic(null)}>{t('classrooms.actions.cancel')}</Button>
           </div>
         )}
@@ -276,7 +279,7 @@ const LOOK_TONE = {
 function Skeleton() {
   return (
     <div className="flex flex-col gap-2" aria-busy="true">
-      {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" />)}
+      {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-16 rounded-xl bg-[rgb(var(--background-tertiary))]" />)}
     </div>
   )
 }
@@ -509,7 +512,7 @@ function ItemPanel({
       </dl>
       {graded && (
         <div className="flex flex-col gap-2 border-t border-[rgb(var(--border-secondary))] px-5 py-4 text-sm">
-          <span className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t('classrooms.cw.marksHeading')}</span>
+          <span className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{t('classrooms.cw.marksHeading')}</span>
           {progress?.linked ? (
             <span className="text-[rgb(var(--text-primary))]">{t('classrooms.cw.marked', { marked: progress.marked, total: progress.total })}</span>
           ) : (
@@ -521,7 +524,7 @@ function ItemPanel({
         </div>
       )}
       <div className="flex flex-col gap-1.5 border-t border-[rgb(var(--border-secondary))] px-5 py-4 text-sm">
-        <span className="text-xs font-semibold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{item.type === 'question' ? t('classrooms.cw.questionHeading') : t('classrooms.cw.instructions')}</span>
+        <span className="text-xs font-semibold text-[rgb(var(--text-tertiary))]">{item.type === 'question' ? t('classrooms.cw.questionHeading') : t('classrooms.cw.instructions')}</span>
         <p className="whitespace-pre-wrap text-[rgb(var(--text-primary))]">{item.description?.trim() || t('classrooms.cw.noInstructions')}</p>
       </div>
       <div className="border-t border-[rgb(var(--border-secondary))] px-5 py-4">
@@ -529,7 +532,7 @@ function ItemPanel({
       </div>
       {canEdit && (
         <div className="flex flex-col gap-3 border-t border-[rgb(var(--border-secondary))] px-5 py-4">
-          <Select
+          <NativeSelect
             label={t('classrooms.cw.moveTo')}
             optionalText={null}
             value={item.topicId ?? ''}
