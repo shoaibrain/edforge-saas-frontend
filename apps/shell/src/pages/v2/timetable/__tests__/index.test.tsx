@@ -5,9 +5,12 @@ import TimetablePage from '..'
 
 const flags = vi.hoisted(() => ({ on: false }))
 vi.mock('@edforge/abac', () => ({ useAcadFlag: () => flags.on }))
-vi.mock('../../../../stores/app.store', () => ({ useAppStore: () => 's' }))
+vi.mock('@edforge/config/dock-place', () => ({ useFramePage: () => {} }))
+vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activeSchoolId: string }) => unknown) => pick({ activeSchoolId: 's' }) }))
+vi.mock('../../../../stores/auth.store', () => ({ useAuthStore: () => ({}) }))
+vi.mock('../../../../config/nav-v2', () => ({ v2Role: () => 'principal' }))
 vi.mock('../cover/CoverTask', () => ({ CoverTask: () => <p>Cover sheet</p> }))
-vi.mock('../../../../components/layout/NotFound', () => ({ NotFound: () => <p>Not found</p> }))
+vi.mock('../school/WholeSchool', () => ({ WholeSchool: () => <p>Whole school</p> }))
 
 describe('the cover sheet address', () => {
   afterEach(() => window.history.replaceState(null, '', '/'))
@@ -16,9 +19,9 @@ describe('the cover sheet address', () => {
     return render(<TimetablePage />)
   }
 
-  it('opens the sheet only where Cover a class is switched on', () => {
+  it('opens the sheet only where Cover a class is switched on, and the timetable elsewhere', () => {
     const { unmount } = open()
-    expect(screen.getByText('Not found')).toBeInTheDocument()
+    expect(screen.getByText('Whole school')).toBeInTheDocument()
     unmount()
     flags.on = true
     open()
