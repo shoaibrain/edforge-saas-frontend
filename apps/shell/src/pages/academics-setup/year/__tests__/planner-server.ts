@@ -51,6 +51,7 @@ export function servePlanner({
     return null
   }
 
+  let savedWeek = schoolDays
   const answer = (method: string, pathPattern: string, response: Answer) => {
     const key = `${method} ${pathPattern}`
     answers.set(key, [...(answers.get(key) ?? []), response])
@@ -86,7 +87,7 @@ export function servePlanner({
     http.get('*/calendar-blocks', read('calendar-blocks', () => ({ items: blocks, hasMore: false }) as JsonBodyType)),
     http.get('*/academics/attendance/school-calendar', read('school-calendar', () => ledger)),
     http.get('*/schools/:sid/calendar-dates', read('calendar-dates', () => calendarDates2083())),
-    http.get('*/schools/:sid/configuration', read('configuration', () => ({ schoolDays }))),
+    http.get('*/schools/:sid/configuration', read('configuration', () => ({ schoolDays: savedWeek }))),
     // Like the server, the archetype's list is found only with a region.
     http.get('*/holiday-seeds', (info) => {
       const found = seed && new URL(info.request.url).searchParams.get('region') ? seed : null
@@ -100,5 +101,9 @@ export function servePlanner({
     http.patch('*/calendar-blocks/:id', write('PATCH')),
     http.delete('*/calendar-blocks/:id', write('DELETE')),
   )
-  return { writes, reads, answer }
+  /** Someone else saves the school week. */
+  const saveWeekElsewhere = (days: number[]) => {
+    savedWeek = days
+  }
+  return { writes, reads, answer, saveWeekElsewhere }
 }

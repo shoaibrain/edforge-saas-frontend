@@ -245,6 +245,19 @@ describe('grades moving between shifts', () => {
   })
 })
 
+describe('grades someone else changed meanwhile', () => {
+  it('takes the moved grade off the list saved now, at its version', async () => {
+    await open('bell-morning')
+    fireEvent.click(screen.getByRole('button', { name: /^Grade 9/ }))
+    const newer = BELLS.map((b) => (b.bellScheduleId === 'bell-late' ? { ...b, gradeLevels: ['9', '2', '3'], version: 4 } : b))
+    svc.bells.mockResolvedValue({ items: newer, total: newer.length, hasMore: false })
+    save()
+    await waitFor(() => expect(svc.updateBell).toHaveBeenCalled())
+    expect(svc.updateBell.mock.calls[0]![1]).toBe('bell-late')
+    expect(svc.updateBell.mock.calls[0]![2]).toEqual({ gradeLevels: ['2', '3'], expectedVersion: 4 })
+  })
+})
+
 describe('renaming a period', () => {
   const rename = () => {
     fireEvent.click(screen.getByRole('button', { name: /^Period 3,/ }))
