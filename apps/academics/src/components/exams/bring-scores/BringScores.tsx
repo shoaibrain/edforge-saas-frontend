@@ -73,7 +73,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
   const examId = s.exam?.examId
   const scored = s.exam?.examName ?? ''
   const examsLabel = String(t('enterScores.exams'))
-  const here = k('title')
+  const here = k('crumb')
   useEffect(() => {
     if (!examId || !title) return
     return publishTrail(`/classrooms/${sectionId}/marks`, [
@@ -178,7 +178,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
       <div className="overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]">
         <div className="flex items-center gap-2 px-3 py-2.5">
           <FileSpreadsheet aria-hidden="true" className={`h-4 w-4 shrink-0 ${secondary}`} />
-          <ImportFileFacts fileName={read.fileName} rowCount={read.rows.length} />
+          <ImportFileFacts fileName={read.fileName} />
         </div>
         <div className={phone ? 'max-h-60 overflow-auto' : 'overflow-x-auto'} tabIndex={0} role="group" aria-label={read.fileName}>
           <table className="w-full border-collapse text-phone-footnote leading-4.5 tabular-nums">
