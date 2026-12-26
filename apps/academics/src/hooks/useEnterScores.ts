@@ -410,6 +410,56 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     [keep, bump, setRow, setConflicts, setEdits],
   )
 
+  /** Bring scores in: every row at once, one bulk write. The page's rows take the new values only once the server has them. */
+  const addMany = useCallback(
+    async (batch: Record<string, MarkEdit>): Promise<'added' | 'changed' | 'failed'> => {
+      if (!exam || !mp) return 'failed'
+      const had = new Map([...base.current].filter((e): e is [string, SavedScore] => !!e[1]))
+      // Only the parts the reader scores are taken from the sheet; the others stay as saved.
+      const sendable = Object.fromEntries(Object.entries(batch).filter(([, e]) => isIn(e, mine)).map(([id, e]) => [id, overSaved(e, editFromSaved(had.get(id), mp), mine, parts)]))
+      const ids = Object.keys(sendable)
+      const diff = markSheetDiff(sendable, had, mp, mine.length < parts.length)
+      const reread = () => queryClient.invalidateQueries({ queryKey: ['exam-scores', exam.examId] })
+      const held = () => queryClient.getQueryData<AllExamScores>(examScoreKeys.everything(exam.examId, schoolId))?.byPaper.get(mp.examCourseId) as Map<string, SavedScore> | undefined
+      try {
+        // Read once more first: a score saved since the check is shown again, never written over.
+        await queryClient.invalidateQueries({ queryKey: ['exam-scores', exam.examId] }, { throwOnError: true })
+        const latest = held()
+        if (latest && ids.some((id) => versionOf(latest.get(id)) !== versionOf(had.get(id)))) return 'changed'
+        if (diff.creates.length) {
+          const r = await createBulkExamScores(exam.examId, schoolId, {
+            correlationId: newUuid(),
+            scores: diff.creates.map((c) =>
+              c.notTaking
+                ? { examCourseId: mp.examCourseId, enrollmentId: c.enrollmentId, notTaking: true }
+                : { examCourseId: mp.examCourseId, enrollmentId: c.enrollmentId, rawScore: c.rawScore, ...(c.componentScores ? { componentScores: c.componentScores } : {}) },
+            ),
+          })
+          if (r.totalFailed > 0) throw new Error('refused')
+        }
+        for (const p of diff.patches) {
+          const read = hasSheets ? had.get(p.enrollmentId)?.version : undefined
+          await updateExamScore(exam.examId, schoolId, p.scoreId, { ...markPatchBody(p), ...(read ? { expectedVersion: read } : {}) })
+        }
+      } catch {
+        await reread()
+        return 'failed'
+      }
+      for (const id of ids) own.current.add(id)
+      await reread()
+      const now = held()
+      for (const id of ids) {
+        if (now) base.current.set(id, now.get(id))
+        own.current.delete(id)
+      }
+      putKept(Object.fromEntries(Object.entries(kept.current).filter(([id]) => !sendable[id])))
+      setEdits((cur) => ({ ...cur, ...sendable }))
+      bump(ids)
+      return 'added'
+    },
+    [exam, mp, parts, mine, schoolId, queryClient, bump, hasSheets, putKept, setEdits],
+  )
+
   const state: SaveState = Object.values(unsaved).includes('unsent') ? 'failed' : queued.length ? 'saving' : savedAt ? 'saved' : 'idle'
 
   const [sending, setSending] = useState<'idle' | 'busy' | 'failed'>('idle')
@@ -439,6 +489,7 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     exam,
     paper,
     parts,
+    mine,
     rows,
     order,
     edits,
@@ -468,6 +519,7 @@ export function useEnterScores(sectionId: string, askedExam: string | undefined,
     error,
     setScore,
     setRow,
+    addMany,
     resolve,
     retry,
     reload: () => {

@@ -1,5 +1,6 @@
 /** Today's payments and which of their receipts were never sent: the accountant's Today and Search read the same ones. */
 import { useQuery } from '@tanstack/react-query'
+import { schoolDayOf } from '@edforge/date-utils'
 import { getSchoolPayments, useFinanceSwitches, usePaperDelivery } from '@edforge/finance-services'
 import { takenToday, unsentOf } from './model/accountant-today'
 
@@ -8,8 +9,7 @@ export const PAYMENTS_PAGE = 100
 
 /** A stamp's date at the school. */
 export function dayIn(timeZone: string | undefined) {
-  const day = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone })
-  return (iso: string) => day.format(new Date(iso))
+  return (iso: string) => schoolDayOf(iso, timeZone) ?? ''
 }
 
 export function useReceiptsToday(schoolId: string, today: string, dayOf: (iso: string) => string, canRead: boolean) {

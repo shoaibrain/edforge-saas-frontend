@@ -1139,6 +1139,7 @@ function TrayPart({
               flyFrom={flyFrom}
               onUndo={onUndo}
               onCameIn={state === 'absent' ? onCameIn : undefined}
+              row={words?.fullName}
               t={t}
             />
           )
@@ -1155,8 +1156,10 @@ const TrayItem = memo(function TrayItem({
   flyFrom,
   onUndo,
   onCameIn,
+  row,
   t,
 }: {
+  row?: boolean
   entry: AttendanceRollEntry
   shownName: string
   word: string
@@ -1202,8 +1205,8 @@ const TrayItem = memo(function TrayItem({
       {onUndo ? (
         <button
           type="button"
-          // A person's face here is a row of school data, not the page's own words (design parity G-10).
-          data-item=""
+          // Staff attendance draws a face here as a row of school data; Take attendance counts its words (design parity G-10).
+          data-item={row ? '' : undefined}
           onClick={(event) => onUndo(entry.personId, event)}
           aria-label={t('attendanceRoll.markHereNamed', { name: entry.name })}
           className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]"
