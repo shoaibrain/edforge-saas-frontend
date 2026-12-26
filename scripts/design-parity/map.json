@@ -3823,7 +3823,7 @@
       "state": "sendback"
     },
     "academics-exams-exam": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/exam.html",
       "place": "exam/routine",
       "kind": "view",
@@ -3863,7 +3863,7 @@
       "state": "default"
     },
     "academics-exams-exam--as-principal": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/exam.html",
       "place": "exam/routine",
       "kind": "view",
@@ -3883,7 +3883,7 @@
       "state": "default"
     },
     "academics-exams-exam--as-teacher": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/exam.html",
       "place": "exam/routine",
       "kind": "view",
@@ -3903,7 +3903,7 @@
       "state": "default"
     },
     "academics-exams-exam--as-vice-principal": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/exam.html",
       "place": "exam/routine",
       "kind": "view",
@@ -4764,7 +4764,7 @@
       "state": "scoring"
     },
     "academics-exams-scoring-teacher": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/scoring-teacher.html",
       "place": "exam/marking-teacher",
       "kind": "view",
