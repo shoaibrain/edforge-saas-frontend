@@ -7,6 +7,7 @@
  * read these rows, so they always agree.
  */
 import type { LeaveRequestResponseDto, StaffResponseDto } from '@aibrains/shared-types'
+import { schoolDayOf } from '@edforge/date-utils'
 import { CANT_SIGN_IN_STATES } from '@edforge/types'
 import { covers, isHalfDay, isLongLeave, isTaken, isWaiting } from './leave'
 import { familyOf, teaches, type JobFamily } from './jobs'
@@ -113,8 +114,9 @@ export function teachingByStaff(sections: readonly SectionLite[]): Map<string, T
 
 /** The start date, unless it is just the day the record was imported (then it says nothing about when they started). */
 export function knownHireDate(s: Pick<StaffResponseDto, 'hireDate' | 'createdAt'>): string | undefined {
-  const hired = s.hireDate?.slice(0, 10)
-  return hired && hired !== s.createdAt?.slice(0, 10) ? hired : undefined
+  const hired = schoolDayOf(s.hireDate)
+  // An import may have stamped its own day in UTC or on the school's clock.
+  return hired && hired !== schoolDayOf(s.createdAt) && hired !== schoolDayOf(s.createdAt, 'UTC') ? hired : undefined
 }
 
 function todayOf(staff: StaffResponseDto, leaves: readonly LeaveRequestResponseDto[], day: string): Today {
