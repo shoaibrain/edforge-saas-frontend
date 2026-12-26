@@ -67,6 +67,7 @@ import {
   staffSummary,
   todaySummary,
   absences,
+  at,
 } from '../fixtures/sample-school/day'
 import { HOLDS, sampleAbsenceTemplate, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
@@ -745,6 +746,33 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (ownChildren && !ownChildren.has(id)) return HttpResponse.json({ code: 'STUDENT_NOT_FOUND', message: 'No such student at this school' }, { status: 404 })
       const bus = childBus(id, now, trip)
       return bus ? HttpResponse.json({ bus }) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/transport/my-trips`, () => {
+      if (!me?.staffId) return refused('TRANSPORT_NOT_STAFF')
+      return HttpResponse.json({
+        items: SAMPLE_ROUTES.flatMap((route) => {
+          const crewRole = route.driverStaffId === me.staffId ? 'driver' : route.aideStaffId === me.staffId ? 'aide' : null
+          if (!crewRole) return []
+          const vehicle = SAMPLE_BUSES.find((b) => b.vehicleId === route.vehicleId)
+          const running = trip?.routeId === route.routeId ? trip : null
+          const studentName = new Map(SAMPLE.students.map((s) => [s.id, name(s)]))
+          const first = (staffId?: string) => SAMPLE.staff.find((s) => s.id === staffId)?.firstName
+          return [{
+            routeId: route.routeId, routeName: route.name, vehicle: vehicle ? { vehicleId: vehicle.vehicleId, label: vehicle.label, plate: vehicle.registrationNumber } : null,
+            crewRole, driverFirstName: first(route.driverStaffId), aideFirstName: first(route.aideStaffId), stops: route.stops,
+            riders: routeRiders(route.routeId)
+              .filter((r) => !running || !r.directions || r.directions.includes(running.direction))
+              .map((r) => ({ studentId: r.studentId, name: studentName.get(r.studentId), pickupStopId: r.pickupStopId, dropStopId: r.dropStopId, ...(r.notRiding && { notRiding: r.notRiding }) })),
+            trip: running,
+            // Everyone whose morning stop the bus has passed is on, unless they told the school they aren't riding.
+            rides: running?.direction !== 'to_school' ? [] : routeRiders(route.routeId).flatMap((r) => {
+              const time = route.stops.find((stop) => stop.stopId === r.pickupStopId)?.pickupTime
+              const boardedAt = time && at(SAMPLE.now.date, time)
+              return boardedAt && boardedAt <= now && !r.notRiding ? [{ tripId: running.tripId, direction: running.direction, studentId: r.studentId, boardedAt }] : []
+            }),
+          }]
+        }),
+      })
     }),
     http.get(`${A}/transport/location-consent`, () => (me?.staffId ? HttpResponse.json({ consentVersion: BUS_LOCATION_CONSENT_VERSION, consent }) : refused('TRANSPORT_NOT_STAFF'))),
     http.put(`${A}/transport/location-consent`, () => {

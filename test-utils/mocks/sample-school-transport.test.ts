@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The sample school's buses answer as the server does, in the published shapes, at each moment the screens draw.
-import { busConsentStateResponseSchema, busLiveResponseSchema, studentBusViewSchema, transportRouteListResponseSchema, transportVehicleListResponseSchema } from '@aibrains/shared-types'
+import { busConsentStateResponseSchema, busLiveResponseSchema, myTripsResponseSchema, studentBusViewSchema, transportRouteListResponseSchema, transportVehicleListResponseSchema } from '@aibrains/shared-types'
 import { getResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, samplePersona, staffNamed, studentNamed } from '../fixtures/sample-school'
@@ -39,6 +39,12 @@ describe('buses and routes', () => {
     expect(mill).toMatchObject({ riderCount: 29, driverStaffId: samplePersona('driver').staffId, vehicleId: buses[1].vehicleId })
     expect(mill.stops.map((s) => `${s.pickupTime} ${s.name}`)).toEqual(['07:45 Mill Creek bus stop', '07:58 Maple Avenue', '08:12 Mill Creek plaza', '08:21 Cedar', '08:30 Dogwood Drive', '08:44 School'])
     expect(staffNamed('Robert Turner').id).toBe(mill.driverStaffId)
+  })
+
+  it('the driver reads Bus 2 as their own, with its riders and the running trip', async () => {
+    const { items } = myTripsResponseSchema.parse((await capture('driver', 'people-transport-driver-trip', 'default')(`${T}/my-trips`)).body)
+    expect(items).toMatchObject([{ routeId: BUS_2_ROUTE.routeId, crewRole: 'driver', driverFirstName: 'Robert', aideFirstName: 'Walter', trip: { direction: 'to_school' } }])
+    expect(items[0].riders).toHaveLength(29)
   })
 
   it('a family reads neither the buses, the routes nor the live trips', async () => {

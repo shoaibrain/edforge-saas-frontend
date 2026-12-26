@@ -430,6 +430,9 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'people-transport-driver-trip:stopped': '2027-02-10T15:24:00.000Z',
   'people-transport-driver-trip:before': '2027-02-10T14:42:00.000Z',
   'people-transport-driver-trip:done': '2027-02-10T15:56:00.000Z',
+  // The morning trips as the office watches them (8:42 AM), and boarding at the east gate (4:07 PM).
+  'people-transport-transport-overview:default': '2027-02-10T15:42:00.000Z',
+  'people-transport-gate-boarding:default': '2027-02-10T23:07:00.000Z',
   // The same morning as Ethan's mother reads it (transport__parent-bus.js), and 4:42 PM.
   'people-transport-parent-bus:default': '2027-02-10T15:04:00.000Z',
   'people-transport-parent-bus:late': '2027-02-10T15:04:00.000Z',
