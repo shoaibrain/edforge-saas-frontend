@@ -9,10 +9,8 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, classByKey, name, relatedId, studentNamed, studentsOf, sampleFamily, workspaceSettingsDto, staffDto, staffNamed, userIdOf } from '../fixtures/sample-school'
+import { SAMPLE, classByKey, name, relatedId, studentNamed, studentsOf, sampleFamily, workspaceSettingsDto, staffDto, staffNamed, userIdOf, academicYearDto } from '../fixtures/sample-school'
 import { SECTIONS, addDays, at, attendanceOverview, lessonSectionDto, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
-import { SAMPLE, name, relatedId, sampleFamily, studentNamed, studentsOf, staffNamed, userIdOf, workspaceSettingsDto, staffDto, academicYearDto } from '../fixtures/sample-school'
-import { addDays, at, attendanceOverview, periodsOn, SECTIONS, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
@@ -22,11 +20,9 @@ import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoiceP
 import { scoresAsked, SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, switchesOn } from './sample-school'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { MONEY_BIG } from '../fixtures/sample-school/drawn'
-import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn } from './sample-school'
-import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
-import { SWITCHES_ON, cashTodayOf, configuration, moneyDashboard, paymentsSummaryOf, scoresAsked } from './sample-school'
+import { configuration } from './sample-school'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
