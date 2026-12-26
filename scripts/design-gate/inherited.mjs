@@ -79,6 +79,9 @@ export function notCaptured(e, waits = false) {
   return lines
 }
 
+/** An exception lists only a capture the base map does not have: one it has is never unbuilt for free. */
+export const mayWaive = (key, waived, baseMap) => waived && !(key in baseMap.screens)
+
 /** The mocked build's environment, as .github/workflows/design-build.yml sets it (inherited.test.ts holds the two together). */
 export const BUILD_ENV = {
   VITE_COGNITO_USER_POOL_ID: 'us-west-2_e2e000',

@@ -2,7 +2,7 @@ import { tmpdir } from 'node:os'
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BUILD_ENV, mappedBefore, notCaptured, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
+import { BUILD_ENV, mappedBefore, mayWaive, notCaptured, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
 
 const check = (name: string, react: string, critical = true) => ({ name, react, critical, design: 'd' })
 const row = (failed = [check('fixed words', 'absent')], structure = 71, score = 80) => ({ score, structure: { score: structure, failed } })
@@ -100,6 +100,15 @@ describe('notCaptured', () => {
     expect(splitLines(notCaptured(gap), notCaptured(gap)).own).toEqual([])
     expect(splitLines(notCaptured(gap), notCaptured(entry)).own).toHaveLength(1)
     expect(splitLines(notCaptured({ ...entry, as: { parent: 'not built yet' } }), notCaptured(entry)).own).toEqual(['a-b@parent: not captured (its "as" status for parent is "not built yet")'])
+  })
+})
+
+describe('mayWaive', () => {
+  it('never waives a capture the base map already has, so a change cannot unbuild one', () => {
+    const base = { screens: { 'a--error': {} } }
+    expect(mayWaive('a--error', true, base)).toBe(false)
+    expect(mayWaive('a--new', true, base)).toBe(true)
+    expect(mayWaive('a--new', false, base)).toBe(false)
   })
 })
 

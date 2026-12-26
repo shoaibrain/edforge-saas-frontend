@@ -60,7 +60,7 @@ import { countCssDisplayInRows, countCssMicroLabels } from '../guardrails/matche
 import { goldenKey } from '../design-lock/map-check.mjs'
 import { offUnits, onUnits, roleProblems, waitingCaptures, waitProblem } from './reach.mjs'
 import { FIGURE_GAPS } from '../design-parity/structure.mjs'
-import { BUILD_ENV, mappedBefore, notCaptured, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
+import { BUILD_ENV, mappedBefore, mayWaive, notCaptured, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const argv = process.argv.slice(2)
@@ -431,7 +431,7 @@ if (!STATIC) {
       const before = COMPARE ? baseMap.screens[e.key] : undefined
       const gap = splitLines(notCaptured(e, waits(e)), before ? notCaptured({ key: e.key, ...before }, waits(before)) : [])
       inherited.push(...gap.inherited)
-      ;(waived.has(id) ? waivedLines : lines).push(...gap.own)
+      ;(mayWaive(e.key, waived.has(id), baseMap) ? waivedLines : lines).push(...gap.own)
       if (e.score === false && e.state !== 'loading') lines.push(`${e.key}: "score": false is only for a loading state; this capture draws ${e.state ?? 'default'} and must be scored`)
       if (e.held && (!['saving', 'sending'].includes(e.state) || !e.steps?.length)) lines.push(`${e.key}: "held": true is only for a saving or sending state reached by steps`)
       if (e.school !== 'review') lines.push(`${e.key}: set "school": "review" so the capture runs on the review school`)
