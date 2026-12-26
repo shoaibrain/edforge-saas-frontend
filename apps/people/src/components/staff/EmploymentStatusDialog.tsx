@@ -211,7 +211,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
             if (options.length === 0) return null
             return (
               <div key={group} className="flex flex-col gap-2">
-                <span id={`lifecycle-${group}`} className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{t(`statusChange.group.${group}`)}</span>
+                <span id={`lifecycle-${group}`} className="text-sm font-medium text-[rgb(var(--text-secondary))]">{t(`statusChange.group.${group}`)}</span>
                 <div role="radiogroup" aria-labelledby={`lifecycle-${group}`} className="flex flex-wrap gap-2">
                   {options.map((st) => (
                     <ChoiceChip key={st} on={status === st} ink={ENDED_EMPLOYMENT.has(st)} tone={STATUS_CHIP[st].tone} icon={STATUS_CHIP[st].icon} onClick={() => setStatus(st)}>

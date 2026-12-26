@@ -97,6 +97,7 @@
     "view-attendance": "उपस्थिति",
     "view-schedule": "तालिका",
     "school-overview": "विद्यालय प्रोफाइल",
+    "school-setup": "विद्यालय सेटअप",
     "academics-setup": "विद्यालय सेटअप",
     "school-attendance": "हाजिरी नीति",
     "agreements": "सम्झौताहरू"
@@ -374,6 +375,7 @@
       "invoiceNumber": "बिल {{number}}"
     },
     "action": {
+      "staffGate": "कर्मचारी गेट समय",
       "leave": "बिदा स्वीकृत",
       "attendance": "हाजिरी लिनुहोस्",
       "admit": "विद्यार्थी भर्ना",

@@ -36,6 +36,8 @@ const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessons
 
 /** The record each approved screen is drawn on, by screen id or its start; the rest open on the first of each kind below. */
 const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<string, string>]> = [
+  // The public inquiry link: any token opens the sample school's form.
+  ['final-inquiries-public-form', () => ({ schoolSlug: 'sample' })],
   ['finance-payments-receipt--waiting', () => ({ paymentId: WAITING_RECEIPT.payment.id })],
   ['finance-payments-receipt', () => ({ paymentId: PAID_RECEIPT.payment.id })],
   ['finance-billing-invoice', () => ({ invoiceId: LATE_INVOICES.find((i) => i.invoiceNumber === 'INV-2026-0412')!.id })],
@@ -47,6 +49,13 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   // Drawn on Preston Sullivan, whom the design's data file does not have: left unfilled until it does.
   ['pending-leaving-leave-school', () => ({ studentId: '$studentId' })],
   ['people-staff-give-login', () => ({ staffId: staffNamed('Rebecca Sanders').id })],
+  // The profile's other three people, and their own pages (design 2.0.2).
+  ['people-staff-staff-profile--office', () => ({ staffId: staffNamed('Nathan Lawson').id })],
+  ['people-staff-staff-profile--as-staff', () => ({ staffId: staffNamed('Nathan Lawson').id })],
+  ['people-staff-staff-profile--nurse', () => ({ staffId: staffNamed('Grace Holloway').id })],
+  ['people-staff-staff-profile--as-nurse', () => ({ staffId: staffNamed('Grace Holloway').id })],
+  ['people-staff-staff-profile--driver', () => ({ staffId: staffNamed('Robert Turner').id })],
+  ['people-staff-staff-profile--as-driver', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-documents-staff-papers--claire', () => ({})],
   ['final-documents-staff-papers', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-hostel-part-month', () => ({ familyId: studentNamed('Ava Hernandez').familyId })],
