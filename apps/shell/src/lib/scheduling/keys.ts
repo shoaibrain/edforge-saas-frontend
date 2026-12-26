@@ -10,6 +10,7 @@ export const shiftProfileKeys = {
   school: (schoolId: string) => [...shiftProfileKeys.all, schoolId] as const,
   day: (schoolId: string, date: string, gradeLevel?: string) =>
     [...shiftProfileKeys.school(schoolId), date, gradeLevel ?? 'all'] as const,
+  range: (schoolId: string, from: string, to: string) => [...shiftProfileKeys.school(schoolId), 'range', from, to] as const,
 }
 
 export const timetableKeys = {
