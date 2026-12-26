@@ -80,6 +80,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const calls = !!persona && callsAbsent(persona) && data.attendanceOn
   const absentView = calls && raw.show === 'today'
   // The quick look says who is out today too, on any view.
+  // Nothing is read for the preset until it or a quick look is open: the list's request budget only goes down.
   const out = useAbsentToday(schoolId, data.yearId, { canRead: absentView || (calls && !!raw.sel), shown: absentView })
 
   const shortGrade = useCallback((g: string) => (numeric(g) ? formatNumber(Number(g)) : gradeName(g, t)), [formatNumber, t])
