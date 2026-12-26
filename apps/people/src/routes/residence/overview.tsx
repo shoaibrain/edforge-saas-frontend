@@ -233,7 +233,7 @@ function Duty({ schoolId, residences, sample, warden }: { schoolId: string; resi
 
 const PASSES = '/people/residence?view=passes'
 /** The drawn section head sits 4 px inside its group. */
-const SECTION = 'mb-0 w-full [&>div:first-child]:px-1 [&_h2]:flex-1'
+const SECTION = 'mb-0 w-full [&>div:first-child]:px-1 [&_h2]:flex-1 [&_.ef-group]:overflow-hidden'
 
 /** Who is away tonight, and how many are waiting for an answer. */
 function Out({ schoolId, residences }: { schoolId: string; residences: readonly Residence[] }) {
