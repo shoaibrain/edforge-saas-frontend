@@ -7077,7 +7077,8 @@
       "mismatchDetail": "The name and number don't point to the same student.",
       "mismatchOnly": "Another row already has this student. This row is not added.",
       "mismatchUse": "Add to {{student}}",
-      "sharedDetail": "Two students here have this name. Add their exam number. This row is not added."
+      "shared": "{{name}} नाम गरेका दुई विद्यार्थी छन्",
+      "sharedDetail": "पङ्क्ति {{line}} मा उनीहरूलाई छुट्याउने नम्बर छैन। त्यसमा परीक्षा नम्बर वा विद्यार्थी नम्बर थप्नुहोस्। यो पङ्क्ति थपिँदैन।"
     },
     "add_one": "Add {{count}} score",
     "add_other": "Add {{count}} scores",

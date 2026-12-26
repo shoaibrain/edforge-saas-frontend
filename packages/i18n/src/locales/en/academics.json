@@ -7077,7 +7077,8 @@
       "mismatchDetail": "The name and number don't point to the same student.",
       "mismatchOnly": "Another row already has this student. This row is not added.",
       "mismatchUse": "Add to {{student}}",
-      "sharedDetail": "Two students here have this name. Add their exam number. This row is not added."
+      "shared": "Two students are named {{name}}",
+      "sharedDetail": "Row {{line}} has no number that tells them apart. Add an exam number or student number to it. This row is not added."
     },
     "add_one": "Add {{count}} score",
     "add_other": "Add {{count}} scores",
