@@ -4,7 +4,7 @@
  * Drafts and written-off invoices keep the older page. The dialogs and the
  * rules for what may be offered belong to the route.
  */
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Banknote, Check, Clock, Phone, Printer, Send, Share, WifiOff, type LucideProps } from 'lucide-react'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
@@ -107,6 +107,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       : []),
   ].sort((a, b) => (a.at ?? '').slice(0, 10).localeCompare((b.at ?? '').slice(0, 10)))
   const undelivered = delivery.data?.some((d) => d.deliveryKnown && d.state === 'failed')
+  const approving = useRef(false)
   const download = useDownloadInvoicePdf()
   const share = useShareInvoice()
   const sharePdf = () => share.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber, title: invoice.invoiceNumber })
@@ -133,11 +134,20 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
 
   /* A decision says why it waits and sends nothing without a connection; its buttons are off then too. */
   const fail = (err: unknown, fallback: string) => showErrorToast(financeErrorMessage(err, t) ?? fallback, err)
-  const approveVoid = () =>
-    void voidRequest.approve.mutateAsync({ requestId: request!.id }).then(
-      () => toast.success(k('voidDone')),
-      (err) => fail(err, k('voidApproveFailed')),
-    )
+  const approveVoid = () => {
+    // The dock stays on screen while the answer is out: one approval at a time.
+    if (approving.current) return
+    approving.current = true
+    void voidRequest.approve
+      .mutateAsync({ requestId: request!.id })
+      .then(
+        () => toast.success(k('voidDone')),
+        (err) => fail(err, k('voidApproveFailed')),
+      )
+      .finally(() => {
+        approving.current = false
+      })
+  }
   const withdrawVoid = () => void voidRequest.withdraw.mutateAsync({ requestId: request!.id }).then(() => toast.success(t('receiptPage.withdrawn')), (err) => fail(err, t('receiptPage.withdrawFailed')))
   const schoolDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: settings.timezone }).format(d)
   const askedWhen = !request
@@ -164,7 +174,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     jobs: voidRequest.deciding
       ? {
           [t('receiptPage.decline')]: { onPress: () => setDeclining(true), style: 'quiet', enabled: online },
-          [k('approveVoid')]: { onPress: approveVoid, style: 'filled', enabled: online },
+          [k('approveVoid')]: { onPress: approveVoid, style: 'filled', enabled: online && !voidRequest.approve.isPending },
         }
       : left > 0 && onTake
         ? { ...remindJob, [takeLabel]: { onPress: onTake, style: 'filled', enabled: online } }
