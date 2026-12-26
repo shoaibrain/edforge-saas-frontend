@@ -16,7 +16,7 @@ export function PaymentsHead({ title, sub, fresh, actions }: { title: string; su
       <header className={cn('flex flex-col', phone ? 'pt-[calc(var(--safe-top)+4px)]' : 'pt-4', fresh ? (phone ? 'mb-1' : '-mb-1') : phone ? 'mb-2' : '')}>
         <h1 ref={ref} className="ef-ltitle !mb-0.5 !tracking-[-0.02em]">{title}</h1>
         <p className="m-0 text-phone-subhead leading-5 tabular-nums text-text-secondary" data-clarity-mask="true">{sub}</p>
-        <PageSchoolLine plain className="mt-1" />
+        <PageSchoolLine plain />
         {fresh && <div className="mt-1">{fresh}</div>}
       </header>
     )

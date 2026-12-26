@@ -2,8 +2,8 @@
  * A student's account on a phone (#717 spec §5.2): the balance as one figure
  * with a plain status line under it, what is owed oldest first, the optional
  * fees, and "Take a payment" at the bottom. Two blocking reads: the account
- * by student and the student's invoices. The ledger, family and statement
- * stay on the larger screens for now.
+ * by student and the student's invoices; the family and this year's statement
+ * arrive under them. Statement PDF stays on the larger screens.
  */
 import { carryName } from '@edforge/config/carried-name'
 import { useState } from 'react'
@@ -21,6 +21,7 @@ import { gradeLabelOf } from '../generate-invoice/labels'
 import { lateText } from '../../shared/late-tone'
 import { openInvoicesOf, owedItems, previousBalanceOf, type OwedItem } from './account-figures'
 import { PhoneOptionalFees } from './PhoneOptionalFees'
+import { PhoneStatement } from './PhoneStatement'
 
 const FIRST = 5
 
@@ -75,8 +76,10 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
 
   const metaOf = (item: OwedItem) => {
     const due = item.dueDate ? k('due', { date: dayLabel(item.dueDate, calendar, lang) }) : ''
-    if (item.state === 'late') return <span className={lateText(item.daysLate)}>{[due, k('daysLate', { count: item.daysLate })].filter(Boolean).join(' · ')}</span>
-    return due || undefined
+    const late = item.state === 'late'
+    const text = late ? [due, k('daysLate', { count: item.daysLate })].filter(Boolean).join(' · ') : due
+    // Wraps: a cut-off due date is worse than a second line.
+    return text ? <span className={`whitespace-normal ${late ? lateText(item.daysLate) : ''}`}>{text}</span> : undefined
   }
 
   return (
@@ -128,6 +131,7 @@ export function PhoneAccount({ schoolId, studentId, studentName }: { schoolId: s
           />
         )}
 
+        <PhoneStatement schoolId={schoolId} studentId={studentId} accountId={account.id} settings={settings} money={formatWhole} />
         <PhoneOptionalFees schoolId={schoolId} studentId={studentId} money={formatWhole} />
         {followUpOn && (
           <div className="px-4 pb-4">

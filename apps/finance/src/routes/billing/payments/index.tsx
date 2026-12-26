@@ -13,7 +13,7 @@ import { toast } from 'sonner'
 import { Banknote, Download, RefreshCw, Send, TriangleAlert, WifiOff } from 'lucide-react'
 import { ABACContext, useFinanceFlag, usePersonas } from '@edforge/abac'
 import { useDockPlace } from '@edforge/config/dock-place'
-import { formatSchoolTime, isoDateInTimeZone } from '@edforge/date-utils'
+import { formatSchoolTime, schoolDayOf } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import {
   Button,
@@ -122,7 +122,7 @@ function Payments({ schoolId }: { schoolId: string }) {
   const askLive = seesWaiting && data.waitingReady
 
   // ── Words ──
-  const dateOf = (iso: string) => (iso.includes('T') ? isoDateInTimeZone(timeZone, new Date(iso)) : iso.slice(0, 10))
+  const dateOf = (iso: string) => schoolDayOf(iso, timeZone) ?? iso.slice(0, 10)
   const dayOf = (iso: string, year = false) =>
     calendar === 'bs' ? dayLabel(dateOf(iso), calendar, lang) : new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', year: year ? 'numeric' : undefined, timeZone: 'UTC' }).format(new Date(dateOf(iso)))
   const timeOf = (iso: string) => formatSchoolTime(iso, { timeZone, language: i18n.language })

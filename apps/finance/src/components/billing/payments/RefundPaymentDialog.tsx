@@ -16,16 +16,14 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
-import { Loader2, X } from 'lucide-react'
-import { Button, RadioGroup } from '@edforge/ui'
-import { PlainInput, PlainTextarea } from '@edforge/ui/forms'
+import { Loader2 } from 'lucide-react'
+import { Button, ConfirmSheet, RadioGroup, Sheet, useOnlineStatus } from '@edforge/ui'
+import { Field, Input } from '@edforge/ui/forms'
 import { useTranslation } from '@edforge/i18n'
 import type { CreateRefundDto, Payment, RefundMode } from '@edforge/types'
 import { usePayment } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { formatDate } from '../../../utils/format-date'
 import { amountInputValue, parseAmountInput, roundMoney, sanitizeAmountInput } from '../../../utils/amount'
 import { extractApiErrorBody, extractApiErrorCode, extractApiMessage } from '../../../lib/api-validation-errors'
 import { formatPaymentGateway } from '../invoice-detail/gateway-label'
@@ -47,6 +45,9 @@ const REFUSAL_KEYS: Record<string, string> = {
 
 
 const REFUND_MODES: readonly RefundMode[] = ['return_money', 'price_reduced']
+
+// The drawn sheet's field: filled, with no line until it has the focus.
+const FILLED_FIELD = 'min-h-11 border-transparent bg-[rgb(var(--background-tertiary))] rounded-[var(--radius-md)]'
 
 export function refundableOf(payment: Pick<Payment, 'amount' | 'refunds'>): number {
   const refunded = (payment.refunds ?? [])
@@ -77,7 +78,10 @@ export function RefundPaymentDialog({
 }) {
   const { t } = useTranslation('payments')
   const settings = useFinanceSettings()
-  const { format } = useCurrency(settings)
+  const money = useCurrency(settings)
+  // Whole amounts read without cents, as the drawing has them.
+  const format = useCallback((n: number) => (Number.isInteger(n) ? money.formatWhole(n) : money.format(n)), [money.format, money.formatWhole]) // eslint-disable-line react-hooks/exhaustive-deps
+  const currencySign = money.formatWhole(0).replace(/\s*[0-9०-९].*$/, '')
   const fresh = usePayment(listed.id, schoolId)
   const payment = fresh.data ?? listed
   const totalRefunded = roundMoney(payment.amount - refundableOf(payment))
@@ -105,18 +109,10 @@ export function RefundPaymentDialog({
   const mode: RefundMode = adjustmentsOn && !priceReducedBlock ? chosenMode : 'return_money'
   const [submitError, setSubmitError] = useState<string | null>(null)
   const keyRef = useRef<{ signature: string; key: string } | null>(null)
-  const backdropRef = useRef<HTMLDivElement>(null)
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isPending) onCancel()
-    },
-    [onCancel, isPending],
-  )
-  useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [handleKeyDown])
+  const online = useOnlineStatus()
+  const [confirming, setConfirming] = useState(false)
+  // 'refused': the server said no. 'unknown': no answer to trust, so nothing is claimed either way.
+  const [failure, setFailure] = useState<'refused' | 'unknown' | null>(null)
 
   const parsedAmount = parseAmountInput(amount)
   const blocker = offline
@@ -132,8 +128,10 @@ export function RefundPaymentDialog({
             : null
 
   const submit = async () => {
-    if (blocker || isPending) return
+    if (blocker || isPending || !online) return
+    setConfirming(false)
     setSubmitError(null)
+    setFailure(null)
     const request = { paymentId: payment.id, amount: parsedAmount, reason: reason.trim(), mode }
     const signature = JSON.stringify(request)
     if (keyRef.current?.signature !== signature) keyRef.current = { signature, key: crypto.randomUUID() }
@@ -170,92 +168,75 @@ export function RefundPaymentDialog({
             status: t(`status.${current.status}`, { defaultValue: current.status.replace(/_/g, ' ') }),
           })
         : (extractApiMessage(err) ?? t('paymentsList.refundFailed'))
+      const status = (err as { response?: { status?: number } } | null)?.response?.status
+      setFailure(refusal || (status && status >= 400 && status < 500) ? 'refused' : 'unknown')
       setSubmitError(message)
     }
   }
 
+  const method = formatPaymentGateway(payment.gateway, t).toLocaleLowerCase()
+  const named = payment.payerName
+  const amountText = format(parsedAmount > 0 ? parsedAmount : maxRefundable)
+  const title = t(ask ? 'receiptPage.askRefund' : 'paymentsList.refundPayment')
+  const actionLabel =
+    failure === 'unknown'
+      ? t('paymentsList.refundSheet.tryAgain')
+      : t(ask ? 'paymentsList.refundSheet.ask' : 'paymentsList.refundSheet.refund', { amount: amountText })
+  const consequence =
+    adjustmentsOn && !ask ? t(`paymentsList.refundMode.${mode}.consequence`) : t(ask ? 'receiptPage.askRefundNote' : 'paymentsList.refundConsequence')
+  // Asking moves no money, so it is sent at once; paying back is confirmed first.
+  const press = () => {
+    if (blocker || isPending || !online) return
+    if (ask) void submit()
+    else setConfirming(true)
+  }
+
   return (
-    <div
-      ref={backdropRef}
-      onClick={(e) => {
-        if (e.target === backdropRef.current && !isPending) onCancel()
-      }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(var(--background-overlay)/0.40)]"
+    <Sheet
+      open
+      onClose={onCancel}
+      closeDisabled={isPending}
+      className="ef-sheet--card"
+      title={title}
+      description={[
+        payment.receiptNumber,
+        t(named ? 'paymentsList.refundSheet.takenFrom' : 'paymentsList.refundSheet.taken', {
+          amount: format(payment.amount),
+          method,
+          payer: named,
+        }),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
     >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-[rgb(var(--background-primary))] rounded-xl shadow-xl w-full max-w-sm mx-4 p-6"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="refund-payment-title"
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h3 id="refund-payment-title" className="text-lg font-semibold text-[rgb(var(--text-primary))]">
-            {t(ask ? 'receiptPage.askRefund' : 'paymentsList.refundPayment')}
-          </h3>
-          <button
-            onClick={onCancel}
-            disabled={isPending}
-            className="p-1 rounded-md hover:bg-[rgb(var(--background-secondary))] text-[rgb(var(--text-tertiary))] disabled:opacity-50"
-            aria-label={t('actions.close')}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="bg-[rgb(var(--background-secondary))] rounded-lg p-3 mb-4 space-y-1.5">
-          <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.originalAmount')}</span>
-            <span className="font-medium text-[rgb(var(--text-primary))]">{format(payment.amount)}</span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.gateway')}</span>
-            <span className="font-medium text-[rgb(var(--text-primary))] capitalize">
-              {formatPaymentGateway(payment.gateway, t)}
-            </span>
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.date')}</span>
-            <span className="font-medium text-[rgb(var(--text-primary))]">
-              {payment.paidAt
-                ? formatDate(payment.paidAt, settings)
-                : payment.createdAt
-                  ? formatDate(payment.createdAt, settings)
-                  : '-'}
-            </span>
-          </div>
-          {totalRefunded > 0 && (
-            <div className="flex justify-between text-sm">
-              <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.alreadyRefunded')}</span>
-              <span className="font-medium text-[rgb(var(--state-warning-fg))]">{format(totalRefunded)}</span>
-            </div>
-          )}
-          <div className="flex justify-between text-sm border-t border-[rgb(var(--border-primary))] pt-1.5 mt-1.5">
-            <span className="text-[rgb(var(--text-secondary))]">{t('paymentsList.maxRefundable')}</span>
-            <span className="font-semibold text-[rgb(var(--text-primary))]">{format(maxRefundable)}</span>
-          </div>
-        </div>
-
+      <div>
         <div className="space-y-4">
           <div>
-            <label htmlFor="refund-amount" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('paymentsList.refundAmount', { currency: settings.currency })}
-            </label>
-            <PlainInput
-              id="refund-amount"
-              type="text"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => {
-                amountTouched.current = true
-                setAmountNotice(null)
-                setAmount(sanitizeAmountInput(e.target.value, amount))
-              }}
-              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
-              autoFocus
-            />
+            <Field
+              controlId="refund-amount"
+              optionalText={null}
+              label={t('paymentsList.refundSheet.amount')}
+              helperText={[
+                t('paymentsList.refundSheet.upTo', { amount: format(maxRefundable) }),
+                totalRefunded > 0 ? t('paymentsList.refundSheet.already', { amount: format(totalRefunded) }) : null,
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <Input
+                type="text"
+                inputMode="decimal"
+                prefix={currencySign}
+                className={FILLED_FIELD}
+                value={amount}
+                onChange={(e) => {
+                  amountTouched.current = true
+                  setAmountNotice(null)
+                  setAmount(sanitizeAmountInput(e.target.value, amount))
+                }}
+                autoFocus
+              />
+            </Field>
             {amountNotice && (
               <p role="status" className="mt-1.5 text-xs text-[rgb(var(--state-info-fg))]">
                 {amountNotice}
@@ -263,19 +244,14 @@ export function RefundPaymentDialog({
             )}
           </div>
 
-          <div>
-            <label htmlFor="refund-reason" className="block text-sm font-medium text-[rgb(var(--text-secondary))] mb-1">
-              {t('paymentsList.reasonRequired')}
-            </label>
-            <PlainTextarea
-              id="refund-reason"
+          <Field controlId="refund-reason" optionalText={null} label={t('paymentsList.refundSheet.why')}>
+            <Input
+              className={FILLED_FIELD}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              rows={3}
               placeholder={t('paymentsList.refundReasonPlaceholder')}
-              className="w-full px-3 py-2 text-sm border border-[rgb(var(--border-primary))] rounded-lg bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))] resize-none focus:outline-none focus:ring-2 focus:ring-[rgb(var(--border-focus)/0.35)]"
             />
-          </div>
+          </Field>
 
           {adjustmentsOn && !ask ? (
             <div>
@@ -306,39 +282,52 @@ export function RefundPaymentDialog({
             <p className="text-xs text-[rgb(var(--text-tertiary))]">{t(ask ? 'receiptPage.askRefundNote' : 'paymentsList.refundConsequence')}</p>
           )}
 
-          {submitError && (
-            <p
-              role="alert"
-              className="rounded-lg border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]"
-            >
-              {submitError}
+          {!online && (
+            <p role="status" className="text-sm text-[rgb(var(--text-secondary))]">
+              {t('paymentsList.refundSheet.offline')}
             </p>
+          )}
+
+          {submitError && (
+            <div className="rounded-lg border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]">
+              <p role="alert">{submitError}</p>
+              <p>{t(failure === 'refused' ? 'paymentsList.refundSheet.nothing' : 'paymentsList.refundSheet.unknown')}</p>
+            </div>
           )}
         </div>
 
-        <div className="flex gap-3 mt-6">
-          <Button variant="outline" onClick={onCancel} disabled={isPending} className="flex-1">
-            {t('actions.cancel')}
-          </Button>
-          <button
-            type="button"
-            onClick={() => void submit()}
-            disabled={isPending || blocker !== null}
-            aria-describedby={blocker ? 'refund-blocker' : undefined}
-            className="flex-1 py-2 rounded-xl bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--on-tint))] text-sm font-semibold hover:brightness-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPending ? <Loader2 className="w-4 h-4 animate-spin inline mr-1.5" /> : null}
-            {parsedAmount > 0 && parsedAmount < payment.amount
-              ? t('paymentsList.refundPartial')
-              : t(ask ? 'receiptPage.askRefund' : 'paymentsList.refundPayment')}
-          </button>
-        </div>
+        <Button
+          variant="secondary"
+          onClick={press}
+          disabled={isPending || blocker !== null || !online}
+          aria-describedby={blocker ? 'refund-blocker' : undefined}
+          className="mt-5 w-full text-[rgb(var(--state-danger-fg))]"
+          data-testid="refund-submit"
+        >
+          {isPending ? <Loader2 className="w-4 h-4 animate-spin inline mr-1.5" /> : null}
+          {actionLabel}
+        </Button>
         {blocker && (
           <p id="refund-blocker" className="mt-2 text-xs text-[rgb(var(--text-tertiary))]">
             {blocker}
           </p>
         )}
-      </motion.div>
-    </div>
+        <ConfirmSheet
+          open={confirming}
+          presentation="auto"
+          tone="danger"
+          title={
+            named
+              ? t('paymentsList.refundSheet.confirmTo', { amount: amountText, payer: named })
+              : t('paymentsList.refundSheet.confirm', { amount: amountText })
+          }
+          body={`${consequence} ${t('paymentsList.refundSheet.final')}`}
+          cancelLabel={t('paymentsList.refundSheet.dont')}
+          confirmLabel={t('paymentsList.refundSheet.refund', { amount: amountText })}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => void submit()}
+        />
+      </div>
+    </Sheet>
   )
 }

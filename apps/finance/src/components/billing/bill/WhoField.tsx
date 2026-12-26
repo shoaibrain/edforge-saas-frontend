@@ -11,7 +11,7 @@ import { Search, X } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { cn } from '@edforge/ui'
 import { PlainInput } from '@edforge/ui/forms'
-import { useLoadSchoolFamilies, useSearchStudents } from '@edforge/finance-services'
+import { useLoadSchoolFamilies, useSchoolFamilies, useSearchStudents } from '@edforge/finance-services'
 import type { FamilyResponse } from '@edforge/types'
 import { tokenKey, type WhoToken } from '../../../lib/finance'
 import { useDebouncedValue } from '../generate-invoice/use-debounced'
@@ -23,7 +23,8 @@ export interface WhoFieldProps {
   schoolId: string
   tokens: readonly WhoToken[]
   onChange: (tokens: WhoToken[]) => void
-  families: readonly FamilyResponse[]
+  /** Left out where the field doesn't search families. */
+  families?: readonly FamilyResponse[]
   grades: readonly { grade: string; count: number }[]
   gradeLabel: (grade: string) => string
   /** Offered under the field. */
@@ -49,6 +50,9 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const [active, setActive] = useState(0)
   const [open, setOpen] = useState(false)
   const loadFamilies = useLoadSchoolFamilies()
+  // The same cached read `families` comes from: a failed one must not pass for "no such family".
+  const familyRead = useSchoolFamilies(schoolId)
+  const familiesUnread = families !== undefined && familyRead.data === undefined && (familyRead.isError || familyRead.fetchStatus === 'paused')
   const used = useRef(false)
   const closing = useRef<number | undefined>(undefined)
   const stopClosing = () => window.clearTimeout(closing.current)
@@ -58,7 +62,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
     setOpen(true)
     if (used.current) return
     used.current = true
-    loadFamilies(schoolId)
+    if (families) loadFamilies(schoolId)
   }
   const q = query.trim().toLowerCase()
   // The server matches one word, so it is asked for the first and the full name narrows what comes back.
@@ -74,7 +78,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
     const gradeOptions = grades
       .filter((g) => gradeLabel(g.grade).toLowerCase().includes(q) || g.grade.toLowerCase() === q)
       .map((g) => ({ token: { kind: 'grade', grade: g.grade, count: g.count } as WhoToken, label: gradeLabel(g.grade), sub: k('students', { count: g.count }) }))
-    const familyOptions = families
+    const familyOptions = (families ?? [])
       .filter((f) => f.name.toLowerCase().includes(q))
       .slice(0, 5)
       .map((f) => ({ token: { kind: 'family', familyId: f.id, name: f.name } as WhoToken, label: f.name, sub: k('family') }))
@@ -119,7 +123,7 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const tokenText = (token: WhoToken) => (token.kind === 'student' ? token.name : token.kind === 'family' ? token.name : gradeLabel(token.grade))
   const tokenSub = (token: WhoToken) => (token.kind === 'student' ? (token.grade ? gradeLabel(token.grade) : '') : token.kind === 'grade' ? String(token.count) : k('family'))
   const showList = open && options.length > 0
-  const showNone = open && q.length >= 2 && term === wanted && options.length === 0 && !students.isFetching
+  const showNone = !familiesUnread && open && q.length >= 2 && term === wanted && options.length === 0 && !students.isFetching
 
   return (
     <div className="flex flex-col gap-2">
@@ -195,6 +199,12 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
           </ul>
         )}
       </div>
+      {familiesUnread && (
+        <p role="alert" className="flex flex-wrap items-center gap-x-3 px-1 text-sm text-[rgb(var(--text-secondary))]">
+          {k('familiesFailed')}
+          <button type="button" className="min-h-11 font-semibold text-[rgb(var(--text-primary))] underline" onClick={() => void familyRead.refetch()}>{k('retry')}</button>
+        </p>
+      )}
       {showNone && (
         <p role="status" className="px-1 text-sm text-[rgb(var(--text-tertiary))]">
           {k('none', { query: query.trim() })}

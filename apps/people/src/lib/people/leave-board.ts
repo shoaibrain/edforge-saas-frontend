@@ -62,13 +62,19 @@ export function dayOrder(rows: readonly LeaveRow[]): LeaveRow[] {
 
 const people = (rows: readonly LeaveRow[]) => new Set(rows.map((r) => r.leave.staffId)).size
 
+/** A day's people away and asking. Two requests from one person are one person, as in the line under the title. */
+export function leaveDayCounts(rows: readonly LeaveRow[], day: string): { away: number; asking: number } {
+  const on = rows.filter((r) => covers(r.leave, day))
+  return { away: people(on.filter((r) => r.state !== 'wait')), asking: people(on.filter((r) => r.state === 'wait')) }
+}
+
 /** The line under the title: requests waiting, people away today, and people with leave this month. */
 export function leaveSummary(rows: readonly LeaveRow[], month: Pick<SchoolMonth, 'from' | 'to'>): { waiting: number; awayToday: number; month: number } {
   return { waiting: waitingRows(rows).length, awayToday: people(awayRows(rows)), month: people(rows.filter((r) => inSpan(r, month))) }
 }
 
 /** `weekOf`: a week of a month that isn't the current one. */
-export type LeaveGroupName = 'week' | 'next' | 'later' | 'earlier' | 'weekOf'
+type LeaveGroupName = 'week' | 'next' | 'later' | 'earlier' | 'weekOf'
 
 export interface LeaveGroup {
   group: LeaveGroupName

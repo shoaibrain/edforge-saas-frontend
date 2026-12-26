@@ -2,7 +2,7 @@
  * One definition for every payment number on Payments: when money came in and
  * what was kept after refunds.
  */
-import { isoDateInTimeZone } from '@edforge/date-utils'
+import { isoDateInTimeZone, schoolDayOf } from '@edforge/date-utils'
 
 export type PaymentMethod = 'cash' | 'bank_transfer' | 'cheque' | 'online'
 
@@ -49,7 +49,6 @@ export function keptAmount(p: PaymentFigures): number {
   return isReceived(p) ? Math.max(0, p.amount - completedRefunds(p)) : 0
 }
 
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
 const readable = (iso: string | null | undefined): iso is string => !!iso && !Number.isNaN(Date.parse(iso))
 
 /**
@@ -60,7 +59,7 @@ const readable = (iso: string | null | undefined): iso is string => !!iso && !Nu
  */
 export function paymentDay(p: Pick<PaymentFigures, 'paidAt' | 'createdAt'>, timeZone: string | undefined): string {
   const recorded = isoDateInTimeZone(timeZone, readable(p.createdAt) ? new Date(p.createdAt) : new Date())
-  const paid = p.paidAt && DATE_ONLY.test(p.paidAt) && readable(p.paidAt) ? p.paidAt : readable(p.paidAt) ? isoDateInTimeZone(timeZone, new Date(p.paidAt)) : null
+  const paid = readable(p.paidAt) ? schoolDayOf(p.paidAt, timeZone) : null
   // A paid day years away from when it was recorded is a typing slip or a probe record ('2099-01-01').
   return paid && Math.abs(Number(paid.slice(0, 4)) - Number(recorded.slice(0, 4))) <= 1 ? paid : recorded
 }
