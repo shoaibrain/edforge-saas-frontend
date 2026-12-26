@@ -8,6 +8,7 @@ import { useContext, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { CourseResponseDto, ExamResponseDto } from '@aibrains/shared-types'
 import { ABACContext, usePermission } from '@edforge/abac'
+import type { Read } from '@edforge/ui'
 import { useExamCourses } from './useExamCourses'
 import { useExamScoresAll } from './useExamScores'
 import { useEnrollmentSummary } from './useEnrollments'
@@ -62,7 +63,13 @@ export function useExamDetail(exam: ExamResponseDto | undefined, schoolId: strin
   const expected = progress.every((p) => p.expected !== null) && progress.length ? progress.reduce((n, p) => n + (p.expected ?? 0), 0) : null
   const pct = expected ? Math.min(100, Math.round((marked / expected) * 100)) : null
 
-  return { papers, papersLoading: papersQuery.isLoading, courses, canEnrol, byGrade, students, scores, progress, marked, expected, pct }
+  const reads: Read[] = [
+    papersQuery,
+    { data: coursesQuery.isError && !courses.length ? undefined : courses, isError: coursesQuery.isError, error: null, refetch: coursesQuery.retry },
+    ...(marking ? [scores] : []),
+  ]
+
+  return { reads, papers, papersLoading: papersQuery.isLoading, courses, canEnrol, byGrade, students, scores, progress, marked, expected, pct }
 }
 
 export type ExamDetailData = ReturnType<typeof useExamDetail>
@@ -72,14 +79,16 @@ export type ExamDetailData = ReturnType<typeof useExamDetail>
  * they may enter marks for every paper (principal, coordinator, admin).
  * Cosmetic until B1: the server does not scope mark writes by section yet.
  */
-export function useMyExamCourseIds(exam: ExamResponseDto | undefined, schoolId: string, scoped: boolean): ReadonlySet<string> | null {
+export function useMyExamCourseIds(exam: ExamResponseDto | undefined, schoolId: string, scoped: boolean): { ids: ReadonlySet<string> | null; reads: Read[] } {
   const userId = useContext(ABACContext)?.user?.id
   const own = useQuery({ queryKey: ['own-staff-id', userId], queryFn: () => getOwnStaffId(userId as string), enabled: scoped && !!userId, staleTime: 10 * 60 * 1000 })
-  const { sections } = useAllSchoolSections(schoolId, scoped ? exam?.academicYearId : undefined)
-  return useMemo(() => {
+  const { sections, isError, error, retry } = useAllSchoolSections(schoolId, scoped ? exam?.academicYearId : undefined)
+  const ids = useMemo(() => {
     if (!scoped) return null
     const staffId = own.data
     if (!staffId) return new Set<string>()
     return new Set(sections.filter((s) => s.primaryTeacherId === staffId || (s.coTeacherIds ?? []).includes(staffId)).map((s) => s.courseId).filter((id): id is string => !!id))
   }, [scoped, own.data, sections])
+  const reads: Read[] = scoped ? [own, { data: isError && !sections.length ? undefined : sections, isError, error, refetch: retry }] : []
+  return { ids, reads }
 }

@@ -256,6 +256,8 @@ function useChange({ request, schoolId, papers, words }: ChangeProps) {
   const paper = papers.find((p) => p.examCourseId === request.examCourseId && p.sectionId === sectionId)
   const score = (m: ScoreChangeRequestResponseDto['current'] | ScoreChangeRequestResponseDto['proposed']) => (!m ? words('noScore') : m.notTaking ? words('notTaking') : String(m.rawScore ?? ''))
   return {
+    /** Set when the class list didn't load, so the student can't be named. */
+    retryName: roster.isError && !roster.data ? () => void roster.refetch() : null,
     student: roster.data?.students.find((s) => s.studentId === request.studentId)?.studentName ?? words('aStudent'),
     who: (request as ScoreChangeRequestResponseDto & { requestedByName?: string }).requestedByName,
     course: paper?.courseName ?? '',
@@ -305,6 +307,7 @@ function ChangeSheet({ examId, onClose, ...props }: ChangeProps & { examId: stri
     <Modal open onClose={onClose} title={words('changeTitle')} presentation="panel" closeDisabled={decide.isPending}>
       <p className="mt-0 text-phone-subhead font-semibold">{c.student}</p>
       <p className="text-phone-footnote text-text-secondary">{c.paper}</p>
+      {c.retryName ? <ErrorState size="inline" onRetry={c.retryName} /> : null}
       <p className="text-2xl font-semibold tabular-nums"><s className="font-normal text-text-tertiary">{c.from}</s> {c.to}</p>
       <p className="text-phone-subhead">{words('quoted', { reason: request.reason })}</p>
       {declining ? (
@@ -316,10 +319,10 @@ function ChangeSheet({ examId, onClose, ...props }: ChangeProps & { examId: stri
       {decide.isError ? <p role="alert" className="text-phone-footnote text-state-danger-fg">{words('decideFailed')}</p> : null}
       <div className="flex flex-wrap gap-2">
         {declining ? (
-          <Button variant="filled" disabled={!note.trim() || decide.isPending} onClick={() => send('reject')}>{words('decline')}</Button>
+          <Button variant="filled" disabled={!note.trim() || decide.isPending || !!c.retryName} onClick={() => send('reject')}>{words('decline')}</Button>
         ) : (
           <>
-            <Button variant="filled" disabled={decide.isPending} onClick={() => send('approve')}>{words('approveTo', { to: c.to })}</Button>
+            <Button variant="filled" disabled={decide.isPending || !!c.retryName} onClick={() => send('approve')}>{words('approveTo', { to: c.to })}</Button>
             <Button variant="plain" disabled={decide.isPending} onClick={() => setDeclining(true)}>{words('declineNote')}</Button>
           </>
         )}

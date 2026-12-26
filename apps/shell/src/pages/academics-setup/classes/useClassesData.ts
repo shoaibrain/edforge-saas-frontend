@@ -76,9 +76,9 @@ export function useClassesData(schoolId: string) {
   }, [codes, nameOf, classrooms.data, courses.data, shiftMap, enrolment.data])
   const options = useMemo(() => shiftOptions(bells.data?.items ?? [], today), [bells.data, today])
 
-  const reads = [year, ...(yearId ? [classrooms, courses] : []), bells]
+  const reads = [year, ...(yearId ? [classrooms, courses, enrolment] : []), bells]
   return {
-    isLoading: grades.isLoading || reads.some((r) => r.isLoading) || (!!yearId && enrolment.isLoading),
+    isLoading: grades.isLoading || reads.some((r) => r.isLoading),
     // Saving a grade sends the whole list, so a school that didn't answer is never "no grades".
     isError: grades.failed || reads.some((r) => r.isError),
     retry: () => {

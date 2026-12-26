@@ -8,7 +8,7 @@
 import { useCallback } from 'react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { readApiError } from '@edforge/api-client/errors'
-import { EmptyState, LoadingState, NoAccess, Tabs, useIsPhone } from '@edforge/ui'
+import { EmptyState, LoadingState, NoAccess, ReadState, Tabs, useIsPhone } from '@edforge/ui'
 import { ExamHero } from '../../components/exams/detail/ExamHero'
 import { ExamOverviewTab } from '../../components/exams/detail/ExamOverviewTab'
 import { ExamSubjectsList } from '../../components/exams/detail/ExamSubjectsList'
@@ -24,6 +24,7 @@ import { examAbilities } from '../../lib/exams/abilities'
 import { cardStats } from '../../lib/exams/cards'
 import { validateExamDetailSearch, type DetailTab, type ExamDetailSearch } from '../../lib/exams/search'
 import { useAcademicsI18n } from '../../lib/i18n'
+import { failedReads } from '../../lib/exams/reads'
 
 export function ExamDetailPage() {
   const { t, formatNumber } = useAcademicsI18n()
@@ -36,7 +37,7 @@ export function ExamDetailPage() {
   const exam = examQuery.data
   const data = useExamDetail(exam, ctx.schoolId, ctx.perms.view)
   const scoped = ctx.perms.enterMarks && !ctx.perms.transition
-  const mine = useMyExamCourseIds(exam, ctx.schoolId, scoped)
+  const { ids: mine, reads: mineReads } = useMyExamCourseIds(exam, ctx.schoolId, scoped)
   const abilities = examAbilities({ can: ctx.perms, status: exam?.status, mine })
   const generated = exam?.resultGenerationStatus === 'generated'
   const cards = useAllResultCards(examId, ctx.schoolId, !!exam && generated && ctx.perms.viewCards)
@@ -52,7 +53,11 @@ export function ExamDetailPage() {
     return <NoAccess title={t('noAccess.exam')} who={t('noAccess.examWho')} />
   }
   if (examQuery.isLoading) return <LoadingState className="py-24" label={t('examModule.detail.loading')} />
-  if (!exam) return <div className="p-6"><EmptyState title={t('examModule.detail.notFoundTitle')} description={t('examModule.detail.notFoundDescription')} /></div>
+  const notFound = <div className="p-6"><EmptyState title={t('examModule.detail.notFoundTitle')} description={t('examModule.detail.notFoundDescription')} /></div>
+  if (!exam && readApiError(examQuery.error).status === 404) return notFound
+  const failed = failedReads([examQuery, ...(exam ? [...data.reads, ...mineReads] : [])])
+  if (failed.length) return <div className="p-6"><ReadState reads={failed}>{null}</ReadState></div>
+  if (!exam) return notFound
 
   const closedish = exam.status === 'closed' || exam.status === 'published'
   const tab: DetailTab = search.tab ?? (closedish ? 'cards' : 'overview')

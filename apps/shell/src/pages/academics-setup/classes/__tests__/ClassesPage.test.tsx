@@ -22,6 +22,7 @@ const route = vi.hoisted(() => ({ search: {} as Record<string, string>, navigate
 const svc = vi.hoisted(() => ({
   apiGet: vi.fn(),
   year: vi.fn(),
+  enrolment: vi.fn(),
   profile: vi.fn(),
   bells: vi.fn(),
   updateBell: vi.fn(),
@@ -50,7 +51,7 @@ vi.mock('@/lib/shell-context', () => ({
 }))
 vi.mock('@/lib/settings/archetype', () => ({ useArchetype: () => 'GENERIC' }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof Api>()), apiGet: svc.apiGet }))
-vi.mock('@/services/home.service', () => ({ getCurrentAcademicYear: svc.year }))
+vi.mock('@/services/home.service', () => ({ getCurrentAcademicYear: svc.year, getEnrollmentSummary: svc.enrolment }))
 vi.mock('@/services/shift-profile.service', () => ({ getShiftProfile: svc.profile }))
 vi.mock('@/services/bell-schedule.service', async (importOriginal) => ({
   ...(await importOriginal<typeof BellService>()),
@@ -77,6 +78,7 @@ const LATE = { ...BELLS[0]!, bellScheduleId: 'bell-late', bellScheduleName: 'Lat
 
 function serve({ bells = BELLS as unknown[] } = {}) {
   svc.year.mockResolvedValue(YEAR)
+  svc.enrolment.mockResolvedValue({})
   svc.profile.mockResolvedValue(PROFILE)
   svc.bells.mockResolvedValue({ items: bells, total: bells.length, hasMore: false })
   svc.apiGet.mockImplementation((path: string) =>
@@ -138,6 +140,13 @@ describe('desktop (DeskClasses)', () => {
   it('offers no Add a grade when the school did not answer: saving would replace the whole grade list', async () => {
     svc.grades = []
     svc.failed = true
+    renderPage()
+    expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add a grade/ })).toBeNull()
+  })
+
+  it('counts no students when the enrolment read fails: it asks to try again', async () => {
+    svc.enrolment.mockRejectedValue(new Error('down'))
     renderPage()
     expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Add a grade/ })).toBeNull()
