@@ -46,6 +46,7 @@ export function Stages({ at, note, words, onScoring, onSchedule }: { at: 'schedu
   return (
     <div className="mb-5 flex flex-wrap items-center gap-3">
       <Tabs
+        className="[&_button:disabled]:opacity-100"
         variant="segmented"
         aria-label={words('stage')}
         value={at}

@@ -193,7 +193,7 @@ export function ScheduleStage({ read, examId }: { read: ExamStageRead; examId: s
                     <>
                       <span className="text-xs">{weekday(d.date).slice(0, 3)}</span>
                       <span className="text-phone-title3 font-bold tabular-nums">{dayNumber(d.date)}</span>
-                      <span className="text-xs">{monthName(d.date)}</span>
+                      <span className={d === shown ? 'text-xs' : 'sr-only'}>{monthName(d.date)}</span>
                     </>
                   ) : (
                     <span className="text-xs">{k('noDay')}</span>

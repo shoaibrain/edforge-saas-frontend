@@ -9,7 +9,7 @@
 import { useContext, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Check, Lock } from 'lucide-react'
+import { Bell, Check, Lock } from 'lucide-react'
 import type { ScoreChangeRequestResponseDto } from '@aibrains/shared-types'
 import { useDecideScoreChange, useScoreChanges } from '@edforge/api-client/hooks'
 import { useFramePage } from '@edforge/config/dock-place'
@@ -207,7 +207,7 @@ export function CheckScores({ read, examId, paper, section }: { read: ExamStageR
                 ))}
                 {[...idle.values()].map((x) => (
                   <li key={`${x.name}|${x.course}`} className="flex items-center gap-3 border-b-[0.5px] border-[rgb(var(--separator))] py-3 text-phone-subhead last:border-0">
-                    <Avatar name={x.name} decorative size="md" />
+                    <Bell aria-hidden="true" className="mx-2.5 h-5 w-5 shrink-0 text-text-secondary" />
                     {k('idle', { name: x.name, course: x.course, classes: list.format(x.classes) })}
                   </li>
                 ))}
