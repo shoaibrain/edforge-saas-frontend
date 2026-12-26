@@ -145,6 +145,8 @@
     "dueOn": "{{what}} · due {{day}}",
     "fees": "Fees",
     "pay": "See fees",
+    "askLeave": "Ask for leave",
+    "askLeaveFor": "Ask for leave for {{name}}",
     "comingUp": "Coming up",
     "forKids": "For {{names}}.",
     "and": " and ",

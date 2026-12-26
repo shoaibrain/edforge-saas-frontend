@@ -113,6 +113,15 @@ export function leaveWords(o: { names: readonly string[]; count: number; oldestD
   }
 }
 
+/** Leave families asked for that wait for this person (pending/today/needs-you). */
+export function studentLeaveWords(count: number) {
+  return {
+    title: count === 1 ? '1 student leave request' : `${count} student leave requests`,
+    sub: 'Their homeroom teachers can decide them too.',
+    action: 'Open student leave',
+  }
+}
+
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 function numberWord(n: number): string {
   return WORDS[n] ?? String(n)

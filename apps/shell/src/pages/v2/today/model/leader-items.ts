@@ -8,7 +8,7 @@
  */
 import { minutesOf } from '../../../../lib/teacher-day'
 import type { LeaderItem } from './leader-view'
-import { busAideWords, coverWords, leaveWords, noTeacherWords, notMarkedWords, ownClassWords } from './words'
+import { busAideWords, coverWords, leaveWords, noTeacherWords, notMarkedWords, ownClassWords, studentLeaveWords } from './words'
 
 export interface DayClassPeriod {
   classPeriodId: string
@@ -204,6 +204,13 @@ export function leaveItem(waiting: readonly LeaveToday[], today: string, examDay
   const onExam = examDays.size ? pending.filter((l) => [...examDays].some((d) => d >= today && d <= l.endDate && d >= (l.requestedOn ?? today))).length : 0
   const w = leaveWords({ names: pending.map((l) => l.staffName), count: pending.length, oldestDays: ages.length ? Math.max(...ages) : undefined, onExamDays: onExam || undefined })
   return { key: 'leave-waiting', atDismissal: true, title: w.title, sub: w.sub, action: { label: w.action, look: 'tonal', to: LEADER_LINKS.leave } }
+}
+
+/** Student leave waiting, under the staff's on home time. It is decided on the panel. */
+export function studentLeaveItem(count: number): LeaderItem | null {
+  if (!count) return null
+  const w = studentLeaveWords(count)
+  return { key: 'student-leave-waiting', atDismissal: true, title: w.title, sub: w.sub, action: { label: w.action, look: 'tonal', to: 'approvals' } }
 }
 
 /** A bus going home with no aide, hung on home time. */

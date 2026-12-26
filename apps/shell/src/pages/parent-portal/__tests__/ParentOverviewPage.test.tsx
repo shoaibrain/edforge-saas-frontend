@@ -7,6 +7,10 @@ import { addIsoDays, schoolToday } from '@edforge/date-utils'
 const at = vi.hoisted(() => ({ children: [] as Record<string, string>[] }))
 const navigate = vi.hoisted(() => vi.fn())
 const useInvoices = vi.hoisted(() => vi.fn())
+const leave = vi.hoisted(() => ({ switchOn: false, frame: true }))
+
+vi.mock('@edforge/api-client/features', () => ({ useFeature: () => leave.switchOn }))
+vi.mock('../../../config/nav-v2', () => ({ v2FrameOn: () => leave.frame }))
 
 vi.mock('../../../lib/api', () => ({ apiGet: vi.fn() }))
 vi.mock('../../../stores/app.store', () => ({
@@ -65,8 +69,23 @@ describe('ParentOverviewPage', () => {
     mockedGet.mockReset()
     useInvoices.mockReset()
     navigate.mockReset()
+    leave.switchOn = false
+    leave.frame = true
     at.children = [{ studentId: 'stu-1', schoolId: 'school-1', firstName: 'Ava', lastName: 'Hernandez', gradeLevel: '5' }]
     invoices([])
+  })
+
+  it('offers Ask for leave only where the school takes requests', () => {
+    serve()
+    const off = renderPage()
+    expect(screen.queryByRole('link', { name: 'familyToday.askLeaveFor' })).not.toBeInTheDocument()
+    off.unmount()
+    leave.switchOn = true
+    renderPage()
+    const link = screen.getByRole('link', { name: 'familyToday.askLeaveFor' })
+    expect(link).toHaveAttribute('href', '/home?leave=stu-1')
+    fireEvent.click(link)
+    expect(navigate).toHaveBeenCalledWith({ to: '/home', search: { leave: 'stu-1' } })
   })
 
   it('shows the heading, the child card and an empty coming-up list', async () => {

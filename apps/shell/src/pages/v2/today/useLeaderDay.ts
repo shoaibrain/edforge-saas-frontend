@@ -7,7 +7,7 @@
  */
 import { schoolDayOf } from '@edforge/date-utils'
 import { useMemo } from 'react'
-import { useBusAideGaps, useLeaveForToday, useNoticesNotRead, useRangeEvents, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
+import { useApprovalsInbox, useBusAideGaps, useLeaveForToday, useNoticesNotRead, useRangeEvents, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
 import { useFeature } from '@edforge/api-client/features'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { withDatedTimes } from '../../../lib/teacher-day'
@@ -16,7 +16,7 @@ import { hangDay } from './model/hang'
 import { eventItems } from './model/day-events'
 import { eventSpan } from './model/coming-up'
 import { useAllStaff } from './useAllStaff'
-import { busAideItems, coverItems, coverUnreadItems, leaveItem, noTeacherItems, notMarkedItems, ownClassItems, type StaffMark } from './model/leader-items'
+import { busAideItems, coverItems, coverUnreadItems, leaveItem, noTeacherItems, notMarkedItems, ownClassItems, studentLeaveItem, type StaffMark } from './model/leader-items'
 import { leaderRows, type LeaderItem, type LeaderRowView } from './model/leader-view'
 import { quietWords } from './model/words'
 
@@ -45,6 +45,9 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
   const next = later && timetable.state !== 'loading' && !bell.isLoading
   const marks = useStaffAttendance(schoolId, { from: today, to: today }, { canRead: canStaff && next })
   const { away, waiting } = useLeaveForToday(schoolId, today, { canRead: canStaff && next })
+  // The same inbox the frame counts and the panel decides from, so the three never disagree.
+  const studentLeaveOn = useFeature('acadStudentLeave')
+  const inbox = useApprovalsInbox(schoolId, { canRead: next && studentLeaveOn })
   const [from, to] = eventSpan(today)
   const events = useRangeEvents(schoolId, from, to)
   const aideGaps = useBusAideGaps(schoolId, today, { canRead: canStaff && next })
@@ -65,7 +68,9 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const spine = daySpine(withDatedTimes(bell.data?.items ?? [], timetable.data.periods), now)
     const items: LeaderItem[] = []
     // What a row with nothing on it may say, only where the read behind it was read.
-    const known = { marked: false, taught: false, waiting: decidesLeave && ok(waiting.state) && !!waiting.data }
+    const inboxRead = ok(inbox.state) ? inbox.data : undefined
+    const studentsKnown = !studentLeaveOn || (!!inboxRead && !inbox.stale && !inboxRead.unavailable?.includes('student_leave'))
+    const known = { marked: false, taught: false, waiting: decidesLeave && ok(waiting.state) && !!waiting.data && studentsKnown }
     if (ok(classes.state) && classes.data) {
       const list = classes.data.items
       // Until the overview says which classes take attendance, none is named: it could be one that doesn't.
@@ -92,6 +97,11 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     if (decidesLeave && ok(waiting.state) && waiting.data) {
       const pending = waiting.data.items.map((l) => ({ ...l, requestedOn: schoolDayOf(l.createdAt) ?? undefined }))
       const it = leaveItem(pending, today)
+      if (it) items.push(it)
+    }
+    // A vice principal decides no staff leave and may still decide a student's: the server says which.
+    if (studentLeaveOn && inboxRead) {
+      const it = studentLeaveItem(inboxRead.items.filter((i) => i.studentLeave && i.approve).length)
       if (it) items.push(it)
     }
     items.push(...busAideItems(aideGaps))
@@ -128,5 +138,5 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
         }
       : undefined
     return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet, timeless), offClock: hung.offClock, inSession, attendanceFailed }
-  }, [register, timetable.state, timetable.data, bell.isLoading, bell.data, classes, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, decidesLeave, teaches, timeless])
+  }, [register, timetable.state, timetable.data, bell.isLoading, bell.data, classes, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, decidesLeave, teaches, timeless, studentLeaveOn, inbox.state, inbox.data, inbox.stale])
 }
