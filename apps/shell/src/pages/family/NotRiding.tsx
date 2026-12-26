@@ -71,7 +71,10 @@ export function NotRidingSheet({
       onSent()
       onClose()
     } catch (e) {
-      setError(readApiError(e).code === 'TRANSPORT_TRIP_STARTED' ? 'started' : 'failed')
+      const { code } = readApiError(e)
+      // That notice was made and then cancelled: the next send is a new one.
+      if (code === 'TRANSPORT_PLAN_CANCELLED') key.current = crypto.randomUUID()
+      setError(code === 'TRANSPORT_TRIP_STARTED' ? 'started' : 'failed')
     } finally {
       setBusy(false)
     }

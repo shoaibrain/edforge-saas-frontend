@@ -245,12 +245,18 @@ describe('with learned times and the crew from the server', () => {
 
 describe('Not riding', () => {
   beforeEach(() => {
-    gate.switches = ['acadTransportPlanChanges']
+    gate.switches = ['acadTransportPlanChanges', 'acadBusAides']
   })
   const person = () => userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
 
   it('is not offered while the school’s switch is off', () => {
     gate.switches = []
+    renderPage()
+    expect(screen.queryByText('Not riding')).not.toBeInTheDocument()
+  })
+
+  it('is not offered when the driver has no list to read it from', () => {
+    gate.switches = ['acadTransportPlanChanges']
     renderPage()
     expect(screen.queryByText('Not riding')).not.toBeInTheDocument()
   })

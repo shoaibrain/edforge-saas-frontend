@@ -265,14 +265,16 @@ function ChildBus() {
     />
   )
   const planChanges = isOn('acadTransportPlanChanges')
+  // The driver reads the notice from the crew's own list, which this switch serves.
+  const sayNotRiding = planChanges && isOn('acadBusAides')
   const collect = planChanges && isOn('acadCollectors')
   const today = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
   const notRiding = planChanges && bus.notRiding && bus.notRiding.length > 0 && <NotRidingNotices schoolId={schoolId} studentId={own.studentId} name={own.firstName} entries={bus.notRiding} today={today} onChanged={refetch} />
-  const sheet = planChanges && (
-    <NotRidingSheet open={sayingNotRiding} onClose={() => setSayingNotRiding(false)} schoolId={schoolId} studentId={own.studentId} name={own.firstName} today={today} morningStop={pickup} afternoonStop={drop} onSent={refetch} />
+  const sheet = sayNotRiding && (
+    <NotRidingSheet key={own.studentId} open={sayingNotRiding} onClose={() => setSayingNotRiding(false)} schoolId={schoolId} studentId={own.studentId} name={own.firstName} today={today} morningStop={pickup} afternoonStop={drop} onSent={refetch} />
   )
   const linkList = [
-    ...(planChanges ? [{ key: 'not-riding', icon: <CalendarOff aria-hidden="true" />, title: t('notRiding.page'), sub: t('notRiding.linkSub'), onPress: () => setSayingNotRiding(true) }] : []),
+    ...(sayNotRiding ? [{ key: 'not-riding', icon: <CalendarOff aria-hidden="true" />, title: t('notRiding.page'), sub: t('notRiding.linkSub'), onPress: () => setSayingNotRiding(true) }] : []),
     ...(collect ? [{ key: 'collect', icon: <UserCheck aria-hidden="true" />, title: t('collect.page'), sub: t('collect.linkSub'), onPress: () => void navigate({ to: '/home/bus/$studentId', params: { studentId: own.studentId }, search: { collect: true } }) }] : []),
     ...(running && phase.stale && call ? [{ key: 'call', icon: <Phone aria-hidden="true" />, title: t('childBus.call'), sub: t('childBus.callSub'), href: `tel:${call}` }] : []),
   ]

@@ -2070,6 +2070,9 @@
     }
   },
   "drive": {
+    "notRidingAt": "{{name}} isn’t riding. Don’t wait at {{stop}}.",
+    "notRidingHome": "{{name}} isn’t riding this afternoon. Don’t wait for them.",
+    "notRidingUnread": "Who isn’t riding couldn’t be checked. Ask the office before you leave a child behind.",
     "title": "Drive",
     "morning": "Morning trip",
     "afternoon": "Afternoon trip",
