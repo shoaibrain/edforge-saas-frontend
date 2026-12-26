@@ -9,7 +9,7 @@
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto } from '../fixtures/sample-school'
+import { academicYearDto, SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto } from '../fixtures/sample-school'
 import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
@@ -414,7 +414,52 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+/** The Collections report as the approved screen draws it: six months billed, what is still out of the last three, and the classes behind. */
+function collectionsSummary(big: boolean) {
+  const scale = (v: number) => Math.round((v * (big ? 5.5073 : 1)) / 10) * 10
+  const late = big ? [[115_660, 17], [244_580, 39], [428_850, 76]] : [[21_000, 3], [44_410, 7], [77_870, 14]]
+  const days = [72, 42, 11]
+  const months = ['2026-08', '2026-09', '2026-10', '2026-11', '2026-12', '2027-01'].map((month, i) => {
+    const billed = scale(2_170_620)
+    return { month, startDate: `${month}-01`, billed, paidOnBills: billed - (late[i - 3]?.[0] ?? 0) }
+  })
+  const billed = months.reduce((n, m) => n + m.billed, 0)
+  const paid = months.reduce((n, m) => n + m.paidOnBills, 0)
+  const shares = { bank_transfer: 0.41, stripe: 0.31, cheque: 0.22, cash: 0.06 }
+  const rows = [
+    ['9', 'A', 183_600, 15_300, ['Brady Miller', 'Chloe Greene']], ['12', 'A', 173_400, 10_200, ['Alexandra Kowalski-Brennan']],
+    ['11', 'A', 183_600, 10_200, ['Grace Sullivan']], ['10', 'A', 183_600, 10_200, ['Dylan Brooks']], ['10', 'B', 173_400, 10_200, ['Nina Turner']],
+    ['8', 'B', 153_000, 9_000, ['Penelope Cooper', 'Ethan Carter']], ['8', 'A', 153_000, 9_000, ['Ryan Bennett', 'Summer Porter']], ['7', 'B', 153_000, 9_000, ['Seth Chavez']],
+  ] as const
+  return {
+    totalInvoiced: billed, totalCollected: paid, collectedOnBills: paid, outstanding: billed - paid, months,
+    stillOutByMonth: [3, 4, 5].map((i) => ({ month: months[i]!.month, bills: late[i - 3]![1]!, daysLate: days[i - 3]! })),
+    notDueByFee: [{ feeType: 'activity', name: 'spring activities', amount: big ? 169_610 : 30_800, firstDueDate: '2027-02-26' }],
+    paymentsByGatewayAmount: Object.fromEntries(Object.entries(shares).map(([k, share]) => [k, scale(paid * share)])),
+    byFeeType: [{ feeType: 'tuition', totalInvoiced: billed, outstanding: billed - paid }, { feeType: 'activity', totalInvoiced: 0, outstanding: 0 }],
+    bySection: rows.map(([gradeLevel, section, invoiced, out]) => ({ gradeLevel, section, totalInvoiced: scale(invoiced), outstanding: scale(out) })),
+    lateBySection: rows.map(([gradeLevel, section, , , names]) => ({ gradeLevel, section, students: names.map((studentName) => ({ studentId: studentNamed(studentName).id, studentName })) })),
+    agingReport: [], recentPayments: [],
+  }
+}
+const collectionsDashboard = (big: boolean) =>
+  http.get('/api/finance/schools/:schoolId/dashboard/summary', ({ request }) => {
+    const feeType = new URL(request.url).searchParams.get('feeType')
+    return HttpResponse.json({ ...collectionsSummary(big), ...(feeType ? { bySectionFeeType: feeType } : {}) })
+  })
+
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
+  'finance-reports-collections:big': [collectionsDashboard(true)],
+  'finance-reports-collections:empty': [
+    ...homeEmpty,
+    http.get('/api/schools/:schoolId/academic-years', () => {
+      const year = academicYearDto()
+      return HttpResponse.json({ items: [year, { ...year, yearId: relatedId(year.yearId, 'ab000001'), name: '2025-2026', startDate: '2025-08-01', endDate: '2026-06-15', status: 'completed', isCurrent: false }], hasMore: false })
+    }),
+  ],
+  'finance-reports-collections:loading': [http.get('/api/finance/schools/:schoolId/dashboard/summary', held)],
+  'finance-reports-collections:error': [http.get('/api/finance/schools/:schoolId/dashboard/summary', failed('The report'))],
   'pending-forms-compose:default': [http.get('/api/academics/forms/:formId', ({ params }) => (params.formId === DRAFT_FORM ? HttpResponse.json(draftForm()) : undefined))],
   'final-inquiries-public-form:default': [
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),

@@ -1113,6 +1113,8 @@
         "ended": "ऐच्छिक शुल्क अन्त्य भयो",
         "changed": "ऐच्छिक शुल्क बदलियो",
         "added": "ऐच्छिक शुल्क थपियो",
+        "notAdded": "शुल्क थपिएन। फेरि प्रयास गर्नुहोस्।",
+        "stoppedNotAdded": "पुरानो शुल्क रोकियो, तर नयाँ थपिएन। फेरि थप्ने प्रयास गर्नुहोस्।",
         "failed": "त्यो परिवर्तन सुरक्षित हुन सकेन। फेरि प्रयास गर्नुहोस्।",
         "per": {
           "monthly": "/महिना",
@@ -2250,6 +2252,23 @@
       "owingShown_one": "{{count}} विद्यार्थीको पहिलेको बाँकी छ। बिलमा देखिन्छ।",
       "owingShown_other": "{{count}} विद्यार्थीको पहिलेको बाँकी छ। बिलमा देखिन्छ।"
     }
+  },
+  "heldPayment": {
+    "title": "यो भुक्तानी राखिएको हुन सक्छ",
+    "line": "{{method}} बाट {{amount}}, मिति {{date}}। सर्भरले जवाफ दिनुअघि नै जडान टुट्यो।",
+    "sendHelp": "उही भुक्तानी फेरि पठाउँदा बढीमा एक पटक मात्र राखिन्छ।",
+    "send": "उही भुक्तानी फेरि पठाउनुहोस्",
+    "sending": "पठाउँदैछ…",
+    "sent": "राखियो। रसिद {{receipt}}",
+    "noAnswer": "अझै जवाफ आएन। जडान जाँचेर फेरि पठाउनुहोस्।",
+    "drop": "छोड्नुहोस्",
+    "dropWarning": "यो राखिएको भए, रकम फेरि लिँदा दोस्रो भुक्तानी राखिन सक्छ। पहिले आजका भुक्तानी जाँच्नुहोस्।",
+    "dropConfirm": "छोड्नुहोस्",
+    "keep": "राखिराख्नुहोस्",
+    "show": "यो विद्यार्थी देखाउनुहोस्",
+    "blocked": "पहिले माथिको भुक्तानी टुङ्ग्याउनुहोस्।",
+    "atCounter": "यस विद्यार्थीको भुक्तानी पहिले नै राखिएको हुन सक्छ। पहिले काउन्टरमा टुङ्ग्याउनुहोस्।",
+    "partly": "थप {{count}} राखिएको वा नराखिएको हुन सक्छ। फेरि लिनुअघि माथिको सूचनाबाट टुङ्ग्याउनुहोस्।"
   },
   "takePayment": {
     "phone": {
@@ -4839,6 +4858,11 @@
     "stampVoid": "रद्द"
   },
   "collectionsPage": {
+    "all": "सबै {{count}}",
+    "thisYear": "यो वर्ष",
+    "subMonths": "{{year}} · {{from}} देखि {{to}} सम्मका बिल",
+    "lateStudents_one": "{{count}} जना ढिलो",
+    "lateStudents_other": "{{count}} जना ढिलो",
     "export": "निर्यात",
     "print": "प्रिन्ट",
     "asOf": "{{date}} सम्म",
@@ -4854,7 +4878,10 @@
     "failed": "The figures didn’t load.",
     "retry": "Try again",
     "noYear": "This school has no school year yet.",
-    "empty": "Nothing to report for this year yet. This fills in once students are billed.",
+    "empty": "यस वर्षको अहिलेसम्म कुनै विवरण छैन",
+    "emptyBody": "विद्यार्थीलाई बिल पठाएर भुक्तानी आउन थालेपछि विवरण देखिन्छ।",
+    "seeEarlier": "गत वर्ष हेर्नुहोस्",
+    "offlineSince": "इन्टरनेट छैन। यी अंक आज {{time}} का हुन्। इन्टरनेट आएपछि निर्यात गर्न सकिन्छ।",
     "partial": "एकैपटक पढ्न धेरै रेकर्ड छन्, त्यसैले यहाँ कुनै जम्मा देखाउन सकिँदैन।",
     "chart": "Still out by month billed",
     "stillOut": "{{amount}} of this year’s bills is still out.",
@@ -4868,7 +4895,13 @@
     "daysLate_other": "{{count}} days late",
     "noMonths": "The figures by month are not available here yet.",
     "how": "How it came in",
-    "cashShare": "Cash is {{pct}} in every १००.",
+    "cashShare": "Cash is {{pct}} in every १०० {{unit}}.",
+    "mostly": {
+      "cash": "धेरैजसो रकम नगदमा आउँछ।",
+      "bank_transfer": "धेरैजसो रकम बैंक ट्रान्सफरबाट आउँछ।",
+      "cheque": "धेरैजसो रकम चेकबाट आउँछ।",
+      "online": "धेरैजसो रकम अनलाइन वा कार्डबाट आउँछ।"
+    },
     "noMoney": "No money has come in yet.",
     "methods": {
       "cash": "Cash",
