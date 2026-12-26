@@ -31,10 +31,10 @@ export function installHostingChallengeRecovery({
   let touchedPath: string | null = null
   const touched = (event: Event) => {
     // Following a link leaves nothing behind to lose.
-    if (event.type === 'click' && event.target instanceof Element && event.target.closest('a[href]')) return
+    if ((event.type === 'click' || event.type === 'keydown') && event.target instanceof Element && event.target.closest('a[href]')) return
     touchedPath = window.location.pathname
   }
-  const events = ['click', 'input', 'change'] as const
+  const events = ['click', 'keydown', 'input', 'change'] as const
   events.forEach((name) => document.addEventListener(name, touched, true))
 
   const recover = (event: Event) => {

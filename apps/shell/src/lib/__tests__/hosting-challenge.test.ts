@@ -60,6 +60,13 @@ describe('a browser check in place of an API answer', () => {
     expect(reload).not.toHaveBeenCalled()
   })
 
+  it('counts a key pressed on the page', async () => {
+    document.body.innerHTML = '<button />'
+    document.querySelector('button')!.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+    await read()
+    expect(reload).not.toHaveBeenCalled()
+  })
+
   it('does not count a link pressed to get here', async () => {
     document.body.innerHTML = '<a href="/finance">Payments</a>'
     document.querySelector('a')!.addEventListener('click', (e) => e.preventDefault())
