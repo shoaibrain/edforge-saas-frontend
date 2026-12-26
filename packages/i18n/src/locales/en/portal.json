@@ -161,12 +161,14 @@
     "page": {
       "attendance": "Attendance",
       "grades": "Grades",
-      "timetable": "Timetable"
+      "timetable": "Timetable",
+      "bus": "Bus"
     },
     "pageOf": {
       "attendance": "{{name}}'s attendance",
       "grades": "{{name}}'s grades",
-      "timetable": "{{name}}'s timetable"
+      "timetable": "{{name}}'s timetable",
+      "bus": "{{name}}'s bus"
     },
     "today": "today",
     "atSchool": "At school today",

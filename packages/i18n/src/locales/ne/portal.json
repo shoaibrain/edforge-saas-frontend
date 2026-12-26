@@ -161,12 +161,14 @@
     "page": {
       "attendance": "हाजिरी",
       "grades": "नतिजा",
-      "timetable": "समय तालिका"
+      "timetable": "समय तालिका",
+      "bus": "बस"
     },
     "pageOf": {
       "attendance": "{{name}}को हाजिरी",
       "grades": "{{name}}को नतिजा",
-      "timetable": "{{name}}को समय तालिका"
+      "timetable": "{{name}}को समय तालिका",
+      "bus": "{{name}} को बस"
     },
     "today": "आज",
     "atSchool": "आज विद्यालयमा",

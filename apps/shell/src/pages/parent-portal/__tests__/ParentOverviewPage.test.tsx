@@ -7,6 +7,10 @@ import { addIsoDays, schoolToday } from '@edforge/date-utils'
 const at = vi.hoisted(() => ({ children: [] as Record<string, string>[] }))
 const navigate = vi.hoisted(() => vi.fn())
 const useInvoices = vi.hoisted(() => vi.fn())
+const bus = vi.hoisted(() => ({ on: false, data: undefined as unknown }))
+
+vi.mock('@edforge/abac', () => ({ useAcadFlag: () => bus.on }))
+vi.mock('@edforge/api-client/hooks', () => ({ useStudentBus: () => ({ data: bus.data }) }))
 
 vi.mock('../../../lib/api', () => ({ apiGet: vi.fn() }))
 vi.mock('../../../stores/app.store', () => ({
@@ -65,8 +69,22 @@ describe('ParentOverviewPage', () => {
     mockedGet.mockReset()
     useInvoices.mockReset()
     navigate.mockReset()
+    bus.on = false
+    bus.data = undefined
     at.children = [{ studentId: 'stu-1', schoolId: 'school-1', firstName: 'Ava', lastName: 'Hernandez', gradeLevel: '5' }]
     invoices([])
+  })
+
+  it('links the child’s bus only for a child who rides', async () => {
+    serve()
+    bus.data = { bus: null }
+    const first = renderPage()
+    expect(screen.queryByRole('link', { name: 'parentToday.pageOf.bus' })).not.toBeInTheDocument()
+    first.unmount()
+    bus.data = { bus: { routeName: 'Mill Creek' } }
+    renderPage()
+    fireEvent.click(screen.getByRole('link', { name: 'parentToday.pageOf.bus' }))
+    expect(navigate).toHaveBeenCalledWith({ to: '/home/bus/$studentId', params: { studentId: 'stu-1' } })
   })
 
   it('shows the heading, the child card and an empty coming-up list', async () => {
