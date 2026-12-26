@@ -103,6 +103,8 @@ function SchoolDaysForm({ schoolId, schoolName, days, coming, maxDaysAhead, toda
       title={t('year.days.title')}
       description={schoolName}
       presentation="auto"
+      // The design's sheet surface, so the filled circles and groups show on the desktop drawer too.
+      className="bg-[rgb(var(--background-secondary))]"
       closeDisabled={save.isPending}
       footer={
         <div className="flex flex-col gap-2">
