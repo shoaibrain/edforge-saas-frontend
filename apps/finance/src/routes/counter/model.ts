@@ -4,7 +4,7 @@
  * payment that may be this one already.
  */
 import type { Payment } from '@edforge/types'
-import { isoDateInTimeZone } from '@edforge/date-utils'
+import { schoolDayOf } from '@edforge/date-utils'
 import { drawerOn } from '../../lib/finance/payments'
 import type { OwedLine } from '../../components/billing/take-payment/pay-model'
 import { roundMoney } from '../../utils/amount'
@@ -40,13 +40,19 @@ const rowOf = (gateway: string): DrawerRow['method'] =>
   gateway === 'cash' || gateway === 'cheque' || gateway === 'bank_transfer' ? gateway : 'other'
 
 /**
+ * When the money was recorded. A payment given only a day in `paidAt` would read
+ * as midnight UTC, so its time of day comes from `createdAt`.
+ */
+export const momentOf = (p: Payment): string => (p.paidAt?.includes('T') ? p.paidAt : p.createdAt)
+
+/**
  * Today's takings. An accountant's drawer counts only what they recorded
  * themselves (`own` is their user id); a principal or admin sees the counter's.
  */
 export function drawerView(payments: readonly Payment[], today: string, timeZone: string | undefined, own: string | null): DrawerView {
   const mine = own === null ? payments : payments.filter((p) => p.paidBy === own)
   const taken = mine.filter(
-    (p) => (p.status === 'completed' || p.status === 'partially_refunded') && !!p.paidAt && isoDateInTimeZone(timeZone, new Date(p.paidAt)) === today,
+    (p) => (p.status === 'completed' || p.status === 'partially_refunded') && !!p.paidAt && schoolDayOf(p.paidAt, timeZone) === today,
   )
   const rows = new Map<DrawerRow['method'], DrawerRow>(
     (['cash', 'cheque', 'bank_transfer'] as const).map((method) => [method, { method, amount: 0, count: 0 }]),
@@ -56,7 +62,7 @@ export function drawerView(payments: readonly Payment[], today: string, timeZone
     const row = rows.get(method) ?? { method, amount: 0, count: 0 }
     rows.set(method, { method, amount: roundMoney(row.amount + p.amount), count: row.count + 1 })
   }
-  const newest = [...taken].sort((a, b) => ((a.paidAt ?? '') < (b.paidAt ?? '') ? 1 : -1))
+  const newest = [...taken].sort((a, b) => (momentOf(a) < momentOf(b) ? 1 : -1))
   return {
     total: roundMoney(taken.reduce((n, p) => n + p.amount, 0)),
     count: taken.length,
@@ -74,7 +80,7 @@ export function justPaid(payments: readonly Payment[], invoiceIds: ReadonlySet<s
   return (
     payments.find((p) => {
       if (p.status !== 'completed' || !p.paidAt) return false
-      const age = now - Date.parse(p.paidAt)
+      const age = now - Date.parse(momentOf(p))
       if (age < 0 || age > RECENT_MS) return false
       const targets = [p.invoiceId, ...(p.applications ?? []).map((a) => ('invoiceId' in a ? a.invoiceId : null))]
       return targets.some((id) => !!id && invoiceIds.has(id))

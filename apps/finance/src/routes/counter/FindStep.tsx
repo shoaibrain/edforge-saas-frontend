@@ -21,7 +21,7 @@ import { useContactList } from '@edforge/api-client/hooks'
 import type { StudentAccount } from '@edforge/types'
 import { useSchoolTimeZone } from '../../hooks/useSchoolToday'
 import { CloseDrawerDialog } from '../../components/billing/payments-month/CloseDrawerDialog'
-import { drawerView, type DrawerView } from './model'
+import { drawerView, type DrawerView, momentOf } from './model'
 import { dayLabel, calendarKind } from '../../lib/finance'
 import { useFinanceSettings } from '../../layouts/FinanceLayout'
 import { useCounterWords, useReadTime } from './words'
@@ -286,7 +286,7 @@ function Drawer({ schoolId, today, own, expected }: { schoolId: string; today: s
                 key={p.id}
                 lead={<Avatar name={p.studentName} src={personPicture('student', p.studentId)} size="md" decorative />}
                 title={p.studentName}
-                sub={[p.receiptNumber, gateway(p.gateway), p.paidAt ? time(p.paidAt) : null].filter(Boolean).join(' · ')}
+                sub={[p.receiptNumber, gateway(p.gateway), time(momentOf(p))].filter(Boolean).join(' · ')}
                 trailing={money(p.amount)}
                 onPress={() => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: p.id } })}
               />
