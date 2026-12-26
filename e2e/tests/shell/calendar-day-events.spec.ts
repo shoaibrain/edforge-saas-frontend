@@ -1,5 +1,5 @@
 // The school's timed events (a club, a staff meeting) show on the day they are
-// on, in Day, Week and Month.
+// on, in Day, Week, Month and the term list.
 // seed: e2e/tests/seed.spec.ts
 
 import { test, expect } from '../../fixtures/test'
@@ -17,7 +17,7 @@ test.describe('calendar timed events — principal', () => {
     [1440, 900],
     [390, 844],
   ] as const) {
-    for (const view of ['day', 'week', 'month'] as const) {
+    for (const view of ['day', 'week', 'month', 'schedule'] as const) {
       // A phone's month cell draws marks, not titles; the chosen day's list names them.
       test(`${view} at ${width} px names today's events`, async ({ page }) => {
         await page.setViewportSize({ width, height })

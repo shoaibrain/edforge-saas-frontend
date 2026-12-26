@@ -184,7 +184,19 @@ export default function CalendarPage() {
   const currentYear = useQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId ?? ''), enabled: false }).data
   const yearRead = useCalendarYear(source, schoolId, view === 'year' ? date.year : null, shown, text.words, cal.range)
   const yearLedger = useYearLedger(source, schoolId, date.year, view === 'day' && shown.includes('closures'), cal.range)
-  const dayEvents = useDayEvents(schoolId, view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : view === 'month' ? (calendar.data[0]?.range ?? null) : null)
+  const listStart = calendar.data[0]?.range.start
+  const listEnd = calendar.data.at(-1)?.range.end
+  const eventRange =
+    view === 'week'
+      ? { start: week[0], end: week[6] }
+      : view === 'day'
+        ? { start: selectedAd, end: selectedAd }
+        : view === 'month'
+          ? (calendar.data[0]?.range ?? null)
+          : view === 'schedule' && listStart && listEnd
+            ? { start: listStart, end: listEnd }
+            : null
+  const dayEvents = useDayEvents(schoolId, eventRange)
   // One list for every view: the hours' events join the first range read, which each view reads.
   const ranges = useMemo(() => {
     const own = dayEvents.events.filter((e) => shown.includes(e.layer))
@@ -438,7 +450,7 @@ export default function CalendarPage() {
         />
       ) : (
         <SchedulePane
-          months={calendar.data}
+          months={ranges}
           today={today}
           query={query}
           onQuery={setQuery}
