@@ -97,6 +97,7 @@
     "view-attendance": "उपस्थिति",
     "view-schedule": "तालिका",
     "school-overview": "विद्यालय प्रोफाइल",
+    "school-setup": "विद्यालय सेटअप",
     "academics-setup": "विद्यालय सेटअप",
     "school-attendance": "हाजिरी नीति",
     "agreements": "सम्झौताहरू"
@@ -517,6 +518,8 @@
       "moreContrast": "बढी कन्ट्रास्ट",
       "tintedGlass": "हल्का रङको सिसा",
       "solidGlass": "ठोस सिसा"
-    }
+    },
+    "picture": "तपाईंको तस्बिर",
+    "pictureAdd": "आफ्नो थप्नुहोस्"
   }
 }

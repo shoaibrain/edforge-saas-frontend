@@ -456,6 +456,8 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${PARENT}:loading`]: [onlyEthan, bus(held)],
 
   [`${EXAMS}:default`]: [],
+  // Offline reads the school as it is; the harness cuts the signal once the page has read it.
+  [`${EXAMS}:offline`]: [],
   [`${EXAMS}:big`]: [exams(({ request }) => HttpResponse.json({ items: examsFor('admin', new URL(request.url), MANY_EXAMS), hasMore: false }))],
   [`${EXAMS}:empty`]: [exams(() => HttpResponse.json({ items: [], hasMore: false }))],
   [`${EXAMS}:error`]: [exams(() => HttpResponse.json({ message: 'Exams could not be read' }, { status: 500 }))],

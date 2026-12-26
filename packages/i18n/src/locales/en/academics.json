@@ -3712,7 +3712,8 @@
       "absent3": "Absent 3+ days",
       "takeAttendance": "Take attendance",
       "enterMarks": "Enter marks"
-    }
+    },
+    "examsLink": "Exams"
   },
   "family": {
     "title": "Family",
@@ -7404,5 +7405,64 @@
     "denyWho": "Leaders check every paper under Check scores.",
     "loading": "Loading",
     "offline": "You're offline. This is what was last loaded."
+  },
+  "examsList": {
+    "title": "Exams",
+    "sub": "Academic year {{year}} · {{count}} exams",
+    "subEmpty": "Academic year {{year}}",
+    "plan": "Plan an exam",
+    "planShort": "Plan exam",
+    "presets": "Exam stage",
+    "all": "All",
+    "stages": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "scoring": "Scoring",
+      "results": "Results",
+      "published": "Published"
+    },
+    "grade": "Grade {{grade}}",
+    "gradesTwo": "Grades {{from}} and {{to}}",
+    "gradesRun": "Grades {{from}} to {{to}}",
+    "gradesList": "Grades {{grades}}",
+    "papers_one": "{{count}} paper",
+    "papers_other": "{{count}} papers",
+    "range": "{{from}} to {{to}}",
+    "subDraft": "Planned for {{month}} · not scheduled",
+    "scored": "{{done}} of {{total}} papers scored",
+    "readyToPublish": "Ready to publish",
+    "publishedOn": "Published {{date}}",
+    "published": "Published",
+    "students_one": "{{count}} student",
+    "students_other": "{{count}} students",
+    "next": {
+      "eyebrow": "Next exam",
+      "inDays_one": "{{name}} starts tomorrow",
+      "inDays_other": "{{name}} starts in {{count}} days",
+      "today": "{{name}} starts today",
+      "inDaysPlural_one": "{{name}} start tomorrow",
+      "inDaysPlural_other": "{{name}} start in {{count}} days",
+      "todayPlural": "{{name}} start today"
+    },
+    "deny": {
+      "what": "Exams are run by teaching staff",
+      "who": "Published results reach families on Today."
+    },
+    "empty": {
+      "title": "No exams this year yet",
+      "body": "Plan the first one: pick the classes and dates, and the papers come from each class's courses."
+    },
+    "error": "Exams couldn't load",
+    "errorBody": "The school's server didn't answer. Nothing you entered was lost. Check the connection, then try again.",
+    "earlier": {
+      "title": "Earlier years",
+      "year": "Academic year {{year}}",
+      "sub": "{{count}} exams · all published"
+    },
+    "stage": "Stage",
+    "stepOf": "step {{n}} of {{total}}",
+    "datesPassed": "Dates passed. Change them or delete the exam",
+    "resultsFailed": "Results did not build",
+    "resultsPending": "Results not built yet"
   }
 }

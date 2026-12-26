@@ -312,6 +312,11 @@
     "allClear": "Nothing needs you right now"
   },
   "todayPage": {
+    "ways": {
+      "label": "Students and classes",
+      "students": "Students",
+      "classes": "Classes"
+    },
     "title": "Today",
     "byGrade": {
       "title": "Attendance by grade",

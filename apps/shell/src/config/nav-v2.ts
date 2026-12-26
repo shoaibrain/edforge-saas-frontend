@@ -90,7 +90,6 @@ export const ON_UAT: Readonly<Record<string, string | null>> = {
   '/finance/counter': '/finance/payments/record',
   '/finance/billing': '/finance/invoices/generate',
   '/fees': '/parent-portal/fees',
-  '/finance/reports/collections': null,
   '/finance/families/$familyId': null,
   '/messages': null,
   '/messages/send': null,
@@ -212,8 +211,9 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   'bill-students': { labelKey: 'billStudents', icon: FileText, permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
   'fee-setup': { labelKey: 'feeSetup', icon: CreditCard, permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
   'family-fees': { labelKey: 'fees', icon: Wallet, permission: { action: 'view', resource: 'parent-portal:fees' } },
+  // The Collections report asks for billing.
+  collections: { labelKey: 'collections', icon: LayoutGrid, permission: BILLING_VIEW },
   // No page on uat yet (ON_UAT null): drawn only for the capture build's sample school, so none asks for a permission.
-  collections: { labelKey: 'collections', icon: LayoutGrid },
   'sick-bay': { labelKey: 'healthRoom', icon: HeartPulse },
   care: { labelKey: 'care', icon: BedDouble },
   rooms: { labelKey: 'rooms', icon: DoorOpen },
@@ -528,6 +528,15 @@ export function placeRouteAt(pathname: string, role: V2Role): V2PlaceRoute | nul
       return parts.length === segs.length && parts.every((part, i) => part.startsWith('$') || part === segs[i])
     }) ?? null
   )
+}
+
+/** Module extras whose approved frames draw a trail from their module ("Academics › Timetable"). */
+const UNDER_ACADEMICS = ['/academics/timetable']
+
+/** Whether the page is reached through Academics by this role, so its trail starts there. A role with no module level has none. */
+export function trailsFromModule(pathname: string, role: V2Role): boolean {
+  if (!UNDER_ACADEMICS.some((route) => pathname === route || pathname.startsWith(`${route}/`))) return false
+  return [...PERSONAS[role].dock, ...PERSONAS[role].more].some((entry) => (entry.choice ?? [entry]).some((leaf) => leaf.module === 'academics'))
 }
 
 /** Whether the path is a place's own page for any role (a driver's Drive, a helper's Trip): the frame draws no trail there. */

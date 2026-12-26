@@ -97,6 +97,7 @@
     "view-attendance": "Attendance",
     "view-schedule": "Schedule",
     "school-overview": "School profile",
+    "school-setup": "School setup",
     "academics-setup": "School setup",
     "school-attendance": "Attendance policy",
     "agreements": "Agreements"
@@ -517,6 +518,8 @@
       "moreContrast": "more contrast",
       "tintedGlass": "tinted glass",
       "solidGlass": "solid glass"
-    }
+    },
+    "picture": "Your picture",
+    "pictureAdd": "Add your own"
   }
 }
