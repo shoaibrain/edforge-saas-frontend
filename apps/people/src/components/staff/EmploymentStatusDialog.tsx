@@ -211,7 +211,7 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
             if (options.length === 0) return null
             return (
               <div key={group} className="flex flex-col gap-2">
-                <span id={`lifecycle-${group}`} className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{t(`statusChange.group.${group}`)}</span>
+                <span id={`lifecycle-${group}`} className="text-sm font-medium text-[rgb(var(--text-secondary))]">{t(`statusChange.group.${group}`)}</span>
                 <div role="radiogroup" aria-labelledby={`lifecycle-${group}`} className="flex flex-wrap gap-2">
                   {options.map((st) => (
                     <ChoiceChip key={st} on={status === st} ink={ENDED_EMPLOYMENT.has(st)} tone={STATUS_CHIP[st].tone} icon={STATUS_CHIP[st].icon} onClick={() => setStatus(st)}>
@@ -245,9 +245,9 @@ export function EmploymentStatusDialog({ staff, onClose, initialStatus }: Employ
           {preview.isPending ? (
             <div role="status" aria-busy="true" aria-label={t('statusChange.working')} className="flex flex-col gap-2.5 rounded-xl bg-[rgb(var(--background-primary))] p-3.5">
               <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('statusChange.working')}</p>
-              <div className="h-4 w-2/3 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
-              <div className="h-4 w-5/6 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
-              <div className="h-4 w-1/2 animate-pulse rounded bg-[rgb(var(--background-tertiary))]" />
+              <div className="h-4 w-2/3 rounded bg-[rgb(var(--background-tertiary))]" />
+              <div className="h-4 w-5/6 rounded bg-[rgb(var(--background-tertiary))]" />
+              <div className="h-4 w-1/2 rounded bg-[rgb(var(--background-tertiary))]" />
             </div>
           ) : plan ? (
             <div className="flex flex-col gap-3">
