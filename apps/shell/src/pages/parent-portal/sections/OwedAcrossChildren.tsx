@@ -1,5 +1,5 @@
 /** A parent's Fees opens with what is owed across their children, so a child who is not on screen is never missed. */
-import { Fragment, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { formatSchoolDate, localDigits, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { Button, ErrorState } from '@edforge/ui'
@@ -32,9 +32,6 @@ export function useOwedAcrossChildren(schoolId: string, kids: readonly ChildProf
   return { owed, unread: kids.length > 1 && bills.failed && !bills.byChild, retry: bills.retry }
 }
 
-/** A long figure may break after a comma: at large text it must not run out of its box. */
-const breakable = (text: string) => text.split(',').map((part, i, all) => (i < all.length - 1 ? <Fragment key={i}>{part},<wbr /></Fragment> : part))
-
 export function OwedAcrossChildren({ owed, unread, retry, shownId, formatCurrency, onShow }: ReturnType<typeof useOwedAcrossChildren> & {
   shownId: string
   formatCurrency: (amount: number) => string
@@ -49,14 +46,15 @@ export function OwedAcrossChildren({ owed, unread, retry, shownId, formatCurrenc
   const { child, bill } = owed.first
   const names = owed.children.map((c) => c.firstName)
   return (
-    <section className="break-words rounded-xl border border-border-primary bg-background-secondary px-4 py-3">
+    // At large text on a small phone the box's padding and the figure shrink with the screen, so the number stays in one piece.
+    <section className="break-words rounded-xl border border-border-primary bg-background-secondary px-[min(1rem,5vw)] py-3">
       <p className="m-0 text-sm text-text-secondary" data-clarity-mask="true">
         {bill.daysLate > 0
           ? t('familyFees.lateHead', { name: child.firstName, what: bill.what, count: bill.daysLate, n: localDigits(String(bill.daysLate), i18n.language) })
           : t('familyFees.dueHead', { name: child.firstName, what: bill.what, day: formatSchoolDate(bill.due, 'monthDay', { language: i18n.language }) })}
       </p>
-      <h2 className="mb-2 mt-1 text-base font-semibold text-text-primary" data-clarity-mask="true">
-        {breakable(t('familyFees.forNames', { amount: formatCurrency(owed.total), names: names.length > 1 ? `${names.slice(0, -1).join(', ')}${t('familyToday.and')}${names[names.length - 1]}` : names[0] }))}
+      <h2 className="mb-2 mt-1 text-[length:min(1rem,8vw)] font-semibold text-text-primary" data-clarity-mask="true">
+        {t('familyFees.forNames', { amount: formatCurrency(owed.total), names: names.length > 1 ? `${names.slice(0, -1).join(', ')}${t('familyToday.and')}${names[names.length - 1]}` : names[0] })}
       </h2>
       <div className="flex flex-wrap gap-2">
         {elsewhere.map((c) => (
