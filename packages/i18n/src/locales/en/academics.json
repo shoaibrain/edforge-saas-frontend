@@ -5715,6 +5715,21 @@
         "gone": {
           "title": "This student isn't here any more",
           "detail": "{{name}} has already left. The record is kept."
+        },
+        "letter": {
+          "title": "Leaving letter",
+          "number": "Number",
+          "numberHelp": "Leave empty to record leaving without a letter.",
+          "issued": "Date of issue",
+          "outcome": "Records leaving letter {{number}}.",
+          "recorded": "Leaving letter {{number}} is on the record, dated {{date}}.",
+          "why": "Why give it while fees are owed",
+          "whyHelp": "Kept with the record for the school's leaders. Never printed on the letter.",
+          "whyShort": "Write at least {{min}} characters.",
+          "owes": "The family has fees owing. A principal or organization admin can still give the letter, with a reason.",
+          "taken": "Another student has this number. Use a different one.",
+          "leadersOnly": "Only a principal or organization admin can give a letter while fees are owed.",
+          "off": "Leaving letters aren't turned on for your school. Clear the number to record leaving."
         }
       },
       "admit": {

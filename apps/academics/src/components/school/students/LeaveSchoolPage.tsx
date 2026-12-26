@@ -7,14 +7,16 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { CalendarX, Lock, Users } from 'lucide-react'
-import { useResourcePermissions } from '@edforge/abac'
-import { readApiError } from '@edforge/api-client/errors'
+import { useAcadFlag, useResourcePermissions } from '@edforge/abac'
+import { isCode, readApiError } from '@edforge/api-client/errors'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { useSchoolToday } from '@edforge/date-utils'
 import {
   DateInput,
   ErrorState,
+  Field,
+  Input,
   Monogram,
   PageHead,
   TaskCommit,
@@ -22,6 +24,7 @@ import {
   TaskOutcome,
   TaskPage,
   TaskStepSkeleton,
+  Textarea,
   cn,
   focusRing,
   initialsOf,
@@ -51,6 +54,11 @@ const REASONS = [
 ] as const
 type ReasonKey = (typeof REASONS)[number]['key']
 
+/** The server's bounds on a leaving letter's number and on the reason for giving one while fees are owed. */
+const NUMBER_MAX = 40
+const WHY_MIN = 10
+const WHY_MAX = 300
+
 const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
 const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
 
@@ -68,10 +76,16 @@ export function LeaveSchoolPage() {
   const record = useStudentAtSchool(studentId, schoolId, allowed)
   const year = useCurrentAcademicYear(schoolId ?? '', allowed)
   const withdraw = useWithdrawStudent()
+  const letters = useAcadFlag('acadTransferCertificate')
 
   const [lastDay, setLastDay] = useState<string | null>(null)
   const [picking, setPicking] = useState(false)
   const [reason, setReason] = useState<ReasonKey | null>(null)
+  const [letterNumber, setLetterNumber] = useState('')
+  const [issued, setIssued] = useState<string | null>(null)
+  const [why, setWhy] = useState('')
+  // Set once the server answers that fees are owed; the leader's reason then goes with the letter.
+  const [owes, setOwes] = useState(false)
 
   const back = () => void navigate({ to: '/students/$studentId', params: { studentId }, search: {} as never })
   const title = t('school.students.leaving.title')
@@ -123,12 +137,19 @@ export function LeaveSchoolPage() {
     )
   }
 
+  const letter = letters ? letterNumber.trim() : ''
+  const whyNeeded = !!letter && owes
+  const whyShort = whyNeeded && why.trim().length < WHY_MIN
+
   if (withdraw.isSuccess && reason) {
     const done = { label: t('school.students.leaving.done.back', { name: first }), onPress: back }
     return frame(
       <TaskOutcome
         title={t('school.students.leaving.done.title', { name, date: long(day) })}
-        detail={t('school.students.leaving.done.detail', { reason: t(`school.students.leaving.reason.${reason}`), from: long(dayAfter(day)) })}
+        detail={[
+          t('school.students.leaving.done.detail', { reason: t(`school.students.leaving.reason.${reason}`), from: long(dayAfter(day)) }),
+          letter ? t('school.students.leaving.letter.recorded', { number: letter, date: long(issued ?? today) }) : '',
+        ].filter(Boolean).join(' ')}
         actions={[{ ...done, filled: true }]}
       />,
       <TaskCommit finished commit={done} />,
@@ -153,18 +174,30 @@ export function LeaveSchoolPage() {
 
   const commit = () => {
     if (!reason || !schoolId) return
-    withdraw.mutate({
-      schoolId,
-      yearId,
-      studentId,
-      body: {
-        withdrawalDate: day,
-        reason: t(`school.students.leaving.reason.${reason}`),
-        exitWithdrawTypeDescriptor: REASONS.find((r) => r.key === reason)!.code,
+    const issueDate = issued ?? today
+    withdraw.mutate(
+      {
+        schoolId,
+        yearId,
+        studentId,
+        body: {
+          withdrawalDate: day,
+          reason: t(`school.students.leaving.reason.${reason}`),
+          exitWithdrawTypeDescriptor: REASONS.find((r) => r.key === reason)!.code,
+          ...(letter && {
+            transferCertificate: { transferCertificateNumber: letter, issueDate, ...(whyNeeded && { duesOverrideReason: why.trim() }) },
+          }),
+        },
       },
-    })
+      { onError: (error) => { if (isCode(error, 'TRANSFER_CERTIFICATE_DUES_OUTSTANDING')) setOwes(true) } },
+    )
   }
+  const numberTaken = isCode(withdraw.error, 'TRANSFER_CERTIFICATE_NUMBER_TAKEN')
   const refusal = () => {
+    if (numberTaken) return t('school.students.leaving.letter.taken')
+    if (isCode(withdraw.error, 'TRANSFER_CERTIFICATE_DUES_OUTSTANDING')) return t('school.students.leaving.letter.owes')
+    if (isCode(withdraw.error, 'TRANSFER_CERTIFICATE_OVERRIDE_NOT_ALLOWED')) return t('school.students.leaving.letter.leadersOnly')
+    if (isCode(withdraw.error, 'TRANSFER_CERTIFICATE_DISABLED')) return t('school.students.leaving.letter.off')
     if (isVersionConflict(withdraw.error)) return t('school.students.leaving.failed.changed')
     const { status } = readApiError(withdraw.error)
     if (status === 403) return t('school.students.leaving.failed.role')
@@ -234,11 +267,50 @@ export function LeaveSchoolPage() {
           ))}
         </Choices>
       </div>
+      {letters ? (
+        <section aria-labelledby="leave-letter" className="mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 md:px-5 md:py-4.5">
+          <h2 id="leave-letter" className="m-0 mb-3 text-phone-footnote font-semibold text-[rgb(var(--text-secondary))]">
+            {t('school.students.leaving.letter.title')}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+              label={t('school.students.leaving.letter.number')}
+              helperText={t('school.students.leaving.letter.numberHelp')}
+              error={numberTaken ? t('school.students.leaving.letter.taken') : undefined}
+            >
+              <Input value={letterNumber} maxLength={NUMBER_MAX} onChange={(e) => { setLetterNumber(e.target.value); if (withdraw.isError) withdraw.reset() }} />
+            </Field>
+            <DateInput label={t('school.students.leaving.letter.issued')} value={issued ?? today} onChange={(v) => setIssued(v && v <= today ? v : today)} calendarSystem={calendar} today={today} />
+          </div>
+          {whyNeeded ? (
+            <div className="mt-3">
+              <Field
+                label={t('school.students.leaving.letter.why')}
+                helperText={t('school.students.leaving.letter.whyHelp')}
+                required
+              >
+                <Textarea value={why} rows={3} maxLength={WHY_MAX} onChange={(e) => setWhy(e.target.value)} />
+              </Field>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
     </TaskLayout>,
     <TaskCommit
       wayOut={way}
-      outcome={t('school.students.leaving.outcome', { name: first, date: long(dayAfter(day)) })}
-      blocked={!online ? t('school.students.leaving.offline') : !reason ? t('school.students.leaving.chooseReason', { name: first }) : undefined}
+      outcome={[
+        letter ? t('school.students.leaving.letter.outcome', { number: letter }) : '',
+        t('school.students.leaving.outcome', { name: first, date: long(dayAfter(day)) }),
+      ].filter(Boolean).join(' ')}
+      blocked={
+        !online
+          ? t('school.students.leaving.offline')
+          : !reason
+            ? t('school.students.leaving.chooseReason', { name: first })
+            : whyShort
+              ? t('school.students.leaving.letter.whyShort', { min: WHY_MIN })
+              : undefined
+      }
       commit={{ label: t('school.students.leaving.commit', { name: first }), onPress: commit }}
       busy={withdraw.isPending ? t('school.students.leaving.saving') : undefined}
       failed={withdraw.isError ? refusal() : undefined}

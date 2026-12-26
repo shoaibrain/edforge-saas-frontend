@@ -8,10 +8,11 @@ import { LeaveSchoolPage } from '../LeaveSchoolPage'
 const SCHOOL = '11111111-1111-1111-1111-111111111111'
 const ID = '33333333-3333-3333-3333-333333333333'
 const rights = { edit: true }
+const flags = { letters: false }
 
 // NoAccess links out through the router, which this test does not mount.
 vi.mock('../../../common/ScreenNoAccess', () => ({ ScreenNoAccess: ({ screen }: { screen: string }) => <p>{`refused: ${screen}`}</p> }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => rights }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => rights, useAcadFlag: () => flags.letters }))
 vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ studentId: ID }), useNavigate: () => vi.fn() }))
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: () => {}, useFramePage: () => {} }))
 vi.mock('@edforge/config/school-context-channel', () => ({ getSchoolContext: () => ({ resolvedSettings: { calendarSystem: 'gregorian' } }) }))
@@ -32,6 +33,7 @@ beforeEach(() => {
   apiPost.mockReset()
   record.data = student
   rights.edit = true
+  flags.letters = false
 })
 
 describe('LeaveSchoolPage', () => {
@@ -71,5 +73,36 @@ describe('LeaveSchoolPage', () => {
     show()
     expect(screen.getByText('refused: leave')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Mark/ })).not.toBeInTheDocument()
+  })
+
+  it('records the leaving letter, and asks why when the family owes fees', async () => {
+    flags.letters = true
+    apiPost.mockRejectedValueOnce(Object.assign(new Error('owes'), { response: { status: 409, data: { code: 'TRANSFER_CERTIFICATE_DUES_OUTSTANDING' } } }))
+    apiPost.mockResolvedValue({})
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'Family moving away' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /^Number/ }), 'TC-2026-041')
+    await userEvent.click(commit())
+    expect(await screen.findByRole('alert')).toHaveTextContent('The family has fees owing.')
+    expect(screen.getByRole('button', { name: /Try again/ })).toBeDisabled()
+    await userEvent.type(screen.getByRole('textbox', { name: /Why give it/ }), 'Family pays on the 20th')
+    await userEvent.click(commit())
+    await waitFor(() =>
+      expect(apiPost).toHaveBeenLastCalledWith(`/academics/schools/${SCHOOL}/years/y1/students/${ID}/withdraw`, {
+        withdrawalDate: '2027-02-10', reason: 'Family moving away', exitWithdrawTypeDescriptor: 'Migrated',
+        transferCertificate: { transferCertificateNumber: 'TC-2026-041', issueDate: '2027-02-10', duesOverrideReason: 'Family pays on the 20th' },
+      }),
+    )
+    expect(await screen.findByText(/Leaving letter TC-2026-041 is on the record/)).toBeInTheDocument()
+  })
+
+  it('says a taken number on the number field', async () => {
+    flags.letters = true
+    apiPost.mockRejectedValue(Object.assign(new Error('taken'), { response: { status: 409, data: { code: 'TRANSFER_CERTIFICATE_NUMBER_TAKEN' } } }))
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'Other' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /^Number/ }), 'TC-1')
+    await userEvent.click(commit())
+    expect((await screen.findAllByText('Another student has this number. Use a different one.')).length).toBeGreaterThan(0)
   })
 })
