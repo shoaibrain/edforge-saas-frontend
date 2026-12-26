@@ -17,6 +17,7 @@ import { showErrorToast } from '@/components/RequestIdRef'
 import { LANGUAGE_LABELS, normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
 import { GroupedList, ListRow, MobilePageFrame, PickerSheet, SegmentedControl, Switch, useAccountBack } from '@edforge/ui'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
+import { DeviceNotifications } from '@/components/settings/DeviceNotifications'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore, type Contrast, type Theme } from '@/stores/theme.store'
 import { useShell, useSettings } from '@/lib/shell-context'
@@ -160,6 +161,8 @@ function PhonePreferencesList() {
           onPress={() => setPicking(true)}
         />
       </GroupedList>
+
+      <DeviceNotifications />
 
       {channels && categories && (
         <GroupedList header={t('preferences.page.notifications.title')} footer={t('preferences.page.notifications.topicsSub')}>

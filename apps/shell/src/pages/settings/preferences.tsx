@@ -31,6 +31,7 @@ import { SettingsCard, SettingsFrame, SettingsRow, SettingsSkeleton } from '@/co
 import { usersService, type UpdatePreferencesDto } from '@/services/users.service'
 import { clockExample, notificationsCardEnabled, TOPICS } from '@/lib/settings/preferences'
 import { PhonePreferences } from './phone/PhonePreferences'
+import { DeviceNotifications } from '@/components/settings/DeviceNotifications'
 
 function NotificationsCard({ save }: { save: (dto: UpdatePreferencesDto) => void }) {
   const { t } = useTranslation('settings')
@@ -229,6 +230,8 @@ function DesktopPreferences() {
           />
         </div>
       </SettingsCard>
+
+      <DeviceNotifications />
 
       {notificationsCardEnabled() && <NotificationsCard save={write} />}
     </SettingsFrame>

@@ -4,6 +4,7 @@
  * strategy.ts. Typed with the few worker APIs it uses, so the shell's DOM
  * typecheck covers it without the webworker lib.
  */
+import { lockScreenOf } from './push'
 import {
   OFFLINE_URL,
   SHELL_URL,
@@ -29,6 +30,13 @@ interface MessageEventLike extends ExtendableEventLike {
 interface ClientLike {
   url: string
   navigate?(url: string): Promise<unknown>
+  focus?(): Promise<unknown>
+}
+interface PushEventLike extends ExtendableEventLike {
+  data: { text(): string } | null
+}
+interface NotificationEventLike extends ExtendableEventLike {
+  notification: { close(): void }
 }
 
 export interface WorkerScope {
@@ -36,11 +44,13 @@ export interface WorkerScope {
   caches: CacheStorage
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
   skipWaiting(): Promise<void>
-  clients: { claim(): Promise<void>; matchAll(opts?: { type?: string }): Promise<readonly ClientLike[]> }
-  registration: { unregister(): Promise<boolean> }
+  clients: { claim(): Promise<void>; matchAll(opts?: { type?: string; includeUncontrolled?: boolean }): Promise<readonly ClientLike[]>; openWindow?(url: string): Promise<unknown> }
+  registration: { unregister(): Promise<boolean>; showNotification?(title: string, options?: object): Promise<void> }
   addEventListener(type: 'install' | 'activate', fn: (e: ExtendableEventLike) => void): void
   addEventListener(type: 'fetch', fn: (e: FetchEventLike) => void): void
   addEventListener(type: 'message', fn: (e: MessageEventLike) => void): void
+  addEventListener(type: 'push', fn: (e: PushEventLike) => void): void
+  addEventListener(type: 'notificationclick', fn: (e: NotificationEventLike) => void): void
 }
 
 export interface WorkerOptions {
@@ -92,6 +102,25 @@ export function startWorker(scope: WorkerScope, { build, kill = false }: WorkerO
         })(),
       )
     }
+  })
+
+  // Web push: the lock screen gets the title only.
+  scope.addEventListener('push', (event) => {
+    const { title, options } = lockScreenOf(event.data?.text())
+    event.waitUntil(scope.registration.showNotification?.(title, options) ?? Promise.resolve())
+  })
+
+  // A tap brings an open window forward and leaves it where it is, so unsaved work stays.
+  scope.addEventListener('notificationclick', (event) => {
+    event.notification.close()
+    event.waitUntil(
+      (async () => {
+        const windows = await scope.clients.matchAll({ type: 'window', includeUncontrolled: true })
+        const open = windows.find((c) => new URL(c.url).origin === scope.location.origin)
+        if (open?.focus) await open.focus()
+        else await scope.clients.openWindow?.(new URL('/', scope.location.origin).href)
+      })(),
+    )
   })
 
   scope.addEventListener('fetch', (event) => {
