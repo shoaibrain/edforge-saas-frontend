@@ -27,6 +27,8 @@ import type {
   SystemInboxItemDto,
   UpdateAbsenceTemplateDto,
   WhatsappQueueDto,
+  MessageInboxDto,
+  MessageInboxItemDto,
 } from '@aibrains/shared-types'
 import { useQueries } from '@tanstack/react-query'
 import type { RoleContext } from '../../index'
@@ -56,6 +58,7 @@ export const messageKeys = {
   fromSchool: (schoolId: Id, role?: RoleContext) => ['school-messages', schoolId, role ?? null] as const,
   textQueue: (schoolId: Id) => ['whatsapp-queue', schoolId] as const,
   textConsents: (schoolId: Id, studentId: Id) => ['text-consents', schoolId, studentId] as const,
+  staffInbox: (schoolId: Id) => ['message-inbox', schoolId] as const,
   prefs: (schoolId: Id, role?: RoleContext) => ['message-preferences', schoolId, role ?? null] as const,
   pushKey: () => ['message-push-key'] as const,
   absenceTemplate: (schoolId: Id) => ['absence-notes', schoolId, 'template'] as const,
@@ -152,6 +155,21 @@ export function useSchoolMessages(schoolId: Id, { canRead, role }: Access = {}) 
       return { items: page.items, hasMore: !!page.cursor, lastEvaluatedKey: page.cursor }
     },
     ready: !!schoolId, feature: 'acadSystemMessages', canRead,
+  })
+}
+
+/**
+ * What was written to this staff member: staff messages, reminders and alerts.
+ * Another store than the system inbox above, with no read mark.
+ */
+export function useStaffInbox(schoolId: Id, { canRead }: Access = {}) {
+  return useKindPages<MessageInboxItemDto>({
+    queryKey: messageKeys.staffInbox(schoolId),
+    fetch: async (cursor) => {
+      const page = await apiGet<MessageInboxDto>('/messages/inbox', given({ schoolId, cursor }), metaFor('Staff'))
+      return { items: page.items, hasMore: !!page.lastEvaluatedKey, lastEvaluatedKey: page.lastEvaluatedKey }
+    },
+    ready: !!schoolId, canRead,
   })
 }
 
