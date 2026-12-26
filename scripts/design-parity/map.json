@@ -394,6 +394,26 @@
       "school": "review",
       "state": "error"
     },
+    "academics-classes-classroom-stream--just-shared": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "place": "classroom/stream",
+      "kind": "view",
+      "route": "/academics/classrooms/$sectionId",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "just-shared"
+    },
     "academics-classes-classroom-stream--loading": {
       "status": "partial",
       "design": "screens/academics/classes/classroom-stream.html",
@@ -441,6 +461,226 @@
       "kind": "view",
       "route": "/academics/classrooms/$sectionId",
       "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "offline"
+    },
+    "academics-classes-classroom-stream--share-failed": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "place": "classroom/stream",
+      "kind": "view",
+      "route": "/academics/classrooms/$sectionId",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "share-failed"
+    },
+    "academics-classes-classroom-stream--sharing-stopped": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "place": "classroom/stream",
+      "kind": "view",
+      "route": "/academics/classrooms/$sectionId",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "sharing-stopped"
+    },
+    "academics-classes-classroom-stream--some-missing": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "place": "classroom/stream",
+      "kind": "view",
+      "route": "/academics/classrooms/$sectionId",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "some-missing"
+    },
+    "academics-classes-classroom-stream--to-share": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/classroom-stream.html",
+      "place": "classroom/stream",
+      "kind": "view",
+      "route": "/academics/classrooms/$sectionId",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "to-share"
+    },
+    "academics-classes-grading-policies": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/grading-policies.html",
+      "place": "classes/grading-policies",
+      "kind": "view",
+      "route": "/academics/classrooms",
+      "persona": "vice-principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "default"
+    },
+    "academics-classes-grading-policies--as-teacher": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/grading-policies.html",
+      "place": "classes/grading-policies",
+      "kind": "view",
+      "route": "/academics/classrooms",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "default"
+    },
+    "academics-classes-grading-policies--empty": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/grading-policies.html",
+      "place": "classes/grading-policies",
+      "kind": "view",
+      "route": "/academics/classrooms",
+      "persona": "vice-principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "empty"
+    },
+    "academics-classes-grading-policies--error": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/grading-policies.html",
+      "place": "classes/grading-policies",
+      "kind": "view",
+      "route": "/academics/classrooms",
+      "persona": "vice-principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "error"
+    },
+    "academics-classes-grading-policies--loading": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/grading-policies.html",
+      "place": "classes/grading-policies",
+      "kind": "view",
+      "route": "/academics/classrooms",
+      "persona": "vice-principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "loading"
+    },
+    "academics-classes-grading-policies--no-access": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/grading-policies.html",
+      "place": "classes/grading-policies",
+      "kind": "view",
+      "route": "/academics/classrooms",
+      "persona": "vice-principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "no-access"
+    },
+    "academics-classes-grading-policies--offline": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/grading-policies.html",
+      "place": "classes/grading-policies",
+      "kind": "view",
+      "route": "/academics/classrooms",
+      "persona": "vice-principal",
       "devices": [
         "phone",
         "ipad",
@@ -856,6 +1096,26 @@
         }
       ]
     },
+    "academics-classes-list--fix-look": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/list.html",
+      "place": "classes/list",
+      "kind": "view",
+      "route": "/academics/classrooms",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "fix-look"
+    },
     "academics-classes-list--fix-move": {
       "status": "not built yet",
       "design": "screens/academics/classes/list.html",
@@ -1089,6 +1349,26 @@
           }
         }
       ]
+    },
+    "academics-classes-list--none-owed": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/list.html",
+      "place": "classes/list",
+      "kind": "view",
+      "route": "/academics/classrooms",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "none-owed"
     },
     "academics-classes-list--not-marked": {
       "status": "mapped",
@@ -3106,6 +3386,26 @@
         }
       ]
     },
+    "academics-classes-rollcall--reason-absent": {
+      "status": "not built yet",
+      "design": "screens/academics/classes/rollcall.html",
+      "place": "take-attendance/roll",
+      "kind": "view",
+      "route": "/academics/classrooms/$sectionId/attendance",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "reason-absent"
+    },
     "academics-classes-rollcall--save-error": {
       "status": "mapped",
       "design": "screens/academics/classes/rollcall.html",
@@ -3619,7 +3919,7 @@
       "state": "offline"
     },
     "academics-exams-check-marks": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/check-marks.html",
       "place": "exam/marking",
       "kind": "view",
@@ -3639,7 +3939,7 @@
       "state": "default"
     },
     "academics-exams-check-marks--as-principal": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/check-marks.html",
       "place": "exam/marking",
       "kind": "view",
@@ -3659,7 +3959,7 @@
       "state": "default"
     },
     "academics-exams-check-marks--as-vice-principal": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/check-marks.html",
       "place": "exam/marking",
       "kind": "view",
@@ -4540,7 +4840,7 @@
       "state": "saved"
     },
     "academics-exams-results": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/results.html",
       "place": "exam/results",
       "kind": "view",
@@ -4560,7 +4860,7 @@
       "state": "default"
     },
     "academics-exams-results--as-principal": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/results.html",
       "place": "exam/results",
       "kind": "view",
@@ -4580,7 +4880,7 @@
       "state": "default"
     },
     "academics-exams-results--as-teacher": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/results.html",
       "place": "exam/results",
       "kind": "view",
@@ -4600,7 +4900,7 @@
       "state": "default"
     },
     "academics-exams-results--as-vice-principal": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/results.html",
       "place": "exam/results",
       "kind": "view",
@@ -4620,7 +4920,7 @@
       "state": "default"
     },
     "academics-exams-results--confirm": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/results.html",
       "place": "exam/results",
       "kind": "view",
@@ -4640,7 +4940,7 @@
       "state": "confirm"
     },
     "academics-exams-results--empty": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/results.html",
       "place": "exam/results",
       "kind": "view",
@@ -4660,7 +4960,7 @@
       "state": "empty"
     },
     "academics-exams-results--error": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/results.html",
       "place": "exam/results",
       "kind": "view",
@@ -4680,7 +4980,7 @@
       "state": "error"
     },
     "academics-exams-results--loading": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/results.html",
       "place": "exam/results",
       "kind": "view",
@@ -4700,7 +5000,7 @@
       "state": "loading"
     },
     "academics-exams-results--no-access": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/results.html",
       "place": "exam/results",
       "kind": "view",
@@ -4720,7 +5020,7 @@
       "state": "no-access"
     },
     "academics-exams-results--offline": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/results.html",
       "place": "exam/results",
       "kind": "view",
@@ -4740,7 +5040,7 @@
       "state": "offline"
     },
     "academics-exams-results--ready": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/results.html",
       "place": "exam/results",
       "kind": "view",
@@ -4760,7 +5060,7 @@
       "state": "ready"
     },
     "academics-exams-results--scoring": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/exams/results.html",
       "place": "exam/results",
       "kind": "view",
@@ -5321,6 +5621,66 @@
       "school": "review",
       "state": "family"
     },
+    "academics-students-admit--health": {
+      "status": "not built yet",
+      "design": "screens/academics/students/admit.html",
+      "place": "admit/admit",
+      "kind": "view",
+      "route": "/academics/students/new",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "health"
+    },
+    "academics-students-admit--health-error": {
+      "status": "not built yet",
+      "design": "screens/academics/students/admit.html",
+      "place": "admit/admit",
+      "kind": "view",
+      "route": "/academics/students/new",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "health-error"
+    },
+    "academics-students-admit--health-filled": {
+      "status": "not built yet",
+      "design": "screens/academics/students/admit.html",
+      "place": "admit/admit",
+      "kind": "view",
+      "route": "/academics/students/new",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "health-filled"
+    },
     "academics-students-admit--invalid": {
       "status": "not built yet",
       "design": "screens/academics/students/admit.html",
@@ -5474,6 +5834,26 @@
           }
         }
       ]
+    },
+    "academics-students-import--added-only": {
+      "status": "not built yet",
+      "design": "screens/academics/students/import.html",
+      "place": "import/students",
+      "kind": "view",
+      "route": "/academics/students/import",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "added-only"
     },
     "academics-students-import--as-principal": {
       "status": "not built yet",
@@ -5674,6 +6054,26 @@
       "lang": "en",
       "school": "review",
       "state": "no-access"
+    },
+    "academics-students-import--not-admitted": {
+      "status": "not built yet",
+      "design": "screens/academics/students/import.html",
+      "place": "import/students",
+      "kind": "view",
+      "route": "/academics/students/import",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "not-admitted"
     },
     "academics-students-import--partial": {
       "status": "not built yet",
@@ -5876,6 +6276,66 @@
       "state": "default",
       "note": "Rows by last name (coordinator ruling 23 Dec); the frame's order is the generator's round-robin over Grades 7 to 11 (rt.js makeStudents), not a sort."
     },
+    "academics-students-list--absent-early": {
+      "status": "not built yet",
+      "design": "screens/academics/students/list.html",
+      "place": "students/list",
+      "kind": "view",
+      "route": "/academics/students",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "absent-early"
+    },
+    "academics-students-list--absent-none": {
+      "status": "not built yet",
+      "design": "screens/academics/students/list.html",
+      "place": "students/list",
+      "kind": "view",
+      "route": "/academics/students",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "absent-none"
+    },
+    "academics-students-list--absent-today": {
+      "status": "not built yet",
+      "design": "screens/academics/students/list.html",
+      "place": "students/list",
+      "kind": "view",
+      "route": "/academics/students",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "absent-today"
+    },
     "academics-students-list--as-accountant": {
       "status": "mapped",
       "design": "screens/academics/students/list.html",
@@ -5920,7 +6380,6 @@
     },
     "academics-students-list--as-librarian": {
       "status": "not built yet",
-      "waitsForRole": "librarian",
       "design": "screens/academics/students/list.html",
       "place": "students/list",
       "kind": "view",
@@ -5938,6 +6397,7 @@
       "lang": "en",
       "school": "review",
       "state": "default",
+      "waitsForRole": "librarian",
       "note": "Rows by last name (coordinator ruling 23 Dec); the frame's order is the generator's round-robin over Grades 7 to 11 (rt.js makeStudents), not a sort."
     },
     "academics-students-list--as-nurse": {
@@ -6662,6 +7122,66 @@
       "school": "review",
       "state": "attendance"
     },
+    "academics-students-record--contact-edit": {
+      "status": "not built yet",
+      "design": "screens/academics/students/record.html",
+      "place": "student-record/record",
+      "kind": "view",
+      "route": "/academics/students/$studentId",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "contact-edit"
+    },
+    "academics-students-record--contact-error": {
+      "status": "not built yet",
+      "design": "screens/academics/students/record.html",
+      "place": "student-record/record",
+      "kind": "view",
+      "route": "/academics/students/$studentId",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "contact-error"
+    },
+    "academics-students-record--contact-none": {
+      "status": "not built yet",
+      "design": "screens/academics/students/record.html",
+      "place": "student-record/record",
+      "kind": "view",
+      "route": "/academics/students/$studentId",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "contact-none"
+    },
     "academics-students-record--details": {
       "status": "not built yet",
       "design": "screens/academics/students/record.html",
@@ -6881,6 +7401,26 @@
       "lang": "en",
       "school": "review",
       "state": "needs-review"
+    },
+    "academics-students-record--no-contact": {
+      "status": "not built yet",
+      "design": "screens/academics/students/record.html",
+      "place": "student-record/record",
+      "kind": "view",
+      "route": "/academics/students/$studentId",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "no-contact"
     },
     "academics-students-record--offline": {
       "status": "not built yet",
@@ -9243,7 +9783,7 @@
       "state": "stale"
     },
     "final-inquiries-public-form": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/final/inquiries/public-form.html",
       "place": "inquiry-form/public-form",
       "kind": "view",
@@ -9260,7 +9800,28 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "scenario": "final-inquiries-public-form:default",
+      "steps": [
+        {
+          "fill": {
+            "label": "Date of birth",
+            "text": "2018-07-21"
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "Grade 3"
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "Mother"
+          }
+        }
+      ]
     },
     "final-inquiries-public-form--error": {
       "status": "not built yet",
@@ -16139,6 +16700,66 @@
       "school": "review",
       "state": "paid"
     },
+    "finance-counter-take-payment--paid-date": {
+      "status": "not built yet",
+      "design": "screens/finance/counter/take-payment.html",
+      "place": "counter/take-payment",
+      "kind": "view",
+      "route": "/finance/counter",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "paid-date"
+    },
+    "finance-counter-take-payment--paid-date-wrong": {
+      "status": "not built yet",
+      "design": "screens/finance/counter/take-payment.html",
+      "place": "counter/take-payment",
+      "kind": "view",
+      "route": "/finance/counter",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "paid-date-wrong"
+    },
+    "finance-counter-take-payment--paid-earlier": {
+      "status": "not built yet",
+      "design": "screens/finance/counter/take-payment.html",
+      "place": "counter/take-payment",
+      "kind": "view",
+      "route": "/finance/counter",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "paid-earlier"
+    },
     "finance-counter-take-payment--save-error": {
       "status": "not built yet",
       "design": "screens/finance/counter/take-payment.html",
@@ -16639,6 +17260,26 @@
       "school": "review",
       "state": "default"
     },
+    "finance-payments-payments--all-payments": {
+      "status": "not built yet",
+      "design": "screens/finance/payments/payments.html",
+      "place": "payments/payments",
+      "kind": "view",
+      "route": "/finance/payments",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "all-payments"
+    },
     "finance-payments-payments--as-accountant": {
       "status": "not built yet",
       "design": "screens/finance/payments/payments.html",
@@ -16798,6 +17439,26 @@
       "lang": "en",
       "school": "review",
       "state": "offline"
+    },
+    "finance-payments-payments--past-month": {
+      "status": "not built yet",
+      "design": "screens/finance/payments/payments.html",
+      "place": "payments/payments",
+      "kind": "view",
+      "route": "/finance/payments",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "past-month"
     },
     "finance-payments-payments--selected": {
       "status": "not built yet",
@@ -21942,26 +22603,6 @@
       "school": "review",
       "state": "denied"
     },
-    "pending-forms-compose--empty": {
-      "status": "not built yet",
-      "design": "screens/pending/forms/compose.html",
-      "place": "send-to-families/form",
-      "kind": "view",
-      "route": "/messages/send",
-      "persona": "admin",
-      "devices": [
-        "phone",
-        "ipad",
-        "desktop"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "lang": "en",
-      "school": "review",
-      "state": "empty"
-    },
     "pending-forms-compose--error": {
       "status": "not built yet",
       "design": "screens/pending/forms/compose.html",
@@ -22121,6 +22762,226 @@
       "lang": "en",
       "school": "review",
       "state": "published"
+    },
+    "pending-forms-list": {
+      "status": "not built yet",
+      "design": "screens/pending/forms/list.html",
+      "place": "who-answered/forms",
+      "kind": "view",
+      "route": "/messages/sent",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "default"
+    },
+    "pending-forms-list--as-principal": {
+      "status": "not built yet",
+      "design": "screens/pending/forms/list.html",
+      "place": "who-answered/forms",
+      "kind": "view",
+      "route": "/messages/sent",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "default"
+    },
+    "pending-forms-list--as-staff": {
+      "status": "not built yet",
+      "design": "screens/pending/forms/list.html",
+      "place": "who-answered/forms",
+      "kind": "view",
+      "route": "/messages/sent",
+      "persona": "staff",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "default"
+    },
+    "pending-forms-list--as-teacher": {
+      "status": "not built yet",
+      "design": "screens/pending/forms/list.html",
+      "place": "who-answered/forms",
+      "kind": "view",
+      "route": "/messages/sent",
+      "persona": "teacher",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "default"
+    },
+    "pending-forms-list--as-vp": {
+      "status": "not built yet",
+      "design": "screens/pending/forms/list.html",
+      "place": "who-answered/forms",
+      "kind": "view",
+      "route": "/messages/sent",
+      "persona": "vp",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "default"
+    },
+    "pending-forms-list--big": {
+      "status": "not built yet",
+      "design": "screens/pending/forms/list.html",
+      "place": "who-answered/forms",
+      "kind": "view",
+      "route": "/messages/sent",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "big"
+    },
+    "pending-forms-list--empty": {
+      "status": "not built yet",
+      "design": "screens/pending/forms/list.html",
+      "place": "who-answered/forms",
+      "kind": "view",
+      "route": "/messages/sent",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "empty"
+    },
+    "pending-forms-list--error": {
+      "status": "not built yet",
+      "design": "screens/pending/forms/list.html",
+      "place": "who-answered/forms",
+      "kind": "view",
+      "route": "/messages/sent",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "error"
+    },
+    "pending-forms-list--loading": {
+      "status": "not built yet",
+      "design": "screens/pending/forms/list.html",
+      "place": "who-answered/forms",
+      "kind": "view",
+      "route": "/messages/sent",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "loading"
+    },
+    "pending-forms-list--off": {
+      "status": "not built yet",
+      "design": "screens/pending/forms/list.html",
+      "place": "who-answered/forms",
+      "kind": "view",
+      "route": "/messages/sent",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "off"
+    },
+    "pending-forms-list--offline": {
+      "status": "not built yet",
+      "design": "screens/pending/forms/list.html",
+      "place": "who-answered/forms",
+      "kind": "view",
+      "route": "/messages/sent",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "offline"
     },
     "pending-forms-responses": {
       "status": "not built yet",
@@ -23475,6 +24336,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -23494,6 +24356,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "parent",
       "devices": [
         "phone",
@@ -23513,6 +24376,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "staff",
       "devices": [
         "phone",
@@ -23532,6 +24396,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "student",
       "devices": [
         "phone",
@@ -23551,6 +24416,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "teacher",
       "devices": [
         "phone",
@@ -23570,6 +24436,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -23589,6 +24456,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -23608,6 +24476,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -23627,6 +24496,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -23646,6 +24516,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -23665,6 +24536,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -23684,6 +24556,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -23703,6 +24576,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -23722,6 +24596,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -23741,6 +24616,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -23760,6 +24636,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -23779,6 +24656,7 @@
       "design": "screens/pending/messages/preferences.html",
       "place": "kit-chrome/notifications",
       "kind": "section",
+      "route": "/settings/preferences?view=notifications",
       "persona": "principal",
       "devices": [
         "phone",
@@ -25151,6 +26029,106 @@
       "school": "review",
       "state": "offline"
     },
+    "pending-student-leave-queue--record": {
+      "status": "not built yet",
+      "design": "screens/pending/student-leave/queue.html",
+      "place": "leave/decide-student",
+      "kind": "sheet",
+      "route": "/people/leave",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "record"
+    },
+    "pending-student-leave-queue--record-error": {
+      "status": "not built yet",
+      "design": "screens/pending/student-leave/queue.html",
+      "place": "leave/decide-student",
+      "kind": "sheet",
+      "route": "/people/leave",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "record-error"
+    },
+    "pending-student-leave-queue--record-overlap": {
+      "status": "not built yet",
+      "design": "screens/pending/student-leave/queue.html",
+      "place": "leave/decide-student",
+      "kind": "sheet",
+      "route": "/people/leave",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "record-overlap"
+    },
+    "pending-student-leave-queue--record-who": {
+      "status": "not built yet",
+      "design": "screens/pending/student-leave/queue.html",
+      "place": "leave/decide-student",
+      "kind": "sheet",
+      "route": "/people/leave",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "record-who"
+    },
+    "pending-student-leave-queue--recorded": {
+      "status": "not built yet",
+      "design": "screens/pending/student-leave/queue.html",
+      "place": "leave/decide-student",
+      "kind": "sheet",
+      "route": "/people/leave",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "recorded"
+    },
     "pending-student-leave-queue--rejected": {
       "status": "not built yet",
       "design": "screens/pending/student-leave/queue.html",
@@ -26338,7 +27316,6 @@
     },
     "people-leave-ask-for-leave--as-driver": {
       "status": "not built yet",
-      "waitsForRole": "driver",
       "design": "screens/people/leave/ask-for-leave.html",
       "place": "leave/ask",
       "kind": "sheet",
@@ -26355,7 +27332,8 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "waitsForRole": "driver"
     },
     "people-leave-ask-for-leave--as-nurse": {
       "status": "mapped",
@@ -26517,7 +27495,6 @@
     },
     "people-leave-ask-for-leave--as-warden": {
       "status": "not built yet",
-      "waitsForRole": "warden",
       "design": "screens/people/leave/ask-for-leave.html",
       "place": "leave/ask",
       "kind": "sheet",
@@ -26534,7 +27511,8 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "waitsForRole": "warden"
     },
     "people-leave-ask-for-leave--empty": {
       "status": "mapped",
@@ -27239,6 +28217,26 @@
         }
       ]
     },
+    "people-leave-decide-leave--turn-down-empty": {
+      "status": "not built yet",
+      "design": "screens/people/leave/decide-leave.html",
+      "place": "leave/decide",
+      "kind": "sheet",
+      "route": "/people/leave",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "turn-down-empty"
+    },
     "people-leave-decide-leave--turned-down": {
       "status": "mapped",
       "design": "screens/people/leave/decide-leave.html",
@@ -27283,27 +28281,6 @@
           }
         }
       ]
-    },
-    "people-leave-decide-leave--undone": {
-      "status": "not built yet",
-      "design": "screens/people/leave/decide-leave.html",
-      "place": "leave/decide",
-      "kind": "sheet",
-      "route": "/people/leave",
-      "persona": "admin",
-      "devices": [
-        "phone",
-        "ipad",
-        "desktop"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "lang": "en",
-      "school": "review",
-      "state": "undone",
-      "note": "The server cannot reopen an answered request, so the page offers no Undo."
     },
     "people-leave-leave": {
       "status": "mapped",
@@ -27367,7 +28344,6 @@
     },
     "people-leave-leave--as-driver": {
       "status": "not built yet",
-      "waitsForRole": "driver",
       "design": "screens/people/leave/leave.html",
       "place": "leave/leave",
       "kind": "view",
@@ -27384,7 +28360,8 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "waitsForRole": "driver"
     },
     "people-leave-leave--as-nurse": {
       "status": "mapped",
@@ -27488,7 +28465,6 @@
     },
     "people-leave-leave--as-warden": {
       "status": "not built yet",
-      "waitsForRole": "warden",
       "design": "screens/people/leave/leave.html",
       "place": "leave/leave",
       "kind": "view",
@@ -27505,7 +28481,8 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "waitsForRole": "warden"
     },
     "people-leave-leave--big": {
       "status": "mapped",
@@ -28259,58 +29236,6 @@
         }
       ]
     },
-    "people-leave-record-leave--undone": {
-      "status": "mapped",
-      "design": "screens/people/leave/record-leave.html",
-      "place": "leave/record",
-      "kind": "sheet",
-      "route": "/people/leave",
-      "persona": "admin",
-      "devices": [
-        "phone",
-        "ipad",
-        "desktop"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "lang": "en",
-      "school": "review",
-      "state": "undone",
-      "scenario": "people-leave-record-leave:undone",
-      "steps": [
-        {
-          "click": {
-            "role": "button",
-            "name": "^Record leave$"
-          }
-        },
-        {
-          "fill": {
-            "selector": "[role=dialog] [role=combobox]",
-            "text": "Paul Riv"
-          }
-        },
-        {
-          "click": {
-            "selector": "[role=dialog] [role=option]"
-          }
-        },
-        {
-          "click": {
-            "role": "button",
-            "name": "Record and approve 1 day"
-          }
-        },
-        {
-          "click": {
-            "role": "button",
-            "name": "^Undo$"
-          }
-        }
-      ]
-    },
     "people-residence-allocate-bed": {
       "status": "not built yet",
       "design": "screens/people/residence/allocate-bed.html",
@@ -28591,6 +29516,26 @@
       "school": "review",
       "state": "loading"
     },
+    "people-residence-out-passes--not-listed": {
+      "status": "not built yet",
+      "design": "screens/people/residence/out-passes.html",
+      "place": "care/out-passes",
+      "kind": "view",
+      "route": "/people/residence",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "not-listed"
+    },
     "people-residence-out-passes--offline": {
       "status": "not built yet",
       "design": "screens/people/residence/out-passes.html",
@@ -28610,6 +29555,26 @@
       "lang": "en",
       "school": "review",
       "state": "offline"
+    },
+    "people-residence-out-passes--refused": {
+      "status": "not built yet",
+      "design": "screens/people/residence/out-passes.html",
+      "place": "care/out-passes",
+      "kind": "view",
+      "route": "/people/residence",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "refused"
     },
     "people-residence-out-passes--save-error": {
       "status": "not built yet",
@@ -31625,6 +32590,26 @@
       "note": "Needs the Alder Ridge transport world in the sample school (asked of \"Connect the new screens to school data\", 23 Dec).",
       "expect": "Start trip"
     },
+    "people-transport-driver-trip--confirm-helper": {
+      "status": "not built yet",
+      "design": "screens/people/transport/driver-trip.html",
+      "place": "drive-mode/drive",
+      "kind": "view",
+      "route": "/people/transport/drive",
+      "persona": "driver",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "confirm-helper"
+    },
     "people-transport-driver-trip--delay": {
       "status": "partial",
       "design": "screens/people/transport/driver-trip.html",
@@ -31740,6 +32725,26 @@
       "state": "loading",
       "score": false,
       "note": "Needs the Alder Ridge transport world in the sample school (asked of \"Connect the new screens to school data\", 23 Dec)."
+    },
+    "people-transport-driver-trip--no-helper": {
+      "status": "not built yet",
+      "design": "screens/people/transport/driver-trip.html",
+      "place": "drive-mode/drive",
+      "kind": "view",
+      "route": "/people/transport/drive",
+      "persona": "driver",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "no-helper"
     },
     "people-transport-driver-trip--offline": {
       "status": "partial",
@@ -32047,6 +33052,26 @@
       "lang": "en",
       "school": "review",
       "state": "drop"
+    },
+    "people-transport-helper-trip--drop-below-grade": {
+      "status": "not built yet",
+      "design": "screens/people/transport/helper-trip.html",
+      "place": "helper-trip/trip",
+      "kind": "view",
+      "route": "/people/transport/trip",
+      "persona": "helper",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "drop-below-grade"
     },
     "people-transport-helper-trip--empty": {
       "status": "not built yet",
@@ -34504,6 +35529,46 @@
       "school": "review",
       "state": "clash"
     },
+    "shell-calendar-new-event--day-off": {
+      "status": "not built yet",
+      "design": "screens/shell/calendar/new-event.html",
+      "place": "calendar/new-event",
+      "kind": "sheet",
+      "route": "/calendar",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "day-off"
+    },
+    "shell-calendar-new-event--day-off-delete": {
+      "status": "not built yet",
+      "design": "screens/shell/calendar/new-event.html",
+      "place": "calendar/new-event",
+      "kind": "sheet",
+      "route": "/calendar",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "day-off-delete"
+    },
     "shell-calendar-new-event--denied": {
       "status": "not built yet",
       "design": "screens/shell/calendar/new-event.html",
@@ -35727,6 +36792,7 @@
       "design": "screens/shell/navigation/account.html",
       "place": "kit-chrome/account",
       "kind": "view",
+      "route": "/home",
       "persona": "accountant",
       "devices": [
         "phone",
@@ -35746,6 +36812,7 @@
       "design": "screens/shell/navigation/account.html",
       "place": "kit-chrome/account",
       "kind": "view",
+      "route": "/home",
       "persona": "nurse",
       "devices": [
         "phone",
@@ -35765,6 +36832,7 @@
       "design": "screens/shell/navigation/account.html",
       "place": "kit-chrome/account",
       "kind": "view",
+      "route": "/home",
       "persona": "parent",
       "devices": [
         "phone",
@@ -35784,6 +36852,7 @@
       "design": "screens/shell/navigation/account.html",
       "place": "kit-chrome/account",
       "kind": "view",
+      "route": "/home",
       "persona": "principal",
       "devices": [
         "phone",
@@ -35803,6 +36872,7 @@
       "design": "screens/shell/navigation/account.html",
       "place": "kit-chrome/account",
       "kind": "view",
+      "route": "/home",
       "persona": "teacher",
       "devices": [
         "phone",
@@ -35822,6 +36892,7 @@
       "design": "screens/shell/navigation/account.html",
       "place": "kit-chrome/account",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -35841,6 +36912,7 @@
       "design": "screens/shell/navigation/account.html",
       "place": "kit-chrome/account",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -35860,6 +36932,7 @@
       "design": "screens/shell/navigation/account.html",
       "place": "kit-chrome/account",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -35879,6 +36952,7 @@
       "design": "screens/shell/navigation/account.html",
       "place": "kit-chrome/account",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -35898,6 +36972,7 @@
       "design": "screens/shell/navigation/account.html",
       "place": "kit-chrome/account",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -35917,6 +36992,7 @@
       "design": "screens/shell/navigation/account.html",
       "place": "kit-chrome/account",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -35936,6 +37012,7 @@
       "design": "screens/shell/navigation/dock.html",
       "place": "kit-chrome/dock",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -35954,6 +37031,7 @@
       "design": "screens/shell/navigation/dock.html",
       "place": "kit-chrome/dock",
       "kind": "view",
+      "route": "/home",
       "persona": "accountant",
       "devices": [
         "phone",
@@ -35972,6 +37050,7 @@
       "design": "screens/shell/navigation/dock.html",
       "place": "kit-chrome/dock",
       "kind": "view",
+      "route": "/home",
       "persona": "nurse",
       "devices": [
         "phone",
@@ -35990,6 +37069,7 @@
       "design": "screens/shell/navigation/dock.html",
       "place": "kit-chrome/dock",
       "kind": "view",
+      "route": "/home",
       "persona": "parent",
       "devices": [
         "phone",
@@ -36008,6 +37088,7 @@
       "design": "screens/shell/navigation/dock.html",
       "place": "kit-chrome/dock",
       "kind": "view",
+      "route": "/home",
       "persona": "principal",
       "devices": [
         "phone",
@@ -36026,6 +37107,7 @@
       "design": "screens/shell/navigation/dock.html",
       "place": "kit-chrome/dock",
       "kind": "view",
+      "route": "/home",
       "persona": "teacher",
       "devices": [
         "phone",
@@ -36044,6 +37126,7 @@
       "design": "screens/shell/navigation/dock.html",
       "place": "kit-chrome/dock",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36062,6 +37145,7 @@
       "design": "screens/shell/navigation/dock.html",
       "place": "kit-chrome/dock",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36080,6 +37164,7 @@
       "design": "screens/shell/navigation/dock.html",
       "place": "kit-chrome/dock",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36098,6 +37183,7 @@
       "design": "screens/shell/navigation/dock.html",
       "place": "kit-chrome/dock",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36116,6 +37202,7 @@
       "design": "screens/shell/navigation/dock.html",
       "place": "kit-chrome/dock",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36134,6 +37221,7 @@
       "design": "screens/shell/navigation/dock.html",
       "place": "kit-chrome/dock",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36152,6 +37240,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36170,6 +37259,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "accountant",
       "devices": [
         "phone",
@@ -36188,6 +37278,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "counselor",
       "devices": [
         "phone",
@@ -36206,6 +37297,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "nurse",
       "devices": [
         "phone",
@@ -36224,6 +37316,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "parent",
       "devices": [
         "phone",
@@ -36242,6 +37335,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "principal",
       "devices": [
         "phone",
@@ -36260,6 +37354,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "staff",
       "devices": [
         "phone",
@@ -36278,6 +37373,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "student",
       "devices": [
         "phone",
@@ -36296,6 +37392,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "teacher",
       "devices": [
         "phone",
@@ -36314,6 +37411,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "vice-principal",
       "devices": [
         "phone",
@@ -36332,6 +37430,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36350,6 +37449,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36368,6 +37468,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36386,6 +37487,7 @@
       "design": "screens/shell/navigation/install.html",
       "place": "kit-chrome/install-prompt",
       "kind": "state",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36404,6 +37506,7 @@
       "design": "screens/shell/navigation/sidebar.html",
       "place": "kit-chrome/sidebar",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "desktop"
@@ -36421,6 +37524,7 @@
       "design": "screens/shell/navigation/sidebar.html",
       "place": "kit-chrome/sidebar",
       "kind": "view",
+      "route": "/home",
       "persona": "accountant",
       "devices": [
         "desktop"
@@ -36438,6 +37542,7 @@
       "design": "screens/shell/navigation/sidebar.html",
       "place": "kit-chrome/sidebar",
       "kind": "view",
+      "route": "/home",
       "persona": "nurse",
       "devices": [
         "desktop"
@@ -36455,6 +37560,7 @@
       "design": "screens/shell/navigation/sidebar.html",
       "place": "kit-chrome/sidebar",
       "kind": "view",
+      "route": "/home",
       "persona": "parent",
       "devices": [
         "desktop"
@@ -36472,6 +37578,7 @@
       "design": "screens/shell/navigation/sidebar.html",
       "place": "kit-chrome/sidebar",
       "kind": "view",
+      "route": "/home",
       "persona": "principal",
       "devices": [
         "desktop"
@@ -36489,6 +37596,7 @@
       "design": "screens/shell/navigation/sidebar.html",
       "place": "kit-chrome/sidebar",
       "kind": "view",
+      "route": "/home",
       "persona": "teacher",
       "devices": [
         "desktop"
@@ -36506,6 +37614,7 @@
       "design": "screens/shell/navigation/sidebar.html",
       "place": "kit-chrome/sidebar",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "desktop"
@@ -36523,6 +37632,7 @@
       "design": "screens/shell/navigation/sidebar.html",
       "place": "kit-chrome/sidebar",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "desktop"
@@ -36540,6 +37650,7 @@
       "design": "screens/shell/navigation/sidebar.html",
       "place": "kit-chrome/sidebar",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "desktop"
@@ -36557,6 +37668,7 @@
       "design": "screens/shell/navigation/sidebar.html",
       "place": "kit-chrome/sidebar",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "desktop"
@@ -36574,6 +37686,7 @@
       "design": "screens/shell/navigation/sidebar.html",
       "place": "kit-chrome/sidebar",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "desktop"
@@ -36711,6 +37824,7 @@
       "design": "screens/shell/schools/switcher.html",
       "place": "kit-chrome/switcher",
       "kind": "view",
+      "route": "/home",
       "persona": "principal",
       "devices": [
         "phone",
@@ -36730,6 +37844,7 @@
       "design": "screens/shell/schools/switcher.html",
       "place": "kit-chrome/switcher",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36749,6 +37864,7 @@
       "design": "screens/shell/schools/switcher.html",
       "place": "kit-chrome/switcher",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36768,6 +37884,7 @@
       "design": "screens/shell/schools/switcher.html",
       "place": "kit-chrome/switcher",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -36787,6 +37904,7 @@
       "design": "screens/shell/schools/switcher.html",
       "place": "kit-chrome/switcher",
       "kind": "view",
+      "route": "/home",
       "persona": "admin",
       "devices": [
         "phone",
@@ -37465,6 +38583,26 @@
       "school": "review",
       "state": "default"
     },
+    "shell-settings-grades-classes--add": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/grades-classes.html",
+      "place": "settings/grades-classes",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "add"
+    },
     "shell-settings-grades-classes--as-principal": {
       "status": "not built yet",
       "design": "screens/shell/settings/grades-classes.html",
@@ -37505,6 +38643,46 @@
       "school": "review",
       "state": "changed"
     },
+    "shell-settings-grades-classes--class": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/grades-classes.html",
+      "place": "settings/grades-classes",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "class"
+    },
+    "shell-settings-grades-classes--delete": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/grades-classes.html",
+      "place": "settings/grades-classes",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "delete"
+    },
     "shell-settings-grades-classes--denied": {
       "status": "not built yet",
       "design": "screens/shell/settings/grades-classes.html",
@@ -37544,6 +38722,66 @@
       "lang": "en",
       "school": "review",
       "state": "error"
+    },
+    "shell-settings-grades-classes--grade": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/grades-classes.html",
+      "place": "settings/grades-classes",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "grade"
+    },
+    "shell-settings-grades-classes--in-use": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/grades-classes.html",
+      "place": "settings/grades-classes",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "in-use"
+    },
+    "shell-settings-grades-classes--invalid": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/grades-classes.html",
+      "place": "settings/grades-classes",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "invalid"
     },
     "shell-settings-grades-classes--loading": {
       "status": "not built yet",
@@ -37604,6 +38842,26 @@
       "lang": "en",
       "school": "review",
       "state": "read-only"
+    },
+    "shell-settings-grades-classes--save-error": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/grades-classes.html",
+      "place": "settings/grades-classes",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "save-error"
     },
     "shell-settings-grades-classes--saved": {
       "status": "not built yet",
@@ -37825,6 +39083,26 @@
       "school": "review",
       "state": "default"
     },
+    "shell-settings-rooms--add": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/rooms.html",
+      "place": "settings/rooms",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "add"
+    },
     "shell-settings-rooms--as-principal": {
       "status": "not built yet",
       "design": "screens/shell/settings/rooms.html",
@@ -37865,6 +39143,26 @@
       "school": "review",
       "state": "changed"
     },
+    "shell-settings-rooms--delete": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/rooms.html",
+      "place": "settings/rooms",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "delete"
+    },
     "shell-settings-rooms--denied": {
       "status": "not built yet",
       "design": "screens/shell/settings/rooms.html",
@@ -37904,6 +39202,46 @@
       "lang": "en",
       "school": "review",
       "state": "error"
+    },
+    "shell-settings-rooms--floor": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/rooms.html",
+      "place": "settings/rooms",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "floor"
+    },
+    "shell-settings-rooms--invalid": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/rooms.html",
+      "place": "settings/rooms",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "invalid"
     },
     "shell-settings-rooms--loading": {
       "status": "not built yet",
@@ -37965,6 +39303,46 @@
       "school": "review",
       "state": "read-only"
     },
+    "shell-settings-rooms--room": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/rooms.html",
+      "place": "settings/rooms",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "room"
+    },
+    "shell-settings-rooms--save-error": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/rooms.html",
+      "place": "settings/rooms",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "save-error"
+    },
     "shell-settings-rooms--saved": {
       "status": "not built yet",
       "design": "screens/shell/settings/rooms.html",
@@ -38004,6 +39382,26 @@
       "lang": "en",
       "school": "review",
       "state": "default"
+    },
+    "shell-settings-school-day--add": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/school-day.html",
+      "place": "settings/school-day",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "add"
     },
     "shell-settings-school-day--apply": {
       "status": "not built yet",
@@ -38045,6 +39443,26 @@
       "school": "review",
       "state": "default"
     },
+    "shell-settings-school-day--bell": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/school-day.html",
+      "place": "settings/school-day",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "bell"
+    },
     "shell-settings-school-day--changed": {
       "status": "not built yet",
       "design": "screens/shell/settings/school-day.html",
@@ -38064,6 +39482,26 @@
       "lang": "en",
       "school": "review",
       "state": "changed"
+    },
+    "shell-settings-school-day--delete": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/school-day.html",
+      "place": "settings/school-day",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "delete"
     },
     "shell-settings-school-day--denied": {
       "status": "not built yet",
@@ -38104,6 +39542,46 @@
       "lang": "en",
       "school": "review",
       "state": "error"
+    },
+    "shell-settings-school-day--in-use": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/school-day.html",
+      "place": "settings/school-day",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "in-use"
+    },
+    "shell-settings-school-day--invalid": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/school-day.html",
+      "place": "settings/school-day",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "invalid"
     },
     "shell-settings-school-day--loading": {
       "status": "not built yet",
@@ -38165,6 +39643,26 @@
       "school": "review",
       "state": "read-only"
     },
+    "shell-settings-school-day--save-error": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/school-day.html",
+      "place": "settings/school-day",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "save-error"
+    },
     "shell-settings-school-day--saved": {
       "status": "not built yet",
       "design": "screens/shell/settings/school-day.html",
@@ -38204,6 +39702,26 @@
       "lang": "en",
       "school": "review",
       "state": "default"
+    },
+    "shell-settings-school-year--add": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/school-year.html",
+      "place": "settings/school-year",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "add"
     },
     "shell-settings-school-year--as-principal": {
       "status": "not built yet",
@@ -38245,6 +39763,26 @@
       "school": "review",
       "state": "changed"
     },
+    "shell-settings-school-year--delete": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/school-year.html",
+      "place": "settings/school-year",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "delete"
+    },
     "shell-settings-school-year--denied": {
       "status": "not built yet",
       "design": "screens/shell/settings/school-year.html",
@@ -38284,6 +39822,46 @@
       "lang": "en",
       "school": "review",
       "state": "error"
+    },
+    "shell-settings-school-year--in-use": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/school-year.html",
+      "place": "settings/school-year",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "in-use"
+    },
+    "shell-settings-school-year--invalid": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/school-year.html",
+      "place": "settings/school-year",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "invalid"
     },
     "shell-settings-school-year--loading": {
       "status": "not built yet",
@@ -38345,6 +39923,26 @@
       "school": "review",
       "state": "read-only"
     },
+    "shell-settings-school-year--save-error": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/school-year.html",
+      "place": "settings/school-year",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "save-error"
+    },
     "shell-settings-school-year--saved": {
       "status": "not built yet",
       "design": "screens/shell/settings/school-year.html",
@@ -38365,11 +39963,312 @@
       "school": "review",
       "state": "saved"
     },
+    "shell-settings-school-year--term": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/school-year.html",
+      "place": "settings/school-year",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "term"
+    },
+    "shell-settings-who-can": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "default"
+    },
+    "shell-settings-who-can--apply": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "apply"
+    },
+    "shell-settings-who-can--as-principal": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "principal",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "default"
+    },
+    "shell-settings-who-can--changed": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "changed"
+    },
+    "shell-settings-who-can--check": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "check"
+    },
+    "shell-settings-who-can--denied": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "denied"
+    },
+    "shell-settings-who-can--error": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "error"
+    },
+    "shell-settings-who-can--find": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "find"
+    },
+    "shell-settings-who-can--loading": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "loading"
+    },
+    "shell-settings-who-can--menu": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "menu"
+    },
+    "shell-settings-who-can--offline": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "offline"
+    },
+    "shell-settings-who-can--read-only": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "read-only"
+    },
+    "shell-settings-who-can--saved": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "saved"
+    },
+    "shell-settings-who-can--vacant": {
+      "status": "not built yet",
+      "design": "screens/shell/settings/who-can.html",
+      "place": "settings/who-can",
+      "kind": "section",
+      "route": "/settings",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "vacant"
+    },
     "shell-table-students": {
       "status": "not built yet",
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "admin",
       "devices": [
         "phone",
@@ -38389,6 +40288,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "accountant",
       "devices": [
         "phone",
@@ -38408,6 +40308,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "principal",
       "devices": [
         "phone",
@@ -38427,6 +40328,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "teacher",
       "devices": [
         "phone",
@@ -38446,6 +40348,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "admin",
       "devices": [
         "phone",
@@ -38465,6 +40368,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "admin",
       "devices": [
         "phone",
@@ -38484,6 +40388,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "admin",
       "devices": [
         "phone",
@@ -38503,6 +40408,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "admin",
       "devices": [
         "phone",
@@ -38522,6 +40428,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "admin",
       "devices": [
         "phone",
@@ -38541,6 +40448,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "admin",
       "devices": [
         "phone",
@@ -38560,6 +40468,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "admin",
       "devices": [
         "phone",
@@ -38579,6 +40488,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "admin",
       "devices": [
         "phone",
@@ -38598,6 +40508,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "admin",
       "devices": [
         "phone",
@@ -38617,6 +40528,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "admin",
       "devices": [
         "phone",
@@ -38636,6 +40548,7 @@
       "design": "screens/shell/table/students.html",
       "place": "kit-table/students",
       "kind": "view",
+      "route": "/academics/students",
       "persona": "admin",
       "devices": [
         "phone",
@@ -39790,6 +41703,106 @@
       "school": "review",
       "state": "loading"
     },
+    "shell-today-new-school--next-classes": {
+      "status": "not built yet",
+      "design": "screens/shell/today/new-school.html",
+      "place": "today/new-school",
+      "kind": "state",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "next-classes"
+    },
+    "shell-today-new-school--next-day": {
+      "status": "not built yet",
+      "design": "screens/shell/today/new-school.html",
+      "place": "today/new-school",
+      "kind": "state",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "next-day"
+    },
+    "shell-today-new-school--next-fees": {
+      "status": "not built yet",
+      "design": "screens/shell/today/new-school.html",
+      "place": "today/new-school",
+      "kind": "state",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "next-fees"
+    },
+    "shell-today-new-school--next-students": {
+      "status": "not built yet",
+      "design": "screens/shell/today/new-school.html",
+      "place": "today/new-school",
+      "kind": "state",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "next-students"
+    },
+    "shell-today-new-school--next-timetable": {
+      "status": "not built yet",
+      "design": "screens/shell/today/new-school.html",
+      "place": "today/new-school",
+      "kind": "state",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "next-timetable"
+    },
     "shell-today-new-school--offline": {
       "status": "not built yet",
       "design": "screens/shell/today/new-school.html",
@@ -39810,7 +41823,7 @@
       "school": "review",
       "state": "offline"
     },
-    "shell-today-new-school--questions": {
+    "shell-today-new-school--part-way": {
       "status": "not built yet",
       "design": "screens/shell/today/new-school.html",
       "place": "today/new-school",
@@ -39828,27 +41841,7 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "questions"
-    },
-    "shell-today-new-school--reading": {
-      "status": "not built yet",
-      "design": "screens/shell/today/new-school.html",
-      "place": "today/new-school",
-      "kind": "state",
-      "route": "/home",
-      "persona": "admin",
-      "devices": [
-        "phone",
-        "ipad",
-        "desktop"
-      ],
-      "themes": [
-        "light",
-        "dark"
-      ],
-      "lang": "en",
-      "school": "review",
-      "state": "reading"
+      "state": "part-way"
     },
     "shell-today-staff": {
       "status": "not built yet",
@@ -40321,6 +42314,46 @@
       "state": "loading",
       "score": false
     },
+    "shell-today-today--no-classes": {
+      "status": "not built yet",
+      "design": "screens/shell/today/today.html",
+      "place": "today/today",
+      "kind": "view",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "no-classes"
+    },
+    "shell-today-today--none-marked": {
+      "status": "not built yet",
+      "design": "screens/shell/today/today.html",
+      "place": "today/today",
+      "kind": "view",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "none-marked"
+    },
     "shell-today-today--offline": {
       "status": "mapped",
       "as": {
@@ -40387,6 +42420,26 @@
       "lang": "en",
       "school": "review",
       "state": "returned"
+    },
+    "shell-today-today--teaches": {
+      "status": "not built yet",
+      "design": "screens/shell/today/today.html",
+      "place": "today/today",
+      "kind": "view",
+      "route": "/home",
+      "persona": "admin",
+      "devices": [
+        "phone",
+        "ipad",
+        "desktop"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "lang": "en",
+      "school": "review",
+      "state": "teaches"
     },
     "shell-today-warden": {
       "status": "not built yet",

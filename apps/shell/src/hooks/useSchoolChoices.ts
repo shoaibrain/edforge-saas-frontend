@@ -18,7 +18,7 @@ export function useSchoolChoices() {
   const isTransitioning = useAppStore((s) => s.isSchoolTransitioning)
   const { setActiveSchool } = useShell()
 
-  const { data: allSchools, isLoading } = useQuery({
+  const { data: allSchools, isLoading, isError, fetchStatus, refetch } = useQuery({
     queryKey: ['schools', user?.tenantId],
     queryFn: () => tenantService.getSchools(user?.tenantId || ''),
     enabled: !!user?.tenantId,
@@ -56,6 +56,9 @@ export function useSchoolChoices() {
     isTenantAdmin,
     isStudentOrParent,
     isLoading,
+    /** No answer from GET /schools: an empty list then means "unknown", not "none". */
+    loadFailed: allSchools === undefined && (isError || fetchStatus === 'paused'),
+    retry: () => void refetch(),
     isTransitioning,
     roleLabel,
     choose: setActiveSchool,
