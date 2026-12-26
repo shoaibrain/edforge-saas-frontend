@@ -61,13 +61,14 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{j.label}</JobChip>)}
     </nav>
   )
+  // Said beside the rows too: a list with one night unread is not the whole list.
+  const unchecked = view.urgentRetry && <ErrorState size="inline" title="Couldn't check night attendance." onRetry={view.urgentRetry} />
+  const listed = !!view.urgent?.length
   const urgent = (
-    <OverviewNeeds
-      beside={!phone}
-      title="Children to check"
-      rows={view.urgent ?? []}
-      error={view.urgentRetry && !view.urgent?.length ? <ErrorState size="inline" title="Couldn't check night attendance." onRetry={view.urgentRetry} /> : undefined}
-    />
+    <>
+      <OverviewNeeds beside={!phone} title="Children to check" rows={view.urgent ?? []} error={listed ? undefined : unchecked} />
+      {listed && unchecked}
+    </>
   )
   const side = (
     <>

@@ -378,6 +378,14 @@ describe('LeaderPage, boarders to check on', () => {
     night.value = { items: [] }
   })
 
+  it('keeps saying it couldn’t check beside the boarders it did find', () => {
+    night.value = { items: [missing], retry: vi.fn() }
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText(missing.title)).toBeInTheDocument()
+    expect(screen.getByText('Couldn\'t check night attendance.')).toBeInTheDocument()
+    night.value = { items: [] }
+  })
+
   it('draws no section when everyone was in', () => {
     render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.queryByRole('heading', { name: 'Children to check' })).not.toBeInTheDocument()
