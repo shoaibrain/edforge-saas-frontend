@@ -36,7 +36,7 @@ const row = (extra: Record<string, unknown> = {}, o: Partial<StudentRow> = {}): 
 })
 
 const show = (r: StudentRow, persona: StudentsPersona) =>
-  render(<StudentQuickLook row={r} persona={persona} t={(key) => key} formatNumber={String} classOf={() => 'Grade 8 B'} onClose={() => {}} onOpenRecord={() => {}} recordHref="/academics/students/0412" />)
+  render(<StudentQuickLook row={r} persona={persona} t={(key) => key} formatNumber={String} formatDay={String} classOf={() => 'Grade 8 B'} onClose={() => {}} onOpenRecord={() => {}} recordHref="/academics/students/0412" />)
 
 /** The line under the parent's name. */
 const parentLine = () => screen.getByText('Ruth Carter').parentElement!.querySelector('span')!
