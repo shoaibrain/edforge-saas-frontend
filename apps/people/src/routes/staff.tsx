@@ -454,7 +454,7 @@ export default function StaffPage() {
     <EmptyState
       icon={<Users />}
       title={t('staffDir.empty.title')}
-      description={t('staffDir.empty.body')}
+      description={t(canAddStaff ? 'staffDir.empty.body' : 'staffDir.empty.bodyReadOnly')}
       action={
         canAddStaff ? (
           <span className="flex flex-wrap justify-center gap-2">

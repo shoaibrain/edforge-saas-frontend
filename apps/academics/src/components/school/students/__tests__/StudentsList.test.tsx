@@ -258,6 +258,7 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     await show()
     expect(screen.queryByRole('button', { name: /Import a spreadsheet/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Admit one student' })).toBeNull()
+    expect(screen.getByText("Students show here once they're admitted.")).toBeInTheDocument()
   })
 
   it('hides To fix at zero', async () => {
