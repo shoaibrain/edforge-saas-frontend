@@ -224,7 +224,7 @@ export function StreamCard({ author, timeLabel, title, children, footer, tag, wa
           <span className="text-phone-subhead leading-5 font-semibold">{author.name}</span>
           <span className={cn('text-xs leading-4', muted)}>
             {author.role}
-            {isPhone && timeLabel ? ` · ${timeLabel}` : ''}
+            {isPhone && timeLabel ? (author.role ? ` · ${timeLabel}` : timeLabel) : ''}
           </span>
         </span>
         {tag && look && (
