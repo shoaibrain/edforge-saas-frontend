@@ -352,7 +352,6 @@ function Form({ schoolId, yearId, sub, courses, gradeOptions, teachers }: FormPr
             options={gradeOptions.map((o) => ({ value: o.value, label: o.label }))}
             value={grades}
             onChange={edit(setGrades)}
-            filled
             className="gap-2 phone:grid phone:grid-cols-5 phone:gap-1.5 phone:[&_button]:w-full phone:[&_button]:px-0.5"
           />
           {planned.length > 0 && (
