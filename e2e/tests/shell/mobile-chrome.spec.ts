@@ -155,8 +155,8 @@ test.describe('Phone chrome — parent', () => {
 // least 44 px. A tablet held in the hand (touch, no hover) gets the dock instead;
 // see the section below.
 const RAIL_PLACES: Array<[role: 'TenantAdmin' | 'Principal' | 'Teacher' | 'Accountant', places: string[]]> = [
-  ['TenantAdmin', ['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Settings']],
-  ['Principal', ['Today', 'Academics', 'People', 'Calendar', 'Finance', 'Settings']],
+  ['TenantAdmin', ['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Messages', 'Settings']],
+  ['Principal', ['Today', 'Academics', 'People', 'Calendar', 'Finance', 'Messages', 'Settings']],
   ['Teacher', ['Today', 'Classes', 'Students', 'Calendar', 'Messages', 'Settings']],
   ['Accountant', ['Today', 'Counter', 'Accounts', 'Calendar', 'Payments', 'Bill students', 'Fee setup', 'Collections', 'Settings']],
 ]
