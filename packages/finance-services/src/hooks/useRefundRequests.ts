@@ -61,11 +61,11 @@ export function useAskForRefund(schoolId: Id) {
       keys.settle(sent, error)
       throw error
     }
-  }, touched)
+  }, touched, { neverHeld: true })
 }
 
 function useStep<Body extends object>(schoolId: Id, step: 'approve' | 'reject' | 'withdraw' | 'process' | 'complete') {
-  return useKindWrite(({ refundId, ...body }: Body & { refundId: string }) => apiPost<RefundRecord>(`${base(schoolId)}/${seg(refundId)}/${step}`, body, quiet), touched)
+  return useKindWrite(({ refundId, ...body }: Body & { refundId: string }) => apiPost<RefundRecord>(`${base(schoolId)}/${seg(refundId)}/${step}`, body, quiet), touched, { neverHeld: true })
 }
 
 export const useApproveRefund = (schoolId: Id) => useStep<ApproveRefundDto>(schoolId, 'approve')

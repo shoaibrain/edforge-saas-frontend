@@ -28,5 +28,5 @@ export function useCreditNoteReasons(schoolId: Id, { canRead }: Access = {}) {
 
 /** Names reasons, up to 60 characters each. One left out keeps its name; null takes the name away. */
 export function useNameCreditNoteReasons(schoolId: Id) {
-  return useKindWrite((labels: Partial<Record<CreditNoteReasonCode, string | null>>) => apiPut<CreditNoteReasons>(path(schoolId), { labels }, quiet), [creditNoteReasonKeys.school(schoolId)])
+  return useKindWrite((labels: Partial<Record<CreditNoteReasonCode, string | null>>) => apiPut<CreditNoteReasons>(path(schoolId), { labels }, quiet), [creditNoteReasonKeys.school(schoolId)], { neverHeld: true })
 }

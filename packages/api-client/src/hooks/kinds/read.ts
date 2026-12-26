@@ -172,10 +172,16 @@ export function given(params: object): Record<string, unknown> {
  * A write, then a refresh of every read under `touches`. A refused or lost
  * write refreshes too: the reads may be what was out of date.
  */
-export function useKindWrite<Input, Result>(write: (input: Input) => Promise<Result>, touches: readonly QueryKey[]): UseMutationResult<Result, unknown, Input> {
+export function useKindWrite<Input, Result>(
+  write: (input: Input) => Promise<Result>,
+  touches: readonly QueryKey[],
+  { neverHeld = false }: { neverHeld?: boolean } = {},
+): UseMutationResult<Result, unknown, Input> {
   const client = useQueryClient()
   return useMutation<Result, unknown, Input>({
     mutationFn: write,
+    // Money is never held to send later: with no internet the write fails now.
+    ...(neverHeld && { networkMode: 'always' as const }),
     onSettled: () => {
       for (const queryKey of touches) void client.invalidateQueries({ queryKey })
     },
