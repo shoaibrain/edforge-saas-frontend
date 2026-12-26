@@ -219,7 +219,8 @@ export function StickySaveBar({
       style={pillPlace(device, edges, lift)}
       className={cn(
         'ef-glass fixed z-20 flex flex-wrap items-center gap-x-2.5 gap-y-2 p-2',
-        desktop ? 'rounded-[var(--radius-lg)]' : 'rounded-full',
+        // In px, not rounded-full: at large text the pill is several rows tall.
+        desktop ? 'rounded-[var(--radius-lg)]' : 'rounded-[32px]',
         className,
       )}
     >
@@ -238,7 +239,8 @@ export function StickySaveBar({
           )}
         </div>
       )}
-      <div className={cn('flex min-w-0 items-center gap-2', summary || status ? 'flex-none' : 'flex-1')}>
+      {/* With two buttons, the second wraps to its own row rather than run off the screen. */}
+      <div className={cn('flex max-w-full min-w-0 items-center justify-end gap-2', secondary && 'flex-wrap', summary || status ? 'ml-auto flex-none' : 'flex-1')}>
         {leading}
         {secondary && (
           <Button variant="ghost" size="lg" onClick={secondary.onPress} className="flex-none px-3">
@@ -254,7 +256,7 @@ export function StickySaveBar({
           disabled={primary.disabled}
           isLoading={primary.busy}
           aria-describedby={[status ? statusId : '', primary.describedBy ?? ''].filter(Boolean).join(' ') || undefined}
-          className={cn('min-w-0 flex-1 px-5.5 text-base md:min-w-44', desktop ? 'min-h-11 rounded-[var(--radius-md)]' : 'min-h-12 rounded-full')}
+          className={cn('h-auto min-w-0 px-5.5 py-2 text-base whitespace-normal md:min-w-44', secondary ? 'flex-auto' : 'flex-1', desktop ? 'min-h-11 rounded-[var(--radius-md)]' : 'min-h-12 rounded-full')}
         >
           {primary.busy && primary.busyLabel ? primary.busyLabel : primary.label}
         </Button>

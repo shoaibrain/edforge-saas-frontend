@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { i18n } from '@edforge/i18n'
 import { isCode } from '@edforge/api-client/errors'
 import { keepWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { useReadPastEmpty } from '@edforge/api-client/read-past-empty'
 import { useMemo, useCallback } from 'react'
 import type { FinancePaginatedResponse } from '../types/pagination'
 import { flattenFinancePages } from '../utils/flatten-finance-pages'
@@ -86,6 +87,8 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
     [query.data],
   )
 
+  const reading = useReadPastEmpty(query)
+
   const loadMore = useCallback(() => {
     if (query.hasNextPage && !query.isFetchingNextPage) {
       void query.fetchNextPage()
@@ -97,7 +100,7 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
 
   return {
     items,
-    isLoading: query.isLoading,
+    isLoading: query.isLoading || (reading && items.length === 0),
     isFetchingNextPage: query.isFetchingNextPage,
     // The last answer's next page belongs to the last search.
     hasMore: !query.isPlaceholderData && (query.hasNextPage ?? false),
