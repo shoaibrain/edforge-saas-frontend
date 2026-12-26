@@ -84,14 +84,18 @@ describe('the day a student joined', () => {
   const on = (entered: string | undefined, source?: 'admission' | 'transfer' | 'import') => joinedDay(entered, source, '2026-08-24', '2026-08-24')
 
   it('reads how the enrollment began when the read says so', () => {
-    expect(on('2026-08-24', 'admission')).toBe('2026-08-24')
-    expect(on('2026-08-24', 'transfer')).toBe('2026-08-24')
+    expect(on('2026-08-25', 'admission')).toBe('2026-08-25')
+    expect(on('2026-08-25', 'transfer')).toBe('2026-08-25')
     expect(on('2026-09-08', 'import')).toBeNull()
   })
 
   it('falls back to the day the roll was entered when it does not', () => {
     expect(on('2026-08-24')).toBeNull()
     expect(on('2026-09-08')).toBe('2026-09-08')
+  })
+
+  it('does not count a student who started with the year', () => {
+    expect(on('2026-08-24', 'admission')).toBeNull()
   })
 
   it('is nothing before this year, or with no date', () => {

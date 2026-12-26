@@ -134,11 +134,11 @@ export function rollEntryDay(days: readonly (string | undefined)[]): string | nu
 export type EntrySource = 'admission' | 'transfer' | 'import'
 
 /**
- * The day a student joined this year, or null. An imported record was already at the school. Where the
+ * The day a student joined after the year's first day, or null. An imported record was already at the school. Where the
  * read doesn't say how the enrollment began, the day most records share stands for the roll being entered.
  */
 export function joinedDay(entered: string | undefined, source: EntrySource | undefined, yearStart: string, rollDay: string | null): string | null {
-  if (!yearStart || !entered || entered < yearStart) return null
+  if (!yearStart || !entered || entered <= yearStart) return null
   const atSchoolBefore = source ? source === 'import' : entered === rollDay
   return atSchoolBefore ? null : entered
 }

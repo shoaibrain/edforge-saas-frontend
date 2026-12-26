@@ -232,10 +232,9 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
   const empty = !data.loading && err == null && total === 0
   const myClasses = teacherSections.length
   const count = Math.max(total, data.total ?? 0)
-  // The school's figure is its enrolled students (the approved screen, L-15): a student who left is not counted, so it waits for every page.
+  // The school's figure is its enrolled students (the approved screen, L-15), the same count as Academics and Today.
   // All counts everyone listed, so when the two differ the line says which one this is.
-  const complete = data.total === null || total >= data.total
-  const enrolled = complete ? data.rows.filter((r) => statusGroup(r.student.status) === 'active').length : null
+  const enrolled = data.enrolled
   const allEnrolled = enrolled === data.rows.length
   // A list that couldn't load has no count: "0 students" would claim the school has none.
   const failed = err != null && total === 0
