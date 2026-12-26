@@ -1194,6 +1194,9 @@
   },
   "transportRules": {
     "title": "Transport rules",
+    "backTransport": "Transport",
+    "noCollectUnset": "goes: not set",
+    "staysOnBus": "stays on the bus and goes to {{place}}",
     "back": "Settings",
     "noAccessTitle": "Transport rules are set by the school’s leaders",
     "noAccessWho": "Only the organization admin and the principal open these settings.",
@@ -1235,7 +1238,7 @@
       "emptyBusCheckRequired": "At the end of every trip the bus aide checks the bus is empty: {{value}}",
       "stopWaitMinutes": "Wait {{value}} before a child counts as not at the stop",
       "walkHomeFromGrade": "Children from {{value}} up may walk home from the stop, if their family allows",
-      "noCollectPlace": "If no one collects, the child stays on the bus and goes to: {{value}}",
+      "noCollectPlace": "If no one collects, the child {{value}}",
       "missingToPrincipalMinutes": "A missing child goes to the principal after {{value}}, then the family",
       "afternoonChangeCutoff": "Families can change the afternoon trip until {{value}}",
       "requiredPapers": "Each bus needs {{value}}",

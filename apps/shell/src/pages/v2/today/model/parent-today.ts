@@ -147,7 +147,8 @@ const MAX_ROWS = 3
 /**
  * "Coming up" for these children: exams, parent meetings and events for their
  * grades in the seven days from today, earliest first. Events for the whole
- * school are left to the calendar.
+ * school are left to the calendar, unless there is nothing else to show: the
+ * page must not say the calendar is empty when it isn't.
  */
 export function comingUpFor(o: {
   days: readonly FamilyDay[]
@@ -158,17 +159,20 @@ export function comingUpFor(o: {
   meeting?: Booking
 }): { rows: UpRow[]; inWeek: number } {
   const rows: UpRow[] = []
+  const wholeSchool: UpRow[] = []
   let inWeek = 0
   const examsSaid = new Set<string>()
   for (const day of [...o.days].sort((a, b) => a.date.localeCompare(b.date))) {
     if (day.date < o.today || day.date > o.until) continue
-    inWeek += day.events.length
-    const events = [...day.events].sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''))
+    // A marker that a day has classes is not an event.
+    const events = day.events.filter((e) => e.eventType !== 'instructional_day').sort((a, b) => (a.startTime ?? '').localeCompare(b.startTime ?? ''))
+    inWeek += events.length
     for (const [i, e] of events.entries()) {
       if (day.date === o.today && e.startTime && e.startTime <= o.now) continue
       const scoped = !!e.gradeLevelScope?.length
       let kids = o.kids.filter((k) => forGrade(e, k.gradeLevel))
-      if (!kids.length || (!scoped && e.eventType !== 'exam_window' && e.eventType !== 'conference_day')) continue
+      if (!kids.length) continue
+      const forAll = !scoped && e.eventType !== 'exam_window' && e.eventType !== 'conference_day'
       const kind = e.eventType === 'exam_window' ? 'exams' : e.eventType === 'conference_day' ? 'meeting' : 'event'
       let begins: boolean | undefined
       if (kind === 'exams') {
@@ -179,12 +183,12 @@ export function comingUpFor(o: {
         begins = next.begins
         kids.forEach((k) => examsSaid.add(k.studentId))
       }
-      rows.push({
+      ;(forAll ? wholeSchool : rows).push({
         key: `${day.date}-${i}`, date: day.date, time: e.startTime, kind, title: e.description ?? '', kids, until: e.endTime,
         ...(kind === 'meeting' && o.meeting?.date === day.date && { meeting: o.meeting }),
         ...(begins !== undefined && { begins }),
       })
     }
   }
-  return { rows: rows.slice(0, MAX_ROWS), inWeek }
+  return { rows: (rows.length ? rows : wholeSchool).slice(0, MAX_ROWS), inWeek }
 }
