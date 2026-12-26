@@ -32,8 +32,6 @@ const weekday = (day: string, language: string) => weekdayName(new Date(`${day}T
 const dayWords = (day: string, language: string) => `${weekday(day, language)}, ${formatSchoolDate(day, 'monthDay')}`
 
 export interface ClassTeacher {
-  /** The classroom's teacher, named on homework and diary notes. */
-  teacherName?: string
   courseName: string
 }
 
@@ -82,12 +80,13 @@ function Post({ post, schoolId, sectionId, teacher, role }: { post: StreamPostDt
   const kind = notice
     ? t('classroom.notice')
     : t(`classroom.${post.kind === 'diary' ? 'diary' : post.classwork?.type === 'material' ? 'material' : 'homework'}${teacher.courseName ? '' : 'Alone'}`, { course: teacher.courseName })
-  const name = notice ? t('classroom.school') : teacher.teacherName || teacher.courseName
+  // The server's name for who wrote it (edforge#2775). Never the class teacher's: someone else may have posted.
+  const name = notice ? t('classroom.school') : (post as { authorName?: string }).authorName || teacher.courseName || kind
   const due = post.classwork?.dueDate
   return (
     <StreamEvent timeLabel={time}>
       <StreamCard
-        author={{ name, role: kind }}
+        author={{ name, role: name === kind ? '' : kind }}
         timeLabel={time}
         title={post.title}
         footer={post.commentsOpen && (post.commentCount > 0 || post.canComment) ? <Comments post={post} schoolId={schoolId} sectionId={sectionId} role={role} /> : undefined}
