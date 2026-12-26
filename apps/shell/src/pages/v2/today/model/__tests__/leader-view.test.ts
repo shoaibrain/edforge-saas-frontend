@@ -18,7 +18,7 @@ const items: LeaderItem[] = [
 
 // The approved admin Today at 10:48 AM (design 2.0.1 + Shell 23).
 describe('leaderRows', () => {
-  const rows = leaderRows(hangDay(daySpine(bell, '10:48'), items), '10:48', { Lunch: '30 minutes. Paul Rivera is on lunch duty.' })
+  const rows = leaderRows(hangDay(daySpine(bell, '10:48'), items), '10:48', { Lunch: '30 minutes. Paul Rivera is on lunch duty.' }, { 'Period 4+Period 5+Period 6': 'Nothing out of the ordinary: every class has its teacher.' })
 
   it('names each row as the school says it', () => {
     expect(rows.map((r) => [r.time, r.name])).toEqual([

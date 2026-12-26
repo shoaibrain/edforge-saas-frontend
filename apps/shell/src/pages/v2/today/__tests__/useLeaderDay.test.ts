@@ -67,9 +67,9 @@ describe('useLeaderDay', () => {
   })
 
   it('says what each quiet row found, only from the reads behind it (2.0.2 Today, empty)', () => {
-    reads.classes = { state: 'ready', data: { items: (reads.classes.data as { items: object[] }).items.map((c) => ({ ...c, attendance: { state: 'recorded' } })) } }
+    reads.classes = { state: 'ready', data: { items: (reads.classes.data as { items: object[] }).items.map((c) => ({ ...c, attendance: { state: 'complete' } })) } }
     const quiet = () => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48')).result.current.rows.map((r) => [r.name, r.quiet])
-    expect(quiet()).toEqual([['Period 1', 'Every class took attendance by 10:15 AM.'], ['Period 2', undefined], ['Dismissal', 'Nothing is waiting for you before dismissal.']])
+    expect(quiet()).toEqual([['Period 1', 'Every Period 1 class has taken attendance.'], ['Period 2', '1 class on the timetable.'], ['Dismissal', 'Nothing is waiting for you before dismissal.']])
     reads.waiting = { state: 'failed' }
     expect(quiet().at(-1)).toEqual(['Dismissal', undefined])
   })
@@ -131,5 +131,40 @@ describe('a bus with no aide (edforge #2403)', () => {
     expect(lines()).toContain('Bus 3 has no bus aide this afternoon')
     expect(lines()).toContain('Its aide from Pine Valley Coaches is off today · Nathan Lawson rode it this morning')
     switches.delete('acadBusAideGaps')
+  })
+
+  it('never speaks for a period with a class that has not taken attendance, or takes none', () => {
+    const line = () => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48', { yearId: 'y' })).result.current.rows.find((r) => r.name === 'Period 1')?.quiet
+    const items = (reads.classes.data as { items: object[] }).items
+    // Grade 7 A is unmarked and has no teacher on file, so no card names it: the line still must not cover it.
+    reads.classes = { state: 'ready', data: { items: [{ ...items[0], attendance: { state: 'complete' } }, { ...items[1], primaryTeacherName: undefined }] } }
+    reads.register = { state: 'ready', data: { sectionCompletion: { sections: [] } } }
+    expect(line()).toBe('2 classes on the timetable.')
+    reads.classes = { state: 'ready', data: { items: items.map((c) => ({ ...c, attendance: { state: 'complete' } })) } }
+    // One of the two keeps no register: the line speaks for the registers, not for every class.
+    reads.register = { state: 'ready', data: { sectionCompletion: { sections: [{ sectionId: '7a', expected: false }] } } }
+    expect(line()).toBe('Every register due in Period 1 has been taken.')
+  })
+
+  it('says part of the day is unread when a read is refused with an error, not when this person never asked', () => {
+    const unread = () => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48')).result.current.unread
+    expect(unread()).toBe(false)
+    reads.marks = { state: 'refused' }
+    expect(unread()).toBe(false)
+    reads.marks = { state: 'refused', error: new Error('403') } as never
+    expect(unread()).toBe(true)
+  })
+
+  it('says every later class has its teacher only with the covers, marks and leave read and nobody away', () => {
+    const later = [{ ...P2, classPeriodId: 'p3', periodName: 'Period 3', startTime: '11:30', endTime: '12:15' }, { ...P2, classPeriodId: 'p4', periodName: 'Period 4', startTime: '12:30', endTime: '13:15' }, { ...P2, classPeriodId: 'p5', periodName: 'Period 5', startTime: '13:30', endTime: '14:15' }]
+    const teacher = [{ staffId: 't1', role: 'primary' }]
+    reads.timetable = { state: 'ready', data: { isSchoolDay: true, periods: [meet(P1, '9b', 'Grade 9 B'), meet(P2, '9b', 'Grade 9 B'), ...later.map((p) => ({ ...meet(p, '9b', 'Grade 9 B'), staff: teacher }))] } }
+    reads.bell = { isLoading: false, data: { items: [P1, P2, ...later].map((p) => ({ periodId: p.classPeriodId, classPeriodName: p.periodName, startTime: p.startTime, endTime: p.endTime, periodType: 'instructional' })) } } as never
+    const fold = () => renderHook(() => useLeaderDay('s', '2027-02-10', '10:48')).result.current.rows.find((r) => r.name === 'Periods 4 to 5')?.quiet
+    expect(fold()).toBe('Nothing out of the ordinary: every class has its teacher.')
+    reads.away = { state: 'ready', data: { items: [{ staffId: 't1' }] } }
+    expect(fold()).toBe('1 class on the timetable.')
+    reads.away = { state: 'failed' }
+    expect(fold()).toBe('1 class on the timetable.')
   })
 })

@@ -63,7 +63,7 @@ describe('people', () => {
 
 describe('attendance today', () => {
   it('in is on time and late; two are not marked', () => {
-    expect(attendanceToday(day())).toEqual({ in: known(412), late: known(6), absent: known(24), notMarked: known(2) })
+    expect(attendanceToday(day())).toEqual({ in: known(412), late: known(6), absent: known(24), remote: known(0), notMarked: known(2) })
     expect(homeroomClasses(day())).toEqual(known(26))
   })
   it('gives the same figures from a server that counts the late as present', () => {
@@ -80,7 +80,7 @@ describe('attendance today', () => {
     expect(homeroomClasses(day({}, sections))).toEqual(known(2))
   })
   it('nothing recorded, or no school today, is not zero', () => {
-    const none = { in: NOT_TAKEN, late: NOT_TAKEN, absent: NOT_TAKEN, notMarked: NOT_TAKEN }
+    const none = { in: NOT_TAKEN, late: NOT_TAKEN, absent: NOT_TAKEN, remote: NOT_TAKEN, notMarked: NOT_TAKEN }
     expect(attendanceToday(day({ totalRecorded: 0, present: 0, late: 0, absent: 0 }))).toEqual(none)
     expect(attendanceToday({ ...day(), isInstructionalDay: false })).toEqual(none)
   })

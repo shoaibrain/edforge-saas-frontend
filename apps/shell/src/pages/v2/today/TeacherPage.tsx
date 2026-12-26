@@ -4,7 +4,7 @@
  * stays off; a button shows only where its page exists on uat (TD-1).
  */
 import { useMemo, useRef } from 'react'
-import { BookOpen, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
+import { BookOpen, ClipboardCheck, FileText, MessageSquare, Pencil, Presentation } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
 import { useSchoolDocuments } from '@edforge/api-client/hooks'
 import { Avatar, buttonVariants, ErrorState, JobChip, OfflineBanner, OverviewBell, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, useOnlineStatus, cn } from '@edforge/ui'
@@ -29,6 +29,7 @@ import { dayHref } from './day-href'
 const DAY_TITLE = 'Your day'
 
 
+const ROLL_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-academics-soft text-area-academics-ink"><ClipboardCheck aria-hidden="true" /></span>
 const PEOPLE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-people-soft text-area-people-ink"><FileText aria-hidden="true" /></span>
 
 // The design's .ef-tile glyph is white in every theme; --on-tint turns dark, --on-badge stays white.
@@ -101,12 +102,16 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
         </OverviewPair>
       )
     }
-    const { card, bell, day } = read.view
+    const { card, bell, day, unmarked } = read.view
     const roll = card?.takeAttendance ? href('take-attendance/roll#period', { sectionId: card.sectionId }) : null
     const homework = card && href('classroom/stream', { sectionId: card.sectionId })
     const seeDay = href('calendar/day')
     return (
       <>
+        <OverviewNeeds title="Attendance not taken" rows={unmarked.map((u) => {
+          const to = href('take-attendance/roll#period', { sectionId: u.sectionId })
+          return { key: u.key, tile: ROLL_TILE, title: u.title, sub: u.sub, action: to ? <OverviewPill href={to}>Take attendance</OverviewPill> : undefined, open: to ? { href: to, label: 'Take attendance' } : undefined }
+        })} />
         {card && (
           <OverviewTask
             eyebrow={<><span aria-hidden="true" className={EYEBROW_TILE}><Presentation /></span>{card.eyebrow}</>}
@@ -118,7 +123,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
           />
         )}
         {homework && (
-          <nav aria-label="Your usual jobs" className="mb-4.5 flex gap-2 phone:-mx-4 phone:overflow-x-auto phone:px-4 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap">
+          <nav aria-label="Your usual jobs" className="mb-4.5 flex gap-2 phone:-mx-4 phone:-mt-1 phone:mb-3.5 phone:overflow-x-auto phone:px-4 phone:py-1 phone:[scrollbar-width:none] [&>*]:flex-none flex-wrap phone:flex-nowrap">
             <JobChip href={homework} icon={<BookOpen aria-hidden="true" />}>Give homework</JobChip>
             {scores && <JobChip href={scores} icon={<Pencil aria-hidden="true" />}>Enter scores</JobChip>}
             {messageParents && home && <JobChip href={messageParents} icon={<MessageSquare aria-hidden="true" />}>{`Message ${home.view.title.replace('Your class, ', '')} parents`}</JobChip>}

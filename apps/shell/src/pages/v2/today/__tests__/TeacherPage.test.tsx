@@ -14,7 +14,7 @@ vi.mock('../useComingUp', () => ({ useComingUp: () => ({ state: 'loading' }) }))
 const HOMEROOM = {
   state: 'ready' as const,
   noClasses: false,
-  view: { card: null, bell: null, day: null },
+  view: { card: null, bell: null, day: null, unmarked: [] },
   homeroom: { sectionId: 'home', view: { title: 'Your class, 8 B', summary: 'Everyone is in.', rows: [], foot: '17 students' } },
   context: { grades: new Set(), periodAt: () => undefined },
 }
@@ -43,6 +43,16 @@ describe('a teacher on a closed day', () => {
     today.value = { state: 'no-school', noClasses: false }
     render(<TeacherPage schoolId="school" href={() => null} />)
     expect(screen.getByText('No school today')).toBeInTheDocument()
+    today.value = null
+  })
+})
+
+describe('a class that ended without attendance', () => {
+  it('says so and offers its roll', () => {
+    today.value = { ...HOMEROOM, view: { ...HOMEROOM.view, unmarked: [{ key: 'k', title: 'Grade 7 A, Mathematics: attendance isn’t taken', sub: 'Period 2 ended at 11:30 AM', sectionId: '7a' }] } }
+    render(<TeacherPage schoolId="school" href={(to) => `/${to.split('#')[0]}`} />)
+    expect(screen.getByText('Grade 7 A, Mathematics: attendance isn’t taken')).toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Take attendance' }).length).toBeGreaterThan(0)
     today.value = null
   })
 })
