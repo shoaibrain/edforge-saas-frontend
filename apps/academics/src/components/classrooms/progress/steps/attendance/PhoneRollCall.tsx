@@ -10,7 +10,7 @@
  * - One bulk save. The bar says what is true: not saved yet, saving, saved at
  *   9:42, or kept on this phone until the internet is back.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, CloudDownload, PenLine } from 'lucide-react'
 import {
   Avatar,
@@ -41,6 +41,7 @@ import { useAcademicsI18n } from '../../../../../lib/i18n'
 import { classroomTitle } from '../../../../../lib/classroom-title'
 import { filterRoll, rollRefusalText, sortRoll, type RollEntry, type RollStatus } from '../../../../../lib/progress-steps'
 import { AbsenceReasonsSheet } from './AbsenceReasonsSheet'
+import { ConflictNotice } from './ConflictNotice'
 import { ClearSheet } from './ClearSheet'
 import { StudentRollSheet } from './StudentRollSheet'
 import { RollMoreButton, RollPill } from './RollMore'
@@ -96,7 +97,9 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
   const { students, entries, locked, readOnly, correcting, holiday, holidayReason, changedIds, lostIds, dirty, conflicts, counts, offline } = roll
 
   const [query, setQuery] = useState('')
-  const [reasonsOpen, setReasonsOpen] = useState(false)
+  const [askIds, setAskIds] = useState<string[] | null>(null)
+  // Whether the Save that opened the reasons sheet was "Save mine".
+  const [askedMine, setAskedMine] = useState(false)
   const [studentId, setStudentId] = useState<string | null>(null)
   const [dayOpen, setDayOpen] = useState(false)
   const [leaving, setLeaving] = useState<null | { to: 'back' } | { to: 'day'; day: string }>(null)
@@ -142,17 +145,23 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
 
   const saveLabel = correcting && roll.server.size > 0 && changedIds.length > 0
     ? t('classrooms.progress.roll.saveCorrections', { count: changedIds.length })
-    : changedIds.length > 0
+    : changedIds.length > 0 && !(correcting && roll.server.size === 0)
       ? t('attendance.phone.saveN', { count: changedIds.length, value: n(changedIds.length) })
       : t('classrooms.progress.roll.save')
 
-  const save = () => {
+  const save = (keepMine = false) => {
     if (keptOnPhone) {
       void offline.save()
       return
     }
     setEditingPending(false)
-    if (roll.requestSave() === 'needsReason') setReasonsOpen(true)
+    setAskedMine(keepMine)
+    const unexplained = changedIds.filter((id) => entries[id]?.status === 'absent' && !entries[id].reason)
+    if (unexplained.length > 0 && roll.complete && roll.rulesReady) {
+      setAskIds([...unexplained, ...roll.needReasonIds])
+      return
+    }
+    if (roll.requestSave(keepMine) === 'needsReason') setAskIds(roll.needReasonIds)
   }
 
   const go = (target: { to: 'back' } | { to: 'day'; day: string }) => {
@@ -163,6 +172,10 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
     if (target.to === 'back') onBack()
     else onDay(target.day)
   }
+
+  const goRef = useRef(go)
+  goRef.current = go
+  const leave = useCallback(() => goRef.current({ to: 'back' }), [])
 
   const markAll = (statusTo: RollStatus | null, message: string) => {
     if (!roll.complete) return
@@ -192,7 +205,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
       parts.push(t(`attendance.status.${e.status}.label`))
       if (e.reason) parts.push(t(`classrooms.progress.roll.reason.${e.reason}`))
     }
-    if (correcting && changedIds.includes(s.studentId)) parts.push(t('classrooms.progress.roll.changed'))
+    if (correcting && roll.server.size > 0 && changedIds.includes(s.studentId)) parts.push(t('classrooms.progress.roll.changed'))
     if (parts.length === 0) return undefined
     return <span className={cn(e.status ? META_TONE[e.status] : undefined)}>{parts.join(' · ')}</span>
   }
@@ -203,10 +216,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
       {(closed || !canTake) && !holiday && <InlineAlert variant="info">{closed ? t('classrooms.progress.roll.closedReadOnly') : t('classrooms.progress.roll.readOnly')}</InlineAlert>}
       {conflicts.length > 0 && (
         <InlineAlert variant="warning">
-          <span className="flex flex-col items-start gap-2">
-            {t('classrooms.progress.roll.conflict', { count: conflicts.length, names: conflicts.map(roll.nameOf).join(', ') })}
-            <Button variant="outline" size="sm" onClick={roll.useTheirs}>{t('classrooms.progress.roll.useTheirs')}</Button>
-          </span>
+          <ConflictNotice roll={roll} onSaveMine={() => save(true)} t={t} />
         </InlineAlert>
       )}
     </>
@@ -221,32 +231,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
         title={t('classrooms.progress.roll.titleOf', { name: classroomTitle(section) })}
         chrome="pushed"
         hideTabBar
-        back={{ label: classroomTitle(section), onPress: () => go({ to: 'back' }) }}
-        subtitle={
-          <span className="inline-flex flex-wrap items-center gap-x-1.5">
-            <button
-              type="button"
-              onClick={() => setDayOpen(true)}
-              aria-label={t('attendance.phone.day.change', { date: dateText })}
-              className={cn('-mx-1 inline-flex min-h-11 items-center gap-1 rounded-lg border-0 bg-transparent px-1 text-base font-medium text-[rgb(var(--tint))]', focusRingInset)}
-            >
-              {isToday ? t('attendance.phone.day.today', { date: dateText }) : dateText}
-              <ChevronDown aria-hidden="true" className="h-4 w-4" />
-            </button>
-            {students.length > 0 && <span>· {t('p5.classroom.students', { count: students.length, value: n(students.length) })}</span>}
-          </span>
-        }
-        trailing={
-          readOnly || saved ? undefined : (
-            <MoreMenu
-              label={t('attendance.phone.more.label')}
-              items={[
-                { label: t('attendance.phone.more.allPresent'), onSelect: () => markAll('present', t('attendance.phone.more.allPresentDone')) },
-                { label: t('attendance.phone.more.clearAll'), danger: true, onSelect: () => markAll(null, t('attendance.phone.more.clearedAll')) },
-              ]}
-            />
-          )
-        }
+        back={{ label: classroomTitle(section), onPress: leave }}
         accessory={
           students.length > ROLL_SEARCH_ABOVE && !showPendingCard ? (
             <SearchBar value={query} onChange={setQuery} placeholder={t('p5.roll.search', { value: n(students.length) })} debounceMs={0} minChars={1} />
@@ -263,8 +248,8 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
               statusTone={status?.tone}
               primary={{
                 label: keptOnPhone ? t('attendance.phone.pending.sendNow') : saveLabel,
-                onPress: save,
-                disabled: saving || !roll.complete || !roll.rulesReady || (!dirty && !keptOnPhone),
+                onPress: () => save(),
+                disabled: saving || !roll.complete || !roll.rulesReady || (!keptOnPhone && (!dirty || conflicts.length > 0)),
                 busy: saving,
                 busyLabel: t('attendance.phone.state.saving'),
               }}
@@ -272,6 +257,29 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
           )
         }
       >
+        <div className="-mt-2 flex items-center gap-2">
+          <span className="flex min-w-0 flex-1 flex-col items-start text-[rgb(var(--text-secondary))]">
+            <button
+              type="button"
+              onClick={() => setDayOpen(true)}
+              aria-label={t('attendance.phone.day.change', { date: dateText })}
+              className={cn('-mx-1 inline-flex min-h-11 items-center gap-1 rounded-lg border-0 bg-transparent px-1 text-base font-medium text-[rgb(var(--tint))]', focusRingInset)}
+            >
+              {isToday ? t('attendance.phone.day.today', { date: dateText }) : dateText}
+              <ChevronDown aria-hidden="true" className="h-4 w-4" />
+            </button>
+            {students.length > 0 && <span className="text-sm">{t('p5.classroom.students', { count: students.length, value: n(students.length) })}</span>}
+          </span>
+          {!readOnly && !saved && (
+            <MoreMenu
+              label={t('attendance.phone.more.label')}
+              items={[
+                { label: t('attendance.phone.more.allPresent'), onSelect: () => markAll('present', t('attendance.phone.more.allPresentDone')) },
+                { label: t('attendance.phone.more.clearAll'), danger: true, onSelect: () => markAll(null, t('attendance.phone.more.clearedAll')) },
+              ]}
+            />
+          )}
+        </div>
         {banners}
 
         {showPendingCard ? (
@@ -367,14 +375,15 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
       </MobilePageFrame>
 
       <AbsenceReasonsSheet
-        open={reasonsOpen}
-        onClose={() => setReasonsOpen(false)}
+        ids={askIds}
+        onClose={() => setAskIds(null)}
         roll={roll}
         summary={summary}
         saveLabel={saveLabel}
+        conflict={conflicts.length > 0 && !askedMine ? <ConflictNotice roll={roll} onSaveMine={() => setAskedMine(true)} t={t} /> : null}
         onSave={() => {
-          setReasonsOpen(false)
-          roll.requestSave()
+          setAskIds(null)
+          roll.requestSave(askedMine)
         }}
         t={t}
       />
