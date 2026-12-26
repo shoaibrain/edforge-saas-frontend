@@ -392,6 +392,7 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'final-notices-board:default': '2027-02-10T17:20:00.000Z',
   'final-notices-board:empty': '2027-02-10T17:20:00.000Z',
   'final-notices-board:error': '2027-02-10T17:20:00.000Z',
+  'pending-forms-compose:default': '2027-02-10T17:48:00.000Z',
   // Classes is drawn as of 10:20 AM, and at 10:48 AM only once the late classes are asked for (not-marked, reminded). A teacher's cards count to 11:00 AM from 10:48.
   ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked', 'no-classwork'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),
   'academics-classes-list:default:teacher': '2027-02-10T17:48:00.000Z',

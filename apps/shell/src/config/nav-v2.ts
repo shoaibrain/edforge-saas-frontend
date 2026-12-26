@@ -130,14 +130,18 @@ const OWNED_ON_UAT: Readonly<Record<string, string>> = {
   '/student-portal': 'today',
 }
 
-/** A place's route on uat for a role, or null when it has no page there yet. */
-export function routeOnUat(placeId: string, role: V2Role): string | null {
+/** Pages on uat behind a switch: linked only for a caller who says the switch is on. */
+const SWITCHED_ON_UAT: ReadonlySet<string> = new Set(['/home/bus/$studentId'])
+
+/** A place's route on uat for a role, or null when it has no page there yet. `busPages`: acadBusPages is on for this school. */
+export function routeOnUat(placeId: string, role: V2Role, busPages = false): string | null {
   // A v2 page built for the role opens at the design's route (pages/v2/<place>), once the router shows it there.
   if (isPlaceWired(placeId) && hasV2Page(placeId, role)) return ROUTES[placeId] ?? null
   const own = ROLE_ON_UAT[role]
   if (own && placeId in own) return own[placeId]
   const route = ROUTES[placeId]
   if (!route) return null
+  if (busPages && SWITCHED_ON_UAT.has(route)) return route
   return route in ON_UAT ? ON_UAT[route] : route
 }
 
@@ -155,14 +159,14 @@ export function todayRedirect(role: V2Role | null): string | null {
  * resolves only where the role's v2 page is shown at that route. The anchor
  * rides along as the hash. A route's `$params` come from `params`.
  */
-export function placeHref(target: string, role: V2Role, params: Readonly<Record<string, string>> = {}): string | null {
+export function placeHref(target: string, role: V2Role, params: Readonly<Record<string, string>> = {}, busPages = false): string | null {
   const [path, anchor] = target.split('#')
   const [placeId, view] = path.split('/')
   const views = VIEWS[placeId]
   if (view && !views?.includes(view)) return null
   const other = !!view && view !== views[0]
   if (other && !(isPlaceWired(placeId) && hasV2Page(placeId, role))) return null
-  const route = routeOnUat(placeId, role)
+  const route = routeOnUat(placeId, role, busPages)
   if (!route) return null
   const href = route.replace(/\$([A-Za-z]+)/g, (whole, name: string) => (params[name] !== undefined ? encodeURIComponent(params[name]) : whole))
   if (href.includes('$')) return null
