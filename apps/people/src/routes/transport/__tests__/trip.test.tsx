@@ -154,6 +154,14 @@ describe('the helper page', () => {
     expect(scansSent()).toEqual([expect.objectContaining({ studentId: 'a', event: 'dropped', handedToCollectorId: 'c1' })])
   })
 
+  it('says at the drop, too, that a child is not riding', () => {
+    const today = new Intl.DateTimeFormat('en-CA').format(new Date())
+    serve([route('from_school', [rider('a', 'Ethan', 's2', { notRiding: [{ date: today, direction: 'from_school', by: { name: 'Sam Carter' } }] })])])
+    open()
+    expect(screen.getByText('Ethan isn\'t riding · Sam Carter')).toBeInTheDocument()
+    expect(screen.queryByRole('listitem', { name: 'Ethan' })).not.toBeInTheDocument()
+  })
+
   it("waits as long as the school asks, and names where an uncollected child goes", async () => {
     waitedAt('s1')
     serve([{ ...route('to_school', [rider('a', 'Theo', 's1'), rider('b', 'Lily', 's1')]), rules: { stopWaitMinutes: 5 } }])

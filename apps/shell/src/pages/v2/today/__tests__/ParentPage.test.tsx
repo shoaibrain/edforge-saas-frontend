@@ -2,6 +2,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { http, HttpResponse } from 'msw'
 import { initI18n } from '@edforge/i18n'
 import { server } from '../../../../../../../test-utils/mocks/server'
 import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/sample-school'
@@ -9,6 +10,8 @@ import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-sc
 import { SAMPLE } from '../../../../../../../test-utils/fixtures/sample-school'
 
 const zone = vi.hoisted(() => ({ is: 'America/Denver' }))
+const childPage = vi.hoisted(() => ({ on: false }))
+vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<object>()), useAcadFlag: (flag: string) => flag === 'acadChildPage' && childPage.on }))
 vi.mock('../../../../lib/shell-context', () => ({
   useSettings: () => ({ timezone: zone.is, currency: 'USD', currencyConfigured: true, locale: 'en-US', dateFormat: 'MMM D, YYYY' }),
   useShell: () => ({ activeSchoolYear: undefined }),
@@ -68,6 +71,15 @@ describe('a parent’s Today', () => {
     expect(anna.getAllByRole('link')).toHaveLength(3)
   })
 
+  it('opens a child’s own page from the top of their card, where that page is on', async () => {
+    childPage.on = true
+    show()
+    const ethan = (await card('Ethan')).getByRole('link', { name: 'Ethan' })
+    expect(ethan.getAttribute('href')).toMatch(/^\/academics\/students\/[^/?]+$/)
+    expect((await card('Anna')).getByRole('link', { name: 'Anna' }).getAttribute('href')).not.toBe(ethan.getAttribute('href'))
+    childPage.on = false
+  })
+
   it('opens each child’s own attendance, grades, timetable and fees', async () => {
     show()
     const childOf = (link: HTMLElement) => new URL(link.getAttribute('href')!, 'http://x').searchParams.get('child')
@@ -89,6 +101,14 @@ describe('a parent’s Today', () => {
     expect(screen.getByText('Parent-teacher meeting, Grade 8 B')).toBeInTheDocument()
     expect(await screen.findByText(/you haven’t booked a time yet/)).toBeInTheDocument()
     expect(screen.getByText('Winter term exams begin')).toBeInTheDocument()
+  })
+
+  it('does not pass a failed classes read off as nothing due', async () => {
+    server.use(http.get('*/academics/students/:studentId/sections', () => HttpResponse.error()))
+    show()
+    const ethan = await card('Ethan')
+    expect(await ethan.findByText("Couldn't load Ethan’s day. The rest of Today is up to date.", undefined, { timeout: 5000 })).toBeInTheDocument()
+    expect(ethan.getByText('$4,500 due')).toBeInTheDocument()
   })
 
   it('says whose day could not be read, and still draws the other', async () => {

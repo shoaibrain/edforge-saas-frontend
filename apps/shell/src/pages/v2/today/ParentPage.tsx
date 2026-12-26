@@ -5,8 +5,8 @@
  * schools don't take yet; the button opens the child's fees instead.
  */
 import { useId, type ReactNode } from 'react'
-import { BookOpen, CircleCheck, CircleX, Clock, FileText, Wallet, type LucideIcon } from 'lucide-react'
-import { isSampleCapture, useFinanceFlag } from '@edforge/abac'
+import { BookOpen, ChevronRight, CircleCheck, CircleX, Clock, FileText, Wallet, type LucideIcon } from 'lucide-react'
+import { isSampleCapture, useAcadFlag, useFinanceFlag } from '@edforge/abac'
 import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, SkeletonRow, buttonVariants, cn, focusRing } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useStudentBus } from '@edforge/api-client/hooks'
@@ -127,6 +127,7 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const classwork = useStudentClasswork(sections.data?.map((s) => s.sectionId) ?? [], schoolId)
   const invoices = useAllStudentInvoices(schoolId, child.studentId)
   const payHere = useFinanceFlag('finFamilyPay')
+  const childPage = useAcadFlag('acadChildPage')
   const money = familyMoney(settings, invoices.data?.items?.[0]?.currency)
 
   if (attendance.isError || invoices.error || invoices.isPartialError) {
@@ -142,18 +143,25 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const mark = markOf(attendance.data ?? [], w.today, days.schoolDay)
   const ride = bus.data?.bus
   const offBus = ride?.ride?.droppedAt && ride.trip?.direction === 'to_school' ? t('parentToday.offBus', { bus: ride.routeName }) : ''
-  const due = dueSoonOf(classwork.data.map((c) => c.dueDate), w.today, w.timeZone)
+  // A count from only the classes that answered would be too low, so none is said.
+  const homeworkFailed = (sections.isError && !sections.data) || classwork.queries.some((q) => q.isError && !q.data)
+  const due = homeworkFailed ? null : dueSoonOf(classwork.data.map((c) => c.dueDate), w.today, w.timeZone)
   const exam = examDayOf(days.days, child.gradeLevel, w.today, days.until)
   const owed = owedOf(invoices.data?.items ?? [], w.today)
 
   return (
     <section aria-labelledby={id} className={CARD}>
-      <div className="flex flex-wrap items-center gap-3.5">
+      <div className="relative flex flex-wrap items-center gap-3.5">
         <Avatar name={`${child.firstName} ${child.lastName}`} personId={child.studentId} personKind="student" size="lg" decorative className="h-14 w-14 text-lg" />
         <div className="min-w-24 flex-1">
           <h2 id={id} className="ef-display m-0 text-phone-title3 font-[650] leading-7" data-clarity-mask="true">{child.firstName}</h2>
           {child.gradeLevel && <p className="m-0 text-sm leading-5.5 text-text-secondary">{w.classOf(child)}</p>}
         </div>
+        {childPage && (
+          <a href={`/academics/students/${child.studentId}`} aria-labelledby={id} className={cn('absolute inset-0 flex items-center justify-end rounded-lg text-text-secondary', focusRing)}>
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </a>
+        )}
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {mark?.kind === 'atSchool' && (
@@ -175,8 +183,15 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
               : term ? t('parentToday.termExamsOn', { term, day: w.day(exam.date) }) : t('parentToday.examsOn', { day: w.day(exam.date) })}
           </Line>
         )}
-        {!owed && <Line icon={Wallet}>{t('familyToday.paidUp')}</Line>}
+        {invoices.data && !owed && <Line icon={Wallet}>{t('familyToday.paidUp')}</Line>}
       </ul>
+      {homeworkFailed && (
+        <ErrorState
+          size="inline"
+          title={t('parentToday.childFailed', { name: child.firstName })}
+          onRetry={() => { void sections.refetch(); classwork.queries.forEach((q) => q.isError && void q.refetch()) }}
+        />
+      )}
       {owed && (
         <div className="flex items-center gap-3 border-t-[0.5px] border-separator pt-3.5 phone:flex-col phone:items-stretch">
           <div className="min-w-0 flex-1">

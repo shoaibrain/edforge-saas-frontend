@@ -13,6 +13,7 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@tanstack/react-query', async (orig) => ({
   ...(await orig<object>()),
+  useQueryClient: () => ({ refetchQueries: vi.fn() }),
   useQueries: ({ combine }: { combine: (r: object[]) => unknown }) =>
     combine([{ data: [{ sectionId: 'c1', sectionName: 'Grade 8 B', courseName: 'Homeroom', teacherName: 'Claire Greene' }], isLoading: false, isError: false, refetch: vi.fn() }]),
 }))

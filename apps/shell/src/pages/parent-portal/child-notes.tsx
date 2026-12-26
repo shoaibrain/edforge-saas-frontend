@@ -103,7 +103,7 @@ export function NotesView({ child, teacher, write }: { child: ChildProfile; teac
         </div>
       )}
       {write && teacher && notes.notes.length > 0 && (
-        <Button variant="ghost" className="self-start" onClick={write}>
+        <Button variant="ghost" className="h-auto min-h-11 self-start whitespace-normal py-2 text-left phone:h-auto touch:h-auto" onClick={write}>
           <MessageCircle className="h-4.5 w-4.5" aria-hidden="true" />
           <span data-clarity-mask="true">{t('child.notes.message', { name: teacher })}</span>
         </Button>

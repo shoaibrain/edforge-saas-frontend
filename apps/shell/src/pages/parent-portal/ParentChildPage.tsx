@@ -216,7 +216,7 @@ function Overview({ child, schoolId, data, failed, retry }: ReadState & { child:
             {[grade && t('familyToday.grade', { grade: localDigits(grade, language) }), homeroom && t('child.homeroom', { name: homeroom })].filter(Boolean).join(' · ')}
           </p>
           {write && teacher && (
-            <Button variant="outline" className="mt-2 self-stretch lg:self-start" onClick={write}>
+            <Button variant="outline" className="mt-2 h-auto min-h-11 self-stretch whitespace-normal py-2 phone:h-auto touch:h-auto lg:self-start" onClick={write}>
               <MessageCircle className="h-4.5 w-4.5" aria-hidden="true" />
               <span data-clarity-mask="true">{t('classroom.message', { name: teacher.name })}</span>
             </Button>
