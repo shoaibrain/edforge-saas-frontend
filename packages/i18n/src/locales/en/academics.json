@@ -2399,7 +2399,11 @@
         "remark": "Class teacher's remark",
         "lockedPublished": "Published cards can't change.",
         "lockedRole": "Only staff who may edit result cards change these.",
-        "policyPass": "{{name}} · pass from {{min}}"
+        "policyPass": "{{name}} · pass from {{min}}",
+        "movedConduct": "Not saved. Someone else saved this conduct while you were writing: “{{theirs}}”. Yours is still here. Save again to replace it.",
+        "movedRemark": "Not saved. Someone else saved this remark while you were writing: “{{theirs}}”. Yours is still here. Save again to replace it.",
+        "movedAgain": "Not saved. This card changed just now. What you typed is still here. Save again.",
+        "unchecked": "Not saved. The card couldn't be checked for newer changes. What you typed is still here."
       },
       "publishTogether_one": "The card publishes together with the exam",
       "publishTogether_other": "All {{value}} cards publish together with the exam"
