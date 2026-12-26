@@ -389,6 +389,9 @@ const browserRole = (persona: string): E2ERole => (persona === 'visitor' ? 'Tena
 /** The design's persona ids that the sample school spells differently. */
 const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
 
+/** Screens the app shows to another persona than the locked map's; the design is still drawn for the locked one. */
+const SEEN_AS: Readonly<Record<string, string>> = { 'pending-transport-boarding': 'helper' }
+
 /**
  * The moment each capture is taken, as the design draws it: Wednesday, February 10, 2027, 10:48 AM
  * Mountain time (the sample school's `now`), except the states the design prints another day or time
@@ -465,7 +468,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
     const screen = s.id.replace(/@.*$/, '').replace(/--.*$/, '')
-    await mockSampleSchool(page, { persona: screen.startsWith('final-sign-in-') ? 'visitor' : SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona) })
+    await mockSampleSchool(page, { persona: screen.startsWith('final-sign-in-') ? 'visitor' : SEEN_AS[screen] ?? SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona) })
     // A state's own handlers (an error, a hold, an empty list) answer first; the school answers the rest.
     const own = (s.state ?? 'default') === 'default' && !s.scenario ? [] : (reviewScenario(s.scenario ?? `${screen}:${s.state}`) ?? [])
     if (own.length) await serveHandlers(page, own, { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
@@ -480,7 +483,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   // The design prints a Mac's shortcuts (⌘K); the runner is Linux, where the app would print Ctrl. A phone has no keys.
   if (d !== 'phone') await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'platform', { get: () => 'MacIntel', configurable: true }))
   trackRequests(page)
-  if (s.persona === 'driver') {
+  if (s.persona === 'driver' && !SEEN_AS[s.id]) {
     // Drive reads the bus's position; the sample school's bus stands at BUS_PLACE (test-utils/fixtures/sample-school/transport.ts).
     await page.context().grantPermissions(['geolocation'])
     await page.context().setGeolocation({ latitude: 39.74, longitude: -104.99 })

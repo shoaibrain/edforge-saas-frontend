@@ -84,6 +84,8 @@ const BUILT_AT: Readonly<Record<string, string>> = {
   'people-residence-allocate-bed': '/people/residence/rooms?give=1',
   'people-residence-out-passes': '/people/residence?view=passes',
   'people-residence-student-room': '/home?view=my-room',
+  'pending-student-leave-ask': '/people/leave',
+  'shell-today-approvals': '/home#decisions',
   'shell-settings-rooms': '/academics/setup/rooms',
 }
 
