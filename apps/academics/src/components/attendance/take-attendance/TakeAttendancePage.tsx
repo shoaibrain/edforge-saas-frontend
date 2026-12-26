@@ -409,8 +409,10 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
 
   // Save goes Saving…, then the saved page; a save kept offline stays here, waiting (T-1).
   const status = roll.offline.saveStatus
+  // While marks are being cleared, the status is still the last attempt's: it says nothing about this one.
+  const [clearingSave, setClearingSave] = useState(false)
   useEffect(() => {
-    if (!saving) return
+    if (!saving || clearingSave) return
     if (status === 'saved' && !roll.dirty) {
       setSaving(false)
       setHeld(false)
@@ -419,7 +421,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
       setSaving(false)
       setFailed(status === 'offline' ? false : status)
     }
-  }, [saving, status, roll.dirty, setSaved])
+  }, [saving, clearingSave, status, roll.dirty, setSaved])
   // A save kept on this device (no signal, a reload, a refusal) that has now gone out shows the saved
   // page too, so nobody has to guess whether the marks arrived.
   const [held, setHeld] = useState(false)
@@ -453,7 +455,9 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
       return
     }
     const onlyClears = roll.changedIds.every((id) => cleared.includes(id))
+    setClearingSave(true)
     void roll.clearAndSave(cleared).then((refused) => {
+      setClearingSave(false)
       if (refused > 0) {
         setSaving(false)
         setFailed('error')
@@ -647,7 +651,7 @@ function Roll({ section, schoolId, day, today, last, closedOn }: RollProps) {
         open={asking}
         onClose={() => setAsking(false)}
         title={t('takeAttendance.cancelTitle')}
-        description={t('takeAttendance.cancelBody', { marks: lostLine })}
+        description={t(blank ? 'takeAttendance.cancelBodyPast' : 'takeAttendance.cancelBody', { marks: lostLine })}
         presentation={desktop ? 'dialog' : 'sheet'}
         size="md"
         showCloseButton={false}

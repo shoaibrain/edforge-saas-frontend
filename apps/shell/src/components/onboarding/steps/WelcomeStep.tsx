@@ -99,7 +99,7 @@ export function WelcomeStep({ onNext }: OnboardingStepProps) {
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
         onClick={onNext}
-        className="px-8 py-3 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-base transition-colors hover:shadow-lg relative z-10"
+        className="px-fixed-32 py-3 rounded-full bg-[rgb(var(--tint))] hover:bg-[rgb(var(--tint-hover))]  dark: text-[rgb(var(--on-tint))] font-semibold text-base transition-colors hover:shadow-lg relative z-10"
       >
         Get Started
       </motion.button>
