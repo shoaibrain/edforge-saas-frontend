@@ -94,7 +94,7 @@ function FirstMessage({ schoolId, teacher, studentId, me, onStarted, onBack }: O
       thread={
         <section aria-label={teacher.name} className={phone ? 'pb-28' : 'flex min-h-0 flex-col overflow-hidden rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] shadow-raised'}>
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-            <h2 className="ef-display m-0 text-lg leading-6.5 font-semibold">{teacher.about ? t('writeTeacherAbout', { name: teacher.name, child: teacher.about.name }) : teacher.name}</h2>
+            <h2 data-clarity-mask="True" className="ef-display m-0 text-lg leading-6.5 font-semibold">{teacher.about ? t('writeTeacherAbout', { name: teacher.name, child: teacher.about.name }) : teacher.name}</h2>
             {!online && (
               <p role="status" className="m-0 text-sm text-[rgb(var(--text-secondary))]">
                 {t('offlineSend')}
