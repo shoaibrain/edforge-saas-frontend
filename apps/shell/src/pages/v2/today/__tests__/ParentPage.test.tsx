@@ -9,8 +9,9 @@ import { sampleSchoolHandlers } from '../../../../../../../test-utils/mocks/samp
 import { sampleScenarios } from '../../../../../../../test-utils/mocks/sample-school-scenarios'
 import { SAMPLE } from '../../../../../../../test-utils/fixtures/sample-school'
 
+const zone = vi.hoisted(() => ({ is: 'America/Denver' }))
 vi.mock('../../../../lib/shell-context', () => ({
-  useSettings: () => ({ timezone: 'America/Denver', currency: 'USD', currencyConfigured: true, locale: 'en-US', dateFormat: 'MMM D, YYYY' }),
+  useSettings: () => ({ timezone: zone.is, currency: 'USD', currencyConfigured: true, locale: 'en-US', dateFormat: 'MMM D, YYYY' }),
   useShell: () => ({ activeSchoolYear: undefined }),
 }))
 vi.mock('../useSchoolClock', () => ({ useSchoolClock: () => '10:48' }))
@@ -40,6 +41,13 @@ beforeAll(async () => {
 beforeEach(() => server.use(...sampleSchoolHandlers({ persona: 'parent' })))
 
 describe('a parent’s Today', () => {
+  it('says the arrival time as the school wrote it, even when its time zone couldn’t be read', async () => {
+    zone.is = 'UTC'
+    show()
+    expect(await (await card('Ethan')).findByText('At school since 8:56 AM')).toBeInTheDocument()
+    zone.is = 'America/Denver'
+  })
+
   it('has a card for each child: the mark, homework, exams and what is owed', async () => {
     show()
     const ethan = await card('Ethan')
