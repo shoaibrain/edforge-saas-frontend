@@ -133,10 +133,8 @@ export function isSchoolClosed(
   return !!calendar && (calendar.isHoliday === true || calendar.isInstructionalDay === false)
 }
 
-/** Open days when the school says nothing: Sunday to Friday for PABSON, Monday to Friday otherwise. */
-export function defaultSchoolDays(archetype: string | null | undefined): number[] {
-  return archetype === 'PABSON' ? [0, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5]
-}
+/** Open days when the school says nothing: Monday to Friday. */
+export const DEFAULT_SCHOOL_DAYS: readonly number[] = [1, 2, 3, 4, 5]
 
 /**
  * The leave a board shows (W2-E3, S3-18): the window around today (the

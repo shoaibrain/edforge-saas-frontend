@@ -153,7 +153,7 @@ vi.mock('../../../../hooks/useSectionRules', () => ({
       : undefined,
   }),
 }))
-vi.mock('../../../../hooks/useSchoolDays', () => ({ useSchoolDays: () => ({ days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], hours: null, isLoading: false }) }))
+vi.mock('../../../../hooks/useSchoolDays', () => ({ useSchoolDays: () => ({ days: ['MON', 'TUE', 'WED', 'THU', 'FRI'], hours: null, isLoading: false }), useWeekend: () => ({ weekend: [0, 6], isLoading: false }) }))
 vi.mock('../../../../hooks/useScheduleResources', () => ({
   useSchoolClassPeriods: () => ({ data: { items: [] } }),
 }))

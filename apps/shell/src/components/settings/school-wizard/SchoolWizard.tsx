@@ -178,7 +178,7 @@ export function SchoolWizard({ onCancel, onSuccess, initialLeaId, school }: Scho
         'address.country': defaultCountry,
         calendarSystem: resolvedSettings.calendarSystem,
         academicCalendarType: resolvedSettings.calendarSystem === 'bikram_sambat' ? 'annual' : 'semester',
-        schoolDays: getDefaultSchoolDays(resolvedSettings.calendarSystem),
+        schoolDays: getDefaultSchoolDays(),
         ...(initialLeaId ? { localEducationAgencyId: initialLeaId } : {}),
       }
     },

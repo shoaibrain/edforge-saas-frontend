@@ -3,7 +3,7 @@ import { cantSignIn } from '@edforge/types'
 import { leaveTypeSchema, type LeaveRequestResponseDto, type StaffResponseDto } from '@aibrains/shared-types'
 import {
   buildRoster,
-  defaultSchoolDays,
+  DEFAULT_SCHOOL_DAYS,
   leaveSeries,
   offeredLeaveTypes,
   leaveTypeKey,
@@ -95,12 +95,12 @@ describe('leave helpers', () => {
   })
 
   it('counts working days only, a half day as 0.5, and clips to the range', () => {
-    const sunFri = defaultSchoolDays('PABSON')
+    const sunFri = [0, 1, 2, 3, 4, 5]
     // Thu 2026-11-26 to Sun 2026-11-29: Thu, Fri, (Sat off), Sun.
     expect(workingDaysOff({ startDate: '2026-11-26', endDate: '2026-11-29' }, sunFri)).toBe(3)
     expect(workingDaysOff({ startDate: '2026-11-27', endDate: '2026-11-27', durationType: 'half_day_pm' }, sunFri)).toBe(0.5)
     expect(workingDaysOff({ startDate: '2026-11-20', endDate: '2026-12-10' }, sunFri, '2026-12-01', '2026-12-31')).toBe(9)
-    expect(defaultSchoolDays('GENERIC')).toEqual([1, 2, 3, 4, 5])
+    expect(DEFAULT_SCHOOL_DAYS).toEqual([1, 2, 3, 4, 5])
   })
 
   it('counts a leave on the weekly day off as no working day', () => {
@@ -115,7 +115,7 @@ describe('leave helpers', () => {
   })
 
   it('is closed on the weekly day off, a holiday or a non-instructional day', () => {
-    const sunFri = defaultSchoolDays('PABSON')
+    const sunFri = [0, 1, 2, 3, 4, 5]
     expect(isSchoolClosed('2026-11-28', sunFri)).toBe(true)
     expect(isSchoolClosed('2026-11-27', sunFri)).toBe(false)
     expect(isSchoolClosed('2026-11-27', sunFri, { isHoliday: true })).toBe(true)

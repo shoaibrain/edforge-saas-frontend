@@ -21,9 +21,8 @@ export interface SchoolClockOptions {
   today?: string
 }
 
-export function weekendDays(calendarSystem?: string | null): number[] {
-  return calendarSystem === 'bikram_sambat' ? [6] : [0, 6]
-}
+/** The weekly holiday when nothing says which days the school meets. */
+export const WEEKEND_DAYS: readonly number[] = [0, 6]
 
 export function timeOfDayGreeting(timeZone?: string | null): string {
   const part = schoolPartOfDay(timeZone)
@@ -35,7 +34,7 @@ export function timeOfDayGreeting(timeZone?: string | null): string {
 export function isWeekend(options?: SchoolClockOptions): boolean {
   const todayIso = options?.today ?? schoolToday(options?.timeZone)
   const dow = new Date(`${todayIso.slice(0, 10)}T00:00:00Z`).getUTCDay()
-  return weekendDays(options?.calendarSystem).includes(dow)
+  return WEEKEND_DAYS.includes(dow)
 }
 
 // ============================================================================

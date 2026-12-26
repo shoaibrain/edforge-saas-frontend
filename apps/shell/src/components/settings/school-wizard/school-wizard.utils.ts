@@ -62,16 +62,11 @@ export {
 // ============================================================================
 
 /**
- * Returns default operating days for a school based on its calendar system.
- * Bikram Sambat (Nepal): Sunday–Friday [0,1,2,3,4,5]
- * Gregorian (default):   Monday–Friday [1,2,3,4,5]
- * Day numbers follow JS convention: 0 = Sunday, 6 = Saturday.
+ * A new school's operating days: Monday to Friday. Saturday and Sunday are the
+ * weekly holiday, in Nepal too. Day numbers follow JS: 0 = Sunday.
  */
-export function getDefaultSchoolDays(calendarSystem: string): number[] {
-  if (calendarSystem === 'bikram_sambat') {
-    return [0, 1, 2, 3, 4, 5] // Sun–Fri
-  }
-  return [1, 2, 3, 4, 5] // Mon–Fri
+export function getDefaultSchoolDays(): number[] {
+  return [1, 2, 3, 4, 5]
 }
 
 // ============================================================================
