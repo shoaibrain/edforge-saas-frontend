@@ -41,7 +41,7 @@ export function Overview() {
 
   if (!data.schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('overview.selectSchoolDescription')}</div>
 
-  const search = <SearchBar value="" shape={isPhone ? 'field' : 'pill'} onChange={(q) => q && void navigate({ to: '/accounts', search: { q } as never })} placeholder={p('search')} />
+  const search = <SearchBar value="" shape={isPhone ? 'field' : 'pill'} onChange={(q) => q && void navigate({ to: '/accounts', search: { q } as never })} placeholder={p(can('take-payment') ? 'search' : 'searchOnly')} />
   const body = <OverviewBody data={data} />
 
   if (isPhone) {
