@@ -11,7 +11,9 @@ import { BookOpen, CircleCheck, CircleX, Clock, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, billingPeriodName, formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { useCurrency } from '@edforge/types/use-currency'
-import { Avatar, Button, GroupedList, ListRow, buttonVariants } from '@edforge/ui'
+import { useAcadFlag } from '@edforge/abac'
+import { useStudentBus } from '@edforge/api-client/hooks'
+import { Avatar, Button, GroupedList, ListRow, buttonVariants, focusRing } from '@edforge/ui'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '../../stores/app.store'
 import { useSettings, useShell } from '../../lib/shell-context'
@@ -54,6 +56,8 @@ function ChildCard({ child, schoolId, today, academicYearId }: { child: ChildPro
   const sections = useStudentSections(child.studentId, schoolId, { academicYearId })
   const classwork = useStudentClasswork(sections.data?.map((s) => s.sectionId) ?? [], schoolId)
   const invoices = useAllStudentInvoices(schoolId, child.studentId)
+  const busPages = useAcadFlag('acadBusPages')
+  const bus = useStudentBus(schoolId, busPages ? child.studentId : undefined, { role: 'Parent' })
 
   const record = attendance.data?.find((r) => r.date.slice(0, 10) === today)
   const mark = record
@@ -132,6 +136,18 @@ function ChildCard({ child, schoolId, today, academicYearId }: { child: ChildPro
             {t('familyToday.pay')}
           </Button>
         </div>
+      )}
+      {bus.data?.bus && (
+        <a
+          href={`/home/bus/${encodeURIComponent(child.studentId)}`}
+          onClick={(event) => {
+            event.preventDefault()
+            void navigate({ to: '/home/bus/$studentId', params: { studentId: child.studentId } })
+          }}
+          className={cn('inline-flex min-h-9 items-center self-start rounded text-phone-subhead font-medium text-tint no-underline hover:underline touch:min-h-11 phone:min-h-11', focusRing)}
+        >
+          {t('parentToday.pageOf.bus', { name: child.firstName })}
+        </a>
       )}
     </section>
   )

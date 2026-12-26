@@ -96,15 +96,16 @@ const KID_PAGES = [
 const ofChild = (to: string, child: ChildOfMine) => `${to}?child=${encodeURIComponent(child.studentId)}`
 
 /** `bare`: under a child's load error there's no card, so no hairline, and the row lines up with the cards' text. */
-function KidPages({ child, bare }: { child: ChildOfMine; bare?: boolean }) {
+/** `busHref`: only for a child who rides, at a school whose bus pages are on. */
+function KidPages({ child, bare, busHref }: { child: ChildOfMine; bare?: boolean; busHref?: string | null }) {
   const { t } = useTranslation('portal')
   const name = child.firstName
   return (
     <nav aria-label={t('parentToday.pages', { name })} className={cn('flex flex-wrap gap-x-6', bare ? 'px-5' : '-mb-2.5 mt-auto border-t-[0.5px] border-separator pt-1.5')}>
-      {KID_PAGES.map(({ key, to }) => (
+      {[...KID_PAGES.map(({ key, to }) => ({ key, url: ofChild(to, child) })), ...(busHref ? [{ key: 'bus' as const, url: busHref }] : [])].map(({ key, url }) => (
         <a
           key={key}
-          href={ofChild(to, child)}
+          href={url}
           aria-label={t(`parentToday.pageOf.${key}`, { name })}
           className={cn('inline-flex min-h-9 items-center rounded text-phone-subhead font-medium leading-5 text-tint no-underline hover:underline phone:min-h-11 touch:min-h-11', focusRing)}
         >
@@ -115,7 +116,7 @@ function KidPages({ child, bare }: { child: ChildOfMine; bare?: boolean }) {
   )
 }
 
-function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolId: string; child: ChildOfMine; days: FamilyDays; term?: string; feesHref: string | null; primary: boolean }) {
+function ChildCard({ schoolId, child, days, term, feesHref, primary, href }: { schoolId: string; child: ChildOfMine; days: FamilyDays; term?: string; feesHref: string | null; primary: boolean; href: Href }) {
   const w = useWords()
   const { t } = w
   const id = useId()
@@ -195,7 +196,7 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
           )}
         </div>
       )}
-      <KidPages child={child} />
+      <KidPages child={child} busHref={ride ? href('my-childs-bus', { studentId: child.studentId }) : null} />
     </section>
   )
 }
@@ -264,7 +265,7 @@ function Cards({ schoolId, list, days, term, href }: { schoolId: string; list: C
   const feesHref = href('family-fees')
   return (
     <div className="mb-5.5 grid gap-4.5 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))] phone:grid-cols-1">
-      {list.map((child, i) => <ChildCard key={child.studentId} schoolId={schoolId} child={child} days={days} term={term} feesHref={feesHref} primary={i === 0} />)}
+      {list.map((child, i) => <ChildCard key={child.studentId} schoolId={schoolId} child={child} days={days} term={term} feesHref={feesHref} primary={i === 0} href={href} />)}
     </div>
   )
 }
