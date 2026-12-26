@@ -57,6 +57,8 @@ export interface TakeAttendanceStepProps {
   onBack: () => void
   onDay: (day: string) => void
   t: Translate
+  /** Leave asked for or approved that day, said beside the mark; it never changes one. */
+  leaveOf?: (studentId: string) => string | undefined
 }
 
 export function TakeAttendanceStep(props: TakeAttendanceStepProps) {
@@ -64,10 +66,11 @@ export function TakeAttendanceStep(props: TakeAttendanceStepProps) {
   const isPhone = useIsPhone()
   // Everyone starts present on every width (P-5): one tap per exception.
   const roll = useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent: true, t })
-  return isPhone ? <PhoneRollCall {...props} closed={closed} roll={roll} /> : <DesktopRollCall {...props} closed={closed} roll={roll} />
+  const Page = isPhone ? PhoneRollCall : DesktopRollCall
+  return <Page {...props} closed={closed} roll={roll} />
 }
 
-function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBack, onDay, t, roll }: TakeAttendanceStepProps & { closed: boolean; roll: RollCall }) {
+function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBack, onDay, t, roll, leaveOf }: TakeAttendanceStepProps & { closed: boolean; roll: RollCall }) {
   const { students, entries, locked, lockedIds, readOnly, correcting, holiday, holidayReason, changedIds, lostIds, dirty, conflicts, counts, offline, nameOf } = roll
   const { formatNumber, i18n } = useAcademicsI18n()
   const language = i18n.language
@@ -287,6 +290,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
                   <RollRow
                     key={s.studentId}
                     student={s}
+                    leave={leaveOf?.(s.studentId)}
                     entry={entries[s.studentId]}
                     lock={locked.get(s.studentId) ?? null}
                     locked={lockedIds.has(s.studentId)}
@@ -357,6 +361,7 @@ function saveStateOf(status: string, online: boolean, dirty: boolean, t: Transla
 
 function RollRow({
   student,
+  leave,
   entry,
   lock,
   locked,
@@ -370,6 +375,7 @@ function RollRow({
   t,
 }: {
   student: RollCallStudent
+  leave: string | undefined
   entry: RollEntry
   lock: RollLock | null
   locked: boolean
@@ -398,6 +404,7 @@ function RollRow({
           <span className="truncate font-semibold text-[rgb(var(--text-primary))]">{student.name}</span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
             <span className="truncate">{[who, ...(saved && reasonText ? [reasonText] : [])].join(' · ')}</span>
+            {leave && <span className="flex-none font-medium text-[rgb(var(--text-secondary))]">{leave}</span>}
             {asksReason && !saved && (
               <span data-roll-detail className="inline-flex w-44 max-w-full">
                 <NativeSelect

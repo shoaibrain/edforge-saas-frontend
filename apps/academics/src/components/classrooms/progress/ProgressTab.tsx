@@ -13,6 +13,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { BookAlert, ClipboardCheck, ClipboardList, PenLine, Search, TrendingDown } from 'lucide-react'
 import { useResourcePermissions, usePermission } from '@edforge/abac'
 import { Button, Input, SegmentedControl, cn, useIsPhone } from '@edforge/ui'
+import { useStudentLeaveToday } from '@edforge/api-client/hooks'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../../stores/app.store'
 import { useAttendancePolicy } from '../../../hooks/useAttendance'
@@ -71,6 +72,9 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   const { people, marks, term, termId } = data
   const lens = search.lens === 'register' || !data.hasYear ? 'register' : 'marks'
   const focus = search.focus && (FOCUS as string[]).includes(search.focus) ? (search.focus as ProgressFocus) : null
+  // Leave shows beside the mark on the attendance step and never changes it (pending/today/needs-you).
+  const stepDay = search.date && search.date <= data.today ? search.date : data.today
+  const { by: onLeave } = useStudentLeaveToday(schoolId, stepDay, { canRead: search.mode === 'attendance' })
   const [query, setQuery] = useState('')
   const [unfinalizing, setUnfinalizing] = useState(false)
 
@@ -141,7 +145,7 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
   const panelRow = search.student ? peopleById.get(search.student) ?? null : null
 
   if (search.mode === 'attendance') {
-    const day = search.date && search.date <= data.today ? search.date : data.today
+    const day = stepDay
     return (
       <TakeAttendanceStep
         key={day}
@@ -152,6 +156,10 @@ export function ProgressTab({ section, closed = false }: { section: SectionRespo
         calendar={data.calendarSystem}
         canTake={canTakeAttendance}
         closed={closed}
+        leaveOf={(studentId) => {
+          const word = onLeave.get(studentId)
+          return word && t(`classrooms.progress.roll.leaveWord.${word.state}`)
+        }}
         onBack={closeStep}
         onDay={(d) => setSearch({ date: d === data.today ? undefined : d })}
         t={t}
