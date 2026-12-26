@@ -119,6 +119,8 @@ const bigSchool = students(({ request }) => {
   })
   return HttpResponse.json({ items: rows, hasMore: false, total: rows.length })
 })
+const LEAVE_SCHOOL = 'pending-leaving-leave-school'
+const withdraw = (answer: Parameters<typeof http.post>[1]) => http.post('/api/academics/schools/:schoolId/years/:yearId/students/:studentId/withdraw', answer)
 const ROLL = 'academics-classes-rollcall'
 const CLASSES = 'academics-classes-list'
 const scores = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/exams/:examId/scores', answer)
@@ -619,6 +621,13 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${ABSENCE}:error`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? failed('Attendance')() : undefined)), ...absentMorning],
   [`${TEXT_QUEUE}:empty`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: [], pending: 0 }))],
   [`${TEXT_QUEUE}:error`]: [http.get('/api/messages/whatsapp/queue', failed('The text queue'))],
+  // A student leaves: the record still reading, and the one write the page makes.
+  [`${LEAVE_SCHOOL}:off`]: [],
+  [`${LEAVE_SCHOOL}:offline`]: [],
+  [`${LEAVE_SCHOOL}:loading`]: [http.get(`${A}/students/:studentId`, held)],
+  [`${LEAVE_SCHOOL}:save-error`]: [withdraw(failed('The leaving day'))],
+  [`${LEAVE_SCHOOL}:done`]: [withdraw(() => new HttpResponse(null, { status: 204 }))],
+
   'pending-forms-compose:default': [http.get('/api/academics/forms/:formId', ({ params }) => (params.formId === DRAFT_FORM ? HttpResponse.json(draftForm()) : undefined))],
   'final-inquiries-public-form:default': [
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),

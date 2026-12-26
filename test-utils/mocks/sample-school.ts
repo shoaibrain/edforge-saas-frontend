@@ -36,6 +36,7 @@ import {
   sectionDto,
   studentNamed,
 } from '../fixtures/sample-school'
+import { LEAVING_PUPIL } from '../fixtures/sample-school/leaving'
 import {
   SECTIONS,
   STAFF_LEAVE,
@@ -437,7 +438,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/students/duplicate-candidates`, () => HttpResponse.json(view === 'leader' ? duplicateCandidates() : { items: [], hasMore: false, total: 0 })),
     http.get(`${A}/students/:studentId`, ({ params, request }) => {
       const s = students.find((x) => x.id === params.studentId)
-      return s ? HttpResponse.json(studentDto(s)) : notFound(new URL(request.url).pathname)
+      if (s) return HttpResponse.json(studentDto(s))
+      if (view === 'leader' && params.studentId === LEAVING_PUPIL.studentId) return HttpResponse.json(LEAVING_PUPIL)
+      return notFound(new URL(request.url).pathname)
     }),
     // The record page's read: the student, with this year's place in a grade.
     http.get(`${A}/students/:studentId/profile`, ({ params, request }) => {

@@ -22418,7 +22418,21 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "done"
+      "state": "done",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "^Moving to another school$"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Mark Preston as left$"
+          }
+        }
+      ]
     },
     "pending-leaving-leave-school--dues": {
       "status": "not built yet",
@@ -22518,7 +22532,21 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "save-error"
+      "state": "save-error",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "^Moving to another school$"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Mark Preston as left$"
+          }
+        }
+      ]
     },
     "pending-leaving-leave-school--short-reason": {
       "status": "not built yet",
@@ -29680,7 +29708,35 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "steps": [
+        {
+          "fill": {
+            "label": "^First name",
+            "text": "Joanna"
+          }
+        },
+        {
+          "fill": {
+            "label": "^Last name",
+            "text": "Bailey"
+          }
+        },
+        {
+          "click": {
+            "selector": "[role=radio]:text-is(\"Teacher\")"
+          }
+        },
+        {
+          "fill": {
+            "selector": "input[type=email]",
+            "text": "joanna.bailey@alderridge.example"
+          }
+        },
+        {
+          "top": true
+        }
+      ]
     },
     "people-staff-add-staff--as-principal": {
       "status": "not built yet",
@@ -29700,7 +29756,35 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "steps": [
+        {
+          "fill": {
+            "label": "^First name",
+            "text": "Joanna"
+          }
+        },
+        {
+          "fill": {
+            "label": "^Last name",
+            "text": "Bailey"
+          }
+        },
+        {
+          "click": {
+            "selector": "[role=radio]:text-is(\"Teacher\")"
+          }
+        },
+        {
+          "fill": {
+            "selector": "input[type=email]",
+            "text": "joanna.bailey@alderridge.example"
+          }
+        },
+        {
+          "top": true
+        }
+      ]
     },
     "people-staff-add-staff--done": {
       "status": "not built yet",
