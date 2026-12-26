@@ -59,8 +59,8 @@
   },
   {
     "pr": 1902,
-    "head": "129336a4987edd9f715167016b7aef69e8b0fd7a",
-    "verdict": "PR-1902-129336a.md",
+    "head": "1018d324d8f9b8e75801b311d6cf6cb8ef973105",
+    "verdict": "PR-1902-1018d32.md",
     "pages": [
       "people-residence-warden-roll-call"
     ]
@@ -110,6 +110,15 @@
       "academics-classes-list",
       "academics-classes-new-post",
       "final-lessons-lessons"
+    ]
+  },
+  {
+    "pr": 1955,
+    "head": "f4ec953f2f5a9e0ebe21a0ca00033c34dfba8810",
+    "verdict": "PR-1955-f4ec953.md",
+    "pages": [
+      "people-residence-out-passes",
+      "people-residence-residence-overview"
     ]
   }
 ]
