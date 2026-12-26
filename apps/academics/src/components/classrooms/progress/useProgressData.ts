@@ -8,7 +8,7 @@ import { useCurrentAcademicYear, useGradingPeriods } from '../../../hooks'
 import { useClassworkItems } from '../../../hooks/useClasswork'
 import { sectionAttendanceKeys } from '../../../hooks/useSectionAttendance'
 import { getCalendarDays, getSectionAttendanceByDate } from '../../../services/academics.service'
-import { isCurrentTerm,
+import {
   buildColumns,
   buildMarkRows,
   buildRegisterDays,
@@ -69,10 +69,7 @@ export function useProgressData(section: SectionResponseDto, schoolId: string, t
   const year = useCurrentAcademicYear(schoolId)
   const yearId = year.data?.yearId ?? ''
   const periodsQuery = useGradingPeriods(schoolId, yearId, !!yearId)
-  const periods = useMemo(
-    () => sortPeriods((periodsQuery.data ?? []) as ProgressPeriod[]).map((p) => ({ ...p, isCurrent: isCurrentTerm(p, today) })),
-    [periodsQuery.data, today],
-  )
+  const periods = useMemo(() => sortPeriods((periodsQuery.data ?? []) as ProgressPeriod[]), [periodsQuery.data])
 
   const periodsReady = !yearId || periodsQuery.isFetched
   const termId = useMemo(() => {

@@ -8,13 +8,12 @@ import { useState } from 'react'
 import { Camera, Download, FileText, FolderOpen, Plus, ShieldCheck, Trash2 } from 'lucide-react'
 import { useAcadFlag } from '@edforge/abac'
 import { useSchoolDate } from '@edforge/date-utils'
-import { Button, EmptyState, ErrorState, InlineAlert, cn, ConfirmSheet, Skeleton } from '@edforge/ui'
+import { Button, EmptyState, ErrorState, InlineAlert, cn, ConfirmSheet } from '@edforge/ui'
 import { useRemoveStudentDocument, useStudentDocuments } from '../../../hooks/useStudentDocuments'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { contentRefusal } from '../../../lib/content-refusals'
 import { formatFileSize } from '../../../lib/presigned-upload'
-import type { StudentDocumentResponseDto } from '@aibrains/shared-types'
-import type { StudentDocument } from '../../../types/wave1'
+import type { StudentDocument, StudentDocumentType } from '../../../types/wave1'
 import { AddDocumentDialog } from './AddDocumentDialog'
 
 export interface DocumentsTabProps {
@@ -23,16 +22,8 @@ export interface DocumentsTabProps {
   canEdit: boolean
 }
 
-/** The server has more kinds and states than the local type names. */
-type ServerDocument = Omit<StudentDocument, 'documentType' | 'status'> & Pick<StudentDocumentResponseDto, 'documentType' | 'status'>
-
-const ICON: Record<ServerDocument['documentType'], typeof FileText> = { photo: Camera, birth_certificate: FileText, transfer_certificate: ShieldCheck, guardian_id: FileText, admission_form: FileText, medical: FileText, counselor_note: FileText, other: FolderOpen }
-const PLAIN = 'bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]'
-const TONE: Record<ServerDocument['documentType'], string> = {
-  guardian_id: PLAIN,
-  admission_form: PLAIN,
-  medical: PLAIN,
-  counselor_note: PLAIN,
+const ICON: Record<StudentDocumentType, typeof FileText> = { photo: Camera, birth_certificate: FileText, transfer_certificate: ShieldCheck, other: FolderOpen }
+const TONE: Record<StudentDocumentType, string> = {
   photo: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
   birth_certificate: 'bg-[rgb(var(--tint-soft))] text-[rgb(var(--tint-ink))]',
   transfer_certificate: 'bg-[rgb(var(--state-warning-bg))] text-[rgb(var(--state-warning-fg))]',
@@ -68,7 +59,7 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTab
 
       {list.isLoading ? (
         <div className="flex flex-col gap-2" aria-busy="true">
-          {[0, 1].map((i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}
+          {[0, 1].map((i) => <span key={i} className="block h-16 animate-pulse rounded-2xl bg-[rgb(var(--background-tertiary))]" />)}
         </div>
       ) : list.isError ? (
         <ErrorState
@@ -118,7 +109,7 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTab
   )
 }
 
-function DocumentRow({ doc, t, onRemove }: { doc: ServerDocument; t: (key: string, values?: Record<string, unknown>) => string; onRemove?: () => void }) {
+function DocumentRow({ doc, t, onRemove }: { doc: StudentDocument; t: (key: string, values?: Record<string, unknown>) => string; onRemove?: () => void }) {
   const { format } = useSchoolDate()
   const Icon = ICON[doc.documentType]
   const kind = doc.documentType === 'other' && doc.documentTitle ? doc.documentTitle : t(`school.students.documents.type.${doc.documentType}`)
@@ -133,11 +124,6 @@ function DocumentRow({ doc, t, onRemove }: { doc: ServerDocument; t: (key: strin
         <span className="truncate text-xs text-[rgb(var(--text-secondary))]">
           {doc.fileName} · {formatFileSize(doc.fileSize)} · {t('school.students.documents.uploadedOn', { date: format(doc.uploadedAt, 'medium', { secondary: true }) })}
         </span>
-        {(doc.status === 'scanning' || doc.status === 'quarantined') && (
-          <span className={cn('text-xs font-semibold', doc.status === 'quarantined' ? 'text-[rgb(var(--state-danger-fg))]' : 'text-[rgb(var(--text-secondary))]')}>
-            {t(`school.students.documents.status.${doc.status}`)}
-          </span>
-        )}
       </span>
       {doc.downloadUrl && (
         <a

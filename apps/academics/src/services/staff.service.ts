@@ -44,6 +44,18 @@ export async function getSchoolStaff(
   }
 }
 
+/** The whole school staff, page by page (the server answers 100 at most). A picker searches only what it holds. */
+export async function getAllSchoolStaff(schoolId: string): Promise<StaffResponseDto[]> {
+  const all: StaffResponseDto[] = []
+  let cursor: string | undefined
+  do {
+    const page = await apiGet<StaffListResponseDto>(`/schools/${schoolId}/staff`, { limit: 100, ...(cursor && { cursor }) })
+    all.push(...(page.items ?? []))
+    cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+  } while (cursor)
+  return all
+}
+
 export interface SchoolStaffPageParams {
   /** First name, last name or email (≥ 2 characters). */
   search?: string

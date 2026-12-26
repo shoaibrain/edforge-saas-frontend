@@ -346,12 +346,6 @@ export function reasonNote(reason: ImportRowReason, r: Pick<ReadRow, 'dateRaw' |
       return { key: 'returningNeedsYear' }
     case 'ambiguous_match':
       return { key: 'ambiguous' }
-    case 'section_needs_year':
-      return { key: 'sectionNeedsYear' }
-    case 'section_enroll_failed':
-      return { key: 'sectionNotJoined' }
-    case 'relationship_unknown':
-      return { key: 'relationship' }
     default:
       return server
   }

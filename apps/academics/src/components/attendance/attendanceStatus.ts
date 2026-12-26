@@ -8,9 +8,7 @@ import type { AttendanceStatus } from '../../services/academics.service'
 
 export type AttendanceBucket = 'present' | 'absent' | 'excused'
 
-// `tardy` is an older mark the server still stores on some days; it reads as late.
-const BUCKET: Record<AttendanceStatus | 'tardy', AttendanceBucket> = {
-  tardy: 'present',
+const BUCKET: Record<AttendanceStatus, AttendanceBucket> = {
   present: 'present',
   late: 'present',
   remote: 'present',
@@ -22,7 +20,7 @@ const BUCKET: Record<AttendanceStatus | 'tardy', AttendanceBucket> = {
 
 /** Present / absent / excused counts for a set of marks; unmarked entries are ignored. */
 export function summarizeByBucket(
-  statuses: Array<AttendanceStatus | 'tardy' | null | undefined>,
+  statuses: Array<AttendanceStatus | null | undefined>,
 ): { present: number; absent: number; excused: number; total: number } {
   let present = 0
   let absent = 0

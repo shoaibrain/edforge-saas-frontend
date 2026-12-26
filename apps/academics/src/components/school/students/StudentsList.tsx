@@ -254,7 +254,8 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
 
   // The approved frame's error card stands alone: no head actions while the list couldn't load.
   // Admit a student is for whoever holds students:create (each school decides who); Import students sits beside it on a desktop.
-  const admit = perms.create && !empty && !denied && !failed
+  // The vice principal's Absent today is for calling, so it offers no admitting.
+  const admit = perms.create && !empty && !denied && !failed && !(persona === 'vice-principal' && preset === 'today')
   const toImport = () => void navigate({ to: '/students/import' })
   const toAdmit = () => void navigate({ to: '/students/new', search: {} as never })
   const barActions: BarAction[] | null = admit && !docked
@@ -285,7 +286,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     absentView && preset === 'today' && out.byStudent && (rows.length > 0 || waiting.length > 0) && !nobody ? (
       <p className="mb-3 text-sm text-text-secondary max-md:text-phone-footnote" aria-live="polite">
         {[
-          quiet > 0 && t('studentsList.out.noWord', { count: quiet, n: formatNumber(quiet) }),
+          quiet > 0 && t(rows.some((r) => out.byStudent!.get(r.id)?.unsure) ? 'studentsList.out.noReasonCount' : 'studentsList.out.noWord', { count: quiet, n: formatNumber(quiet) }),
           waiting.length > 0 &&
             (waitingNames.length === waiting.length && waiting.length <= 3
               ? t('studentsList.out.waiting', { count: waiting.length, classes: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(waitingNames) })
@@ -363,6 +364,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
                   row={openRow}
                   persona={persona!}
                   absence={out.byStudent?.get(openRow.id)}
+                  formatDay={formatDay}
                   t={t}
                   formatNumber={formatNumber}
                   classOf={classNameOf}
