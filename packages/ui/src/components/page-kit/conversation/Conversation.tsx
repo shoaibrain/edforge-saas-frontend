@@ -259,10 +259,10 @@ export function ConversationRow({ sub, title, at, preview, faces, unreadWord, un
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex items-baseline gap-2">
-          <b className={cn('min-w-0 flex-1 truncate text-phone-subhead leading-5.25', un ? 'font-[650]' : 'font-medium')}>{title}</b>
+          <b className={cn('min-w-0 flex-1 text-phone-subhead leading-5.25 [overflow-wrap:anywhere]', un ? 'font-[650]' : 'font-medium')}>{title}</b>
           <time className={cn(/* allow-arbitrary-spacing: the approved screen's times are 12px; text-xs is larger here */ 'text-[12px] leading-4 whitespace-nowrap tabular-nums', secondary)}>{at}</time>
         </span>
-        {sub && <span className={cn('truncate text-sm leading-5', un ? 'text-[rgb(var(--text-primary))]' : secondary)}>{sub}</span>}
+        {sub && <span className={cn('text-sm leading-5 [overflow-wrap:anywhere]', un ? 'text-[rgb(var(--text-primary))]' : secondary)}>{sub}</span>}
         <span className="flex items-start gap-2">
           <span className={cn('line-clamp-2 min-w-0 flex-1 text-sm leading-5', un ? 'text-[rgb(var(--text-primary))]' : secondary)}>{preview}</span>
           {un && (
@@ -634,7 +634,7 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
         </div>
       )}
       {tray}
-      <div className="flex items-end gap-2">
+      <div className="flex flex-wrap items-end justify-end gap-2">
         {attach && (
           <>
             <button
@@ -672,7 +672,7 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
           aria-label={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
           placeholder={t('conversation.messageTo', { to, defaultValue: 'Message {{to}}' })}
           className={cn(
-            'min-w-0 flex-1 rounded-[22px] px-3.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] [caret-color:rgb(var(--tint))]',
+            'min-w-24 flex-1 rounded-[22px] px-3.5 text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] [caret-color:rgb(var(--tint))]',
             desktopField(device),
             phone ? 'bg-transparent' : 'bg-[rgb(var(--background-tertiary))]',
             focusRing,
