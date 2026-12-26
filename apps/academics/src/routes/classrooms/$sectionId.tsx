@@ -24,9 +24,9 @@ import {
 import { z } from 'zod'
 import { readApiError } from '@edforge/api-client/errors'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
-import { Button, InlineAlert, PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState, Skeleton } from '@edforge/ui'
+import { Button, InlineAlert, PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState, NoAccess, Skeleton } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
-import { sectionKeys, useDeleteSection, useSection } from '../../hooks/useSections'
+import { sectionKeys, useDeleteSection, useSection, useSectionRoster } from '../../hooks/useSections'
 import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/useStaff'
 import { courseKeys, useCourse } from '../../hooks/useCourses'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -180,6 +180,9 @@ function ClassroomDetail() {
     placeholderData: listed,
   })
 
+  // The classroom itself answers any reader of the school; its students only its own teachers (403).
+  const roster = useSectionRoster({ sectionId, schoolId, enabled: !!section && !!schoolId })
+
   // Course fetch for subjectArea fallback (sections created before backfill)
   const { data: course } = useCourse({
     courseId: section?.courseId || '',
@@ -244,6 +247,11 @@ function ClassroomDetail() {
         </div>
       </div>
     )
+  }
+
+  // Refused the students: say so, not a class of none with actions the server would refuse.
+  if (readApiError(roster.error).status === 403) {
+    return <NoAccess page={title} title={t('classrooms.empty.noAccess')} who={t('takeAttendance.denyWho', { name: title })} />
   }
 
   // Read-only here only while the flag is on; the server refuses writes once its own lock enforces.
