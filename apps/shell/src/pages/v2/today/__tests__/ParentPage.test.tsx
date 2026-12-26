@@ -64,8 +64,9 @@ describe('a parent’s Today', () => {
 
     const anna = await card('Anna')
     expect(anna.getByText('Came in at 10:05 AM, marked late')).toBeInTheDocument()
-    expect(anna.getByText('Fees paid up')).toBeInTheDocument()
-    expect(anna.getAllByRole('link')).toHaveLength(3)
+    expect(anna.getByText('$350 due')).toBeInTheDocument()
+    expect(anna.getByText('Spring activities fee · due Feb 26')).toBeInTheDocument()
+    expect(anna.getAllByRole('link')).toHaveLength(4)
   })
 
   it('opens each child’s own attendance, grades, timetable and fees', async () => {

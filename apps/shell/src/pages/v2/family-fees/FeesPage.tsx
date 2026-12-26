@@ -78,9 +78,10 @@ function useWords() {
 
 function Pair({ label, value, className }: { label: string; value: string; className?: string }) {
   return (
-    <div className={cn('flex justify-between gap-3 border-t-[0.5px] border-separator py-2.5 text-sm leading-5.5', className)}>
-      <dt className="text-text-secondary">{label}</dt>
-      <dd className="m-0 text-right tabular-nums" data-clarity-mask="true">{value}</dd>
+    // At large text sizes a long figure takes its own line rather than leaving the card.
+    <div className={cn('flex flex-wrap justify-between gap-x-3 border-t-[0.5px] border-separator py-2.5 text-sm leading-5.5', className)}>
+      <dt className="min-w-min flex-1 text-text-secondary">{label}</dt>
+      <dd className="m-0 ml-auto text-right tabular-nums" data-clarity-mask="true">{value}</dd>
     </div>
   )
 }
@@ -137,14 +138,14 @@ function ChildBills({ fees }: { fees: ChildFees }) {
 
   return (
     <section aria-labelledby={id} className={cn(CARD, 'rounded-2xl px-4 pb-1.5 pt-4')}>
-      <div className={cn('flex items-center gap-3', bills.length ? 'mb-2' : 'mb-2.5')}>
+      <div className={cn('flex flex-wrap items-center gap-x-3', bills.length ? 'mb-2' : 'mb-2.5')}>
         <Avatar name={`${child.firstName} ${child.lastName}`} personId={child.studentId} personKind="student" size="md" decorative />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-min flex-1">
           <b id={id} className="block text-lg leading-6.5" data-clarity-mask="true">{child.firstName} {child.lastName}</b>
           <p className="m-0 text-phone-footnote leading-4.5 text-text-secondary">{w.classOf(child)}</p>
         </div>
         {bills.length ? (
-          <div className="ef-display text-phone-title3 font-[650] leading-8 tracking-tight tabular-nums" data-clarity-mask="true">{w.money(total)}</div>
+          <div className="ef-display ml-auto text-phone-title3 font-[650] leading-8 tracking-tight tabular-nums" data-clarity-mask="true">{w.money(total)}</div>
         ) : (
           <StatusWord tone="success" label={t('familyFees.paid')} />
         )}
