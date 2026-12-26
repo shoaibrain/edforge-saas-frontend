@@ -65,7 +65,8 @@ export function scheduleGroups(months: readonly MonthData[], today: string, quer
       group = { key, year: bs.year, month: bs.month, days: [] }
       groups.push(group)
     }
-    group.days.push({ day, items: byDay.get(day)! })
+    // All-day first, then by the hour.
+    group.days.push({ day, items: byDay.get(day)!.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '')) })
   }
   return groups
 }
