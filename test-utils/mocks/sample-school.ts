@@ -78,7 +78,7 @@ import { classroomComments, classroomGradebook, classroomPosts, classroomNoticeR
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
 import { coverHandlers } from './sample-school-cover'
-import { accountOf, daysLate, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
+import { accountOf, daysLate, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE, statementOf } from '../fixtures/sample-school/money'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { healthDay, healthDayFor, healthMedicine } from '../fixtures/sample-school/health-room'
@@ -982,6 +982,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const paid = FAMILY_BILLS_PAID.find((b) => b.invoice.id === params.invoiceId)
       if (persona !== 'parent' || !paid || !ownChildren?.has(paid.invoice.studentId)) return undefined
       return HttpResponse.json([paid.payment])
+    }),
+    http.get('/api/finance/schools/:schoolId/student-accounts/:accountId/statement', ({ params, request }) => {
+      if (!readsMoney(persona)) return refused('FORBIDDEN')
+      const url = new URL(request.url)
+      const statement = statementOf(String(params.accountId), url.searchParams.get('from') ?? '0000-00-00', url.searchParams.get('to') ?? '9999-12-31')
+      return statement && HttpResponse.json(statement)
     }),
     // Ranked by lateness only: the accounts with nothing late are left out, as on the server.
     http.get('/api/finance/schools/:schoolId/student-accounts/summary', () => (readsMoney(persona) ? HttpResponse.json(accountsSummary()) : refused('FORBIDDEN'))),

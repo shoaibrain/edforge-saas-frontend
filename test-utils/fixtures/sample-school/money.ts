@@ -240,3 +240,25 @@ export const FEES = (
     usage: { familyId: id, feeStructureIds: [id], invoices: students && (f.frequency === 'monthly' ? students * BILLS_SENT : students), students, billed, paid: billed, drafts: 0, draftTotal: 0, agreements: 0, neverBilled: false },
   }
 })
+
+/** One account's statement: the school's bills for it as charges, the receipts that settled them as payments. */
+export function statementOf(account: string, from: string, to: string) {
+  const bills = [...LATE_INVOICES, ...FAMILY_BILLS_PAID.map((b) => b.invoice)].filter((i) => i.studentAccountId === account)
+  if (!bills.length) return undefined
+  const paid = FAMILY_BILLS_PAID.filter((b) => b.invoice.studentAccountId === account)
+  const entries = [
+    ...bills.map((i) => ({ date: i.issuedDate!, entryType: 'invoice' as const, referenceId: i.id, description: `Invoice ${i.invoiceNumber} — ${i.studentName}`, debit: i.grandTotal, credit: 0 })),
+    ...paid.map(({ invoice, payment }) => ({ date: payment.paidAt!.slice(0, 10), entryType: 'payment' as const, referenceId: payment.id, description: `Payment ${payment.receiptNumber} via ${payment.gateway === 'stripe' ? 'Card' : 'Bank transfer'} · invoice ${invoice.invoiceNumber}`, debit: 0, credit: payment.amount })),
+  ].sort((a, b) => a.date.localeCompare(b.date))
+  let balance = 0
+  const all = entries.map((e) => ({ ...e, balance: (balance += e.debit - e.credit) }))
+  const lines = all.filter((l) => l.date >= from && l.date <= to)
+  const previousBalance = all.filter((l) => l.date < from).at(-1)?.balance ?? 0
+  const periodCharges = lines.reduce((n, l) => n + l.debit, 0)
+  const periodPayments = lines.reduce((n, l) => n + l.credit, 0)
+  return {
+    accountId: account, studentId: bills[0].studentId, schoolId: SCHOOL, studentName: bills[0].studentName, gradeLevel: bills[0].gradeLevel, currency, periodFrom: from, periodTo: to,
+    previousBalance, lines, periodCharges, periodPayments, closingBalance: previousBalance + periodCharges - periodPayments,
+    grossCharges: periodCharges, adjustments: 0, writeOffs: 0, grossReceipts: periodPayments, creditAdjustments: 0, voids: 0, refunds: 0,
+  }
+}
