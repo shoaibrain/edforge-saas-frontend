@@ -30,6 +30,9 @@ export function useVoidRequest(schoolId: string | undefined, invoiceId: string) 
     staleTime: 5 * 60 * 1000,
   }).data?.principalName
   return {
+    /** Whether a void already waits could not be checked. */
+    unchecked: requests.state === 'failed',
+    recheck: requests.refetch,
     waiting,
     mine,
     asker,
@@ -38,7 +41,7 @@ export function useVoidRequest(schoolId: string | undefined, invoiceId: string) 
     /** The accountant asks; the principal and the admin void. */
     asks: live && right === 'ask',
     /** Not yet known whether this person's cancel is a request. */
-    checking: right === 'ask' && requests.state !== 'ready' && requests.state !== 'off',
+    checking: right === 'ask' && requests.state !== 'ready' && requests.state !== 'off' && requests.state !== 'failed',
     /** The principal and the admin void without asking anyone. */
     principals: right === 'approve',
     ask: useAskForMoneyChange(schoolId ?? ''),

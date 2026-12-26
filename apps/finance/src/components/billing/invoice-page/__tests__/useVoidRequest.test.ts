@@ -45,8 +45,13 @@ describe('useVoidRequest', () => {
     expect(run(['accountant'], 'off')).toMatchObject({ asks: false, checking: false })
   })
 
-  it('offers the accountant nothing until that is known, a failed read included', () => {
-    for (const state of ['loading', 'failed', 'refused']) expect(run(['accountant'], state).checking).toBe(true)
+  it('offers the accountant nothing until that is known', () => {
+    for (const state of ['loading', 'refused']) expect(run(['accountant'], state).checking).toBe(true)
+  })
+
+  it('a failed read holds the cancel and says so, for anyone who may void', () => {
+    for (const persona of ['accountant', 'principal', 'admin']) expect(run([persona], 'failed')).toMatchObject({ unchecked: true, checking: false })
+    expect(run(['accountant']).unchecked).toBe(false)
   })
 
   it('the principal and the admin void without asking, with or without the rule', () => {
