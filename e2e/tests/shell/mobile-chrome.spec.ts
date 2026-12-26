@@ -157,7 +157,7 @@ test.describe('Phone chrome — parent', () => {
 const RAIL_PLACES: Array<[role: 'TenantAdmin' | 'Principal' | 'Teacher' | 'Accountant', places: string[]]> = [
   ['TenantAdmin', ['Today', 'Academics', 'People', 'Finance', 'Calendar', 'Settings']],
   ['Principal', ['Today', 'Academics', 'People', 'Calendar', 'Finance', 'Settings']],
-  ['Teacher', ['Today', 'Classes', 'Students', 'Calendar', 'Settings']],
+  ['Teacher', ['Today', 'Classes', 'Students', 'Calendar', 'Messages', 'Settings']],
   ['Accountant', ['Today', 'Counter', 'Accounts', 'Calendar', 'Payments', 'Bill students', 'Fee setup', 'Collections', 'Settings']],
 ]
 
