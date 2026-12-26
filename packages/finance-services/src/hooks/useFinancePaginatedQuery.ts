@@ -31,6 +31,8 @@ export interface UseFinancePaginatedQueryResult<T> {
   error: Error | null
   refetch: () => void
   totalLoaded: number
+  /** When the pages shown were read (ms); undefined before the first read. */
+  updatedAt?: number
   /** The last page read stopped at the server's search budget (see FinancePaginatedResponse.partial). */
   partial: boolean
   /** A new search is loading: the rows shown are still the last answer's. */
@@ -109,6 +111,7 @@ export function useFinancePaginatedQuery<T, TFilters = Record<string, unknown>>(
     error: query.error ?? (unread ? new Error(i18n.t('common:states.load.body')) : null),
     refetch: query.refetch,
     totalLoaded: items.length,
+    updatedAt: query.dataUpdatedAt || undefined,
     partial: query.data?.pages.at(-1)?.partial === true,
     firstPage: query.data?.pages[0],
   }
