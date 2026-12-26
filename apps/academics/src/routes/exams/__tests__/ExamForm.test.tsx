@@ -7,6 +7,7 @@
  * exam's type and grades are locked.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { AxiosError, type AxiosResponse } from 'axios'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -334,6 +335,47 @@ describe('Edit exam: saving again after part of a save failed', () => {
     await waitFor(() => expect(apiPost).toHaveBeenCalledTimes(3))
     expect(apiPost.mock.calls.map(([, body]) => (body as { courseId: string }).courseId)).toEqual(['c-math', 'c-sci', 'c-sci'])
     expect(screen.queryByText(/Someone else changed this exam/)).not.toBeInTheDocument()
+  })
+})
+
+describe('Edit exam: changing a saved paper between one mark and Theory and Practical', () => {
+  const paper = { examCourseId: 'p1', examId: 'dr', courseId: 'c-sci', courseName: 'Science', maxMarks: 100, passingMarks: 35, creditHours: 5, version: 1 }
+  const parts = [{ code: 'TH', label: 'Theory', fullMarks: 75, passMarks: 27 }, { code: 'PR', label: 'Practical', fullMarks: 25, passMarks: 9 }]
+  const splitAndSave = async () => {
+    params.current = { examId: 'dr' }
+    apiGet.mockImplementation(
+      examsApi((url) => {
+        if (url === '/academics/exams/dr') return makeExam({ examId: 'dr', examName: 'Third Terminal', status: 'draft', startDate: day(4), endDate: day(8), gradeLevels: ['9', '10'], version: 1 })
+        if (url === '/academics/exams/dr/courses') return { items: [paper], hasMore: false }
+        return undefined
+      }),
+    )
+    renderPage(<ExamEditPage />)
+    fireEvent.click(await screen.findByRole('switch', { name: /Split Science/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+  }
+
+  it('updates the paper in place, never adding or deleting it', async () => {
+    apiPatch.mockImplementation(async (_url: string, body: Record<string, unknown>) => ({ ...paper, ...body }))
+    await splitAndSave()
+    await waitFor(() => expect(navigate).toHaveBeenCalled())
+    expect(apiPatch.mock.calls.map((c) => [c[0], c[1]])).toEqual([['/academics/exams/dr/courses/p1', { components: parts, passingMarks: 36 }]])
+    expect(apiPost).not.toHaveBeenCalled()
+  })
+
+  it('says the parts were not changed, and puts the pass mark back, when the server drops them', async () => {
+    apiPatch.mockImplementation(async (_url: string, body: Record<string, unknown>) => ({ ...paper, passingMarks: body.passingMarks }))
+    await splitAndSave()
+    expect(await screen.findByText(/Theory and Practical parts weren't changed/)).toBeInTheDocument()
+    expect(apiPatch.mock.calls[1]![1]).toEqual({ maxMarks: 100, passingMarks: 35 })
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it("shows the server's refusal for a paper with marks in plain words", async () => {
+    apiPatch.mockRejectedValue(new AxiosError('Conflict', 'ERR', undefined, undefined, { status: 409, data: { statusCode: 409, code: 'EXAM_COURSE_HAS_MARKS', message: 'This subject already has marks, so its parts cannot be changed.' } } as AxiosResponse))
+    await splitAndSave()
+    expect(await screen.findByText(/Science wasn't saved: .*already has marks/)).toBeInTheDocument()
+    expect(apiPost).not.toHaveBeenCalled()
   })
 })
 

@@ -8,6 +8,6 @@ What changed for schools:
 
 Behind a flag: nothing new.
 
-Known gaps: changing a saved paper between one mark and Theory plus Practical does not save yet.
+Known gaps: changing a saved paper between one mark and Theory plus Practical works only once the matching server release is out. Until then the page says the parts were not changed.
 
-What to tell staff: to change those parts, remove the paper, save, then add it again. Do this only for a paper with no marks.
+What to tell staff: nothing.

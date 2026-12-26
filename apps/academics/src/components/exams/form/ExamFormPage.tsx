@@ -48,11 +48,11 @@ import { archetypePassPct, examGradeGroups, gradeListLabel } from '../../../lib/
 import { suggestExamName } from '../../../lib/exams/name'
 import {
   diffPapers,
+  sameComponents,
   eligibleCourses,
   paperDraftFromCourse,
   paperDraftFromSaved,
   papersFromSource,
-  paperStandards,
   paperTotals,
   pickCopySource,
   sittingOf,
@@ -514,25 +514,23 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         try {
           const res = await updateExamCourse(exam.examId, u.examCourseId, u.data as UpdateExamCourseDto)
           if (res.warnings?.length) warningsMap.set(u.draft.courseId, res.warnings)
+          // A server that can't change parts answers success and drops them: put the totals back and say so.
+          if (u.data.components !== undefined && !sameComponents(res.components, u.data.components)) {
+            const old = base.find((p) => p.examCourseId === u.examCourseId)
+            if (old && (u.data.maxMarks !== undefined || u.data.passingMarks !== undefined)) {
+              await updateExamCourse(exam.examId, u.examCourseId, { maxMarks: old.maxMarks, passingMarks: old.passingMarks })
+            }
+            failures.push({ fieldId: 'sec-subjects', message: k('errors.paperFailed', { course: u.draft.courseName, reason: k('errors.partsNotSaved') }) })
+          }
         } catch (error) {
           failures.push(failureItem(u.draft, error))
-        }
-      }
-      for (const r of diff.replace) {
-        try {
-          const res = await createExamCourse(exam.examId, papersPayload({ ...r.draft, learningStandardIds: paperStandards(r.old) }))
-          keepId(r.draft.key, res.examCourseId)
-          if (res.warnings?.length) warningsMap.set(r.draft.courseId, res.warnings)
-          await deleteExamCourse(exam.examId, r.old.examCourseId)
-        } catch (error) {
-          failures.push(failureItem(r.draft, error))
         }
       }
       for (const old of diff.remove) {
         try {
           await deleteExamCourse(exam.examId, old.examCourseId)
         } catch (error) {
-          failures.push({ fieldId: 'sec-subjects', message: k('errors.paperFailed', { course: old.courseName ?? old.courseCode ?? '', reason: parseApiError(error).message }) })
+          failures.push({ fieldId: 'sec-subjects', message: k('errors.paperFailed', { course: old.courseName ?? old.courseCode ?? '', reason: reasonOf(error) }) })
         }
       }
       if (warningsMap.size > 0) setServerWarnings(warningsMap)
