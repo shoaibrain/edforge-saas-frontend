@@ -8,7 +8,7 @@
  * move with arrows, not by dragging.
  */
 import { useState } from 'react'
-import { Navigate, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, MapPin, Trash2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
@@ -20,6 +20,7 @@ import { Field, Input } from '@edforge/ui/forms'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
 import { clock } from './parts'
+import { GoHome } from '../../components/care-transport/GoHome'
 
 interface Stop {
   key: number
@@ -203,5 +204,5 @@ export default function AddRouteRoute() {
   const on = useAcadFlag('acadBusPages')
   const { status } = useFeatureSwitches()
   if (on) return <AddRoutePage />
-  return status === 'loading' ? <LiveSkeleton /> : <Navigate to={'/home' as never} replace />
+  return status === 'loading' ? <LiveSkeleton /> : <GoHome />
 }

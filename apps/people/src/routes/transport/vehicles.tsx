@@ -7,34 +7,20 @@
  * and a paper opens as its file, not in the paper reader. Renewals are not yet
  * on Today.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Bus, ChevronDown, ChevronRight, ChevronUp, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate, useSchoolToday } from '@edforge/date-utils'
-import { useSchoolDocuments, useStaffList } from '@edforge/api-client/hooks'
+import { useStaffList } from '@edforge/api-client/hooks'
 import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { Avatar, EmptyState, LiveNotice, useIsPhone } from '@edforge/ui'
 import type { TransportRouteResponseDto, TransportVehicleResponseDto } from '@aibrains/shared-types'
-import { duePaper, paperLines, type PaperLine } from '../../lib/care-transport/papers'
+import { duePaper, type PaperLine } from '../../lib/care-transport/papers'
 import { Plate, toneText, usePaperWords } from './parts'
 import PaperSheet from './PaperSheet'
 import AddBus from './AddBus'
-
-interface Read {
-  state: string
-  lines: PaperLine[]
-  refetch: () => void
-}
-
-/** Reads one bus's papers and hands them up, so the page can put the bus that needs someone first. */
-function Papers({ schoolId, vehicleId, today, onRead }: { schoolId: string; vehicleId: string; today: string; onRead: (id: string, read: Read) => void }) {
-  const { state, data, refetch } = useSchoolDocuments(schoolId, { vehicleId })
-  useEffect(() => {
-    onRead(vehicleId, { state, lines: state === 'ready' ? paperLines(data?.items ?? [], today) : [], refetch })
-  }, [vehicleId, state, data, today, refetch, onRead])
-  return null
-}
+import BusPapers, { type PapersRead } from './BusPapers'
 
 interface Props {
   schoolId: string
@@ -54,11 +40,11 @@ export default function Vehicles({ schoolId, buses, routes, manage }: Props) {
   useFramePage({ wide: true })
   const staff = useStaffList(schoolId, { limit: 200 }, { canRead: true })
   const [adding, setAdding] = useState(false)
-  const [reads, setReads] = useState<Record<string, Read>>({})
+  const [reads, setReads] = useState<Record<string, PapersRead>>({})
   const [chosen, setChosen] = useState<string | null | undefined>()
   const [paper, setPaper] = useState<{ bus: TransportVehicleResponseDto; line: PaperLine }>()
   const [added, setAdded] = useState<string>()
-  const onRead = useCallback((id: string, read: Read) => setReads((all) => ({ ...all, [id]: read })), [])
+  const onRead = useCallback((id: string, read: PapersRead) => setReads((all) => ({ ...all, [id]: read })), [])
 
   const add = manage ? () => setAdding(true) : undefined
   useDockPlace({ shape: 'list', kind: 'Bus', jobs: add ? { 'Add a bus': { onPress: add, label: t('buses.add'), icon: Plus } } : {} })
@@ -84,7 +70,7 @@ export default function Vehicles({ schoolId, buses, routes, manage }: Props) {
   return (
     <div className="w-full">
       {items.map((b) => (
-        <Papers key={b.vehicleId} schoolId={schoolId} vehicleId={b.vehicleId} today={today} onRead={onRead} />
+        <BusPapers key={b.vehicleId} schoolId={schoolId} vehicleId={b.vehicleId} today={today} onRead={onRead} />
       ))}
       <header className="mb-4 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">

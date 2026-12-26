@@ -11,6 +11,7 @@ import { initI18n } from '@edforge/i18n'
 
 const api = vi.hoisted(() => ({ apiPost: vi.fn() }))
 const mine = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
+vi.mock('../../../components/care-transport/GoHome', () => ({ GoHome: () => <p>went to /home</p> }))
 vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<Record<string, unknown>>()), apiPost: api.apiPost }))
 vi.mock('@edforge/api-client/hooks', () => ({ useMyTrips: () => mine.value }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-hill' }))

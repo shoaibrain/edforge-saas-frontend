@@ -14,6 +14,7 @@ const PAPERS = vi.hoisted(() => ({
     { documentId: 'd2', documentType: 'vehicle_inspection', expiresOn: '2027-02-16', status: 'ready', uploadedAt: '2026-02-01' },
   ],
 }))
+vi.mock('../../../components/care-transport/GoHome', () => ({ GoHome: () => <p>went to /home</p> }))
 vi.mock('@edforge/date-utils', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   useSchoolToday: () => '2027-02-10',

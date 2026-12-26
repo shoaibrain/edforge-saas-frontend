@@ -10,16 +10,20 @@ import { AsPersona } from '../../../__tests__/as-persona'
 const SCHOOL = 'school-hill'
 const api = vi.hoisted(() => ({ apiGet: vi.fn() }))
 const reads = vi.hoisted(() => ({ routes: {} as Record<string, unknown> }))
+vi.mock('../../../components/care-transport/GoHome', () => ({ GoHome: () => <p>went to /home</p> }))
 vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<Record<string, unknown>>()), apiGet: api.apiGet }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useRoutes: () => reads.routes,
+  useStaffList: () => ({ rows: [] }),
+  useRouteRiders: () => ({ data: undefined }),
+  useSchoolDocuments: () => ({ state: 'off', data: undefined, refetch: vi.fn() }),
   useStudentRecord: (_s: string, id: string) => ({ data: { a: { firstName: 'Theo', lastName: 'Hunt' }, b: { firstName: 'Ana', lastName: 'Cruz' } }[id] }),
   useBuses: () => ({ data: { items: [{ vehicleId: 'v1', label: 'Bus 1' }, { vehicleId: 'v2', label: 'Bus 2' }] } }),
   useLiveTrips: () => ({ data: { items: [{ routeId: 'r1', tripId: 't9', direction: 'from_school', startedAt: '2027-02-10T16:10:00Z', stale: false }] } }),
 }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
-vi.mock('@edforge/date-utils', () => ({ useSchoolSettings: () => ({ timezone: 'UTC' }) }))
-vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()), Navigate: ({ to }: { to: string }) => <p>went to {to}</p>, Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }))
+vi.mock('@edforge/date-utils', () => ({ useSchoolSettings: () => ({ timezone: 'UTC' }), useSchoolToday: () => '2027-02-10', useSchoolDate: () => ({ format: (d: string) => d }) }))
+vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()), Navigate: ({ to }: { to: string }) => <p>went to {to}</p>, useNavigate: () => vi.fn() }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: () => true }))
 vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: 'ready', isOn: () => false }) }))
 

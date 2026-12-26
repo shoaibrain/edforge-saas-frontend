@@ -8,7 +8,7 @@
  * screen to edit a route yet.
  */
 import { useEffect, useState } from 'react'
-import { Navigate, useParams } from '@tanstack/react-router'
+import { useParams } from '@tanstack/react-router'
 import { BusFront, Clock, MapPin, Phone } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
@@ -21,6 +21,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
 import { routeStops, ridersThisWay, type Direction } from '../../lib/care-transport/route'
 import { clock, Plate } from './parts'
+import { GoHome } from '../../components/care-transport/GoHome'
 
 const group = 'm-0 list-none rounded-xl bg-background-secondary px-4'
 const line = 'flex gap-3 border-0 border-t-[0.5px] border-solid border-separator py-3 first:border-t-0'
@@ -225,5 +226,5 @@ export default function RouteRoute() {
   const on = useAcadFlag('acadBusPages')
   const { status } = useFeatureSwitches()
   if (on) return <RoutePage />
-  return status === 'loading' ? <LiveSkeleton /> : <Navigate to={'/home' as never} replace />
+  return status === 'loading' ? <LiveSkeleton /> : <GoHome />
 }

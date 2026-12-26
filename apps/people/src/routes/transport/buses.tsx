@@ -2,7 +2,7 @@
  * Buses (people/transport/vehicles) and one bus (people/transport/bus), both at
  * `/people/transport/buses`; `?bus=` opens the bus.
  */
-import { Navigate, useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
@@ -13,6 +13,7 @@ import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
 import Vehicles from './vehicles'
 import BusCard from './bus'
+import { GoHome } from '../../components/care-transport/GoHome'
 
 function BusesPage() {
   const { t } = useTranslation('people')
@@ -63,5 +64,5 @@ export default function BusesRoute() {
   const on = useAcadFlag('acadBusPages')
   const { status } = useFeatureSwitches()
   if (on) return <BusesPage />
-  return status === 'loading' ? <LiveSkeleton /> : <Navigate to={'/home' as never} replace />
+  return status === 'loading' ? <LiveSkeleton /> : <GoHome />
 }

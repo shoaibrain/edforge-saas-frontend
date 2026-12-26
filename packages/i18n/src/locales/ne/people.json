@@ -2280,7 +2280,32 @@
     "markedMore": "{{name}} र अरू {{count}} जना अझै {{bus}} मा चढेको देखिन्छ",
     "aChild": "एक बच्चा",
     "atSchool": "विद्यालयमा",
-    "done": "यात्रा सकियो"
+    "done": "यात्रा सकियो",
+    "titleMorning": "बिहानका यात्रा",
+    "titleAfternoon": "दिउँसोका यात्रा",
+    "routesAndBuses": "रुट र बस",
+    "minLate": "{{count}} मिनेट ढिलो",
+    "onTime": "समयमै",
+    "atSchoolAt": "विद्यालयमा {{time}}",
+    "drives": "{{name}} चलाउँछन्",
+    "helps": "{{name}} सहयोग गर्छन्",
+    "leadLate_one": "{{bus}} {{count}} मिनेट ढिलो छ।",
+    "leadLate_other": "{{bus}} {{count}} मिनेट ढिलो छ।",
+    "restOnTime": "अरू सबै समयमै छन्।",
+    "leadSeveralLate_one": "{{count}} बस ढिलो छ।",
+    "leadSeveralLate_other": "{{count}} बस ढिलो छन्।",
+    "asOf": "{{time}} सम्मको",
+    "paperEnds": "{{bus}} को {{paper}} {{date}} मा सकिन्छ",
+    "paperEnded": "{{bus}} को {{paper}} {{date}} मा सकियो",
+    "openPapers": "{{bus}} का कागजपत्र खोल्नुहोस्",
+    "ofOnBoard": "{{count}} मध्ये बसमा",
+    "thisAfternoon": "आज दिउँसो",
+    "startAt": "यात्रा {{time}} मा विद्यालयबाट सुरु हुन्छ",
+    "notRidingCount_one": "{{count}} चढ्दैनन्",
+    "notRidingCount_other": "{{count}} चढ्दैनन्",
+    "collectedCount_one": "{{count}} लाई अरूले लैजान्छन्",
+    "collectedCount_other": "{{count}} लाई अरूले लैजान्छन्",
+    "noChanges": "परिवारबाट अहिलेसम्म परिवर्तन छैन"
   },
   "gate": {
     "title": "दिउँसोको बस चढाइ",
@@ -2305,7 +2330,8 @@
     "allByBus": "रुटका सबै जना बसमा आउँछन्।",
     "hint": "बच्चा चढ्दा अनुहार ट्याप गर्नुहोस्। फिर्ता लिन फेरि ट्याप गर्नुहोस्।",
     "offline_one": "सिग्नल छैन। {{count}} ट्याप यहीँ सुरक्षित छ र आफैँ पठाइन्छ।",
-    "offline_other": "सिग्नल छैन। {{count}} ट्याप यहीँ सुरक्षित छन् र आफैँ पठाइन्छन्।"
+    "offline_other": "सिग्नल छैन। {{count}} ट्याप यहीँ सुरक्षित छन् र आफैँ पठाइन्छन्।",
+    "leaves": "{{time}} मा छुट्छ"
   },
   "buses": {
     "liveUnknown": "यो बस अहिले बाटोमा छ कि छैन भन्न सकिएन",

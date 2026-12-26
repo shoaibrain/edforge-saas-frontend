@@ -160,6 +160,7 @@ export const SWITCHES_ON = {
   acadCollectors: true,
   acadTransportPlanChanges: true,
   acadVehicleDocuments: true,
+  acadTransportGateBoarding: true,
   acadBusAides: true,
   // Behind 'internal' UI flags, which also wait for the server's switch (packages/config acad-flags).
   acadSectionClosedLock: true,
@@ -617,6 +618,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return route ? HttpResponse.json({ route, items: routeRiders(route.routeId) }) : notFound(new URL(request.url).pathname)
     }),
     http.get(`${A}/transport/vehicles/:vehicleId/documents`, ({ params }) => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: vehiclePapers(String(params.vehicleId)) }))),
+    http.get(`${A}/transport/trip-checks`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: [] }))),
     // Bus 2's trip only: Bus 1's and Bus 3's are not held, so a leader's list of the morning's trips is not whole yet.
     http.get(`${A}/transport/live`, () => (family ? refused('TRANSPORT_LIVE_SCHOOL_ONLY') : HttpResponse.json({ items: trip ? [trip] : [] }))),
     http.get(`${A}/students/:studentId/collectors`, ({ params }) =>

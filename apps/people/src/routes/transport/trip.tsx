@@ -8,7 +8,6 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Navigate } from '@tanstack/react-router'
 import { ArrowRight, Ban, Bus, Check } from 'lucide-react'
 import { formatGradeLabel, gradeSort } from '@edforge/types'
 import type { BusTripDirection } from '@aibrains/shared-types'
@@ -38,6 +37,7 @@ import {
   type Rider,
 } from '../../lib/care-transport/helper-model'
 import { useScanQueue } from '../../lib/care-transport/useScanQueue'
+import { GoHome } from '../../components/care-transport/GoHome'
 
 const card = 'rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4'
 const quiet = 'text-[rgb(var(--text-secondary))]'
@@ -449,5 +449,5 @@ export default function HelperRoute() {
   const on = useAcadFlag('acadBusPages')
   const { status } = useFeatureSwitches()
   if (on) return <HelperPage />
-  return status === 'loading' ? <LiveSkeleton /> : <Navigate to={"/home" as never} replace />
+  return status === 'loading' ? <LiveSkeleton /> : <GoHome />
 }

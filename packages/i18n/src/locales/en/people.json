@@ -2280,7 +2280,32 @@
     "markedMore": "{{name}} and {{count}} more are still marked on {{bus}}",
     "aChild": "A child",
     "atSchool": "At school",
-    "done": "Trip done"
+    "done": "Trip done",
+    "titleMorning": "Morning trips",
+    "titleAfternoon": "Afternoon trips",
+    "routesAndBuses": "Routes and buses",
+    "minLate": "{{count}} min late",
+    "onTime": "On time",
+    "atSchoolAt": "At school {{time}}",
+    "drives": "{{name}} drives",
+    "helps": "{{name}} helps",
+    "leadLate_one": "{{bus}} is {{count}} minute late.",
+    "leadLate_other": "{{bus}} is {{count}} minutes late.",
+    "restOnTime": "Everyone else is on time.",
+    "leadSeveralLate_one": "{{count}} bus is late.",
+    "leadSeveralLate_other": "{{count}} buses are late.",
+    "asOf": "As of {{time}}",
+    "paperEnds": "{{bus}}’s {{paper}} ends {{date}}",
+    "paperEnded": "{{bus}}’s {{paper}} ended {{date}}",
+    "openPapers": "Open {{bus}}’s papers",
+    "ofOnBoard": "of {{count}} on board",
+    "thisAfternoon": "This afternoon",
+    "startAt": "Trips start {{time}} from school",
+    "notRidingCount_one": "{{count}} not riding",
+    "notRidingCount_other": "{{count}} not riding",
+    "collectedCount_one": "{{count}} collected by someone else",
+    "collectedCount_other": "{{count}} collected by someone else",
+    "noChanges": "No changes from families so far"
   },
   "gate": {
     "title": "Afternoon boarding",
@@ -2305,7 +2330,8 @@
     "allByBus": "Everyone on a route is riding.",
     "hint": "Tap a face as the child climbs on. Tap again to take it back.",
     "offline_one": "No signal. {{count}} tap is saved on this device and sends by itself.",
-    "offline_other": "No signal. {{count}} taps are saved on this device and send by themselves."
+    "offline_other": "No signal. {{count}} taps are saved on this device and send by themselves.",
+    "leaves": "Leaves {{time}}"
   },
   "buses": {
     "liveUnknown": "Can’t tell right now whether this bus is out",

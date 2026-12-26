@@ -10,8 +10,11 @@ import { AsPersona } from '../../../__tests__/as-persona'
 const SCHOOL = 'school-hill'
 const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn() }))
 const gate = vi.hoisted(() => ({ on: true, trips: [] as unknown[], riders: 'ready' }))
+vi.mock('../../../components/care-transport/GoHome', () => ({ GoHome: () => <p>went to /home</p> }))
 vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<Record<string, unknown>>()), apiGet: api.apiGet, apiPost: api.apiPost }))
 vi.mock('@edforge/api-client/hooks', () => ({
+  useBuses: () => ({ data: { items: [] } }),
+  useStaffList: () => ({ rows: [] }),
   useRoutes: () => ({ state: 'ready', data: { items: [{ routeId: 'r2', name: 'Mill Creek', isActive: true, stops: [] }] }, refetch: vi.fn() }),
   useLiveTrips: () => ({ data: { items: gate.trips } }),
   useStudentList: () => ({ rows: [{ studentId: 'a', firstName: 'Theo', lastName: 'Hunt' }, { studentId: 'b', firstName: 'Lily', lastName: 'Cole' }], hasMore: false, loadingMore: false, loadMore: vi.fn() }),
@@ -23,7 +26,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
 }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => SCHOOL }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolSettings: () => ({ timezone: 'UTC' }) }))
-vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()), Navigate: ({ to }: { to: string }) => <p>went to {to}</p> }))
+vi.mock('@tanstack/react-router', async (orig) => ({ ...(await orig<Record<string, unknown>>()), Navigate: ({ to }: { to: string }) => <p>went to {to}</p>, useNavigate: () => vi.fn() }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: () => true }))
 vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: 'ready', isOn: () => gate.on }) }))
 

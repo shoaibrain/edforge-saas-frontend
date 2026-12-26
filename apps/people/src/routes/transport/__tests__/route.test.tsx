@@ -7,6 +7,7 @@ import { initI18n } from '@edforge/i18n'
 import { AsPersona } from '../../../__tests__/as-persona'
 
 const flags = vi.hoisted(() => ({ riders: 'ready' }))
+vi.mock('../../../components/care-transport/GoHome', () => ({ GoHome: () => <p>went to /home</p> }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useRoute: () => ({
     state: 'ready',

@@ -3,20 +3,20 @@
  * onto their afternoon bus. The server takes only "got on" and its undo from the office, and only
  * once the driver has started the trip (edforge #2642, switch acadTransportGateBoarding).
  *
- * Differences from the drawing, until the server has the data: no departure times, no card scan
+ * Differences from the drawing, until the server has the data: no card scan
  * (so no wrong-bus stop), no photos and no "Choose a bus aide".
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Navigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { Bus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolSettings } from '@edforge/date-utils'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { apiGet } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
-import { useLiveTrips, useRouteRiders, useRoutes, useStudentList } from '@edforge/api-client/hooks'
-import { useFramePage } from '@edforge/config/dock-place'
+import { useBuses, useLiveTrips, useRouteRiders, useRoutes, useStaffList, useStudentList } from '@edforge/api-client/hooks'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { EmptyState, ErrorState, LiveNotice, LiveSkeleton, NoAccess, Seats } from '@edforge/ui'
 import type { TransportRouteResponseDto, TripViewDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -24,6 +24,8 @@ import { rtAccess } from '../../lib/care-transport/access'
 import { schoolDay } from '../../lib/care-transport/helper-model'
 import { useScanQueue } from '../../lib/care-transport/useScanQueue'
 import type { TripCheck } from '../../lib/care-transport/trips-model'
+import { clock } from './parts'
+import { GoHome } from '../../components/care-transport/GoHome'
 
 const card = 'rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4'
 const quiet = 'text-[rgb(var(--text-secondary))]'
@@ -44,7 +46,7 @@ function useAfternoonRiders(schoolId: string, routeId: string, today: string) {
   const { isOn } = useFeatureSwitches()
   const days = isOn('acadTransportRiderDays')
   const read = useRouteRiders(schoolId, routeId, days ? { direction: 'from_school', date: today } : {})
-  const riders = read.data?.items ?? []
+  const riders = (read.data?.items ?? []).filter((r) => !r.directions || r.directions.includes('from_school'))
   const excused = (r: (typeof riders)[number]) => (r as Rider).notRiding?.find((n) => n.date === today && n.direction === 'from_school')
   return { read, riders, excused }
 }
@@ -67,9 +69,12 @@ interface BayProps {
   /** On board by the server's last answer. */
   seen: readonly string[]
   onLeft: (routeId: string, left: Left) => void
+  /** The bus on this route, and its aide's first name. */
+  bus?: string
+  aide?: string
 }
 
-function Bay({ schoolId, route, trip, today, names, seen, onLeft }: BayProps) {
+function Bay({ schoolId, route, trip, today, names, seen, onLeft, bus, aide }: BayProps) {
   const { t } = useTranslation('people')
   const { read, riders, excused } = useAfternoonRiders(schoolId, route.routeId, today)
   const queue = useScanQueue(schoolId, route.routeId, trip?.tripId)
@@ -97,12 +102,16 @@ function Bay({ schoolId, route, trip, today, names, seen, onLeft }: BayProps) {
     return other ? [{ id: r.studentId, adult: other.name }] : []
   })
 
+  const leaves = route.stops.map((s) => s.dropTime).filter(Boolean).sort()[0]
+  const name = [bus, route.name].filter(Boolean).join(' · ')
+
   return (
     <section className={card} aria-label={route.name}>
       <h2 className="m-0 flex items-baseline justify-between gap-3 text-base font-semibold">
-        {route.name}
-        {read.state === 'ready' && <small className={`font-normal ${quiet}`}>{t('gate.count', { on: on.size, total: due.length })}</small>}
+        {name}
+        {read.state === 'ready' && due.length > 0 && <small className={`font-normal ${quiet}`}>{t('gate.count', { on: on.size, total: due.length })}</small>}
       </h2>
+      <p className={`m-0 mt-1 text-sm ${quiet}`}>{[leaves && t('gate.leaves', { time: clock(leaves) }), aide && t('trips.helps', { name: aide })].filter(Boolean).join(' · ')}</p>
       {!trip && <p className={`m-0 mt-1 text-sm ${quiet}`}>{t('gate.noTrip')}</p>}
       {collected.map((c) => (
         <p key={c.id} className={`m-0 mt-1 text-sm ${quiet}`} data-clarity-mask="true">
@@ -148,9 +157,13 @@ function GatePage() {
   const personas = usePersonas()
   const allowed = rtAccess('trips-today/gate', personas) !== 'none'
   useFramePage()
+  const navigate = useNavigate()
+  useDockPlace({ shape: 'record', kind: 'Route', back: { label: t('trips.title'), onPress: () => void navigate({ to: '/transport' as never }) } })
   const routes = useRoutes(schoolId, { canRead: allowed })
   const live = useLiveTrips(schoolId, { canRead: allowed })
   const names = useNames(schoolId, allowed)
+  const buses = useBuses(schoolId, { canRead: allowed })
+  const staff = useStaffList(schoolId, { limit: 200 }, { canRead: allowed })
   // Sends what any bus has saved, also once its trip is over.
   const saved = useScanQueue(schoolId, undefined, undefined)
   const timeZone = useSchoolSettings()?.timezone || undefined
@@ -210,20 +223,23 @@ function GatePage() {
         {title}
         <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{t('gate.sub', { date, count: active.length })}</p>
       </header>
-      {headline && <h2 className="m-0 mb-4 text-xl font-semibold">{headline}</h2>}
+      {headline && <h2 className="ef-display m-0 mb-4 text-2xl font-semibold leading-8 phone:text-lg phone:leading-6">{headline}</h2>}
       {saved.unsent > 0 && saved.offline && <LiveNotice>{t('gate.offline', { count: saved.unsent })}</LiveNotice>}
       <div className="grid gap-4 lg:grid-cols-2">
         {active.map((route) => {
           const trip = live.data?.items.find((x) => x.routeId === route.routeId && x.direction === 'from_school')
+          const bus = buses.data?.items.find((b) => b.vehicleId === route.vehicleId)
           return (
             <Bay
+              bus={bus?.label}
+              aide={staff.rows.find((s) => s.staffId === (route.aideStaffId ?? bus?.aideStaffId))?.firstName}
               key={route.routeId}
               schoolId={schoolId}
               route={route}
               trip={trip}
               today={today}
               names={names}
-              seen={checks.data?.items.find((c) => c.tripId === trip?.tripId)?.leftOnBoard ?? []}
+              seen={checks.data?.items?.find((c) => c.tripId === trip?.tripId)?.leftOnBoard ?? []}
               onLeft={onLeft}
             />
           )
@@ -249,5 +265,5 @@ export default function GateRoute() {
   const { status, isOn } = useFeatureSwitches()
   if (status === 'loading') return <LiveSkeleton />
   if (on && isOn('acadTransportGateBoarding')) return <GatePage />
-  return <Navigate to={"/home" as never} replace />
+  return <GoHome />
 }
