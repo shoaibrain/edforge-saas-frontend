@@ -37,7 +37,8 @@ export function accountListParams(
     const order = search.sort === 'owed' ? { sort: 'overdueAmount' as const } : { sort: 'daysLate' as const, late: true as const }
     return { ...order, include: 'payerContact', ...enrollment, ...narrowed }
   }
-  return { ...(chip === 'all' ? {} : { hasOutstandingBalance: true as const }), ...enrollment, ...narrowed }
+  // The server orders the whole school; ordering the loaded pages here would hide a larger balance further on.
+  return { sort: 'owed', ...(chip === 'all' ? {} : { hasOutstandingBalance: true as const }), ...enrollment, ...narrowed }
 }
 
 /** The one order the server cannot page (most overdue without the contract): it stops at the first 50 and says there are no more. */
@@ -92,7 +93,7 @@ export function accountRow(a: StudentAccount): AccountRow {
   }
 }
 
-/** The loaded rows in the Grade asked for, most owed first; and every grade among them. */
+/** The loaded rows in the Grade asked for, and every grade among them. */
 export function loadedAccountsView(
   accounts: readonly StudentAccount[],
   grade: string | undefined,
@@ -101,7 +102,7 @@ export function loadedAccountsView(
 ): { rows: AccountRow[]; grades: string[] } {
   const all = accounts.map(accountRow)
   const picked = grade ? all.filter((r) => r.grade === grade) : all
-  // A ranked list (Late) keeps the server's order; otherwise most owed first.
+  // A ranked list keeps the server's order.
   const rows = ranked ? picked : picked.sort((x, y) => y.owed - x.owed || x.name.localeCompare(y.name))
   const grades = [...new Set(all.map((r) => r.grade).filter((g): g is string => !!g))].sort(compareGrades)
   return { rows, grades }
