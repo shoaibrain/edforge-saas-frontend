@@ -173,6 +173,15 @@ describe('Payments on the sample school', () => {
     expect(screen.queryByText('June Jordan')).toBeNull()
   })
 
+  it('phone: the school line is offered right under the title, before the day (SC-7)', async () => {
+    setPhone()
+    open('admin')
+    const day = await seen(/^Today · 14 payments, \$/)
+    const place = screen.getByRole('heading', { level: 1, name: 'Payments' }).nextElementSibling
+    expect(place).toHaveAttribute('data-page-school-line', '')
+    expect(place?.nextElementSibling).toBe(day)
+  })
+
   it('phone: a row opens the receipt itself', async () => {
     setPhone()
     open('accountant')

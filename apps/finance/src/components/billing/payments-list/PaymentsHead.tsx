@@ -1,7 +1,7 @@
 /**
- * The page's own head (design 2.0.4, finance `f-hd` and `f-lt`): the title,
- * the day in one line, the school on a phone and an iPad, and how old the
- * figures are. The bar takes the title once it is scrolled under.
+ * The page's own head (design 2.0.14, finance `f-hd` and `f-lt`): the title,
+ * on a phone and an iPad the school right under it (SC-7), the day in one line
+ * and how old the figures are. The bar takes the title once it is scrolled under.
  */
 import { useRef, type ReactNode } from 'react'
 import { PageSchoolLine, cn, useIsPhone, useMediaQuery, useShellScrollPart } from '@edforge/ui'
@@ -13,10 +13,10 @@ export function PaymentsHead({ title, sub, fresh, actions }: { title: string; su
   useShellScrollPart('title', ref, phone || touch)
   if (phone || touch) {
     return (
-      <header className={cn('flex flex-col', phone ? 'pt-[calc(var(--safe-top)+4px)]' : 'pt-4', fresh ? (phone ? 'mb-1' : '-mb-1') : phone ? 'mb-2' : '')}>
+      <header className={cn('flex flex-col', phone ? 'pt-[calc(var(--safe-top)+4px)]' : 'pt-4', fresh ? (phone ? '-mb-1.5' : 'mb-0.75') : phone ? '-mb-0.5' : 'mb-0.5')}>
         <h1 ref={ref} className="ef-ltitle !mb-0.5 !tracking-[-0.02em]">{title}</h1>
+        <PageSchoolLine className={phone ? '[&>button]:mb-3.5 [&>button]:mt-3.25' : '[&>button]:mb-0.5 [&>button]:mt-0'} />
         <p className="m-0 text-phone-subhead leading-5 tabular-nums text-text-secondary" data-clarity-mask="true">{sub}</p>
-        <PageSchoolLine plain />
         {fresh && <div className="mt-1">{fresh}</div>}
       </header>
     )
