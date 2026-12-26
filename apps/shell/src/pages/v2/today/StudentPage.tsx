@@ -16,6 +16,7 @@ import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useSchoolClock } from './useSchoolClock'
+import { NoSchool } from './NoSchool'
 import { useStudentToday } from './useStudentToday'
 import { useTermName, useTerms } from './useTermName'
 import { dayHref } from './day-href'
@@ -64,6 +65,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   return (
     <>
       {day.state === 'loading' && <Loading />}
+      {day.state === 'no-school' && <NoSchool />}
       {day.state === 'failed' && (
         <OverviewSection title={DAY_TITLE} rows={[]} error={<ErrorState size="inline" title="Couldn't load your timetable. The rest of Today is up to date." onRetry={day.retry} />} />
       )}
