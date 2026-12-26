@@ -17,6 +17,7 @@ import { isRefusal } from '@edforge/api-client/errors'
 import { useTranslation } from '@edforge/i18n'
 import { useAppStore } from '../../stores/app.store'
 import { useGatewayConfigs, useSaveGatewayConfig } from '@edforge/finance-services'
+import { CounterMethodsCard } from '../../components/configuration/CounterMethodsCard'
 import { GatewayConfigCard } from '../../components/configuration/GatewayConfigCard'
 import { useFinanceSettings } from '../../layouts/FinanceLayout'
 import { formatSchoolDate } from '@edforge/date-utils'
@@ -97,6 +98,7 @@ export default function PaymentGatewaysPage() {
           </div>
         ) : (
           <div className="space-y-3">
+            <CounterMethodsCard schoolId={schoolId} />
             {GATEWAYS.map((gateway) => (
               <GatewayConfigCard
                 key={gateway}

@@ -2,7 +2,8 @@
  * The router's error page (W1, S1-13, FS-11): the shell router's default error
  * component and the module splats' error component. A tab opened before a
  * deploy asks for chunks that no longer exist: that error reloads the page
- * once (handleChunkLoadError) and says so. Any other error gets the one route
+ * once (handleChunkLoadError) and says so; offline it is a lost connection, so
+ * it gets the card. Any other error gets the one route
  * error card, "This page couldn't open", with Try again and Back.
  *
  * It logs the error's name, the route id and the build id to the console
@@ -28,7 +29,8 @@ export function RouteErrorBoundary({ error, reset }: ErrorComponentProps) {
   const { t } = useTranslation('nav')
   const router = useRouter()
   const routeId = useRouterState({ select: (s) => s.matches[s.matches.length - 1]?.routeId })
-  const stale = isChunkLoadError(error)
+  const chunk = isChunkLoadError(error)
+  const stale = chunk && navigator.onLine
   const requestId = readRequestId(error)
   const [reloading, setReloading] = useState(false)
 
@@ -46,7 +48,7 @@ export function RouteErrorBoundary({ error, reset }: ErrorComponentProps) {
     )
   }
 
-  const tryAgain = stale
+  const tryAgain = chunk
     ? () => window.location.reload()
     : () => {
         reset()
