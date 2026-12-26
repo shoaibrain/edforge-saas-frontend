@@ -312,6 +312,15 @@
     "allClear": "Nothing needs you right now"
   },
   "todayPage": {
+    "missingBoarders": {
+      "title": "Missing from night attendance",
+      "missing": "Missing",
+      "tonight": "Tonight",
+      "lastNight": "Last night",
+      "unnamed": "A boarder",
+      "unchecked": "Night attendance couldn't be checked. Someone may be missing.",
+      "retry": "Try again"
+    },
     "ways": {
       "label": "Students and classes",
       "students": "Students",

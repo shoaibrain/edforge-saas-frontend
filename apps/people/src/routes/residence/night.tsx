@@ -7,6 +7,7 @@
  * stay on this device and are sent when it is back.
  */
 import { useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { ABACContext, isSampleCapture, useIsTenantAdmin } from '@edforge/abac'
 import { useNightAttendance, useOwnAccount, usePasses, useResidences, useSaveNightAttendance } from '@edforge/api-client/hooks'
@@ -45,18 +46,21 @@ export default function NightAttendanceRoute() {
   const staffId = account.data?.staffId
   const admin = useIsTenantAdmin()
   const residences = useResidences(schoolId)
+  // A link from Today names the house and the night. The server decides who may open it.
+  const asked = useSearch({ strict: false }) as { residence?: string; night?: string }
 
   const mine = useMemo(
-    () => (residences.data ?? []).filter((r) => r.isActive && (admin || (!!staffId && r.wardenStaffIds?.includes(staffId)))),
-    [residences.data, admin, staffId],
+    () => (residences.data ?? []).filter((r) => r.isActive && (admin || r.residenceId === asked.residence || (!!staffId && r.wardenStaffIds?.includes(staffId)))),
+    [residences.data, admin, staffId, asked.residence],
   )
-  const [picked, setPicked] = useState<string>()
+  const [picked, setPicked] = useState<string | undefined>(asked.residence)
   const residence = mine.find((r) => r.residenceId === picked) ?? mine.find((r) => staffId && r.wardenStaffIds?.includes(staffId)) ?? mine[0]
   const title = t('night.title')
   // A count that never left this device comes before tonight's.
   const [, setCleared] = useState(0)
   const earlier = schoolId && residence ? unsentNight(`${schoolId}:${residence.residenceId}`, today) : undefined
-  const night = earlier ?? today
+  const linked = asked.night && asked.night <= today && residence?.residenceId === asked.residence ? asked.night : undefined
+  const night = linked ?? earlier ?? today
 
   if (residences.state === 'loading' || account.state === 'loading') return <Page title={title}><LoadingState label={t('night.loading')} size="page" /></Page>
   if (residences.state === 'off') return <Page title={title}><EmptyState title={t('night.off')} /></Page>
@@ -76,7 +80,7 @@ export default function NightAttendanceRoute() {
           options={mine.map((r) => ({ value: r.residenceId, label: r.name }))}
         />
       )}
-      {earlier && (
+      {earlier && earlier === night && (
         <div role="status" className="flex flex-col items-start gap-1">
           <p className="m-0 font-semibold">{t('night.unsent', { day })}</p>
           <button
