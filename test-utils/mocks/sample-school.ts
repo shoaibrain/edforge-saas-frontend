@@ -18,23 +18,27 @@ import {
   classByKey,
   SAMPLE,
   academicYearDto,
+  credentialDtos,
   departmentDtos,
   enrollmentDto,
   familyListItem,
   name,
-  relatedId,
   schoolDto,
   sessionPersona,
+  staffDirectoryDto,
+  relatedId,
   SAMPLE_PHOTO,
   staffDto,
   studentDto,
   studentProfileDto,
   workspaceSettingsDto,
+  sectionDto,
   studentNamed,
 } from '../fixtures/sample-school'
 import {
   SECTIONS,
   STAFF_LEAVE,
+  STAFF_LEAVE_HISTORY,
   STUDENT_LEAVE,
   ownLeave,
   studentLeaveQueue,
@@ -231,6 +235,7 @@ function receiptDelivery(paymentId: string): object[] {
 }
 const STAMPED = '2027-02-01T15:00:00.000Z'
 
+const LEADER_PERSONAS = new Set(['admin', 'principal', 'vice-principal'])
 const ownSections = () => STUDENT_DAY.map((c, i) => ({ sectionId: `own-${i + 1}`, sectionName: c.subject, courseId: `own-course-${i + 1}`, courseName: c.subject, teacherName: c.teacher }))
 
 /** The fall term's final marks, published at its end; the winter term's are not final yet. */
@@ -501,6 +506,20 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const s = sectionById(params.sectionId)
       return s && !family ? HttpResponse.json(lessonList(s)) : refused('FORBIDDEN')
     }),
+    http.get(`${A}/sections/class-teachers`, ({ request }) => {
+      const staffId = new URL(request.url).searchParams.get('staffId')
+      const kept = SAMPLE.classes.filter((c) => sectionDto(c).primaryTeacherId && (!staffId || c.homeroomStaffId === staffId))
+      const ids = [...new Set(kept.map((c) => c.homeroomStaffId))]
+      return family
+        ? refused('FORBIDDEN')
+        : HttpResponse.json({
+            academicYearId: SAMPLE.year.id,
+            items: ids.map((id) => ({
+              staffId: id,
+              sections: kept.filter((c) => c.homeroomStaffId === id).map((c) => ({ sectionId: c.id, sectionName: c.name, gradeLevel: c.gradeLevel, sectionLetter: c.section || 'A' })),
+            })),
+          })
+    }),
     http.get(`${A}/sections/:sectionId`, ({ params, request }) => {
       const s = sectionById(params.sectionId)
       return s ? HttpResponse.json(s.dto) : notFound(new URL(request.url).pathname)
@@ -656,10 +675,18 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/staff', ({ request }) => HttpResponse.json(page((drawn ? staffInOrder : SAMPLE.staff).map((p) => ({ ...staffDto(p), photoUrl: SAMPLE_PHOTO })), new URL(request.url), 100))),
     // Before staff/:staffId, which would read "summary" as an id.
     http.get('/api/staff/summary', () => HttpResponse.json(staffSummary())),
-    http.get('/api/staff/:staffId/leave', ({ params }) => HttpResponse.json({ items: me?.staffId && params.staffId === me.staffId ? ownLeave(me.staffId) : STAFF_LEAVE.filter((l) => l.staffId === params.staffId), hasMore: false })),
+    // Your own leave is the list My leave draws; anyone else's is the school's month and the year before it.
+    http.get('/api/staff/:staffId/leave', ({ params }) => HttpResponse.json({ items: me?.staffId && params.staffId === me.staffId ? ownLeave(me.staffId) : [...STAFF_LEAVE, ...STAFF_LEAVE_HISTORY].filter((l) => l.staffId === params.staffId), hasMore: false })),
+    http.get('/api/staff/:staffId/credentials', ({ params }) => {
+      const p = SAMPLE.staff.find((x) => x.id === params.staffId)
+      return HttpResponse.json({ items: p ? credentialDtos(p) : [] })
+    }),
     http.get('/api/staff/:staffId', ({ params, request }) => {
       const p = SAMPLE.staff.find((x) => x.id === params.staffId)
-      return p ? HttpResponse.json(staffDto(p)) : notFound(new URL(request.url).pathname)
+      if (!p) return notFound(new URL(request.url).pathname)
+      // A colleague reads the directory projection: leaders, the organization admin and the person get the record (#2375).
+      const full = !persona || LEADER_PERSONAS.has(persona) || me?.staffId === p.id
+      return HttpResponse.json(full ? staffDto(p) : staffDirectoryDto(p))
     }),
     http.get('/api/schools/:schoolId/leave', ({ request }) => {
       const q = new URL(request.url).searchParams

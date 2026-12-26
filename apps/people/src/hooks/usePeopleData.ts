@@ -387,6 +387,16 @@ export interface LedClass {
 }
 
 /**
+ * What to name when reading a teacher's classes. The server refuses that read with
+ * no school to everyone but the tenant admin, who keeps reading across all schools.
+ * Null: no school to name yet, so don't read.
+ */
+export function useTeacherClassesScope(schoolId: string | null): { schoolId?: string } | null {
+  const admin = useIsTenantAdmin()
+  return admin ? {} : schoolId ? { schoolId } : null
+}
+
+/**
  * Open classes a staff member is the teacher of record on (#1736). The school
  * decides who takes them over; the status dialog only warns. Null while unread
  * or when the read fails.
