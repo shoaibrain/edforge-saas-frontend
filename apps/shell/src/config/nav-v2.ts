@@ -133,8 +133,14 @@ const OWNED_ON_UAT: Readonly<Record<string, string>> = {
 /** Pages on uat behind a switch: linked only for a caller who says the switch is on. */
 const SWITCHED_ON_UAT: ReadonlySet<string> = new Set(['/home/bus/$studentId'])
 
+/**
+ * Pages built but still on trial: in the menu only on the builds bundler/uat-build.ts marks,
+ * and there only for a school with the page's own switch on (META `requiresAcadFlag`).
+ */
+const TRIAL_ON_UAT: ReadonlySet<string> = new Set(['/people/residence', '/people/residence/rooms', '/people/residence/night-attendance'])
+
 /** A place's route on uat for a role, or null when it has no page there yet. `busPages`: acadBusPages is on for this school. */
-export function routeOnUat(placeId: string, role: V2Role, busPages = false): string | null {
+export function routeOnUat(placeId: string, role: V2Role, busPages = false, onTrial = import.meta.env.PUBLIC_UAT_PAGES === 'on'): string | null {
   // A v2 page built for the role opens at the design's route (pages/v2/<place>), once the router shows it there.
   if (isPlaceWired(placeId) && hasV2Page(placeId, role)) return ROUTES[placeId] ?? null
   const own = ROLE_ON_UAT[role]
@@ -142,6 +148,7 @@ export function routeOnUat(placeId: string, role: V2Role, busPages = false): str
   const route = ROUTES[placeId]
   if (!route) return null
   if (busPages && SWITCHED_ON_UAT.has(route)) return route
+  if (onTrial && TRIAL_ON_UAT.has(route)) return route
   return route in ON_UAT ? ON_UAT[route] : route
 }
 
@@ -184,6 +191,7 @@ interface PlaceMeta {
   permission?: NavItem['permission']
   requiresActiveSchool?: boolean
   requiresSchoolFeature?: NavItem['requiresSchoolFeature']
+  requiresAcadFlag?: NavItem['requiresAcadFlag']
 }
 
 /** What the frame needs to draw each place that has a page on uat. */
@@ -215,9 +223,9 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   collections: { labelKey: 'collections', icon: LayoutGrid, permission: BILLING_VIEW },
   // No page on uat yet (ON_UAT null): drawn only for the capture build's sample school, so none asks for a permission.
   'sick-bay': { labelKey: 'healthRoom', icon: HeartPulse },
-  care: { labelKey: 'care', icon: BedDouble },
-  rooms: { labelKey: 'rooms', icon: DoorOpen },
-  'night-attendance': { labelKey: 'night', icon: Moon },
+  care: { labelKey: 'care', icon: BedDouble, requiresActiveSchool: true, requiresAcadFlag: 'acadResidential' },
+  rooms: { labelKey: 'rooms', icon: DoorOpen, requiresActiveSchool: true, requiresAcadFlag: 'acadResidential' },
+  'night-attendance': { labelKey: 'night', icon: Moon, requiresActiveSchool: true, requiresAcadFlag: 'acadResidential' },
   'drive-mode': { labelKey: 'drive', icon: Bus },
   'helper-trip': { labelKey: 'trip', icon: Route },
   timetable: { labelKey: 'timetable', icon: CalendarClock },
@@ -242,6 +250,7 @@ export interface V2Place {
   permission?: NavItem['permission']
   requiresActiveSchool?: boolean
   requiresSchoolFeature?: NavItem['requiresSchoolFeature']
+  requiresAcadFlag?: NavItem['requiresAcadFlag']
 }
 
 const GLYPHS = new Set<string>([
@@ -282,6 +291,7 @@ function placeOf(entry: NavEntry, role: V2Role, every: boolean): V2Place | null 
     permission: meta.permission,
     requiresActiveSchool: meta.requiresActiveSchool,
     requiresSchoolFeature: meta.requiresSchoolFeature,
+    requiresAcadFlag: meta.requiresAcadFlag,
   }
 }
 
@@ -460,6 +470,7 @@ function toNavItem(place: V2Place): NavItem {
     permission: place.permission,
     requiresActiveSchool: place.requiresActiveSchool,
     requiresSchoolFeature: place.requiresSchoolFeature,
+    requiresAcadFlag: place.requiresAcadFlag,
   }
 }
 
