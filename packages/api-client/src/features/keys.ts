@@ -133,6 +133,7 @@ export const FEATURE_KEYS = [
   // switch: on by default, off only in a local build (PUBLIC_FEATURE_SWITCHES=-v2Frame). It comes
   // out before the final uat to main pull request.
   'v2Frame',
+  'acadAddClass',
 ] as const
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number]
