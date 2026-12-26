@@ -39,9 +39,15 @@ export function ImportSteps({ steps, current, variant, className }: ImportStepsP
           ))}
         </span>
         <span className="text-phone-footnote leading-4.5">
-          <b className="font-semibold text-[rgb(var(--text-primary))]">{shown?.label}</b>{' '}
+          <b className="font-semibold text-[rgb(var(--text-primary))]">{current === null ? t('importKit.stepsFinished') : shown?.label}</b>{' '}
           <span className="text-[rgb(var(--text-secondary))]">
-            · {t('importKit.stepOf', { n: n(Math.min(at, list.length - 1) + 1), total: n(list.length) })}
+            ·{' '}
+            {current === null
+              ? t('importKit.allSteps', { total: n(list.length) })
+              : t('importKit.stepOf', {
+                  n: n(Math.min(at, list.length - 1) + 1),
+                  total: n(list.length),
+                })}
           </span>
         </span>
       </div>

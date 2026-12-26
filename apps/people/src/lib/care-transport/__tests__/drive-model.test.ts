@@ -44,3 +44,7 @@ describe('drive model', () => {
     expect(readStoredRun({ getItem: () => JSON.stringify({ routeId: 'r', tripId: 't', startedAt: 's', direction: 'to_school' }) })).toMatchObject({ tripId: 't' })
   })
 })
+
+it('knows the refusal for a missing bus helper', () => {
+  expect(classifyFailure({ response: { status: 409, data: { code: 'TRANSPORT_AIDE_REQUIRED' } } })).toBe('aide-needed')
+})

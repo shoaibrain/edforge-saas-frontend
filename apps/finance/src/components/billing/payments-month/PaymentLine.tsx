@@ -24,7 +24,7 @@ export function PaymentLine({ grade, receipt, method, flags }: { grade?: string;
     { part: 'flags', text: clean(flags), className: `${fit} shrink-[100]` },
   ].filter((p) => p.text)
   return (
-    <span className="flex min-w-0">
+    <span className="flex min-w-0 @max-[10rem]:flex-wrap @max-[10rem]:*:whitespace-normal @max-[10rem]:*:break-words">
       {parts.map((p, i) => (
         <span key={p.part} data-part={p.part} className={p.className}>
           {i > 0 ? sep : ''}

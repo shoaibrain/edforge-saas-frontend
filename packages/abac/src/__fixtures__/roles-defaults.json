@@ -45,7 +45,7 @@
         "education-organizations:view",
         "staff-assignments:view,create,edit",
         "employment-history:view",
-        "billing:view,create,edit",
+        "billing:view",
         "gradelevels:view,edit",
         "exams:view,create,update,transition",
         "exam-scores:enter",
