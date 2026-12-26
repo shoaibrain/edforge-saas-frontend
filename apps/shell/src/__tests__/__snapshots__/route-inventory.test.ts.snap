@@ -97,6 +97,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /home
 /home/bus/$studentId
 /login
+/messages
 /onboarding
 /parent-portal
 /parent-portal/attendance

@@ -28,7 +28,7 @@ vi.mock('@edforge/finance-services', () => ({
   useSearchStudents: () => ({ data: [], isFetching: false }),
   useLoadSchoolFamilies: () => () => {},
 }))
-vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas ?? ['admin'], useIsTenantAdmin: () => h.admin }))
+vi.mock('@edforge/abac', () => ({ usePermission: () => true, usePersonas: () => h.personas ?? ['admin'], useIsTenantAdmin: () => h.admin }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (sel: (s: { activeSchoolId: string }) => unknown) => sel({ activeSchoolId: 'school-1' }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => '2026-12-16' }))

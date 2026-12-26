@@ -24,6 +24,7 @@ import { PERIOD_ROLL } from '../../test-utils/fixtures/sample-school/drawn'
 import { LATE_INVOICES } from '../../test-utils/fixtures/sample-school/money'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
 import { coverPeriod } from '../../test-utils/mocks/sample-school-cover'
+import { LEAVING_PUPIL } from '../../test-utils/fixtures/sample-school/leaving'
 import { serveHandlers } from './msw-route'
 import { AUTH_STORAGE_KEY } from './role-data.mjs'
 
@@ -51,8 +52,8 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   ['academics-exams-exam', () => ({ examId: WINTER_EXAM.examId })],
   ['academics-exams-results', () => ({ examId: SAMPLE_EXAMS.find((e) => e.examName === 'Fall term exams')!.examId })],
   ['academics-exams-', () => ({ examId: UNIT_TEST.examId })],
-  // Drawn on Preston Sullivan, whom the design's data file does not have: left unfilled until it does.
-  ['pending-leaving-leave-school', () => ({ studentId: '$studentId' })],
+  // Drawn on Preston Sullivan, whom the design's data file does not have: a made-up record, on no roll.
+  ['pending-leaving-leave-school', () => ({ studentId: LEAVING_PUPIL.studentId })],
   ['people-staff-give-login', () => ({ staffId: staffNamed('Rebecca Sanders').id })],
   // The profile's other three people, and their own pages (design 2.0.2).
   ['people-staff-staff-profile--office', () => ({ staffId: staffNamed('Nathan Lawson').id })],
@@ -162,11 +163,14 @@ export async function mockSampleSchool(page: Page, opts: { persona: string; /** 
     schools: FEW_SCHOOLS.map((o) => o.id),
     activeSchoolYear: SAMPLE.year.id,
   }))
-  await gets(page, '**/api/schools?**', () => ({
+  // The workspace's schools, asked for with a query (the Schools page) or without one (Add staff).
+  const schools = () => ({
     items: [
       schoolDto(),
       ...SAMPLE.otherSchools.slice(0, FEW_SCHOOLS.length - 1).map((o) => ({ ...schoolDto(), schoolId: o.id, schoolCode: o.mark, name: o.name, shortName: o.name, address: { street1: o.town, city: o.town, state: school.address.state, zipCode: school.address.zipCode, country: 'USA' }, studentCount: undefined, staffCount: undefined, teacherCount: undefined })),
     ],
     hasMore: false,
-  }))
+  })
+  await gets(page, '**/api/schools', schools)
+  await gets(page, '**/api/schools?**', schools)
 }

@@ -762,6 +762,18 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
+// Messages (design v2): every role writes and reads here.
+const messagesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages',
+  component: placePage('messages', NotFound),
+  validateSearch: (search: Record<string, unknown>): { view?: string; c?: string; about?: string } => ({
+    ...(typeof search.view === 'string' ? { view: search.view } : {}),
+    ...(typeof search.c === 'string' ? { c: search.c } : {}),
+    ...(typeof search.about === 'string' ? { about: search.about } : {}),
+  }),
+})
+
 // The design's address for a parent's Fees. A role with no v2 page goes to the old one's address.
 const OldFees = () => <Navigate to="/parent-portal/fees" replace />
 const feesRoute = createRoute({
@@ -994,6 +1006,7 @@ const routeTree = rootRoute.addChildren([
     academicsClassroomRoute,
     academicsRoute,
     calendarRoute,
+    messagesRoute,
     feesRoute,
     financeRoute,
     ...shellLegacyRoutes,
