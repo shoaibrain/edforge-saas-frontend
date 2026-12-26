@@ -226,6 +226,7 @@ export {
   type DrawerFooterProps,
   type DrawerPresentation,
 } from './components/Drawer'
+export { SaveConflictSheet, type ConflictRow, type SaveConflictText } from './components/SaveConflictSheet'
 export {
   Sheet,
   useInSheet,
