@@ -23,6 +23,7 @@ import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
+import { configuration } from './sample-school'
 
 const T = '/api/academics/transport'
 const TODAY = SAMPLE.now.date
