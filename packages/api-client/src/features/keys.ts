@@ -55,6 +55,8 @@ export const FEATURE_KEYS = [
   'acadTransport',
   'acadTransportGateBoarding',
   'acadBusTracking',
+  'acadCollectors',
+  'acadTransportPlanChanges',
   'acadQrScan',
   'acadDevices',
   'acadLibrary',
