@@ -124,12 +124,12 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
 
         <GroupedList aria-label={k('payer')}>
           <ListRow
-            leading={<Avatar decorative name={name || '?'} src={personPicture('student', child?.studentId ?? p.payerAccount?.studentId)} size="lg" className="max-h-[48px] max-w-[48px] ring-0" />}
             title={
-              // One wrapping line: at large text on a narrow phone the amount drops under the name instead of drawing over it.
-              <span className="flex flex-wrap items-center justify-between gap-x-3">
-                <span className="min-w-0">
-                  <b className="block font-semibold wrap-break-word">{name}</b>
+              // Picture, name and amount wrap as one line: at large text on a narrow phone they stack instead of drawing over each other.
+              <span className="flex flex-wrap items-center gap-x-3">
+                <Avatar decorative name={name || '?'} src={personPicture('student', child?.studentId ?? p.payerAccount?.studentId)} size="lg" className="ring-0" />
+                <span className="min-w-min grow basis-0">
+                  <b className="block font-semibold">{name}</b>
                   {child?.grade && <span className="block text-sm text-[rgb(var(--text-secondary))] phone:text-phone-footnote phone:text-[rgb(var(--text-tertiary))]">{gradeLabelOf(child.grade, t)}</span>}
                 </span>
                 {!p.loading && (
