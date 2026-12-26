@@ -16,16 +16,15 @@ import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { adShort, copyVerdicts, daysPastDue, dayLabel, monthName, tokenKey, type WhoToken } from '../../../lib/finance'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { AccountCard } from './AccountCard'
-import { DueChoice } from './DueChoice'
 import { ManyPreview } from './ManyPreview'
 import { BillDone } from './BillDone'
 import { DiscountDialog, OneOffDialog } from './BillDialogs'
 import { DraftNotice, RepeatedFeeNotice } from './BillNotices'
-import { BillingCalendar } from './BillingCalendar'
 import { GuardianNote, Paper, Stack } from './BillPreview'
 import { FeeList } from './FeeList'
 import { useBillPage } from './useBillPage'
 import { useCalendarSlots } from './useCalendarSlots'
+import { PeriodChoice } from './PeriodChoice'
 import { WhoField } from './WhoField'
 import { AgreementActiveDialog } from '../AgreementActiveDialog'
 import { useIsConcessionApprover } from '@edforge/abac'
@@ -188,7 +187,22 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
           <TaskStep id="bill-for" n={2} title={k('period.title')} done={!!firstLabel} value={firstLabel ? (p.labels.length > 1 ? k('labelsCount', { count: p.labels.length }) : firstLabel) : undefined}>
             <div className="flex flex-col gap-3">
             {p.year ? (
-              <BillingCalendar year={slots.year} terms={slots.terms} months={slots.months} pick={p.pick} onPick={p.setPick} />
+              <PeriodChoice
+                year={slots.year}
+                terms={slots.terms}
+                months={slots.months}
+                pick={p.pick}
+                onPick={p.setPick}
+                due={{
+                  due: dayLabel(p.dueDate, p.calendar, lang),
+                  dueAd: adShort(p.dueDate, lang),
+                  preset: p.preset,
+                  onPreset: p.setPreset,
+                  monthName: monthName(p.dueMonth, p.calendar, lang),
+                  showEarlier: p.showEarlier,
+                  onShowEarlier: p.setShowEarlier,
+                }}
+              />
             ) : p.yearsFailed ? (
               <p role="alert" className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-[rgb(var(--text-secondary))]">
                 {k('period.readFailed')}
@@ -197,16 +211,6 @@ export function BillStudentsPage({ schoolId, initial }: { schoolId: string; init
             ) : (
               p.yearsLoading && <p role="status" className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k('blocked.loading')}</p>
             )}
-            {firstLabel && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{k(`period.note.${p.labels.length > 1 ? 'months' : p.periodKind}`, { count: p.labels.length })}</p>}
-            <DueChoice
-              due={dayLabel(p.dueDate, p.calendar, lang)}
-              dueAd={adShort(p.dueDate, lang)}
-              preset={p.preset}
-              onPreset={p.setPreset}
-              monthName={monthName(p.dueMonth, p.calendar, lang)}
-              showEarlier={p.showEarlier}
-              onShowEarlier={p.setShowEarlier}
-            />
             </div>
           </TaskStep>
 

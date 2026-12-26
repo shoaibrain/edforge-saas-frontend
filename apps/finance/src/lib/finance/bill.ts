@@ -154,9 +154,8 @@ export function termState(term: TermBand, schoolToday: string, billed: boolean):
 }
 
 /** The pick a page opens on: the term the school is in, else this month. */
-export function defaultPick(terms: readonly TermBand[], schoolToday: string, kind: CalendarKind): PeriodPick {
-  const term = terms.find((t) => t.startDate <= schoolToday && schoolToday <= t.endDate)
-  return term ? { kind: 'term', termId: term.id } : { kind: 'months', keys: [monthKey(monthOf(schoolToday, kind))] }
+export function defaultPick(schoolToday: string, kind: CalendarKind): PeriodPick {
+  return { kind: 'months', keys: [monthKey(monthOf(schoolToday, kind))] }
 }
 
 /** The months a term covers, by its first and last day. */

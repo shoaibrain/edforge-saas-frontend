@@ -62,7 +62,7 @@ export function useBillPage(schoolId: string, initial?: { studentId: string; stu
   const one = who.resolved.one
 
   const [chosenPick, setPick] = useState<PeriodPick | null>(null)
-  const pick = chosenPick ?? (year ? defaultPick(terms, today, calendar) : null)
+  const pick = chosenPick ?? (year ? defaultPick(today, calendar) : null)
   // "2083", not the year record's name (a school may name it "2083-academic-year").
   const yearLabel = year ? String(monthOf(year.startDate, calendar).year) : ''
   const periods = periodsOf(pick, months, terms, yearLabel)
