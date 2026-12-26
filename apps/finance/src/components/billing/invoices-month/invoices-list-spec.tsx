@@ -160,15 +160,18 @@ export function invoicesListSpec(c: InvoicesSpecContext): ListSpec<Invoice> {
       value: (inv) => {
         const draft = inv.status === 'draft'
         const days = daysPastDue(inv.dueDate, c.schoolToday)
+        const status = isLate(inv, c.schoolToday) ? (
+          <span className={cn('block text-xs font-bold', lateText(days))}>{k('table.daysLate', { count: days })}</span>
+        ) : !draft && inv.amountDue > 0 && days <= 0 ? (
+          <span className="block text-xs font-semibold text-[rgb(var(--area-finance-ink))]">{days === 0 ? k('table.dueToday') : k('table.inDays', { count: -days })}</span>
+        ) : null
+        const ad = bs ? adShort(inv.dueDate, c.lang) : null
+        // Two lines at most, so the first row fits a 1280×800 screen: the AD date gives its line to the status.
         return (
           <>
-            <span className="block whitespace-nowrap text-[rgb(var(--text-primary))]">{dayLabel(inv.dueDate, c.calendar, c.lang)}</span>
-            {bs && <span className="block text-xs text-[rgb(var(--text-tertiary))]">{adShort(inv.dueDate, c.lang)}</span>}
-            {isLate(inv, c.schoolToday) ? (
-              <span className={cn('block text-xs font-bold', lateText(days))}>{k('table.daysLate', { count: days })}</span>
-            ) : !draft && inv.amountDue > 0 && days <= 0 ? (
-              <span className="block text-xs font-semibold text-[rgb(var(--area-finance-ink))]">{days === 0 ? k('table.dueToday') : k('table.inDays', { count: -days })}</span>
-            ) : null}
+            <span className="block whitespace-nowrap text-[rgb(var(--text-primary))]" title={ad ?? undefined}>{dayLabel(inv.dueDate, c.calendar, c.lang)}</span>
+            {ad && <span className={status ? 'sr-only' : 'block text-xs text-[rgb(var(--text-tertiary))]'}>{ad}</span>}
+            {status}
           </>
         )
       },
