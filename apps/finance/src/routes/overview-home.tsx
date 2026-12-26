@@ -192,6 +192,23 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
       <Collected amount={data.collected.amount} billed={data.collected.billed} term={data.collected.term} money={money} />
     )
 
+    // Without the term's read the line above falls back to the year, so say what is missing.
+    const termUnread = data.termFailed && (
+      <section className="mb-5.5">
+        <ErrorState size="inline" title={k('termFailed')} onRetry={data.retryTerm} />
+      </section>
+    )
+    const feesUnread = nothingBilled && fees.isError && (
+      <section className="mb-5.5">
+        <ErrorState size="inline" title={k('feesFailed')} onRetry={() => void fees.refetch()} />
+      </section>
+    )
+    const totalUnread = data.totalFailed && !data.payments.isError && (
+      <section className="mb-5">
+        <ErrorState size="inline" title={k('totalFailed')} onRetry={data.retryTotal} />
+      </section>
+    )
+
     // Without a money job the row holds Reports alone, which a computer shows in the header instead.
     const jobs = (
       <div className={cn('mb-10.5 flex flex-wrap gap-2 phone:mb-2', !mayTake && !mayBill && 'hidden phone:flex touch:flex')} aria-label={k('jobs')} role="group">
@@ -262,6 +279,12 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
         </div>
       </Group>
     ) : null
+    const receivedBlock = (
+      <>
+        {totalUnread}
+        {today}
+      </>
+    )
 
     if (summary.isError) {
       return (
@@ -280,15 +303,16 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
               </Button>
             </span>
           </InlineAlert>
-          {today}
+          {termUnread}
+          {receivedBlock}
         </>
       )
     }
-    if (phone) return <>{task}{collected}{jobs}{drawer}{calls}{owed}{today}</>
+    if (phone) return <>{feesUnread}{task}{collected}{termUnread}{jobs}{drawer}{calls}{owed}{receivedBlock}</>
     return (
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div className="min-w-0">{task}{collected}{jobs}{calls}</div>
-        <div className="min-w-0">{drawer}{owed}{today}</div>
+        <div className="min-w-0">{feesUnread}{task}{collected}{termUnread}{jobs}{calls}</div>
+        <div className="min-w-0">{drawer}{owed}{receivedBlock}</div>
       </div>
     )
   }

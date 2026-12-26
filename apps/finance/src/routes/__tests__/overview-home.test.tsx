@@ -193,6 +193,18 @@ describe('Finance overview', () => {
     expect(await screen.findByText('Received today · 2 payments, $900')).toBeInTheDocument()
   })
 
+  it.each([
+    ['grading-periods', 'This term’s figures didn’t load'],
+    ['/payments/summary', 'Today’s total didn’t load'],
+    ['fee-structures', 'The fee plans didn’t load'],
+  ])('says when the %s read fails', async (path, message) => {
+    if (path === 'fee-structures') reads.year = summary({ totalInvoiced: 0, outstanding: 0 })
+    h.apiGet.mockImplementation((url: string, params?: Record<string, unknown>) => (url.includes(path) ? refused() : answer(url, params)))
+    open()
+    // Some of these reads retry a 5xx twice before they give up.
+    expect(await screen.findByText(message, {}, { timeout: 8000 })).toBeInTheDocument()
+  }, 15000)
+
   it('gives the vice principal no money jobs and no reminder', async () => {
     h.personas = ['vice-principal']
     h.remind = true

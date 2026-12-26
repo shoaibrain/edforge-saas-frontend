@@ -121,9 +121,18 @@ export function useFinanceHome(schoolId: string, yearId: string | undefined, can
           return owed?.ok && !termWaiting ? { amount: owed.paidSoFar.collected, billed: owed.paidSoFar.billed, term: undefined } : null
         })()
 
+  const termFailed = periods.isError || (lists ? lists.unread.includes('term') : separate && !!term && termSummary.isError)
+  const retryTerm = () => void (periods.isError ? periods.refetch() : lists ? retryLists() : termSummary.refetch())
+  const totalFailed = lists ? lists.unread.includes('today') : todaySummary.isError
+  const retryTotal = () => void (lists ? retryLists() : todaySummary.refetch())
+
   return {
     today,
     timeZone,
+    termFailed,
+    retryTerm,
+    totalFailed,
+    retryTotal,
     yearRead,
     loading: yearRead.isLoading || (!!year && (periods.isLoading || yearSummary.isLoading)),
     year,
