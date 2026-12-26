@@ -3,10 +3,11 @@
  * days, how much of the day and why; the line over the button says who decides.
  * A day the school is closed is named and never counted.
  */
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { Calendar } from 'lucide-react'
 import type { LeaveType } from '@aibrains/shared-types'
 import { Trans, useTranslation } from '@edforge/i18n'
+import { getPhoneChrome, publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useSchoolDate, weekdayName } from '@edforge/date-utils'
 import { Drawer, FootError, useHigToast, useOnlineStatus } from '@edforge/ui'
 import { ChoiceChips } from '@edforge/ui/forms'
@@ -34,6 +35,11 @@ export function AskForLeave({ open, onClose, schoolId, staffId, principal }: {
   const schoolDays = useSchoolDays(schoolId)
   const { state, send, takeBack } = useAskLeave(staffId)
   const ids = useId()
+  useEffect(() => {
+    if (!open) return
+    const handle = publishPhoneChrome({ ...(getPhoneChrome() ?? { title: '' }), hideTabBar: true })
+    return () => handle.release()
+  }, [open])
 
   const [type, setType] = useState<LeaveType>()
   const [pick, setPick] = useState<Pick>()

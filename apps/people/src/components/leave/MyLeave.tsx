@@ -3,13 +3,12 @@
  * stands, the days themselves by month, what is ahead and what is over. The
  * school keeps no allowance, so no days left are shown.
  */
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { Check, Hourglass, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { formatSchoolTime, localDigits, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
 import { useAcadFlag } from '@edforge/abac'
 import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
-import { getPhoneChrome, publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { Avatar, EmptyState, ErrorState, OfflineLine, QueueListSkeleton, StatusWord, cn, focusRingInset, useIsPhone, useOnlineStatus, useQueueDevice } from '@edforge/ui'
 import { usePrincipalName } from '../../hooks/usePeopleData'
@@ -137,11 +136,6 @@ export function MyLeave({ schoolId, whose }: { schoolId: string; whose: WhoseCho
   const action = asks && !nothing
   const offDock = device === 'desktop' || isError
   const ask = () => setAsking(true)
-  useEffect(() => {
-    if (!asking) return
-    const handle = publishPhoneChrome({ ...(getPhoneChrome() ?? { title: '' }), hideTabBar: true })
-    return () => handle.release()
-  }, [asking])
   useDockPlace({ shape: 'list', kind: 'Leave', self: true, asks: isError || nothing, jobs: action && !offDock ? { 'Ask for leave': { onPress: ask, icon: Plus } } : {} })
 
   const askButton = (className: string) => (
