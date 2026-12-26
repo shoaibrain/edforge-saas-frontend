@@ -49,6 +49,8 @@ vi.mock('@edforge/ui', async (orig) => ({
     actions.value = a
   },
 }))
+// The mark across brothers and sisters has its own tests; here only this record's own.
+vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : 'allowed') }))
 vi.mock('../useStudentsList', () => ({ useStudentsList: () => data.value }))
 vi.mock('../../../../hooks/useStudents', () => ({ useStudent: () => ({ data: undefined }) }))
 

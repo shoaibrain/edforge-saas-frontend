@@ -15,7 +15,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useApprovalsInbox: () => (state.inboxFailed ? { ...read(undefined), state: 'failed' } : read({ items: [{ kind: 'results_publish', id: 'x1', title: 'Publish results: Unit test 2' }] })),
   figureValue: () => 0,
   useStudentsEnrolled: () => ({ state: 'ready' }),
-  useInquirySummary: () => read({ byStage: { new: 3, admitted: 2 } }),
+  useInquirySummary: () => read({ byStage: { new: 3, admitted: 2 }, oldestOpenCreatedOn: '2027-02-06' }),
   useRemindAttendance: () => ({ mutate: state.remind, isPending: false }),
   useSectionsSummary: () => read({ items: [{ sectionId: 'a', sectionName: 'Grade 7 A', primaryTeacherName: 'Bella Rivera' }] }),
 }))
@@ -48,6 +48,8 @@ describe('LeaderOverview', () => {
     expect(screen.getByText('7 A, Bella Rivera.')).toBeInTheDocument()
     expect(screen.getByText('Unit test 2 results are ready to publish')).toBeInTheDocument()
     expect(screen.getByText('3 enrollment applications')).toBeInTheDocument()
+    expect(screen.getByText('Oldest is from Feb 6')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'School setup' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Remind' }))
     expect(state.remind).toHaveBeenCalledWith({ date: '2027-02-10', sectionIds: ['a'] }, expect.anything())
   })
