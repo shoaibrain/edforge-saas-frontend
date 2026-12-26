@@ -160,6 +160,7 @@ export const SWITCHES_ON = {
   acadCoverOffers: true,
   acadInquiries: true,
   acadStudentLeave: true,
+  acadStaffSelfLeave: true,
   acadApprovalsInbox: true,
   acadCalendarEventDetail: true,
   acadFamilyCount: true,

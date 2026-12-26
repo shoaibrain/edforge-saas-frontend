@@ -55,13 +55,11 @@ export const ACAD_UI_FLAGS = {
   // Transport rules settings (edforge#2666) and the recorded handovers its walk-home rule needs.
   acadTransportRules: 'internal',
   acadTransportHandovers: 'internal',
-  /** Students on the Leave page. The school's `acadStudentLeave` switch decides whether it takes requests at all. */
-  acadStudentLeaveQueue: 'all',
   /**
-   * Asking for your own leave. The page sends for real, but the school's `acadStaffSelfLeave` must be on, the answer
-   * reaches no notification yet, and a request can be taken back only from the toast.
+   * Asking for your own leave: the test workspace, where the school's `acadStaffSelfLeave` is on. The answer reaches
+   * no notification yet, and a request can be taken back only from the toast.
    */
-  acadLeaveAsk: 'sample',
+  acadLeaveAsk: 'internal',
   // Drawn on the Staff page with nothing behind them yet: Cover a class (#2392) and a staff import.
   // Classes, To fix: moving a student to another grade's class and correcting the enrolled grade.
   // Each needs one all-or-nothing server write that isn't deployed yet.
