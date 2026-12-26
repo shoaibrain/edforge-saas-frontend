@@ -44,6 +44,7 @@ import {
   UserCheck,
   FileSignature,
 } from 'lucide-react'
+import { v2FrameOn } from './nav-v2'
 import type { PlaceGlyphId } from '@edforge/ui'
 import type { Action, Resource } from '@edforge/abac'
 import { opensLeave } from '@/lib/opens-leave'
@@ -359,6 +360,16 @@ const settingsModule: ModuleConfig = {
           visibleTo: canSeeActivity,
           requiresActiveSchool: true,
           requiresAcadFlag: 'acadTransportRules',
+        },
+        {
+          // The new frame's Academics places carry no Setup, so it is reached from Settings there.
+          id: 'school-setup',
+          label: 'School setup',
+          icon: ListChecks,
+          href: '/academics/setup',
+          permission: { action: 'edit', resource: 'scheduling' },
+          requiresActiveSchool: true,
+          visibleTo: () => v2FrameOn(),
         },
       ],
     },

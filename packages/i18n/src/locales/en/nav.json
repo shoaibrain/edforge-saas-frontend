@@ -101,7 +101,8 @@
     "transport-rules": "Transport rules",
     "academics-setup": "School setup",
     "school-attendance": "Attendance policy",
-    "agreements": "Agreements"
+    "agreements": "Agreements",
+    "school-setup": "School setup"
   },
   "group": {
     "main": "MAIN",
