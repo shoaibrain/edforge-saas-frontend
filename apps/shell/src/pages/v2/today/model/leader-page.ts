@@ -6,6 +6,7 @@
  */
 import { schoolDayOf } from '@edforge/date-utils'
 import { figureValue, type Figure } from '@edforge/api-client/hooks'
+import type { Payment as SharedPayment } from '@aibrains/shared-types'
 import type { Payment } from '@edforge/types'
 import { newestFirst } from './accountant-today'
 import { clock, plural } from './words'
@@ -122,7 +123,7 @@ export function counterWords(o: { count: number; total: number; asOf: string | u
 const METHOD: Record<string, string> = { cash: 'Cash', cheque: 'Check', bank_transfer: 'Bank', card: 'Card' }
 
 /** A card payment says whether a card or a phone's wallet paid; without that only the counter's own card machine is named. */
-const methodOf = (p: Payment) => (p.paidWith === 'phone_wallet' ? 'Phone wallet' : p.paidWith === 'card' ? 'Card' : METHOD[p.gateway ?? ''] ?? '')
+const methodOf = (p: Payment & Pick<SharedPayment, 'paidWith'>) => (p.paidWith === 'phone_wallet' ? 'Phone wallet' : p.paidWith === 'card' ? 'Card' : METHOD[p.gateway ?? ''] ?? '')
 
 /** "Grade 10 A" as a payer's row says it: "10 A". A class with no course is the one the student belongs to. */
 export function classOf(sections: readonly { courseId?: string; sectionName?: string }[] | undefined) {
