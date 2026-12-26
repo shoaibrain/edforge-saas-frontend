@@ -209,8 +209,9 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   'bill-students': { labelKey: 'billStudents', icon: FileText, permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
   'fee-setup': { labelKey: 'feeSetup', icon: CreditCard, permission: { action: 'manage', resource: 'billing' }, requiresActiveSchool: true },
   'family-fees': { labelKey: 'fees', icon: Wallet, permission: { action: 'view', resource: 'parent-portal:fees' } },
+  // The Collections report asks for billing.
+  collections: { labelKey: 'collections', icon: LayoutGrid, permission: BILLING_VIEW },
   // No page on uat yet (ON_UAT null): drawn only for the capture build's sample school, so none asks for a permission.
-  collections: { labelKey: 'collections', icon: LayoutGrid },
   'sick-bay': { labelKey: 'healthRoom', icon: HeartPulse },
   care: { labelKey: 'care', icon: BedDouble },
   rooms: { labelKey: 'rooms', icon: DoorOpen },
