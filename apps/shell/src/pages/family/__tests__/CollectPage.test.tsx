@@ -71,6 +71,16 @@ describe('CollectPage', () => {
     expect(screen.getByRole('list', { name: 'Who can collect' })).toHaveTextContent(/Maya.*today.*Sarah.*Mother.*Robert.*Father/)
   })
 
+  // The server leaves out a parent who may not collect or must not be contacted; one the office has to check is sent, marked.
+  it('never puts a parent the office has to check on the card or among the choices', async () => {
+    const parent = (collectorId: string, name: string, status: string) => ({ collectorId, name, relationship: 'Father', kind: 'standing', source: 'guardian', status })
+    m.apiGet.mockResolvedValue({ items: [MAYA, parent('g-ray', 'Ray Carter', 'needsOfficeCheck'), parent('g-robert', 'Robert Carter', 'active')] })
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: /Maya Carter/ }))
+    expect(screen.getByRole('list', { name: 'Who can collect' })).toHaveTextContent('Robert')
+    expect(screen.queryByText(/Ray/)).toBeNull()
+  })
+
   it('keeps the same key when a lost send is tried again', async () => {
     m.apiPost.mockRejectedValueOnce(new Error('offline'))
     renderPage()
