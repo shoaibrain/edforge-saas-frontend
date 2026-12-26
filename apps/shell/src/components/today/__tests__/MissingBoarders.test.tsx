@@ -9,6 +9,8 @@ const v2Page = vi.fn()
 
 vi.mock('@edforge/api-client/hooks', () => ({ useNightAttendanceAlerts: (...args: unknown[]) => read(...args) }))
 vi.mock('@edforge/api-client/features', () => ({ useFeatureSwitches: () => ({ isOn: switches }) }))
+const online = vi.fn()
+vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<object>()), useOnlineStatus: () => online() }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-11' }))
 vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key.split('.').pop() }) }))
 vi.mock('../../../config/nav-v2', () => ({ v2Role: () => role(), v2FrameOn: () => true }))
@@ -29,6 +31,7 @@ beforeEach(() => {
   role.mockReturnValue('principal')
   held.mockReturnValue([])
   v2Page.mockReturnValue(null)
+  online.mockReturnValue(true)
 })
 
 describe('MissingBoarders', () => {
@@ -69,6 +72,16 @@ describe('MissingBoarders', () => {
     v2Page.mockReturnValue(() => null)
     render(<MissingBoarders />)
     expect(read).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['offline', false, 'loading', /unchecked/],
+    ['still loading', true, 'loading', /checking/],
+  ])('never looks like a clear day while %s', (_, on, state, words) => {
+    online.mockReturnValue(on)
+    read.mockImplementation(() => answer([], state))
+    render(<MissingBoarders />)
+    expect(screen.getByText(words)).toBeInTheDocument()
   })
 
   it('asks nothing for a person who may not know', () => {

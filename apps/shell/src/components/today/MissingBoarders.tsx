@@ -12,7 +12,7 @@ import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useNightAttendanceAlerts } from '@edforge/api-client/hooks'
 import { useSchoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
-import { GroupedList, InlineAlert, ListRow } from '@edforge/ui'
+import { GroupedList, InlineAlert, ListRow, useOnlineStatus } from '@edforge/ui'
 import { useAppStore } from '../../stores/app.store'
 import { useAuthStore } from '../../stores/auth.store'
 
@@ -67,9 +67,12 @@ function Missing({ schoolId }: { schoolId: string }) {
       .filter((child) => !inSinceThen(child) && !tonight.data?.absent.some((a) => a.studentId === child.studentId))
       .map((child) => ({ ...child, night: yesterday, when: t('todayPage.missingBoarders.lastNight') })),
   ]
-  const unchecked = [tonight, last].some((read) => read.state === 'failed' || read.stale)
+  const online = useOnlineStatus()
+  const unchecked = !online || [tonight, last].some((read) => read.state === 'failed' || read.stale)
+  // Silence means everyone is in, so a read still on its way says so.
+  const checking = !unchecked && [tonight, last].some((read) => read.state === 'loading')
 
-  if (rows.length === 0 && !unchecked) return null
+  if (rows.length === 0 && !unchecked && !checking) return null
   return (
     <section aria-label={t('todayPage.missingBoarders.title')} className="flex flex-col gap-2 px-4 pt-3 md:px-6">
       {rows.length > 0 && (
@@ -89,6 +92,11 @@ function Missing({ schoolId }: { schoolId: string }) {
             ))}
           </GroupedList>
         </>
+      )}
+      {checking && (
+        <p role="status" className="m-0 text-sm text-[rgb(var(--text-secondary))]">
+          {t('todayPage.missingBoarders.checking')}
+        </p>
       )}
       {unchecked && (
         <InlineAlert variant="warning">

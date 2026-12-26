@@ -56,7 +56,7 @@ export default function NightAttendanceRoute() {
   // A count that never left this device comes before tonight's.
   const [, setCleared] = useState(0)
   const earlier = schoolId && residence ? unsentNight(`${schoolId}:${residence.residenceId}`, today) : undefined
-  const linked = asked.night && asked.night <= today && residence?.residenceId === asked.residence ? asked.night : undefined
+  const linked = asked.night && asked.night <= today && (!asked.residence || residence?.residenceId === asked.residence) ? asked.night : undefined
   const night = linked ?? earlier ?? today
 
   if (residences.state === 'loading' || account.state === 'loading') return <Page title={title}><LoadingState label={t('night.loading')} size="page" /></Page>
