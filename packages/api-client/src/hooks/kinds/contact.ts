@@ -16,6 +16,7 @@ import type {
 } from '@aibrains/shared-types'
 import { apiGet, apiPatch, apiPost } from '../../index'
 import { asStaff, given, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id } from './read'
+import { useSettledQuery, useSettledTerm } from '../../settled-term'
 
 export type ContactQuery = Pick<ContactListQueryDto, 'search' | 'familyId' | 'missingPhone' | 'portalLink' | 'limit'>
 
@@ -31,10 +32,11 @@ const contacts = (schoolId: Id) => `/academics/schools/${seg(schoolId ?? '')}/co
 const families = (schoolId: Id) => `/academics/schools/${seg(schoolId ?? '')}/families`
 
 export function useContactList(schoolId: Id, query: ContactQuery = {}, { canRead }: Access = {}) {
+  const { query: asked, hold } = useSettledQuery(query)
   return useKindPages({
-    queryKey: contactKindKeys.list(schoolId, query),
-    fetch: (cursor) => apiGet<ContactListPageDto>(contacts(schoolId), given({ ...query, cursor }), asStaff),
-    ready: !!schoolId, canRead,
+    queryKey: contactKindKeys.list(schoolId, asked),
+    fetch: (cursor) => apiGet<ContactListPageDto>(contacts(schoolId), given({ ...asked, cursor }), asStaff),
+    ready: !!schoolId && !hold, canRead,
   })
 }
 
@@ -58,10 +60,12 @@ export function useSaveContact(schoolId: Id) {
 
 /** Families by name. How many have a child enrolled is edforge #2404. */
 export function useFamilyList(schoolId: Id, { namePrefix, canRead }: Access & { namePrefix?: string } = {}) {
+  const prefix = useSettledTerm(namePrefix)
+  const asked = prefix.term || undefined
   return useKindPages({
-    queryKey: contactKindKeys.families(schoolId, namePrefix),
-    fetch: (cursor) => apiGet<FamilyListResponseDto>(families(schoolId), given({ namePrefix, includeMembers: true, cursor }), asStaff),
-    ready: !!schoolId, canRead,
+    queryKey: contactKindKeys.families(schoolId, asked),
+    fetch: (cursor) => apiGet<FamilyListResponseDto>(families(schoolId), given({ namePrefix: asked, includeMembers: true, cursor }), asStaff),
+    ready: !!schoolId && !(prefix.pending && !asked), canRead,
   })
 }
 
