@@ -3018,6 +3018,7 @@
         "over": "{{max}} भन्दा बढी",
         "notNumber": "अंक लेख्नुहोस्",
         "saved": "{{name}} को {{mark}} सुरक्षित भयो",
+        "notSaved": "सुरक्षित भएन",
         "saveFailed": "{{name}} को अंक सुरक्षित गर्न सकिएन: {{reason}}",
         "leftGroup": "यो कक्षाकोठा छोडेका · {{count}}",
         "leftGroup_other": "यो कक्षाकोठा छोडेका · {{count}}",
