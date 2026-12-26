@@ -86,7 +86,7 @@ describe('legacy redirects (S2-01)', () => {
   })
 
   it('finance (S2-03): the /billing prefix is flattened, the dashboard is the overview, bulk generate is the Batch tab', () => {
-    expect(legacyTarget('/finance/billing')).toEqual({ to: '/finance/invoices', search: {} })
+    expect(legacyTarget('/finance/billing')).toEqual({ to: '/finance/invoices/generate', search: {} })
     expect(legacyTarget('/finance/billing/payments')).toEqual({ to: '/finance/payments', search: {} })
     expect(legacyTarget('/finance/dashboard')).toEqual({ to: '/finance', search: {} })
     expect(legacyTarget('/finance/invoices/bulk-generate')).toEqual({ to: '/finance/invoices/generate', search: { mode: 'batch' } })
