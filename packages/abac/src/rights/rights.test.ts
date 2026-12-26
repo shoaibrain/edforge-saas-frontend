@@ -10,6 +10,11 @@ const user = (over: Partial<UserIdentity>): UserIdentity =>
 const at = (role: UserIdentity['assignments'][string], extra?: Partial<UserIdentity>) => user({ assignments: { s1: role }, ...extra })
 
 describe('personasAt', () => {
+  it('transport crew hold no persona but driver, and only when a bus names them', () => {
+    expect(personasAt(at('TransportCrew' as never), 's1')).toEqual([])
+    expect(personasAt(at('TransportCrew' as never), 's1', { driver: true, warden: true })).toEqual(['driver'])
+  })
+
   it('maps server roles to personas, leaders first', () => {
     expect(personasAt(at('VicePrincipal'), 's1')).toEqual(['vice-principal'])
     expect(personasAt(at('Teacher', { schoolRoles: { s1: ['Teacher', 'Principal'] } }), 's1')).toEqual(['principal', 'teacher'])
