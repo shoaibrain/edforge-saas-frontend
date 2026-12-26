@@ -20,11 +20,16 @@ const world = (state = 'default', persona = 'admin') => {
 const sum = (rows: Payment[]) => rows.reduce((n, p) => n + p.amount, 0)
 
 describe('payments', () => {
+  it('January: its payments sum from the rows held, and one was voided', async () => {
+    const january = await world()(`${F}/payments/summary?from=2027-01-01&to=2027-01-31`)
+    expect([january.voided, january.completed.count]).toEqual([{ count: 1, amount: 4500 }, 6])
+  })
   it('February: 96 payments came to $251,620, and three were taken back, $7,050 in all', async () => {
     const ask = world()
     const month = await ask(`${F}/payments/summary?from=2027-02-01&to=2027-02-28`)
     expect([month.netCollected, month.completed.count + month.refunded.count]).toEqual([251620, 96])
-    const [voided, refunded] = [(await ask(`${F}/payments?status=cancelled`)).items, (await ask(`${F}/payments?status=refunded`)).items]
+    const inFebruary = (rows: Payment[]) => rows.filter((p) => p.createdAt.startsWith('2027-02'))
+    const [voided, refunded] = [inFebruary((await ask(`${F}/payments?status=cancelled`)).items), inFebruary((await ask(`${F}/payments?status=refunded`)).items)]
     for (const p of [...voided, ...refunded]) paymentResponseSchema.parse(p)
     expect(voided.map((p: Payment) => [p.studentName, p.metadata.voidReason])).toEqual([['June Jordan', 'Wrong student chosen, taken again on the right one']])
     expect(refunded.map((p: Payment) => [p.studentName, p.refunds[0].reason])).toEqual([['Elijah Gordon', 'Enrollment fee paid twice'], ['Sophia Edwards', 'Paid for a field trip that was canceled']])
@@ -82,7 +87,7 @@ describe('payments', () => {
     const first = await ask(`${F}/payments`)
     expect([first.items.length, first.hasMore]).toEqual([14, true])
     expect((await ask(`${F}/payments?cursor=${first.lastEvaluatedKey}`)).status).toBe(500)
-    expect((await ask(`${F}/payments?status=cancelled`)).items).toHaveLength(1)
+    expect((await ask(`${F}/payments?status=cancelled`)).items).toHaveLength(2)
   })
   it('big: 77 payments today, 529 this month, 13 taken back for $31,800, 4 waiting', async () => {
     const ask = world('big')

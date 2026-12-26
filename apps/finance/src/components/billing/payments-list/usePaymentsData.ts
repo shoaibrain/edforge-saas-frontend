@@ -12,7 +12,7 @@ import { useEffect, useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { getPayment, paymentKeys, useDashboardSummary, useMoneyRequests, usePaperDelivery, usePaymentsSummary, useRefundRequests, useSchoolPaymentsInfinite } from '@edforge/finance-services'
 import type { Payment } from '@edforge/types'
-import { everReceived, keptAmount, monthsPeriod, monthOf, paymentDay, reachesPast, receivedIn, receivedOf, takenBackIn, type CalendarKind, type PaymentRow, type Span, type WaitingMoney } from '../../../lib/finance'
+import { everReceived, listedIn, moneyIn, keptAmount, monthsPeriod, monthOf, paymentDay, reachesPast, receivedIn, receivedOf, takenBackIn, type CalendarKind, type PaymentRow, type Span, type WaitingMoney } from '../../../lib/finance'
 import { roundMoney } from '../../../utils/amount'
 
 const PAGE = 100
@@ -63,15 +63,17 @@ export function usePaymentsData(o: PaymentsWanted) {
   const month = useMemo<Span>(() => monthsPeriod([monthOf(today, o.calendar)], o.calendar) ?? { from: today, to: today }, [today, o.calendar])
   const day = useMemo<Span>(() => ({ from: today, to: today }), [today])
 
-  const daySummary = usePaymentsSummary(schoolId, day)
   const monthSummary = usePaymentsSummary(schoolId, month)
 
   const list = useSchoolPaymentsInfinite(schoolId, undefined, { limit: PAGE })
+  const listFailed = !!list.error && list.items.length === 0
+  /** The first page reaches back past today, so the rows already say how many came in today and how much. */
+  const daySettled = !list.isLoading && !listFailed && reachesPast(list.items, today, timeZone)
+  const daySummary = usePaymentsSummary(schoolId, day, { enabled: !list.isLoading && !daySettled })
   const askedSummary = usePaymentsSummary(schoolId, o.asked, { enabled: !!o.asked })
   const back = o.everything ? '' : o.asked && o.asked.from < month.from ? o.asked.from : month.from
   const reached = useReadBackTo(list, back, timeZone)
   const complete = readBackTo(list, month.from, timeZone)
-  const listFailed = !!list.error && list.items.length === 0
   const bySummary = listFailed || monthSummary.data?.truncated ? undefined : monthSummary.data
   /** The summary is on its way and will say which statuses to ask for; one that failed or waits offline won't. */
   const summaryComing = !listFailed && !monthSummary.data && monthSummary.fetchStatus === 'fetching' && monthSummary.failureCount === 0
@@ -93,7 +95,7 @@ export function usePaymentsData(o: PaymentsWanted) {
 
   const payments = useMemo(() => {
     const received = (span: Span, by?: string) => receivedIn(list.items, span, timeZone, by).map(way)
-    return { today: received(day), month: received(month), asked: o.asked ? received(o.asked) : [], all: everReceived(list.items).map(way), mine: o.me ? received(day, o.me) : [], reversed: takenBackIn([...list.items, ...voided.items, ...refunded.items, ...partly.items], month, timeZone).map(way) }
+    return { today: received(day), month: received(month), asked: o.asked ? listedIn(list.items, o.asked, timeZone).map(way) : [], all: everReceived(list.items).map(way), mine: o.me ? received(day, o.me) : [], reversed: takenBackIn([...list.items, ...voided.items, ...refunded.items, ...partly.items], month, timeZone).map(way) }
   }, [list.items, voided.items, refunded.items, partly.items, day, month, o.asked, timeZone, o.me, way])
 
   const refunds = useRefundRequests(o.waiting ? schoolId : undefined, { status: 'pending_approval' })
@@ -127,7 +129,7 @@ export function usePaymentsData(o: PaymentsWanted) {
     return payments.mine.filter((p) => not.has(p.id))
   }, [sent.data, payments.mine])
 
-  const dayTotals = daySummary.data ? receivedOf(daySummary.data) : undefined
+  const dayTotals = daySettled ? { count: payments.today.length, net: moneyIn(payments.today) } : daySummary.data ? receivedOf(daySummary.data) : undefined
   /** Every payment of today is among the rows, so they say how it was paid; otherwise the server does. */
   const rowsHoldToday = !!dayTotals && payments.today.length >= dayTotals.count
   /** Whose payments of today are whose is known once all of today is read. */
@@ -159,7 +161,7 @@ export function usePaymentsData(o: PaymentsWanted) {
     askedMonth: askedSummary.data ? receivedOf(askedSummary.data) : undefined,
     takenBack: m ? { count: m.voided.count + m.refunded.count + m.partiallyRefunded.count, amount: roundMoney(m.voided.amount + m.refunded.amount + m.partiallyRefunded.refundedAmount) } : undefined,
     /** When the figures were read. */
-    readAt: daySummary.dataUpdatedAt || undefined,
+    readAt: (daySettled ? list.updatedAt : daySummary.dataUpdatedAt) || undefined,
     /** Today's money by the server's method name; null while it isn't known. */
     byMethod,
     payments,

@@ -173,6 +173,15 @@ describe('Payments on the sample school', () => {
     expect(screen.queryByText('June Jordan')).toBeNull()
   })
 
+  it("a link to the month before this one names it, says Voided on a voided payment and prints nothing", async () => {
+    open('admin', { show: 'month', month: '2027-01' })
+    expect(await seen('Every payment in January 2027, the latest first.')).toBeTruthy()
+    expect(await seen('Isaac Lewis')).toBeTruthy()
+    expect(screen.getByText('Jan 27 · Voided')).toBeTruthy()
+    expect(button(/^January$/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Print/ })).toBeNull()
+  })
+
   it('phone: the school line is offered right under the title, before the day (SC-7)', async () => {
     setPhone()
     open('admin')

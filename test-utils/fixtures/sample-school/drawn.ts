@@ -299,6 +299,17 @@ export const COUNTER_TODAY: ReadonlyArray<{ student: string; amount: number; by:
 export const LATEST_RECEIPT = 1214
 /** The payments whose receipt hasn't gone to the parent yet: $13,050 of today's. */
 export const RECEIPT_NOT_SENT = ['Blake Bennett', 'Amelia Adams'] as const
+/** The payments before this month's last week that the all-payments and past-month pages are drawn with, the latest first. The sample school's own R-1131 and R-1177 sit among them. */
+export const EARLIER_PAYMENTS: ReadonlyArray<{ student: string; amount: number; by: 'card' | 'apple_pay' | 'cash' | 'check' | 'bank'; day: string; receipt: string; voided?: boolean }> = [
+  { student: 'Elijah Gordon', amount: 1500, by: 'bank', day: '2027-02-05', receipt: 'R-1181' },
+  { student: 'Sophia Edwards', amount: 5100, by: 'check', day: '2027-02-02', receipt: 'R-1174' },
+  { student: 'Isaac Lewis', amount: 4500, by: 'card', day: '2027-01-29', receipt: 'R-1159' },
+  { student: 'Ashley Greene', amount: 4500, by: 'bank', day: '2027-01-28', receipt: 'R-1152' },
+  { student: 'Philip Anderson', amount: 5100, by: 'apple_pay', day: '2027-01-28', receipt: 'R-1151' },
+  { student: 'Leo O’Brien', amount: 4500, by: 'cash', day: '2027-01-27', receipt: 'R-1146', voided: true },
+  { student: 'Hazel Richardson', amount: 5100, by: 'card', day: '2027-01-26', receipt: 'R-1139' },
+  { student: 'Amelia Adams', amount: 4500, by: 'check', day: '2027-01-25', receipt: 'R-1133' },
+]
 /** February's payments taken back: $7,050 in all, each taken by Kevin Doyle. The time of day is not drawn. */
 export const REVERSED_IN_FEBRUARY: ReadonlyArray<{ student: string; amount: number; by: 'apple_pay' | 'cash' | 'bank'; day: string; receipt: string; kind: 'voided' | 'refunded'; why: string }> = [
   { student: 'June Jordan', amount: 5100, by: 'cash', day: '2027-02-08', receipt: 'R-1188', kind: 'voided', why: 'Wrong student chosen, taken again on the right one' },

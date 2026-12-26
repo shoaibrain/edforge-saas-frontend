@@ -673,7 +673,8 @@
       "waits": "No money goes back until {{name}} approves.",
       "waitsForYou": "No money goes back until you approve.",
       "found": "Search results across all payments",
-      "all": "Every payment, the latest first."
+      "all": "Every payment, the latest first.",
+      "month": "Every payment in {{month}}, the latest first."
     },
     "none": {
       "mine": "No payments yet today.",

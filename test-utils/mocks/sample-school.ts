@@ -76,7 +76,7 @@ import { classroomComments, classroomGradebook, classroomPosts, classroomNoticeR
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
 import { coverHandlers } from './sample-school-cover'
-import { accountOf, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
+import { accountOf, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_EARLIER, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { healthDay, healthDayFor, healthMedicine } from '../fixtures/sample-school/health-room'
@@ -237,6 +237,12 @@ const reversed = (status: Payment['status']): Reversed => {
 function paymentsSummary(from: string, to: string) {
   if (from === to) return paymentsSummaryOf(from, to, from === TODAY ? MONEY_TODAY.morning : { total: 0, payments: 0 })
   if (from === `${TODAY.slice(0, 8)}01`) return paymentsSummaryOf(from, to, MONEY_IN_FEBRUARY, reversed('cancelled'), reversed('refunded'))
+  if (to < `${TODAY.slice(0, 8)}01`) {
+    const rows = paymentsHeld().filter((p) => p.createdAt.slice(0, 10) >= from && p.createdAt.slice(0, 10) <= to)
+    const gone = rows.filter((p) => p.status === 'cancelled')
+    const kept = rows.filter((p) => p.status !== 'cancelled')
+    return paymentsSummaryOf(from, to, { total: kept.reduce((n, p) => n + p.amount, 0), payments: kept.length }, { count: gone.length, amount: gone.reduce((n, p) => n + p.amount, 0) })
+  }
   return paymentsSummaryOf(from, to, MONEY_TODAY.week)
 }
 export const cashTodayOf = (total: number, paymentCount: number, byMethod: Record<string, number>) => ({ date: TODAY, total, paymentCount, byMethod, lastPaymentAt: paymentCount ? PAYMENTS_TODAY[0].paidAt : null })
@@ -247,7 +253,7 @@ const thisMorning = () => {
 }
 export const moneyDashboard = (cashToday: ReturnType<typeof cashTodayOf> = thisMorning()): Pick<DashboardSummary, 'invoicesByStatus' | 'overdue' | 'truncated' | 'cashToday'> => ({ invoicesByStatus: { overdue: MONEY_TODAY.late.count }, overdue: MONEY_TODAY.late.amount, truncated: false, cashToday })
 /** Every payment held here, the latest first: this morning's 14, February's three taken back, and the two receipts drawn. */
-export const paymentsHeld = (): Payment[] => [...PAYMENTS_TODAY, ...PAYMENTS_REVERSED, ...DRAWN_RECEIPTS.map((r) => r.payment)].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+export const paymentsHeld = (): Payment[] => [...PAYMENTS_TODAY, ...PAYMENTS_REVERSED, ...PAYMENTS_EARLIER, ...DRAWN_RECEIPTS.map((r) => r.payment)].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 /** Every receipt here has reached its parent, but the two Payments draws as not sent. */
 function receiptDelivery(paymentId: string): object[] {
   const p = paymentsHeld().find((x) => x.id === paymentId)

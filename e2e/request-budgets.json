@@ -69,9 +69,9 @@
     "desktop": 14
   },
   "/finance/payments": {
-    "phone": 14,
-    "tablet": 15,
-    "desktop": 15
+    "phone": 13,
+    "tablet": 14,
+    "desktop": 14
   },
   "/finance/invoices": {
     "phone": 14,

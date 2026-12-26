@@ -61,6 +61,11 @@ export function receivedIn(payments: readonly Payment[], span: Span, timeZone: s
   return payments.filter((p) => isReceived(p) && within(paymentDay(p, timeZone), span) && (by === undefined || p.paidBy === by)).sort(latestFirst)
 }
 
+/** The payments of `span` that came in, one since voided included, the latest first. */
+export function listedIn(payments: readonly Payment[], span: Span, timeZone: string | undefined): Payment[] {
+  return payments.filter((p) => (isReceived(p) || isVoided(p)) && within(paymentDay(p, timeZone), span)).sort(latestFirst)
+}
+
 /** Every payment that came in, whatever its day, one since voided included, the latest first. */
 export function everReceived(payments: readonly Payment[]): Payment[] {
   return payments.filter((p) => isReceived(p) || isVoided(p)).sort(latestFirst)
