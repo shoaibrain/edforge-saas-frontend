@@ -220,7 +220,7 @@ export function deriveDockV2(pathname: string, search: Record<string, unknown>, 
   const lit = v2Lit(path, role)
   if (lit.module) {
     const module = lit.module
-    const places = modulePlaces(module, role).dock.filter((p) => allowed(`${module}:${p.id}`))
+    const places = modulePlaces(module, role).dock.flatMap((p) => [p, ...(p.or ? [p.or] : [])].find((x) => allowed(`${module}:${x.id}`)) ?? [])
     const switcher = everywhere.filter((p) => allowed(p.id))
     // A module's places carry no badge in the design.
     return { level: 'module', module, places: v2DockPlaces(places), activeId: lit.place, switcher: v2DockPlaces(switcher) }
