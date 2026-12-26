@@ -24,6 +24,7 @@ import { statementPeriods, type PeriodKey } from './statement-periods'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
 import { periodName, periodRange } from './period-label'
 import { StatementTooLong, statementTooLong } from './StatementTooLong'
+import { ReadFailed } from '../../shared/ReadFailed'
 
 export interface StatementDownloadProps {
   schoolId: string
@@ -51,7 +52,8 @@ const EDGE = 16
 export function StatementDownload({ schoolId, accountId, studentName, initial, fill = false, className }: StatementDownloadProps) {
   const { t, i18n } = useTranslation('payments')
   const settings = useFinanceSettings()
-  const { data: academicYear } = useCurrentAcademicYear(schoolId)
+  const yearRead = useCurrentAcademicYear(schoolId)
+  const academicYear = yearRead.data
   const download = useDownloadStatementPdf()
   const rootRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
@@ -193,6 +195,7 @@ export function StatementDownload({ schoolId, accountId, studentName, initial, f
             style={place}
             className="fixed z-50 flex max-w-[calc(100vw-2rem)] flex-col gap-1.5 rounded-xl border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-elevated))] p-1.5 text-left shadow-popover"
           >
+            <ReadFailed reads={[yearRead]} title={t('loadFailed.year')} />
             <div className="flex flex-wrap items-center gap-1.5">
               <div
                 role="radiogroup"

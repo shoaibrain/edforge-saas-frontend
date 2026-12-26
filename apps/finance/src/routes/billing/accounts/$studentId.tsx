@@ -66,6 +66,7 @@ import { AccountRepeats } from '../../../components/billing/student-account/Acco
 import { PreviousDuesDialog } from '../../../components/billing/student-account/PreviousDuesDialog'
 import { accountFigures } from '../../../components/billing/student-account/account-model'
 import { PhoneAccount } from '../../../components/billing/student-account/PhoneAccount'
+import { ReadFailed, readFailed } from '../../../components/shared/ReadFailed'
 
 type AccountTab = 'ledger' | 'invoices'
 
@@ -124,9 +125,11 @@ function DesktopStudentAccount() {
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
   // Paisa only where there are any.
   const money = (n: number) => format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 })
-  const structures = useFeeStructures(schoolId).data
-  const studentFamily = useStudentFamily(schoolId, studentId).data
-  const family = useFamilySummary(schoolId, studentFamily?.family?.id).data ?? null
+  const structuresRead = useFeeStructures(schoolId)
+  const structures = structuresRead.data
+  const studentFamilyRead = useStudentFamily(schoolId, studentId)
+  const familyRead = useFamilySummary(schoolId, studentFamilyRead.data?.family?.id)
+  const family = familyRead.data ?? null
   const [settingDues, setSettingDues] = useState(false)
   const can = useCanMoney(schoolId)
   const approver = useIsConcessionApprover(schoolId)
@@ -135,7 +138,8 @@ function DesktopStudentAccount() {
   const history = useStudentInvoiceHistory(schoolId, studentId)
   const hasAccount = !!accounts.data?.some((a) => a.studentId === studentId)
   const student = useStudent(schoolId, studentId, { enabled: !accounts.isLoading && !accounts.error && !hasAccount })
-  const { data: academicYear } = useCurrentAcademicYear(schoolId)
+  const yearRead = useCurrentAcademicYear(schoolId)
+  const academicYear = yearRead.data
   const { label: yearLabel } = useYearLabel()
 
   const today = useSchoolToday()
@@ -237,7 +241,7 @@ function DesktopStudentAccount() {
             </a>
           </div>
         </section>
-        {invoices.length > 0 && (
+        {(invoices.length > 0 || history.isError) && (
           <section className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
             <h2 className="border-b border-[rgb(var(--border-primary))] px-4 py-3 text-sm font-semibold text-[rgb(var(--text-primary))]">
               {t('studentAccount.ledger.invoicesTab')}
@@ -346,6 +350,7 @@ function DesktopStudentAccount() {
         </div>
 
         <div className="min-w-0 space-y-4">
+          <ReadFailed reads={[structuresRead]} title={t('loadFailed.repeats')} />
           <AccountOwedCard
             items={items}
             balance={account.balance}
@@ -358,7 +363,9 @@ function DesktopStudentAccount() {
             repeatIds={repeatIds}
           />
           <AccountAside schoolId={schoolId} account={account} previous={previous} name={name} settings={settings} format={money} family={family} />
-          {figures && (
+          <ReadFailed reads={[studentFamilyRead, familyRead]} title={t('loadFailed.family')} />
+          <ReadFailed reads={[yearRead]} title={t('loadFailed.year')} />
+          {figures && !readFailed(yearRead) && (
             <section aria-labelledby="account-year" className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-4 py-3">
               <h2 id="account-year" className="text-sm font-semibold text-[rgb(var(--text-primary))]">{academicYear ? t('accountPage.band.year', { year: yearLabel(academicYear) }) : t('accountPage.band.yearNone')}</h2>
               <dl className="mt-2 grid grid-cols-3 gap-2 text-sm text-[rgb(var(--text-secondary))]">

@@ -17,6 +17,7 @@ import { schoolDateOptions } from '../../../utils/format-date'
 import { perBill } from '../../../lib/finance'
 import { financeErrorMessage } from '../../../lib/finance-error-messages'
 import { optInCatalog, optionalFeeChoices } from './optional-fees'
+import { ReadFailed, readFailed } from '../../shared/ReadFailed'
 
 type Pending = { kind: 'add' } | { kind: 'change'; feeId: string } | { kind: 'end'; feeId: string } | null
 
@@ -31,7 +32,8 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
   const today = useSchoolToday()
   const canEdit = usePermission('edit', 'billing', schoolId)
   const query = useStudentFeeAssignments(schoolId, studentId)
-  const fees = useFeeStructures(schoolId).data ?? []
+  const feesRead = useFeeStructures(schoolId)
+  const fees = feesRead.data ?? []
   const bulk = useBulkFeeAssignments(schoolId)
   const end = useEndFeeAssignment(schoolId)
   const [pending, setPending] = useState<Pending>(null)
@@ -87,7 +89,7 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
   const options = (fromFeeId?: string) => optionalFeeChoices(fees, assignedIds, today, fromFeeId).map((f) => ({ value: f.id, label: label(f) }))
   const toAdd = options()
 
-  if (!query.isLoading && assigned.length === 0 && optInCatalog(fees, today).length === 0) return null
+  if (!query.isLoading && !readFailed(feesRead) && assigned.length === 0 && optInCatalog(fees, today).length === 0) return null
 
   return (
     <section aria-label={k('title')} className="overflow-hidden rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))]">
@@ -99,6 +101,7 @@ export function AccountOptionalFees({ schoolId, studentId, settings, format }: {
           </button>
         )}
       </div>
+      <ReadFailed reads={[feesRead]} title={t('loadFailed.fees')} />
       {query.isLoading ? (
         <p role="status" className="px-4 py-3 text-sm text-[rgb(var(--text-tertiary))]">{k('loading')}</p>
       ) : query.isError ? (

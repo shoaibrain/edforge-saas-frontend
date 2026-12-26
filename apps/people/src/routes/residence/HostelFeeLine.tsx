@@ -7,10 +7,15 @@ import { useResidences } from '@edforge/api-client/hooks'
 import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { useSchoolSettings } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
+import { ErrorState } from '@edforge/ui'
 import { useCurrency } from '@edforge/types/use-currency'
 
 export function HostelFeeLine({ schoolId, residenceId }: { schoolId: string; residenceId: string }) {
-  const feeId = useResidences(schoolId).data?.find((r) => r.residenceId === residenceId)?.hostelFeeStructureId
+  const { t } = useTranslation('people')
+  const residences = useResidences(schoolId)
+  // A residence that did not load may still charge a fee.
+  if (residences.state === 'failed') return <ErrorState size="inline" title={t('rooms.feeUnchecked')} onRetry={residences.refetch} />
+  const feeId = residences.data?.find((r) => r.residenceId === residenceId)?.hostelFeeStructureId
   return feeId ? <Fee schoolId={schoolId} feeId={feeId} /> : null
 }
 

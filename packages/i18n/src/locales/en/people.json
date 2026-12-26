@@ -2182,6 +2182,7 @@
     "freeBed": "Free",
     "grade": "Grade {{grade}}",
     "leaves": "Leaves in {{month}}",
+    "feeUnchecked": "Couldn’t check whether this residence charges a fee.",
     "feeAdded": "This adds the hostel fee to the family’s account.",
     "feeAmount": "This adds the hostel fee to the family’s account: {{amount}} {{frequency}}.",
     "every": {

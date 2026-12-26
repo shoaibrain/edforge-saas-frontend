@@ -123,7 +123,8 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
   const tokenText = (token: WhoToken) => (token.kind === 'student' ? token.name : token.kind === 'family' ? token.name : gradeLabel(token.grade))
   const tokenSub = (token: WhoToken) => (token.kind === 'student' ? (token.grade ? gradeLabel(token.grade) : '') : token.kind === 'grade' ? String(token.count) : k('family'))
   const showList = open && options.length > 0
-  const showNone = !familiesUnread && open && q.length >= 2 && term === wanted && options.length === 0 && !students.isFetching
+  const studentsUnread = !!term && students.data === undefined && students.isError
+  const showNone = !familiesUnread && !studentsUnread && open && q.length >= 2 && term === wanted && options.length === 0 && !students.isFetching
 
   return (
     <div className="flex flex-col gap-2">
@@ -203,6 +204,12 @@ export function WhoField({ schoolId, tokens, onChange, families, grades, gradeLa
         <p role="alert" className="flex flex-wrap items-center gap-x-3 px-1 text-sm text-[rgb(var(--text-secondary))]">
           {k('familiesFailed')}
           <button type="button" className="min-h-11 font-semibold text-[rgb(var(--text-primary))] underline" onClick={() => void familyRead.refetch()}>{k('retry')}</button>
+        </p>
+      )}
+      {studentsUnread && (
+        <p role="alert" className="flex flex-wrap items-center gap-x-3 px-1 text-sm text-[rgb(var(--text-secondary))]">
+          {t('loadFailed.students')}
+          <button type="button" className="min-h-11 font-semibold text-[rgb(var(--text-primary))] underline" onClick={() => void students.refetch()}>{k('retry')}</button>
         </p>
       )}
       {showNone && (

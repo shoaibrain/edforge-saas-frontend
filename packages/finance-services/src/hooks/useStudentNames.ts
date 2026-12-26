@@ -16,7 +16,7 @@ export function useStudentNames(
   schoolId: string,
   studentIds: Array<string | undefined | null>,
   known: Record<string, string> = {},
-): { names: Record<string, string | undefined>; loading: boolean } {
+): { names: Record<string, string | undefined>; loading: boolean; failed: string[]; retry: () => void } {
   const ids = useMemo(
     () => Array.from(new Set(studentIds.filter((id): id is string => !!id && !known[id]))).sort(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -40,5 +40,8 @@ export function useStudentNames(
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids, results.map((r) => r.data).join('|'), Object.values(known).join('|')])
-  return { names, loading }
+  // A name that did not load is not a student with no record.
+  const failed = ids.filter((_, i) => results[i]?.isError && results[i]?.data === undefined)
+  const retry = () => results.forEach((r) => void (r.isError && r.refetch()))
+  return { names, loading, failed, retry }
 }
