@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures/test'
 import { E2E_TENANT } from '../fixtures/role-data.mjs'
 
-test.use({ role: 'TenantAdmin' })
+test.use({ role: 'TenantAdmin', timezoneId: 'Europe/London' })
 
 test('a self-signed school with no country reaches Today from the first-run wizard', async ({ page, captured }) => {
   const settings: Record<string, unknown> = {
@@ -33,7 +33,13 @@ test('a self-signed school with no country reaches Today from the first-run wiza
   await shot('1-profile')
   await page.getByRole('button', { name: 'Skip for now' }).click()
   await shot('2-workspace')
+  // The device's time zone is offered, and the currency can be changed before both lock.
+  await expect(page.getByText('once a school year opens')).toBeVisible()
+  await page.getByRole('combobox', { name: 'Currency' }).selectOption('INR')
+  await shot('2-workspace')
+  const saved = page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith('/settings'))
   await page.getByRole('button', { name: 'Confirm & Continue' }).click()
+  expect((await saved).postDataJSON()).toEqual({ regional: { defaultCurrency: 'INR', defaultTimezone: 'Europe/London' } })
   await page.waitForTimeout(2500)
   await shot('3-after-confirm')
   console.log('URL', page.url(), captured.writes.map((w) => `${w.method} ${new URL(w.url).pathname}`))

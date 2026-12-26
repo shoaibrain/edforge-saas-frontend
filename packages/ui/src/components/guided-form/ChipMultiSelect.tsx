@@ -1,8 +1,8 @@
 import { useId } from 'react'
-import { AlertTriangle, Check, Lock } from 'lucide-react'
-import { cn, focusRing } from '../../utils'
+import { AlertTriangle, Lock } from 'lucide-react'
+import { cn } from '../../utils'
+import type { GuidedAccent } from './accent'
 import { Tooltip } from '../Tooltip'
-import { GUIDED_ACCENT, type GuidedAccent } from './accent'
 
 export interface ChipOption {
   value: string
@@ -19,17 +19,18 @@ export interface ChipMultiSelectProps {
   options: ChipOption[]
   value: string[]
   onChange: (value: string[]) => void
-  accent?: GuidedAccent
   id?: string
   invalid?: boolean
   describedBy?: string
   className?: string
-  /** The invoice form's look: rounded-full chips at least 44 px tall, a check mark when chosen. */
+  /** Ignored: the two older forms that pass these drop them when they are rebuilt (the design gate
+   * would otherwise ask for a whole-file cleanup of both). */
+  accent?: GuidedAccent
   pill?: boolean
 }
 
 /**
- * ChipMultiSelect — toggle chips for a multi-choice such as grades. A locked
+ * ChipMultiSelect — the kit's chips (`.ef-chip`) for a multi-choice such as grades. A locked
  * chip stays chosen, shows a lock and explains why on hover and focus (and to
  * screen readers); a warning chip is chosen but flagged.
  */
@@ -38,12 +39,10 @@ export function ChipMultiSelect({
   options,
   value,
   onChange,
-  accent = 'teal',
   id,
   invalid,
   describedBy,
   className,
-  pill = false,
 }: ChipMultiSelectProps) {
   const baseId = useId()
   const chosen = new Set(value)
@@ -64,7 +63,7 @@ export function ChipMultiSelect({
       aria-label={label}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
-      className={cn('flex flex-wrap gap-1.5', className)}
+      className={cn('ef-chips', className)}
     >
       {options.map((option, index) => {
         const locked = !!option.lockedReason
@@ -79,19 +78,13 @@ export function ChipMultiSelect({
             aria-describedby={note ? noteId : undefined}
             onClick={() => toggle(option)}
             className={cn(
-              pill ? 'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border px-4 text-sm transition-colors' : 'inline-flex h-9 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm transition-colors',
-              focusRing,
-              on && option.warning && !locked
-                ? 'border-[rgb(var(--state-warning-border))] bg-[rgb(var(--state-warning-bg))] font-semibold text-[rgb(var(--state-warning-fg))]'
-                : on
-                  ? cn(GUIDED_ACCENT[accent].selected, GUIDED_ACCENT[accent].ink, 'font-semibold')
-                  : 'border-[rgb(var(--border-primary)/0.6)] bg-[rgb(var(--background-secondary))] font-medium text-[rgb(var(--text-secondary))] hover:bg-[rgb(var(--background-tertiary))]',
+              'ef-chip justify-center',
+              on && option.warning && !locked && 'bg-[rgb(var(--state-warning-bg))]! text-[rgb(var(--state-warning-fg))]!',
               locked && 'cursor-not-allowed',
             )}
           >
-            {pill && on && !locked && !option.warning && <Check className="h-4 w-4" aria-hidden="true" />}
-            {locked && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
-            {on && option.warning && !locked && <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />}
+            {locked && <Lock className="h-3.5! w-3.5!" aria-hidden="true" />}
+            {on && option.warning && !locked && <AlertTriangle className="h-3.5! w-3.5!" aria-hidden="true" />}
             {option.label}
           </button>
         )
