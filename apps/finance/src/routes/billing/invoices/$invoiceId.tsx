@@ -12,7 +12,7 @@ import { useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { showErrorToast } from '../../../lib/requestIdToast'
-import { MobilePageFrame, Skeleton } from '@edforge/ui'
+import { MobilePageFrame, Skeleton, useOnlineStatus } from '@edforge/ui'
 import { UuidBadge } from '@edforge/archetype'
 import { AlertTriangle, ArrowLeft, FileText } from 'lucide-react'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
@@ -70,6 +70,7 @@ export default function InvoiceDetailPage() {
   const { format } = useCurrency(settings)
   const { t, i18n } = useTranslation('payments')
   const today = useSchoolToday()
+  const online = useOnlineStatus()
 
   const {
     data: invoice,
@@ -78,6 +79,7 @@ export default function InvoiceDetailPage() {
     fetchStatus,
     error,
     refetch,
+    dataUpdatedAt: readAt,
   } = useInvoice(schoolId ?? '', invoiceId)
   const { data: payments, isError: paymentsFailed, refetch: refetchPayments } = useInvoicePayments(schoolId ?? '', invoiceId)
   const issueMutation = useIssueInvoice(schoolId ?? '')
@@ -185,12 +187,13 @@ export default function InvoiceDetailPage() {
   const remind = () =>
     backendPending(t('invoices.sendReminder'), ['POST send to guardians · invoice, receipt, statement (B10)'], { everyClick: true })
   const jobs: ActionsMenuItem[] = []
+  const offline = !online
   if (payable && adjustmentsOn && (invoice.amountDue ?? 0) > 0) {
-    if (approver) jobs.push({ label: t('invoiceDetail.actions.adjustCharge'), onClick: () => setAdjustOpen(true) })
-    if (canManage) jobs.push({ label: t('invoiceDetail.actions.applyCreditNote'), onClick: () => setApplyOpen(true) })
+    if (approver) jobs.push({ label: t('invoiceDetail.actions.adjustCharge'), disabled: offline, onClick: () => setAdjustOpen(true) })
+    if (canManage) jobs.push({ label: t('invoiceDetail.actions.applyCreditNote'), disabled: offline, onClick: () => setApplyOpen(true) })
   }
   if (payable && can('void-invoice'))
-    jobs.push({ label: voidRequest.asks ? t('invoicePage.askVoid') : t('invoices.cancelInvoice'), danger: true, voids: true, onClick: () => setShowCancelDialog(true) })
+    jobs.push({ label: voidRequest.asks ? t('invoicePage.askVoid') : t('invoices.cancelInvoice'), danger: true, voids: true, disabled: offline, onClick: () => setShowCancelDialog(true) })
 
   if (recorded) {
     jobs.push(
@@ -216,6 +219,7 @@ export default function InvoiceDetailPage() {
             schoolId={schoolId ?? ''}
             invoice={invoice}
             payments={paymentsList}
+            readAt={readAt}
             voidRequest={voidRequest}
             onRetryPayments={paymentsFailed ? () => void refetchPayments() : undefined}
             settings={settings}
