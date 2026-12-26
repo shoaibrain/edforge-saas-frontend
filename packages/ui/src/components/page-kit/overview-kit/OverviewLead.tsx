@@ -24,8 +24,9 @@ export interface OverviewLeadProps {
   className?: string
 }
 
-/* allow-arbitrary-spacing: the lead sentence is the page's figure, 40px (30px on phones) in the approved Today (.dy-lead h2.fig) */
-const SENTENCE = 'ef-display m-0 text-[40px] leading-11.5 tracking-[-0.015em] tabular-nums [text-wrap:balance] phone:text-[30px] phone:leading-9'
+const SENTENCE =
+  /* allow-arbitrary-spacing: the lead sentence is the page's figure, 40px (30px on phones) in the approved Today (.dy-lead h2.fig) */
+  'ef-display m-0 text-[40px] leading-11.5 tracking-[-0.015em] tabular-nums [text-wrap:balance] phone:text-[30px] phone:leading-9'
 
 export function OverviewLead({ eyebrow, sentence, sentenceHref, figures, children, className }: OverviewLeadProps) {
   const id = useId()
