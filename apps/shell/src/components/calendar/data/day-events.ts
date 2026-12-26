@@ -21,7 +21,6 @@ export interface DatedEvent extends DayEvent {
   location?: string
   responsibleStaff?: { staffId: string; name?: string }[]
   expectedHeadcount?: number
-  unseenCount?: number
 }
 
 /** The events of plain calendar dates, one by one. */
@@ -144,7 +143,7 @@ function whoseOf({ gradeLevelScope }: DayEvent, children: EventViewer['children'
 
 export function dayEventItems(events: readonly DatedEvent[], { personas, staffId, grades, children }: EventViewer): CalendarItem[] {
   return events.flatMap((event, i): CalendarItem[] => {
-    const { date, description, startTime, endTime, location, notes, unseenCount } = event
+    const { date, description, startTime, endTime, location, notes } = event
     // An all-day one with no kind is the day's own name, which the year's blocks and closures give.
     if (!ON.has(event.eventType) || (event.isAllDay ? !addedAs(event) : !startTime) || !description || !isTheirs(event, personas, staffId) || isOtherGrades(event, personas, grades)) return []
     const short = shortOf(description)
@@ -163,8 +162,6 @@ export function dayEventItems(events: readonly DatedEvent[], { personas, staffId
         ...(whose && { whose }),
         ...(notes && { say: notes }),
         ...(isMine(event, personas, staffId) && { mine: true }),
-        // Only leaders and whoever runs it are told, so the word is for the person who can act.
-        ...(unseenCount && { status: { word: unseenCount === 1 ? '1 hasn’t seen it' : `${unseenCount} haven’t seen it`, tone: 'warning' as const } }),
       },
     ]
   })
