@@ -55,6 +55,8 @@ export const ACAD_UI_FLAGS = {
   // Transport rules settings (edforge#2666) and the recorded handovers its walk-home rule needs.
   acadTransportRules: 'internal',
   acadTransportHandovers: 'internal',
+  /** The residence pages' menu entries, on the builds that draw them on trial (nav-v2 TRIAL_ON_UAT). */
+  acadResidential: 'internal',
   /** Students on the Leave page. A request opens in the staff sheet, which no design draws for a student yet. */
   acadStudentLeaveQueue: 'sample',
   /**
