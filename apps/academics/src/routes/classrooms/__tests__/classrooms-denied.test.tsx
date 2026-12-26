@@ -54,6 +54,13 @@ describe('Classrooms without access', () => {
     expect(apiGet).not.toHaveBeenCalled()
   })
 
+  it('refuses the list to office staff, who may view the timetable but not the courses it reads', () => {
+    allowed.add('scheduling')
+    renderModule()
+    expect(screen.getByRole('heading', { level: 2, name: 'Classes are for teaching staff' })).toBeInTheDocument()
+    expect(apiGet).not.toHaveBeenCalled()
+  })
+
   it('shows the no-access state on the Gradebook tab without grades:view', () => {
     allowed.add('scheduling')
     search.value = { tab: 'gradebook' }
