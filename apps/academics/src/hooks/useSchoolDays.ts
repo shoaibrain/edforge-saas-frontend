@@ -41,3 +41,13 @@ export function useSchoolDays(schoolId: string, enabled = true): { days: DayId[]
   const hours = startTime && endTime ? { startTime, endTime } : null
   return { days: numbers.map((d) => DAY_IDS[d]), hours, isLoading: query.isLoading }
 }
+
+/**
+ * The weekdays (0 = Sunday) the school does not meet, for days its calendar has
+ * no row for: the school's own week, never one guessed from its calendar system.
+ */
+export function useWeekend(schoolId: string, enabled = true): { weekend: number[]; isLoading: boolean } {
+  const { days, isLoading } = useSchoolDays(schoolId, enabled)
+  const weekend = DAY_IDS.flatMap((id, i) => (days.includes(id) ? [] : [i]))
+  return { weekend, isLoading }
+}

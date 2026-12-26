@@ -17,8 +17,7 @@ import { NoActiveChild } from '../portal-shared/NoActiveChild'
 import { PortalAttendanceHero } from '../portal-shared/PortalAttendanceHero'
 import { AttendanceRecordsList } from '../portal-shared/AttendanceRecordsList'
 import { AttendancePatterns } from './sections/AttendancePatterns'
-import { buildHeatmapDays } from '../portal-shared/heatmap'
-import { weekendDays } from '../portal-shared/insights'
+import { buildHeatmapDays, weeklyDaysOff } from '../portal-shared/heatmap'
 import { adToBS, bsMonthName, formatSchoolDate, useSchoolToday } from '@edforge/date-utils'
 
 // ============================================================================
@@ -92,9 +91,8 @@ function ParentAttendanceContent({
     return buildHeatmapDays(heatmapMonth, records, calendarData?.items, {
       today,
       timeZone: settings?.timezone,
-      calendarSystem: settings?.calendarSystem,
     })
-  }, [heatmapMonth, records, calendarData, today, settings?.timezone, settings?.calendarSystem])
+  }, [heatmapMonth, records, calendarData, today, settings?.timezone])
 
   // Look for any absences missing notes to trigger the unexplained action banner
   const unexplainedRecord = useMemo(() => {
@@ -118,7 +116,9 @@ function ParentAttendanceContent({
             <p>The front office marked {childName} absent on {formatSchoolDate(unexplainedRecord.date, 'monthDay')} but no reason is on file. A quick note closes the loop and keeps the record clean.</p>
           </div>
           <div>
-            <button className="fp-t-btn primary" style={{ background: 'var(--fp-ink)', color: 'var(--fp-paper)', padding: '12px 24px', fontSize: '13px' }} disabled>
+            <button className="fp-t-btn primary"
+              // allow-presentation-style: the family portal's own palette
+              style={{ background: 'var(--fp-ink)', color: 'var(--fp-paper)', padding: '12px 24px', fontSize: '13px' }} disabled>
               Add a reason
             </button>
           </div>
@@ -141,7 +141,7 @@ function ParentAttendanceContent({
           days={heatmapDays}
           onMonthChange={setHeatmapMonth}
           monthLabel={monthLabel}
-          daysOff={weekendDays(settings?.calendarSystem)}
+          daysOff={weeklyDaysOff(calendarData?.items, records)}
         />
       </WidgetErrorBoundaryV2>
 
