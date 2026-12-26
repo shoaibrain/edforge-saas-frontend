@@ -90,8 +90,8 @@ export function ShiftRows({ warden }: { warden: boolean }) {
     <>
       <RecordRow
         lead={<Avatar decorative name="Grace Holloway" size="md" />}
-        title={<span className="block text-sm font-normal leading-4.5 text-text-secondary phone:text-phone-footnote">Note from Grace Holloway, the nurse, at 6:10 PM</span>}
-        sub={<span className="block text-phone-subhead leading-5.5 text-text-primary" data-clarity-mask="true">{warden ? '“Sophia Webb is in the health room with a fever. Acetaminophen at 10 PM, the dose is in her order.”' : 'Sophia Webb is in the health room for the night. The note is for the residence staff.'}</span>}
+        title={<span className="block text-phone-footnote font-normal leading-4.5 text-text-secondary">Note from Grace Holloway, the nurse, at 6:10 PM</span>}
+        sub={<span className="block text-phone-subhead font-medium leading-5.25 text-text-primary" data-clarity-mask="true">{warden ? '“Sophia Webb is in the health room with a fever. Acetaminophen at 10 PM, the dose is in her order.”' : 'Sophia Webb is in the health room for the night. The note is for the residence staff.'}</span>}
         href="/people/residence" onPress={stay}
       />
       <RecordRow

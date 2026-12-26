@@ -14,7 +14,7 @@ import { useNightAttendance, useOwnAccount, usePasses, useResidenceRooms, useRes
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, OverviewSection, PageHero, RecordGroup, RecordRow, useIsPhone, useMediaQuery, PageSchoolLine, Button, cn, focusRing } from '@edforge/ui'
+import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, OverviewSection, PageHero, RecordGroup, RecordRow, useIsPhone, useMediaQuery, MobilePageFrame, Button, cn, focusRing } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
 import { tonightOf, type Tonight } from '../../lib/care-transport/overview'
@@ -71,15 +71,22 @@ export default function ResidenceOverview() {
   const boarders = all.every(Boolean) ? all.reduce((n, r) => n + r.boarders, 0) : undefined
   const residenceCount = t('care.residences', { count: open.length })
   const sub = [sample ? `${residenceCount}, after-school care and homework club` : residenceCount, boarders !== undefined ? t('care.boarders', { count: boarders }) : null].filter(Boolean).join(' · ')
-  const page = (body: React.ReactNode, description?: string, secondary?: React.ReactNode) => (
-    <div className="flex w-full flex-col gap-4">
-      <PageHero variant="page" title={title} description={description} descriptionBelow secondary={secondary}
-        // The head draws its line from 768 px up; a phone takes it here, under the school's name.
-        summary={description && <><PageSchoolLine /><p className="m-0 text-phone-subhead leading-5.5 text-text-secondary">{description}</p></>}
-      />
-      {body}
-    </div>
-  )
+  const page = (body: React.ReactNode, description?: string, secondary?: React.ReactNode) =>
+    // A phone's place root: the shell's bar names it and the school under it.
+    phone ? (
+      <MobilePageFrame chrome="root" title={title} titleDisplay="content" className="bg-transparent">
+        {/* The frame already pads the page; the root frame's own 16 px would double it. */}
+        <div className="-mx-4 flex flex-col">
+          {description && <p className="m-0 text-phone-subhead leading-5.5 text-text-secondary">{description}</p>}
+          {body}
+        </div>
+      </MobilePageFrame>
+    ) : (
+      <div className="flex w-full flex-col gap-4">
+        <PageHero variant="page" title={title} description={description} descriptionBelow secondary={secondary} />
+        {body}
+      </div>
+    )
 
   if (residences.state === 'loading' || account.state === 'loading') return page(<LoadingState label={t('care.loading')} size="page" />)
   if (residences.state === 'off') return page(<EmptyState title={t('rooms.off')} />)
@@ -89,12 +96,15 @@ export default function ResidenceOverview() {
   if (!schoolId || !open.length) return page(<EmptyState icon={<BedDouble aria-hidden />} title={t('care.none')} description={t('care.noneSub')} />)
 
   return page(
-    <>
+    // The drawing's own gaps: the kit's groups and sections carry their margins.
+    <div className="flex flex-col">
       <Lead reports={all} sample={sample} />
       {sample && (
         <>
-          <p className="-mt-3 mb-0 text-phone-footnote leading-4.5 text-text-secondary">As of 8:10 PM</p>
-          <EveningLine residences={open.map((r) => ({ key: r.residenceId, name: r.name, hour: reports[r.residenceId]?.tonight?.done ? 20.08 : 20, done: !!reports[r.residenceId]?.tonight?.done }))} />
+          <p className="mb-0 mt-2.5 text-phone-footnote leading-4.5 text-text-secondary">As of 8:10 PM</p>
+          <div className="mb-6">
+            <EveningLine residences={open.map((r) => ({ key: r.residenceId, name: r.name, hour: reports[r.residenceId]?.tonight?.done ? 20.08 : 20, done: !!reports[r.residenceId]?.tonight?.done }))} />
+          </div>
         </>
       )}
       <RecordGroup variant="list" aria-label={t('care.tonight')}>
@@ -114,7 +124,7 @@ export default function ResidenceOverview() {
       <Duty schoolId={schoolId} residences={open} sample={sample} warden={!!own} />
       <Out schoolId={schoolId} residences={open} />
       {access === 'read' && <p className="text-phone-footnote text-[rgb(var(--text-secondary))]">{t('care.readOnly')}</p>}
-    </>,
+    </div>,
     sub,
     give && barAction ? <Button variant="filled" onClick={give}><BedDouble aria-hidden="true" className="h-5! w-5!" />{t('rooms.give')}</Button> : undefined,
   )
@@ -136,7 +146,7 @@ function Lead({ reports, sample }: { reports: (Report | undefined)[]; sample: bo
     <h2
       className={
         /* allow-arbitrary-spacing: the drawn lead is 26/32 (22/28 on a phone), a size the scale has no step for */
-        'ef-display m-0 max-w-[30ch] text-[26px] font-[650] leading-8 tracking-[-0.01em] text-[rgb(var(--text-primary))] phone:text-[22px] phone:leading-7'
+        'ef-display mb-0 mt-1 max-w-[30ch] text-[26px] font-[650] leading-8 tracking-[-0.01em] text-[rgb(var(--text-primary))] phone:mt-4 phone:text-[22px] phone:leading-7'
       }
     >
       {lead}
@@ -190,7 +200,7 @@ function ResidenceRow({ schoolId, residence, takes, onReport, sample }: RowProps
       }
       title={name}
       sub={[head ? `${head.firstName} ${head.lastSurname}` : null, found].filter(Boolean).join(' · ')}
-      value={!phone && beds ? t('care.free', { count: beds.free }) : undefined}
+      value={!phone && beds ? <span className="text-sm leading-4.5">{t('care.free', { count: beds.free })}</span> : undefined}
       href={to}
       onPress={() => void navigate({ href: to })}
     />
@@ -206,10 +216,12 @@ function Duty({ schoolId, residences, sample, warden }: { schoolId: string; resi
   const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' })
   const theirs = residences.filter((r) => heads.some((h) => r.wardenStaffIds?.includes(h.staffId))).map((r) => r.name)
   return (
-    <OverviewSection title={t('care.onDuty')} link={sample ? { label: <span className="leading-5.5">Duty for the week</span>, href: '/people/residence', onSelect: () => undefined, plain: true } : undefined} className="mb-0 w-full">
+    <OverviewSection title={t('care.onDuty')} link={sample ? { label: <span className="leading-5.5">Duty for the week</span>, href: '/people/residence', onSelect: () => undefined, plain: true } : undefined} className={SECTION}>
       <RecordGroup variant="list" aria-label={t('care.onDuty')}>
         <RecordRow
-          lead={<span className="flex shrink-0 gap-1">{heads.map((h) => <Avatar key={h.staffId} decorative name={`${h.firstName} ${h.lastSurname}`} size="md" />)}</span>}
+          lead={<span className="flex shrink-0 gap-0.75 pl-0.75 [&>*]:h-7 [&>*]:w-7">{heads.map((h) => <Avatar key={h.staffId} decorative name={`${h.firstName} ${h.lastSurname}`} size="md" />)}</span>}
+          // The drawn row carries its own fill and only tells.
+          className="!rounded-none bg-background-secondary"
           title={list.format(heads.map((h) => `${h.firstName} ${h.lastSurname}`))}
           sub={sample ? 'Girls’ and boys’ residences until 6 AM' : list.format(theirs)}
         />
@@ -220,6 +232,8 @@ function Duty({ schoolId, residences, sample, warden }: { schoolId: string; resi
 }
 
 const PASSES = '/people/residence?view=passes'
+/** The drawn section head sits 4 px inside its group. */
+const SECTION = 'mb-0 w-full [&>div:first-child]:px-1 [&_h2]:flex-1'
 
 /** Who is away tonight, and how many are waiting for an answer. */
 function Out({ schoolId, residences }: { schoolId: string; residences: readonly Residence[] }) {
@@ -234,7 +248,7 @@ function Out({ schoolId, residences }: { schoolId: string; residences: readonly 
   if (read.state !== 'ready') return null
   const passes = () => void navigate({ href: PASSES })
   return (
-    <OverviewSection title={t('care.outTonight')} link={{ label: <span className="leading-5.5">{asking ? `${t('care.passes')} · ${t('care.asking', { count: asking })}` : t('care.passes')}</span>, href: PASSES, onSelect: passes, plain: true }} className="mb-0 w-full">
+    <OverviewSection title={t('care.outTonight')} link={{ label: <span className="leading-5.5">{asking ? `${t('care.passes')} · ${t('care.asking', { count: asking })}` : t('care.passes')}</span>, href: PASSES, onSelect: passes, plain: true }} className={SECTION}>
     <RecordGroup variant="list" aria-label={t('care.outTonight')} footer={t('care.fees')}>
       {out.map((p) => {
         const s = students.get(p.studentId)
