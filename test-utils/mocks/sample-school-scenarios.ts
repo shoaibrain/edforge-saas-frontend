@@ -286,6 +286,23 @@ const QUIET_MORNING: readonly HttpHandler[] = [
   }),
 ]
 
+const STAFF_ROLL = 'people-attendance-staff-attendance-day'
+const staffDay = (answer: Parameters<typeof http.get>[1]) => http.get('/api/schools/:schoolId/staff-attendance', answer)
+const rollRead = (entries: ReturnType<typeof staffAttendanceDay>['entries'], markedAt = at(TODAY, '09:20')) =>
+  staffDay(() => HttpResponse.json({ enabled: true, days: entries.length ? [{ ...staffAttendanceDay(), entries, markedAt }] : [] }))
+const staffId = (full: string) => SAMPLE.staff.find((p) => name(p) === full)!.id
+/** The roll before its save: one person marked in late and one kept absent, nobody else marked yet. */
+const rollUnsaved = () => rollRead([{ staffId: staffId('Dominic Cooper'), status: 'late', checkIn: '09:20' }, { staffId: staffId('Paige Lawson'), status: 'absent' }])
+/** The roll saved at 9:42: everyone marked, the three away on leave. */
+function rollSaved() {
+  const away = new Set(SAMPLE.staffAway.map((a) => a.staffId))
+  const late = staffId('Dominic Cooper')
+  return rollRead(
+    SAMPLE.staff.map((p) => (away.has(p.id) ? { staffId: p.id, status: 'on_leave' as const } : p.id === late ? { staffId: p.id, status: 'late' as const, checkIn: '09:20' } : { staffId: p.id, status: 'present' as const })),
+    at(TODAY, '09:42'),
+  )
+}
+
 const STAFF = 'people-staff-staff'
 /** Everyone in: the day marks all 48 present and nobody has leave today. */
 function staffAllIn(): HttpHandler[] {
@@ -469,6 +486,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
       return HttpResponse.json({ ...day, isInstructionalDay: true, sectionCompletion: { ...day.sectionCompletion, sections } })
     }),
   ],
+  ...Object.fromEntries(['default', 'offline', 'big'].map((s) => [`${STAFF_ROLL}:${s}`, [rollUnsaved()]])),
+  [`${STAFF_ROLL}:saved`]: [rollSaved()],
+  [`${STAFF_ROLL}:empty`]: [rollRead([]), http.get('/api/schools/:schoolId/calendar-dates', () => HttpResponse.json({ items: [{ date: TODAY, isHoliday: true }] }))],
+  [`${STAFF_ROLL}:loading`]: [staffDay(held)],
+  [`${STAFF_ROLL}:error`]: [staffDay(failed('Staff attendance'))],
   'pending-forms-compose:default': [http.get('/api/academics/forms/:formId', ({ params }) => (params.formId === DRAFT_FORM ? HttpResponse.json(draftForm()) : undefined))],
   'final-inquiries-public-form:default': [
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),

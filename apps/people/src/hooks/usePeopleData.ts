@@ -4,7 +4,7 @@
  * One query key each, so the overview, the staff list and the leave board
  * read the same data and their figures agree.
  */
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CalendarDateResponseDto, LeaveRequestResponseDto, MarkStaffAttendanceDto, PeopleAuditEventDto, SchoolLeaveListResponse, SchoolResponseDto, StaffAttendanceDayDto, StaffAttendanceRangeResponseDto, StaffListResponseDto, StaffResponseDto } from '@aibrains/shared-types'
 import { useSchoolToday } from '@edforge/date-utils'
@@ -201,6 +201,18 @@ export function useStaffAttendance(schoolId: string | null | undefined, from: st
     staleTime: 15_000,
     queryFn: () => apiGet<StaffAttendanceRangeResponseDto>(`/schools/${schoolId}/staff-attendance`, { from, to }),
   })
+}
+
+/** After a day is written: it shows at once, and every read of attendance is made again. */
+export function useStaffDayWritten(schoolId: string) {
+  const qc = useQueryClient()
+  return useCallback(
+    (day: StaffAttendanceDayDto) => {
+      qc.setQueryData<StaffAttendanceRangeResponseDto>(peopleKeys.attendance(schoolId, day.date, day.date), { enabled: true, days: [day] })
+      void qc.invalidateQueries({ queryKey: peopleKeys.attendanceAll(schoolId) })
+    },
+    [qc, schoolId],
+  )
 }
 
 export function useMarkStaffAttendance(schoolId: string) {
