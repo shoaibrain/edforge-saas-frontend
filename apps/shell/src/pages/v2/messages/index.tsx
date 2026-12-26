@@ -40,7 +40,7 @@ import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { v2Role } from '../../../config/nav-v2'
-import { others, titleOf } from './conversation-model'
+import { others, titleOf, viewerIn } from './conversation-model'
 import { NotePane } from './NotePane'
 import { SchoolLine } from '../../../components/layout/SchoolLine'
 import { PageTitle } from '../PageTitle'
@@ -55,6 +55,10 @@ import { Supervised } from './Supervised'
 import { useMyParty } from './useMyParty'
 import { listTime, type When } from './when'
 import { WriteOffice } from './WriteOffice'
+
+/** Kit `.ef-pill.on-page`, at the end of the segment bar (below it on a phone). */
+const supervisedPill =
+  'ms-auto inline-flex h-9 flex-none items-center gap-1.5 rounded-full border-0 bg-[rgb(var(--background-secondary))] px-3.5 text-sm leading-5.5 font-medium text-[rgb(var(--text-primary))] shadow-[inset_0_0_0_.5px_rgb(var(--separator))] phone:ms-0 touch:h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]'
 
 export default function MessagesPage() {
   const user = useAuthStore((s) => s.user)
@@ -127,7 +131,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
 
   const q = find.trim().toLocaleLowerCase()
   const someone = t('someone')
-  const conversationRows = list.filter((c) => !q || titleOf(c, me, someone).toLocaleLowerCase().includes(q))
+  const conversationRows = list.filter((c) => !q || titleOf(c, viewerIn(c, me, staff), someone).toLocaleLowerCase().includes(q))
   const noteRows = notes.filter((n) => !q || n.title.toLocaleLowerCase().includes(q))
   const noteId = (n: SchoolMessage) => `${n.sendId}:${n.deliveredAt}`
 
@@ -144,17 +148,17 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const recipients = useRecipients(schoolId, { role, canRead: newable })
   const people = recipients.rows.filter((r) => r.party.kind !== 'office' && (shown === 'colleagues' ? r.party.kind === 'staff' : r.party.kind !== 'staff'))
   const startNew = newable && recipients.state === 'ready' && people.length > 0 ? () => setStarting(true) : undefined
-  // Staff reach Messages from Today, so on a phone it is a pushed page: Back and New in the dock.
-  const pushed = staff && device !== 'desktop'
+  // Leaders and teachers reach Messages from Today, so on a phone it is a pushed page; it is in the office staff's dock.
+  const pushed = staff && persona !== 'staff' && device !== 'desktop'
   useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs: phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined } : null)
   const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
 
   const supervise = leads ? (
-    <Button variant="plain" onClick={() => go({ view: 'supervised' })}>
-      <Eye aria-hidden="true" />
+    <button type="button" className={supervisedPill} aria-label={t('supervisedName')} onClick={() => go({ view: 'supervised' })}>
+      <Eye aria-hidden="true" className="h-4 w-4" />
       {t('supervised')}
-    </Button>
+    </button>
   ) : null
   const bar = showsSegmentControl(persona) || supervise ? (
     <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -274,7 +278,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
           />
         ))
       : conversationRows.map((c) => {
-          const title = titleOf(c, me, someone)
+          const self = viewerIn(c, me, staff)
+          const title = titleOf(c, self, someone)
           const unsent = readUnsent<ThreadUnsent>(threadKey(schoolId, role, me, c.conversationId))
           const failed = unsent?.outbox.some((o) => o.status === 'failed')
           const draft = unsent?.draft.trim()
@@ -285,7 +290,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
               at={listTime(c.lastMessageAt, when)}
               sub={aboutOf(c)}
               preview={failed ? t('rowFailed') : draft && c.conversationId !== selected ? t('rowDraft', { text: draft }) : c.lastMessagePreview}
-              faces={others(c, me, someone).slice(0, 2).map((p) => ({ id: `${p.party.kind}:${p.party.id}`, name: p.name }))}
+              faces={others(c, self, someone).slice(0, 2).map((p) => ({ id: `${p.party.kind}:${p.party.id}`, name: p.name }))}
               unread={c.unread}
               unreadWord={t('new')}
               open={c.conversationId === selected}
@@ -368,7 +373,7 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
         list={listPane}
         thread={thread}
         threadOpen={threadOpen}
-        threadTitle={conversation ? titleOf(conversation, me, someone) : (note?.title ?? t('title'))}
+        threadTitle={conversation ? titleOf(conversation, viewerIn(conversation, me, staff), someone) : (note?.title ?? t('title'))}
       />
     </div>
   )

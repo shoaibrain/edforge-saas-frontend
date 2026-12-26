@@ -23,6 +23,7 @@ import { SAMPLE_EXAMS } from '../../test-utils/fixtures/sample-school/exams'
 import { PERIOD_ROLL } from '../../test-utils/fixtures/sample-school/drawn'
 import { LATE_INVOICES } from '../../test-utils/fixtures/sample-school/money'
 import { sampleSchoolHandlers } from '../../test-utils/mocks/sample-school'
+import { coverPeriod } from '../../test-utils/mocks/sample-school-cover'
 import { LEAVING_PUPIL } from '../../test-utils/fixtures/sample-school/leaving'
 import { serveHandlers } from './msw-route'
 import { AUTH_STORAGE_KEY } from './role-data.mjs'
@@ -68,6 +69,8 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
   ['final-documents-staff-papers--claire', () => ({})],
   ['final-documents-staff-papers', () => ({ staffId: staffNamed('Robert Turner').id })],
   ['final-hostel-part-month', () => ({ familyId: studentNamed('Ava Hernandez').familyId })],
+  // Grade 6 A Art in Period 2, waiting for Paige Lawson.
+  ['academics-timetable-cover', () => ({ coverSectionId: coverPeriod().sectionId, coverPeriodId: coverPeriod().classPeriodId })],
   ['finance-accounts-payment-plan', () => ({ familyId: studentNamed('Alexandra Kowalski-Brennan').familyId })],
 ]
 
@@ -76,12 +79,22 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
  * unless the screen draws another. A record the sample school doesn't hold yet (an invoice, a
  * bus route) stays as written, so its page says the record is missing.
  */
-export function sampleRoute(screen: string, route: string): string {
+export function sampleRoute(screen: string, route: string, search?: string): string {
   // Search has no page of its own: the locked map gives its captures "/search", and each opens it over a page.
   if (route === '/search') return screen.startsWith('shell-search-search--in-a-list') ? '/finance/invoices' : '/home'
+  // Settings places drawn as sections of /settings are views of it; the locked map names only the address.
+  const view = route === '/settings' && /^(?:pending-settings|people-transport)-(student-photos|transport-rules)/.exec(screen)?.[1]
+  if (view) return `/settings?view=${view}`
   const ethan = studentNamed('Ethan Carter')
   const record: Record<string, string> = { sectionId: classByKey('8B').id, studentId: ethan.id, familyId: ethan.familyId, staffId: staffNamed('Claire Greene').id, ...DRAWN_ON.find(([start]) => screen.startsWith(start))?.[1]() }
-  return route.replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
+  const path = route.replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
+  if (!search) return path
+  // A sheet opened on another view's route (map.json `search`): every key must be filled, or the capture would open nothing.
+  const query = search.replace(/\$(\w+)/g, (written, key: string) => {
+    if (record[key] === undefined) throw new Error(`${screen}: search names $${key}, which the sample school's record for it doesn't give (DRAWN_ON)`)
+    return encodeURIComponent(record[key])
+  })
+  return `${path}?${query}`
 }
 
 /**

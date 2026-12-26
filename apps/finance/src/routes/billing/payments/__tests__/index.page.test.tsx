@@ -64,7 +64,7 @@ vi.mock('@edforge/i18n', () => {
     if (typeof text !== 'string') return key
     return text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(options[name]))
   }
-  return { useTranslation: () => ({ t, i18n: { language: 'en' } }), normalizePlatformLanguage: (l: string) => l }
+  return { i18n: { language: 'en', t }, useTranslation: () => ({ t, i18n: { language: 'en' } }), normalizePlatformLanguage: (l: string) => l }
 })
 
 import PaymentsPage from '../index'
@@ -176,6 +176,15 @@ describe('Payments list', () => {
 })
 
 describe('Payments quick look', () => {
+  it('names a previous balance by the Bikram Sambat day, in the list and the quick look', () => {
+    renderPage()
+    expect(within(rowOf('RCP-0001')).getByText('Previous dues · as of 1 Baishakh 2083')).toBeTruthy()
+    cleanup()
+    state.search = { sel: 'pay-prev' }
+    renderPage()
+    expect(screen.getByRole('complementary', { name: en.paymentsMonth.quick.label }).textContent).toContain('18 Jestha 2083')
+  })
+
   it('opens a row and closes on Esc', () => {
     renderPage()
     fireEvent.click(screen.getByText('RCP-0004'))

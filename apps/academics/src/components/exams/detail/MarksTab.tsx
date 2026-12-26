@@ -69,19 +69,18 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
   const { t, formatNumber, i18n } = useAcademicsI18n()
   const tableRef = useRef<HTMLTableElement>(null)
   const ids = useId()
-  // Set by Previous and Next: the pager drops focus while the page loads, so the new page's first box takes it.
+  // Set by Previous and Next: the pager can drop focus with its button, so the new page's first box takes it.
   const paged = useRef(false)
-  const { k, paper, mp, parts, papers, sections, rows, shown, edits, counts, chip, setChip, guarded, set, inSection, rostersLoaded, othersChanged, canType, writable, diff, dirty, saving, cursors, setCursors, roster, saved } = sheet
-  const rosterLoading = !!sheet.roster.isLoading
-  const page = sheet.cursors.length
+  const { k, paper, mp, parts, papers, sections, rows, shown, edits, counts, chip, setChip, guarded, set, inSection, rostersLoaded, othersChanged, canType, writable, diff, dirty, saving, roster, saved, pageOf, pager } = sheet
+  const at = pager(shown.length)
   useEffect(() => {
-    if (!paged.current || rosterLoading) return
+    if (!paged.current) return
     paged.current = false
     const table = tableRef.current
     const box = table?.querySelector<HTMLInputElement>('input[data-row="0"]:not(:disabled)')
     if (box) box.focus()
     else table?.focus()
-  }, [page, rosterLoading])
+  }, [at.page])
   if (!paper || !mp) return null
   const cols = (parts ? parts.length + 1 : 1) + 3
 
@@ -96,13 +95,13 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <SearchPill className="w-64" value={sheet.q} onChange={(v) => guarded(() => { sheet.setQ(v); setCursors([undefined]) })} placeholder={k('search')} label={k('searchLabel')} />
+        <SearchPill className="w-64" value={sheet.q} onChange={(v) => guarded(() => { sheet.setQ(v) })} placeholder={k('search')} label={k('searchLabel')} />
         <PillSelect
           label={k('subject')}
           value={paper.examCourseId}
           options={papers.map((p) => ({ value: p.examCourseId, label: mine?.has(p.courseId) ? k('yours', { name: p.courseName ?? '' }) : p.courseName ?? p.courseCode ?? '—' }))}
           active
-          onChange={(v) => guarded(() => { set({ paper: v, section: undefined }); setCursors([undefined]); setChip('all') })}
+          onChange={(v) => guarded(() => { set({ paper: v, section: undefined }); setChip('all') })}
         />
         {sections.length > 0 && (
           <PillSelect
@@ -118,7 +117,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
           <SegmentedControl
             aria-label={k('grade')}
             value={sheet.grade}
-            onChange={(g) => guarded(() => { set({ grade: g, section: undefined }); setCursors([undefined]) })}
+            onChange={(g) => guarded(() => { set({ grade: g, section: undefined }) })}
             tabs={sheet.paperGrades.map((g) => ({ id: g, label: ctx.gradeLabel(g) }))}
           />
         )}
@@ -173,7 +172,7 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
                   <TableCell colSpan={cols} className="px-3 py-6 text-center text-[rgb(var(--text-secondary))]">{rows.length === 0 ? k('noStudents') : k('noneMatch')}</TableCell>
                 </TableRow>
               )}
-              {shown.map(({ e, row }, i) => {
+              {pageOf(shown).map(({ e, row }, i) => {
                 const name = e.studentName || t('common.student')
                 const sec = inSection.get(e.studentId)
                 const edit = edits[e.enrollmentId] ?? {}
@@ -262,10 +261,10 @@ function DesktopMarks({ ctx, data, search, mine, sheet }: { ctx: ExamsContext; d
             {canType && <span className="text-xs text-[rgb(var(--text-tertiary))]">{k('hint')}</span>}
             <span className="flex-1" />
             <CursorPager
-              hasPrev={cursors.length > 1}
-              hasNext={!!roster.data?.next}
-              onPrev={() => guarded(() => { paged.current = true; setCursors((c) => c.slice(0, -1)) })}
-              onNext={() => guarded(() => { paged.current = true; setCursors((c) => [...c, roster.data?.next]) })}
+              hasPrev={at.hasPrev}
+              hasNext={at.hasNext}
+              onPrev={() => { paged.current = true; at.prev() }}
+              onNext={() => { paged.current = true; at.next() }}
               labels={{ previous: k('prev'), next: k('next'), nav: k('pages') }}
             />
             {canType && (
