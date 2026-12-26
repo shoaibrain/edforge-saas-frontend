@@ -7,14 +7,15 @@ const group = (id: string) => groups.find((g) => g.id === id)!
 const rows = groups.flatMap((g) => g.items).filter((i) => i.id !== 'auth-debug')
 
 describe('Settings IA (#711 HIG Settings)', () => {
-  it('is You, This school, Organization, then one Activity log row — eight rows, and a ninth behind its switch', () => {
+  it('is You, This school, Organization, then one Activity log row — nine rows, and a tenth behind its switch', () => {
     expect(groups.map((g) => g.id)).toEqual(['you', 'this-school', 'organization', 'activity'])
     expect(group('you').items.map((i) => i.href)).toEqual(['/settings/account', '/settings/preferences', '/settings/security'])
-    expect(group('this-school').items.map((i) => i.href)).toEqual(['/settings/school', '/settings/school/who-can'])
+    // School setup is here for the new frame, whose Academics places don't carry it.
+    expect(group('this-school').items.map((i) => i.href)).toEqual(['/settings/school', '/settings/school/who-can', '/academics/setup'])
     expect(group('organization').items.filter((i) => i.id !== 'auth-debug').map((i) => i.href)).toEqual(['/settings/workspace', '/settings/organization', '/settings/organization/access'])
     expect(group('activity').items.map((i) => i.href)).toEqual(['/settings/audit'])
-    expect(rows.filter((i) => !i.requiresFeature)).toHaveLength(8)
-    expect(rows).toHaveLength(9)
+    expect(rows.filter((i) => !i.requiresFeature)).toHaveLength(9)
+    expect(rows).toHaveLength(10)
   })
 
   it('lists every page once — no overview, no module pages, no duplicate Activity', () => {
@@ -23,6 +24,13 @@ describe('Settings IA (#711 HIG Settings)', () => {
     expect(new Set(rows.map((i) => i.id)).size).toBe(rows.length)
     for (const gone of ['/settings', '/settings/access', '/settings/roles', '/settings/school/grades', '/settings/school/rooms', '/settings/school/year']) {
       expect(hrefs).not.toContain(gone)
+    }
+  })
+
+  it('offers a person their own pages whatever their rights', () => {
+    for (const item of group('you').items) {
+      expect(item.permission).toBeUndefined()
+      expect(item.tenantRoles).toBeUndefined()
     }
   })
 

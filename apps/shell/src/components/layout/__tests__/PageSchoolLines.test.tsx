@@ -5,7 +5,7 @@ import { PageSchoolLines } from '../PageSchoolLines'
 
 const v2 = vi.hoisted(() => ({ on: true }))
 vi.mock('../../../config/nav-v2', () => ({ v2FrameOn: () => v2.on }))
-vi.mock('../SchoolLine', () => ({ SchoolLine: () => <button type="button">Alder Ridge School</button> }))
+vi.mock('../SchoolLine', () => ({ SchoolLine: ({ plain }: { plain?: boolean }) => <button type="button" data-plain={plain}>Alder Ridge School</button> }))
 
 const view = (page: boolean) => (
   <>
@@ -29,6 +29,20 @@ describe('PageSchoolLines', () => {
     expect(screen.getByTestId('page')).toContainElement(screen.getByRole('button', { name: 'Alder Ridge School' }))
     rerender(view(false))
     expect(screen.queryByRole('button', { name: 'Alder Ridge School' })).toBeNull()
+  })
+
+  it('draws the plain line into a place that asks for it', () => {
+    const at = (plain: boolean) => (
+      <>
+        <PageSchoolLine plain={plain} />
+        <PageSchoolLines />
+      </>
+    )
+    const { unmount } = render(at(true))
+    expect(screen.getByRole('button', { name: 'Alder Ridge School' })).toHaveAttribute('data-plain', 'true')
+    unmount()
+    render(at(false))
+    expect(screen.getByRole('button', { name: 'Alder Ridge School' })).toHaveAttribute('data-plain', 'false')
   })
 
   it('draws nothing outside the v2 frame', () => {

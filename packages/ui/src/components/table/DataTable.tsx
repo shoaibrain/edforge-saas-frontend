@@ -193,7 +193,13 @@ export function DataTable<Row>({
   // The approved Staff attendance month draws its fifth column on the 1180px iPad and the 1440px desktop,
   // where the grid is about 1,130px wide. A 1180-1439px laptop with the sidebar leaves the grid near 940px,
   // too narrow for five, so the fifth column follows the grid's own width there, not only the window's.
-  const grid = useRef<HTMLTableElement>(null);
+  const grid = useRef<HTMLTableElement | null>(null);
+  // The grid comes and goes with the view and the first read, so its watchers follow the element.
+  const [table, setTable] = useState<HTMLTableElement | null>(null);
+  const gridRef = useCallback((el: HTMLTableElement | null) => {
+    grid.current = el;
+    setTable(el);
+  }, []);
   const hasWide = sheet.columns.some((c) => c.wideOnly);
   const [gridWidth, setGridWidth] = useState(0);
   useLayoutEffect(() => {
@@ -209,33 +215,37 @@ export function DataTable<Row>({
   // Parent on the desktop only. The wideOnly column still follows the width (Staff attendance month on iPad).
   const coarse = useMediaQuery("(pointer: coarse)");
   const fitting = useMemo(() => columnsOf(sheet, narrow, wide, narrow || coarse), [sheet, narrow, wide, coarse]);
-  // Beside a quick look or record pane the grid never runs under the side: the last columns fold away
-  // until it fits (the side shows what they said), and come back when the room grows.
+  // The grid never runs past its box (beside a quick look or record pane, or with large text): the last
+  // columns fold away until it fits (the record says what they said), and come back when the room grows.
   const [room, setRoom] = useState(0);
   const [fold, setFold] = useState(0);
   const columns = useMemo(
     () =>
-      beside && fold
+      fold
         ? fitting.slice(0, Math.max(1, fitting.length - fold))
         : fitting,
-    [beside, fold, fitting],
+    [fold, fitting],
   );
+  const [size, setSize] = useState(0);
   useLayoutEffect(() => {
-    const box = grid.current?.parentElement;
-    if (!beside || !box || typeof ResizeObserver === "undefined") return;
+    const box = boxOf(table);
+    if (!table || !box || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => {
-      setRoom(box.clientWidth);
-      setFold(0);
+      setSize(table.scrollWidth);
+      setRoom((was) => {
+        if (was !== box.clientWidth) setFold(0);
+        return box.clientWidth;
+      });
     });
     ro.observe(box);
+    ro.observe(table);
     return () => ro.disconnect();
-  }, [beside]);
+  }, [table, beside]);
   useLayoutEffect(() => {
-    const t = grid.current;
-    if (!beside || !t?.parentElement || columns.length < 2) return;
-    if (t.scrollWidth > t.parentElement.clientWidth + FOLD_SLACK)
-      setFold((f) => f + 1);
-  }, [beside, room, fold, columns.length]);
+    const box = boxOf(table);
+    if (!table || !box || columns.length < 2) return;
+    if (table.scrollWidth > box.clientWidth + FOLD_SLACK) setFold((f) => f + 1);
+  }, [table, room, size, fold, columns.length]);
   const sort = url.query.sort;
 
   const rows = useMemo(() => {
@@ -990,7 +1000,7 @@ export function DataTable<Row>({
         {countLine}
         {live}
         <table
-          ref={grid}
+          ref={gridRef}
           role="grid"
           aria-label={sheet.label}
           aria-multiselectable={selectable || undefined}
@@ -1441,8 +1451,9 @@ function PhoneRows<Row>({
           </span>
         )}
         {p.face?.(row)}
-        <span className="grid min-w-0 flex-1 grid-cols-[minmax(20%,auto)_minmax(0,auto)] items-center justify-between gap-x-3">
-          <span className="min-w-0" data-clarity-mask="true">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
+          {/* With large text the figure drops under the name rather than squeezing either. */}
+          <span className="min-w-0 flex-[1_1_8em]" data-clarity-mask="true">
             <span
               className={cn(
                 "block break-words text-base font-medium leading-5.5",
@@ -1458,7 +1469,7 @@ function PhoneRows<Row>({
             )}
           </span>
           {p.value && (
-            <span className="flex min-w-0 justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate [&>[data-tone]]:leading-5.5">
+            <span className="ms-auto flex min-w-0 max-w-full justify-end text-end text-phone-footnote leading-4.5 text-text-secondary [&>*]:min-w-0 [&>*]:truncate [&>[data-tone]]:leading-5.5">
               {p.value(row)}
             </span>
           )}
