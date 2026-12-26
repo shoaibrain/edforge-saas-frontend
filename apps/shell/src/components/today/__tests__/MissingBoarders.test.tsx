@@ -19,7 +19,7 @@ vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (pick: (s: object) 
 
 import MissingBoarders from '../MissingBoarders'
 
-const answer = (absent: object[] = [], state = 'ready') => ({ state, data: state === 'ready' ? { absent, notTaken: [] } : undefined, stale: false, refetch: vi.fn() })
+const answer = (absent: object[] = [], state = 'ready', notTaken: object[] = []) => ({ state, data: state === 'ready' ? { absent, notTaken } : undefined, stale: false, refetch: vi.fn() })
 const olivia = { studentId: 'b14', studentName: 'Olivia Gordon', residenceId: 'r1', residenceName: 'Girls’ residence' }
 
 beforeEach(() => {
@@ -40,9 +40,15 @@ describe('MissingBoarders', () => {
   })
 
   it('still shows a child missed last night after midnight', () => {
-    read.mockImplementation((_: string, key: { date: string }) => answer(key.date === '2027-02-10' ? [olivia] : []))
+    read.mockImplementation((_: string, key: { date: string }) => answer(key.date === '2027-02-10' ? [olivia] : [], 'ready', [{ residenceId: 'r1' }]))
     render(<MissingBoarders />)
     expect(screen.getByRole('link', { name: /Olivia Gordon/ })).toHaveAttribute('href', expect.stringContaining('night=2027-02-10'))
+  })
+
+  it('drops last night once tonight’s saved sheet has the child In', () => {
+    read.mockImplementation((_: string, key: { date: string }) => answer(key.date === '2027-02-10' ? [olivia] : []))
+    render(<MissingBoarders />)
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('shows the warden', () => {
@@ -50,7 +56,7 @@ describe('MissingBoarders', () => {
     held.mockReturnValue(['warden'])
     read.mockImplementation(() => answer([olivia]))
     render(<MissingBoarders />)
-    expect(screen.getAllByRole('link', { name: /Olivia Gordon/ })).toHaveLength(2)
+    expect(screen.getAllByRole('link', { name: /Olivia Gordon/ })).toHaveLength(1)
   })
 
   it('says it could not check, never that all are in', () => {

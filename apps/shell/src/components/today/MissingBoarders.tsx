@@ -58,10 +58,15 @@ function Missing({ schoolId }: { schoolId: string }) {
     return () => window.clearInterval(timer)
   }, [again])
 
+  // A sheet saved tonight that no longer lists a child has them In: last night's row goes.
+  const inSinceThen = (child: { residenceId: string; studentId: string }) =>
+    !!tonight.data && !tonight.data.notTaken.some((r) => r.residenceId === child.residenceId) && !tonight.data.absent.some((a) => a.studentId === child.studentId)
   const rows = [
-    { read: tonight, night: today, when: t('todayPage.missingBoarders.tonight') },
-    { read: last, night: yesterday, when: t('todayPage.missingBoarders.lastNight') },
-  ].flatMap(({ read, night, when }) => (read.data?.absent ?? []).map((child) => ({ ...child, night, when })))
+    ...(tonight.data?.absent ?? []).map((child) => ({ ...child, night: today, when: t('todayPage.missingBoarders.tonight') })),
+    ...(last.data?.absent ?? [])
+      .filter((child) => !inSinceThen(child) && !tonight.data?.absent.some((a) => a.studentId === child.studentId))
+      .map((child) => ({ ...child, night: yesterday, when: t('todayPage.missingBoarders.lastNight') })),
+  ]
   const unchecked = [tonight, last].some((read) => read.state === 'failed' || read.stale)
 
   if (rows.length === 0 && !unchecked) return null

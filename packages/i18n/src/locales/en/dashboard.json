@@ -318,7 +318,7 @@
       "tonight": "Tonight",
       "lastNight": "Last night",
       "unnamed": "A boarder",
-      "unchecked": "Night attendance couldn't be checked. Someone may be missing.",
+      "unchecked": "Couldn't check last night's attendance. A student may be marked missing.",
       "retry": "Try again"
     },
     "ways": {
