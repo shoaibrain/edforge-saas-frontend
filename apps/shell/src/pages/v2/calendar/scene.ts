@@ -20,6 +20,8 @@ export interface Scene {
   items: readonly CalendarItem[]
   kinds: KindRegistry
   bell: readonly BellPeriod[]
+  /** The day `bell` was read for. */
+  bellDate: string
   filters: CalendarFilters
   /** What has its quick look open. */
   selected: string | undefined
