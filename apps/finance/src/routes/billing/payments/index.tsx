@@ -237,7 +237,7 @@ function DesktopPayments() {
           variant="page"
           title={t('paymentsList.title')}
           description={k('counterOpen.today', { date: dayLabel(schoolToday, calendar, lang) })}
-          menu={<PaymentsActions onTakePayment={can('take-payment') ? () => void navigate({ to: '/payments/record' }) : undefined} />}
+          menu={<PaymentsActions onTakePayment={can('take-payment') ? () => void navigate({ to: '/counter' }) : undefined} />}
         />
         <CounterOpen schoolId={schoolId} today={schoolToday} money={formatWhole} />
       </div>
@@ -255,7 +255,7 @@ function DesktopPayments() {
             onExport={() => exportCsv.mutate(schoolId, { onError: () => toast.error(k('error.exportFailed')) })}
             exporting={exportCsv.isPending}
             onBill={can('bill-students') ? () => void navigate({ to: '/invoices/generate' }) : undefined}
-            onTakePayment={can('take-payment') ? () => void navigate({ to: '/payments/record' }) : undefined}
+            onTakePayment={can('take-payment') ? () => void navigate({ to: '/counter' }) : undefined}
           />
         }
       />
