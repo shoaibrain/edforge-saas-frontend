@@ -1,12 +1,12 @@
 /**
  * Schedule (#717 CA-05, board N6): the days that have something on them,
- * under BS month headers, from the loaded months; today always shows with its
+ * under month headers, from the loaded months; today always shows with its
  * status. Search filters what is loaded. A long list renders in steps as it
  * scrolls, so a busy term never mounts hundreds of rows at once.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CALENDAR_ROLE_CLASSES, EventChip, SearchBar, type CalendarEvent } from '@edforge/ui'
-import { bsOf } from '@edforge/date-utils'
+import type { SchoolMonths } from '@edforge/date-utils'
 import type { LayeredEvent } from '../../lib/calendar/source'
 import type { MonthData } from '../../lib/calendar/useCalendarRanges'
 import { cn } from '../../lib/utils'
@@ -36,8 +36,8 @@ interface MonthGroup {
 
 export const SCHEDULE_STEP = 40
 
-/** Loaded events by the day they start (or the first loaded day), filtered by the search, grouped by BS month. */
-export function scheduleGroups(months: readonly MonthData[], today: string, query: string): MonthGroup[] {
+/** Loaded events by the day they start (or the first loaded day), filtered by the search, grouped by the school's months. */
+export function scheduleGroups(months: readonly MonthData[], today: string, query: string, calendar: SchoolMonths): MonthGroup[] {
   if (months.length === 0) return []
   const first = months[0].range.start
   const last = months[months.length - 1].range.end
@@ -57,7 +57,7 @@ export function scheduleGroups(months: readonly MonthData[], today: string, quer
 
   const groups: MonthGroup[] = []
   for (const day of [...byDay.keys()].sort()) {
-    const bs = bsOf(day)
+    const bs = calendar.of(day)
     if (!bs) continue
     const key = `${bs.year}-${bs.month}`
     let group = groups[groups.length - 1]
@@ -79,7 +79,7 @@ function todayStatus(months: readonly MonthData[], today: string, text: PageText
 
 function DayRow({ group, today, text, months, onSelectEvent }: { group: DayGroup; today: string; text: PageText; months: readonly MonthData[]; onSelectEvent: (e: CalendarEvent) => void }) {
   const isToday = group.day === today
-  const bs = bsOf(group.day)
+  const bs = text.months.of(group.day)
   return (
     <li className="flex gap-3 border-t border-[rgb(var(--cal-separator))] px-4 py-3 first:border-t-0" data-day={group.day}>
       <div className="flex w-12 shrink-0 flex-col items-center">
@@ -97,7 +97,7 @@ function DayRow({ group, today, text, months, onSelectEvent }: { group: DayGroup
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
         {group.items.length === 0 && <p className="m-0 text-base text-[rgb(var(--text-secondary))]">{todayStatus(months, today, text)}</p>}
         {group.items.map((e) => {
-          const span = e.end && e.end !== e.start ? text.bsSpan(e.start, e.end) : null
+          const span = e.end && e.end !== e.start ? text.span(e.start, e.end) : null
           const band = !e.time && e.role !== 'event'
           return (
             <div key={e.id} className="min-w-0">
@@ -120,7 +120,7 @@ function DayRow({ group, today, text, months, onSelectEvent }: { group: DayGroup
 
 export default function SchedulePane({ months, today, query, onQuery, phone, loading, onSelectEvent }: SchedulePaneProps) {
   const text = usePageText()
-  const groups = useMemo(() => scheduleGroups(months, today, query), [months, today, query])
+  const groups = useMemo(() => scheduleGroups(months, today, query, text.months), [months, today, query, text.months])
   const total = groups.reduce((n, g) => n + g.days.length, 0)
   const [limit, setLimit] = useState(SCHEDULE_STEP)
   const sentinel = useRef<HTMLDivElement>(null)
@@ -177,6 +177,7 @@ export default function SchedulePane({ months, today, query, onQuery, phone, loa
       {phone && (
         // Upright, the dock's Back circle floats at the bottom left, over the rows' weekday column. The rows fade out
         // under it, so no weekday shows through beside the circle (HQ QA); the list's end still scrolls clear of it.
+        // guardrail-allow style/decorative-gradient: the fade that keeps rows legible beside the dock's Back circle, there before this change
         <div aria-hidden="true" data-scroll-edge="" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 hidden h-28 bg-linear-to-t from-[var(--shell-page-bg)] from-45% to-transparent phone:block" />
       )}
     </div>
