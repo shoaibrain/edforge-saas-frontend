@@ -25,7 +25,8 @@ import { familyContactId } from '@edforge/types'
 import type { Invoice, Payment, RecordManualPaymentDto } from '@edforge/types'
 import { useSchoolToday } from '../../hooks/useSchoolToday'
 import { useSchoolArchetype } from '../../hooks/useSchoolArchetype'
-import { keepsIdempotencyKey } from '../../lib/api-validation-errors'
+import { heldPayments, holdPayment, mayHaveRecorded, releasePayment, useHeldPayments } from '../../lib/held-payment'
+import { heldFor } from '../../components/shared/HeldPaymentNotice'
 import { financeErrorMessage, paidDateRefusal } from '../../lib/finance-error-messages'
 import { manualMethodsFor, referenceRequired, spreadOldestFirst, type ManualMethod } from '../../lib/finance'
 import { counterSums, readAmount, type CounterMethod } from '../../lib/money/counter'
@@ -161,7 +162,9 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const recent = justPaid(history.data ?? [], new Set(tickedLines.map((l) => l.invoiceId ?? '')), Date.now())
 
   const record = useRecordManualPayment(schoolId)
-  const keys = useRef(new Map<string, string>())
+  /** Keys this screen has sent: its own unanswered payment is checked here, not in the held notice. */
+  const sent = useRef(new Set<string>())
+  const held = useHeldPayments(schoolId)
   const [state, setState] = useState<TakeState>('idle')
   const [refusal, setRefusal] = useState<string | null>(null)
   const [notRecorded, setNotRecorded] = useState(false)
@@ -180,8 +183,12 @@ export function useCounter(schoolId: string, search: CounterSearch) {
   const readAt = Math.min(...payables.map((q) => q.dataUpdatedAt).filter(Boolean))
   const referenceMissing = referenceRequired(method) && !reference.trim()
   // Nothing is kept to send later: with no connection, Take is off.
+  // Money from before may already be recorded for this payer: it is settled first.
+  const waiting = !!studentId && heldFor(held, people).some((h) => !sent.current.has(h.key))
   const hold = !online
     ? 'offline'
+    : waiting
+    ? 'held'
     : given.some((g) => g.problem)
     ? 'discount'
     : sums.hold === 'place-extra' && extraChoices.length === 0
@@ -202,26 +209,36 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     sentAt.current = Date.now()
     const requests = requestsFor(lines, preview, active, multiLeg)
     const recorded: Payment[] = []
-    for (const req of requests) {
-      const dto: RecordManualPaymentDto = {
-        ...req,
-        gateway: method,
-        paidDate: date,
-        ...(notes.trim() ? { notes: notes.trim() } : {}),
-        ...(reference.trim() ? { referenceNumber: reference.trim() } : {}),
-        ...(family.data?.family && 'applications' in req && people.length > 1 ? { familyId: family.data.family.id } : {}),
-      }
+    const dtos = requests.map((req): RecordManualPaymentDto => ({
+      ...req,
+      gateway: method,
+      paidDate: date,
+      ...(notes.trim() ? { notes: notes.trim() } : {}),
+      ...(reference.trim() ? { referenceNumber: reference.trim() } : {}),
+      ...(family.data?.family && 'applications' in req && people.length > 1 ? { familyId: family.data.family.id } : {}),
+    }))
+    // A check found an earlier try was not recorded and this is a different request: that one is over.
+    if (notRecorded) {
+      const next = new Set(dtos.map((dto) => JSON.stringify(dto)))
+      for (const h of heldPayments(schoolId)) if (sent.current.has(h.key) && !next.has(JSON.stringify(h.dto))) releasePayment(schoolId, h.key)
+    }
+    for (const dto of dtos) {
       const signature = JSON.stringify(dto)
-      if (!keys.current.has(signature)) keys.current.set(signature, crypto.randomUUID())
+      // The same request again goes under the same key, so it can't be recorded twice.
+      const earlier = heldPayments(schoolId).find((h) => JSON.stringify(h.dto) === signature)?.key
+      const key = earlier ?? crypto.randomUUID()
+      sent.current.add(key)
+      // Held before it goes out: the page may be left while it is in flight.
+      holdPayment(schoolId, { dto, key, from: 'counter', students: people })
       try {
-        recorded.push(await record.mutateAsync({ ...dto, idempotencyKey: keys.current.get(signature)! }))
+        recorded.push(await record.mutateAsync({ ...dto, idempotencyKey: key }))
+        releasePayment(schoolId, key)
       } catch (err) {
-        // The key stays while the answer is unknown, so trying again can't record the money twice.
-        if (keepsIdempotencyKey(err)) {
+        if (mayHaveRecorded(err, earlier !== undefined)) {
           setState('unsure')
           return
         }
-        if (!keepsIdempotencyKey(err)) keys.current.delete(signature)
+        releasePayment(schoolId, key)
         const refused = discountRefusal(err, lines, t, money)
         if (refused?.disabled) setDiscountsOff(true)
         setRefusal(refused?.message ?? paidDateRefusal(err, t) ?? financeErrorMessage(err, t) ?? t('takePayment.failed'))
@@ -261,6 +278,8 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     )
     const total = roundMoney(found.reduce((n, p) => n + p.amount, 0))
     setState('idle')
+    // Found, in whole or part: this screen's unanswered request is settled.
+    if (total > 0) for (const key of sent.current) releasePayment(schoolId, key)
     if (total === sums.taken) {
       setSettled({ lines: tickedLines, sums, method, date, paid: preview, notRecorded: 0 })
       setTaken(found)
@@ -292,7 +311,7 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     setState('idle')
     setTaken(null)
     setSettled(null)
-    keys.current.clear()
+    sent.current.clear()
   }
 
   const step: CounterStep = taken ? 'paid' : studentId ? 'pay' : 'find'
@@ -361,6 +380,8 @@ export function useCounter(schoolId: string, search: CounterSearch) {
     recent,
     state,
     refusal,
+    students: people,
+    sent: sent.current,
     notRecorded,
     partRecorded,
     take,

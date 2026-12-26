@@ -16,6 +16,7 @@ import { FindStep } from './FindStep'
 import { PayStep } from './PayStep'
 import { PaidStep } from './PaidStep'
 import { useTakeHold, useTakeLabel } from './Take'
+import { HeldPaymentNotice } from '../../components/shared/HeldPaymentNotice'
 import { useCounterWords } from './words'
 
 export default function CounterPage() {
@@ -71,6 +72,15 @@ function Counter({ schoolId, search }: { schoolId: string; search: CounterSearch
           {k('whoTitle')}
         </h1>
       ) : null}
+      {c.step !== 'paid' && !unsure && (
+        <HeldPaymentNotice
+          schoolId={schoolId}
+          students={c.step === 'pay' ? c.students : []}
+          skip={c.sent}
+          onShow={c.pick}
+          onSettled={c.reread}
+        />
+      )}
       {c.step === 'find' && <FindStep schoolId={schoolId} today={c.today} own={own} onPick={c.pick} />}
       {c.step === 'pay' && <PayStep c={c} />}
       {c.step === 'paid' && (

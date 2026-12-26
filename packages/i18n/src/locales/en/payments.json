@@ -1113,6 +1113,8 @@
         "ended": "Optional fee ended",
         "changed": "Optional fee changed",
         "added": "Optional fee added",
+        "notAdded": "The fee wasn't added. Try again.",
+        "stoppedNotAdded": "The old fee was stopped, but the new one wasn't added. Try adding it again.",
         "failed": "That change could not be saved. Try again.",
         "per": {
           "monthly": "/mo",
@@ -2249,6 +2251,23 @@
       "owingShown_one": "{{count}} student still owes from before. Their invoice shows it.",
       "owingShown_other": "{{count}} students still owe from before. Their invoices show it."
     }
+  },
+  "heldPayment": {
+    "title": "This payment may have been recorded",
+    "line": "{{amount}} by {{method}}, dated {{date}}. The connection dropped before the server answered.",
+    "sendHelp": "Sending the same payment again records it once at most.",
+    "send": "Send the same payment again",
+    "sending": "Sending…",
+    "sent": "Recorded. Receipt {{receipt}}",
+    "noAnswer": "Still no answer. Check the connection and send it again.",
+    "drop": "Let it go",
+    "dropWarning": "If it was recorded, taking the money again can record a second payment. Check today's payments first.",
+    "dropConfirm": "Let it go",
+    "keep": "Keep it",
+    "show": "Show this student",
+    "blocked": "Settle the payment above first.",
+    "atCounter": "A payment for this student may already be recorded. Settle it at the counter first.",
+    "partly": "{{count}} more may or may not have been recorded. Settle it in the notice above before taking it again."
   },
   "takePayment": {
     "phone": {
@@ -4920,6 +4939,7 @@
     "receivedBy": "Received by {{name}}",
     "balance": "Balance {{amount}}",
     "hold": {
+      "held": "Settle the payment above first.",
       "offline": "Taking a payment needs a connection.",
       "amount": "Enter the amount received",
       "place": "Choose where the {{amount}} goes",

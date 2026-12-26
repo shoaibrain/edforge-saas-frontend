@@ -32,6 +32,8 @@ export function useTakeHold(c: Counter) {
       return k('hold.date')
     case 'offline':
       return k('hold.offline')
+    case 'held':
+      return k('hold.held')
   }
 }
 

@@ -83,6 +83,7 @@ const type = (v: string) => fireEvent.change(screen.getByLabelText('Amount recei
 const take = () => screen.getByRole('button', { name: /^Take \$/ }) as HTMLButtonElement
 
 beforeEach(() => {
+  sessionStorage.clear()
   h.record.mockReset().mockResolvedValue({ id: 'pay-1', amount: 300, receiptNumber: 'R-1' })
   h.personas = ['accountant']
   h.search = { studentId: 'stu-1' }
@@ -190,6 +191,25 @@ describe('taking the money', () => {
     fireEvent.click(take())
     await waitFor(() => expect(h.record).toHaveBeenCalledTimes(2))
     expect(h.record.mock.calls[1]![0].idempotencyKey).toBe(h.record.mock.calls[0]![0].idempotencyKey)
+  })
+})
+
+describe('a payment whose answer was lost, after leaving the counter', () => {
+  it('takes nothing more until the same request is sent again', async () => {
+    h.record.mockRejectedValueOnce({ response: { status: 504 } })
+    const first = show()
+    type('300')
+    fireEvent.click(take())
+    await screen.findByRole('button', { name: 'Check if it was recorded' })
+    first.unmount()
+
+    show()
+    type('300')
+    expect(take().disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Send the same payment again' }))
+    await waitFor(() => expect(h.record).toHaveBeenCalledTimes(2))
+    expect(h.record.mock.calls[1]![0]).toEqual(h.record.mock.calls[0]![0])
+    await waitFor(() => expect(sessionStorage.length).toBe(0))
   })
 })
 
