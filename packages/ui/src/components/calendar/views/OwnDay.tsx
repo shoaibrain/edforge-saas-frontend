@@ -38,15 +38,15 @@ export function OwnDay({ label, rows, comingUp, kinds, selected, onSelect, hrefF
   const heading = useId()
   return (
     <div className={cn('flex items-stretch text-sm leading-5.5 text-text-primary phone:block', className)}>
-      <div role="group" aria-label={label} className={cn('min-w-0', rows.length > 0 && 'flex-1')}>
+      <div role="group" aria-label={label} className={cn('min-w-0', rows.length > 0 && 'flex-[1.4_1_0%]')}>
         {rows.map((row) => (
           <Row key={row.id} row={row} on={row.id === selected} onSelect={onSelect} hrefFor={hrefFor} action={actionFor?.(row)} formatTime={formatTime} />
         ))}
       </div>
       {comingUp && comingUp.items.length > 0 && (
-        <section aria-labelledby={heading} className={cn('min-w-0 overflow-hidden rounded-2xl border border-separator bg-background-secondary', rows.length === 0 && 'flex-1')}>
+        <section aria-labelledby={heading} className={cn('min-w-0 flex-1 border-t-[0.5px]', HAIR)}>
           <div id={heading}>
-            <ListHeading name={comingUp.title} note={comingUp.note} />
+            <ListHeading name={comingUp.title} note={comingUp.note} plain />
           </div>
           {comingUp.items.map((item) => (
             <ItemRow key={item.id} id={item.id} kind={item.kind} kinds={kinds} title={item.title} time={item.when} under={item.under} detail={item.detail} href={hrefFor?.(item.id)} on={item.id === selected} onSelect={onSelect} />
@@ -82,7 +82,7 @@ function Row({ row, on, onSelect, hrefFor, action, formatTime }: RowProps) {
   )
   if (row.type || !onSelect) {
     return (
-      <div className={cn(OWN_ROW, HAIR, row.type === 'break' && 'min-h-12 bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_35%,transparent)]')}>
+      <div data-item={row.id} className={cn(OWN_ROW, HAIR, row.type === 'break' && 'min-h-12 bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_35%,transparent)]')}>
         {inside}
         {action}
       </div>
