@@ -1,13 +1,17 @@
 /** A record's pages, one level down (design 2.0, academics/students/record). */
+import { useNavigate } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
-import { ChevronLeft, Phone, Printer } from 'lucide-react'
-import { RecordColumns, RecordGroup, RecordRow, recordButton } from '@edforge/ui'
+import { Fragment } from 'react'
+import { ChevronLeft, Phone, Printer, Pencil } from 'lucide-react'
+import { formatSchoolTime } from '@edforge/date-utils'
+import { RecordColumns, RecordGroup, RecordRow, recordButton, type RecordRowJob } from '@edforge/ui'
 import { useDockOwnsBack } from '@edforge/config/dock-place'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { isNgScore } from '../../../lib/exams/cards'
 import { isOmitted } from '../../../lib/school/optional-fields'
 import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRecord'
-import { unexplained, type RecordPageId, type TermDay } from '../../../lib/school/record'
+import { unexplained, termMonths, type StripCell, type RecordPageId, type TermDay } from '../../../lib/school/record'
+import { ABSENT_REASONS, LATE_REASONS } from '../../attendance/take-attendance/ReasonSheet'
 import { useStudentFamily } from '../../../hooks/useFamily'
 import { useGuardianReach } from '../../../hooks/useGuardianReach'
 import { gradeName } from '../../school/curriculum/labels'
@@ -17,6 +21,7 @@ import { useStudentProfileActions } from '../../../hooks'
 import { useGuardianLinkRepair } from '../profile/useGuardianLinkRepair'
 import { AddGuardianModal } from '../profile/AddGuardianModal'
 import { EditGuardianModal } from '../profile/EditGuardianModal'
+import { HealthAlert } from './HealthAlert'
 import { usePrintReportCard } from './usePrintReportCard'
 import { useRecordFormat } from './StudentRecord'
 import type { StudentRecordData } from './useStudentRecord'
@@ -28,7 +33,12 @@ export interface RecordSubPageProps {
   canEdit: boolean
   onBack: () => void
   onOpen: (page: RecordPageId) => void
+  onLeave?: () => void
+  /** The homeroom teacher's job on an absence with no reason. */
+  onAddReason?: () => void
 }
+
+const REASONS = new Set<string>([...ABSENT_REASONS, ...LATE_REASONS])
 
 const TITLE: Record<RecordPageId, string> = {
   attendance: 'attendance',
@@ -80,7 +90,7 @@ function Page(props: RecordSubPageProps) {
     case 'guardians':
       return <Guardians {...props} />
     case 'documents':
-      return <DocumentsTab studentId={props.student.studentId} schoolId={props.student.schoolId} canEdit={props.canEdit} />
+      return <DocumentsTab studentId={props.student.studentId} schoolId={props.student.schoolId} canEdit={props.canEdit} family={props.data.sees.family} />
   }
 }
 
@@ -93,39 +103,86 @@ function Note({ children }: { children: ReactNode }) {
   return <p className="mx-4 mb-6 mt-0 text-phone-footnote leading-4.5 text-text-secondary">{children}</p>
 }
 
-function Attendance({ data }: RecordSubPageProps) {
-  const { k, day } = useRecordFormat()
+const CELL: Record<StripCell, string> = {
+  present: 'bg-state-neutral-mark opacity-55',
+  absent: 'bg-state-danger-mark',
+  late: 'bg-state-warning-mark',
+  none: 'shadow-[inset_0_0_0_1px_rgb(var(--separator))]',
+  off: 'flex-[0.35]!',
+  today: 'bg-text-primary',
+  ahead: 'shadow-[inset_0_0_0_1px_rgb(var(--separator))] opacity-60',
+}
+
+function Attendance({ data, onAddReason }: RecordSubPageProps) {
+  const { k, day, longDay, monthName, monthKey, i18n } = useRecordFormat()
+  // A register's clock time is the school's already; a full timestamp is read in the school's zone.
+  const clock = (at: string) =>
+    /^\d{2}:\d{2}/.test(at)
+      ? formatSchoolTime(`2000-01-01T${at.slice(0, 5)}:00Z`, { timeZone: 'UTC', language: i18n.language })
+      : formatSchoolTime(at, { language: i18n.language })
   const t = data.term
   if (data.marksFailed) return <Note>{k('loadFailed')}</Note>
   if (!t) return <Note>{k('loading')}</Note>
   if (!t.days.length) return <Note>{k('notMarkedYet')}</Note>
   const noReason = new Set(data.sees.reason ? unexplained(t).map((d) => d.date) : [])
-  const list = (days: readonly TermDay[], line: (d: TermDay) => string) =>
-    [...days].reverse().map((d) => <RecordRow key={d.date} title={line(d)} value={day(d.date)} light />)
+  // A note says more than the reason it was filed under.
+  const reasonWords = (d: TermDay) => d.note ?? (d.reason ? (REASONS.has(d.reason) ? k(`reasons.${d.reason}`) : d.reason) : undefined)
+  // Newest month first, each under its own name.
+  const byMonth = (days: readonly TermDay[], heading: string, line: (d: TermDay) => string, job?: (d: TermDay) => RecordRowJob | undefined) =>
+    [...new Set([...days].reverse().map((d) => monthKey(d.date)))].map((m) => (
+      <RecordGroup key={m} heading={k(heading, { month: monthName(days.find((d) => monthKey(d.date) === m)!.date) })}>
+        {days.filter((d) => monthKey(d.date) === m).map((d) => (
+          <RecordRow
+            key={d.date}
+            title={
+              <span className="flex gap-4">
+                <span className="w-24 flex-none text-phone-footnote font-semibold tabular-nums">{longDay(d.date)}</span>
+                <span className="min-w-0 font-normal">{line(d)}</span>
+              </span>
+            }
+            light
+            job={job?.(d)}
+          />
+        ))}
+      </RecordGroup>
+    ))
+  // One question at a time, the latest first.
+  const asked = data.sees.reason ? unexplained(t)[0]?.date : undefined
+  const reasonJob = (d: TermDay) => (onAddReason && d.date === asked ? { label: k('addReason'), icon: <Pencil aria-hidden="true" />, onPress: onAddReason } : undefined)
   return (
     <RecordColumns
       start={
         <section className="mb-6 rounded-xl bg-background-secondary p-5">
-          <p className="m-0 flex items-end gap-4">
+          <p className="m-0 mb-3.5 flex items-end gap-4">
             <span className="text-3xl font-bold tabular-nums text-text-primary">{k('percent', { value: t.rate })}</span>
             <span className="pb-1 text-phone-footnote text-text-secondary">{k('atSchoolSince', { date: day(t.days[0]!.date) })}</span>
           </p>
-          <span role="img" aria-label={k('termSummary', { days: t.days.length, absent: t.absent.length, late: t.late.length })} className="mt-3 flex h-3 items-end gap-0.5">
-            {t.days.map((d) => (
-              <i
-                key={d.date}
-                className={
-                  d.status === 'present' ? 'h-3 flex-1 rounded-[1px] bg-[rgb(var(--state-neutral-mark)/0.55)]' : d.status === 'late' ? 'h-3 flex-1 rounded-[1px] bg-state-warning-mark' : 'h-3 flex-1 rounded-[1px] bg-state-danger-mark'
-                }
-              />
+          <div role="img" aria-label={k('termSummary', { days: t.days.length, absent: t.absent.length, late: t.late.length })} className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
+            {termMonths(t.days, data.today, monthKey).map((m) => (
+              <Fragment key={m.month}>
+                <span className="text-phone-footnote font-semibold text-text-secondary">{monthName(m.month)}</span>
+                <span className="flex h-6 items-stretch gap-0.5">
+                  {m.cells.map((c, i) => (
+                    <i key={i} className={`min-w-0 flex-1 rounded-[3px] ${CELL[c]}`} />
+                  ))}
+                </span>
+              </Fragment>
             ))}
-          </span>
+          </div>
+          <p className="m-0 mt-3 flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-text-secondary">
+            {(['present', 'absent', 'late', 'none'] as const).map((c) => (
+              <span key={c} className="inline-flex items-center gap-1.5">
+                <i aria-hidden="true" className={`inline-block h-3.5 w-2 rounded-sm ${CELL[c]}`} />
+                {k(`key.${c}`)}
+              </span>
+            ))}
+          </p>
         </section>
       }
       end={
         <>
-          {t.absent.length > 0 && <RecordGroup heading={k('absent')}>{list(t.absent, (d) => d.note ?? (noReason.has(d.date) ? k('noReason') : k(d.status === 'excused' ? 'excused' : 'absentWord')))}</RecordGroup>}
-          {t.late.length > 0 && <RecordGroup heading={k('late')}>{list(t.late, (d) => d.note ?? k('lateWord'))}</RecordGroup>}
+          {byMonth(t.absent, 'absentIn', (d) => reasonWords(d) ?? (noReason.has(d.date) ? k('noReason') : k(d.status === 'excused' ? 'excused' : 'absentWord')), reasonJob)}
+          {byMonth(t.late, 'lateIn', (d) => reasonWords(d) ?? (d.at ? k('inAt', { time: clock(d.at) }) : k('lateWord')))}
           {!t.absent.length && !t.late.length && <Note>{k('noAbsences')}</Note>}
         </>
       }
@@ -133,13 +190,45 @@ function Attendance({ data }: RecordSubPageProps) {
   )
 }
 
+/** What is ahead for this student. Nothing is drawn when nothing is. */
+export function ComingUp({ data, onOpen }: { data: RecordSubPageProps['data']; onOpen?: () => void }) {
+  const { k, formatDate, day: monthDay } = useRecordFormat()
+  const navigate = useNavigate()
+  const day = (iso: string) => `${formatDate(iso, { weekday: 'short' })}, ${monthDay(iso)}`
+  if (!data.upcoming.length && !data.homework.length) return null
+  return (
+    <RecordGroup heading={k('comingUp')}>
+      {data.homework.map((h) => (
+        <RecordRow
+          key={h.itemId}
+          title={h.title}
+          sub={h.about}
+          value={day(h.dueDate)}
+          // A family's way into a classroom is their own Today, not the staff's classroom page.
+          onPress={data.sees.family ? undefined : () => navigate({ to: '/academics/classrooms/$sectionId', params: { sectionId: h.sectionId } } as never)}
+        />
+      ))}
+      {data.upcoming.map((e) => (
+        <RecordRow
+          key={e.examId}
+          title={e.examName}
+          sub={e.papers ? k('papersCount', { count: e.papers }) : undefined}
+          value={day(e.startDate.slice(0, 10))}
+          onPress={onOpen}
+        />
+      ))}
+    </RecordGroup>
+  )
+}
+
 function Grades({ student, data }: RecordSubPageProps) {
   const { k, fullDay, formatNumber } = useRecordFormat()
   const card = data.cards[data.cards.length - 1]
-  const printCard = usePrintReportCard(card, student.schoolId)
-  const leads = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
+  // A family has no read of the exam the print needs, so none is asked for.
+  const print = usePrintReportCard(data.sees.family ? undefined : card, student.schoolId)
+  const prints = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
   if (data.cardsFailed) return <Note>{k('loadFailed')}</Note>
-  if (!card) return <Note>{k('gradesNone')}</Note>
+  if (!card) return <><Note>{k('gradesNone')}</Note><ComingUp data={data} /></>
   return (
     <>
     <RecordGroup heading={card.publishedAt ? k('published', { date: fullDay(card.publishedAt) }) : undefined} aria-label={k('grades')}>
@@ -160,12 +249,13 @@ function Grades({ student, data }: RecordSubPageProps) {
         />
       ))}
     </RecordGroup>
-    {leads && printCard && (
-      <button type="button" className={recordButton.plain} onClick={printCard}>
-        <Printer aria-hidden="true" />
-        {k('reportCard')}
-      </button>
-    )}
+      {prints && print && (
+        <button type="button" className={recordButton.plain} onClick={print}>
+          <Printer aria-hidden="true" />
+          {k('reportCard')}
+        </button>
+      )}
+      <ComingUp data={data} />
     </>
   )
 }
@@ -282,7 +372,10 @@ function GuardianDialogs({ student, actions }: { student: StudentProfileResponse
 
 function Health({ student, data }: RecordSubPageProps) {
   const { k } = useRecordFormat()
-  const alert = data.alert ? (
+  // Until the line is read, the nurse is not offered to write over it.
+  const alert = data.writesAlert && !data.alertFailed && !data.alertLoading ? (
+    <HealthAlert student={student} alert={data.alert} />
+  ) : data.alert ? (
     <RecordGroup heading={k('staffMustKnow')}>
       <Fact label={data.alert.alert} sub={data.alert.source === 'record' ? k('fromRecord') : data.alert.updatedByName} />
     </RecordGroup>
@@ -313,6 +406,7 @@ function Health({ student, data }: RecordSubPageProps) {
   return (
     <>
       {alert}
+      {data.writesAlert && data.alertFailed && <Note>{k('loadFailed')}</Note>}
       <RecordGroup aria-label={k('health')}>
         {said.length ? said.map(([key, value]) => <Fact key={key} label={k(key)} sub={value} />) : <Fact label={k('nothingRecorded')} />}
       </RecordGroup>
@@ -320,12 +414,13 @@ function Health({ student, data }: RecordSubPageProps) {
   )
 }
 
-function Details({ student, data }: RecordSubPageProps) {
+function Details({ student, data, onLeave }: RecordSubPageProps) {
   const { k, t, fullDay } = useRecordFormat()
   const hidden = (field: string) => (isOmitted(student, field) ? k('notShown') : undefined)
   const home = homeClassroom(student.classrooms)
   const current = student.currentEnrollment
   return (
+    <>
     <RecordColumns
       start={
         <>
@@ -354,6 +449,12 @@ function Details({ student, data }: RecordSubPageProps) {
         </>
       }
     />
+    {onLeave && (
+      <button type="button" className={`${recordButton.plain} text-state-danger-fg!`} onClick={onLeave}>
+        {k('isLeaving', { name: student.firstName })}
+      </button>
+    )}
+    </>
   )
 }
 
@@ -370,7 +471,8 @@ function Support({ student, data }: Pick<RecordSubPageProps, 'student' | 'data'>
     <RecordGroup heading={k('support')}>
       {all && <Fact label={t('programs.iep')} sub={said('medicalInfo', yes(student.medicalInfo?.hasIEP))} />}
       {all && <Fact label={t('programs.plan504')} sub={said('medicalInfo', yes(student.medicalInfo?.has504Plan))} />}
-      {all && <Fact label={t('programs.specialPrograms')} sub={said('specialPrograms', list(student.specialPrograms))} />}
+      {/* The server leaves programmes out of a family's copy, so an empty row would read as none. */}
+      {all && !data.sees.family && <Fact label={t('programs.specialPrograms')} sub={said('specialPrograms', list(student.specialPrograms))} />}
       <Fact label={t('programs.accommodations')} sub={said('accommodations', list(student.accommodations))} />
       {all && !data.sees.family && (student.notes || isOmitted(student, 'notes')) && <Fact label={k('staffNote')} sub={said('notes', student.notes ?? '')} />}
     </RecordGroup>

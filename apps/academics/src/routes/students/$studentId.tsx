@@ -92,8 +92,9 @@ function Loaded({ student, schoolId }: { student: StudentProfileResponseDto; sch
 
   const hasLogin = (student as StudentProfileWave1).hasLogin
   const yearOpen = !!currentYear?.yearId
-  const printCard = usePrintReportCard(data.cards[data.cards.length - 1], schoolId)
   const leads = data.persona === 'admin' || data.persona === 'principal' || data.persona === 'vice-principal'
+  // Only a leader prints from here; a family has no read of the exam the print needs.
+  const printCard = usePrintReportCard(leads ? data.cards[data.cards.length - 1] : undefined, schoolId)
   const item = (label: string, icon: LucideIcon, onSelect: () => void, destructive?: boolean): RecordAction => ({ label, icon, onSelect, destructive })
   const more: RecordAction[] = [
     ...(canEdit ? [item(t('actions.editStudent'), Pencil, actions.openEdit)] : []),
@@ -114,7 +115,14 @@ function Loaded({ student, schoolId }: { student: StudentProfileResponseDto; sch
 
   return (
     <>
-      <StudentRecord student={student} data={data} page={(tab as RecordPageId | undefined) ?? null} actions={more} canEdit={canEdit} />
+      <StudentRecord
+        student={student}
+        data={data}
+        page={(tab as RecordPageId | undefined) ?? null}
+        actions={more}
+        canEdit={canEdit}
+        onLeave={canMove && yearOpen && statusGroup(student.status) !== 'left' ? () => setOpen('move-transfer') : undefined}
+      />
       {open === 'move-transfer' && <TransferSchoolDialog student={movingStudent(student)} schoolId={schoolId} onClose={close} />}
       {open === 'move-no_show' && <NoShowDialog student={movingStudent(student)} schoolId={schoolId} onClose={close} />}
       {canEdit && (

@@ -4,12 +4,14 @@ import { renderHook } from '@testing-library/react'
 
 const answer = vi.hoisted(() => ({ marks: undefined as unknown, cards: undefined as unknown, alert: undefined as unknown }))
 const read = (error: unknown) => ({ data: undefined, error: error ?? null, isError: !!error })
+vi.mock('../useComingUp', () => ({ useHomeworkDue: () => [], useGradePapers: () => () => undefined }))
 vi.mock('@edforge/abac', () => ({ usePersonas: () => ['counselor'] }))
 vi.mock('../../../../lib/school/record', async (actual) => ({ ...(await actual<object>()), recordPersona: () => 'teacher' }))
 vi.mock('@edforge/date-utils', () => ({ useSchoolToday: () => '2027-02-10' }))
 vi.mock('@edforge/finance-services', () => ({ useInvoices: () => ({ data: undefined }) }))
-vi.mock('../../../../hooks', () => ({ useCurrentAcademicYear: () => ({ data: { startDate: '2026-08-24' } }) }))
+vi.mock('../../../../hooks', () => ({ useCurrentAcademicYear: () => ({ data: { startDate: '2026-08-24' } }), useGradingPeriods: () => ({ data: undefined }) }))
 vi.mock('../../../../hooks/useAttendance', () => ({ useStudentAttendance: () => read(answer.marks) }))
+vi.mock('../../../../hooks/useExams', () => ({ useYearExams: () => ({ data: undefined }) }))
 vi.mock('../../../../hooks/useResultCards', () => ({ useResultCards: () => read(answer.cards) }))
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => read(answer.alert) }))
 
