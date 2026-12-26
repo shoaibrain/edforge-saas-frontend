@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
@@ -319,5 +319,22 @@ describe('LeaderPage, what it could not read', () => {
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     expect(school.askAgain).toHaveBeenCalled()
     school.staffFailed = false
+  })
+})
+
+describe('LeaderPage, what is below the day', () => {
+  it('holds This week as loading until it comes into view, never leaving it out', () => {
+    let show = () => {}
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(seen: (entries: { isIntersecting: boolean }[]) => void) { show = () => seen([{ isIntersecting: true }]) }
+      observe() {}
+      disconnect() {}
+    })
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByRole('heading', { name: 'This week' })).toBeInTheDocument()
+    expect(screen.queryByText('Winter term exams begin')).not.toBeInTheDocument()
+    act(() => show())
+    expect(screen.getByText('Winter term exams begin')).toBeInTheDocument()
+    vi.unstubAllGlobals()
   })
 })

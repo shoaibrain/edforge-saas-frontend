@@ -48,7 +48,7 @@ function act(a: ItemAction | undefined, parts: TodayParts): ReactNode {
   return a.look === 'filled' ? <parts.Filled to={a.to}>{a.label}</parts.Filled> : <OverviewPill href={a.to}>{a.label}</OverviewPill>
 }
 
-export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: TodayParts }) {
+export function LeaderToday({ view, parts, sideRef }: { view: LeaderTodayView; parts: TodayParts; /** Watches for the side column coming into view. */ sideRef?: (node: Element | null) => void }) {
   // On a phone the usual jobs sit under the lead, in reach, in one row that scrolls (design today.js).
   const phone = useIsPhone()
   const jobs = view.jobs.length > 0 && (
@@ -58,6 +58,8 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
   )
   const side = (
     <>
+      {/* A mark at the head of the column: what is below it is read once this shows. */}
+      <span ref={sideRef} aria-hidden="true" />
       {!phone && jobs}
       <OverviewNeeds beside title="Not on the clock" rows={view.needs} />
       {view.blocks.map((b) => (
