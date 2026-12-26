@@ -54,6 +54,8 @@ export const FEATURE_KEYS = [
   'acadGuardianLinkGrant',
   'acadTransport',
   'acadBusTracking',
+  'acadCollectors',
+  'acadTransportPlanChanges',
   'acadQrScan',
   'acadDevices',
   'acadLibrary',
@@ -102,6 +104,10 @@ export const FEATURE_KEYS = [
   'acadPaperExpiryWarnings',
   'acadAttendanceNudge',
   'acadCalendarEventDetail',
+  // From open shoaibrain/edforge PR 2529 (backend release 2); dark until the server answers it.
+  'acadCalendarAddEvent',
+  // edforge: a whole-school event can be kept from families; off per school group.
+  'acadCalendarFamilyVisibility',
   'acadCoarseActivity',
   'acadResidenceRoomRules',
   'acadTransportRiderDays',
