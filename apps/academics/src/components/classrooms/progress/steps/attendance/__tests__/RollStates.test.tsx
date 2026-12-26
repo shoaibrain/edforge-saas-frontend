@@ -172,7 +172,7 @@ describe('Roll call: marked and saved states, search above 30 (S11-03)', () => {
 
     it('says the day and how many students under the title', () => {
       render(<Harness />)
-      expect(screen.getByText('· 4 students')).toBeInTheDocument()
+      expect(screen.getByText('4 students')).toBeInTheDocument()
     })
   })
 })

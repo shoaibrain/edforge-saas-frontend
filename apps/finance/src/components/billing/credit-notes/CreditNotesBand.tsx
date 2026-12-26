@@ -19,9 +19,11 @@ export interface CreditNotesBandProps {
   partial: boolean
   /** Absent when the user may not create one. */
   onNew?: () => void
+  /** The totals did not load: no count or amount is drawn. */
+  failed?: boolean
 }
 
-export function CreditNotesBand({ band: b, todayLabel, money, loading, partial, onNew }: CreditNotesBandProps) {
+export function CreditNotesBand({ band: b, todayLabel, money, loading, partial, onNew, failed }: CreditNotesBandProps) {
   const { t } = useTranslation('payments')
   const { num, vals } = useLocalNumbers()
   const k = (key: string, o?: Record<string, unknown>) => t(`creditNotes.band.${key}`, vals(o))
@@ -58,14 +60,14 @@ export function CreditNotesBand({ band: b, todayLabel, money, loading, partial, 
         tone="teal"
         label={k('active.label')}
         value={loading ? '—' : num(b.active)}
-        unit={`${k('active.unit', { count: b.active })}${soFar}`}
+        unit={failed ? undefined : `${k('active.unit', { count: b.active })}${soFar}`}
         caption={loading ? undefined : [k('active.students', { count: b.students }), b.upcoming > 0 ? k('active.upcoming', { count: b.upcoming }) : ''].filter(Boolean).join(' · ')}
       />
       <PulseSection
         tone="gold"
         label={k('left.label')}
         value={loading ? '—' : money(b.left)}
-        unit={`${k('left.unit', { granted: money(b.granted) })}${soFar}`}
+        unit={failed ? undefined : `${k('left.unit', { granted: money(b.granted) })}${soFar}`}
         caption={!loading && b.left > 0 ? k('left.nudge', { amount: money(b.left) }) : undefined}
       >
         <StackBar label={k('left.bar', { applied: money(applied), left: money(b.left) })} parts={[{ value: applied, tone: 'done' }, { value: b.left, tone: 'part' }]} />
@@ -74,7 +76,7 @@ export function CreditNotesBand({ band: b, todayLabel, money, loading, partial, 
         tone="violet"
         label={k('applied.label')}
         value={loading ? '—' : money(b.applied)}
-        unit={`${k('applied.unit', { count: b.invoices })}${soFar}`}
+        unit={failed ? undefined : `${k('applied.unit', { count: b.invoices })}${soFar}`}
         caption={loading ? undefined : k('applied.caption', { applied: b.fullyApplied, ended: b.ended })}
       />
     </PulseBand>

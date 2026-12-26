@@ -239,7 +239,7 @@
     "pending": "Saved on this phone · sends when online",
     "offlineBanner": "You're offline. Attendance saves on this phone and sends when you're back.",
     "confirmMissingTitle": "Save with {{n}} missing?",
-    "confirmMissingBody": "Missing: {{names}}. The school is told once you save.",
+    "confirmMissingBody": "Missing: {{names}}. EdForge doesn't call anyone, so call the principal now.",
     "cancel": "Cancel",
     "addReasonTitle": "Add a reason (optional)",
     "addReason": "Add reason",
@@ -506,7 +506,8 @@
     "load": {
       "title": "Couldn't load this page",
       "body": "Check your connection and try again. Nothing you saved is lost."
-    }
+    },
+    "refused": "Your role can't see this."
   },
   "settingsKit": {
     "setByOrganization": "Set by your organization · the same at all {{schools}} schools",

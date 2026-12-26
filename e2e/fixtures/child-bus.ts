@@ -35,19 +35,27 @@ export interface ChildBusMockOptions {
   off?: boolean
   /** The school lets a family name who else collects (with an adult already on Ethan's list). */
   collectors?: boolean
+  /** The not-riding notices the school holds, shared with the crew's pages: the parent's send and cancel change it. */
+  notices?: { changeId: string; direction: string; date: string; by: { name: string; relation: string } }[]
 }
 
-export async function mockChildBusApi(page: Page, { trip = 'running', boardedAt, twoChildren = false, noBus = false, off = false, collectors = false }: ChildBusMockOptions = {}) {
+export async function mockChildBusApi(page: Page, { trip = 'running', boardedAt, twoChildren = false, noBus = false, off = false, collectors = false, notices = [] }: ChildBusMockOptions = {}) {
   const asked: string[] = []
   await page.route('**/api/tenants/my/settings**', (r) =>
-    r.fulfill(json({ featureSwitches: { acadTransport: !off, acadBusTracking: !off, acadCollectors: collectors, acadTransportPlanChanges: collectors } })),
+    r.fulfill(json({ featureSwitches: { acadTransport: !off, acadBusTracking: !off, acadCollectors: collectors, acadTransportPlanChanges: collectors, acadBusAides: collectors } })),
   )
   const sent: unknown[] = []
   await page.route('**/api/academics/students/*/collectors?**', (r) =>
     r.fulfill(json({ studentId: 'k-ethan', items: [{ collectorId: 'c-maya', name: 'Maya Carter', relationship: 'Aunt', kind: 'standing', status: 'active' }] })),
   )
+  await page.route('**/api/academics/transport/students/*/plan-changes/*', (r) => {
+    notices.splice(0, notices.length, ...notices.filter((n) => !r.request().url().includes(n.changeId)))
+    return r.fulfill({ status: 204 })
+  })
   await page.route('**/api/academics/transport/students/*/plan-changes', (r) => {
-    sent.push(r.request().postDataJSON())
+    const body = r.request().postDataJSON() as { kind: string; directions: string[]; dates: string[] }
+    sent.push(body)
+    if (body.kind === 'notRiding') for (const date of body.dates) for (const direction of body.directions) notices.push({ changeId: 'ch1', date, direction, by: { name: 'Sam Carter', relation: 'father' } })
     return r.fulfill(json({ changeId: 'ch1' }, 201))
   })
   await page.route('**/api/academics/students?**', (r) =>
@@ -75,6 +83,7 @@ export async function mockChildBusApi(page: Page, { trip = 'running', boardedAt,
               }
             : null,
           ride: running && boardedAt ? { boardedAt } : null,
+          notRiding: notices,
         },
       }),
     )

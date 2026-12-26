@@ -441,6 +441,8 @@
         "change": "Change marks"
       },
       "reasons": {
+        "optional": "You can save without a reason.",
+        "saveWithout": "Save without a reason",
         "title": "Reason for absence",
         "body": "Choose a reason for {{count}} student before saving.",
         "body_other": "Choose a reason for {{count}} students before saving.",
@@ -3143,6 +3145,9 @@
         },
         "conflict": "Someone else saved this day since you opened it: {{names}}. Your changes are kept.",
         "useTheirs": "Use theirs",
+        "conflictRow": "{{name}}: now {{theirs}}, yours {{mine}}.",
+        "saveMine": "Save mine",
+        "notMarked": "not marked",
         "sort": {
           "name": "Name"
         },
@@ -6275,6 +6280,12 @@
     },
     "cancel": "Cancel",
     "out": {
+      "late": "Late, in at {{time}}",
+      "lateNoTime": "Late",
+      "groupAbsent": "Absent",
+      "groupLate": "Came in late",
+      "students_one": "{{n}} student",
+      "students_other": "{{n}} students",
       "none": "No word from home",
       "excused": "Excused",
       "call": "Call",

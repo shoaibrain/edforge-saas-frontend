@@ -14,15 +14,19 @@ import { formatDateMedium } from '../../../utils/format-date'
 import { AccountFamily } from './AccountFamily'
 import { ledgerRows } from './ledger-rows'
 import { statementPeriods } from './statement-periods'
+import { ReadFailed } from '../../shared/ReadFailed'
 
 const FIRST = 10
 
 export function PhoneStatement({ schoolId, studentId, accountId, settings, money }: { schoolId: string; studentId: string; accountId: string; settings: ResolvedSettings; money: (n: number) => string }) {
   const { t } = useTranslation('payments')
   const navigate = useNavigate()
-  const family = useFamilySummary(schoolId, useStudentFamily(schoolId, studentId).data?.family?.id).data ?? null
+  const studentFamilyRead = useStudentFamily(schoolId, studentId)
+  const familyRead = useFamilySummary(schoolId, studentFamilyRead.data?.family?.id)
+  const family = familyRead.data ?? null
   const today = useSchoolToday()
-  const { data: academicYear } = useCurrentAcademicYear(schoolId)
+  const yearRead = useCurrentAcademicYear(schoolId)
+  const academicYear = yearRead.data
   const periods = statementPeriods({ today, calendarSystem: settings.calendarSystem, academicYear })
   const period = periods.find((p) => p.key === 'academicYear') ?? periods[0]
   const statement = useAccountStatement(schoolId, accountId, { from: period.from, to: period.to })
@@ -31,6 +35,8 @@ export function PhoneStatement({ schoolId, studentId, accountId, settings, money
   return (
     <>
       {family && <AccountFamily summary={family} studentId={studentId} money={money} />}
+      <ReadFailed reads={[studentFamilyRead, familyRead]} title={t('loadFailed.family')} />
+      <ReadFailed reads={[yearRead]} title={t('loadFailed.year')} />
       {statement.isError && (
         <div role="alert" className="flex items-center gap-3 px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">
           <span className="flex-1">{t('studentAccount.ledger.loadFailed')}</span>

@@ -19,7 +19,7 @@ import type { PlaceHref } from './LeaderPage'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { NoSchool } from './NoSchool'
 import { PageTitle } from '../PageTitle'
-import { longDay } from '../long-day'
+import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { useAuthStore } from '../../../stores/auth.store'
 import { useCurrentUserProfile } from '../../../hooks/useCurrentUserAvatar'
 import { PAPERS_TITLE, yourPapers } from './model/your-papers'
@@ -37,6 +37,7 @@ const PEOPLE_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 
 export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceHref }) {
+  const { date } = useHomeGreeting()
   const { zone, unread } = useSchoolZone()
   const today = schoolToday(zone)
   useFramePage()
@@ -166,7 +167,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
 
   return (
     <>
-      <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title="Today" line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />

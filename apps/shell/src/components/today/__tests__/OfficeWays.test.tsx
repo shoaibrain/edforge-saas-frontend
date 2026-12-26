@@ -16,7 +16,7 @@ beforeAll(async () => {
 beforeEach(() => {
   h.navigate.mockReset()
   h.role = 'Staff'
-  h.allowed = new Set(['students', 'scheduling'])
+  h.allowed = new Set(['students', 'courses'])
 })
 
 describe('OfficeWays', () => {
@@ -31,6 +31,12 @@ describe('OfficeWays', () => {
     h.allowed = new Set(['students'])
     render(<OfficeWays schoolId="s1" />)
     expect(screen.getByRole('link', { name: /Students/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Classes/ })).toBeNull()
+  })
+
+  it('keeps Classes from office staff who may view the timetable but not the courses', () => {
+    h.allowed = new Set(['students', 'scheduling'])
+    render(<OfficeWays schoolId="s1" />)
     expect(screen.queryByRole('link', { name: /Classes/ })).toBeNull()
   })
 
