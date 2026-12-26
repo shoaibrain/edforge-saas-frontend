@@ -19,6 +19,7 @@
  * under the line, and the module of the role's dock whose page you are on open
  * in place with its pages.
  */
+import { useAssigned } from '../../config/place-assignments'
 import { Fragment, useMemo, type ComponentProps, type ReactNode } from 'react'
 import { useLinkProps, useRouterState } from '@tanstack/react-router'
 import { Home } from 'lucide-react'
@@ -130,6 +131,7 @@ function You() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const avatarSrc = useCurrentUserAvatar()
+  useAssigned()
   if (!user) return null
   const name = user.displayName || user.name
   const role = roleLineOf(user, schoolId, undefined, t)
@@ -182,6 +184,7 @@ function useV2Side(): { side: V2Side; items: ReadonlyMap<string, NavItem>; needs
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
+  useAssigned()
   const role = v2FrameOn() ? v2Role(user, schoolId) : null
   const groups = useSecureNavGroups(role ? v2NavGroups(role) : NONE)
   const items = useMemo(() => new Map(groups.flatMap((g) => g.items).map((item) => [item.id, item])), [groups])
