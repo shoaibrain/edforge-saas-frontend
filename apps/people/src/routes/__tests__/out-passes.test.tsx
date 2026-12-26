@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { initI18n } from '@edforge/i18n'
 import OutPassesView from '../residence/out-passes'
 
-const state = vi.hoisted(() => ({ personas: ['warden'] as string[], admin: false, staffId: 'st-head' as string, decided: [] as unknown[], headTakes: false }))
+const state = vi.hoisted(() => ({ personas: ['warden'] as string[], admin: false, staffId: 'st-head' as string, decided: [] as unknown[], headTakes: false, refusal: undefined as unknown }))
 const ready = <T,>(data: T) => ({ state: 'ready', data, refetch: vi.fn() })
 const pass = (leaveId: string, status: string, studentName: string, extra = {}) => ({
   leaveId, status, studentName, studentId: leaveId, residenceId: 'r1', reason: 'Dentist', destination: 'Ridgeton Center',
@@ -22,7 +22,13 @@ vi.mock('@edforge/api-client/hooks', () => ({
   useResidenceRooms: () => ready({ rooms: [] }),
   useStudentList: () => ({ state: 'ready', rows: [], hasMore: false, loadingMore: false, loadMore: vi.fn() }),
   usePasses: () => ready([pass('p1', 'requested', 'Rosa Shepherd'), pass('p2', 'out', 'Summer Porter', { overdue: true })]),
-  useDecidePass: () => ({ mutateAsync: (body: unknown) => Promise.resolve(state.decided.push(body)), isPending: false }),
+  useDecidePass: () => ({
+    mutateAsync: (body: unknown) => {
+      state.decided.push(body)
+      return state.refusal ? Promise.reject(state.refusal) : Promise.resolve()
+    },
+    isPending: false,
+  }),
   useMarkPassOut: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useMarkPassReturned: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
@@ -35,7 +41,7 @@ describe('Weekend passes: who sees what', () => {
     await initI18n().changeLanguage('en')
   })
   beforeEach(() => {
-    Object.assign(state, { personas: ['warden'], admin: false, staffId: 'st-head', decided: [], headTakes: false })
+    Object.assign(state, { personas: ['warden'], admin: false, staffId: 'st-head', decided: [], headTakes: false, refusal: undefined })
   })
 
   it('lets the organization admin agree to a pass', async () => {
@@ -45,6 +51,24 @@ describe('Weekend passes: who sees what', () => {
     fireEvent.click(screen.getByText('Rosa Shepherd'))
     fireEvent.click(await screen.findByRole('button', { name: 'Let Rosa go' }))
     await waitFor(() => expect(state.decided).toEqual([{ leaveId: 'p1', decision: 'approve' }]))
+  })
+
+  it('says why a pass nobody at home has agreed to cannot be approved', async () => {
+    Object.assign(state, { personas: ['admin'], admin: true, refusal: { response: { status: 409, data: { code: 'RESIDENTIAL_LEAVE_AWAITING_FAMILY' } } } })
+    render(<OutPassesView />)
+    fireEvent.click(screen.getByText('Rosa Shepherd'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Let Rosa go' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('A parent or guardian has to agree first')
+  })
+
+  it('sends one decision for a double press', async () => {
+    Object.assign(state, { personas: ['admin'], admin: true })
+    render(<OutPassesView />)
+    fireEvent.click(screen.getByText('Rosa Shepherd'))
+    const go = await screen.findByRole('button', { name: 'Let Rosa go' })
+    fireEvent.click(go)
+    fireEvent.click(go)
+    await waitFor(() => expect(state.decided).toHaveLength(1))
   })
 
   // The server admits the administration only when a request is decided.
