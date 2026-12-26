@@ -99,7 +99,7 @@ function Post({ post, schoolId, sectionId, teacher, role, receipts }: { post: St
     ? t('classroom.notice')
     : t(`classroom.${post.kind === 'diary' ? 'diary' : post.classwork?.type === 'material' ? 'material' : 'homework'}${teacher.courseName ? '' : 'Alone'}`, { course: teacher.courseName })
   // The server's name for who wrote it (edforge#2775). Never the class teacher's: someone else may have posted.
-  const name = notice ? t('classroom.school') : (post as { authorName?: string }).authorName || teacher.courseName || kind
+  const name = (post as { authorName?: string }).authorName || (notice ? t('classroom.school') : teacher.courseName || kind)
   const due = post.classwork?.dueDate
   return (
     <StreamEvent timeLabel={time}>

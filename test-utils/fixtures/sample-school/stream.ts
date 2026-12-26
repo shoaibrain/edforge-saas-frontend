@@ -25,7 +25,7 @@ export function classroomPosts(persona?: string): StreamPostDto[] {
     {
       kind: 'classwork', postId: HOMEWORK, postedAt: at('2027-02-10', '10:31'), ...by('Claire Greene'), title: 'Fractions worksheet',
       text: 'Do problems 1 to 12 on adding and subtracting fractions with unlike denominators. Show your work; the worksheet has room for it.',
-      classwork: { type: 'assignment', dueDate: '2027-02-12', attachments: [{ attachmentId: postId(9), fileName: 'Fractions worksheet', fileType: 'application/pdf', fileSize: 184_000, fileUrl: '/sample/fractions-worksheet.pdf' }] },
+      classwork: { type: 'assignment', dueDate: '2027-02-12', attachments: [{ attachmentId: postId(9), fileName: 'Fractions worksheet', fileType: 'application/pdf', fileSize: 86_016, fileUrl: '/sample/fractions-worksheet.pdf' }] },
       ...comments, commentCount: 2,
     },
     {
