@@ -44,9 +44,9 @@ vi.mock('../../../../../hooks/useOfflineAttendance', () => ({
 
 const section = { sectionId: 'sec-1', schoolId: SCHOOL } as SectionResponseDto
 
-function Harness({ day = '2026-11-18', canTake = true, closed = false, onBack = vi.fn() }: { day?: string; canTake?: boolean; closed?: boolean; onBack?: () => void }) {
+function Harness({ day = '2026-11-18', canTake = true, closed = false, onBack = vi.fn(), leaveOf }: { day?: string; canTake?: boolean; closed?: boolean; onBack?: () => void; leaveOf?: (id: string) => string | undefined }) {
   const { t } = useAcademicsI18n()
-  return <TakeAttendanceStep section={section} schoolId={SCHOOL} day={day} today="2026-11-18" calendar="gregorian" canTake={canTake} closed={closed} onBack={onBack} onDay={vi.fn()} t={t} />
+  return <TakeAttendanceStep section={section} schoolId={SCHOOL} day={day} today="2026-11-18" calendar="gregorian" canTake={canTake} closed={closed} onBack={onBack} leaveOf={leaveOf} onDay={vi.fn()} t={t} />
 }
 
 const row = (name: string) => screen.getByRole('radiogroup', { name: `Attendance for ${name}` })
@@ -61,6 +61,13 @@ describe('TakeAttendanceStep', () => {
     kept = null
     rosterStudents = THREE
     recordsRead = {}
+  })
+
+  it('says a child’s leave beside the name and leaves the mark alone', () => {
+    render(<Harness leaveOf={(id) => (id === 's2' ? 'Leave approved' : undefined)} />)
+    expect(within(row('Ben Garner').closest<HTMLElement>('[data-roll-row]')!).getByText('Leave approved')).toBeInTheDocument()
+    expect(within(row('Ben Garner')).getByRole('radio', { name: 'Present' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getAllByText('Leave approved')).toHaveLength(1)
   })
 
   it('reads the classroom as it was on the day being marked, not today', () => {

@@ -3113,6 +3113,7 @@
         "notTaken": "Not marked"
       },
       "roll": {
+        "leaveWord": { "approved": "Leave approved", "asked": "Leave asked" },
         "correctTitle": "Correct attendance · {{date}}",
         "dayLabel": "Day",
         "day": "Day",

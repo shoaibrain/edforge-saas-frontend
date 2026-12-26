@@ -4,7 +4,11 @@ import { TeacherPage } from '../TeacherPage'
 
 vi.mock('@edforge/abac', () => ({ useAcadFlag: () => false }))
 vi.mock('@edforge/config/dock-place', () => ({ useFramePage: vi.fn() }))
-vi.mock('@edforge/api-client/hooks', () => ({ useSchoolDocuments: () => ({ data: { items: [] } }) }))
+const inbox = vi.hoisted(() => ({ items: [] as unknown[] }))
+vi.mock('@edforge/api-client/hooks', () => ({ useSchoolDocuments: () => ({ data: { items: [] } }), useApprovalsInbox: () => ({ data: { items: inbox.items } }), useStudentRecord: () => ({}) }))
+vi.mock('@edforge/api-client/features', () => ({ useFeature: () => true }))
+vi.mock('@edforge/api-client/save-queue', () => ({ enqueueSave: vi.fn(), queuedSaves: () => [], registerSaveHandler: () => {}, useWaitingSaves: () => [], retrySave: vi.fn(), discardSave: vi.fn() }))
+vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQueryClient: () => ({ invalidateQueries: vi.fn() }) }))
 vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver' }) }))
 vi.mock('../../PageTitle', () => ({ PageTitle: () => null }))
 vi.mock('../../../../hooks/useCurrentUserAvatar', () => ({ useCurrentUserProfile: () => ({ data: undefined }) }))
@@ -44,5 +48,18 @@ describe('a teacher on a closed day', () => {
     render(<TeacherPage schoolId="school" href={() => null} />)
     expect(screen.getByText('No school today')).toBeInTheDocument()
     today.value = null
+  })
+})
+
+describe('a homeroom teacher with a family’s request', () => {
+  it('decides it on the class card, once, in place of the child’s row', () => {
+    today.value = { ...HOMEROOM, homeroom: { sectionId: 'home', view: { ...HOMEROOM.homeroom.view, summary: '1 is absent today.', rows: [{ key: 's1', studentId: 's1', name: 'Zoe Morris', sub: 'Absent' }] } } }
+    inbox.items = [{ id: 'l1', kind: 'student_leave', studentLeave: { studentId: 's1', studentName: 'Zoe Morris', category: 'sick', fromDate: '2027-02-10', toDate: '2027-02-12', days: 3, requestedVia: 'guardian' }, approve: { method: 'PATCH', path: '/x' }, reject: { method: 'PATCH', path: '/x' } }]
+    render(<TeacherPage schoolId="school" href={() => null} />)
+    expect(screen.getByText('1 is absent today. 1 leave request waits for you.')).toBeInTheDocument()
+    expect(screen.getAllByText('Zoe Morris')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Approve 3 days' })).toBeInTheDocument()
+    today.value = null
+    inbox.items = []
   })
 })
