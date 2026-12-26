@@ -18,7 +18,6 @@ import type {
   SectionResponseDto,
   StaffDirectoryItemDto,
   StaffResponseDto,
-  StudentProfileResponseDto,
   StudentResponseDto,
   UserPermissionsResponseDto,
   WorkspaceSettingsResponseDto,
@@ -288,11 +287,6 @@ export function enrollmentDto(s: SampleStudent): EnrollmentResponseDto {
     enrollmentDate: joinedOn(s),
     ...stamp,
   }
-}
-
-export function studentProfileDto(s: SampleStudent): StudentProfileResponseDto {
-  const { enrollmentId, academicYearId, academicYearName, gradeLevel, enrollmentDate, status } = enrollmentDto(s)
-  return { ...studentDto(s), currentEnrollment: { enrollmentId, academicYearId, academicYearName, gradeLevel, enrollmentDate, status } }
 }
 
 export function familyListItem(f: SampleFamily): FamilyListItemDto {
