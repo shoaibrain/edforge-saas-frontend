@@ -205,3 +205,21 @@ describe('Invoices on the list board (S8-04)', () => {
     expect(screen.getByRole('columnheader', { name: 'invoicesMonth.table.owed' }).getAttribute('aria-sort')).toBe('descending')
   })
 })
+
+describe('sorting', () => {
+  it('claims no order while invoices are still to load, even from a sorted link', () => {
+    state.invoices = [invoice({ id: 'a' })]
+    state.search = { sort: 'owed' }
+    state.hasMore = true
+    renderPage()
+    expect(screen.queryByText('invoicesMonth.toolbar.sort')).toBeNull()
+    expect(document.querySelector('th[aria-sort]')).toBeNull()
+  })
+
+  it('offers the sort once every invoice is loaded', () => {
+    state.invoices = [invoice({ id: 'a' })]
+    state.search = { sort: 'owed' }
+    renderPage()
+    expect(screen.getByRole('columnheader', { name: 'invoicesMonth.table.owed' }).getAttribute('aria-sort')).toBe('descending')
+  })
+})

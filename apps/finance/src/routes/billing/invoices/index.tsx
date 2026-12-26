@@ -153,7 +153,9 @@ function DesktopInvoices() {
 
   const allInvoices: Invoice[] = invoicesQuery.items as Invoice[]
   // The server filters by the month; the loaded rows are not narrowed by it again.
-  const effective: InvoicesSearch = useMemo(() => ({ ...search, month: 'all' }), [search])
+  // The server can't sort invoices, so a sort is offered only once every row is here (a partial sort hides larger ones).
+  const sortable = !invoicesQuery.hasMore
+  const effective: InvoicesSearch = useMemo(() => ({ ...search, month: 'all', sort: sortable ? search.sort : undefined }), [search, sortable])
   const signals = useMemo(() => invoiceSignals(allInvoices, onceFees), [allInvoices, onceFees])
   // While a new search loads the rows are the last answer's, so the new words don't narrow them yet.
   const settling = !!invoicesQuery.isSettling
@@ -377,17 +379,19 @@ function DesktopInvoices() {
                   }
                   end={
                     <>
-                      <PillSelect
-                        label={k('toolbar.sort')}
-                        value={effective.sort ?? 'late'}
-                        options={[
-                          { value: 'late', label: k('toolbar.sortLate') },
-                          { value: 'due', label: k('toolbar.sortDue') },
-                          { value: 'owed', label: k('toolbar.sortOwed') },
-                          { value: 'number', label: k('toolbar.sortNumber') },
-                        ]}
-                        onChange={(v) => set({ sort: v === 'late' ? undefined : (v as InvoicesSearch['sort']) })}
-                      />
+                      {sortable && (
+                        <PillSelect
+                          label={k('toolbar.sort')}
+                          value={effective.sort ?? 'late'}
+                          options={[
+                            { value: 'late', label: k('toolbar.sortLate') },
+                            { value: 'due', label: k('toolbar.sortDue') },
+                            { value: 'owed', label: k('toolbar.sortOwed') },
+                            { value: 'number', label: k('toolbar.sortNumber') },
+                          ]}
+                          onChange={(v) => set({ sort: v === 'late' ? undefined : (v as InvoicesSearch['sort']) })}
+                        />
+                      )}
                       <Tabs
                         variant="segmented"
                         aria-label={k('toolbar.group')}
@@ -472,7 +476,7 @@ function DesktopInvoices() {
               <InvoicesList
                 rows={rows}
                 fields={invoiceColumns(spec, !!quick)}
-                sorted={INVOICE_SORT_COLUMN[search.sort ?? 'late']}
+                sorted={sortable ? INVOICE_SORT_COLUMN[search.sort ?? 'late'] : undefined}
                 loaded={more ? allInvoices.length : undefined}
                 footer={footer}
                 grouped={effective.group === 'student'}

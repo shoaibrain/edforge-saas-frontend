@@ -22,6 +22,12 @@ import { getDisplayName, listDescriptorUris } from '@aibrains/shared-types'
 
 // Capture the mutation function so we can assert what the modal submits.
 const mutateAsyncSpy = vi.fn().mockResolvedValue({ studentId: 's-1' })
+const readStudent = vi.fn()
+const toastInfo = vi.fn()
+const toastError = vi.fn()
+vi.mock('sonner', () => ({ toast: { info: (...a: unknown[]) => toastInfo(...a), success: vi.fn(), error: (...a: unknown[]) => toastError(...a) } }))
+vi.mock('../../../../services/academics.service', () => ({ getStudent: (...a: unknown[]) => readStudent(...a) }))
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks', () => ({
   useUpdateStudentDescriptors: () => ({
     mutateAsync: mutateAsyncSpy,
@@ -42,17 +48,20 @@ vi.mock('@edforge/ui', async (importOriginal) => ({
 import { EditDemographicsModal } from '../EditDemographicsModal'
 
 function makeStudent(overrides: Record<string, unknown> = {}): any {
-  return {
+  const student = {
     studentId: 's-1',
     fullName: 'Aamir Mansuri',
     ...overrides,
   }
+  readStudent.mockResolvedValue({ ...student, version: 3 })
+  return student
 }
 
 describe('EditDemographicsModal', () => {
   beforeEach(() => {
     cleanup()
     mutateAsyncSpy.mockClear()
+    toastInfo.mockClear()
   })
 
   it('populates the sex dropdown from listDescriptorUris("SexDescriptor")', async () => {
@@ -223,5 +232,35 @@ describe('EditDemographicsModal', () => {
     for (const key of ['languageDescriptor', 'motherTongueDescriptor', 'ethnicityDescriptor', 'belowPovertyLine', 'scholarshipCategory']) {
       expect(data).not.toHaveProperty(key)
     }
+  })
+
+  it('names the version it read just before saving', async () => {
+    const { container } = render(<EditDemographicsModal student={makeStudent()} onClose={() => {}} />)
+    fireEvent.click(screen.getByLabelText(/below poverty line/i))
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy.mock.calls[0][0].expectedVersion).toBe(3)
+  })
+
+  it('does not write over an answer someone else changed until Save is pressed again', async () => {
+    const onClose = vi.fn()
+    const { container } = render(<EditDemographicsModal student={makeStudent({ scholarshipCategory: 'Dalit', belowPovertyLine: true })} onClose={onClose} />)
+    readStudent.mockResolvedValue({ studentId: 's-1', scholarshipCategory: 'Janajati', belowPovertyLine: true, version: 4 })
+    fireEvent.change(screen.getByPlaceholderText(/Dalit/i), { target: { value: 'Remote area' } })
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(toastInfo).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy).not.toHaveBeenCalled()
+
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy.mock.calls[0][0]).toMatchObject({ expectedVersion: 4, data: { scholarshipCategory: 'Remote area' } })
+  })
+
+  it('says nothing was saved when the record cannot be read again', async () => {
+    const { container } = render(<EditDemographicsModal student={makeStudent()} onClose={() => {}} />)
+    readStudent.mockRejectedValue(new Error('offline'))
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy).not.toHaveBeenCalled()
   })
 })

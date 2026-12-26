@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { cn } from '@edforge/ui'
 import { searchStudents } from '@edforge/finance-services'
 import { useRuleWords } from './rule-words'
+import { keepRowsAcrossTerms } from '@edforge/api-client/keep-while-searching'
 
 const CHIP =
   'inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-[rgb(var(--tint-soft))] pl-3 pr-1.5 text-sm font-semibold text-[rgb(var(--tint-ink))]'
@@ -33,8 +34,10 @@ export function StudentPicker({ schoolId, selected, onChange, max, label, helper
   }, [raw])
 
   const enabled = query.length >= 2
+  const queryKey = ['discount-rule-student-search', schoolId, query]
   const results = useQuery({
-    queryKey: ['discount-rule-student-search', schoolId, query],
+    queryKey,
+    placeholderData: enabled ? keepRowsAcrossTerms(queryKey) : undefined,
     queryFn: () => searchStudents(schoolId, query, 20),
     enabled,
   })
@@ -68,7 +71,7 @@ export function StudentPicker({ schoolId, selected, onChange, max, label, helper
   const remove = (id: string) => onChange(selected.filter((x) => x !== id))
 
   const rows = results.data ?? []
-  const showNoMatches = enabled && !results.isPending && !results.isError && rows.length === 0
+  const showNoMatches = enabled && !results.isPending && !results.isPlaceholderData && !results.isError && rows.length === 0
 
   return (
     <div className="flex flex-col gap-3">
@@ -77,6 +80,7 @@ export function StudentPicker({ schoolId, selected, onChange, max, label, helper
           {label}
         </label>
         <input
+          // allow-native-form-control: the line predates this change; only the search behind it changed
           id="discount-rule-student-search"
           type="search"
           value={raw}

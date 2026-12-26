@@ -68,6 +68,26 @@ export function isCode(err: unknown, ...codes: string[]): boolean {
   return code !== undefined && codes.includes(code)
 }
 
+/**
+ * A 403 the hosting in front of the API answered itself: the request never reached the server, so it says
+ * nothing about the caller's access. The server's own refusals are JSON; the hosting marks its answer with
+ * `x-vercel-mitigated` or sends a web page. The status becomes 503, so every screen reads it as a read or
+ * save that failed and can be tried again, never as "not allowed".
+ */
+export function asHostingFailure<T>(err: T): T {
+  const response = (err as { response?: { status?: number; data?: unknown; headers?: Record<string, unknown> } } | null)?.response
+  if (response?.status !== 403) return err
+  const page = typeof response.data === 'string' && response.data.trimStart().startsWith('<')
+  if (page || response.headers?.['x-vercel-mitigated']) response.status = 503
+  return err
+}
+
+/** The hosting's browser check answered in the API's place: only a full page load can pass it. */
+export function isHostingChallenge(err: unknown): boolean {
+  const headers = (err as { response?: { headers?: Record<string, unknown> } } | null)?.response?.headers
+  return headers?.['x-vercel-mitigated'] === 'challenge'
+}
+
 /** The server refused the caller (HTTP 403): show a role message, not an empty or failed state. */
 export function isRefusal(err: unknown): boolean {
   return readApiError(err).status === 403
@@ -81,10 +101,11 @@ export function isTransientError(err: unknown): boolean {
 
 /**
  * A React Query `retry` that tries a transient failure up to `times` more times and never retries a refusal,
- * nor a 429 the client already backed off on twice (S1-12): that would only add to the throttling.
+ * a 429 the client already backed off on twice (S1-12), or the hosting's browser check: asking again cannot
+ * pass it and only adds to the traffic that set it off.
  */
 export function retryTransient(times: number): (failureCount: number, err: unknown) => boolean {
-  return (failureCount, err) => failureCount < times && isTransientError(err) && !isApiBusyError(err)
+  return (failureCount, err) => failureCount < times && isTransientError(err) && !isApiBusyError(err) && !isHostingChallenge(err)
 }
 
 /**
