@@ -15,7 +15,8 @@ export function usePageText() {
     const ne = /^ne(\b|[-_])/i.test(lang ?? '')
     const n = (value: string | number) => localDigits(value, lang)
     const months = schoolMonths(system)
-    const nepali = system === 'bikram_sambat'
+    // As the grids read it: only a school that says Gregorian is one.
+    const nepali = months.system === 'bikram_sambat'
     // A second, Gregorian date is written only beside a Bikram Sambat one.
     const dual = nepali && bothDates
     const words: SourceWords = {
