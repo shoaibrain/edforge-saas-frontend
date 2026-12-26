@@ -16,12 +16,14 @@ const ROUTES = vi.hoisted(() => ({
   state: 'ready',
   data: { items: [{ routeId: 'r1', name: 'Mill Creek', isActive: true, driverStaffId: 'st1', riderCount: 1, stops: [] }] },
 }))
+const OWN = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
 const BUSES = vi.hoisted(() => ({ state: 'ready', data: { items: [] } }))
 vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<object>()), apiGet: vi.fn(async () => ({ userId: 'u1', staffId: 'st1' })) }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useRoutes: () => ROUTES,
   useBuses: () => BUSES,
   useLiveTrips: () => live.value,
+  useMyTrips: () => OWN.value,
   useStartTrip: () => ({ mutateAsync: vi.fn() }),
   useEndTrip: () => ({ mutateAsync: end }),
 }))
@@ -32,16 +34,17 @@ import { useDrive } from '../useDrive'
 const TRIP = { routeId: 'r1', tripId: 't1', direction: 'to_school', startedAt: '2027-02-10T07:45:00', stale: true }
 const trips = (items: unknown[]) => ({ state: 'ready', data: { items } })
 
-function setup() {
+function setup(role = 'Staff') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(QueryClientProvider, { client }, createElement(ABACContext.Provider, { value: { user: { id: 'u1' } } as never }, children))
+    createElement(QueryClientProvider, { client }, createElement(ABACContext.Provider, { value: { user: { id: 'u1', assignments: { s1: role } } } as never }, children))
   return renderHook(() => useDrive('s1'), { wrapper })
 }
 
 beforeEach(() => {
   sessionStorage.clear()
   live.value = trips([TRIP])
+  OWN.value = trips([])
   Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { watchPosition: watch.start, clearWatch: watch.clear, getCurrentPosition: vi.fn() } })
 })
 afterEach(() => {
@@ -50,6 +53,15 @@ afterEach(() => {
 })
 
 describe('useDrive', () => {
+  it('reads a crew driver’s route and running trip from their own buses', async () => {
+    live.value = { state: 'refused' }
+    OWN.value = trips([{ routeId: 'r9', routeName: 'Oak', crewRole: 'driver', vehicle: null, stops: [], riders: [], trip: { ...TRIP, routeId: 'r9', tripId: 't9' } }])
+    const hook = setup('TransportCrew')
+    await waitFor(() => expect(hook.result.current.run?.tripId).toBe('t9'))
+    expect(hook.result.current.route?.routeId).toBe('r9')
+    expect(hook.result.current.refused).toBe(false)
+  })
+
   it('reads no location for a trip picked up from the server until Keep sharing', async () => {
     const hook = setup()
     await waitFor(() => expect(hook.result.current.run?.tripId).toBe('t1'))

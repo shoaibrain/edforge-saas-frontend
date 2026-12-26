@@ -5,15 +5,16 @@
  * nothing watches the position before Start trip or after End trip, and a trip
  * picked up after a reload or from another phone waits for Keep sharing.
  */
-import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { UserResponseDto } from '@aibrains/shared-types'
-import { ABACContext } from '@edforge/abac'
+import { ABACContext, rolesAtSchool } from '@edforge/abac'
 import { apiGet } from '@edforge/api-client'
 import { readApiError } from '@edforge/api-client/errors'
-import { useBuses, useEndTrip, useLiveTrips, useRoutes, useStartTrip } from '@edforge/api-client/hooks'
+import { useBuses, useEndTrip, useLiveTrips, useMyTrips, useRoutes, useStartTrip } from '@edforge/api-client/hooks'
 import {
   assignedRoutes,
+  crewRoutes,
   classifyFailure,
   fixFromPosition,
   pushFix,
@@ -44,18 +45,24 @@ const STOPPED_KMH = 3
 
 export function useDrive(schoolId: string | null) {
   const client = useQueryClient()
-  const userId = useContext(ABACContext)?.user?.id
+  const user = useContext(ABACContext)?.user
+  const userId = user?.id
+  // Transport crew hold no transport read: the server gives them their own buses, and nothing else.
+  const crew = !!user && !!schoolId && (rolesAtSchool(user, schoolId) as string[]).includes('TransportCrew')
   const profile = useQuery({
     queryKey: ['user', userId],
     queryFn: () => apiGet<UserResponseDto>(`/users/${userId}`),
     enabled: !!userId,
     staleTime: 5 * 60 * 1000,
   })
-  const routes = useRoutes(schoolId)
-  const buses = useBuses(schoolId)
-  const live = useLiveTrips(schoolId)
+  const routes = useRoutes(schoolId, { canRead: !crew })
+  const buses = useBuses(schoolId, { canRead: !crew })
+  const live = useLiveTrips(schoolId, { canRead: !crew })
+  const own = useMyTrips(schoolId, { canRead: crew })
 
-  const mine = assignedRoutes(routes.data?.items ?? [], buses.data?.items ?? [], profile.data?.staffId)
+  const driven = useMemo(() => crewRoutes(own.data?.items), [own.data])
+  const mine = crew ? driven.routes : assignedRoutes(routes.data?.items ?? [], buses.data?.items ?? [], profile.data?.staffId)
+  const running = crew ? (own.data ? driven.running : undefined) : live.data?.items
   const route = mine[0] ?? null
   const consent = useQuery({
     queryKey: consentKey(schoolId ?? ''),
@@ -95,13 +102,13 @@ export function useDrive(schoolId: string | null) {
   // A reload, or the driver's other phone, picks up the trip the server shows running on their own
   // route; a stored trip the server no longer shows is dropped.
   useEffect(() => {
-    if (resumed.current || !live.data || !route) return
+    if (resumed.current || !running || !route) return
     resumed.current = true
     const stored = readStoredRun(sessionStorage)
-    if (stored && !live.data.items.some((trip) => trip.tripId === stored.tripId && trip.routeId === stored.routeId)) sessionStorage.removeItem(RUN_STORAGE_KEY)
-    const running = live.data.items.find((trip) => trip.routeId === route.routeId)
-    if (running) setRun({ routeId: running.routeId, tripId: running.tripId, direction: running.direction, startedAt: running.startedAt })
-  }, [live.data, route])
+    if (stored && !running.some((trip) => trip.tripId === stored.tripId && trip.routeId === stored.routeId)) sessionStorage.removeItem(RUN_STORAGE_KEY)
+    const current = running.find((trip) => trip.routeId === route.routeId)
+    if (current) setRun({ routeId: current.routeId, tripId: current.tripId, direction: current.direction, startedAt: current.startedAt })
+  }, [running, route])
 
   // While a trip is on screen, read it again: the server may have ended it, and `stale` moves.
   useEffect(() => {
@@ -115,13 +122,13 @@ export function useDrive(schoolId: string | null) {
 
   // A trip the server showed and no longer does has ended. One it never showed yet was just started.
   useEffect(() => {
-    if (!run || !live.data) return
-    if (live.data.items.some((trip) => trip.tripId === run.tripId)) seenLive.current = run.tripId
+    if (!run || !running) return
+    if (running.some((trip) => trip.tripId === run.tripId)) seenLive.current = run.tripId
     else if (seenLive.current === run.tripId) {
       stopRun()
       setEndedAt(new Date().toISOString())
     }
-  }, [live.data, run, stopRun])
+  }, [running, run, stopRun])
 
   const flush = useCallback(async () => {
     if (!run || !schoolId || sending.current || queue.current.length === 0) return
@@ -261,8 +268,8 @@ export function useDrive(schoolId: string | null) {
     setSharedSince(Date.now())
   }, [])
 
-  const reads = [routes, buses, live]
-  const liveTrip = run ? live.data?.items.find((t) => t.tripId === run.tripId) : undefined
+  const reads = crew ? [own] : [routes, buses, live]
+  const liveTrip = run ? running?.find((t) => t.tripId === run.tripId) : undefined
   return {
     /** `off`: a transport switch is off at this school; the page says so and sends nothing. */
     off: reads.some((r) => r.state === 'off'),

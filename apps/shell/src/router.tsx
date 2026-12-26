@@ -23,6 +23,7 @@ import { ShellToaster } from './components/layout/ShellToaster'
 import { MotionConfig } from 'framer-motion'
 import { defaultTransition } from '@edforge/ui/motion'
 import { ShellProvider, useShell } from './lib/shell-context'
+import { isTransportCrew } from './lib/shell-people'
 import { LoadingScreen } from './components/layout/LoadingScreen'
 import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
@@ -869,17 +870,31 @@ const financeRoute = createRoute({
 
 // People is staff-only (PB-edforge-002 AC-4): mirrors the sidebar staff:view
 // permission so Parent and Student roles cannot load /people/* by URL.
+const CREW_PAGES = ['/people/transport/drive', '/people/transport/trip']
+
+function PeopleRemote() {
+  const user = useAuthStore((s) => s.user)
+  const schoolId = useAppStore((s) => s.activeSchoolId)
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const module = (
+    <Suspense fallback={<LoadingScreen />}>
+      <PeopleModule />
+    </Suspense>
+  )
+  // Bus crew hold no staff rights, only their own bus's trip, which the server binds to them.
+  if (CREW_PAGES.includes(pathname) && isTransportCrew(user, schoolId)) return module
+  return (
+    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="people" />}>
+      {module}
+    </RequirePermission>
+  )
+}
+
 const peopleRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/people/$',
   errorComponent: RouteErrorBoundary,
-  component: () => (
-    <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="people" />}>
-      <Suspense fallback={<LoadingScreen />}>
-        <PeopleModule />
-      </Suspense>
-    </RequirePermission>
-  ),
+  component: PeopleRemote,
 })
 
 
