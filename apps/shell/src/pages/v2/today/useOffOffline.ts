@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useState } from 'react'
 import { useOnlineStatus } from '@edforge/ui'
 
 /**
@@ -8,11 +8,14 @@ import { useOnlineStatus } from '@edforge/ui'
  */
 const NEEDS_NET = /^(Add (staff|a grade|a room|a term|a bell|to the list|your new)|Admit a|Ask$|Ask (for leave|to refund|to void)|Assign \d|Bill students|Book a|Close the cash|copy this|Delete this|Export|Give (a bed|a login|homework)|Import$|Log a|Make a form|Mark as read|Message\b(?! (to each|tomorrow))|New$|Pay |Propose|Put on legal|Record$|Record (leave|and)|Refund payment|Remind|Send |Set homework|Sign and|Take (a )?payment|Tell |Turn down|Void receipt|Write to)/
 
-/** Turns off, under `root`, every link and button that rule names, for as long as the browser is offline. */
-export function useOffOffline(root: RefObject<HTMLElement | null>) {
+/**
+ * A ref for the page's root: under it, every link and button that rule names is
+ * off while the browser is offline, however late the root is drawn.
+ */
+export function useOffOffline() {
   const online = useOnlineStatus()
+  const [el, root] = useState<HTMLElement | null>(null)
   useEffect(() => {
-    const el = root.current
     if (online || !el) return
     const mark = () => {
       for (const b of el.querySelectorAll('a, button')) {
@@ -38,5 +41,6 @@ export function useOffOffline(root: RefObject<HTMLElement | null>) {
         b.removeAttribute('data-off')
       }
     }
-  }, [online, root])
+  }, [online, el])
+  return root
 }
