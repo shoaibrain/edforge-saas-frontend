@@ -11,7 +11,7 @@ import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, 
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { getSchoolPayments, getStudentAccounts, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApprovalsPanel } from './approvals/ApprovalsPanel'
 import { DECISIONS_HREF, useDecisionsPanel } from './approvals/useDecisionsPanel'
 import { useHomeAcademicYear } from '../../../hooks/useHomeData'
@@ -23,7 +23,7 @@ import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToda
 import { COUNTER_TITLE, counterWords, latestAtCounter, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
 import { useWaitingDecisions } from './useWaitingDecisions'
 import { useExamsToWrite } from './useExamsToWrite'
-import { allMarkedSentence, clock, leadFigures, leadSentence } from './model/words'
+import { PART_UNREAD, allMarkedSentence, clock, leadFigures, leadSentence, unmarkedStudents } from './model/words'
 import { useLeaderDay } from './useLeaderDay'
 import { useThisWeek, type ThisWeek } from './useThisWeek'
 import { WEEK_TITLE, calmWeek } from './model/this-week'
@@ -190,6 +190,14 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const readAt = useRef<string | null>(null)
   if (online && day.state === 'ready') readAt.current = now
 
+  // A part with its own block says for itself that it didn't load. What has none is said once, above the day.
+  const client = useQueryClient()
+  const headline = !yearFailed && !day.attendanceFailed ? [enrolled, attendance.in, attendance.absent] : []
+  const partUnread = !!day.unread
+    || [...headline, staff.in, staff.onStaff, late.count, late.amount].some((f) => f.state === 'unavailable')
+    || collected.isError || latest.isError || oldest.isError || (inboxOn && waiting.failed)
+  const readAgain = useCallback(() => void client.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' }), [client])
+
   const view = useMemo<LeaderTodayView>(() => {
     // A disabled read can still hold another page's cached answer: money shows only where this person sees it.
     const office = canMoney && persona === 'admin'
@@ -208,10 +216,12 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       eyebrow: leaderEyebrow(now) ?? '',
       sentence: day.state === 'no-school' ? 'No school today' : allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
       sentenceHref: day.state === 'no-school' ? undefined : absentToday ?? undefined,
+      unread: partUnread ? { line: PART_UNREAD, retry: readAgain } : undefined,
       figures: [
         // Its place is held while it is read, so the line doesn't move under the eye.
         ...(collecting ? [{ value: <Skeleton className="w-20" />, label: 'collected this week' }] : []),
         ...leadFigures({
+          notMarked: day.state !== 'no-school' && !allMarkedSentence(attendance, enrolled) ? unmarkedStudents(enrolled, attendance.in, attendance.absent) : undefined,
           collectedWeek: office && collected.data ? money(collected.data.netCollected) : null,
           staffIn: [staff.in, staff.onStaff],
           inSession: day.inSession != null ? known(day.inSession) : undefined,
@@ -236,7 +246,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
     }
-  }, [year.isLoading, yearFailed, askYear, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
+  }, [year.isLoading, yearFailed, askYear, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn, partUnread, readAgain])
 
   return (
     <>

@@ -37,9 +37,18 @@ export interface FigureParts {
   label: string
 }
 
+/** Enrolled students with no mark yet today: neither in nor absent. Unknown unless all three were read. */
+export function unmarkedStudents(enrolled: Figure, present: Figure, absent: Figure): number | undefined {
+  const all = figureValue(enrolled), a = figureValue(present), b = figureValue(absent)
+  return all === undefined || a === undefined || b === undefined ? undefined : Math.max(all - a - b, 0)
+}
+
+export const PART_UNREAD = 'Part of today couldn’t load. What’s shown may be missing things.'
+
 /** The figure line: only the figures that were read, in the drawn order. */
-export function leadFigures(f: { collectedWeek?: string | null; staffIn?: [Figure, Figure]; inSession?: Figure }): FigureParts[] {
+export function leadFigures(f: { notMarked?: number; collectedWeek?: string | null; staffIn?: [Figure, Figure]; inSession?: Figure }): FigureParts[] {
   const out: FigureParts[] = []
+  if (f.notMarked) out.push({ value: f.notMarked.toLocaleString('en-US'), label: 'not marked yet' })
   if (f.collectedWeek) out.push({ value: f.collectedWeek, label: 'collected this week' })
   if (f.staffIn) {
     const a = figureValue(f.staffIn[0]), b = figureValue(f.staffIn[1])
@@ -123,9 +132,13 @@ export const QUIET_FOLD = 'Nothing out of the ordinary: every class has its teac
 
 /** The quiet lines a row says when the reads behind it found nothing (2.0.2 Today, empty). */
 export const quietWords = {
-  marked: (endedAt: string) => `Every class took attendance by ${clock(endedAt)}.`,
+  // Says only what was checked: the classes of that one period, and not when they were marked.
+  marked: (period: string) => `Every ${period} class has taken attendance.`,
+  registers: (period: string) => `Every register due in ${period} has been taken.`,
   taught: (classes: number) => `All ${classes} classes have their teacher.`,
   dismissal: 'Nothing is waiting for you before dismissal.',
+  timetabled: (classes: number) => (classes === 0 ? 'No classes on the timetable.' : `${plural(classes, 'class', 'classes')} on the timetable.`),
+  pause: (minutes: number) => `${plural(minutes, 'minute')}.`,
 }
 
 /** "All 438 students are marked": once every enrolled student has a mark, in or absent. */

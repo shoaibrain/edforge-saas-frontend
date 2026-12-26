@@ -54,5 +54,16 @@ describe('teacherToday at 10:48 AM', () => {
 it('has no card once the last class has begun', () => {
   const v = teacherToday({ periods: MINE, bell: BELL, attendance: ATT, now: '14:40' })
   expect(v.card).toBeNull()
-  expect(v.day!.summary).toBe('5 classes today, 4 done.')
+  expect(v.day!.summary).toBe('5 classes today, 2 done. Attendance isn’t taken for 2.')
+})
+
+it('names a class that ended unmarked instead of calling it done, unless it takes no attendance', () => {
+  const one = [MINE[2]!]
+  const v = teacherToday({ periods: one, bell: BELL, attendance: ATT, now: '12:00' })
+  expect(v.day!.summary).toBe('1 class today. Attendance isn’t taken.')
+  expect(v.unmarked).toEqual([{ key: '9b-p3', title: 'Grade 9 B, Math: attendance isn’t taken', sub: 'Period 3 ended at 11:45 AM', sectionId: '9b' }])
+  const skips = teacherToday({ periods: one, bell: BELL, attendance: ATT, now: '12:00', expected: new Map([['9b', false]]) })
+  expect([skips.day!.summary, skips.unmarked]).toEqual(['1 class today, 1 done.', []])
+  // Unread attendance is not "done" either.
+  expect(teacherToday({ periods: one, bell: BELL, attendance: new Map(), now: '12:00' }).day!.summary).toBe('1 class today.')
 })

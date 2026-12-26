@@ -18,7 +18,7 @@ import { eventSpan } from './model/coming-up'
 import { useAllStaff } from './useAllStaff'
 import { busAideItems, coverItems, coverUnreadItems, leaveItem, noTeacherItems, notMarkedItems, ownClassItems, type StaffMark } from './model/leader-items'
 import { leaderRows, type LeaderItem, type LeaderRowView } from './model/leader-view'
-import { quietWords } from './model/words'
+import { quietLines } from './model/quiet-lines'
 
 export interface LeaderDay {
   /** 'loading' until the spine can be drawn; 'failed' when the day itself can't be read. */
@@ -30,10 +30,14 @@ export interface LeaderDay {
   inSession?: number
   /** Set when the classes or their attendance didn't come: reads them again. */
   attendanceFailed?: () => void
+  /** A read the day is built from was refused or failed, so it may be missing something. */
+  unread?: boolean
 }
 
 const ok = (s: ReadState) => s === 'ready'
 const lost = (s: ReadState) => s === 'failed' || s === 'missing'
+// A refusal with an error is the server or a firewall saying no; without one, this person was never meant to ask.
+const broke = (r: { state: ReadState; error?: unknown }) => r.state === 'failed' || (r.state === 'refused' && !!r.error)
 
 export function useLeaderDay(schoolId: string, today: string, now: string, { canStaff = true, yearId, later = true, timeless = false, decidesLeave = true, teaches }: { canStaff?: boolean; yearId?: string; later?: boolean; timeless?: boolean; decidesLeave?: boolean; teaches?: string } = {}): LeaderDay {
   const timetable = useSchoolTimetable(schoolId, today)
@@ -58,21 +62,22 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
 
   return useMemo(() => {
     if (timetable.state === 'loading' || bell.isLoading) return { state: 'loading', rows: [], offClock: [] }
-    if (!ok(timetable.state) || !timetable.data) return { state: 'failed', rows: [], offClock: [] }
+    if (!ok(timetable.state) || !timetable.data) return { state: 'failed', rows: [], offClock: [], unread: true }
     if (timetable.data.isSchoolDay === false) return { state: 'no-school', rows: [], offClock: [] }
 
     const periods = timetable.data.periods
     const spine = daySpine(withDatedTimes(bell.data?.items ?? [], timetable.data.periods), now)
     const items: LeaderItem[] = []
     // What a row with nothing on it may say, only where the read behind it was read.
-    const known = { marked: false, taught: false, waiting: decidesLeave && ok(waiting.state) && !!waiting.data }
+    let expected: Map<string, boolean | undefined> | undefined
+    const known = { marked: false, marks: [] as StaffMark[], taught: false, waiting: decidesLeave && ok(waiting.state) && !!waiting.data }
     if (ok(classes.state) && classes.data) {
       const list = classes.data.items
       // Until the overview says which classes take attendance, none is named: it could be one that doesn't.
       if (ok(register.state)) {
         const sections = register.data?.sectionCompletion?.sections
-        const expected = sections && new Map(sections.map((x) => [x.sectionId, x.expected ?? x.keepsDailyRegister]))
-        const due = expected ? list.filter((c) => expected.get(c.sectionId) !== false) : list
+        expected = sections && new Map(sections.map((x) => [x.sectionId, x.expected ?? x.keepsDailyRegister]))
+        const due = expected ? list.filter((c) => expected!.get(c.sectionId) !== false) : list
         // Their own classes first on each hour, and one of theirs that ended unmarked isn't chased twice.
         const own = teaches ? ownClassItems(periods, list, teaches, now, expected) : undefined
         items.push(...(own?.items ?? []), ...notMarkedItems(periods, own ? due.filter((c) => !own.unmarked.has(c.sectionId)) : due, now, timeless))
@@ -83,7 +88,8 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
         // With the covers unread, nobody is known to be without a teacher.
         if (!timetable.data.coverUnavailable) {
           items.push(...noTeacherItems(periods, day, list, now))
-          known.taught = (day.length > 0)
+          known.marks = day
+          known.taught = day.length > 0
         }
       }
     }
@@ -113,20 +119,25 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     const mins = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : Number.NaN)
     // With no clock there is no "now", so nothing is counted as being in session.
     const inSession = timeless ? undefined : new Set(periods.filter((p) => mins(p.startTime) <= at && at < mins(p.endTime)).map((p) => p.sectionId)).size
-    const quiet: Record<string, string> = {}
-    const first = [...periods].filter((p) => p.startTime && p.endTime).sort((a, b) => mins(a.startTime) - mins(b.startTime))[0]
-    for (const r of hung.rows) {
-      if (r.items.length) continue
-      if (known.marked && first && r.st === 'past' && r.periodId === first.classPeriodId) quiet[r.key] = quietWords.marked(first.endTime!)
-      else if (known.taught && r.st === 'now' && inSession !== undefined && inSession > 1) quiet[r.key] = quietWords.taught(inSession)
-      else if (known.waiting && r.st === 'end') quiet[r.key] = quietWords.dismissal
-    }
-    const attendanceFailed = lost(register.state) || lost(classes.state)
+    const quiet = quietLines({
+      rows: hung.rows,
+      periods,
+      attendance: known.marked && classes.data ? new Map(classes.data.items.map((c) => [c.sectionId, c.attendance.state])) : undefined,
+      expected,
+      marks: known.taught && !timetable.data.coverUnavailable ? known.marks : undefined,
+      inSession,
+      away: ok(marks.state) && marks.data?.enabled && ok(away.state) && away.data && !timetable.data.coverUnavailable
+        ? new Set([...away.data.items.map((l) => l.staffId), ...(marks.data.days.find((d) => d.date === today)?.entries ?? []).filter((m) => m.status === 'absent' || m.status === 'on_leave').map((m) => m.staffId)])
+        : undefined,
+      dismissal: known.waiting,
+    })
+    const attendanceFailed = lost(register.state) || lost(classes.state) || broke(register) || broke(classes)
       ? () => {
           classes.refetch()
           register.refetch()
         }
       : undefined
-    return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet, timeless), offClock: hung.offClock, inSession, attendanceFailed }
-  }, [register, timetable.state, timetable.data, bell.isLoading, bell.data, classes, marks.state, marks.data, away.state, away.data, waiting.state, waiting.data, events.state, events.data, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, decidesLeave, teaches, timeless])
+    const unread = [marks, away, waiting, events].some(broke) || !!timetable.data.coverUnavailable
+    return { state: 'ready', rows: leaderRows(hung, now, breakLines, quiet, timeless), offClock: hung.offClock, inSession, attendanceFailed, unread }
+  }, [register, timetable.state, timetable.data, bell.isLoading, bell.data, classes, marks, away, waiting, events, dayItems, agendas, notSeen, aideGaps, staffList.rows, today, now, decidesLeave, teaches, timeless])
 }

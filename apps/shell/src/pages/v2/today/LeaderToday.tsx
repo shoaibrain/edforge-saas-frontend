@@ -32,6 +32,8 @@ export interface LeaderTodayView {
   loading?: boolean
   eyebrow: string
   sentence: string
+  /** Part of the day didn't load: said above it, with one way to read it again. */
+  unread?: { line: string; retry: () => void }
   /** Where the attendance sentence opens: today's absent students; unset leaves it plain. */
   sentenceHref?: string
   figures: LeadFigure[]
@@ -50,7 +52,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
   // On a phone the usual jobs sit under the lead, in reach, in one row that scrolls (design today.js).
   const phone = useIsPhone()
   const jobs = view.jobs.length > 0 && (
-    <nav aria-label="Your usual jobs" className={phone ? '-mx-4 mb-4.5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&>*]:flex-none' : 'flex flex-wrap gap-2'}>
+    <nav aria-label="Your usual jobs" className={phone ? '-mx-4 -mt-1 mb-3.5 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] [&>*]:flex-none' : 'flex flex-wrap gap-2'}>
       {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{j.label}</JobChip>)}
     </nav>
   )
@@ -67,7 +69,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
           rows={b.rows}
           foot={b.foot && { text: b.foot.text, label: b.foot.label, href: b.foot.to }}
           error={b.failed && (
-            <ErrorState size="inline" title={`Couldn't load ${b.failed.what}. The rest of Today is up to date.`} onRetry={b.failed.retry} />
+            <ErrorState size="inline" title={`Couldn't load ${b.failed.what}.${view.unread ? '' : ' The rest of Today is up to date.'}`} onRetry={b.failed.retry} />
           )}
         >
           {b.loading && <SkeletonStatus><SkeletonRows rows={2} /></SkeletonStatus>}
@@ -88,6 +90,7 @@ export function LeaderToday({ view, parts }: { view: LeaderTodayView; parts: Tod
       ) : (
         <>
           <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} sentenceHref={view.sentence ? view.sentenceHref : undefined} figures={view.figures} />
+          {view.unread && <ErrorState size="inline" title={view.unread.line} onRetry={view.unread.retry} />}
           {phone && jobs}
           <DaySpine
             label="The school day, period by period"

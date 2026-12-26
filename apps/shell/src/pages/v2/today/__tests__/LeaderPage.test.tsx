@@ -5,7 +5,7 @@ import type * as Hooks from '@edforge/api-client/hooks'
 // Alder Ridge School at 10:48 AM, Wednesday February 10 2027: the admin's Today (admin23 dump).
 const attendance = vi.hoisted(() => ({ notMarked: 26, quiet: false }))
 const flags = vi.hoisted(() => ({ sample: false }))
-const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, askAgain: vi.fn() }))
+const school = vi.hoisted(() => ({ noYear: false, yearFailed: false, staffFailed: false, askAgain: vi.fn() }))
 vi.mock('@edforge/abac', () => ({ usePermissionCheck: () => () => true, useAcadFlag: () => flags.sample }))
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
@@ -13,7 +13,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     ...real,
     useStudentsEnrolled: () => (school.noYear ? { state: 'loading' } : real.known(438)),
     useAttendanceToday: () => ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), notMarked: real.known(attendance.notMarked) }),
-    useStaffToday: () => ({ in: real.known(44), onStaff: real.known(48) }),
+    useStaffToday: () => (school.staffFailed ? { in: { state: 'unavailable' }, onStaff: { state: 'unavailable' } } : { in: real.known(44), onStaff: real.known(48) }),
   }
 })
 const counterRead = { failed: false, refetch: vi.fn() }
@@ -27,7 +27,7 @@ vi.mock('@edforge/finance-services', async () => {
     useLateBills: () => ({ count: known(24), amount: known(143280) }),
   }
 })
-vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQuery: () => ({ data: [{ name: 'Fall term', startDate: '2026-08-24', endDate: '2026-11-24' }, { name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26' }] }) }))
+vi.mock('@tanstack/react-query', async (orig) => ({ ...(await orig<object>()), useQueryClient: () => ({ refetchQueries: school.askAgain }), useQuery: () => ({ data: [{ name: 'Fall term', startDate: '2026-08-24', endDate: '2026-11-24' }, { name: 'Winter term', startDate: '2026-11-30', endDate: '2027-02-26' }] }) }))
 vi.mock('../../../../hooks/useHomeData', () => ({ useHomeAcademicYear: () => ({ data: school.noYear || school.yearFailed ? undefined : { yearId: 'y' }, isLoading: false, isError: school.yearFailed, refetch: school.askAgain }) }))
 vi.mock('../../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'America/Denver', weekStartsOn: 'sunday' }) }))
 const screenIs = vi.hoisted(() => ({ phone: false }))
@@ -300,5 +300,24 @@ describe('LeaderPage, when nothing else needs a leader', () => {
   it('says so once the inbox has answered, and not before', () => {
     expect(summary(true, true)).toBe(true)
     expect(summary(true, false)).toBe(false)
+  })
+})
+
+describe('LeaderPage, what it could not read', () => {
+  it('says how many students are not marked, beside who is in', () => {
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
+    // 438 enrolled, 412 in, 24 absent.
+    expect(document.body.textContent).toContain('2 not marked yet')
+    expect(screen.queryByText(/Part of today couldn’t load/)).not.toBeInTheDocument()
+  })
+
+  it('says part of today couldn’t load, with one way to read it again', () => {
+    school.staffFailed = true
+    school.askAgain.mockClear()
+    render(<LeaderPage persona="admin" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.getByText('Part of today couldn’t load. What’s shown may be missing things.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }))
+    expect(school.askAgain).toHaveBeenCalled()
+    school.staffFailed = false
   })
 })

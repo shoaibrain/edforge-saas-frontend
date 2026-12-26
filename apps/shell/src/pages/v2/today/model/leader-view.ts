@@ -4,7 +4,7 @@
  * "Dismissal"), each item with its words and at most one action. The page
  * turns each action into the shared button it names (P-2: one filled).
  */
-import { clock, QUIET_FOLD } from './words'
+import { clock } from './words'
 import type { DayItem, HungDay } from './hang'
 
 type ActionLook = 'filled' | 'tonal'
@@ -56,7 +56,7 @@ export function leaderRows(day: HungDay<LeaderItem>, now: string, breakLines: Re
       st: r.st,
       p: r.p,
       now: !timeless && isNow && r.bellIn != null ? { time: clock(now), bell: `Bell in ${r.bellIn} min` } : undefined,
-      quiet: r.items.length ? undefined : r.isBreak ? breakLines[r.name] : r.through ? QUIET_FOLD : quiet[r.key],
+      quiet: r.items.length ? undefined : (r.isBreak ? breakLines[r.name] : undefined) ?? quiet[r.key],
       items: timedItems,
     }
   })

@@ -3,10 +3,11 @@
  * school's bell (with today's own times) and their classes' attendance.
  */
 import { useMemo } from 'react'
-import { useLessonsOn, useSectionDay, useSectionRoster, useSectionsSummary, useStudentLeaveQueue, useTimetable } from '@edforge/api-client/hooks'
+import { useLessonsOn, useSchoolDay, useSectionDay, useSectionRoster, useSectionsSummary, useStudentLeaveQueue, useTimetable } from '@edforge/api-client/hooks'
 import { useClassPeriods } from '../../../hooks/useClassPeriods'
 import { withDatedTimes } from '../../../lib/teacher-day'
-import { periodAt, shownSections, teacherToday, type ClassAttendance, type TeacherTodayView } from './model/teacher-today'
+import { useHomeAcademicYear } from '../../../hooks/useHomeData'
+import { endedOpen, periodAt, shownSections, teacherToday, type ClassAttendance, type TeacherTodayView } from './model/teacher-today'
 import { yourClass, type YourClassView } from './model/your-class'
 
 const PAUSES = new Set(['lunch', 'recess', 'break', 'assembly'])
@@ -51,6 +52,24 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
     return m
   }, [s0, s1, s2, l0, l1, l2])
 
+  const attendance = useMemo(() => new Map<string, ClassAttendance>(
+      classes.state === 'ready' && classes.data
+        ? classes.data.items.map((c) => {
+            const by = c.attendance.byStatus as Record<string, number | undefined>
+            return [c.sectionId, { studentCount: c.studentCount, state: c.attendance.state, inCount: c.attendance.state === 'complete' ? (c.attendance.recordedCount ?? c.studentCount) - (by.absent ?? 0) - (by.excused ?? 0) : undefined }]
+          })
+        : [],
+  ), [classes.state, classes.data])
+  // Which classes take attendance is asked only once one of theirs has ended with none.
+  const open = own.state === 'ready' && !!own.data && !timeless && endedOpen(own.data.periods, attendance, now)
+  const year = useHomeAcademicYear(schoolId)
+  const register = useSchoolDay(schoolId, year.data?.yearId, today, { canRead: open && !!year.data?.yearId })
+  const expectedLoading = open && (year.isLoading || (!!year.data?.yearId && register.state === 'loading'))
+  const expected = useMemo(() => {
+    const sections = register.state === 'ready' ? register.data?.sectionCompletion?.sections : undefined
+    return sections && new Map(sections.map((x) => [x.sectionId, x.expected ?? x.keepsDailyRegister]))
+  }, [register.state, register.data])
+
   return useMemo<TeacherToday>(() => {
     if (own.state === 'loading' || bellLoading) return { state: 'loading' }
     const timetable = own.state === 'ready' ? own.data : undefined
@@ -59,14 +78,6 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
     if (timetable?.isSchoolDay === false) return { state: 'no-school', noClasses: teachesNone }
     const periods = timetable?.periods ?? []
     const slots = withDatedTimes(bellData?.items ?? [], periods).map((p) => ({ periodId: p.periodId, name: p.classPeriodName, startTime: p.startTime, endTime: p.endTime, pause: PAUSES.has(p.periodType) }))
-    const attendance = new Map<string, ClassAttendance>(
-      classes.state === 'ready' && classes.data
-        ? classes.data.items.map((c) => {
-            const by = c.attendance.byStatus as Record<string, number | undefined>
-            return [c.sectionId, { studentCount: c.studentCount, state: c.attendance.state, inCount: c.attendance.state === 'complete' ? (c.attendance.recordedCount ?? c.studentCount) - (by.absent ?? 0) - (by.excused ?? 0) : undefined }]
-          })
-        : [],
-    )
     const view = home?.sectionName && marks.state === 'ready' && roster.state === 'ready' && roster.data
       ? yourClass({
           sectionName: home.sectionName, studentCount: home.studentCount, today,
@@ -84,6 +95,6 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
     }
     const around = { homeroom: home && view ? { sectionId: home.sectionId, view } : null, context }
     if (!timetable) return { state: 'failed', retry: () => { own.refetch(); void refetchBell() }, ...around }
-    return { state: 'ready', noClasses: teachesNone && periods.length === 0, view: teacherToday({ periods, bell: slots, attendance, now, lessons, coverUnavailable: timetable.coverUnavailable, timeless }), ...around }
-  }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons, timeless])
+    return { state: 'ready', noClasses: teachesNone && periods.length === 0, view: teacherToday({ periods, bell: slots, attendance, now, lessons, coverUnavailable: timetable.coverUnavailable, timeless, expected, expectedLoading }), ...around }
+  }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons, timeless, attendance, expected, expectedLoading])
 }
