@@ -8,7 +8,7 @@
 import { useMemo, type MouseEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar } from '@edforge/ui'
+import { Avatar, ErrorState } from '@edforge/ui'
 import { useCollectionNotes, useSchoolFamilies, useStudentAccountsInfinite } from '@edforge/finance-services'
 import type { StudentAccount } from '@edforge/types'
 import { WhoField } from '../bill/WhoField'
@@ -66,6 +66,7 @@ export function CounterOpen({ schoolId, today, money, canTake }: CounterOpenProp
           </div>
         )}
       </div>
+      {owing.error && owing.items.length === 0 && <ErrorState size="inline" title={t('loadFailed.families')} onRetry={() => void owing.refetch()} />}
       {expected.length > 0 && (
         <section aria-label={k('expected')}>
           <h2 className="ef-display m-0 mb-2 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">{k('expected')}</h2>
