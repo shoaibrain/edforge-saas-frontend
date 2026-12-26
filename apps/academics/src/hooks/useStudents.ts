@@ -15,7 +15,7 @@ import {
   useQueryClient,
   type InfiniteData,
 } from '@tanstack/react-query'
-import { keepWhileSearching } from '@edforge/api-client/keep-while-searching'
+import { keepRowsWhileSearching, keepWhileSearching } from '@edforge/api-client/keep-while-searching'
 import { toast } from 'sonner'
 import { showErrorToast } from '../lib/requestIdToast'
 import { duplicateGroupsOf } from '../lib/school/students'
@@ -144,8 +144,11 @@ export function useStudents({
   staleTime = 2 * 60 * 1000,
   view,
 }: UseStudentsOptions) {
+  const queryKey = [...studentKeys.list({ schoolId, ...filters }), view ? { limit, sort, view } : { limit, sort }]
   return useInfiniteQuery<StudentListResponseDto, Error>({
-    queryKey: [...studentKeys.list({ schoolId, ...filters }), view ? { limit, sort, view } : { limit, sort }],
+    queryKey,
+    // The rows stay while a new search loads.
+    placeholderData: keepRowsWhileSearching(queryKey),
     // The signal cancels a page still in flight once nobody shows the list (NET-5).
     queryFn: async ({ pageParam, signal }) => {
       const params = { schoolId, ...filters, limit, cursor: pageParam as string | undefined, total: true, sort, ...view }

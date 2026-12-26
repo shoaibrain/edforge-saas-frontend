@@ -103,7 +103,8 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
   // not touched take the new saved value.
   const seedKey = `${paper?.examCourseId}|${grade}|${cursor ?? ''}|${debounced}`
   useEffect(() => {
-    if (!mp || !data.scores.isComplete) return
+    // Rows kept from the last search must not be taken as this search's: its draft would be skipped.
+    if (!mp || !data.scores.isComplete || roster.isPlaceholderData) return
     const fresh = seededFrom.current !== seedKey
     const kept = fresh && draft ? readDraft(draft) : {}
     setEdits((cur) => {
@@ -116,7 +117,7 @@ export function useMarkSheet({ ctx, exam, data, abilities, mine, search, set, ke
     })
     seededFrom.current = seedKey
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mp is derived from paper, which seedKey names
-  }, [seedKey, rows, saved, data.scores.isComplete])
+  }, [seedKey, rows, saved, data.scores.isComplete, roster.isPlaceholderData])
 
   const dirty = mp ? dirtyRows(edits, saved, mp) : []
 
