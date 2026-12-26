@@ -4,7 +4,7 @@
  * Drafts and written-off invoices keep the older page. The dialogs and the
  * rules for what may be offered belong to the route.
  */
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Banknote, Check, Clock, Phone, Printer, Send, Share, WifiOff, type LucideProps } from 'lucide-react'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
@@ -47,6 +47,8 @@ export interface InvoiceRecordProps {
   onTake?: () => void
   /** Present for people who send reminders. */
   onRemind?: () => void
+  /** When the figures on the page were last read, for the offline line. */
+  readAt?: number
   voidRequest: VoidRequest
   /** Jobs that change the bill, in the order they are drawn. */
   jobs: ActionsMenuItem[]
@@ -54,7 +56,7 @@ export interface InvoiceRecordProps {
   children?: ReactNode
 }
 
-export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, settings, onTake, onRemind, voidRequest, jobs: allJobs, children }: InvoiceRecordProps) {
+export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, settings, onTake, onRemind, readAt, voidRequest, jobs: allJobs, children }: InvoiceRecordProps) {
   const { t, i18n } = useTranslation('payments')
   const k = (key: string, o?: Record<string, unknown>) => t(`invoicePage.${key}`, o)
   const lang = i18n.language?.startsWith('ne') ? 'ne' : 'en'
@@ -71,6 +73,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     if (calendar === 'bs') return dayLabel(plain, calendar, lang)
     return new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${plain}T00:00:00Z`))
   }
+  const readClock = (at: number) => new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: settings.timezone }).format(new Date(at))
   /* The record drops the year inside the school's current one, as drawn. */
   const shortDay = (iso: string | undefined) =>
     calendar !== 'bs' && iso?.slice(0, 4) === today.slice(0, 4)
@@ -104,6 +107,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
       : []),
   ].sort((a, b) => (a.at ?? '').slice(0, 10).localeCompare((b.at ?? '').slice(0, 10)))
   const undelivered = delivery.data?.some((d) => d.deliveryKnown && d.state === 'failed')
+  const approving = useRef(false)
   const download = useDownloadInvoicePdf()
   const share = useShareInvoice()
   const sharePdf = () => share.mutate({ schoolId, invoiceId: invoice.id, invoiceNumber: invoice.invoiceNumber, title: invoice.invoiceNumber })
@@ -133,11 +137,20 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
 
   /* A decision says why it waits and sends nothing without a connection; its buttons are off then too. */
   const fail = (err: unknown, fallback: string) => showErrorToast(financeErrorMessage(err, t) ?? fallback, err)
-  const approveVoid = () =>
-    void voidRequest.approve.mutateAsync({ requestId: request!.id }).then(
-      () => toast.success(k('voidDone')),
-      (err) => fail(err, k('voidApproveFailed')),
-    )
+  const approveVoid = () => {
+    // The dock stays on screen while the answer is out: one approval at a time.
+    if (approving.current) return
+    approving.current = true
+    void voidRequest.approve
+      .mutateAsync({ requestId: request!.id })
+      .then(
+        () => toast.success(k('voidDone')),
+        (err) => fail(err, k('voidApproveFailed')),
+      )
+      .finally(() => {
+        approving.current = false
+      })
+  }
   const withdrawVoid = () => void voidRequest.withdraw.mutateAsync({ requestId: request!.id }).then(() => toast.success(t('receiptPage.withdrawn')), (err) => fail(err, t('receiptPage.withdrawFailed')))
   const schoolDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: settings.timezone }).format(d)
   const askedWhen = !request
@@ -152,10 +165,11 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
   const gradeLevel = (invoice as { gradeLevel?: string }).gradeLevel
   /* The account's own balance, over every bill: this invoice alone can't say a family is paid up. Unread says nothing. */
   const standing = account ? (account.balance > 0 ? k('owes', { amount: money(account.balance) }) : k('paidUp')) : ''
-  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet' }
+  // The paper is a PDF the server makes, so printing and sharing need a connection too.
+  const printJob: DockJobAction = { onPress: print, icon: PrintGlyph, style: 'quiet', enabled: online }
   /* Where reminding is the only money job, the drawing names who gets it. */
   const remindName = !onTake && guardianName ? k('remindName', { name: guardianName.split(' ')[0] }) : null
-  const remindJob = onRemind ? { [remindName ?? k('remind')]: { onPress: onRemind, icon: SendGlyph, style: 'quiet' as const } } : null
+  const remindJob = onRemind ? { [remindName ?? k('remind')]: { onPress: onRemind, icon: SendGlyph, style: 'quiet' as const, enabled: online } } : null
   useDockPlace({
     shape: 'record',
     kind: 'Invoice',
@@ -163,16 +177,17 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     jobs: voidRequest.deciding
       ? {
           [t('receiptPage.decline')]: { onPress: () => setDeclining(true), style: 'quiet', enabled: online },
-          [k('approveVoid')]: { onPress: approveVoid, style: 'filled', enabled: online },
+          [k('approveVoid')]: { onPress: approveVoid, style: 'filled', enabled: online && !voidRequest.approve.isPending },
         }
       : left > 0 && onTake
-        ? { ...remindJob, [takeLabel]: { onPress: onTake, style: 'filled' } }
+        ? { ...remindJob, [takeLabel]: { onPress: onTake, style: 'filled', enabled: online } }
         : left > 0
           ? (remindJob ?? { [k('print')]: printJob })
-          : { [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'quiet' }, [k('print')]: printJob },
+          : { [k('share')]: { onPress: sharePdf, icon: ShareGlyph, style: 'quiet', enabled: online }, [k('print')]: printJob },
     more: [
-      { label: k('print'), icon: Printer, onPress: print },
-      ...jobs.map((job) => ({ label: job.label, onPress: job.onClick })),
+      ...(online ? [{ label: k('print'), icon: Printer, onPress: print }] : []),
+      // The dock's menu has no greyed row: a job that needs a connection is left out until there is one.
+      ...jobs.filter((job) => !job.disabled).map((job) => ({ label: job.label, onPress: job.onClick })),
     ],
   })
 
@@ -232,6 +247,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
           <WifiOff aria-hidden="true" size={20} strokeWidth={1.75} />
           <span>
             <b>{k('offline')}</b> {k('offlineDetail')}
+            {readAt && settings.timezone ? ` ${k('offlineAsOf', { time: readClock(readAt) })}` : ''}
           </span>
         </div>
       )}
@@ -259,7 +275,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
             open={declining}
             title={k('voidDeclineTitle')}
             asker={asker}
-            busy={voidRequest.decline.isPending}
+            busy={!online || voidRequest.decline.isPending}
             onCancel={() => setDeclining(false)}
             onConfirm={(reason) =>
               void voidRequest.decline.mutateAsync({ requestId: request.id, reason }).then(
@@ -351,18 +367,18 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
               {invoice.billingPeriod && <p>{invoice.billingPeriod}</p>}
             </div>
             {left > 0 && onRemind && (
-              <button type="button" className="rcp-headbtn" onClick={onRemind}>
+              <button type="button" className="rcp-headbtn" disabled={!online} onClick={onRemind}>
                 <Send aria-hidden="true" size={18} strokeWidth={1.75} />
                 {remindName ?? k('remindHead')}
               </button>
             )}
-            <button type="button" className="rcp-headbtn" onClick={print}>
+            <button type="button" className="rcp-headbtn" disabled={!online} onClick={print}>
               <Printer aria-hidden="true" size={18} strokeWidth={1.75} />
               {k('print')}
             </button>
             <ActionsMenu items={jobs} label={k('more')} triggerClassName="rcp-more" />
             {left > 0 && onTake && (
-              <button type="button" className="rcp-headbtn" data-filled="" onClick={onTake}>
+              <button type="button" className="rcp-headbtn" data-filled="" disabled={!online} onClick={onTake}>
                 <Banknote aria-hidden="true" size={18} strokeWidth={1.75} />
                 {takeLabel}
               </button>
@@ -376,7 +392,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
           {main}
           <div className="rcp-ghrow">
             <h2 className="rcp-gh">{k('theInvoice')}</h2>
-            <button type="button" className="rcp-headbtn" aria-label={k('shareInvoice')} onClick={sharePdf}>
+            <button type="button" className="rcp-headbtn" aria-label={k('shareInvoice')} disabled={!online} onClick={sharePdf}>
               <Share aria-hidden="true" size={18} strokeWidth={1.75} />
             </button>
           </div>
