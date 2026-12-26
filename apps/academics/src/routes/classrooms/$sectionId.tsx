@@ -7,7 +7,7 @@
  */
 
 import { namedGrade } from '../../lib/grade-sections'
-import { useState, useMemo, useCallback, useEffect } from 'react'
+import { lazy, Suspense, useState, useMemo, useCallback, useEffect } from 'react'
 import { useParams, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -24,14 +24,14 @@ import {
 import { z } from 'zod'
 import { readApiError } from '@edforge/api-client/errors'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
-import { Button, InlineAlert, PageHero, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState, NoAccess, Skeleton } from '@edforge/ui'
+import { useFeature } from '@edforge/api-client/features'
+import { Button, InlineAlert, PageHero, Skeleton, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState, NoAccess } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection, useSectionRoster } from '../../hooks/useSections'
 import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/useStaff'
 import { courseKeys, useCourse } from '../../hooks/useCourses'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { useClassroomStaffWrite } from '../../hooks/useClassroomStaffWrite'
-import { PeopleTab } from '../../components/classrooms/people/PeopleTab'
 import { ClassroomActionsMenu } from '../../components/classrooms/ClassroomActionsMenu'
 import { ClosedClassroomBanner } from '../../components/classrooms/ClosedClassroomBanner'
 import { CloseClassroomPage } from '../../components/classrooms/people/CloseClassroomPage'
@@ -41,14 +41,17 @@ import { gradeName } from '../../components/school/curriculum/labels'
 import type { CourseResponseDto } from '@aibrains/shared-types'
 import { TabErrorBoundary } from '../../components/common/TabErrorBoundary'
 import { ScreenNoAccess } from '../../components/common/ScreenNoAccess'
-import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
 import type { ClassroomSearch } from '../../lib/classroom-search'
+
+// --- Stream ---
+import { ClassroomStreamView } from '../../components/classrooms/stream/ClassroomStreamView'
+import { NewPost } from '../../components/classrooms/stream/NewPost'
 
 // --- Overview ---
 import { OverviewTab } from '../../components/classrooms/overview/OverviewTab'
 
 // --- Classwork ---
-import { ClassworkTab } from '../../components/classrooms/classwork/ClassworkTab'
+import { ProgressTab } from '../../components/classrooms/progress/ProgressTab'
 import { useAcademicsI18n } from '../../lib/i18n'
 import { PhoneClassroom, type PhoneClassroomTab } from '../../components/classrooms/classroom-page/PhoneClassroom'
 import { PushedClassroomLoading } from '../../components/classrooms/classroom-page/PushedClassroom'
@@ -61,6 +64,14 @@ import type { SectionWave1 } from '../../types/wave1'
 // ============================================================================
 
 type ClassroomDetailTab = 'overview' | 'classwork' | 'people' | 'progress'
+
+/** Classwork and People arrive when first opened; Progress is where the roll is taken, so it comes with the page. */
+const TAB_CODE = {
+  classwork: () => import('../../components/classrooms/classwork/ClassworkTab'),
+  people: () => import('../../components/classrooms/people/PeopleTab'),
+}
+const ClassworkTab = lazy(() => TAB_CODE.classwork().then((m) => ({ default: m.ClassworkTab })))
+const PeopleTab = lazy(() => TAB_CODE.people().then((m) => ({ default: m.PeopleTab })))
 
 const TABS: { id: ClassroomDetailTab; labelKey: string; icon: LucideIcon }[] = [
   { id: 'overview', labelKey: 'classrooms.tabs.overview', icon: LayoutDashboard },
@@ -102,6 +113,14 @@ function SectionSkeleton() {
 // SECTION DETAIL PAGE (main export)
 // ============================================================================
 
+const TabLoading = () => (
+  <div className="space-y-3" aria-busy="true">
+    <Skeleton className="h-11 w-full" />
+    <Skeleton className="h-11 w-full" />
+    <Skeleton className="h-11 w-full" />
+  </div>
+)
+
 export function ClassroomDetailPage() {
   const canView = usePermission('view', 'scheduling', useActiveSchoolId() || undefined)
   if (!canView) return <ScreenNoAccess screen="classes" />
@@ -120,6 +139,8 @@ function ClassroomDetail() {
   // Tab state from URL; old Progress links are mapped in parseClassroomSearch
   const search = useSearch({ strict: false }) as ClassroomSearch
   const canClose = useAcadFlag('acadSectionClosedLock')
+  // With the stream on, it is what the classroom opens on; the other tabs stay.
+  const streamOn = useFeature('acadClassroomStream')
   const closing = canClose && search.mode === 'close'
   useEffect(() => {
     if (!canClose && search.mode === 'close') navigate({ search: { tab: search.tab ?? 'overview' } as never, replace: true })
@@ -146,7 +167,10 @@ function ClassroomDetail() {
 
   const setActiveTab = useCallback(
     (tab: ClassroomDetailTab) => {
-      navigate({ search: { tab } as any, replace: true })
+      const open = () => navigate({ search: { tab } as any, replace: true })
+      // Fetch first, so the tab before stays on screen instead of a flash of loading.
+      if (tab === 'classwork' || tab === 'people') void TAB_CODE[tab]().then(open, open)
+      else open()
     },
     [navigate]
   )
@@ -279,7 +303,9 @@ function ClassroomDetail() {
     />
   )
 
-  if (isPhone) {
+  if (streamOn && search.mode === 'post' && !closed) return <NewPost section={section} schoolId={schoolId} />
+
+  if (isPhone && !(streamOn && activeTab === 'overview' && !search.mode)) {
     const actions = schedPerms.edit ? (
       <ClassroomActionsMenu
         onEdit={closed ? undefined : () => navigate({ to: `/classrooms/${sectionId}/edit` })}
@@ -301,9 +327,11 @@ function ClassroomDetail() {
       />
     ) : (
       <TabErrorBoundary tabName={t(`classrooms.tabs.${activeTab}`)}>
-        {activeTab === 'people' && <PeopleTab section={section} closed={closed} />}
-        {activeTab === 'progress' && <ProgressTab section={section} closed={closed} />}
-        {activeTab === 'classwork' && <ClassworkTab section={section} />}
+        <Suspense fallback={<TabLoading />}>
+          {activeTab === 'people' && <PeopleTab section={section} closed={closed} />}
+          {activeTab === 'progress' && <ProgressTab section={section} closed={closed} />}
+          {activeTab === 'classwork' && <ClassworkTab section={section} />}
+        </Suspense>
       </TabErrorBoundary>
     )
     return (
@@ -382,7 +410,7 @@ function ClassroomDetail() {
             label: (
               <span className="flex items-center gap-2">
                 <AnimatedIcon name={TAB_SIGNATURE[tab.id]} icon={tab.icon} size={16} applyAccent={false} />
-                {t(tab.labelKey)}
+                {t(streamOn && tab.id === 'overview' ? 'portal:classroom.stream' : tab.labelKey)}
               </span>
             ),
           }))}
@@ -401,10 +429,11 @@ function ClassroomDetail() {
         </div>
       ) : (
         <div className="min-h-128" role="tabpanel">
+          <Suspense fallback={<TabLoading />}>
           <div key={activeTab}>
               {activeTab === 'overview' && (
                 <TabErrorBoundary tabName={t('classrooms.tabs.overview')}>
-                  <OverviewTab section={section} closed={closed} />
+                  {streamOn ? <ClassroomStreamView section={section} schoolId={schoolId} closed={closed} /> : <OverviewTab section={section} closed={closed} />}
                 </TabErrorBoundary>
               )}
 
@@ -426,6 +455,7 @@ function ClassroomDetail() {
                 </TabErrorBoundary>
               )}
           </div>
+          </Suspense>
         </div>
       )}
 
