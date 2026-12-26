@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
@@ -161,7 +161,9 @@ describe('Messages', () => {
     render(<MessagesPage />)
     const box = await screen.findByRole('textbox')
     fireEvent.change(box, { target: { value: ' Thank you. ' } })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'conversation.send' })).not.toHaveAttribute('aria-disabled'))
     fireEvent.click(screen.getByRole('button', { name: 'conversation.send' }))
+    await waitFor(() => expect(calls.sent).toHaveBeenCalled())
     expect(calls.sent).toHaveBeenCalledWith(expect.objectContaining({ text: 'Thank you.' }))
     expect(calls.writes).toContain('send:Parent')
     expect(calls.writes).toContain('read:Parent')
@@ -189,6 +191,7 @@ describe('Messages', () => {
     const box = (await first.findAllByRole('textbox'))[0]!
     fireEvent.change(box, { target: { value: 'Thank you.' } })
     fireEvent.click(first.getAllByRole('button', { name: 'conversation.send' })[0]!)
+    await waitFor(() => expect(calls.sent).toHaveBeenCalled())
     expect(calls.sent).toHaveBeenCalled()
     fireEvent.change(box, { target: { value: 'One more thing' } })
     cleanup()
@@ -214,6 +217,7 @@ describe('Messages', () => {
     const box = await screen.findByRole('textbox')
     fireEvent.change(box, { target: { value: 'Her bus pass is torn.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send to the office' }))
+    await waitFor(() => expect(calls.started).toHaveBeenCalled())
     expect(calls.started).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'direct', parties: [{ kind: 'office', id: 'sc' }], studentId: 'k1', text: 'Her bus pass is torn.' })
     )
@@ -251,6 +255,7 @@ describe('Messages', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Karen Price' }))
     fireEvent.change(screen.getByRole('textbox', { name: 'First message' }), { target: { value: 'Can you cover period 4?' } })
     fireEvent.click(screen.getByRole('button', { name: 'Message Karen' }))
+    await waitFor(() => expect(calls.started).toHaveBeenCalled())
     expect(calls.started).toHaveBeenCalledWith(expect.objectContaining({ kind: 'direct', parties: [{ kind: 'staff', id: 't2' }], text: 'Can you cover period 4?' }))
   })
 
@@ -262,6 +267,7 @@ describe('Messages', () => {
     state.search = { view: 'notice', c: 'nt1' }
     render(<MessagesPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'Tell the school I’ve read it' }))
+    await waitFor(() => expect(calls.acked).toHaveBeenCalled())
     expect(calls.acked).toHaveBeenCalledWith('nt1')
     expect(calls.reads).toContain(`notice:${role}`)
     expect(calls.writes).toContain(`ack:${role}`)
