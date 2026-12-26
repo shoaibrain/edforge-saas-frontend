@@ -2350,7 +2350,8 @@
     "asking_one": "{{count}} asking",
     "asking_other": "{{count}} asking",
     "fees": "Fees for the residence are in Finance.",
-    "readOnly": "You can see the residence. The residence heads and an organization admin make changes."
+    "readOnly": "You can see the residence. The residence heads and an organization admin make changes.",
+    "heads": "Residence heads"
   },
   "passes": {
     "title": "Weekend passes",

@@ -122,7 +122,7 @@ export default function ResidenceOverview() {
         {sample && <ProgramRows />}
       </RecordGroup>
       <Duty schoolId={schoolId} residences={open} sample={sample} warden={!!own} />
-      <Out schoolId={schoolId} residences={open} />
+      <Out schoolId={schoolId} residences={open} sample={sample} />
       {access === 'read' && <p className="text-phone-footnote text-[rgb(var(--text-secondary))]">{t('care.readOnly')}</p>}
     </div>,
     sub,
@@ -214,10 +214,12 @@ function Duty({ schoolId, residences, sample, warden }: { schoolId: string; resi
   const heads = staff.rows.filter((s) => residences.some((r) => r.wardenStaffIds?.includes(s.staffId)))
   if (!heads.length) return null
   const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' })
+  // No read says who is on duty: only the sample school may say so.
+  const heading = sample ? t('care.onDuty') : t('care.heads')
   const theirs = residences.filter((r) => heads.some((h) => r.wardenStaffIds?.includes(h.staffId))).map((r) => r.name)
   return (
-    <OverviewSection title={t('care.onDuty')} link={sample ? { label: <span className="leading-5.5">Duty for the week</span>, href: '/people/residence', onSelect: () => undefined, plain: true } : undefined} className={SECTION}>
-      <RecordGroup variant="list" aria-label={t('care.onDuty')}>
+    <OverviewSection title={heading} link={sample ? { label: <span className="leading-5.5">Duty for the week</span>, href: '/people/residence', onSelect: () => undefined, plain: true } : undefined} className={SECTION}>
+      <RecordGroup variant="list" aria-label={heading}>
         <RecordRow
           lead={<span className="flex shrink-0 gap-0.75 pl-0.75 [&>*]:h-7 [&>*]:w-7">{heads.map((h) => <Avatar key={h.staffId} decorative name={`${h.firstName} ${h.lastSurname}`} size="md" />)}</span>}
           // The drawn row carries its own fill and only tells.
@@ -236,7 +238,7 @@ const PASSES = '/people/residence?view=passes'
 const SECTION = 'mb-0 w-full [&>div:first-child]:px-1 [&_h2]:flex-1 [&_.ef-group]:overflow-hidden'
 
 /** Who is away tonight, and how many are waiting for an answer. */
-function Out({ schoolId, residences }: { schoolId: string; residences: readonly Residence[] }) {
+function Out({ schoolId, residences, sample }: { schoolId: string; residences: readonly Residence[]; sample: boolean }) {
   const { t } = useTranslation('people')
   const navigate = useNavigate()
   const read = usePasses(schoolId, {})
@@ -249,7 +251,8 @@ function Out({ schoolId, residences }: { schoolId: string; residences: readonly 
   const passes = () => void navigate({ href: PASSES })
   return (
     <OverviewSection title={t('care.outTonight')} link={{ label: <span className="leading-5.5">{asking ? `${t('care.passes')} · ${t('care.asking', { count: asking })}` : t('care.passes')}</span>, href: PASSES, onSelect: passes, plain: true }} className={SECTION}>
-    <RecordGroup variant="list" aria-label={t('care.outTonight')} footer={t('care.fees')}>
+    <RecordGroup variant="list" aria-label={t('care.outTonight')} // A pass can be written by the office, so only the sample school says parents asked.
+      footer={sample ? `Parents asked for these and the residence head said yes. ${t('care.fees')}` : t('care.fees')}>
       {out.map((p) => {
         const s = students.get(p.studentId)
         return (

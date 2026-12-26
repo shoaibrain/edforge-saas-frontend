@@ -41,9 +41,10 @@ describe('Residence overview', () => {
     expect(screen.getByText(/Diane Sherman · 1 in/)).toBeInTheDocument()
   })
 
-  it('names the head on duty, and draws nothing no read answers', () => {
+  it('names the residence heads without saying who is on duty, and draws nothing no read answers', () => {
     render(<ResidenceOverview />)
-    expect(screen.getByRole('heading', { name: 'On duty tonight' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Residence heads' })).toBeInTheDocument()
+    expect(screen.queryByText(/on duty|parents asked/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/health room/)).not.toBeInTheDocument()
     expect(screen.queryByText('Homework club')).not.toBeInTheDocument()
     expect(screen.queryByText(/incident|Duty for the week|Now 8:10|after-school/)).not.toBeInTheDocument()
