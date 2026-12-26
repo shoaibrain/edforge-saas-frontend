@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 /**
  * Today on the locked v2 design (place `today`, /home). The shell renders this
  * page for the roles in `roles.ts` when the v2 switch is on (pages/v2/README.md);
@@ -8,6 +9,7 @@ import { useAcadFlag } from '@edforge/abac'
 import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { placeHref, v2Role, type V2Role } from '../../../config/nav-v2'
+import { useOffOffline } from './useOffOffline'
 import { LeaderPage, type PlaceHref } from './LeaderPage'
 import { AccountantPage } from './AccountantPage'
 import { ParentPage } from './ParentPage'
@@ -36,8 +38,10 @@ export default function TodayV2() {
   useAssigned()
   const role = v2Role(user, schoolId)
   const busPages = useAcadFlag('acadBusPages')
+  const root = useRef<HTMLDivElement>(null)
+  useOffOffline(root)
   if (!schoolId || !role) return null
   const unit = Object.entries(units).find(([, list]) => list.includes(role))?.[0]
   // Several views share this address: the root names the one drawn here, which the design gate reads.
-  return <div data-unit={unit}>{lensOf(role, schoolId, busPages)}</div>
+  return <div ref={root} data-unit={unit} className="[&_[data-off]]:cursor-default [&_[data-off]]:opacity-45">{lensOf(role, schoolId, busPages)}</div>
 }
