@@ -8,13 +8,13 @@
  * screen to edit a route yet.
  */
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useParams } from '@tanstack/react-router'
+import { Navigate, useParams } from '@tanstack/react-router'
 import { BusFront, Clock, MapPin, Phone } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useBuses, useLiveTrips, useRoute, useRouteRiders, useStudentList } from '@edforge/api-client/hooks'
-import { useDockOwnsBack, useDockPlace, useFramePage } from '@edforge/config/dock-place'
+import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { Avatar, EmptyState, ErrorState, LiveSkeleton, NoAccess, Segmented } from '@edforge/ui'
 import { useStaffDetail } from '../../hooks/useStaff'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -64,7 +64,6 @@ function RoutePage() {
   const personas = usePersonas()
   const allowed = rtAccess('trips-today/overview', personas) !== 'none'
   useFramePage({ wide: true })
-  const inDock = useDockOwnsBack()
   useDockPlace({ shape: 'record', kind: 'Route', moreLook: 'record' })
   const { routeId } = useParams({ strict: false }) as { routeId?: string }
   const [direction, setDirection] = useState<Direction>('morning')
@@ -175,9 +174,9 @@ function RoutePage() {
       />
       {riders.state === 'failed' && <ErrorState size="card" title={t('route.ridersError')} onRetry={riders.refetch} />}
       <ol className={group}>
-        {lines.map(({ stop, due, riderIds }) => (
+        {lines.map(({ stop, due, riderIds }, i) => (
           <li key={stop.stopId} className={line}>
-            <span className="w-16 flex-none text-sm tabular-nums">{due ? clock(due) : ''}</span>
+            <span className="w-16 flex-none text-sm tabular-nums">{due ? clock(due, true) : ''}</span>
             <span className="min-w-0 flex-1">
               <b className="block text-base">{stop.name}</b>
               {stop.landmark && <span className="block text-sm text-text-secondary">{stop.landmark}</span>}
@@ -188,7 +187,13 @@ function RoutePage() {
                 </span>
               )}
             </span>
-            {known && <span className="flex-none text-sm">{t(direction === 'morning' ? 'route.getOn' : 'route.getOff', { count: riderIds.length })}</span>}
+            {known && (
+              <span className="flex-none text-sm">
+                {!riderIds.length && i === (direction === 'morning' ? lines.length - 1 : 0)
+                  ? t(direction === 'morning' ? 'route.allOff' : 'route.allOn')
+                  : t(direction === 'morning' ? 'route.getOn' : 'route.getOff', { count: riderIds.length })}
+              </span>
+            )}
           </li>
         ))}
       </ol>
@@ -198,11 +203,6 @@ function RoutePage() {
   return (
     <div className="w-full">
       <header className="mb-4">
-        {!inDock && (
-          <Link to={'/transport' as never} className="ef-btn plain touch -ms-3">
-            {t('trips.title')}
-          </Link>
-        )}
         <h1 className="m-0">{bus ? `${bus.label} · ${r.name}` : r.name}</h1>
         <p className="m-0 mt-1 text-phone-subhead leading-5.5 text-text-secondary">
           {[t('route.stops', { count: r.stops.length }), t('route.riders', { count: r.riderCount }), bus ? t('buses.seats', { count: bus.seats }) : t('route.noBus')].join(' · ')}

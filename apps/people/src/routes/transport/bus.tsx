@@ -67,7 +67,7 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
     shape: 'record',
     kind: 'Bus',
     state: due ? 'inspection-due' : 'default',
-    jobs: next ? { 'Add the new inspection': { onPress: next, label: t('papers.addNew', { paper: words.name(due!) }), icon: Camera } } : {},
+    jobs: next ? { 'Add the new inspection': { onPress: next, label: t('papers.addNew', { paper: words.short(due!) }), icon: Camera } } : {},
     more,
     moreLook: 'record',
     back: { label: t('buses.title'), onPress: back },
@@ -83,7 +83,7 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
     if (!liveKnown) return t('buses.liveUnknown')
     const times = (route?.stops ?? []).map((s) => (direction === 'to_school' ? s.pickupTime : s.dropTime)).filter(Boolean).sort() as string[]
     const riders = route?.ridersByDirection?.[direction] ?? route?.riderCount ?? 0
-    return times.length ? t('buses.leaves', { time: clock(times[0]), count: riders }) : t('buses.notOut')
+    return times.length ? t(direction === 'to_school' ? 'buses.leaves' : 'buses.leavesSchool', { time: clock(times[0]), count: riders }) : t('buses.notOut')
   }
   const retire = async () => {
     try {
@@ -132,7 +132,7 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
             <RecordRow
               key={line.kind}
               title={words.name(line)}
-              sub={words.end(line)}
+              sub={line.state === 'soon' ? t('papers.runsOutLong', { date: date.format(line.doc!.expiresOn!, 'monthDay'), count: line.days ?? 0 }) : words.end(line)}
               subTone={line.state === 'soon' ? 'warn' : line.state === 'expired' ? 'danger' : undefined}
               onPress={line.doc || manage ? () => setOpen(line) : undefined}
             />
@@ -140,7 +140,10 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
         </RecordGroup>
       )}
       <RecordGroup heading={t('buses.theBus')} tone="quiet">
-        <RecordRow title={[bus.busColour, t('buses.seats', { count: bus.seats })].filter(Boolean).join(', ')} />
+        <RecordRow
+          title={[bus.busColour, t('buses.seats', { count: bus.seats })].filter(Boolean).join(', ')}
+          sub={route?.stops.some((s) => s.pickupTime) && route.stops.some((s) => s.dropTime) ? t('buses.bothWays') : undefined}
+        />
       </RecordGroup>
     </>
   )
@@ -171,7 +174,8 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
           <div className="flex items-center gap-2">
             {next && due && (
               <button type="button" className="ef-btn filled" onClick={next}>
-                {t('papers.addNew', { paper: words.name(due) })}
+                <Camera aria-hidden="true" />
+                {t('papers.addNew', { paper: words.short(due) })}
               </button>
             )}
             <RecordMore label={t('buses.more', { bus: bus.label })} items={more.map((m) => ({ label: m.label, destructive: true, onSelect: m.onPress }))} />

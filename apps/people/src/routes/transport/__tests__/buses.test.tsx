@@ -20,6 +20,7 @@ vi.mock('@edforge/date-utils', async (orig) => ({
   useSchoolDate: () => ({ format: (d: string) => d }),
 }))
 vi.mock('@edforge/api-client/hooks', () => ({
+  useStaffList: () => ({ rows: [] }),
   useBuses: () => ({ state: 'ready', data: { items: [{ vehicleId: 'v2', label: 'Bus 2', registrationNumber: 'SBX 4417', seats: 32, isActive: true, version: 3 }] }, refetch: vi.fn() }),
   useRoutes: () => ({ data: { items: [{ routeId: 'r2', name: 'Mill Creek', vehicleId: 'v2', isActive: true, stops: [] }] } }),
   useLiveTrips: () => ({ state: m.live, data: m.live === 'ready' ? { items: [] } : undefined }),
@@ -65,8 +66,8 @@ beforeEach(() => {
 describe('Buses', () => {
   it('says which paper runs out and opens the bus', async () => {
     open()
-    expect(screen.getByRole('heading', { name: 'Bus 2: State inspection runs out in 6 days.' })).toBeInTheDocument()
-    expect(screen.getByText('32 seats · Mill Creek')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Bus 2’s state inspection runs out in 6 days.' })).toBeInTheDocument()
+    expect(screen.getByText('32 seats · Mill Creek route')).toBeInTheDocument()
     expect(screen.getByText('6 days, 2027-02-16')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Insurance/ })).toHaveTextContent('Add a photo')
     await userEvent.click(screen.getByRole('button', { name: 'Open Bus 2' }))

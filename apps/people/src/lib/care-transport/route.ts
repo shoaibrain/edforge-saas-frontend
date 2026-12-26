@@ -5,9 +5,8 @@
  * morning runs by pickup times, the afternoon by drop times, and each stop
  * lists the children who get on (morning) or off (afternoon) there.
  *
- * The server keeps one stop list with a pickup and a drop time, and every
- * rider rides both ways; riders who ride one way only, or on some days, wait
- * on the server (asked of the residence and transport backend lane, 23 Dec).
+ * The server keeps one stop list with a pickup and a drop time; a rider with no
+ * `directions` rides both ways.
  */
 import type { RouteStop, TransportRiderDto } from '@aibrains/shared-types'
 
@@ -22,8 +21,9 @@ export interface StopLine {
 
 export function routeStops(stops: readonly RouteStop[], riders: readonly TransportRiderDto[], direction: Direction): StopLine[] {
   const due = (s: RouteStop) => (direction === 'morning' ? s.pickupTime : s.dropTime)
+  const way = direction === 'morning' ? 'to_school' : 'from_school'
   const atStop = (s: RouteStop) =>
-    riders.filter((r) => (direction === 'morning' ? r.pickupStopId : r.dropStopId) === s.stopId).map((r) => r.studentId)
+    riders.filter((r) => (!r.directions || r.directions.includes(way)) && (direction === 'morning' ? r.pickupStopId : r.dropStopId) === s.stopId).map((r) => r.studentId)
   const indexed = stops.map((stop, i) => ({ stop, i }))
   indexed.sort((a, b) => {
     const ta = due(a.stop)

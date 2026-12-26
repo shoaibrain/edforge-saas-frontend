@@ -2351,7 +2351,10 @@
     "leaves_other": "{{time}} मा {{count}} सवार लिएर छुट्छ",
     "aide": "बस सहयोगी",
     "routeLink": "{{route}} रुट",
-    "more": "{{bus}} का थप विकल्प"
+    "more": "{{bus}} का थप विकल्प",
+    "bothWays": "बिहान र दिउँसो",
+    "leavesSchool_one": "{{time}} मा विद्यालयबाट छुट्छ, {{count}} विद्यार्थी",
+    "leavesSchool_other": "{{time}} मा विद्यालयबाट छुट्छ, {{count}} विद्यार्थी"
   },
   "route": {
     "morningOnly": "बिहान",
@@ -2392,7 +2395,9 @@
     "notRiding_other": "{{count}} बालबालिका चढ्दैनन्",
     "told": "{{child}} बारे {{who}} ले विद्यालयलाई जानकारी दिनुभयो।",
     "inOrder": "क्रमअनुसार रोक्ने ठाउँ",
-    "seatsLine": "बिहान {{morning}}, दिउँसो {{afternoon}}"
+    "seatsLine": "बिहान {{morning}}, दिउँसो {{afternoon}}",
+    "allOff": "सबै ओर्लन्छन्",
+    "allOn": "सबै चढ्छन्"
   },
   "addRoute": {
     "title": "रुट थप्नुहोस्",
@@ -2718,6 +2723,14 @@
     "added": "नयाँ कागज {{date}} सम्मका लागि फाइलमा छ।",
     "loading": "कागजात लोड हुँदै",
     "error": "कागजात लोड भएनन्",
-    "retry": "फेरि प्रयास गर्नुहोस्"
+    "retry": "फेरि प्रयास गर्नुहोस्",
+    "weekCount_one": "{{count}} कागजपत्रको म्याद अर्को हप्ता सकिँदै",
+    "weekCount_other": "{{count}} कागजपत्रको म्याद अर्को हप्ता सकिँदै",
+    "nextUp": "सबै म्यादभित्र। अर्को: {{paper}}, {{date}}",
+    "short_vehicle_registration": "दर्ता",
+    "short_vehicle_insurance": "बिमा",
+    "short_vehicle_inspection": "जाँच",
+    "runsOutLong_one": "{{date}} मा म्याद सकिन्छ, {{count}} दिनमा",
+    "runsOutLong_other": "{{date}} मा म्याद सकिन्छ, {{count}} दिनमा"
   }
 }

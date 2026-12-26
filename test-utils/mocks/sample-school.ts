@@ -69,7 +69,7 @@ import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STU
 import { accountOf, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
 import { SAMPLE_OCCUPANCY, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from '../fixtures/sample-school/residence'
-import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt } from '../fixtures/sample-school/transport'
+import { SAMPLE_BUSES, SAMPLE_ROUTES, BUS_2_ROUTE, childBus, consentOf, tripAt, routeRiders, vehiclePapers } from '../fixtures/sample-school/transport'
 import { byName, duplicateCandidates, movementsBetween, secondRecords, studentListItem, studentsListed, studentsViewOf, studentsWithClass } from '../fixtures/sample-school/students'
 import { examsFor, ownProctorDuties, readsExams, setupAttention } from '../fixtures/sample-school/exams'
 import { EXAM_ONLY_COURSES, UNIT_CHANGE_REQUESTS, UNIT_PAPERS, UNIT_SCORES, UNIT_TEST, WINTER_EXAM, WINTER_PAPERS, unitSheets } from '../fixtures/sample-school/exam-sheets'
@@ -159,6 +159,8 @@ export const SWITCHES_ON = {
   acadBusTracking: true,
   acadCollectors: true,
   acadTransportPlanChanges: true,
+  acadVehicleDocuments: true,
+  acadBusAides: true,
   // Behind 'internal' UI flags, which also wait for the server's switch (packages/config acad-flags).
   acadSectionClosedLock: true,
   acadRegisterSections: true,
@@ -609,6 +611,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const route = SAMPLE_ROUTES.find((r) => r.routeId === params.routeId)
       return route ? HttpResponse.json(route) : notFound(new URL(request.url).pathname)
     }),
+    http.get(`${A}/transport/routes/:routeId/riders`, ({ params, request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      const route = SAMPLE_ROUTES.find((r) => r.routeId === params.routeId)
+      return route ? HttpResponse.json({ route, items: routeRiders(route.routeId) }) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/transport/vehicles/:vehicleId/documents`, ({ params }) => (family ? refused('PERMISSION_DENIED') : HttpResponse.json({ items: vehiclePapers(String(params.vehicleId)) }))),
     // Bus 2's trip only: Bus 1's and Bus 3's are not held, so a leader's list of the morning's trips is not whole yet.
     http.get(`${A}/transport/live`, () => (family ? refused('TRANSPORT_LIVE_SCHOOL_ONLY') : HttpResponse.json({ items: trip ? [trip] : [] }))),
     http.get(`${A}/students/:studentId/collectors`, ({ params }) =>

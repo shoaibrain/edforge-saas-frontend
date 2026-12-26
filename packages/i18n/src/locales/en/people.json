@@ -2351,7 +2351,10 @@
     "leaves_other": "Leaves at {{time}} with {{count}} riders",
     "aide": "Bus aide",
     "routeLink": "{{route}} route",
-    "more": "More for {{bus}}"
+    "more": "More for {{bus}}",
+    "bothWays": "Mornings and afternoons",
+    "leavesSchool_one": "Leaves school at {{time}} with {{count}} rider",
+    "leavesSchool_other": "Leaves school at {{time}} with {{count}} riders"
   },
   "route": {
     "morningOnly": "Morning",
@@ -2392,7 +2395,9 @@
     "notRiding_other": "{{count}} children aren’t riding",
     "told": "{{who}} told the school about {{child}}.",
     "inOrder": "Stops in order",
-    "seatsLine": "{{morning}} morning, {{afternoon}} afternoon"
+    "seatsLine": "{{morning}} morning, {{afternoon}} afternoon",
+    "allOff": "Everyone gets off",
+    "allOn": "Everyone gets on"
   },
   "addRoute": {
     "title": "Add a route",
@@ -2697,8 +2702,8 @@
     "runsOutIn_one": "{{paper}} runs out in {{count}} day",
     "runsOutIn_other": "{{paper}} runs out in {{count}} days",
     "runsOut": "{{paper}} runs out {{date}}",
-    "lead_one": "{{bus}}: {{paper}} runs out in {{count}} day.",
-    "lead_other": "{{bus}}: {{paper}} runs out in {{count}} days.",
+    "lead_one": "{{bus}}’s {{paper}} runs out in {{count}} day.",
+    "lead_other": "{{bus}}’s {{paper}} runs out in {{count}} days.",
     "leadExpired": "{{bus}}: {{paper}} ran out. It shouldn’t run until it’s renewed.",
     "shouldNotRun": "It shouldn’t run until the new one is added.",
     "addWhenItComes_one": "In {{count}} day. Add the new one when it comes.",
@@ -2718,6 +2723,14 @@
     "added": "The new paper is on file, to {{date}}.",
     "loading": "Loading the papers",
     "error": "The papers couldn’t load",
-    "retry": "Try again"
+    "retry": "Try again",
+    "weekCount_one": "{{count}} paper runs out next week",
+    "weekCount_other": "{{count}} papers run out next week",
+    "nextUp": "All in date. Next: {{paper}}, {{date}}",
+    "short_vehicle_registration": "registration",
+    "short_vehicle_insurance": "insurance",
+    "short_vehicle_inspection": "inspection",
+    "runsOutLong_one": "Runs out {{date}}, in {{count}} day",
+    "runsOutLong_other": "Runs out {{date}}, in {{count}} days"
   }
 }
