@@ -45,7 +45,7 @@ export function useAbout(schoolId: string, persona: MessagesPersona, conversatio
     enabled: parent,
     staleTime: 5 * 60 * 1000,
     retry: false,
-  }).data?.items
+  })
   const staff = persona !== 'parent' && persona !== 'student'
   const ids = staff ? [...new Set(conversations.flatMap((c) => (c.studentId ? [c.studentId] : [])))] : []
   const read = useQueries({
@@ -75,7 +75,7 @@ export function useAbout(schoolId: string, persona: MessagesPersona, conversatio
     let child: Child | undefined
     if (parent) {
       const found = mine.children.find((k) => k.studentId === c.studentId)
-      child = found && { firstName: found.firstName, grade: found.gradeLevel, section: mineLetters?.find((k) => k.studentId === c.studentId)?.classSection }
+      child = found && { firstName: found.firstName, grade: found.gradeLevel, section: mineLetters.data?.items.find((k) => k.studentId === c.studentId)?.classSection }
     } else {
       const found = read[ids.indexOf(c.studentId)]?.data
       child = found && { firstName: found.firstName, grade: found.currentGradeLevel, section: letters[c.studentId] }
@@ -84,6 +84,6 @@ export function useAbout(schoolId: string, persona: MessagesPersona, conversatio
     if (!child.grade || !/^\d+$/.test(child.grade)) return t('aboutChild', { name: child.firstName })
     return child.section
       ? t('aboutClass', { name: child.firstName, grade: child.grade, section: child.section })
-      : t('aboutGrade', { name: child.firstName, grade: child.grade })
+      : t(parent && mineLetters.isError ? 'aboutGradeUnread' : 'aboutGrade', { name: child.firstName, grade: child.grade })
   }
 }
