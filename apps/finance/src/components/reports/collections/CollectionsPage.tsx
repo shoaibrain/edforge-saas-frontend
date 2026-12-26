@@ -135,12 +135,22 @@ export function CollectionsPage() {
         {schoolName && <p className={cn(SUB, 'm-0', !phone && 'hidden touch:block', 'touch:text-phone-subhead touch:leading-[1.55]')}>{schoolName}</p>}
         {!!all.dataUpdatedAt && !bare && <p className={cn(SUB, 'm-0 tabular-nums touch:text-phone-footnote touch:leading-4.5')}>{c('asOf', { date: asOfTime })}</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-2 touch:hidden">
-        {yearChoice}
-        {actions}
-      </div>
-      {/* A phone or tablet keeps the year in the page; Export and Print are in its top bar. */}
-      {touch && years.length > 1 && !bare && yearChoice}
+      {phone ? (
+        /* A phone saves the report in one tap, beside the year. It has no Print. */
+        <div className="flex w-full flex-wrap items-center gap-2">
+          {!bare && yearChoice}
+          {actions}
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2 touch:hidden">
+            {yearChoice}
+            {actions}
+          </div>
+          {/* A tablet keeps the year in the page; Export and Print are in its top bar. */}
+          {touch && years.length > 1 && !bare && yearChoice}
+        </>
+      )}
     </header>
   )
   const page = (body: ReactNode, actions?: ReactNode) => (
@@ -260,7 +270,7 @@ export function CollectionsPage() {
   const download = () => downloadCsv(collectionsCsv(blocks), `collections-${isoDateInTimeZone(settings.timezone, new Date())}.csv`)
   // A fee still being read, or one that failed, must not go on paper as if it were the whole table.
   const settled = !narrowing || (!!narrowed.data && !narrowed.isError && !tablePartial)
-  const barActions = [
+  const barActions = phone ? [] : [
     { label: c('export'), icon: Download, kind: 'circle' as const, onPress: download, enabled: settled && online },
     { label: c('print'), icon: Printer, kind: 'circle' as const, onPress: () => window.print(), enabled: settled && online },
   ]
@@ -270,10 +280,12 @@ export function CollectionsPage() {
         <Download aria-hidden="true" className="mr-1.5 h-4 w-4" />
         {c('export')}
       </Button>
-      <Button variant="plain" className="leading-5.5" onClick={() => window.print()} disabled={!settled || !online}>
-        <Printer aria-hidden="true" className="mr-1.5 h-4 w-4" />
-        {c('print')}
-      </Button>
+      {!phone && (
+        <Button variant="plain" className="leading-5.5" onClick={() => window.print()} disabled={!settled || !online}>
+          <Printer aria-hidden="true" className="mr-1.5 h-4 w-4" />
+          {c('print')}
+        </Button>
+      )}
     </div>
   )
 

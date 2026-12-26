@@ -84,6 +84,15 @@ describe('the page', () => {
     expect(screen.queryByRole('button', { name: /^Fee:/ })).toBeNull()
   })
 
+  it('saves the report in one tap on a phone, with no menu and no print', () => {
+    h.phone = true
+    render(<CollectionsPage />)
+    expect(screen.queryByRole('button', { name: 'Print' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+    expect(h.download).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
   it('says how most of it arrives, in the school’s money', () => {
     render(<CollectionsPage />)
     expect(screen.getByText('Most of it arrives by bank transfer. Cash is 14 in every 100 dollars.')).toBeTruthy()
