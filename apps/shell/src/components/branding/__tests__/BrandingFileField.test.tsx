@@ -94,6 +94,23 @@ describe('BrandingFileField (M3 phase 2)', () => {
     expect(screen.getByRole('button', { name: /form\.upload\.choose/i })).toBeInTheDocument()
   })
 
+  it.each([
+    ['tenants/t/s/logo/a.svg', true],
+    ['tenants/t/s/logo/a.png', false],
+  ])('says a stored SVG logo does not print (%s)', (key, warned) => {
+    mockUpload({})
+    function Stored({ children }: { children: ReactNode }) {
+      const methods = useForm({ defaultValues: { logoS3Key: key } })
+      return <FormProvider {...methods}>{children}</FormProvider>
+    }
+    render(
+      <Stored>
+        <BrandingFileField name="logoS3Key" assetType="logo" schoolId="s-1" label="Logo" />
+      </Stored>,
+    )
+    expect(screen.queryByText('form.upload.svgStored') !== null).toBe(warned)
+  })
+
   it('renders "Replace" instead of "Choose file" when currentUrl is set', () => {
     mockUpload({})
     render(
