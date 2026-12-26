@@ -9,7 +9,7 @@ import { useRouterState, type RouteComponent } from '@tanstack/react-router'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { v2FrameOn, v2Role } from '../../config/nav-v2'
-import { v2PageFor, wirePlace, type V2PageSource } from '../../config/nav-v2-pages'
+import { loadV2Page, v2PageFor, wirePlace, type V2PageSource } from '../../config/nav-v2-pages'
 
 /**
  * `draws` narrows the v2 page to the addresses it has a view for (the timetable's cover sheet before the
@@ -38,6 +38,17 @@ export function placePage(place: string, Before: RouteComponent, source?: V2Page
     return Page ? <Page /> : <Before />
   }
   PlacePage.displayName = `PlacePage(${place})`
-  // A lazy route component keeps its preload, so a hover or a dock press still warms it.
-  return Object.assign(PlacePage, { preload: Before.preload })
+  // The router preloads this on a navigation, a hover or a dock press. Only the page the person will
+  // see is fetched: preloading `Before` for everyone downloaded both pages.
+  async function preload() {
+    const user = useAuthStore.getState().user
+    const schoolId = useAppStore.getState().activeSchoolId
+    if (!v2FrameOn()) return void (await Before.preload?.())
+    // On a cold start the school, or the person's job at it, may not be known yet. Fetch nothing
+    // then: whichever page renders loads itself.
+    const role = schoolId ? v2Role(user, schoolId) : null
+    if (!role) return
+    await (loadV2Page(place, role, source) ?? Before.preload?.())
+  }
+  return Object.assign(PlacePage, { preload })
 }
