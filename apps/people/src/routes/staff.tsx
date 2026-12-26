@@ -344,7 +344,7 @@ export default function StaffPage() {
     [navigate],
   )
   const presets = useMemo<StaffPreset[]>(
-    () => (leader ? [...(dayOff ? [] : (['in', 'leave'] as const)), ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
+    () => (leader ? [...(dayOff ? [] : (['in'] as const)), 'leave' as const, ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
     [leader, attendanceOn, admin, dayOff],
   )
   /** The presets plus See all's everyone-who-isn't-in, which has no button of its own (rule 5b). */
