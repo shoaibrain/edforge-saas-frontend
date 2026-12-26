@@ -5222,7 +5222,7 @@
       "state": "offline"
     },
     "academics-students-admit": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/admit.html",
       "place": "admit/admit",
       "kind": "view",
@@ -5239,10 +5239,63 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "steps": [
+        {
+          "fill": {
+            "selector": "#admit-mobile",
+            "text": "(970) 555-0112"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Link as "
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^From another school"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-previous",
+            "text": "Maple Grove School"
+          }
+        },
+        {
+          "select": {
+            "selector": "select[aria-label='Last grade passed']",
+            "option": "Grade 5"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-given",
+            "text": "Andrew"
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^Boy$"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-dob",
+            "text": "2015-05-26"
+          }
+        },
+        {
+          "top": true
+        }
+      ]
     },
     "academics-students-admit--as-principal": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/admit.html",
       "place": "admit/admit",
       "kind": "view",
@@ -5259,10 +5312,63 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "steps": [
+        {
+          "fill": {
+            "selector": "#admit-mobile",
+            "text": "(970) 555-0112"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Link as "
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^From another school"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-previous",
+            "text": "Maple Grove School"
+          }
+        },
+        {
+          "select": {
+            "selector": "select[aria-label='Last grade passed']",
+            "option": "Grade 5"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-given",
+            "text": "Andrew"
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^Boy$"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-dob",
+            "text": "2015-05-26"
+          }
+        },
+        {
+          "top": true
+        }
+      ]
     },
     "academics-students-admit--done": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/admit.html",
       "place": "admit/admit",
       "kind": "view",
@@ -5279,10 +5385,75 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "done"
+      "state": "done",
+      "steps": [
+        {
+          "fill": {
+            "selector": "#admit-mobile",
+            "text": "(970) 555-0112"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Link as "
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^From another school"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-previous",
+            "text": "Maple Grove School"
+          }
+        },
+        {
+          "select": {
+            "selector": "select[aria-label='Last grade passed']",
+            "option": "Grade 5"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-given",
+            "text": "Andrew"
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^Boy$"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-dob",
+            "text": "2015-05-26"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^6 B"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Admit Andrew"
+          }
+        },
+        {
+          "top": true
+        }
+      ]
     },
     "academics-students-admit--error": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/admit.html",
       "place": "admit/admit",
       "kind": "view",
@@ -5299,10 +5470,63 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "error"
+      "state": "error",
+      "steps": [
+        {
+          "fill": {
+            "selector": "#admit-mobile",
+            "text": "(970) 555-0112"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Link as "
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^From another school"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-previous",
+            "text": "Maple Grove School"
+          }
+        },
+        {
+          "select": {
+            "selector": "select[aria-label='Last grade passed']",
+            "option": "Grade 5"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-given",
+            "text": "Andrew"
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^Boy$"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-dob",
+            "text": "2015-05-26"
+          }
+        },
+        {
+          "top": true
+        }
+      ]
     },
     "academics-students-admit--family": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/admit.html",
       "place": "admit/admit",
       "kind": "view",
@@ -5319,10 +5543,21 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "family"
+      "state": "family",
+      "steps": [
+        {
+          "fill": {
+            "selector": "#admit-mobile",
+            "text": "(970) 555-0112"
+          }
+        },
+        {
+          "top": true
+        }
+      ]
     },
     "academics-students-admit--invalid": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/admit.html",
       "place": "admit/admit",
       "kind": "view",
@@ -5339,10 +5574,69 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "invalid"
+      "state": "invalid",
+      "steps": [
+        {
+          "fill": {
+            "selector": "#admit-mobile",
+            "text": "(970) 555-0112"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Link as "
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^From another school"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-previous",
+            "text": "Maple Grove School"
+          }
+        },
+        {
+          "select": {
+            "selector": "select[aria-label='Last grade passed']",
+            "option": "Grade 5"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-given",
+            "text": "Andrew"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-surname",
+            "text": ""
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^Boy$"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-dob",
+            "text": "2015-05-26"
+          }
+        },
+        {
+          "top": true
+        }
+      ]
     },
     "academics-students-admit--loading": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/admit.html",
       "place": "admit/admit",
       "kind": "view",
@@ -5359,7 +5653,8 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "loading"
+      "state": "loading",
+      "score": false
     },
     "academics-students-admit--no-access": {
       "status": "not built yet",
@@ -5382,7 +5677,7 @@
       "state": "no-access"
     },
     "academics-students-admit--save-error": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/admit.html",
       "place": "admit/admit",
       "kind": "view",
@@ -5399,10 +5694,75 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "save-error"
+      "state": "save-error",
+      "steps": [
+        {
+          "fill": {
+            "selector": "#admit-mobile",
+            "text": "(970) 555-0112"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Link as "
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^From another school"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-previous",
+            "text": "Maple Grove School"
+          }
+        },
+        {
+          "select": {
+            "selector": "select[aria-label='Last grade passed']",
+            "option": "Grade 5"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-given",
+            "text": "Andrew"
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^Boy$"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-dob",
+            "text": "2015-05-26"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^6 B"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Admit Andrew"
+          }
+        },
+        {
+          "top": true
+        }
+      ]
     },
     "academics-students-admit--saving": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/admit.html",
       "place": "admit/admit",
       "kind": "view",
@@ -5419,10 +5779,73 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "saving"
+      "state": "saving",
+      "held": true,
+      "steps": [
+        {
+          "fill": {
+            "selector": "#admit-mobile",
+            "text": "(970) 555-0112"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Link as "
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^From another school"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-previous",
+            "text": "Maple Grove School"
+          }
+        },
+        {
+          "select": {
+            "selector": "select[aria-label='Last grade passed']",
+            "option": "Grade 5"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-given",
+            "text": "Andrew"
+          }
+        },
+        {
+          "click": {
+            "role": "radio",
+            "name": "^Boy$"
+          }
+        },
+        {
+          "fill": {
+            "selector": "#admit-dob",
+            "text": "2015-05-26"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^6 B"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Admit Andrew"
+          }
+        }
+      ]
     },
     "academics-students-admit--start": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/academics/students/admit.html",
       "place": "admit/admit",
       "kind": "view",
