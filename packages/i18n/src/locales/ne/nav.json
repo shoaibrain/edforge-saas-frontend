@@ -373,6 +373,9 @@
       "pay": "भुक्तानी लिनुहोस्…",
       "invoiceNumber": "बिल {{number}}"
     },
+    "page": {
+      "gradebook": "ग्रेडबुक"
+    },
     "action": {
       "staffGate": "कर्मचारी गेट समय",
       "leave": "बिदा स्वीकृत",

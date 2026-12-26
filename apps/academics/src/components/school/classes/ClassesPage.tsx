@@ -69,7 +69,6 @@ export function ClassesPage() {
   const cards = useMemo(() => (persona === 'teacher' ? teacherCards(c) : []), [persona, c])
   const schoolDays = useSchoolDays(data.schoolId, persona === 'teacher')
   const canViewExams = usePermission('view', 'assessments', data.schoolId || undefined)
-  const canViewGrades = usePermission('view', 'grades', data.schoolId || undefined)
   const dayNumbers = useMemo(() => schoolDays.days.map((d) => DAY_IDS.indexOf(d)), [schoolDays.days])
 
   // A link straight to No classwork yet waits for the classwork read, so it never says "none" first.
@@ -118,7 +117,7 @@ export function ClassesPage() {
   ) : (
     <ClassesTable c={c} onFind={setFind} />
   )
-  // The drawing has no way from here to Exams, the Gradebook or Grading policies, which the old Classes tabs led to.
+  // The drawing has no way from here to Exams or Grading policies, which the old Classes tabs led to.
   // Policies move to Settings; the links stay until each has its own way in. A lead has Exams among Academics' places.
   const body = (
     <>
@@ -128,11 +127,6 @@ export function ClassesPage() {
           {persona !== 'lead' && canViewExams && (
             <Link to="/exams" className={FOOT_LINK}>
               {t('classrooms.examsLink')}
-            </Link>
-          )}
-          {canViewGrades && (
-            <Link to="/classrooms" search={{ tab: 'gradebook' } as never} className={FOOT_LINK}>
-              {t('classrooms.tabs.gradebook')}
             </Link>
           )}
           <Link to="/classrooms" search={{ tab: 'policies' } as never} className={FOOT_LINK}>
