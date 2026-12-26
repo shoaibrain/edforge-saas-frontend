@@ -133,8 +133,25 @@ export interface RollCallProps {
   locale?: string
   /** Tenant time zone for "Late · 10:12 AM". */
   timeZone?: string
-  /** Replaces the default hint line above the tray (everyday) or the headcount detail (safety). */
+  /**
+   * Replaces the default hint line above the tray (everyday) or the headcount detail (safety).
+   * `false` on an everyday roll draws no hint line.
+   */
   hint?: ReactNode
+  /** The everyday tray's words where the screen's differ: its heading, the empty line, the word under a name. */
+  trayWords?: {
+    title?: string
+    hint?: string
+    word?: (entry: AttendanceRollEntry) => string | undefined
+    /** Name each person in the tray in full, where the screen does. */
+    fullName?: boolean
+  }
+  /** Replaces the counts in the everyday save bar. */
+  summary?: ReactNode
+  /** The everyday save bar; off while there is nothing to save. @default true */
+  bar?: boolean
+  /** The tick on the desktop Save button. @default true */
+  saveIcon?: boolean
   /** Groups seats under headings (rooms, stops), keyed by person. */
   groupOf?: (entry: AttendanceRollEntry) => string | undefined
   /** Desktop: the groups stand side by side, three to a row (a residence's rooms). */
@@ -217,6 +234,10 @@ export function RollCall({
   locale,
   timeZone,
   hint,
+  trayWords,
+  summary: summaryProp,
+  bar = true,
+  saveIcon = true,
   groupOf,
   compact = false,
   groupColumns = false,
@@ -468,7 +489,7 @@ export function RollCall({
   const coarse = useMediaQuery('(hover: none) and (pointer: coarse)')
   const device = phone ? 'phone' : coarse ? 'ipad' : 'desktop'
   // A safety roll keeps its bar after saving: a head counted later is saved from the same place.
-  const footBar = safety || !saved
+  const footBar = safety || (!saved && bar)
   const barRef = useRef<HTMLDivElement>(null)
   const paneLeft = usePaneLeft(barRef, footBar && device === 'desktop')
   const buttonLabel = saveFail ? (retryLabel ?? t('attendanceRoll.tryAgain')) : saveLabel
@@ -511,7 +532,7 @@ export function RollCall({
       </>
     )
   ) : (
-    <>
+    summaryProp ?? <>
       <span className="block whitespace-nowrap">
         {everydayCount}
         {notMarked.length > 0 && (
@@ -553,11 +574,13 @@ export function RollCall({
         <>
           {pending && <Banner icon="offline">{t('attendanceRoll.offlineBanner')}</Banner>}
           {changeNote && <Banner icon="change">{changeNote}</Banner>}
-          <div className="mb-3.5 flex flex-wrap items-center gap-3">
-            <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{hint ?? t('attendanceRoll.everydayHint')}</span>
-            <span className="flex-1" />
-            {viewSwitch && <ViewSwitch view={view} onChange={chooseView} t={t} />}
-          </div>
+          {(hint !== false || viewSwitch) && (
+            <div className="mb-3.5 flex flex-wrap items-center gap-3">
+              <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{hint ?? t('attendanceRoll.everydayHint')}</span>
+              <span className="flex-1" />
+              {viewSwitch && <ViewSwitch view={view} onChange={chooseView} t={t} />}
+            </div>
+          )}
           {notes && notes.length > 0 && (
             <div className="flex flex-col gap-1 px-1 pb-3.5">
               {notes.map((line, i) => (
@@ -567,7 +590,7 @@ export function RollCall({
               ))}
             </div>
           )}
-          <Tray inert={saving} entries={notHere} notMarked={notMarked} names={names} wordFor={wordFor} num={num} flyFrom={flyFrom} onUndo={cameInAction ? fromTray(undo) : undefined} onCameIn={cameInAction ? fromTray(cameIn) : undefined} trayHint={trayHint} t={t} />
+          <Tray inert={saving} entries={notHere} notMarked={notMarked} names={names} words={trayWords} wordFor={wordFor} num={num} flyFrom={flyFrom} onUndo={cameInAction ? fromTray(undo) : undefined} onCameIn={cameInAction ? fromTray(cameIn) : undefined} trayHint={trayHint} t={t} />
         </>
       )}
 
@@ -648,7 +671,7 @@ export function RollCall({
                     t('attendanceRoll.saving')
                   ) : (
                     <>
-                      {!saveFail && !safety && device === 'desktop' && <Check aria-hidden="true" className="h-4.5 w-4.5" />}
+                      {saveIcon && !saveFail && !safety && device === 'desktop' && <Check aria-hidden="true" className="h-4.5 w-4.5" />}
                       {buttonLabel}
                     </>
                   )}
@@ -1045,6 +1068,7 @@ interface TrayProps {
   inert?: boolean
   t: Translate
   trayHint: boolean
+  words?: RollCallProps['trayWords']
 }
 
 /** "Not marked" names its students only once this many or fewer are left; until then the count says it. */
@@ -1054,7 +1078,7 @@ function Tray({ entries, notMarked, inert, ...part }: TrayProps) {
   const { t } = part
   const allLate = entries.length > 0 && entries.every((e) => seatStateOf(e) === 'late')
   const split = notMarked.length > 0
-  const notHere = <TrayPart id="ef-att-tray" title={allLate && !split ? t('attendanceRoll.cameInLate') : t('attendanceRoll.notHere')} entries={entries} {...part} />
+  const notHere = <TrayPart id="ef-att-tray" title={part.words?.title ?? (allLate && !split ? t('attendanceRoll.cameInLate') : t('attendanceRoll.notHere'))} entries={entries} {...part} />
   return (
     <section
       aria-labelledby="ef-att-tray"
@@ -1087,6 +1111,7 @@ function TrayPart({
   onUndo,
   onCameIn,
   trayHint,
+  words,
   t,
   namesUpTo,
 }: Omit<TrayProps, 'notMarked' | 'inert'> & { id: string; title: string; namesUpTo?: number }) {
@@ -1097,21 +1122,24 @@ function TrayPart({
         <h2 id={id} className="ef-display m-0 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">
           {title}
         </h2>
-        <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{entries.length ? num.format(entries.length) : t('attendanceRoll.nobodyYet')}</span>
+        <span data-tray-count="" className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
+          {entries.length ? num.format(entries.length) : t('attendanceRoll.nobodyYet')}
+        </span>
       </div>
       {named && <div className="flex min-h-11 flex-wrap items-start gap-x-4 gap-y-3 px-1 pb-3.5 pt-2">
-        {entries.length === 0 && trayHint && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('attendanceRoll.trayHint')}</p>}
+        {entries.length === 0 && trayHint && <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{words?.hint ?? t('attendanceRoll.trayHint')}</p>}
         {entries.map((entry) => {
           const state = seatStateOf(entry)
           return (
             <TrayItem
               key={entry.personId}
               entry={entry}
-              shownName={names.get(entry.personId) ?? entry.firstName}
-              word={wordFor(entry, state)}
+              shownName={words?.fullName ? entry.name : (names.get(entry.personId) ?? entry.firstName)}
+              word={words?.word?.(entry) ?? wordFor(entry, state)}
               flyFrom={flyFrom}
               onUndo={onUndo}
               onCameIn={state === 'absent' ? onCameIn : undefined}
+              row={words?.fullName}
               t={t}
             />
           )
@@ -1128,8 +1156,10 @@ const TrayItem = memo(function TrayItem({
   flyFrom,
   onUndo,
   onCameIn,
+  row,
   t,
 }: {
+  row?: boolean
   entry: AttendanceRollEntry
   shownName: string
   word: string
@@ -1175,6 +1205,8 @@ const TrayItem = memo(function TrayItem({
       {onUndo ? (
         <button
           type="button"
+          // Staff attendance draws a face here as a row of school data; Take attendance counts its words (design parity G-10).
+          data-item={row ? '' : undefined}
           onClick={(event) => onUndo(entry.personId, event)}
           aria-label={t('attendanceRoll.markHereNamed', { name: entry.name })}
           className="rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgb(var(--tint))]"

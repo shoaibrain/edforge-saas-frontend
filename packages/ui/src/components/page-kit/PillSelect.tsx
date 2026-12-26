@@ -26,6 +26,10 @@ export interface PillSelectProps {
   /** The pill is narrowing the page: fill it with the hue. */
   active?: boolean
   hue?: PulseTone
+  /** The value alone on the pill ("This year"); the name stays in the accessible name. */
+  hideLabel?: boolean
+  /** A pill that sits on the page ground, with the drawn 22px line (.ef-pill.on-page). */
+  onPage?: boolean
   className?: string
 }
 
@@ -38,13 +42,13 @@ const ACTIVE: Record<PulseTone, string> = {
   red: 'bg-[rgb(var(--crayon-red-soft))] text-[rgb(var(--crayon-red-ink))]',
 }
 
-export function PillSelect({ label, value, options, onChange, active = false, hue = 'gold', className }: PillSelectProps) {
+export function PillSelect({ label, value, options, onChange, active = false, hue = 'gold', className, hideLabel = false, onPage = false }: PillSelectProps) {
   const selected = options.find((o) => o.value === value) ?? options[0]
   return (
     <Listbox value={value} onChange={onChange}>
       <div className={cn('relative', className)}>
         <ListboxButton
-          aria-label={selected ? `${label}: ${selected.label}` : label}
+          aria-label={hideLabel ? undefined : selected ? `${label}: ${selected.label}` : label}
           // Headless keeps Enter for submitting a form, as a native select does; a filter pill is a button.
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
@@ -57,11 +61,12 @@ export function PillSelect({ label, value, options, onChange, active = false, hu
             active
               ? ACTIVE[hue]
               : 'bg-background-secondary text-text-primary shadow-[inset_0_0_0_0.5px_rgb(var(--separator))] hover:bg-background-tertiary',
+            onPage && 'leading-5.5',
           )}
         >
           {/* Spaced so its words read apart: the name "Type: Any type" holds them (WCAG 2.5.3). */}
-          <span>{label}</span>{' '}
-          <b className={cn('font-semibold', active ? 'text-current' : 'text-[rgb(var(--text-primary))]')}>{selected?.label}</b>
+          {!hideLabel && <span>{label}</span>}{' '}
+          <b className={cn(hideLabel ? 'font-medium' : 'font-semibold', active ? 'text-current' : 'text-[rgb(var(--text-primary))]')}>{selected?.label}</b>
           <ChevronDown strokeWidth={1.75} className="h-4 w-4" aria-hidden="true" />
         </ListboxButton>
         <Transition as={Fragment} leave="transition ease-exit duration-instant" leaveFrom="opacity-100" leaveTo="opacity-0">
