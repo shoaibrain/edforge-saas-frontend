@@ -4,13 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewPost } from '../NewPost'
 import { postTitle } from '../postTitle'
 
-const state = { onStaff: false, leads: false, noticesOn: true }
+const state = { onStaff: false, leads: false, noticesOn: true, teachersWrite: false, asked: undefined as 'homework' | 'notice' | undefined }
 const create = vi.fn(async () => ({}))
 const notice = vi.fn(async () => ({}))
 
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => ({ post: state.asked }) }))
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: state.leads }) }))
-vi.mock('@edforge/api-client/features', () => ({ useFeature: () => state.noticesOn }))
+vi.mock('@edforge/api-client/features', () => ({ useFeature: (k: string) => (k === 'acadTeacherNotices' ? state.teachersWrite : state.noticesOn) }))
 vi.mock('../../../../hooks/useClassroomStaffWrite', () => ({ useClassroomStaffWrite: () => () => state.onStaff }))
 vi.mock('@edforge/api-client/hooks', () => ({ useCreateNotice: () => ({ mutateAsync: notice }) }))
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: () => undefined }))
@@ -34,6 +34,8 @@ describe('a new post in a classroom', () => {
   beforeEach(() => {
     state.onStaff = false
     state.leads = false
+    state.teachersWrite = false
+    state.asked = undefined
     create.mockClear()
     notice.mockClear()
   })
@@ -54,9 +56,29 @@ describe('a new post in a classroom', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
+  it('lets a teacher write to their class’s families only where the school allows it', async () => {
+    state.onStaff = true
+    state.asked = 'notice'
+    state.teachersWrite = true
+    page()
+    write('Bring a ruler tomorrow.')
+    await waitFor(() => expect(notice).toHaveBeenCalledWith(expect.objectContaining({ audience: 'families', sectionIds: ['sec-1'] })))
+    expect(create).not.toHaveBeenCalled()
+  })
+
   it('offers no post to someone the server would refuse', () => {
     page()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('opens on the kind the shortcut named', async () => {
+    state.onStaff = true
+    state.leads = true
+    state.asked = 'notice'
+    page()
+    write('Picture day is Monday.')
+    await waitFor(() => expect(notice).toHaveBeenCalled())
+    expect(create).not.toHaveBeenCalled()
   })
 
   it('posts nothing while the message is empty', () => {

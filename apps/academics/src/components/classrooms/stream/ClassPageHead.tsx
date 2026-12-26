@@ -1,0 +1,112 @@
+/**
+ * The classroom page's head with the stream on: the class by name and who
+ * takes it where. On a desktop the two daily jobs sit beside it; on a phone or
+ * a tablet in the hand they are the dock's, and a leader's are under More.
+ */
+
+import { PenLine, Sheet, UserCheck } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { useIsSchoolLead, useIsTenantAdmin } from '@edforge/abac'
+import { useDockPlace, type DockMoreItem } from '@edforge/config/dock-place'
+import { useTranslation } from '@edforge/i18n'
+import { Button, PageHead, PageSchoolLine, useIsPhone, useShellTaskBarShown } from '@edforge/ui'
+import type { ReactNode } from 'react'
+import type { SectionResponseDto } from '@aibrains/shared-types'
+import { useClassroomGlance } from '../classroom-page/useClassroomGlance'
+import { useEnterMarks } from '../classroom-page/useEnterMarks'
+import { useClassGroup } from './useClassGroup'
+import { usePostKinds } from './usePostKinds'
+
+export function ClassPageHead({ section, schoolId, closed, markable, state, menu, more = [], onTakeAttendance, onPost }: {
+  section: SectionResponseDto
+  schoolId: string
+  closed: boolean
+  markable: boolean
+  /** "Closed" or "Inactive", said in place of the line about the class. */
+  state?: string
+  /** The classroom's ⋯ menu, on a desktop. */
+  menu?: ReactNode
+  /** The same actions for the dock's More. */
+  more?: readonly DockMoreItem[]
+  /** Left out when the person can't take attendance here. */
+  onTakeAttendance?: () => void
+  onPost: () => void
+}) {
+  const { t } = useTranslation('portal')
+  const { name } = useClassGroup(section)
+  const handheld = useShellTaskBarShown()
+  const isPhone = useIsPhone()
+  const navigate = useNavigate()
+  const lead = useIsSchoolLead(schoolId)
+  const admin = useIsTenantAdmin()
+  const leader = lead || admin
+  const glance = useClassroomGlance(section, schoolId)
+  const enterMarks = useEnterMarks(section.sectionId, glance)
+  const canPost = usePostKinds(section).length > 0 && !closed
+  const teacher = section.primaryTeacherName
+  const room = section.roomNumber || section.locationRoomNumber
+  const about = state ?? [
+    teacher && t(section.keepsDailyRegister ? 'classroom.homeroomBy' : 'classroom.takenBy', { name: teacher }),
+    // A room kept as a number is named as one; a name ("Science lab") stands alone.
+    room && (/^\d/.test(room) ? t('classroom.room', { room }) : room),
+    t('classroom.students', { count: section.currentEnrollment }),
+  ].filter(Boolean).join(' · ')
+
+  const attendance = onTakeAttendance && { label: t('classroom.takeAttendance'), icon: UserCheck, onPress: onTakeAttendance }
+  const scores = markable && { label: t('classroom.enterScores'), icon: Sheet, onPress: enterMarks }
+  const post = canPost && { label: t('classroom.newPost'), icon: PenLine, onPress: onPost }
+
+  useDockPlace(
+    handheld
+      ? {
+          shape: 'record',
+          kind: 'Section (class)',
+          // A teacher's two jobs are in the dock (a tablet posts from the stream); a leader's are under More.
+          jobs: leader
+            ? {}
+            : {
+                ...(attendance && { 'Take attendance': { ...attendance, style: 'quiet' as const } }),
+                ...(isPhone && post && { 'New post': { ...post, style: 'filled' as const } }),
+              },
+          more: leader ? [...[post, attendance, scores].flatMap((a) => (a ? [a] : [])), ...more] : [],
+          back: { label: t('classroom.classes'), onPress: () => void navigate({ to: '/classrooms', search: { tab: undefined } as never }) },
+        }
+      : null,
+  )
+
+  if (handheld) {
+    return (
+      <header>
+        {/* On a phone the shell's header draws the name and the school. */}
+        {!isPhone && (
+          <>
+            <h1 className="large-title m-0 md:touch:text-2xl md:touch:leading-7.5">{name}</h1>
+            <PageSchoolLine className="[&>button]:mt-2.75" />
+          </>
+        )}
+        <p className="m-0 max-md:-mt-2 md:mt-2 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))] md:text-sm">{about}</p>
+      </header>
+    )
+  }
+  return (
+    <PageHead
+      title={name}
+      sub={about}
+      actions={
+        <>
+          {[attendance, scores].map(
+            (a) =>
+              a && (
+                <Button key={a.label} variant="plain" onClick={a.onPress}>
+                  <a.icon aria-hidden="true" />
+                  {a.label}
+                </Button>
+              ),
+          )}
+          {menu}
+        </>
+      }
+      className="[&>div]:mt-0 [&>div]:mb-0"
+    />
+  )
+}

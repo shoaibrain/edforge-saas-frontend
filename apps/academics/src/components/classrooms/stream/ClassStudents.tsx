@@ -1,0 +1,87 @@
+/**
+ * Beside the stream: the class's faces and who is away today. On the phone it
+ * is one card above the stream that opens the class list. Attendance shows only
+ * for the classroom that takes the daily register.
+ */
+
+import { ChevronRight } from 'lucide-react'
+import { schoolToday } from '@edforge/date-utils'
+import { useTranslation } from '@edforge/i18n'
+import { Avatar, cn } from '@edforge/ui'
+import type { SectionResponseDto } from '@aibrains/shared-types'
+import { useFeature } from '@edforge/api-client/features'
+import { useSectionRoster } from '../../../hooks/useSections'
+import { useSectionAttendanceRecords } from '../../../hooks/useSectionAttendance'
+import { railHeading, railMore } from './rail'
+
+const AWAY = new Set(['absent', 'excused'])
+const PHONE_FACES = 5
+
+export function useClassDay(section: SectionResponseDto, schoolId: string) {
+  const on = useFeature('acadClassroomStream')
+  const roster = useSectionRoster({ sectionId: section.sectionId, schoolId, enabled: on })
+  const register = section.keepsDailyRegister === true
+  const marks = useSectionAttendanceRecords({ sectionId: section.sectionId, schoolId, date: schoolToday(), enabled: on && register })
+  const students = roster.data?.students ?? []
+  const records = marks.data ?? []
+  const away = new Set(records.filter((r) => AWAY.has(r.status)).map((r) => r.studentId))
+  return {
+    students,
+    records,
+    away,
+    // Counted from marks: a student nobody has marked is neither here nor away.
+    here: records.length - away.size,
+    // Nothing is said while the marks are unread or unreadable.
+    state: !register || !marks.isSuccess ? null : records.length === 0 ? ('notTaken' as const) : ('taken' as const),
+  }
+}
+
+export function ClassStudents({ section, schoolId, onOpen, compact = false }: { section: SectionResponseDto; schoolId: string; onOpen: () => void; compact?: boolean }) {
+  const { t, i18n } = useTranslation('portal')
+  const { students, away, here, state } = useClassDay(section, schoolId)
+  const count = section.currentEnrollment
+  const names = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(students.filter((s) => away.has(s.studentId)).map((s) => s.studentName ?? ''))
+  const said =
+    state === null ? null : state === 'notTaken' ? t('classroom.day.notTaken') : away.size === 0 ? (here === students.length ? t('classroom.day.allHere') : t('classroom.day.here', { here })) : t('classroom.day.away', { count: away.size, here, names })
+  const title = t('classroom.students', { count })
+  const taken = state === 'taken'
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex w-full cursor-pointer items-center gap-3 rounded-2xl border-0 bg-[rgb(var(--background-secondary))] px-3.5 py-3 text-start md:hidden"
+      >
+        <span className="flex shrink-0 gap-1" aria-hidden="true">
+          {students.slice(0, PHONE_FACES).map((s) => (
+            <Avatar key={s.studentId} size="xs" name={s.studentName} decorative />
+          ))}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-phone-footnote font-semibold text-[rgb(var(--text-primary))]">{taken ? `${title} · ${t('classroom.day.hereShort', { here })}` : title}</span>
+          {said && <span className="block text-xs leading-4 text-[rgb(var(--text-secondary))]">{taken && away.size > 0 ? t('classroom.day.awayShort', { names }) : said}</span>}
+        </span>
+        <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+      </button>
+    )
+  }
+
+  return (
+    <section aria-label={title} className="hidden md:block">
+      <h2 className={railHeading}>{title}</h2>
+      {said && <p className="m-0 -mt-2 mb-3 text-phone-footnote text-[rgb(var(--text-secondary))]">{said}</p>}
+      <ul className="m-0 grid list-none grid-cols-6 justify-items-center gap-x-1.5 gap-y-2 p-0">
+        {students.map((s) => (
+          <li key={s.studentId} className={cn('rounded-full', away.has(s.studentId) && 'opacity-50 ring-1 ring-[rgb(var(--state-danger-fg))]')}>
+            <Avatar size="sm" name={s.studentName} />
+          </li>
+        ))}
+      </ul>
+      <button type="button" className={railMore} onClick={onOpen}>
+        {t('classroom.classList')}
+        <ChevronRight className="size-4" aria-hidden="true" />
+      </button>
+    </section>
+  )
+}

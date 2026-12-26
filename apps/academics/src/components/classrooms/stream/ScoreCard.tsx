@@ -73,7 +73,8 @@ export function ScoreCard({ card, time, author, course, sectionName, teacherName
   return (
     <StreamEvent timeLabel={time}>
       <StreamCard
-        author={{ name: author, role: t('classroom.scores.role', { course, name: card.name }) }}
+        author={{ name: author, role: course ? t('classroom.scores.role', { course, name: card.name }) : t('classroom.scores.roleAlone', { name: card.name }) }}
+        tag={{ kind: 'scores', label: t('classroom.tag.scores') }}
         timeLabel={time}
         footer={
           <StreamFooter>

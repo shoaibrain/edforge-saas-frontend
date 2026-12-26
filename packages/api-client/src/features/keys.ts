@@ -119,6 +119,8 @@ export const FEATURE_KEYS = [
   'acadResidenceRoomRules',
   'acadTransportRiderDays',
   'acadNoticeReaders',
+  'acadTeacherNotices',
+  'acadFormRemind',
   'acadOfficeAssign',
   'acadFirstMessageFiles',
   'acadImageThumbnails',

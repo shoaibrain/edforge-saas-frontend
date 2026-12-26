@@ -231,7 +231,6 @@
   },
   "classroom": {
     "today": "Today",
-    "yesterday": "Yesterday",
     "earlier": "Earlier posts",
     "failed": "The class couldn't open",
     "first": "Homework and notices from this class's teachers show here, newest first.",
@@ -320,7 +319,90 @@
       "onlyParent": "Only you and {{name}} see this score.",
       "onlyStudent": "Only you and your family see your score.",
       "averageMark": "average {{average}}",
-      "passingMark": "passing {{score}}"
+      "passingMark": "passing {{score}}",
+      "roleAlone": "{{name}} scores"
+    },
+    "day": {
+      "notTaken": "Today's attendance isn't taken yet.",
+      "allHere": "Everyone is here today.",
+      "away_one": "{{here}} here today. {{names}} is away.",
+      "away_other": "{{here}} here today. {{names}} are away.",
+      "here": "{{here}} here today.",
+      "hereShort": "{{here}} here",
+      "awayShort": "{{names}} away"
+    },
+    "teachers": "Teachers",
+    "periodsAWeek": "periods a week",
+    "homeroomTeacher": "{{name}} · homeroom teacher",
+    "jobs": {
+      "homework": "Give homework",
+      "notice": "Share a notice"
+    },
+    "view": "View",
+    "now": "Now, {{time}}",
+    "takenBy": "Teacher {{name}}",
+    "newPost": "New post",
+    "takeAttendance": "Take attendance",
+    "enterScores": "Enter scores",
+    "schedule": {
+      "day": "{{name}} today: {{count}} periods from {{from}} to {{to}}.",
+      "nowIs": "Now {{course}}.",
+      "cover": "{{absent}} isn’t in yet. {{staff}} takes {{course}} at {{time}}.",
+      "weekTitle": "{{name}}, week by week",
+      "weekSummary": "{{count}} periods a week.",
+      "today": "Today, {{date}}"
+    },
+    "coming": {
+      "title": "Coming up",
+      "titleIn": "Coming up in {{month}}",
+      "due": "{{title}} due",
+      "begins": "{{exam}} begins",
+      "inDays_zero": "Today",
+      "inDays_one": "Tomorrow",
+      "inDays_other": "In {{count}} days",
+      "noSchool": "No school",
+      "noSchoolFor": "No school, {{name}}",
+      "fromCalendar": "From the school calendar",
+      "booked": "{{booked}} of {{count}} families booked",
+      "hours": "{{from}} to {{to}}",
+      "alsoNoSchool": "Also: no school on {{date}}, {{name}}.",
+      "alsoNoSchoolBare": "Also: no school on {{date}}.",
+      "begin": "{{exam}} begin",
+      "firstPaper": "{{subject}} first, {{time}}",
+      "inDaysAfter_zero": "today",
+      "inDaysAfter_one": "tomorrow",
+      "inDaysAfter_other": "in {{count}} days"
+    },
+    "homeroomBy": "Homeroom teacher {{name}}",
+    "classes": "Classes",
+    "tag": {
+      "homework": "Homework",
+      "scores": "Test scores"
+    },
+    "register": {
+      "head": "Attendance",
+      "of": "{{here}} of {{count}}",
+      "here": "here",
+      "label": "{{here}} of {{count}} here; {{away}} away",
+      "absent": "Absent",
+      "excused": "Excused",
+      "wasAway_one": "{{names}} was away",
+      "wasAway_other": "{{names}} were away",
+      "everyone": "Everyone"
+    },
+    "receipts": {
+      "seen_one": "Seen by {{done}} of {{count}} family",
+      "seen_other": "Seen by {{done}} of {{count}} families",
+      "acknowledged_one": "{{done}} of {{count}} family acknowledged",
+      "acknowledged_other": "{{done}} of {{count}} families acknowledged",
+      "remind_one": "Remind the {{count}}",
+      "remind_other": "Remind the {{count}}",
+      "remindedToday": "Reminded today",
+      "sent": "Reminder sent in the app",
+      "already_sent": "A reminder already went today",
+      "nobody": "Everyone has seen it",
+      "disabled": "Reminders are not turned on",
+      "failed": "The reminder didn't send. Try again."
     }
   },
   "homework": {

@@ -4,7 +4,7 @@
  */
 
 import { useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Send } from 'lucide-react'
 import { useCreateNotice } from '@edforge/api-client/hooks'
@@ -14,6 +14,7 @@ import { Button, DateInput, Field, InlineAlert, PageHero, SegmentedControl, Text
 import type { CreateNoticeDto, SectionResponseDto } from '@aibrains/shared-types'
 import { createClassworkItem } from '../../../services/academics.service'
 import { classroomTitle } from '../../../lib/classroom-title'
+import type { ClassroomSearch } from '../../../lib/classroom-search'
 import { postTitle } from './postTitle'
 import { usePostKinds, type PostKind } from './usePostKinds'
 
@@ -23,13 +24,14 @@ export function NewPost({ section, schoolId }: { section: SectionResponseDto; sc
   const queryClient = useQueryClient()
   const kinds = usePostKinds(section)
   const notice = useCreateNotice(schoolId)
+  const asked = (useSearch({ strict: false }) as ClassroomSearch).post
   const [picked, setPicked] = useState<PostKind>()
   const [text, setText] = useState('')
   const [due, setDue] = useState('')
   const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  const kind = picked ?? kinds[0]
+  const kind = picked ?? kinds.find((k) => k === asked) ?? kinds[0]
   const name = classroomTitle(section)
   const title = t('classroom.post.title', { name })
   const back = () => void navigate({ search: {} as never, replace: true })

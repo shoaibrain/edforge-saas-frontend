@@ -20,12 +20,16 @@ import {
   TrendingUp,
   AlertTriangle,
   type LucideIcon,
+  Archive,
+  FileDown,
+  Pencil,
+  Trash2,
 } from 'lucide-react'
 import { z } from 'zod'
 import { readApiError } from '@edforge/api-client/errors'
 import { useAcadFlag, usePermission, useResourcePermissions } from '@edforge/abac'
 import { useFeature } from '@edforge/api-client/features'
-import { Button, InlineAlert, PageHero, Skeleton, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState, NoAccess } from '@edforge/ui'
+import { Button, InlineAlert, cn, MobilePageFrame, PageHero, Skeleton, Tabs, type TabItem, ConfirmSheet, useIsPhone, ErrorState, NoAccess } from '@edforge/ui'
 import { AnimatedIcon, type IconName } from '@edforge/ui/motion'
 import { sectionKeys, useDeleteSection, useSection, useSectionRoster } from '../../hooks/useSections'
 import { ENDED_EMPLOYMENT, flattenStaffData, useSchoolStaff } from '../../hooks/useStaff'
@@ -46,6 +50,8 @@ import type { ClassroomSearch } from '../../lib/classroom-search'
 // --- Stream ---
 import { ClassroomStreamView } from '../../components/classrooms/stream/ClassroomStreamView'
 import { NewPost } from '../../components/classrooms/stream/NewPost'
+import { ClassPageHead } from '../../components/classrooms/stream/ClassPageHead'
+import { ClassSchedule } from '../../components/classrooms/stream/ClassSchedule'
 
 // --- Overview ---
 import { OverviewTab } from '../../components/classrooms/overview/OverviewTab'
@@ -354,6 +360,14 @@ function ClassroomDetail() {
       canDelete={section.currentEnrollment === 0}
     />
   ) : undefined
+  const moreItems = !schedPerms.edit
+    ? []
+    : [
+        !closed && { label: t('classrooms.actions.editSection'), icon: Pencil, onPress: () => void navigate({ to: `/classrooms/${sectionId}/edit` }) },
+        { label: t('classrooms.actions.printRoster'), icon: FileDown, onPress: () => void navigate({ search: { tab: 'people', mode: 'roster' } as never }) },
+        offerClose && { label: t('classrooms.actions.closeClassroom'), icon: Archive, destructive: true, onPress: () => void navigate({ search: { tab: activeTab, mode: 'close' } as never }) },
+        schedPerms.delete && section.currentEnrollment === 0 && { label: t('classrooms.actions.deleteClassroom'), icon: Trash2, destructive: true, onPress: () => setConfirmDelete(true) },
+      ].flatMap((item) => (item ? [item] : []))
   // Taking the roll is a task screen of its own (P-5 roll call): no classroom head, no tabs.
   if (search.mode === 'attendance' && !showClose) {
     return (
@@ -365,26 +379,40 @@ function ClassroomDetail() {
       </div>
     )
   }
-  return (
-    <div className="flex min-h-full flex-col gap-4 p-4 lg:p-5">
-      <PageHero
-        variant="page"
-        eyebrow={subtitle}
-        title={title}
-        description={closed ? t('classrooms.closed.status') : section.isActive ? undefined : t('status.inactive')}
-        primary={
-          canTakeAttendance && !closed
-            ? { label: t('classrooms.pushed.takeAttendance'), icon: <Check className="h-4 w-4" />, onClick: () => navigate({ search: { tab: 'progress', mode: 'attendance' } as never }) }
-            : undefined
-        }
-        secondary={
-          markable ? (
-            <EnterMarksAction section={section} schoolId={schoolId} />
-          ) : undefined
-        }
-        menu={actions}
-        className="pb-0 md:pb-0"
-      />
+  const page = (
+    <>
+      {streamOn ? (
+        <ClassPageHead
+          section={section}
+          schoolId={schoolId}
+          closed={closed}
+          markable={markable}
+          state={closed ? t('classrooms.closed.status') : section.isActive ? undefined : t('status.inactive')}
+          menu={actions}
+          more={moreItems}
+          onTakeAttendance={canTakeAttendance && !closed ? () => navigate({ search: { tab: 'progress', mode: 'attendance' } as never }) : undefined}
+          onPost={() => navigate({ search: { mode: 'post' } as never })}
+        />
+      ) : (
+        <PageHero
+          variant="page"
+          eyebrow={subtitle}
+          title={title}
+          description={closed ? t('classrooms.closed.status') : section.isActive ? undefined : t('status.inactive')}
+          primary={
+            canTakeAttendance && !closed
+              ? { label: t('classrooms.pushed.takeAttendance'), icon: <Check className="h-4 w-4" />, onClick: () => navigate({ search: { tab: 'progress', mode: 'attendance' } as never }) }
+              : undefined
+          }
+          secondary={
+            markable ? (
+              <EnterMarksAction section={section} schoolId={schoolId} />
+            ) : undefined
+          }
+          menu={actions}
+          className="pb-0 md:pb-0"
+        />
+      )}
 
       {closed && !showClose && <ClosedClassroomBanner section={section} schoolId={schoolId} canReopen={schedPerms.delete} />}
       {teacherLeft && !showClose && (
@@ -398,8 +426,31 @@ function ClassroomDetail() {
         </InlineAlert>
       )}
 
+      {streamOn && !showClose && (activeTab === 'overview' || activeTab === 'progress') && <ClassSchedule section={section} schoolId={schoolId} />}
+
+      {/* With the stream on there are two views; the class list and classwork open from beside the stream. */}
+      {streamOn && !showClose && (activeTab === 'overview' || activeTab === 'progress') && (
+        <Tabs
+          variant="segmented"
+          aria-label={t('portal:classroom.view')}
+          className="self-start"
+          value={activeTab}
+          onChange={(value) => setActiveTab(value as ClassroomDetailTab)}
+          tabs={[
+            { id: 'overview', label: t('portal:classroom.stream') },
+            { id: 'progress', label: t('classrooms.tabs.progress') },
+          ]}
+        />
+      )}
+      {streamOn && !showClose && (activeTab === 'classwork' || activeTab === 'people') && (
+        <Button variant="ghost" size="sm" className="self-start" onClick={() => setActiveTab('overview')}>
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {t('portal:classroom.stream')}
+        </Button>
+      )}
+
       {/* Tabs — shared @edforge/ui primitive (house standard, accessible) */}
-      {!showClose && (
+      {!streamOn && !showClose && (
         <Tabs
           aria-label={t('classrooms.aria.classroomTabs')}
           value={activeTab}
@@ -410,7 +461,7 @@ function ClassroomDetail() {
             label: (
               <span className="flex items-center gap-2">
                 <AnimatedIcon name={TAB_SIGNATURE[tab.id]} icon={tab.icon} size={16} applyAccent={false} />
-                {t(streamOn && tab.id === 'overview' ? 'portal:classroom.stream' : tab.labelKey)}
+                {t(tab.labelKey)}
               </span>
             ),
           }))}
@@ -460,6 +511,15 @@ function ClassroomDetail() {
       )}
 
       {deleteSheet}
-    </div>
+    </>
   )
+  // On a phone the shell's header names the class, with no bar above it.
+  if (streamOn && isPhone) {
+    return (
+      <MobilePageFrame chrome="root" title={title}>
+        {page}
+      </MobilePageFrame>
+    )
+  }
+  return <div className={cn('flex min-h-full flex-col gap-4 p-4 lg:p-5', streamOn && 'lg:px-8')}>{page}</div>
 }

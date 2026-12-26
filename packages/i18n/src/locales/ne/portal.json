@@ -231,7 +231,6 @@
   },
   "classroom": {
     "today": "आज",
-    "yesterday": "हिजो",
     "earlier": "पहिलेका पोस्ट",
     "failed": "कक्षा खुल्न सकेन",
     "first": "यस कक्षाका शिक्षकहरूको गृहकार्य र सूचना यहाँ नयाँ पहिले देखिन्छन्।",
@@ -320,7 +319,90 @@
       "onlyParent": "तपाईं र {{name}} ले मात्र यो अंक देख्नुहुन्छ।",
       "onlyStudent": "तपाईं र तपाईंको परिवारले मात्र तपाईंको अंक देख्छन्।",
       "averageMark": "औसत {{average}}",
-      "passingMark": "उत्तीर्ण {{score}}"
+      "passingMark": "उत्तीर्ण {{score}}",
+      "roleAlone": "{{name}} को अङ्क"
+    },
+    "day": {
+      "notTaken": "आजको हाजिरी अझै लिइएको छैन।",
+      "allHere": "आज सबै उपस्थित छन्।",
+      "away_one": "आज {{here}} उपस्थित। {{names}} अनुपस्थित।",
+      "away_other": "आज {{here}} उपस्थित। {{names}} अनुपस्थित।",
+      "here": "आज {{here}} उपस्थित।",
+      "hereShort": "{{here}} उपस्थित",
+      "awayShort": "{{names}} अनुपस्थित"
+    },
+    "teachers": "शिक्षकहरू",
+    "periodsAWeek": "हप्ताका घण्टी",
+    "homeroomTeacher": "{{name}} · कक्षा शिक्षक",
+    "jobs": {
+      "homework": "गृहकार्य दिनुहोस्",
+      "notice": "सूचना पठाउनुहोस्"
+    },
+    "view": "दृश्य",
+    "now": "अहिले, {{time}}",
+    "takenBy": "शिक्षक {{name}}",
+    "newPost": "नयाँ पोस्ट",
+    "takeAttendance": "हाजिरी लिनुहोस्",
+    "enterScores": "अंक राख्नुहोस्",
+    "schedule": {
+      "day": "{{name}} आज: {{from}} देखि {{to}} सम्म {{count}} घण्टी।",
+      "nowIs": "अहिले {{course}}।",
+      "cover": "{{absent}} को सट्टा {{staff}} ले {{time}} मा {{course}} पढाउनुहुन्छ।",
+      "weekTitle": "{{name}}, हप्ताभर",
+      "weekSummary": "हप्तामा {{count}} घण्टी।",
+      "today": "आज, {{date}}"
+    },
+    "coming": {
+      "title": "आउँदै",
+      "titleIn": "{{month}} मा आउँदै",
+      "due": "{{title}} बुझाउने दिन",
+      "begins": "{{exam}} सुरु",
+      "inDays_zero": "आज",
+      "inDays_one": "भोलि",
+      "inDays_other": "{{count}} दिनमा",
+      "noSchool": "विद्यालय बन्द",
+      "noSchoolFor": "विद्यालय बन्द, {{name}}",
+      "fromCalendar": "विद्यालय पात्रोबाट",
+      "booked": "{{count}} मध्ये {{booked}} परिवारले समय लिए",
+      "hours": "{{from}} देखि {{to}}",
+      "alsoNoSchool": "साथै: {{date}} मा विद्यालय बन्द, {{name}}।",
+      "alsoNoSchoolBare": "साथै: {{date}} मा विद्यालय बन्द।",
+      "begin": "{{exam}} सुरु",
+      "firstPaper": "पहिले {{subject}}, {{time}}",
+      "inDaysAfter_zero": "आज",
+      "inDaysAfter_one": "भोलि",
+      "inDaysAfter_other": "{{count}} दिनमा"
+    },
+    "homeroomBy": "गृह कक्षा शिक्षक {{name}}",
+    "classes": "कक्षाहरू",
+    "tag": {
+      "homework": "गृहकार्य",
+      "scores": "परीक्षा अङ्क"
+    },
+    "register": {
+      "head": "उपस्थिति",
+      "of": "{{count}} मध्ये {{here}}",
+      "here": "उपस्थित",
+      "label": "{{count}} मध्ये {{here}} उपस्थित; {{away}} अनुपस्थित",
+      "absent": "अनुपस्थित",
+      "excused": "अनुमति लिएको",
+      "wasAway_one": "{{names}} अनुपस्थित",
+      "wasAway_other": "{{names}} अनुपस्थित",
+      "everyone": "सबै जना"
+    },
+    "receipts": {
+      "seen_one": "{{count}} मध्ये {{done}} परिवारले हेरे",
+      "seen_other": "{{count}} मध्ये {{done}} परिवारले हेरे",
+      "acknowledged_one": "{{count}} मध्ये {{done}} परिवारले स्वीकार गरे",
+      "acknowledged_other": "{{count}} मध्ये {{done}} परिवारले स्वीकार गरे",
+      "remind_one": "बाँकी {{count}} लाई सम्झाउनुहोस्",
+      "remind_other": "बाँकी {{count}} लाई सम्झाउनुहोस्",
+      "remindedToday": "आज सम्झाइयो",
+      "sent": "एपमा सम्झना पठाइयो",
+      "already_sent": "आज सम्झना पठाइसकिएको छ",
+      "nobody": "सबैले हेरिसके",
+      "disabled": "सम्झना पठाउने सुविधा खुला छैन",
+      "failed": "सम्झना पठाइएन। फेरि प्रयास गर्नुहोस्।"
     }
   },
   "homework": {

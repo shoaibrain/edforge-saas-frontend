@@ -280,7 +280,9 @@
       "current": "{{period}}, <b>{{course}}</b> with {{staff}} · bell in {{minutes}} min",
       "next": "Next <b>{{course}}</b>, {{staff}}",
       "week": "Week",
-      "cover": " · cover"
+      "cover": " · cover",
+      "currentAlone": "{{period}}, <b>{{course}}</b> · bell in {{minutes}} min",
+      "nextAlone": "Next <b>{{course}}</b>"
     },
     "week": {
       "eachCourse": "Each subject, periods a day",
