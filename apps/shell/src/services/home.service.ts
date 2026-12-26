@@ -7,20 +7,18 @@
  */
 
 import { currentAcademicYearKey } from '@edforge/api-client/school-reads'
-import type { AttendanceListResponseDto, AttendancePolicy, DailyAttendanceSummaryDto, ExamSummaryResponseDto, ExamListResponseDto, SectionClassworkSummaryDto, SectionTimetableResponseDto, SectionsSummaryResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
+import type { AcademicYearResponseDto, AttendanceListResponseDto, AttendanceOverviewResponseDto, AttendancePolicy, DashboardEnrollmentSummary, DashboardOverviewDto, EnrollmentSummaryDto, SectionRosterResponseDto, DailyAttendanceSummaryDto, ExamSummaryResponseDto, ExamListResponseDto, SectionClassworkSummaryDto, SectionTimetableResponseDto, SectionsSummaryResponseDto, StaffSummaryDto } from '@aibrains/shared-types'
 import { apiGet } from '../lib/api'
 
 // ============================================================================
 // TYPES
 // ============================================================================
 
-export interface AcademicsOverviewResponse {
-  enrollment: {
-    totalEnrolled: number
-    byGradeLevel: Record<string, number>
-    byStatus: Record<string, number>
-  }
-  activeSectionsCount: number
+/** The enrolled counts, the same from the dashboard overview and the enrollment summary. */
+type EnrolledCounts = 'totalEnrolled' | 'byGradeLevel' | 'byStatus'
+
+export type AcademicsOverview = Pick<DashboardOverviewDto, 'activeSectionsCount'> & {
+  enrollment: Pick<DashboardEnrollmentSummary, EnrolledCounts>
 }
 
 /** How many students are below the threshold; `partial` when the server could not read every day. */
@@ -42,13 +40,7 @@ export interface DailyAttendanceSummary extends Pick<DailyAttendanceSummaryDto, 
   byGradeLevel?: Record<string, { total: number; present: number; absent: number; rate?: number | null; recordedCount?: number }>
 }
 
-export interface AcademicYearResponse {
-  yearId: string
-  name: string
-  startDate: string
-  endDate: string
-  status: string
-}
+export type CurrentAcademicYear = Pick<AcademicYearResponseDto, 'yearId' | 'name' | 'startDate' | 'endDate' | 'status'>
 
 export interface TeacherSectionItem {
   sectionId: string
@@ -80,11 +72,7 @@ export function classroomName(s: Pick<TeacherSectionItem, 'sectionName' | 'secti
   return course.endsWith(` ${s.sectionNumber}`) ? course : `${course} ${s.sectionNumber}`.trim()
 }
 
-export interface SectionRosterResponse {
-  sectionId: string
-  students: Array<{ studentId: string }>
-  totalCount: number
-}
+export type SectionRoster = Pick<SectionRosterResponseDto, 'sectionId' | 'totalCount'> & { students: Array<{ studentId: string }> }
 
 // ============================================================================
 // API CALLS
@@ -94,8 +82,8 @@ export async function getAcademicsOverview(
   schoolId: string,
   academicYearId: string,
   date: string,
-): Promise<AcademicsOverviewResponse> {
-  return apiGet<AcademicsOverviewResponse>('/academics/dashboard/overview', {
+): Promise<AcademicsOverview> {
+  return apiGet<AcademicsOverview>('/academics/dashboard/overview', {
     schoolId,
     academicYearId,
     date,
@@ -104,17 +92,13 @@ export async function getAcademicsOverview(
 
 // ── Fallback for the enrolled count (same server count as the overview) ──
 
-export interface EnrollmentSummaryResponse {
-  totalEnrolled: number
-  byGradeLevel: Record<string, number>
-  byStatus: Record<string, number>
-}
+export type EnrollmentCounts = Pick<EnrollmentSummaryDto, EnrolledCounts>
 
 export async function getEnrollmentSummary(
   schoolId: string,
   academicYearId: string,
-): Promise<EnrollmentSummaryResponse> {
-  return apiGet<EnrollmentSummaryResponse>(
+): Promise<EnrollmentCounts> {
+  return apiGet<EnrollmentCounts>(
     `/academics/schools/${schoolId}/years/${academicYearId}/enrollments/summary`,
   )
 }
@@ -139,9 +123,9 @@ export { currentAcademicYearKey }
 /** 404 → null (no year is current yet); any other failure throws. Every reader of the shared entry does the same. */
 export async function getCurrentAcademicYear(
   schoolId: string,
-): Promise<AcademicYearResponse | null> {
+): Promise<CurrentAcademicYear | null> {
   try {
-    return await apiGet<AcademicYearResponse>(
+    return await apiGet<CurrentAcademicYear>(
       `/schools/${schoolId}/academic-years/current`,
     )
   } catch (error: unknown) {
@@ -168,7 +152,7 @@ export interface SectionCompletionItem {
   keepsDailyRegister?: boolean
 }
 
-export interface AttendanceOverviewResponse {
+export type TodayOverview = Pick<AttendanceOverviewResponseDto, 'isInstructionalDay'> & {
   todaySummary: DailyAttendanceSummary
   sectionCompletion: {
     totalSections: number
@@ -177,8 +161,6 @@ export interface AttendanceOverviewResponse {
     /** The classroom reads failed: the counts are unknown, not zero. */
     unavailable?: true
   }
-  /** From the school calendar; absent when the calendar can't be read. */
-  isInstructionalDay?: boolean
   /** The policy the server counted the day under; absent on older servers. */
   effectiveMode?: AttendancePolicy
 }
@@ -187,8 +169,8 @@ export async function getAttendanceOverview(
   schoolId: string,
   academicYearId: string,
   date: string,
-): Promise<AttendanceOverviewResponse> {
-  return apiGet<AttendanceOverviewResponse>('/academics/attendance/overview', {
+): Promise<TodayOverview> {
+  return apiGet<TodayOverview>('/academics/attendance/overview', {
     schoolId,
     academicYearId,
     date,
