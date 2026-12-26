@@ -59,6 +59,7 @@ import { DeclineSheet, RefundWaiting } from '../../../components/billing/receipt
 import { DangerRow, Fact, Row, Section } from '../../../components/billing/receipt/sections'
 import { refundWord } from '../../../lib/finance-words'
 import { paymentShareRows } from '../../../components/billing/receipt/receipt-shares'
+import { ReadFailed, asRead } from '../../../components/shared/ReadFailed'
 
 // The drawn receipt dock carries the full 20px glyphs; the frame's group rule would shrink them on an iPad.
 const DOCK_GLYPH = { width: 20, height: 20 }
@@ -129,7 +130,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
 
   const singleInvoice = paymentShareRows(payment)
   const invoiceId = singleInvoice.length === 1 ? singleInvoice[0].invoiceId : undefined
-  const invoice = useInvoice(schoolId, invoiceId ?? '').data
+  const invoiceRead = useInvoice(schoolId, invoiceId ?? '')
+  const invoice = invoiceRead.data
   const principal = usePrincipalName(schoolId)
   const approver = principal || k('thePrincipal')
 
@@ -144,6 +146,8 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   const approvals = useMoneyApprovals(waiting ? schoolId : undefined)
   const canWithdraw = !!approvals.data?.items.find((a) => a.id === waiting?.id)?.canWithdraw
 
+  // A request that may already wait could not be checked, so no second refund or void is offered.
+  const unchecked = flag && (moneyRequests.state === 'failed' || requests.state === 'failed')
   const approve = useApproveRefund(schoolId)
   const decline = useDeclineRefund(schoolId)
   const withdraw = useWithdrawRefund(schoolId)
@@ -252,9 +256,9 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
   // Same day: the person who takes money may void it. After the day closes the principal does, and the office asks.
   const sameDay = paidOn === today
   const voidRight = reversalRight(personas, sameDay ? 'void-payment-same-day' : 'void-payment-after-close', flag)
-  const voidMode = status !== 'completed' || waiting ? null : voidRight === 'do' || decides(voidRight) ? 'do' : voidRight === 'ask' && askLive ? 'ask' : null
+  const voidMode = status !== 'completed' || waiting || unchecked ? null : voidRight === 'do' || decides(voidRight) ? 'do' : voidRight === 'ask' && askLive ? 'ask' : null
   const refundRight = reversalRight(personas, 'refund', flag)
-  const refundMode = !canRefund(payment) || waiting ? null : refundRight === 'do' || decides(refundRight) ? 'do' : refundRight === 'ask' && askLive ? 'ask' : null
+  const refundMode = !canRefund(payment) || waiting || unchecked ? null : refundRight === 'do' || decides(refundRight) ? 'do' : refundRight === 'ask' && askLive ? 'ask' : null
 
   const paper = (
     <ReceiptPaper
@@ -329,6 +333,9 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
           </span>
         </div>
       )}
+      <ReadFailed reads={[asRead(moneyRequests), asRead(requests), asRead(approvals)]} title={t('loadFailed.requests')} />
+      <ReadFailed reads={invoiceId ? [invoiceRead] : []} title={t('loadFailed.bill')} />
+      <ReadFailed reads={[asRead(delivery)]} title={t('loadFailed.delivery')} />
       {status === 'partially_refunded' && (
         <div className="rcp-note" role="status">
           <Undo2 aria-hidden="true" size={20} strokeWidth={1.75} />

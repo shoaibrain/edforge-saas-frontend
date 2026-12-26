@@ -363,6 +363,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return talk ? HttpResponse.json(talk.messages) : notFound(new URL(request.url).pathname)
     }),
     http.post('/api/messages/conversations/:id/read', () => HttpResponse.json({ lastReadSeq: 0 })),
+    http.get('/api/messages/inbox', () => HttpResponse.json({ items: [] })),
     http.get('/api/messages/system/inbox', () => (reader || persona === 'teacher' || persona === 'staff' ? HttpResponse.json({ items: sampleNotes(reader ?? (persona === 'staff' ? 'staff' : 'teacher')) }) : refused('FORBIDDEN'))),
     http.post('/api/messages/system/read', () => HttpResponse.json({ read: true })),
     // Who a staff member can write to.
@@ -733,6 +734,13 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return sheet ? HttpResponse.json(sheet) : notFound(new URL(request.url).pathname)
     }),
 
+    // Every boarder was in, and every house took its roll call: the approved Today draws nothing here.
+    http.get(`${A}/schools/:schoolId/residential-roll-call-alerts`, ({ request }) => {
+      if (family) return refused('PERMISSION_DENIED')
+      const q = new URL(request.url).searchParams
+      return HttpResponse.json({ date: q.get('date'), session: q.get('session'), absent: [], notTaken: [] })
+    }),
+
     // The health room: who is there this morning, and the medicine due.
     http.get(`${A}/health-room`, () => (family ? refused('PERMISSION_DENIED') : HttpResponse.json(healthDayFor(persona, TODAY)))),
     http.get(`${A}/health-room/visits/:visitId`, ({ params, request }) => {
@@ -764,7 +772,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
         studentId: params.studentId,
         items: [
           { collectorId: 'col-maya', name: 'Maya Carter', relationship: 'Aunt', kind: 'standing', status: 'active' },
-          { collectorId: 'col-robert', name: 'Robert Carter', relationship: 'Father', kind: 'standing', status: 'active' },
+          { collectorId: 'col-sarah', name: 'Sarah Carter', relationship: 'Mother', kind: 'standing', source: 'guardian', status: 'active' },
+          { collectorId: 'col-robert', name: 'Robert Carter', relationship: 'Father', kind: 'standing', source: 'guardian', status: 'active' },
           { collectorId: 'col-linda', name: 'Linda Carter', relationship: 'Grandmother', kind: 'standing', status: 'active' },
         ],
       }),
