@@ -30,7 +30,7 @@ const STUDENTS: Place = { label: 'Students', permission: VIEW('students') }
 
 /**
  * Design 2.0.2's places per role (places/nav.json, app/host.js sidebar): the dock's, then more, in the
- * Main list; Settings under the line. Health room and Collections have no page on
+ * Main list; Settings under the line. Health room has no page on
  * uat yet, so they are not drawn (config/nav-v2.ts ON_UAT and ROLE_ON_UAT).
  */
 const ROLE_PLACES: Partial<Record<E2ERole, Place[]>> = {
@@ -50,6 +50,7 @@ const ROLE_PLACES: Partial<Record<E2ERole, Place[]>> = {
     { label: 'Payments', permission: VIEW('billing') },
     { label: 'Bill students', permission: MANAGE_BILLING },
     { label: 'Fee setup', permission: MANAGE_BILLING },
+    { label: 'Collections', permission: VIEW('billing') },
     SETTINGS,
   ],
 }
