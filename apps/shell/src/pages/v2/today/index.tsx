@@ -3,6 +3,8 @@
  * page for the roles in `roles.ts` when the v2 switch is on (pages/v2/README.md);
  * every other role keeps the live page.
  */
+import { useSearch } from '@tanstack/react-router'
+import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useAssigned } from '../../../config/place-assignments'
 import { useAcadFlag } from '@edforge/abac'
 import { useAppStore } from '../../../stores/app.store'
@@ -16,6 +18,7 @@ import { TeacherCountdown } from './TeacherCountdown'
 import { units } from './roles'
 import { StaffPage } from './StaffPage'
 import { StudentPage } from './StudentPage'
+import { StudentRoomPage } from './StudentRoomPage'
 import { TeacherPage } from './TeacherPage'
 import { NewSchoolToday } from './NewSchoolToday'
 
@@ -36,9 +39,14 @@ export default function TodayV2() {
   const schoolId = useAppStore((s) => s.activeSchoolId)
   useAssigned()
   const role = v2Role(user, schoolId)
+  const { view } = useSearch({ strict: false }) as { view?: string }
+  const { isOn } = useFeatureSwitches()
   const busPages = useAcadFlag('acadBusPages')
   const root = useOffOffline()
   if (!schoolId || !role) return null
+  if (role === 'student' && view === 'my-room' && isOn('acadResidential') && isOn('acadResidentialFamily')) {
+    return <div data-unit="people-residence-student-room"><StudentRoomPage schoolId={schoolId} /></div>
+  }
   const unit = Object.entries(units).find(([, list]) => list.includes(role))?.[0]
   // Several views share this address: the root names the one drawn here, which the design gate reads.
   return <div ref={root} data-unit={unit} className="[&_[data-off]]:cursor-default [&_[data-off]]:opacity-45">{lensOf(role, schoolId, busPages)}</div>
