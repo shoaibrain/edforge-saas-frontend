@@ -172,6 +172,7 @@ const attendance = [
   read('useStudentDays', () => kinds.useStudentDays(S, 'x1', 'st1', week), '/academics/section-attendance/student/st1', { schoolId: S, sectionId: 'x1', startDate: week.from, endDate: week.to }),
   read('useSchoolDay', () => kinds.useSchoolDay(S, Y, DAY), '/academics/attendance/overview', { schoolId: S, academicYearId: Y, date: DAY }),
   read('useSchoolAbsences', () => kinds.useSchoolAbsences(S, DAY), '/academics/attendance', { schoolId: S, date: DAY, status: 'absent,excused', include: 'guardianContact', limit: 200 }),
+  read('useSchoolOutAndLate', () => kinds.useSchoolOutAndLate(S, DAY), '/academics/attendance', { schoolId: S, date: DAY, status: 'absent,excused,late,tardy', limit: 200 }),
   read('useAttendanceDue', () => kinds.useAttendanceDue(S, { mine: true }), '/academics/attendance/summary', { schoolId: S, view: 'backlog', teacher: 'me' }),
   read('useAttendanceFollowUps', () => kinds.useAttendanceFollowUps(S, { days: 3 }), '/academics/attendance/follow-ups', { schoolId: S, days: 3 }),
   read('useTakesAttendance', () => kinds.useTakesAttendance(S), '/schools/s1/configuration'),
@@ -190,6 +191,7 @@ const leave = [
   write('useDeclineStaffLeave', () => kinds.useDeclineStaffLeave(), { staffId: 't1', leaveId: 'v1', rejectionReason: 'Exam week' }, 'PATCH', '/staff/t1/leave/v1/reject', { rejectionReason: 'Exam week' }),
   write('useCancelStaffLeave', () => kinds.useCancelStaffLeave(), { staffId: 't1', leaveId: 'v1' }, 'PATCH', '/staff/t1/leave/v1/cancel', {}),
   read('useStudentLeaveQueue', () => kinds.useStudentLeaveQueue(S), '/academics/leave-requests', { schoolId: S }),
+  read('useStudentLeaveToday', () => kinds.useStudentLeaveToday(S, DAY), '/academics/leave-requests', { schoolId: S, from: DAY, to: DAY }),
   read('useStudentLeave', () => kinds.useStudentLeave(S, 'st1'), '/academics/students/st1/leave-requests', { schoolId: S }),
   write('useAskStudentLeave', () => kinds.useAskStudentLeave(S, 'st1'), { startDate: DAY }, 'POST', '/academics/students/st1/leave-requests?schoolId=s1', { startDate: DAY }),
   write('useDecideStudentLeave', () => kinds.useDecideStudentLeave(S), { studentId: 'st1', leaveId: 'v1', status: 'approved', version: 1 }, 'PATCH', '/academics/students/st1/leave-requests/v1?schoolId=s1', { status: 'approved', version: 1 }),
@@ -258,13 +260,6 @@ const meeting = [
   write('useCancelMeetingTime', () => kinds.useCancelMeetingTime(S, 'm1'), 'u1~1300', 'POST', `${P}/m1/slots/u1~1300/cancel?schoolId=${S}`),
 ]
 
-const G = `/academics/schools/${S}`
-const people = [
-  read('usePeopleTags', () => kinds.usePeopleTags(S), `${G}/tags`),
-  read('usePeopleGroups', () => kinds.usePeopleGroups(S), `${G}/groups`),
-  read('usePeopleGroupMembers', () => kinds.usePeopleGroupMembers(S, 'g1'), `${G}/groups/g1/members`),
-]
-
 const N = '/academics/notices'
 const F = '/academics/forms'
 const notice = [
@@ -273,7 +268,6 @@ const notice = [
   read('useNoticeReceipts', () => kinds.useNoticeReceipts(S, 'n1'), `${N}/n1/receipts`, { schoolId: S }),
   write('useCreateNotice', () => kinds.useCreateNotice(S), { title: 'Snow day' }, 'POST', `${N}?schoolId=s1`, { title: 'Snow day' }),
   write('useUpdateNotice', () => kinds.useUpdateNotice(S, 'n1'), { title: 'Snow day' }, 'PATCH', `${N}/n1?schoolId=s1`, { title: 'Snow day' }),
-  write('useSaveNotice', () => kinds.useSaveNotice(S), { noticeId: 'n1', title: 'Snow day' }, 'PATCH', `${N}/n1?schoolId=s1`, { title: 'Snow day' }),
   write('useAcknowledgeNotice', () => kinds.useAcknowledgeNotice(S), 'n1', 'POST', `${N}/n1/acknowledge?schoolId=s1`),
   read('useForms', () => kinds.useForms(S), F, { schoolId: S }),
   read('useForm', () => kinds.useForm(S, 'g1'), `${F}/g1`, { schoolId: S }),
@@ -388,7 +382,7 @@ const calendar = [
   write('useRemoveCalendarEvent', () => kinds.useRemoveCalendarEvent(S), { date: DAY, eventKey: 'other.0a1b2c3d4e.0' }, 'DELETE', `/schools/s1/calendar-dates/${DAY}/events/other.0a1b2c3d4e.0`),
 ]
 
-const ROWS: Row[] = [calendar, timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document, ...people, healthRoom].flat()
+const ROWS: Row[] = [calendar, timetable, approval, student, enrollment, contact, staff, section, course, exam, attendance, leave, room, transport, loan, meeting, notice, message, inquiry, document, healthRoom].flat()
 
 const switches = (on: boolean) => Object.fromEntries(FEATURE_KEYS.map((key) => [key, on]))
 function mount<T>(use: () => T, on: Record<string, boolean> = switches(true)) {

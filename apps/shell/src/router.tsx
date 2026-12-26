@@ -69,6 +69,7 @@ const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => (
 const ForgotPasswordPage = lazyRouteComponent(() => import('./components/layout/ForgotPasswordPage'), 'ForgotPasswordPage')
 const PublicLayout = lazyRouteComponent(() => import('./components/public/PublicLayout'), 'PublicLayout')
 const PrivacyPage = lazyRouteComponent(() => import('./components/public/pages/PrivacyPage'))
+const VerifyPaperRoute = lazyRouteComponent(() => import('./components/public/verify/VerifyPaperRoute'))
 const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
@@ -410,6 +411,14 @@ const securityLandingRoute = createRoute({
   component: SecurityLandingPage,
 })
 
+// A printed paper's QR code opens this: public, outside every layout.
+const verifyPaperRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/verify/$token',
+  component: VerifyPaperRoute,
+  errorComponent: PublicErrorBoundary,
+})
+
 // A school's public inquiry link: outside the app frame, no sign-in.
 const publicInquiryRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -430,6 +439,7 @@ const authCallbackRoute = createRoute({
 // ONBOARDING ROUTE — child of rootRoute (no AppShell wrapper)
 // ============================================================================
 
+const ChildLeave = lazy(() => import('./pages/v2/leave/ChildLeave'))
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 
 const onboardingRoute = createRoute({
@@ -517,6 +527,16 @@ const homeRedirect = (user: Parameters<typeof v2Role>[0], schoolId: Parameters<t
 function HomeRoute() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
+  const { leave } = homeRoute.useSearch()
+  const navigate = useNavigate()
+  // A parent asks for a child's leave here (place today/ask-child-leave).
+  if (leave !== undefined && v2FrameOn()) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <ChildLeave childId={leave || undefined} onChild={(id) => void navigate({ to: '/home', search: { leave: id }, replace: true })} />
+      </Suspense>
+    )
+  }
   const to = homeRedirect(user, schoolId)
   return to ? <Navigate to={to} replace /> : <TodayPlace />
 }
@@ -524,6 +544,7 @@ function HomeRoute() {
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
+  validateSearch: (search: Record<string, unknown>): { leave?: string } => (typeof search.leave === 'string' ? { leave: search.leave } : {}),
   // Someone sent elsewhere never sees a Today page, so none is fetched for them.
   component: Object.assign(HomeRoute, {
     preload: async () => {
@@ -786,14 +807,6 @@ const calendarRoute = createRoute({
   validateSearch: validateCalendarSearch,
 })
 
-// Who answered and the notice board (design place who-answered); /messages/sent/all is the board with
-// nothing chosen. No page until roles.ts lists a role.
-const messagesSentOneRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/messages/sent/$sendId',
-  component: placePage('who-answered', NotFound),
-})
-
 // Messages (design v2): every role writes and reads here.
 const messagesRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -804,15 +817,6 @@ const messagesRoute = createRoute({
     ...(typeof search.c === 'string' ? { c: search.c } : {}),
     ...(typeof search.about === 'string' ? { about: search.about } : {}),
   }),
-})
-
-// Write a notice (design place send-to-families, view notice): a v2 page only. roles.ts lists who
-// writes one; anyone else reaches the same page, which tells them only they do.
-const SendToFamiliesBefore = lazy(() => import('./pages/v2/send-to-families'))
-const sendToFamiliesRoute = createRoute({
-  getParentRoute: () => protectedRoute,
-  path: '/messages/send',
-  component: placePage('send-to-families', SendToFamiliesBefore),
 })
 
 // The design's address for a parent's Fees. A role with no v2 page goes to the old one's address.
@@ -1009,6 +1013,7 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   forgotPasswordRoute,
   authCallbackRoute,
+  verifyPaperRoute,
   onboardingRoute,
   publicInquiryRoute,
   publicRoute.addChildren([
@@ -1049,9 +1054,7 @@ const routeTree = rootRoute.addChildren([
     absenceNotesRoute,
     academicsRoute,
     calendarRoute,
-    messagesSentOneRoute,
     messagesRoute,
-    sendToFamiliesRoute,
     feesRoute,
     financeRoute,
     ...shellLegacyRoutes,

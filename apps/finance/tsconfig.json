@@ -22,6 +22,7 @@
     }
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist"]
+  // Reads the whole sample school (test-utils/mocks), which no app type-checks: vitest runs it.
+  "exclude": ["node_modules", "dist", "src/routes/billing/payments/__tests__/payments.sample-school.test.tsx"]
 }
 

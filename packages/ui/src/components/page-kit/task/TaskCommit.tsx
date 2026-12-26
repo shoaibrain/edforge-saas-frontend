@@ -15,7 +15,7 @@
  *   no foot, the outcome's own buttons carry on.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { CircleAlert, X, type LucideIcon } from "lucide-react";
+import { CircleAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn, focusRingInset } from "../../../utils";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
@@ -38,8 +38,8 @@ export interface TaskCommitProps {
   outcome?: ReactNode;
   /** Why the commit can't run yet; replaces the outcome. */
   blocked?: ReactNode;
-  /** The way out ("Cancel"). The page asks before discarding changes. Its glyph is X, or a back chevron when the way out is the place the task came from. */
-  wayOut?: Omit<TaskCommitAction, "icon"> & { icon?: LucideIcon };
+  /** The way out ("Cancel"). The page asks before discarding changes. */
+  wayOut?: TaskCommitAction;
   /** The quiet choice ("Keep as draft"). */
   quiet?: TaskCommitAction;
   /** The one filled button, naming the result with its count. Left out while there is nothing to commit (a question to answer first, no access): the foot is the way out alone. */
@@ -111,7 +111,6 @@ export function TaskCommit({
   ) : (
     (blocked ?? outcome)
   );
-  const WayOutIcon = wayOut?.icon ?? X;
   const enabled = commit?.enabled !== false && !blocked && !busy;
   const lineId = failed
     ? "task-commit-failed"
@@ -165,7 +164,7 @@ export function TaskCommit({
           focusRingInset,
         )}
       >
-        <WayOutIcon
+        <X
           aria-hidden="true"
           className={cn(
             "text-[rgb(var(--tint))]",

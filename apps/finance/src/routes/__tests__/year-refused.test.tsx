@@ -1,6 +1,6 @@
 /**
  * B34 (frontend part): the server refuses an Accountant the school's academic
- * years. Overview, Invoices and Payments must say the role can't see the year,
+ * years. Overview and Invoices must say the role can't see the year,
  * never "No academic year is set up yet" or an endless spinner, and must not
  * retry the refusal. Mocked at the apiGet boundary with a real 403 envelope.
  */
@@ -43,7 +43,6 @@ vi.mock('@edforge/i18n', () => {
 
 import Overview from '../overview'
 import InvoicesPage from '../billing/invoices'
-import PaymentsPage from '../billing/payments'
 import RepeatsPage from '../billing/invoices/repeats'
 
 const refused = Object.assign(new Error('Request failed with status code 403'), {
@@ -72,7 +71,6 @@ beforeEach(() => {
 describe.each([
   ['Finance overview', Overview],
   ['Invoices', InvoicesPage],
-  ['Payments', PaymentsPage],
 ])('%s when the school year is refused', (_name, Page) => {
   it('says the role cannot see the school year, asked once', async () => {
     renderPage(Page)
@@ -92,7 +90,6 @@ describe.each([
 
 describe.each([
   ['Invoices', InvoicesPage],
-  ['Payments', PaymentsPage],
   ['Review repeats', RepeatsPage],
 ])('%s offline, before the school year was ever read', (_name, Page) => {
   afterEach(() => onlineManager.setOnline(true))

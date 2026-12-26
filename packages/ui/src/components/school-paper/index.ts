@@ -1,8 +1,8 @@
 export { IdCard, type IdCardProps, type IdCardField, type IdCardSide, type IdCardHolder } from './IdCard'
 export { SchoolPaperPreview, type SchoolPaperPreviewProps } from './SchoolPaperPreview'
 export {
-  PAPER,
   brandFromSchool,
+  PAPER,
   contrastRatio,
   inkOnFill,
   inkOnPaper,
@@ -15,7 +15,6 @@ export {
   type SchoolBrandSource,
   type SchoolPaperBrand,
 } from './brand'
-export { NoticeCircular, type NoticeCircularProps } from './NoticeCircular'
 export { CheckCode, type CheckCodeProps } from './CheckCode'
 export { checkAddress, standInModules } from './check-code'
 export { qrModules } from './qr-code'

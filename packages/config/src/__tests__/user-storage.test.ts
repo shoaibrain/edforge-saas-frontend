@@ -8,7 +8,6 @@ import {
   onboardingSessionKey,
   paymentCallbackKey,
   isOwnDraft,
-  noticeDraftKey,
   purgeForeignDrafts,
   purgeUserScopedStorage,
   registerDraftSender,
@@ -132,16 +131,5 @@ describe('draft owners and unsent roll calls (S1-10)', () => {
     const off2 = registerDraftSender(async () => localStorage.setItem(key, roll(me, false)))
     expect(await sendUnsentDrafts()).toBe(0)
     off2()
-  })
-})
-
-describe('a notice being written', () => {
-  it('is kept when a session expires, and removed on sign-out', () => {
-    const key = noticeDraftKey('u-1', 'sch-1')
-    localStorage.setItem(key, '{}')
-    purgeUserScopedStorage({ keepDrafts: true })
-    expect(localStorage.getItem(key)).toBe('{}')
-    purgeUserScopedStorage()
-    expect(localStorage.getItem(key)).toBeNull()
   })
 })

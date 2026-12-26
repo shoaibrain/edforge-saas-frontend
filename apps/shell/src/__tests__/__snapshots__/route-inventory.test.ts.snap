@@ -100,8 +100,6 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /inquire/$token
 /login
 /messages
-/messages/send
-/messages/sent/$sendId
 /onboarding
 /parent-portal
 /parent-portal/attendance
@@ -163,5 +161,6 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /student-portal/attendance  → /student-portal
 /student-portal/grades  → /student-portal
 /student-portal/schedule  → /student-portal
-/terms"
+/terms
+/verify/$token"
 `;

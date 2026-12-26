@@ -14,7 +14,7 @@
 import { sampleNotes, sampleNotices, sampleOfficeTalks, sampleStaffTalks, sampleTalks } from '../fixtures/sample-school/messages'
 import { http, HttpResponse, type HttpHandler } from 'msw'
 import { BUS_LOCATION_CONSENT_VERSION, PLATFORM_ATTENDANCE_COUNTING_POLICY } from '@aibrains/shared-types'
-import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, NoticeResponseDto, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto, Payment } from '@aibrains/shared-types'
+import type { AttendancePolicyResponseDto, DashboardSummary, ExamScoreResponseDto, Payment, SchoolConfigResponseDto, StaffAttendanceDayDto, StaffAttendanceEntryDto, TripViewDto } from '@aibrains/shared-types'
 import {
   classByKey,
   SAMPLE,
@@ -42,6 +42,7 @@ import {
   STAFF_LEAVE,
   STAFF_LEAVE_HISTORY,
   STUDENT_LEAVE,
+  EARLIER_LEAVE,
   ownLeave,
   studentLeaveQueue,
   attendanceOverview,
@@ -67,6 +68,7 @@ import {
   staffSummary,
   todaySummary,
   absences,
+  lates,
 } from '../fixtures/sample-school/day'
 import { HOLDS, sampleAbsenceTemplate, sampleAbsences, sampleTextQueue } from '../fixtures/sample-school/absence-notes'
 import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } from '../fixtures/sample-school/meetings'
@@ -87,7 +89,6 @@ import { FALL_CARDS } from '../fixtures/sample-school/result-cards'
 import { GRADING_POLICY } from '../fixtures/sample-school/scores'
 import { staffTaps, studentTaps } from '../fixtures/sample-school/gate'
 import { approvalsInbox, schoolSearch } from '../fixtures/sample-school/waiting'
-import { groupMembers, sampleGroups, sampleTags, savedNotice } from '../fixtures/sample-school/notices'
 
 const A = '/api/academics'
 const TODAY = SAMPLE.now.date
@@ -295,7 +296,6 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
   const family = persona === 'parent' || persona === 'student'
   let day = staffAttendanceDay()
   let trip = tripAt(now)
-  let notice: NoticeResponseDto | undefined
   let times = meetingTimes()
   let consent = me?.staffId && SAMPLE_ROUTES.some((r) => r.driverStaffId === me.staffId) ? consentOf(me.staffId) : null
   // The one student who signs in (the design's Ethan Carter) sees their own record and classes only.
@@ -355,9 +355,6 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
 
   return [
-    // The notice board is the leaders' and the office's; other readers get their own notices below.
-    http.get(`${A}/notices`, () => (['admin', 'principal', 'vp', 'vice-principal', 'staff'].includes(persona ?? '') ? HttpResponse.json(boardList()) : undefined)),
-    http.get(`${A}/notices/:noticeId/receipts`, ({ params }) => HttpResponse.json(boardReceipts(String(params.noticeId)))),
     ...coverHandlers({ persona }),
     http.get('/api/messages/conversations', () => (reader || colleague || answersForOffice ? HttpResponse.json({ items: talks.map((t) => t.conversation) }) : refused('FORBIDDEN'))),
     http.get('/api/messages/conversations/:id/messages', ({ params, request }) => {
@@ -423,6 +420,9 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get(`${A}/transport/aide-gaps`, () => HttpResponse.json({ items: [{ routeId: 'bus-3', busLabel: 'Bus 3', provider: 'Pine Valley Coaches', coveredThisMorningBy: 'Nathan Lawson' }] })),
     // The school's colour, which its crest is drawn in.
     http.get('/api/schools/:schoolId/branding', () => HttpResponse.json({ branding: { formalName: SAMPLE.school.name, tagline: 'Learning with purpose', addressLines: ['240 Linden Street, Ridgeton, CO'], phone: '(970) 555-0145', colorPalette: { primary: '#1d3a6e' } }, urls: {} })),
+    // The notice board is the leaders' and the office's; other readers fall through to their own notices.
+    http.get(`${A}/notices`, () => (['admin', 'principal', 'vp', 'vice-principal', 'staff'].includes(persona ?? '') ? HttpResponse.json(boardList()) : undefined)),
+    http.get(`${A}/notices/:noticeId/receipts`, ({ params }) => HttpResponse.json(boardReceipts(String(params.noticeId)))),
     http.get(`${A}/notices/:noticeId/readers`, ({ params, request }) => {
       if (family) return refused('NOTICE_READERS_STAFF_ONLY')
       const posted = classroomNoticeReaders(String(params.noticeId))
@@ -464,7 +464,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       const q = new URL(request.url).searchParams
       return HttpResponse.json({ items: studentLeaveQueue(view, { status: q.get('status'), from: q.get('from'), to: q.get('to') }) })
     }),
-    http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: STUDENT_LEAVE.filter((l) => l.studentId === params.studentId) })),
+    http.get(`${A}/students/:studentId/leave-requests`, ({ params }) => HttpResponse.json({ items: [...STUDENT_LEAVE, ...EARLIER_LEAVE].filter((l) => l.studentId === params.studentId) })),
 
     http.get(`${A}/exam-duties/mine`, ({ request }) => HttpResponse.json(ownProctorDuties(persona, new URL(request.url).searchParams.get('date')))),
     // The overview drawing: three applications open, the oldest from February 6.
@@ -516,11 +516,14 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     http.get('/api/schools/:schoolId/search', search(schoolSearch.identity)),
     http.get('/api/finance/schools/:schoolId/search', (info) => (readsMoney(persona) ? search(schoolSearch.finance)(info) : refused('SEARCH_NOT_PERMITTED'))),
 
-    http.get(`${A}/students/:studentId/sections`, ({ params, request }) =>
-      ethan && params.studentId === ethan.id
-        ? HttpResponse.json(ownSections())
-        // His sister's homework isn't drawn: she has none here.
-        : ownChildren?.has(String(params.studentId)) ? HttpResponse.json([]) : notFound(new URL(request.url).pathname)),
+    http.get(`${A}/students/:studentId/sections`, ({ params, request }) => {
+      if (ethan && params.studentId === ethan.id) return HttpResponse.json(ownSections())
+      // His sister's homework isn't drawn: she has none here.
+      if (ownChildren?.has(String(params.studentId))) return HttpResponse.json([])
+      // Staff see any student's classes; only the grade is read from them here.
+      const s = family ? undefined : students.find((x) => x.id === params.studentId)
+      return s ? HttpResponse.json([{ studentId: s.id, currentGradeLevel: studentDto(s).currentGradeLevel }]) : notFound(new URL(request.url).pathname)
+    }),
     // This morning's mark, for a parent's own children.
     http.get(`${A}/students/:studentId/attendance`, ({ params, request }) => {
       const mark = persona === 'parent' ? childMarks().get(String(params.studentId)) : undefined
@@ -556,22 +559,6 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return HttpResponse.json(page(SECTIONS.map((s) => s.dto).filter((s) => !teacherId || s.primaryTeacherId === teacherId), url, 200))
     }),
     // Before sections/:sectionId, which would read these words as an id.
-    // Who a notice can go to besides grades and classrooms, and the notice itself as the server keeps it.
-    http.get(`${A}/schools/:schoolId/tags`, () => HttpResponse.json(sampleTags())),
-    http.get(`${A}/schools/:schoolId/groups`, () => HttpResponse.json(sampleGroups())),
-    http.get(`${A}/schools/:schoolId/groups/:groupId/members`, () => HttpResponse.json(groupMembers(now))),
-    http.post(`${A}/notices`, async ({ request }) => {
-      notice = savedNotice((await request.json()) as Record<string, unknown>, now)
-      return HttpResponse.json(notice, { status: 201 })
-    }),
-    http.get(`${A}/notices/:noticeId`, ({ params, request }) => (notice?.noticeId === params.noticeId ? HttpResponse.json(notice) : notFound(new URL(request.url).pathname))),
-    http.patch(`${A}/notices/:noticeId`, async ({ params, request }) => {
-      const body = (await request.json()) as Record<string, unknown>
-      if (!notice || notice.noticeId !== params.noticeId) return notFound(new URL(request.url).pathname)
-      if (body.version !== notice.version) return HttpResponse.json({ code: 'NOTICE_CHANGED', message: 'The notice changed' }, { status: 409 })
-      notice = savedNotice(body, now, notice)
-      return HttpResponse.json(notice)
-    }),
     http.get(`${A}/sections/summary`, ({ request }) => onlyToday(request, () => sectionsSummary(new URL(request.url).searchParams.get('teacher') === 'me' ? me?.staffId ?? '-' : undefined))),
     http.get(`${A}/sections/grade-mismatches`, () => HttpResponse.json(gradeMismatches())),
     http.get(`${A}/sections/:sectionId/students`, ({ params, request }) => {
@@ -644,7 +631,14 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     }),
     // Nobody has an alert here; the Take attendance `alert` state names one.
     http.get(`${A}/schools/:schoolId/health-alerts`, () => HttpResponse.json({ items: [] })),
-    http.get(`${A}/attendance`, ({ request }) => HttpResponse.json({ items: (new URL(request.url).searchParams.get('date') ?? TODAY) === TODAY ? absences() : [], hasMore: false })),
+    http.get(`${A}/attendance`, ({ request }) => {
+      const q = new URL(request.url).searchParams
+      // Late arrivals only for a read that asks for them.
+      const late = q.get('status')?.split(',').includes('late') ? lates() : []
+      // Guardians' phones leave the server only when asked for.
+      const out = q.get('include') === 'guardianContact' || !q.get('status') ? absences() : absences().map(({ guardianContact: _, ...r }) => r)
+      return HttpResponse.json({ items: (q.get('date') ?? TODAY) === TODAY ? [...out, ...late] : [], hasMore: false })
+    }),
     http.get(`${A}/attendance/policy`, () => HttpResponse.json(policy())),
     http.get(`${A}/attendance/presence-locks`, ({ request }) => HttpResponse.json({ schoolId: SAMPLE.school.id, date: new URL(request.url).searchParams.get('date') ?? TODAY, locks: [] })),
     // Who is out today; other attendance lists are not held here.

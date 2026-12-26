@@ -8,20 +8,19 @@
  */
 
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
-import type { SectionAttendanceResponseDto, SendStaffMessageDto, StaffMessageSendDto } from '@aibrains/shared-types'
-import { SAMPLE, classByKey, name, relatedId, studentNamed, studentsOf, sampleFamily, workspaceSettingsDto, staffDto, staffNamed, userIdOf, academicYearDto } from '../fixtures/sample-school'
-import { SECTIONS, addDays, at, attendanceOverview, lessonSectionDto, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay } from '../fixtures/sample-school/day'
+import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
+import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto } from '../fixtures/sample-school'
+import { addDays, at, attendanceOverview, periodsOn, rosterDto, sectionById, sectionsSummary, staffAttendanceDay, SECTIONS, lessonSectionDto, courseDto } from '../fixtures/sample-school/day'
 import { MANY_EXAMS, examsFor } from '../fixtures/sample-school/exams'
 import { SCIENCE_SCORES_ALL } from '../fixtures/sample-school/scores'
 import { secondRecords, studentListItem, studentsListed } from '../fixtures/sample-school/students'
 import { childBus, tripAt } from '../fixtures/sample-school/transport'
-import { CHANGED_BODY, DRAWN_NOTICE, drawnNotice, sampleTags } from '../fixtures/sample-school/notices'
 import { PAID_RECEIPT, refundedPayment, voidedPayment, waitingRefund } from '../fixtures/sample-school/receipts'
 import { timetableHandlers, winterPaperHandlers } from './sample-school-timetable'
+import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
+import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
-import { scoresAsked, SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, switchesOn, configuration } from './sample-school'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
-import { MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
 
@@ -133,6 +132,8 @@ const exams = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academi
 
 const failed = (what: string) => () => HttpResponse.json({ message: `${what} could not be read` }, { status: 500 })
 const forbidden = () => HttpResponse.json({ code: 'FORBIDDEN', message: 'Permission denied' }, { status: 403 })
+const paperCheck = (answer: Parameters<typeof http.get>[1]) => http.get('/api/tenants/verify/:token', answer)
+const checkedPaper = (status: 'valid' | 'revoked' | 'expired') => ({ status, schoolName: SAMPLE.school.name, documentType: 'leaving_letter', paperNumber: 'TC-2026-0042', holderName: 'Aidan S.' })
 
 /** One class's students and its marks. The class itself is still served in every state: each draws its name. */
 const roster = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/sections/:sectionId/students', answer)
@@ -258,27 +259,6 @@ const collectors = (answer: Parameters<typeof http.get>[1]) => http.get('/api/ac
 
 /** The moment and the last place the lost-signal states draw. */
 export const SIGNAL_LOST = { driver: { now: at(TODAY, '08:20'), last: at(TODAY, '08:03') }, parent: { now: at(TODAY, '08:10'), last: at(TODAY, '08:03') } } as const
-
-const NOTICE = 'final-notices-compose'
-const drawn = (...args: Parameters<typeof drawnNotice>) => http.get(`/api/academics/notices/${DRAWN_NOTICE}`, () => HttpResponse.json(drawnNotice(...args)))
-/**
- * The conflict: the live notice as it was opened, then, in the seconds after Save is refused, Daniel
- * Okafor's edit of 10:41 AM. Held by the time of the refusal, so every capture starts on the notice as opened.
- */
-function changedUnderneath(): HttpHandler[] {
-  let refusedAt = 0
-  const refused = () => Date.now() - refusedAt < 10_000
-  const live = { status: 'published' as const, updatedAt: '2027-02-10T15:00:00.000Z' }
-  return [
-    http.get(`/api/academics/notices/${DRAWN_NOTICE}`, () => HttpResponse.json(refused() ? drawnNotice('bus', { ...live, body: CHANGED_BODY, version: 4, updatedAt: '2027-02-10T17:41:00.000Z' }) : drawnNotice('bus', live))),
-    http.patch(`/api/academics/notices/${DRAWN_NOTICE}`, () => {
-      refusedAt = Date.now()
-      return HttpResponse.json({ code: 'NOTICE_CHANGED', message: 'The notice changed' }, { status: 409 })
-    }),
-  ]
-}
-const noticesOff = http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { acadNotices: false } }))
-const publishFails = http.patch(`/api/academics/notices/${DRAWN_NOTICE}`, () => HttpResponse.json({ message: 'unavailable' }, { status: 503 }))
 
 /** A quiet morning: every class took attendance, no leave is waiting, every exam paper is written. */
 const QUIET_MORNING: readonly HttpHandler[] = [
@@ -529,6 +509,11 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+/** The History classes Add a course draws beside each grade's teacher. */
+const historyIn = (classKey: '9A' | '10A', teacher: string) => ({ classKey, subject: 'History', area: 'social_studies' as const, teacher, meets: [] })
+const HISTORY_LESSONS = [historyIn('9A', 'Mark Bishop'), historyIn('10A', 'Nicole Doyle')]
+const HISTORY = { ...courseDto(HISTORY_LESSONS[0]), courseId: 'course-history', courseCode: 'HIS', gradeLevels: HISTORY_LESSONS.map((l) => courseDto(l).gradeLevels![0]) }
+const HISTORY_CLASSES = HISTORY_LESSONS.map((l, i) => ({ ...lessonSectionDto(l), sectionId: `section-history-${i}`, courseId: HISTORY.courseId, courseCode: HISTORY.courseCode }))
 /** The Collections report as the approved screen draws it: six months billed, what is still out of the last three, and the classes behind. */
 function collectionsSummary(big: boolean) {
   const scale = (v: number) => Math.round((v * (big ? 5.5073 : 1)) / 10) * 10
@@ -615,9 +600,6 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
 }
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
-  'final-notices-board:default': [],
-  'final-notices-board:empty': [http.get(`${A}/notices`, () => HttpResponse.json({ items: [] }))],
-  'final-notices-board:error': [http.get(`${A}/notices`, failed('Notices'))],
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
@@ -691,16 +673,6 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${MESSAGES}:loading`]: inbox(held),
   [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
   [`${MESSAGES}:offline`]: [],
-  [`${NOTICE}:default`]: [drawn('bus')],
-  [`${NOTICE}:scheduled`]: [drawn('scheduled')],
-  [`${NOTICE}:staff`]: [drawn('staff')],
-  [`${NOTICE}:too-large`]: [drawn('tag'), http.get('/api/academics/schools/:schoolId/tags', () => HttpResponse.json(sampleTags(3240)))],
-  [`${NOTICE}:empty`]: [],
-  [`${NOTICE}:loading`]: [http.get('/api/tenants/my/settings', held)],
-  [`${NOTICE}:error`]: [drawn('bus'), publishFails],
-  [`${NOTICE}:offline`]: [drawn('bus')],
-  [`${NOTICE}:conflict`]: changedUnderneath(),
-  [`${NOTICE}:off`]: [noticesOff],
   [`${MESSAGES}:big`]: [],
   [`${MESSAGES}:second`]: [],
   'final-notices-board:default': [],
@@ -721,6 +693,13 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${LEAVE_SCHOOL}:done`]: [withdraw(() => new HttpResponse(null, { status: 204 }))],
 
   'pending-forms-compose:default': [http.get('/api/academics/forms/:formId', ({ params }) => (params.formId === DRAFT_FORM ? HttpResponse.json(draftForm()) : undefined))],
+  // A printed paper's check, by a visitor who is signed out.
+  'final-verify-paper:genuine': [paperCheck(() => HttpResponse.json(checkedPaper('valid')))],
+  'final-verify-paper:withdrawn': [paperCheck(() => HttpResponse.json(checkedPaper('revoked')))],
+  'final-verify-paper:run-out': [paperCheck(() => HttpResponse.json({ ...checkedPaper('expired'), documentType: 'student_id_card', paperNumber: 'ID-2025-0412', holderName: 'Ethan C.' }))],
+  'final-verify-paper:not-verified': [paperCheck(() => new HttpResponse(null, { status: 404 }))],
+  'final-verify-paper:try-again': [paperCheck(() => new HttpResponse(null, { status: 503 }))],
+  'final-verify-paper:loading': [paperCheck(held)],
   'final-inquiries-public-form:default': [
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
   ],
@@ -940,6 +919,13 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${CLASSES}:offline`]: [],
   [`${CLASSES}:no-classwork`]: noClasswork,
   [`${CLASSES}:reminded`]: reminders,
+  // As drawn: 42 courses with History for Grades 9 and 10, and a school that offers Grades 6 to 10.
+  ['academics-curriculum-add-course:default']: [
+    http.get('/api/academics/courses/code-availability', () => HttpResponse.json({ code: 'PFN', available: true })),
+    http.get('/api/schools/:schoolId', () => HttpResponse.json({ ...schoolDto(), enabledGradeLevels: GRADE_LEVEL_OPTIONS.filter((o) => /^Grade ([6-9]|10)$/.test(o.label)).map((o) => o.value) })),
+    http.get('/api/academics/courses', () => HttpResponse.json({ items: [HISTORY, ...Array.from({ length: 41 }, (_, i) => ({ ...courseDto(LESSONS[i % LESSONS.length]), courseId: `course-${i}`, courseCode: `C${i + 100}` }))], hasMore: false, total: 42 })),
+    http.get('/api/academics/sections', () => HttpResponse.json({ items: [...SECTIONS.map((s) => s.dto), ...HISTORY_CLASSES], hasMore: false, total: SECTIONS.length + HISTORY_CLASSES.length })),
+  ],
   [`${CLASSES}:empty`]: [classes(() => HttpResponse.json({ items: [], hasMore: false, total: 0 })), http.get('/api/academics/courses', () => HttpResponse.json({ items: [], hasMore: false, total: 0 }))],
   [`${CLASSES}:error`]: [classes(failed('Classes'))],
   [`${CLASSES}:no-access`]: noClasses,
