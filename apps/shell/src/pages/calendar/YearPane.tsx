@@ -1,5 +1,5 @@
 /**
- * Year (#717 CA-04, board N3): twelve BS months from one read per layer over
+ * Year (#717 CA-04, board N3): the school calendar's twelve months from one read per layer over
  * the whole year (one ledger read). Closed days and school days come from the
  * ledger, exam days from exam windows (not the single marks-due and
  * report-card dates), term labels from the grading periods. Figures the data
@@ -7,7 +7,7 @@
  */
 import { useMemo } from 'react'
 import { YearView, type YearDayMarks, type YearMonthInfo } from '@edforge/ui'
-import { addIsoDays, bsRange } from '@edforge/date-utils'
+import { addIsoDays, type SchoolMonths } from '@edforge/date-utils'
 import type { YearData } from '../../lib/calendar/useCalendarRanges'
 import { usePageText } from './text'
 
@@ -22,7 +22,7 @@ export interface YearPaneProps {
 const CLOSED = new Set(['holiday', 'vacation', 'break', 'non_instructional'])
 const DEADLINE = /:(marks|cards)$/
 
-function yearFigures(year: number, data: YearData | undefined, today: string) {
+function yearFigures(year: number, data: YearData | undefined, today: string, calendar: SchoolMonths) {
   const marks: Record<string, YearDayMarks> = {}
   const months: Partial<Record<number, YearMonthInfo>> = {}
   if (!data) return { marks, months, totals: null }
@@ -35,7 +35,7 @@ function yearFigures(year: number, data: YearData | undefined, today: string) {
   }
   const ledger = Object.keys(data.days).length > 0
   for (let month = 1; month <= 12; month++) {
-    const range = bsRange(year, month)
+    const range = calendar.range(year, month)
     if (!range) continue
     let best: { name: string; overlap: number; current: boolean } | undefined
     for (const t of data.terms) {
@@ -62,7 +62,7 @@ function yearFigures(year: number, data: YearData | undefined, today: string) {
 
 export default function YearPane({ year, data, today, loading, onSelectMonth }: YearPaneProps) {
   const text = usePageText()
-  const { marks, months, totals } = useMemo(() => yearFigures(year, data, today), [year, data, today])
+  const { marks, months, totals } = useMemo(() => yearFigures(year, data, today, text.months), [year, data, today, text.months])
   const terms = data?.terms.filter((t) => t.start <= data.range.end && t.end >= data.range.start).length ?? 0
   const n = (count: number) => ({ count, n: text.n(count) })
   const summary = totals ? (

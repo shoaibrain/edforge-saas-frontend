@@ -309,6 +309,8 @@ export {
   type EventChipProps,
   type CalendarEvent,
   type CalendarRole,
+  CalendarSystemProvider,
+  useSchoolMonths,
   type CalendarView,
   type WeekViewProps,
   type DayViewProps,

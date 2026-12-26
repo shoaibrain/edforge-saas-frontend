@@ -8,7 +8,7 @@
 import { useEffect, useMemo } from 'react'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createRequestGate } from '@edforge/api-client/request-gate'
-import { bsRange, type IsoRange } from '@edforge/date-utils'
+import { bsRange, type IsoRange, type SchoolMonths } from '@edforge/date-utils'
 import { mergeRange, type CalendarSource, type RangeView, type SourceChunk, type SourceRead, type SourceWords } from './source'
 import type { LayerId } from './search'
 
@@ -86,8 +86,9 @@ export function useCalendarYear(
   year: number | null,
   layers: readonly LayerId[],
   words: Pick<SourceWords, 'closed'>,
+  rangeOf: SchoolMonths['range'] = bsRange,
 ) {
-  const range = useMemo(() => (year == null ? null : bsRange(year)), [year])
+  const range = useMemo(() => (year == null ? null : rangeOf(year)), [year, rangeOf])
   const ranges = useMemo(() => (range ? [range] : []), [range])
   const { views, ...state } = useRangeViews(source, schoolId, ranges, layers, words)
   const data: YearData | undefined = range && views[0] && year != null ? { year, range, ...views[0] } : undefined
@@ -95,8 +96,8 @@ export function useCalendarYear(
 }
 
 /** The year's days ledger alone, shared with the Year view's cache; off without the closures layer. */
-export function useYearLedger(source: CalendarSource, schoolId: string | null, year: number | null, enabled: boolean) {
-  const range = year == null ? null : bsRange(year)
+export function useYearLedger(source: CalendarSource, schoolId: string | null, year: number | null, enabled: boolean, rangeOf: SchoolMonths['range'] = bsRange) {
+  const range = year == null ? null : rangeOf(year)
   const read = schoolId && range ? source.ledger(schoolId, range) : null
   const query = useQuery({
     ...(read ? queryOptions(read) : { queryKey: ['calendar', 'ledger', 'none'], queryFn: async () => ({}) as SourceChunk }),
@@ -111,11 +112,12 @@ export function useCalendarMonths(
   months: readonly BsMonth[],
   layers: readonly LayerId[],
   words: Pick<SourceWords, 'closed'>,
+  { rangeOf = bsRange }: { rangeOf?: SchoolMonths['range'] } = {},
 ) {
   const queryClient = useQueryClient()
   const ranges = useMemo(
-    () => months.map((m) => ({ month: m, range: bsRange(m.year, m.month) })).filter((r): r is { month: BsMonth; range: IsoRange } => !!r.range),
-    [months],
+    () => months.map((m) => ({ month: m, range: rangeOf(m.year, m.month) })).filter((r): r is { month: BsMonth; range: IsoRange } => !!r.range),
+    [months, rangeOf],
   )
   const isoRanges = useMemo(() => ranges.map((r) => r.range), [ranges])
   const { views, ...state } = useRangeViews(source, schoolId, isoRanges, layers, words)
@@ -125,11 +127,11 @@ export function useCalendarMonths(
     const first = ranges[0].month
     const last = ranges[ranges.length - 1].month
     for (const m of [shiftMonth(first, -1), shiftMonth(last, 1)]) {
-      const range = bsRange(m.year, m.month)
+      const range = rangeOf(m.year, m.month)
       if (!range) continue
       for (const read of source.reads(schoolId, range, layers)) void queryClient.prefetchQuery(queryOptions(read))
     }
-  }, [queryClient, source, schoolId, ranges, layers])
+  }, [queryClient, source, schoolId, ranges, layers, rangeOf])
 
   const data: MonthData[] = ranges.map(({ month, range }, i) => ({ month, range, ...views[i] }))
 
