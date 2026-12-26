@@ -31,11 +31,11 @@ import {
   SAMPLE_PHOTO,
   staffDto,
   studentDto,
-  studentProfileDto,
   workspaceSettingsDto,
   sectionDto,
   studentNamed,
 } from '../fixtures/sample-school'
+import { healthAlerts, studentAttendance, studentFamily, studentProfileDto } from '../fixtures/sample-school/student-record'
 import { LEAVING_PUPIL } from '../fixtures/sample-school/leaving'
 import {
   SECTIONS,
@@ -208,6 +208,15 @@ const refused = (code: string) => HttpResponse.json({ code, message: 'Permission
 /** Who the server lets read the school's money: no persona named is a test's own office reader. */
 const leads = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal'].includes(persona)
 const readsMoney = (persona?: string) => !persona || ['admin', 'principal', 'vice-principal', 'accountant'].includes(persona)
+
+const studentPapers = (studentId: string) => {
+  const s = studentNamed('Ethan Carter')
+  if (studentId !== s.id) return []
+  return (['birth_certificate', 'transfer_certificate', 'photo', 'other'] as const).map((documentType, i) => ({
+    documentId: `${s.id}-doc-${i}`, studentId, schoolId: SAMPLE.school.id, documentType, fileName: `${documentType}.pdf`, fileType: 'application/pdf', fileSize: 120_000,
+    ...(documentType === 'other' && { documentTitle: 'Immunization record' }), status: 'ready' as const, uploadedAt: '2025-08-25T09:00:00.000Z', uploadedBy: 'system',
+  }))
+}
 
 /** The money on Today, the late invoices and this morning's payments. Every other money read belongs to the Finance screens and is not answered here. */
 interface MoneyIn { total: number; payments: number }
@@ -442,11 +451,29 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (view === 'leader' && params.studentId === LEAVING_PUPIL.studentId) return HttpResponse.json(LEAVING_PUPIL)
       return notFound(new URL(request.url).pathname)
     }),
-    // The record page's read: the student, with this year's place in a grade.
+    // The record: a parent or the student reads their own children's or their own; anyone else's is not found.
     http.get(`${A}/students/:studentId/profile`, ({ params, request }) => {
       const s = students.find((x) => x.id === params.studentId)
-      return s ? HttpResponse.json(studentProfileDto(s)) : notFound(new URL(request.url).pathname)
+      if (!s) return notFound(new URL(request.url).pathname)
+      if (ownChildren && !ownChildren.has(s.id)) return HttpResponse.json({ code: 'STUDENT_NOT_FOUND', message: 'No such student at this school' }, { status: 404 })
+      return HttpResponse.json(studentProfileDto(s, { health: family || ['admin', 'principal', 'nurse'].includes(persona ?? '') }))
     }),
+    http.get(`${A}/students/:studentId/family`, ({ params, request }) => {
+      const s = students.find((x) => x.id === params.studentId)
+      if (family) return refused('FAMILIES_STAFF_ONLY')
+      return s ? HttpResponse.json(studentFamily(s)) : notFound(new URL(request.url).pathname)
+    }),
+    http.get(`${A}/attendance/student/:studentId`, ({ params, request }) => {
+      const url = new URL(request.url)
+      // As the server: another family's child reads as no days, not as an error.
+      if (ownChildren && !ownChildren.has(String(params.studentId))) return HttpResponse.json([])
+      return HttpResponse.json(studentAttendance(String(params.studentId), url.searchParams.get('startDate'), url.searchParams.get('endDate')))
+    }),
+    // The planned read: staff who look after the student, and a family for its own.
+    http.get(`${A}/schools/:schoolId/health-alerts`, ({ request }) =>
+      family || ['admin', 'principal', 'vice-principal', 'teacher', 'nurse'].includes(persona ?? '')
+        ? HttpResponse.json(healthAlerts(new URL(request.url).searchParams.get('studentId'), ownChildren))
+        : refused('FORBIDDEN')),
 
     http.get(`${A}/leave-requests`, ({ request }) => {
       const q = new URL(request.url).searchParams
@@ -490,6 +517,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (family) return studentId && ownChildren?.has(studentId) ? HttpResponse.json(page(FALL_CARDS.filter((c) => c.studentId === studentId && c.status === 'published'), url)) : refused('FORBIDDEN')
       if (!readsExams(persona)) return refused('FORBIDDEN')
       const examId = url.searchParams.get('examId')
+      // One student's record asks for their published cards.
+      if (studentId && !examId) return HttpResponse.json(page(FALL_CARDS.filter((c) => c.studentId === studentId && c.status === 'published'), url))
       return examId ? HttpResponse.json(page(FALL_CARDS.filter((c) => c.examId === examId), url)) : undefined
     }),
     http.get(`${A}/exams/:examId`, ({ params, request }) => {
@@ -579,6 +608,8 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       return s ? HttpResponse.json(s.dto) : notFound(new URL(request.url).pathname)
     }),
 
+    // Only the drawn record's papers are held.
+    http.get(`${A}/students/:studentId/documents`, ({ params }) => HttpResponse.json({ items: studentPapers(String(params.studentId)) })),
     http.get(`${A}/staff/:staffId/documents`, ({ params }) => {
       const papers = staffPapers(String(params.staffId), persona)
       return papers ? HttpResponse.json(papers) : refused('DOCUMENT_TYPE_NOT_ALLOWED')

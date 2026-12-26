@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   academicYearResponseSchema,
+  attendanceResponseSchema,
   currentUserProfileSchema,
   enrollmentResponseSchema,
   familyListResponseSchema,
@@ -24,7 +25,8 @@ import {
 // @ts-expect-error the generator is plain JavaScript
 import { build, findSource, serialize } from '../../../scripts/sample-school/generate.mjs'
 import { GIRLS_RESIDENCE_ID, SAMPLE_OCCUPANCY, SAMPLE_PASSES, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from './residence'
-import { SAMPLE, academicYearDto, enrollmentDto, familyListItem, schoolDto, sectionDto, sessionPermissions, sessionPersona, sessionProfile, staffDto, studentDto, studentProfileDto, studentsOf, workspaceSettingsDto } from '.'
+import { SAMPLE, academicYearDto, enrollmentDto, familyListItem, schoolDto, sectionDto, sessionPermissions, sessionPersona, sessionProfile, staffDto, studentDto, studentNamed, studentsOf, workspaceSettingsDto } from '.'
+import { studentAttendance, studentProfileDto } from './student-record'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const TEXT = readFileSync(join(__dirname, 'sample-school.json'), 'utf8')
@@ -164,5 +166,24 @@ describe('generated, not hand-edited', () => {
     const { createHash } = await import('node:crypto')
     const buf = readFileSync(source!)
     expect(serialize(build(JSON.parse(buf.toString('utf8')), createHash('sha256').update(buf).digest('hex')))).toBe(TEXT)
+  })
+})
+
+describe('the student record the design draws', () => {
+  const ethan = studentNamed('Ethan Carter')
+
+  it('answers the profile in the server’s shape, with and without the health record', () => {
+    studentProfileResponseSchema.parse(studentProfileDto(ethan))
+    const closed = studentProfileDto(ethan, { health: false })
+    expect(closed.medicalInfo).toBeUndefined()
+  })
+
+  it('marks the term’s school days, two of them absent and one late', () => {
+    const days = studentAttendance(ethan.id, null, null)
+    days.forEach((d) => attendanceResponseSchema.parse(d))
+    expect(days.filter((d) => d.status === 'absent').map((d) => d.date)).toEqual(['2027-01-20', '2027-01-28'])
+    expect(days.filter((d) => d.status === 'late')).toHaveLength(1)
+    expect(days.at(-1)!.date).toBe(SAMPLE.now.date)
+    expect(days.map((d) => d.date)).not.toContain('2027-01-18')
   })
 })
