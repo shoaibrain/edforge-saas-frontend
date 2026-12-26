@@ -112,7 +112,7 @@ export function useCalendarMonths(
   months: readonly BsMonth[],
   layers: readonly LayerId[],
   words: Pick<SourceWords, 'closed'>,
-  { rangeOf = bsRange }: { rangeOf?: SchoolMonths['range'] } = {},
+  { prefetchNeighbours = true, rangeOf = bsRange }: { prefetchNeighbours?: boolean; rangeOf?: SchoolMonths['range'] } = {},
 ) {
   const queryClient = useQueryClient()
   const ranges = useMemo(
@@ -123,7 +123,7 @@ export function useCalendarMonths(
   const { views, ...state } = useRangeViews(source, schoolId, isoRanges, layers, words)
 
   useEffect(() => {
-    if (!schoolId || ranges.length === 0) return
+    if (!prefetchNeighbours || !schoolId || ranges.length === 0) return
     const first = ranges[0].month
     const last = ranges[ranges.length - 1].month
     for (const m of [shiftMonth(first, -1), shiftMonth(last, 1)]) {
@@ -131,7 +131,7 @@ export function useCalendarMonths(
       if (!range) continue
       for (const read of source.reads(schoolId, range, layers)) void queryClient.prefetchQuery(queryOptions(read))
     }
-  }, [queryClient, source, schoolId, ranges, layers, rangeOf])
+  }, [prefetchNeighbours, queryClient, source, schoolId, ranges, layers, rangeOf])
 
   const data: MonthData[] = ranges.map(({ month, range }, i) => ({ month, range, ...views[i] }))
 
