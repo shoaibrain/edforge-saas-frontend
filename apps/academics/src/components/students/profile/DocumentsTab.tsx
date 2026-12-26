@@ -5,7 +5,7 @@
  * replacing, holding and removing wait for `acadStudentDocuments`.
  */
 import { useContext, useState } from 'react'
-import { Download, ExternalLink, Lock, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { Download, Lock, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { ABACContext, useAcadFlag } from '@edforge/abac'
 import { useSchoolDate } from '@edforge/date-utils'
 import { Button, ConfirmSheet, ErrorState, Field, InlineAlert, Modal, ModalFooter, Preview, Shelf, SkeletonRows, Textarea, Tile, cn, useMediaQuery, type DocStatus, type Face } from '@edforge/ui'
@@ -102,14 +102,14 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTab
       {open.status === 'quarantined' && <InlineAlert variant="danger">{t('school.students.documents.quarantinedBody')}</InlineAlert>}
       {open.legalHold && <InlineAlert variant="warning">{t('school.students.documents.holdBody')}</InlineAlert>}
       {open.downloadUrl && (
-        <div className="grid grid-cols-2 gap-2">
-          <LinkButton href={open.downloadUrl} newTab label={t('school.students.documents.openNamed', { name: open.fileName })}>
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />{t('school.students.documents.open')}
-          </LinkButton>
-          <LinkButton href={open.downloadUrl} label={t('school.students.documents.downloadNamed', { name: open.fileName })}>
-            <Download className="h-4 w-4" aria-hidden="true" />{t('school.students.documents.download')}
-          </LinkButton>
-        </div>
+        <a
+          href={open.downloadUrl}
+          rel="noopener noreferrer"
+          aria-label={t('school.students.documents.downloadNamed', { name: open.fileName })}
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[rgb(var(--background-tertiary))] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />{t('school.students.documents.download')}
+        </a>
       )}
       {writable && (
         <div className="flex flex-col items-start gap-1">
@@ -246,20 +246,6 @@ export function DocumentsTab({ studentId, schoolId = '', canEdit }: DocumentsTab
         busy={remove.isPending}
       />
     </section>
-  )
-}
-
-function LinkButton({ href, label, newTab, children }: { href: string; label: string; newTab?: boolean; children: React.ReactNode }) {
-  return (
-    <a
-      href={href}
-      rel="noopener noreferrer"
-      target={newTab ? '_blank' : undefined}
-      aria-label={label}
-      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-[rgb(var(--background-tertiary))] px-3 text-sm font-semibold text-[rgb(var(--text-primary))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--border-focus))]"
-    >
-      {children}
-    </a>
   )
 }
 

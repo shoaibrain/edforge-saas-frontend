@@ -16,8 +16,8 @@ export function useStudentDocuments(studentId: string, schoolId: string) {
     queryFn: () => getStudentDocuments(studentId, schoolId),
     enabled: !!studentId && !!schoolId,
     staleTime: SIGNED_LINK_REFRESH_MS,
-    // A file still being checked is asked about again until the server says what it found.
-    refetchInterval: (q) => ((q.state.data?.items as StudentDocumentResponseDto[] | undefined)?.some((d) => d.status === 'scanning') ? 3000 : SIGNED_LINK_REFRESH_MS),
+    // A file still being checked is asked about again for about a minute; a check that never ends stops being asked.
+    refetchInterval: (q) => ((q.state.data?.items as StudentDocumentResponseDto[] | undefined)?.some((d) => d.status === 'scanning') && q.state.dataUpdateCount < 20 ? 3000 : SIGNED_LINK_REFRESH_MS),
   })
 }
 

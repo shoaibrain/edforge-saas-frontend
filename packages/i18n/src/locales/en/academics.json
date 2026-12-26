@@ -5620,8 +5620,6 @@
         "holdReason": "Why it is being held",
         "hold": "Put on legal hold",
         "release": "Release the hold",
-        "open": "Open",
-        "openNamed": "Open {{name}}",
         "replace": "Replace with a new copy",
         "removedHeading": "Removed",
         "removed": "{{name}} removed",

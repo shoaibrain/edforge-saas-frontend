@@ -164,4 +164,14 @@ describe('DocumentsTab', () => {
     await user.click(await screen.findByRole('button', { name: 'Restore' }))
     await waitFor(() => expect(apiPost).toHaveBeenCalledWith(`/academics/students/${STUDENT}/documents/d1/restore?schoolId=${SCHOOL}`))
   })
+
+  it('keeps the number when a certificate is replaced', async () => {
+    flags = { acadStudentDocuments: true }
+    apiGet.mockResolvedValue({ items: [birth] })
+    const user = userEvent.setup()
+    renderTab()
+    await user.click(await screen.findByRole('button', { name: /^Birth certificate/ }))
+    await user.click(await screen.findByRole('button', { name: 'Replace with a new copy' }))
+    expect(screen.getByRole('textbox', { name: /Certificate number/ })).toHaveValue('BC-77')
+  })
 })

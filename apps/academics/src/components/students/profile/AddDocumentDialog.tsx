@@ -21,11 +21,12 @@ type Translate = (key: string, values?: Record<string, unknown>) => string
 
 const NUMBERED: readonly StudentDocumentType[] = ['birth_certificate', 'transfer_certificate']
 
-export function AddDocumentDialog({ studentId, schoolId, t, onClose, replaces }: { studentId: string; schoolId: string; t: Translate; onClose: () => void; replaces?: { documentId: string; documentType: string } }) {
+export function AddDocumentDialog({ studentId, schoolId, t, onClose, replaces }: { studentId: string; schoolId: string; t: Translate; onClose: () => void; replaces?: { documentId: string; documentType: string; issuerDocumentIdentificationCode?: string; documentTitle?: string } }) {
   const qc = useQueryClient()
   const [type, setType] = useState<StudentDocumentType>((replaces?.documentType as StudentDocumentType | undefined) ?? 'birth_certificate')
-  const [number, setNumber] = useState('')
-  const [title, setTitle] = useState('')
+  // The server keeps only what is sent, so a replacement starts with the paper's number and name.
+  const [number, setNumber] = useState(replaces?.issuerDocumentIdentificationCode ?? '')
+  const [title, setTitle] = useState(replaces?.documentTitle ?? '')
   const describe = useCallback((err: unknown) => contentRefusal(err, t), [t])
   const queue = useUploadQueue(describe)
   const entry: QueuedUpload | undefined = queue.items[queue.items.length - 1]
