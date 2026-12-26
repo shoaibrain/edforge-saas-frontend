@@ -1,8 +1,9 @@
+import { deflateSync } from 'node:zlib'
 import { tmpdir } from 'node:os'
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BUILD_ENV, mappedBefore, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
+import { BUILD_ENV, mappedBefore, mayWaive, notCaptured, sameCapture, sameResult, splitLines, stripIds } from './inherited.mjs'
 
 const check = (name: string, react: string, critical = true) => ({ name, react, critical, design: 'd' })
 const row = (failed = [check('fixed words', 'absent')], structure = 71, score = 80) => ({ score, structure: { score: structure, failed } })
@@ -56,6 +57,37 @@ describe('the two screenshots', () => {
     expect(sameCapture(head, shot, base, shot)).toBe(false)
   })
 
+  it('excuse the browser\'s own corner jitter, and nothing bigger', () => {
+    const drawn = (changed: number, by: number) => {
+      const [width, height] = [200, 2]
+      // Each row: a filter byte, then RGB; row 2 uses filter 2 (up), so zeros repeat row 1.
+      const raw = Buffer.alloc((width * 3 + 1) * height)
+      raw.fill(200, 1, width * 3 + 1)
+      for (let i = 0; i < changed; i++) raw.fill(200 + by, 1 + i * 3, 4 + i * 3)
+      raw[width * 3 + 1] = 2
+      const chunk = (type: string, data: Buffer) => {
+        const out = Buffer.alloc(12 + data.length)
+        out.writeUInt32BE(data.length, 0)
+        out.write(type, 4, 'latin1')
+        data.copy(out, 8)
+        return out
+      }
+      const ihdr = Buffer.alloc(13)
+      ihdr.writeUInt32BE(width, 0)
+      ihdr.writeUInt32BE(height, 4)
+      ihdr.set([8, 2, 0, 0, 0], 8)
+      return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))])
+    }
+    const same = (changed: number, by: number) => {
+      writeFileSync(join(head, shot.files.react), drawn(0, 0))
+      writeFileSync(join(base, shot.files.react), drawn(changed, by))
+      return sameCapture(head, shot, base, shot)
+    }
+    expect(same(4, 3)).toBe(true)
+    expect(same(4, 13)).toBe(false)
+    expect(same(150, 3)).toBe(false)
+  })
+
   it('never excuse when a screenshot is missing', () => {
     expect(sameCapture(dir(), shot, dir(), shot)).toBe(false)
     expect(sameCapture(head, shot, base, undefined)).toBe(false)
@@ -90,6 +122,25 @@ describe('stripIds', () => {
 describe('splitLines', () => {
   it('excuses one line for each the base also has', () => {
     expect(splitLines(['a', 'a', 'b'], ['a', 'c'])).toEqual({ inherited: ['a'], own: ['a', 'b'] })
+  })
+})
+
+describe('notCaptured', () => {
+  const entry = { key: 'a-b', status: 'mapped', route: '/x', persona: 'admin' }
+  it('leaves out, against the base, only what the base already said', () => {
+    const gap = { ...entry, status: 'not built yet' }
+    expect(splitLines(notCaptured(gap), notCaptured(gap)).own).toEqual([])
+    expect(splitLines(notCaptured(gap), notCaptured(entry)).own).toHaveLength(1)
+    expect(splitLines(notCaptured({ ...entry, as: { parent: 'not built yet' } }), notCaptured(entry)).own).toEqual(['a-b@parent: not captured (its "as" status for parent is "not built yet")'])
+  })
+})
+
+describe('mayWaive', () => {
+  it('never waives a capture the base map already has, so a change cannot unbuild one', () => {
+    const base = { screens: { 'a--error': {} } }
+    expect(mayWaive('a--error', true, base)).toBe(false)
+    expect(mayWaive('a--new', true, base)).toBe(true)
+    expect(mayWaive('a--new', false, base)).toBe(false)
   })
 })
 
