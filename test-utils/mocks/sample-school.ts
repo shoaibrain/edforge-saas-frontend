@@ -519,9 +519,10 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
       if (ethan && params.studentId === ethan.id) return HttpResponse.json(ownSections())
       // His sister's homework isn't drawn: she has none here.
       if (ownChildren?.has(String(params.studentId))) return HttpResponse.json([])
-      // Staff see any student's classes; only the grade is read from them here.
+      // Staff see any student's classes; the grade and the class they belong to are read from them.
       const s = family ? undefined : students.find((x) => x.id === params.studentId)
-      return s ? HttpResponse.json([{ studentId: s.id, currentGradeLevel: studentDto(s).currentGradeLevel }]) : notFound(new URL(request.url).pathname)
+      const home = SECTIONS.find((x) => !x.dto.courseId && x.class.id === s?.classId)?.dto
+      return s ? HttpResponse.json([{ studentId: s.id, currentGradeLevel: studentDto(s).currentGradeLevel, sectionId: home?.sectionId, sectionName: home?.sectionName }]) : notFound(new URL(request.url).pathname)
     }),
     // This morning's mark, for a parent's own children.
     http.get(`${A}/students/:studentId/attendance`, ({ params, request }) => {

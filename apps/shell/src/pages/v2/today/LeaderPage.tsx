@@ -8,7 +8,7 @@ import { useCallback, useMemo, useRef, type ReactNode } from 'react'
 import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, useIsPhone, useOnlineStatus } from '@edforge/ui'
-import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
+import { useAttendanceToday, useStaffToday, useStudentClasses, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
 import { getSchoolPayments, getStudentAccounts, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
 import { useQuery } from '@tanstack/react-query'
@@ -20,7 +20,7 @@ import { useSchoolClock } from './useSchoolClock'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useTouchWide } from '../../../hooks/useTouchWide'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
-import { COUNTER_TITLE, counterWords, latestAtCounter, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
+import { COUNTER_TITLE, counterWords, latestAtCounter, classOf, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
 import { useWaitingDecisions } from './useWaitingDecisions'
 import { useExamsToWrite } from './useExamsToWrite'
 import { allMarkedSentence, clock, leadFigures, leadSentence, noneMarkedSentence } from './model/words'
@@ -184,13 +184,16 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const collected = usePaymentsSummary(schoolId, { from: week[0], to: today }, { enabled: desked })
   const { data: till, isError: tillFailed, refetch: refetchTill } = usePaymentsSummary(schoolId, { from: today, to: today }, { enabled: desked })
   // The latest at the counter.
-  // A card payment doesn't say whether it was Apple Pay, so the method is said only where the gateway names it.
   const latest = useQuery({
     queryKey: ['today', 'latest-payments', schoolId, till?.completed.count, till?.partiallyRefunded.count],
     queryFn: () => takenPayments(till!, (status) => getSchoolPayments(schoolId, { status, limit: 5 })),
     enabled: desked && !!till,
     staleTime: 60_000,
   })
+  // Each payer's class, for the two rows.
+  const atCounter = latestAtCounter(latest.data, today, zone, unread)
+  const firstClass = classOf(useStudentClasses(desked ? schoolId : undefined, atCounter[0]?.studentId, yearId).data)
+  const secondClass = classOf(useStudentClasses(desked ? schoolId : undefined, atCounter[1]?.studentId, yearId).data)
   // The latest-due account, for "up to 72 days late".
   const oldest = useQuery({
     queryKey: ['today', 'oldest-late', schoolId],
@@ -254,7 +257,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       blocks: [...(attendanceRetry ? [{ key: 'attendance', title: 'Attendance', rows: [], failed: { what: 'attendance', retry: attendanceRetry } }] : []), ...(desk
         ? [{
             key: 'counter', title: desk.title, summary: <Figure name="paymentsToday" value={till ? paymentsTaken(till) : null}>{desk.summary}</Figure>, foot: footOf(desk.foot, href),
-            rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: r.title, sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
+            rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: [r.title, r.studentId === atCounter[0]?.studentId ? firstClass : secondClass].filter(Boolean).join(', '), sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
           }, ...(quiet || onDock ? weekBlock(ahead, href, quiet) : [])]
         : office && tillFailed
           ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }, ...(onDock ? weekBlock(ahead, href, false) : [])]
@@ -262,7 +265,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...followUpBlock(followUp, href), ...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
     }
-  }, [year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
+  }, [year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn, firstClass, secondClass])
 
   return (
     <>

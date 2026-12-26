@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { known, UNAVAILABLE } from '@edforge/api-client/hooks'
-import { counterWords, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, latestAtCounter, paymentsTaken, takenPayments } from '../leader-page'
+import { counterWords, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, latestAtCounter, classOf, paymentsTaken, takenPayments } from '../leader-page'
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 
@@ -79,5 +79,19 @@ describe('the counter', () => {
     ] as { status: string }[]
     const read = async (status: string) => ({ items: stored.filter((x) => x.status === status).slice(0, 5) as never[] })
     expect(latestAtCounter(await takenPayments({ completed: { count: 2 }, partiallyRefunded: { count: 1 } }, read), '2027-02-10', 'America/Denver').map((r) => r.paymentId)).toEqual(['b', 'p'])
+  })
+})
+
+describe("a payer's row", () => {
+  it('names the class the student belongs to, not a course', () => {
+    expect(classOf([{ courseId: 'c', sectionName: 'Art' }, { sectionName: 'Grade 10 A' }])).toBe('10 A')
+    expect(classOf([{ sectionName: 'Kindergarten B' }])).toBe('K B')
+    expect(classOf(undefined)).toBeUndefined()
+  })
+
+  it('says whether a card or a phone wallet paid', () => {
+    const paid = (over: object) => ({ id: 'p', studentName: 'Amelia Adams', studentId: 's', status: 'completed', paidAt: '2027-02-10T17:22:00.000Z', amount: 1, gateway: 'stripe', ...over })
+    const method = (over: object) => latestAtCounter([paid(over) as never], '2027-02-10', 'America/Denver')[0]!.method
+    expect([method({ paidWith: 'card' }), method({ paidWith: 'phone_wallet' }), method({}), method({ gateway: 'card' }), method({ gateway: 'cheque' })]).toEqual(['Card', 'Phone wallet', '', 'Card', 'Check'])
   })
 })

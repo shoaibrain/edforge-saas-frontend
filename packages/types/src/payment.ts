@@ -98,7 +98,7 @@ export type { PaymentTarget }
 export type ChequeClearance = NonNullable<SharedPayment['clearance']>
 
 export interface Payment
-  extends Pick<SharedPayment, 'createdByName' | 'payerName' | 'clearance' | 'clearanceAt' | 'clearanceBy' | 'bounceReason'> {
+  extends Pick<SharedPayment, 'createdByName' | 'payerName' | 'clearance' | 'clearanceAt' | 'clearanceBy' | 'bounceReason' | 'paidWith'> {
   id: string
   /**
    * `null` for multi-target family payments (`applications[]` carries the

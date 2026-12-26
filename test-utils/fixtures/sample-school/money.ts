@@ -63,7 +63,7 @@ const taken = (student: string, amount: number, by: keyof typeof GATEWAY, when: 
   const s = studentNamed(student)
   return {
     id: relatedId(s.id, prefix), invoiceId: relatedId(s.id, 'b3000000'), studentAccountId: accountId(s.id), schoolId: SCHOOL, amount, currency, gateway: GATEWAY[by], status: 'completed',
-    paidAt: when, paidBy: cashier().userId, createdByName: name(cashier()), payerName: name(sampleFamily(sampleStudent(s.id).familyId).guardians[0]), receiptNumber, metadata: by === 'apple_pay' ? { wallet: by } : {}, refunds: [],
+    paidAt: when, paidBy: cashier().userId, createdByName: name(cashier()), payerName: name(sampleFamily(sampleStudent(s.id).familyId).guardians[0]), receiptNumber, metadata: by === 'apple_pay' ? { wallet: by } : {}, ...(by === 'card' ? { paidWith: 'card' as const } : by === 'apple_pay' ? { paidWith: 'phone_wallet' as const } : {}), refunds: [],
     studentId: s.id, studentName: name(s), gradeLevel: s.gradeLevel, createdAt: when, updatedAt: when,
   }
 }

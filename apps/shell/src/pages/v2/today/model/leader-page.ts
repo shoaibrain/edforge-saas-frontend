@@ -84,10 +84,11 @@ export function examsToWriteNeed(exams: readonly ExamToWrite[], today: string): 
 }
 
 export interface CounterPayment {
+  studentId?: string
   paymentId: string
   /** "Blake Bennett, 10 A" */
   who: string
-  /** "Card", "Apple Pay" */
+  /** "Card", "Phone wallet" */
   method: string
   /** "HH:MM" at the school. */
   at: string
@@ -97,7 +98,7 @@ export interface CounterPayment {
 export interface CounterWords {
   title: string
   summary: string
-  rows: Array<{ key: string; title: string; sub: string; value: string; to: string; initials: string }>
+  rows: Array<{ key: string; studentId?: string; title: string; sub: string; value: string; to: string; initials: string }>
   foot?: { text: string; label: string; to: string; aria: string }
 }
 
@@ -112,12 +113,20 @@ export function counterWords(o: { count: number; total: number; asOf: string | u
   return {
     title: COUNTER_TITLE,
     summary: `${plural(o.count, 'payment')}, ${money(o.total)}${o.asOf ? `, as of ${clock(o.asOf)}` : ''}.`,
-    rows: latest.map((p) => ({ key: p.paymentId, title: p.who, sub: [p.method, p.at && clock(p.at)].filter(Boolean).join(' · '), value: money(p.amount), to: 'receipt', initials: initials(p.who) })),
+    rows: latest.map((p) => ({ key: p.paymentId, studentId: p.studentId, title: p.who, sub: [p.method, p.at && clock(p.at)].filter(Boolean).join(' · '), value: money(p.amount), to: 'receipt', initials: initials(p.who) })),
     foot: o.count > latest.length ? { text: `Latest ${latest.length} of ${o.count}`, label: 'See all', to: 'payments', aria: 'See all payments this morning, in Finance' } : undefined,
   }
 }
 
-const METHOD: Record<string, string> = { cash: 'Cash', cheque: 'Check', bank_transfer: 'Bank' }
+const METHOD: Record<string, string> = { cash: 'Cash', cheque: 'Check', bank_transfer: 'Bank', card: 'Card' }
+
+/** A card payment says whether a card or a phone's wallet paid; without that only the counter's own card machine is named. */
+const methodOf = (p: Payment) => (p.paidWith === 'phone_wallet' ? 'Phone wallet' : p.paidWith === 'card' ? 'Card' : METHOD[p.gateway ?? ''] ?? '')
+
+/** "Grade 10 A" as a payer's row says it: "10 A". A class with no course is the one the student belongs to. */
+export function classOf(sections: readonly { courseId?: string; sectionName?: string }[] | undefined) {
+  return sections?.find((s) => !s.courseId)?.sectionName?.replace(/^Grade (?=\d)/, '').replace(/^Kindergarten/, 'K')
+}
 
 /** A voided, failed or waiting payment is not money at the counter. */
 const TAKEN: ReadonlySet<string> = new Set(['completed', 'partially_refunded'])
@@ -143,6 +152,6 @@ export function latestAtCounter(payments: readonly Payment[] | undefined, today:
   const hhmm = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
   return [...(payments ?? [])]
     .sort((a, b) => Date.parse(b.paidAt ?? '') - Date.parse(a.paidAt ?? ''))
-    .flatMap((p) => (p.studentName && p.paidAt && TAKEN.has(p.status) && schoolDayOf(p.paidAt, timeZone) === today ? [{ paymentId: p.id, who: p.studentName, method: METHOD[p.gateway ?? ''] ?? '', at: timeless || !p.paidAt.includes('T') ? '' : hhmm(p.paidAt), amount: p.amount }] : []))
+    .flatMap((p) => (p.studentName && p.paidAt && TAKEN.has(p.status) && schoolDayOf(p.paidAt, timeZone) === today ? [{ paymentId: p.id, who: p.studentName, studentId: p.studentId ?? undefined, method: methodOf(p), at: timeless || !p.paidAt.includes('T') ? '' : hhmm(p.paidAt), amount: p.amount }] : []))
     .slice(0, 2)
 }

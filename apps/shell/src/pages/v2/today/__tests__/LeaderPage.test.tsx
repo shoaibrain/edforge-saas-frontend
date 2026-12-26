@@ -16,6 +16,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     useStudentsEnrolled: () => (school.noYear ? { state: 'loading' } : real.known(438)),
     useAttendanceToday: () => ({ in: real.known(attendance.notMarked ? 412 : 414), absent: real.known(24), notMarked: real.known(attendance.notMarked) }),
     useStaffToday: () => ({ in: real.known(44), onStaff: real.known(48) }),
+    useStudentClasses: (_school: string, studentId?: string) => ({ data: studentId ? [{ courseId: 'c', sectionName: 'Art' }, { sectionName: 'Grade 10 A' }] : undefined }),
   }
 })
 const counterRead = { failed: false, refetch: vi.fn() }
