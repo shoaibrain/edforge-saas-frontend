@@ -46,8 +46,8 @@ describe('finance words', () => {
   it('says nothing about an ordinary payment and names a reversal or a cheque', () => {
     expect(paymentWord({ status: 'completed', gateway: 'cash' }, t)).toBeNull()
     expect(paymentWord({ status: 'completed', gateway: 'cheque', clearance: 'cleared' }, t)).toBeNull()
-    expect(paymentWord({ status: 'completed', gateway: 'cheque', clearance: 'pending' }, t)).toMatchObject({ label: 'Cheque not cleared', tone: 'warning' })
-    expect(paymentWord({ status: 'cancelled', gateway: 'cheque', clearance: 'bounced' }, t)).toMatchObject({ label: 'Cheque bounced', tone: 'danger' })
+    expect(paymentWord({ status: 'completed', gateway: 'cheque', clearance: 'pending' }, t)).toMatchObject({ label: 'Check not cleared', tone: 'warning' })
+    expect(paymentWord({ status: 'cancelled', gateway: 'cheque', clearance: 'bounced' }, t)).toMatchObject({ label: 'Check bounced', tone: 'danger' })
     expect(paymentWord({ status: 'cancelled', gateway: 'cash' }, t)).toMatchObject({ label: 'Voided' })
     expect(paymentWord({ status: 'partially_refunded', gateway: 'esewa' }, t)).toMatchObject({ label: 'Part refunded' })
   })
@@ -60,7 +60,7 @@ describe('finance words', () => {
   it('always gives a receipt record a word, Paid when nothing happened to it', () => {
     expect(receiptWord({ status: 'completed', gateway: 'cash' }, t)).toEqual({ tone: 'success', label: 'Paid', chip: true })
     expect(receiptWord({ status: 'cancelled', gateway: 'cash' }, t)).toMatchObject({ label: 'Voided', tone: 'neutral' })
-    expect(receiptWord({ status: 'completed', gateway: 'cheque', clearance: 'bounced' }, t)).toMatchObject({ label: 'Cheque bounced', tone: 'danger' })
+    expect(receiptWord({ status: 'completed', gateway: 'cheque', clearance: 'bounced' }, t)).toMatchObject({ label: 'Check bounced', tone: 'danger' })
   })
 
   it('makes a done refund a plain word and a waiting or failed one a chip', () => {

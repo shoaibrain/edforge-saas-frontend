@@ -5,6 +5,7 @@
  * passes its own `message`, or says so in its save bar (FR-2). Renders while the browser is offline,
  * or when `offline` says so.
  */
+import type { ReactNode } from 'react'
 import { WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '../../utils'
@@ -16,7 +17,7 @@ export interface OfflineBannerProps {
   /** Adds "Some things won’t load or save until you’re back online." after the time, for a page whose buttons go off. */
   limits?: boolean
   /** Override the sentence, e.g. for a page that saves nothing on this device. */
-  message?: string
+  message?: ReactNode
   /** Show it whatever the browser reports (a page that knows its own connection). */
   offline?: boolean
   className?: string

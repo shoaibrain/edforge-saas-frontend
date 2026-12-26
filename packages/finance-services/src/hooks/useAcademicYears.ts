@@ -16,11 +16,11 @@ export const academicYearKeys = {
   current: (schoolId: string) => currentAcademicYearKey(schoolId),
 }
 
-export function useAcademicYears(schoolId: string) {
+export function useAcademicYears(schoolId: string, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: academicYearKeys.list(schoolId),
     queryFn: () => getAcademicYears(schoolId),
-    enabled: !!schoolId,
+    enabled: !!schoolId && (options.enabled ?? true),
     staleTime: 10 * 60 * 1000, // 10 minutes — academic years rarely change
   })
 }
