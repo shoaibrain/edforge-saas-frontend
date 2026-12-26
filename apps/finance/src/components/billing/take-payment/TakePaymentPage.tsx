@@ -78,7 +78,7 @@ export function TakePaymentPage({ schoolId, search }: { schoolId: string; search
         }
       />
 
-      <HeldPaymentNotice schoolId={schoolId} students={p.payer ? p.children.map((c) => c.studentId) : []} onShow={(studentId) => p.setTokens([{ kind: 'student', studentId, name: '' }])} />
+      <HeldPaymentNotice schoolId={schoolId} skip={p.sending} students={p.payer ? p.children.map((c) => c.studentId) : []} onShow={(studentId) => p.setTokens([{ kind: 'student', studentId, name: '' }])} />
 
       {p.result ? (
         <PaidPanel result={p.result} money={money} onOpen={(id) => void navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: id }, search: { recorded: true } as never })} onPrint={(id) => download.mutate({ schoolId, paymentId: id, receiptNumber: p.result?.recorded.find((r) => r.id === id)?.receiptNumber ?? undefined })} onSend={sendPending} onAnother={p.reset} />

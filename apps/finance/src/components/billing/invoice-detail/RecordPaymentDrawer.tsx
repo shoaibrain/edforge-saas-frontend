@@ -34,7 +34,7 @@ import {
   ReceiptText,
   Wallet,
 } from 'lucide-react'
-import { Button, DateInput, Input, Textarea, cn } from '@edforge/ui'
+import { Button, DateInput, Input, Textarea, cn, useOnlineStatus } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { Invoice, Payment } from '@edforge/types'
 import { useInvoicePayments, useRecordManualPayment, useRereadInvoice } from '@edforge/finance-services'
@@ -187,6 +187,7 @@ export function RecordPaymentDrawer({
   const locked = uncertain !== null
   // Money taken at the counter for this student may already be on this invoice.
   const atCounter = useHeldPayments(schoolId).some((h) => h.from === 'counter' && h.students.includes(invoice.studentId))
+  const online = useOnlineStatus()
   const bsHint = bsSubOf(paidDate, settings)
 
   const resultFrom = (payment: Payment, remainingAfter: number | null, recovered: boolean): RecordedResult => ({
@@ -242,7 +243,7 @@ export function RecordPaymentDrawer({
   }
 
   const submit = async () => {
-    if (!valid || recordPayment.isPending || atCounter) return
+    if (!valid || recordPayment.isPending || atCounter || !online) return
     if (uncertain === 'checking' || uncertain === 'check_failed') return
     if (!uncertain) {
       paymentIdsBefore.current = knownPayments ? new Set(knownPayments.map((p) => p.id)) : null
@@ -362,7 +363,7 @@ export function RecordPaymentDrawer({
       </Button>
       <Button
         onClick={() => void submit()}
-        disabled={!valid || recordPayment.isPending || uncertain === 'checking'}
+        disabled={!valid || recordPayment.isPending || uncertain === 'checking' || !online}
       >
         {recordPayment.isPending || uncertain === 'checking' ? (
           <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
@@ -379,7 +380,7 @@ export function RecordPaymentDrawer({
       <Button variant="ghost" onClick={onClose} disabled={recordPayment.isPending}>
         {t('actions.cancel')}
       </Button>
-      <Button onClick={() => void submit()} disabled={!valid || recordPayment.isPending || atCounter}>
+      <Button onClick={() => void submit()} disabled={!valid || recordPayment.isPending || atCounter || !online}>
         {recordPayment.isPending ? (
           <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
         ) : (
@@ -414,6 +415,11 @@ export function RecordPaymentDrawer({
               className="rounded-xl border border-[rgb(var(--state-danger-border))] bg-[rgb(var(--state-danger-bg))] px-3 py-2 text-sm text-[rgb(var(--state-danger-fg))]"
             >
               {submitError}
+            </p>
+          )}
+          {!online && (
+            <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">
+              {t('heldPayment.offline')}
             </p>
           )}
           {atCounter && (

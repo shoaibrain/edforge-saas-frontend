@@ -93,7 +93,7 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
       <>
         <OfflineBanner />
         <MobilePageFrame title={k('title')} back={{ label: k('cancel'), onPress: leave }}>
-          <HeldPaymentNotice schoolId={schoolId} students={[]} onShow={(studentId) => p.setTokens([{ kind: 'student', studentId, name: '' }])} />
+          <HeldPaymentNotice schoolId={schoolId} skip={p.sending} students={[]} onShow={(studentId) => p.setTokens([{ kind: 'student', studentId, name: '' }])} />
           <FindStudent schoolId={schoolId} onPick={(s) => p.setTokens([{ kind: 'student', studentId: s.studentId, name: s.fullName, grade: s.currentGradeLevel, studentNumber: s.studentNumber }])} />
         </MobilePageFrame>
       </>
@@ -120,7 +120,7 @@ export function PhoneCounter({ schoolId, search }: { schoolId: string; search: P
           />
         }
       >
-        <HeldPaymentNotice schoolId={schoolId} students={p.children.map((c) => c.studentId)} />
+        <HeldPaymentNotice schoolId={schoolId} skip={p.sending} students={p.children.map((c) => c.studentId)} />
 
         <GroupedList aria-label={k('payer')}>
           <ListRow
