@@ -202,26 +202,32 @@ function GatePage() {
   if (!allowed || routes.state === 'off' || routes.state === 'refused') return <NoAccess page={t('gate.title')} title={t('gate.noAccess')} who={t('gate.noAccessWho')} />
   if (routes.state === 'loading') {
     return (
-      <div aria-busy="true">
-        {title}
+      <PhoneRoot title={t('gate.title')}>
+        <div aria-busy="true">
+          {title}
         <LiveSkeleton />
-      </div>
+        </div>
+      </PhoneRoot>
     )
   }
   if (routes.state === 'failed') {
     return (
-      <div>
-        {title}
+      <PhoneRoot title={t('gate.title')}>
+        <div>
+          {title}
         <ErrorState size="card" title={t('gate.error')} onRetry={routes.refetch} />
-      </div>
+        </div>
+      </PhoneRoot>
     )
   }
   if (!active.length) {
     return (
-      <div>
-        {title}
+      <PhoneRoot title={t('gate.title')}>
+        <div>
+          {title}
         <EmptyState size="card" icon={<Bus aria-hidden="true" />} title={t('gate.empty')} description={t('gate.emptyLine')} className="max-w-160" />
-      </div>
+        </div>
+      </PhoneRoot>
     )
   }
 
@@ -229,8 +235,10 @@ function GatePage() {
   const counts = active.map((r) => leftBy[r.routeId] ?? 'loading')
   const known = counts.every((n) => typeof n === 'number')
   const left = counts.reduce<number>((n, c) => n + (typeof c === 'number' ? c : 0), 0)
-  // No count is claimed until the trips and who is already on have answered too.
-  const failed = counts.includes('failed') || live.state === 'failed' || checks.isError
+  // No count is claimed until the trips and who is already on have answered too. A 404 is the
+  // handover switch being off (or not released), not a failed read.
+  const noChecks = (checks.error as { response?: { status?: number } } | null)?.response?.status === 404
+  const failed = counts.includes('failed') || live.state === 'failed' || (checks.isError && !noChecks)
   const headline = failed ? t('gate.unknown') : known && live.state === 'ready' && !checks.isLoading ? (left ? t('gate.left', { count: left }) : t('gate.allOn')) : undefined
   const date = new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'short', day: 'numeric', timeZone }).format(new Date())
   return (

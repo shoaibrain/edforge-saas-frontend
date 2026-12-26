@@ -85,6 +85,20 @@ describe('Gate boarding', () => {
     expect(!!screen.queryByText(/Couldn't check whether/)).toBe(state === 'failed')
   })
 
+  it('counts the children where handovers are off and the server has no checks', async () => {
+    api.apiGet.mockRejectedValue(Object.assign(new Error('404'), { response: { status: 404 } }))
+    open()
+    expect(await screen.findByText('1 child still to board.')).toBeInTheDocument()
+    expect(screen.queryByText(/Not every bus could be read/)).not.toBeInTheDocument()
+  })
+
+  it('claims no count when the checks fail with handovers on', async () => {
+    api.apiGet.mockRejectedValue(new Error('500'))
+    open()
+    expect(await screen.findByText(/Not every bus could be read/)).toBeInTheDocument()
+    expect(screen.queryByText(/still to board/)).not.toBeInTheDocument()
+  })
+
   it('waits for the driver before anyone can be tapped', () => {
     gate.trips = []
     open()

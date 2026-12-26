@@ -197,18 +197,22 @@ function TripsPage() {
   if (!allowed || routes.state === 'off' || routes.state === 'refused') return <NoAccess page={t('trips.title')} title={t('trips.noAccess')} who={t('trips.noAccessWho')} />
   if (routes.state === 'loading') {
     return (
-      <div aria-busy="true">
-        {head()}
+      <PhoneRoot title={title}>
+        <div aria-busy="true">
+          {head()}
         <LiveSkeleton />
-      </div>
+        </div>
+      </PhoneRoot>
     )
   }
   if (routes.state === 'failed') {
     return (
-      <div>
-        {head()}
+      <PhoneRoot title={title}>
+        <div>
+          {head()}
         <ErrorState size="card" title={t('trips.error')} onRetry={routes.refetch} />
-      </div>
+        </div>
+      </PhoneRoot>
     )
   }
   if (!rows.length) {
