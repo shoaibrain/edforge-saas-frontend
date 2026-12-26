@@ -6687,6 +6687,8 @@
     "students": "विद्यार्थीहरू",
     "opening": "अभिलेख खुल्दै…",
     "homeroom": "कक्षा शिक्षक {{name}}",
+    "contactSchool": "विद्यालयमा सम्पर्क",
+    "message": "{{name}} लाई सन्देश",
     "familyLine": "परिवार: {{name}}, {{relationship}}",
     "contact": "{{name}} लाई सम्पर्क",
     "call": "फोन गर्नुहोस्",

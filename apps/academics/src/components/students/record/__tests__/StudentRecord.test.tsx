@@ -10,6 +10,13 @@ import { recordSees } from '../../../../lib/school/record'
 import type { StudentRecordData } from '../useStudentRecord'
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), Link: ({ children }: { children: ReactNode }) => <a>{children}</a> }))
+const listed = vi.hoisted(() => ({ rows: [] as object[], asked: [] as unknown[] }))
+vi.mock('@edforge/api-client/hooks', () => ({
+  useRecipients: (_school: string, o: { canRead?: boolean }) => {
+    listed.asked.push(o)
+    return { rows: o.canRead ? listed.rows : [] }
+  },
+}))
 vi.mock('@edforge/abac', () => ({ usePermission: () => false, usePersonas: () => [] }))
 vi.mock('../../../../lib/i18n', () => ({
   useAcademicsI18n: () => ({ t: (key: string) => key, i18n: { t: (key: string) => key, language: 'en' }, formatDate: (d: string) => d, formatNumber: (n: number) => String(n), locale: 'en' }),
@@ -65,6 +72,26 @@ describe('student record', () => {
     show('teacher', null)
     expect(screen.queryByText('studentRecord.fees')).not.toBeInTheDocument()
     expect(screen.getByText('studentRecord.healthClosed')).toBeInTheDocument()
+  })
+
+  it('lets a parent write to the homeroom teacher the server lists, and nobody else', () => {
+    const taught = { ...(student as object), classrooms: [{ classroomId: 'c1', classroomName: '8 A', teacherName: 'Claire Greene' }] } as never
+    const row = (name: string, studentId: string) => ({ party: { kind: 'staff', id: 't1' }, kind: 'staff', name, about: { studentId, name: 'Maya Carter' } })
+    listed.rows = [row('Claire Greene', 's-1')]
+    show('parent', null, taught)
+    expect(screen.getAllByRole('button', { name: 'studentRecord.message' }).length).toBeGreaterThan(0)
+
+    cleanup()
+    listed.rows = [row('Claire Greene', 's-2')]
+    show('parent', null, taught)
+    expect(screen.queryByRole('button', { name: 'studentRecord.message' })).not.toBeInTheDocument()
+
+    cleanup()
+    listed.rows = [row('Claire Greene', 's-1')]
+    listed.asked.length = 0
+    show('teacher', null, taught)
+    expect(screen.queryByRole('button', { name: 'studentRecord.message' })).not.toBeInTheDocument()
+    expect(listed.asked).not.toContainEqual(expect.objectContaining({ canRead: true }))
   })
 
   it('falls back to the record for a page the reader may not open', () => {
