@@ -242,6 +242,21 @@ describe('Take attendance', () => {
     expect(screen.getByRole('textbox')).toHaveValue('Has a cold')
   })
 
+  it('shows what someone else marked, and writes over it only when told to', async () => {
+    records.value = [{ studentId: 's1', status: 'present', version: 1 }, { studentId: 's2', status: 'present', version: 1 }]
+    const user = userEvent.setup()
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const page = () => <QueryClientProvider client={client}><TakeAttendancePage /></QueryClientProvider>
+    const view = render(page())
+    await user.click(screen.getByRole('button', { name: /^Simon Myers/ }))
+    records.value = [{ studentId: 's1', status: 'present', version: 1 }, { studentId: 's2', status: 'late', version: 2 }]
+    view.rerender(page())
+    expect(screen.getByText(/Simon Myers: now Late/)).toBeInTheDocument()
+    expect(persistLocally).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Save mine' }))
+    expect(persistLocally).toHaveBeenCalledWith([expect.objectContaining({ studentId: 's2', expectedVersion: 2 })])
+  })
+
   it('a closed classroom is read only and says when it closed', async () => {
     section.status = 'closed'
     section.endDate = '2026-11-24'
