@@ -48,11 +48,11 @@ import { archetypePassPct, examGradeGroups, gradeListLabel } from '../../../lib/
 import { suggestExamName } from '../../../lib/exams/name'
 import {
   diffPapers,
+  sameComponents,
   eligibleCourses,
   paperDraftFromCourse,
   paperDraftFromSaved,
   papersFromSource,
-  paperStandards,
   paperTotals,
   pickCopySource,
   sittingOf,
@@ -75,8 +75,8 @@ import {
 } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 
-/** Papers that did not save on create, shown once on the edit page it lands on. */
-const pendingFailures = new Map<string, ErrorSummaryItem[]>()
+/** Papers that did not save on create: their errors and typed values, taken up once by the edit page it lands on. */
+const pendingFailures = new Map<string, { errors: ErrorSummaryItem[]; papers: PaperDraft[] }>()
 
 type LayoutMode = 'whole' | 'group' | 'one'
 
@@ -136,7 +136,13 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     papers: savedPapers.map((p) => paperDraftFromSaved(p, courses.find((c) => c.courseId === p.courseId), passPct)),
     description: exam?.description ?? '',
   })
-  const [draft, setDraft] = useState(initial.current)
+  const [draft, setDraft] = useState(() => {
+    const unsaved = (exam && pendingFailures.get(exam.examId)?.papers) || []
+    const added = unsaved.filter((p) => !savedPapers.some((s) => s.courseId === p.courseId))
+    return added.length ? { ...initial.current, papers: [...initial.current.papers, ...added] } : initial.current
+  })
+  // What this form was loaded from, moved on by its own saves, so a second Save is not taken for someone else's change.
+  const loaded = useRef({ version: exam?.version, gradingPolicyId: exam?.gradingPolicyId ?? null })
   const [nameEdited, setNameEdited] = useState(isEdit)
   const [layout, setLayout] = useState<LayoutMode>(() => {
     const g = exam?.gradeLevels ?? []
@@ -148,7 +154,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
   const [conflict, setConflict] = useState(false)
-  const [serverErrors, setServerErrors] = useState<ErrorSummaryItem[]>(() => (exam ? (pendingFailures.get(exam.examId) ?? []) : []))
+  const [serverErrors, setServerErrors] = useState<ErrorSummaryItem[]>(() => (exam ? (pendingFailures.get(exam.examId)?.errors ?? []) : []))
   const [serverWarnings, setServerWarnings] = useState<Map<string, ExamCourseWarning[]>>(() => new Map())
 
   const announceSetupWarnings = (warnings: ExamResponseDto['warnings']) => {
@@ -167,17 +173,16 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
   // Course grades arrive after the papers: fill them in once (a no-op returns the same draft).
   useEffect(() => {
     if (courses.length === 0) return
-    setDraft((d) => {
-      let changed = false
-      const papers = d.papers.map((p) => {
+    const fill = (papers: PaperDraft[]) =>
+      papers.map((p) => {
         if (p.courseGrades.length) return p
         const c = courses.find((x) => x.courseId === p.courseId)
-        if (!c) return p
-        changed = true
-        return { ...p, courseGrades: c.gradeLevels ?? [], courseCredits: c.credits }
+        return c ? { ...p, courseGrades: c.gradeLevels ?? [], courseCredits: c.credits } : p
       })
-      if (!changed) return d
-      initial.current = { ...initial.current, papers }
+    setDraft((d) => {
+      const papers = fill(d.papers)
+      if (papers.every((p, i) => p === d.papers[i])) return d
+      initial.current = { ...initial.current, papers: fill(initial.current.papers) }
       return { ...d, papers }
     })
   }, [courses])
@@ -378,12 +383,16 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     const known = code ? t(`examModule.errors.${code}`, { defaultValue: '' }) : ''
     return { fieldId: 'sec-subjects', message: k('errors.paperFailed', { course: p.courseName, reason: known || parsed.message }) }
   }
-  const examError = (error: unknown) => {
+  const reasonOf = (error: unknown) => {
     const parsed = parseApiError(error)
     const code = parsed.code ?? readDomainCode(error)
     const known = code ? t(`examModule.errors.${code}`, { defaultValue: '' }) : ''
-    setServerErrors([{ fieldId: 'sec-type', message: known || parsed.message }])
+    return known || parsed.message
   }
+  const examError = (error: unknown) => setServerErrors([{ fieldId: 'sec-type', message: reasonOf(error) }])
+  /** A paper that now exists is updated by the next Save, not created again. */
+  const keepId = (key: string, examCourseId: string) =>
+    setDraft((d) => ({ ...d, papers: d.papers.map((p) => (p.key === key ? { ...p, examCourseId } : p)) }))
 
   const finish = async (examId: string, to: 'detail' | 'edit') => {
     await queryClient.invalidateQueries({ queryKey: examKeys.all })
@@ -412,6 +421,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         ...(gradingPolicyId ? { gradingPolicyId } : {}),
       })
       const failures: ErrorSummaryItem[] = []
+      const unsaved: PaperDraft[] = []
       const warningsMap = new Map<string, ExamCourseWarning[]>()
       await mapLimit(draft.papers, 3, async (p) => {
         try {
@@ -419,17 +429,27 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
           if (res.warnings?.length) warningsMap.set(p.courseId, res.warnings)
         } catch (error) {
           failures.push(failureItem(p, error))
+          unsaved.push(p)
         }
       })
       if (warningsMap.size > 0) setServerWarnings(warningsMap)
       if (failures.length) {
-        pendingFailures.set(created.examId, failures)
+        pendingFailures.set(created.examId, { errors: failures, papers: unsaved })
         toast.error(k('saved.partial', { count: failures.length }))
         await finish(created.examId, 'edit')
         return
       }
-      if (schedule) await transitionExamStatus(created.examId, ctx.schoolId, 'scheduled')
-      toast.success(schedule ? k('saved.scheduled') : k('saved.draft'))
+      let opened = false
+      if (schedule) {
+        // The exam exists now: a refusal here must not leave the create form, where Save would make a second one.
+        try {
+          await transitionExamStatus(created.examId, ctx.schoolId, 'scheduled')
+          opened = true
+        } catch (error) {
+          toast.error(reasonOf(error))
+        }
+      }
+      toast.success(opened ? k('saved.scheduled') : k('saved.draft'))
       announceSetupWarnings(created.warnings)
       if (warningsMap.size > 0) toast.warning(k('saved.warnings', { count: warningsMap.size }))
       await finish(created.examId, 'detail')
@@ -448,7 +468,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
     setServerErrors([])
     try {
       const fresh = await getExam(exam.examId, ctx.schoolId)
-      if (fresh.version !== exam.version) {
+      if (fresh.version !== loaded.current.version) {
         setConflict(true)
         return
       }
@@ -458,7 +478,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       if (draft.startDate !== i0.startDate) data.startDate = draft.startDate
       if (draft.endDate !== i0.endDate) data.endDate = draft.endDate
       if (draft.description.trim() !== i0.description.trim() && draft.description.trim()) data.description = draft.description.trim()
-      if (gradingPolicyId !== (exam.gradingPolicyId ?? null)) {
+      if (gradingPolicyId !== loaded.current.gradingPolicyId) {
         data.gradingPolicyId = gradingPolicyId
       }
       if (exam.status === 'draft') {
@@ -472,6 +492,11 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       )
       for (const id of stranded) await updateExamCourse(exam.examId, id, ctx.schoolId, { sittingDate: null, startTime: null, endTime: null } as unknown as UpdateExamCourseDto)
       const updated = Object.keys(data).length ? await updateExam(exam.examId, ctx.schoolId, data) : undefined
+      if (updated) {
+        loaded.current = { version: updated.version, gradingPolicyId }
+        const { name, type, grades, startDate, endDate, description } = draft
+        initial.current = { ...initial.current, name, type, grades, startDate, endDate, description }
+      }
       const base = savedPapers.map((p) => (stranded.has(p.examCourseId) ? { ...p, sittingDate: undefined, startTime: undefined, endTime: undefined } : p))
       const diff = diffPapers(base, draft.papers)
       const failures: ErrorSummaryItem[] = []
@@ -479,6 +504,7 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
       await mapLimit(diff.create, 3, async (p) => {
         try {
           const res = await createExamCourse(exam.examId, papersPayload(p))
+          keepId(p.key, res.examCourseId)
           if (res.warnings?.length) warningsMap.set(p.courseId, res.warnings)
         } catch (error) {
           failures.push(failureItem(p, error))
@@ -488,24 +514,23 @@ export function ExamFormPage({ ctx, mode, exam, savedPapers = [], yearExams, wit
         try {
           const res = await updateExamCourse(exam.examId, u.examCourseId, ctx.schoolId, u.data as UpdateExamCourseDto)
           if (res.warnings?.length) warningsMap.set(u.draft.courseId, res.warnings)
+          // A server that can't change parts answers success and drops them: put the totals back and say so.
+          if (u.data.components !== undefined && !sameComponents(res.components, u.data.components)) {
+            const old = base.find((p) => p.examCourseId === u.examCourseId)
+            if (old && (u.data.maxMarks !== undefined || u.data.passingMarks !== undefined)) {
+              await updateExamCourse(exam.examId, u.examCourseId, ctx.schoolId, { maxMarks: old.maxMarks, passingMarks: old.passingMarks })
+            }
+            failures.push({ fieldId: 'sec-subjects', message: k('errors.paperFailed', { course: u.draft.courseName, reason: k('errors.partsNotSaved') }) })
+          }
         } catch (error) {
           failures.push(failureItem(u.draft, error))
-        }
-      }
-      for (const r of diff.replace) {
-        try {
-          const res = await createExamCourse(exam.examId, papersPayload({ ...r.draft, learningStandardIds: paperStandards(r.old) }))
-          if (res.warnings?.length) warningsMap.set(r.draft.courseId, res.warnings)
-          await deleteExamCourse(exam.examId, r.old.examCourseId, ctx.schoolId)
-        } catch (error) {
-          failures.push(failureItem(r.draft, error))
         }
       }
       for (const old of diff.remove) {
         try {
           await deleteExamCourse(exam.examId, old.examCourseId, ctx.schoolId)
         } catch (error) {
-          failures.push({ fieldId: 'sec-subjects', message: k('errors.paperFailed', { course: old.courseName ?? old.courseCode ?? '', reason: parseApiError(error).message }) })
+          failures.push({ fieldId: 'sec-subjects', message: k('errors.paperFailed', { course: old.courseName ?? old.courseCode ?? '', reason: reasonOf(error) }) })
         }
       }
       if (warningsMap.size > 0) setServerWarnings(warningsMap)
