@@ -4,10 +4,11 @@
  * Staff see Today built from their jobs at the school (Round 4 C-01), at
  * every width: the phone's cards, and from 768 px the same figures in one band.
  * Staff with no school yet see Today's title and, for an admin, the setup row
- * (S9-07). Students keep their dashboard; parents and unknown roles keep the
+ * (S9-07). Students go to their portal; parents and unknown roles keep the
  * widget layout (no parent-specific APIs exist yet).
  */
 
+import { Navigate } from '@tanstack/react-router'
 import { useAuthStore, getUserRoleCategory } from '../stores/auth.store'
 import { useAppStore } from '../stores/app.store'
 import { useTranslation } from '@edforge/i18n'
@@ -21,7 +22,6 @@ import {
   GreetingHeader,
   QuickActionsWidget,
 } from '../components/dynamic-page'
-import { StudentDashboard } from '../components/home/StudentDashboard'
 
 export default function HomePage() {
   const user = useAuthStore((s) => s.user)
@@ -40,9 +40,8 @@ export default function HomePage() {
     return <TodayPage schoolId={activeSchoolId} />
   }
 
-  if (roleCategory === 'student') {
-    return <StudentDashboard schoolId={activeSchoolId} />
-  }
+  // Marks, attendance and classwork are on the student portal.
+  if (roleCategory === 'student') return <Navigate to="/student-portal" replace />
 
   return (
     <DynamicPageLayout
