@@ -54,10 +54,20 @@ describe('Bring scores in', () => {
     const add = await screen.findByRole('button', { name: /add/i })
     expect(add).toBeDisabled()
     expect(addMany).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: /leave out/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave this one out' }))
     await waitFor(() => expect(add).toBeEnabled())
     fireEvent.click(add)
     await waitFor(() => expect(addMany).toHaveBeenCalledWith({ e1: { text: '80' } }))
+  })
+
+  it('folds an answered question to the answer given, and Change asks it again', async () => {
+    render(<BringScores sectionId="sec1" />)
+    bring('Name,Exam no.,Score\nAva Brooks,1001,80\nLiam Carter,1002,120\n')
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave this one out' }))
+    expect(screen.queryByRole('button', { name: 'Leave this one out' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }))
+    expect(screen.getByRole('button', { name: 'Leave this one out' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /add/i })).toBeDisabled()
   })
 
   it('says what is missing when the columns cannot be matched', async () => {
@@ -79,7 +89,7 @@ describe('Bring scores in', () => {
     state.unsaved = { e1: 'unsent' }
     render(<BringScores sectionId="sec1" />)
     bring('Name,Score\nAva Brooks,80\n')
-    expect(await screen.findByText('Ava Brooks: saved 70, sheet 80')).toBeInTheDocument()
+    expect(await screen.findByText('saved 70 · sheet 80')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /add/i })).toBeDisabled()
   })
 
