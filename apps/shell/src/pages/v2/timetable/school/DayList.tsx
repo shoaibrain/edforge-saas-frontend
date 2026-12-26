@@ -18,42 +18,49 @@ export function DayList({
     line?: ReactNode
     warn?: boolean
   }
-  /** With it, a period opens: each row is a button with a chevron. */
+  /** With it, a period opens: each row has a chevron. */
   onOpen?: (index: number) => void
 }) {
   return (
-    <ul className="m-0 list-none overflow-hidden rounded-xl bg-background-secondary p-0">
+    // The design lists a day in one group, and a period that opens as a link.
+    <div className="overflow-hidden rounded-xl bg-background-secondary">
       {plan.periods.map((p, i) => {
         const { title, line, warn } = row(i)
         const body = (
           <>
-            <span className="w-16 flex-none text-phone-subhead font-bold tabular-nums">{p.start && clock(p.start).replace(/ [AP]M$/, '')}</span>
+            <span className="w-16 flex-none text-phone-subhead font-bold leading-5.5 tabular-nums">{p.start && clock(p.start).replace(/ [AP]M$/, '')}</span>
             <span className="min-w-0 flex-1">
               <span className="block text-phone-subhead font-semibold leading-5">{title}</span>
-              {line && <span className={cn('block text-phone-footnote', warn ? 'text-state-warning-fg' : 'text-text-secondary')}>{line}</span>}
+              {line && <span className={cn('block text-phone-footnote leading-4.5', warn ? 'text-state-warning-fg' : 'text-text-secondary')}>{line}</span>}
             </span>
           </>
         )
+        const look = cn(ROW, i > 0 && 'border-t-[0.5px] border-separator')
         return (
           <Fragment key={p.id}>
-            <li className={cn(i > 0 && 'border-t-[0.5px] border-separator')}>
-              {onOpen ? (
-                <button type="button" onClick={() => onOpen(i)} className={cn(ROW, 'w-full cursor-pointer border-0 bg-transparent text-left', focusRingInset)}>
-                  {body}
-                  <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" />
-                </button>
-              ) : (
-                <div className={ROW}>{body}</div>
-              )}
-            </li>
+            {onOpen ? (
+              <a
+                href={`#period-${p.number}`}
+                onClick={(e) => {
+                  e.preventDefault()
+                  onOpen(i)
+                }}
+                className={cn(look, 'no-underline', focusRingInset)}
+              >
+                {body}
+                <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" />
+              </a>
+            ) : (
+              <div className={look}>{body}</div>
+            )}
             {plan.lunch?.after === i && (
-              <li className="flex min-h-10 items-center border-t-[0.5px] border-separator px-4 text-phone-footnote text-text-tertiary">
+              <div className="flex min-h-10 items-center border-t-[0.5px] border-separator px-4 text-phone-footnote leading-4.5 text-text-tertiary">
                 Lunch, {clock(plan.lunch.start)} to {clock(plan.lunch.end)}
-              </li>
+              </div>
             )}
           </Fragment>
         )
       })}
-    </ul>
+    </div>
   )
 }
