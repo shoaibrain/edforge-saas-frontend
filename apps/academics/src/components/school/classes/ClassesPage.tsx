@@ -46,7 +46,7 @@ import { useSchoolDays } from '../../../hooks/useSchoolDays'
 import { DAY_IDS } from '../../../lib/classroom-rules'
 import { rosterFileName } from '../../../lib/roster'
 import { downloadCsv } from '../../../lib/school/classrooms'
-import { classGroups, gradeRank, gradeWord, matchesPreset, matchesSearch, type ClassRow, canonicalGrade } from './classes-model'
+import { classGroups, studentsIn, gradeRank, gradeWord, matchesPreset, matchesSearch, type ClassRow, canonicalGrade } from './classes-model'
 import { classesSheet } from './classes-sheet'
 import { gradeChoices } from './add-section/model'
 import { ClassQuickLook } from './ClassQuickLook'
@@ -290,7 +290,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
     () => ({ '': rows.length, marked: rows.filter((r) => matchesPreset(r, 'marked', mismatched)).length, not: rows.filter((r) => matchesPreset(r, 'not', mismatched)).length, tofix: rows.filter((r) => matchesPreset(r, 'tofix', mismatched)).length, nowork: noWork.size }),
     [rows, mismatched, noWork],
   )
-  const groups = useMemo(() => classGroups(shown, rows, t, num, digits, !counselor), [shown, rows, t, num, digits, counselor])
+  const groups = useMemo(() => classGroups(shown, rows, t, num, digits, !counselor, data.byGrade), [shown, rows, t, num, digits, counselor, data.byGrade])
 
   const selection = useListSelection({ pageIds: shown.map(sheet.rowId), allIds: shown.map(sheet.rowId), resetKey: JSON.stringify(listQueryKey(url.query)) })
   const [view, keepView] = useTableView('academics.classes', raw.view === 'cards' ? 'cards' : undefined)
@@ -356,7 +356,7 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
 
   const notMarked = rows.filter((r) => r.today === 'notTaken').length
   const taken = rows.filter((r) => r.today === 'taken').length
-  const students = rows.reduce((s, r) => s + r.students, 0)
+  const students = studentsIn(rows, data.enrolled)
   const gradeCount = new Set(rows.filter((r) => r.grade).map((r) => r.grade)).size
   const n = (count: number) => <b className="font-semibold text-text-primary">{num(count)}</b>
   // A sentence with its number bold, wherever the language puts it.
@@ -379,8 +379,13 @@ function ClassesTable({ c, onFind }: { c: Classes; onFind: (find: DockFind | und
         </InlineAlert>
       )}
       <p {...(!counselor && dayKnown && figureAttrs('classroomsTaken', `${taken}/${taken + notMarked}`))} className="m-0 text-sm leading-5.5 tabular-nums text-text-secondary">
-        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.classes', { count: rows.length })} · {n(students)}{' '}
-        {t('classes.facts.students', { count: students })}
+        {n(gradeCount)} {t('classes.facts.grades', { count: gradeCount })} · {n(rows.length)} {t('classes.facts.classes', { count: rows.length })}
+        {students !== undefined && (
+          <>
+            {' · '}
+            {n(students)} {t('classes.facts.students', { count: students })}
+          </>
+        )}
         {!counselor && dayKnown && (
           <>
             {' · '}

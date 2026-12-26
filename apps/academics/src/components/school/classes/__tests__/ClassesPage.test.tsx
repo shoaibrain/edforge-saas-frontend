@@ -191,6 +191,8 @@ describe('Classes', () => {
     actions.value = null
     mismatch.grade = '10'
     flags.on = true
+    // Fewer than the rosters add up to: a student sits in a class for each subject.
+    Object.assign(data, { enrolled: 36, byGrade: { K: { total: 6 }, '1': { total: 7 }, '2': { total: 5 }, '9': { total: 12 }, '10': { total: 6 } } })
     for (const id of Object.keys(classwork)) delete classwork[id]
   })
 
@@ -199,13 +201,19 @@ describe('Classes', () => {
     expect(screen.getByRole('heading', { name: 'Classes' })).toBeInTheDocument()
     expect(screen.getByText('Winter term')).toBeInTheDocument()
     const facts = screen.getByText(/not marked today/).closest('p')!
-    expect(facts).toHaveTextContent('5 grades · 7 classes · 156 students · 1 not marked today')
+    expect(facts).toHaveTextContent('5 grades · 7 classes · 36 students · 1 not marked today')
     expect(screen.getByText('Kindergarten to Grade 2')).toBeInTheDocument()
-    expect(screen.getByText('3 classes · 59 students')).toBeInTheDocument()
-    expect(screen.getByText('2 sections · 49 students · 1 not marked')).toBeInTheDocument()
+    expect(screen.getByText('3 classes · 18 students')).toBeInTheDocument()
+    expect(screen.getByText('2 sections · 12 students · 1 not marked')).toBeInTheDocument()
     for (const name of [/^All/, /^Attendance in/, /^Not marked/, /^To fix/]) expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0)
     expect(screen.getAllByText('No homeroom teacher').length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Remind Bella Rivera about Grade 9 B' })).toBeInTheDocument()
+  })
+
+  it('adds up rosters only where every class keeps a daily register, else says no count', () => {
+    Object.assign(data, { enrolled: undefined, byGrade: undefined })
+    renderPage()
+    expect(screen.getByText(/not marked today/).closest('p')).toHaveTextContent('5 grades · 7 classes · 156 students · 1 not marked today')
   })
 
   it('Remind sends one nudge, then the row says when the teacher was reminded', async () => {
