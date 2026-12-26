@@ -33,7 +33,7 @@
     "@edforge/auth": "workspace:*",
     "@edforge/config": "workspace:*",
     "@tanstack/react-query": "^5.60.0",
-    "axios": "^1.7.0"
+    "axios": "^1.22.0"
   },
   "peerDependencies": {
     "react": "^19.0.0"
