@@ -6,9 +6,9 @@
  * today. Data comes in props only; the month name opens that month.
  */
 import type { ReactNode } from 'react'
-import { adMonthShort, bsMonthMatrix, bsRange, getDaysInBSMonth, useDualDates } from '@edforge/date-utils'
+import { adMonthShort, useDualDates } from '@edforge/date-utils'
 import { cn, focusRingInset } from '../../utils'
-import { PROVISIONAL_CLASSES, useCalendarKitText } from './kit'
+import { PROVISIONAL_CLASSES, useCalendarKitText, useSchoolMonths } from './kit'
 
 export interface YearDayMarks {
   closed?: boolean
@@ -45,7 +45,9 @@ const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 
 export function YearView({ year, weekStartsOn = 0, today, marks, months, summary, onSelectMonth, className }: YearViewProps) {
   const text = useCalendarKitText()
-  const dual = useDualDates()
+  const cal = useSchoolMonths()
+  const nepali = cal.system === 'bikram_sambat'
+  const dual = useDualDates() && nepali
   const small = text.ne ? 'text-[0.8125rem]' : 'text-xs'
   const anyProvisional = !!marks && Object.values(marks).some((m) => m.provisional)
   const legend = (fill: string, label: string) => (
@@ -68,10 +70,10 @@ export function YearView({ year, weekStartsOn = 0, today, marks, months, summary
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-4">
         {MONTHS.map((month) => {
-          const weeks = bsMonthMatrix(year, month, weekStartsOn)
-          const range = bsRange(year, month)
-          const length = getDaysInBSMonth(year, month)
-          const unusual = length !== 30 && length !== 31
+          const weeks = cal.matrix(year, month, weekStartsOn)
+          const range = cal.range(year, month)
+          const length = cal.days(year, month)
+          const unusual = nepali && length !== 30 && length !== 31
           const first = weeks.flat().find((c) => c.inMonth)
           const info = months?.[month]
           const name = text.monthYear(year, month)

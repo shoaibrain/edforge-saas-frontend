@@ -151,7 +151,7 @@ async function everyEvent(schoolId: string, { from, to }: CalendarRange, signal?
 }
 
 /** Staff read each event whole; a family's read says only where the events it already sees are. */
-async function eventsOf(schoolId: string, months: CalendarRange, { family, detailed }: { family: boolean; detailed: boolean }, signal?: AbortSignal): Promise<DatedEvent[]> {
+export async function eventsOf(schoolId: string, months: CalendarRange, { family, detailed }: { family: boolean; detailed: boolean }, signal?: AbortSignal): Promise<DatedEvent[]> {
   const details = detailed ? everyEvent(schoolId, months, signal) : null
   if (!family) return (await details) ?? datedEvents(await everyDate(schoolId, months, signal))
   const [events, places] = await Promise.all([everyDate(schoolId, months, signal).then(datedEvents), details])

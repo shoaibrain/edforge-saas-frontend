@@ -19,6 +19,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarPlus, Layers } from 'lucide-react'
 import {
   CalendarShell,
+  CalendarSystemProvider,
   CalendarToolbar,
   EmptyState,
   IconButton,
@@ -36,7 +37,7 @@ import {
 import { Input } from '@edforge/ui/forms'
 import { useTranslation } from '@edforge/i18n'
 import { usePermissionCheck } from '@edforge/abac'
-import { academicYearLabel, addIsoDays, bsOf, bsRange, bsToAD, getDaysInBSMonth, useSchoolToday, weekDays, type CalendarCell } from '@edforge/date-utils'
+import { academicYearLabel, addIsoDays, bsOf, bsToAD, useSchoolToday, weekDays, type CalendarCell } from '@edforge/date-utils'
 import { useAuthStore } from '../../stores/auth.store'
 import { useAppStore } from '../../stores/app.store'
 import { canOpenSchool, isPortalOnly } from '../../lib/calendar/access'
@@ -59,6 +60,7 @@ import { shiftMonth, useCalendarMonths, useCalendarYear, useYearLedger, type BsM
 import { usePageText } from './text'
 import { SubscribeDialog } from '../../components/calendar/SubscribeDialog'
 import { dayMarks } from './marks'
+import { useDayEvents } from './useDayEvents'
 import { ledgerCovers, schoolDaysIn, schoolDaysInRange } from './status'
 import { DayClasses } from './DayClasses'
 
@@ -73,6 +75,12 @@ const pad = (n: number) => String(n).padStart(2, '0')
 function adOf(bs: { year: number; month: number; day: number }): string {
   const d = bsToAD(bs)
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/** The address keeps its day in Bikram Sambat (lib/calendar/search.ts), whatever the school counts in. */
+function addressDay(iso: string): string | undefined {
+  const bs = bsOf(iso)
+  return bs ? formatBsDay(bs) : undefined
 }
 
 type CurrentYear = Awaited<ReturnType<typeof getCurrentAcademicYear>>
@@ -98,7 +106,7 @@ function EventSheet({ event, onClose }: { event: LayeredEvent | null; onClose: (
           </div>
           <div>
             <dt className="text-sm text-[rgb(var(--text-secondary))]">{t('event.when')}</dt>
-            <dd className="m-0 text-[rgb(var(--text-primary))]">{text.bsSpan(event.start, event.end)}</dd>
+            <dd className="m-0 text-[rgb(var(--text-primary))]">{text.span(event.start, event.end)}</dd>
           </div>
         </dl>
       )}
@@ -135,13 +143,15 @@ export default function CalendarPage() {
   const defaultLens = useRef<CalendarLens>(defaultLensFor({ roles, portalOnly }))
   const view: CalendarPageView = search.view ?? defaultView.current
   const lens: CalendarLens = search.lens ?? defaultLens.current
-  const todayBs = bsOf(today) ?? { year: 2083, month: 1, day: 1 }
-  const date = parseBsDay(search.date) ?? todayBs
-  const selectedAd = adOf(date)
+  const cal = text.months
+  const addressed = parseBsDay(search.date)
+  const selectedAd = addressed ? adOf(addressed) : today
+  // The chosen day as the school counts it: its month is the one on screen.
+  const date = cal.of(selectedAd)!
   const month: BsMonth = { year: date.year, month: date.month }
   const week = useMemo(() => weekDays(selectedAd), [selectedAd])
-  const weekFirst = bsOf(week[0])
-  const weekLast = bsOf(week[6])
+  const weekFirst = cal.of(week[0])
+  const weekLast = cal.of(week[6])
 
   const permitted = useMemo(
     () => (schoolId ? permittedLayers((action, resource) => check({ action, resource, schoolId }), isPortalOnly(user, schoolId)) : []),
@@ -165,37 +175,57 @@ export default function CalendarPage() {
       return [month]
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the months' numbers are their identity
-    [view, month.year, month.month, weekKey],
+    [view, month.year, month.month, weekKey, cal],
   )
-  // A phone's Term view has no previous/next control, so the months either side are never stepped to.
-  const calendar = useCalendarMonths(source, schoolId, months, shown, text.words, { prefetchNeighbours: !(isPhone && view === 'schedule') })
+  // Only a step by a month reaches the months either side: Day and Week read a new month when they get there, and a
+  // phone's Term view has no previous/next control.
+  const prefetchNeighbours = view === 'month' || (view === 'schedule' && !isPhone)
+  const calendar = useCalendarMonths(source, schoolId, months, shown, text.words, { prefetchNeighbours, rangeOf: cal.range })
   const currentYear = useQuery<CurrentYear>({ queryKey: currentAcademicYearKey(schoolId ?? ''), enabled: false }).data
-  const yearRead = useCalendarYear(source, schoolId, view === 'year' ? date.year : null, shown, text.words)
-  const yearLedger = useYearLedger(source, schoolId, date.year, view === 'day' && shown.includes('closures'))
-  const first = view === 'year' ? yearRead.data : calendar.data[0]
+  const yearRead = useCalendarYear(source, schoolId, view === 'year' ? date.year : null, shown, text.words, cal.range)
+  const yearLedger = useYearLedger(source, schoolId, date.year, view === 'day' && shown.includes('closures'), cal.range)
+  const listStart = calendar.data[0]?.range.start
+  const listEnd = calendar.data.at(-1)?.range.end
+  const eventRange =
+    view === 'week'
+      ? { start: week[0], end: week[6] }
+      : view === 'day'
+        ? { start: selectedAd, end: selectedAd }
+        : view === 'month'
+          ? (calendar.data[0]?.range ?? null)
+          : view === 'schedule' && listStart && listEnd
+            ? { start: listStart, end: listEnd }
+            : null
+  const dayEvents = useDayEvents(schoolId, eventRange)
+  // One list for every view: the hours' events join the first range read, which each view reads.
+  const ranges = useMemo(() => {
+    const own = dayEvents.events.filter((e) => shown.includes(e.layer))
+    return own.length === 0 ? calendar.data : calendar.data.map((d, i) => (i === 0 ? { ...d, events: [...d.events, ...own] } : d))
+  }, [calendar.data, dayEvents.events, shown])
+  const first = view === 'year' ? yearRead.data : ranges[0]
   const daysOff = first?.schoolWeek ? [0, 1, 2, 3, 4, 5, 6].filter((d) => !first.schoolWeek!.includes(d)) : [6]
   const span = view === 'week' ? { start: week[0], end: week[6] } : view === 'day' ? { start: selectedAd, end: selectedAd } : first?.range
   const term = first && span ? termFor(first.terms, view === 'schedule' ? today : span.start, span) : undefined
   // Month names the terms that cover the month shown (two across a term change, none outside the terms).
   const termName = view === 'month' ? (first && span ? text.list(termsIn(first.terms, span).map((x) => x.name)) || undefined : undefined) : term?.name
-  const loading = calendar.isLoading || yearRead.isLoading
-  const failed = calendar.isError || yearRead.isError
+  const loading = calendar.isLoading || yearRead.isLoading || dayEvents.isLoading
+  const failed = calendar.isError || yearRead.isError || dayEvents.isError
 
   const go = (patch: Partial<CalendarSearch>, replace = false) =>
     void navigate({ to: '/calendar', search: { ...search, ...patch }, replace })
-  const goMonth = (next: BsMonth) =>
-    go({ date: formatBsDay({ ...next, day: Math.min(date.day, getDaysInBSMonth(next.year, next.month)) }) })
   const goDay = (iso: string) => {
-    const bs = bsOf(iso)
-    if (bs) go({ date: formatBsDay(bs) })
+    const address = addressDay(iso)
+    if (address) go({ date: address })
   }
+  const goMonth = (next: BsMonth) =>
+    goDay(cal.iso({ ...next, day: Math.min(date.day, cal.days(next.year, next.month)) }))
   const step = (by: 1 | -1) => {
     if (view === 'day') return goDay(addIsoDays(selectedAd, by))
     if (view === 'week') return goDay(addIsoDays(selectedAd, 7 * by))
     if (view === 'year') {
       const year = date.year + by
-      if (!bsRange(year, date.month)) return
-      return go({ date: formatBsDay({ year, month: date.month, day: Math.min(date.day, getDaysInBSMonth(year, date.month)) }) })
+      if (!cal.range(year, date.month)) return
+      return goDay(cal.iso({ year, month: date.month, day: Math.min(date.day, cal.days(year, date.month)) }))
     }
     goMonth(shiftMonth(month, by))
   }
@@ -216,7 +246,7 @@ export default function CalendarPage() {
     if (!hasAny && user && schoolId) writeStoredLayers(user.id, schoolId, chosen)
     go({ lens: next, layers: formatLayers(chosen) })
   }
-  const loaded = view === 'year' ? (yearRead.data?.events ?? []) : calendar.data.flatMap((d) => d.events)
+  const loaded = view === 'year' ? (yearRead.data?.events ?? []) : ranges.flatMap((d) => d.events)
   const openEvent = search.event ? (loaded.find((e) => e.id === search.event) ?? null) : null
 
   const layers: CalendarLayer[] = inLens.map((id) => ({
@@ -258,17 +288,26 @@ export default function CalendarPage() {
     </div>
   )
 
-  const yearRange = bsRange(date.year)
+  const yearRange = cal.range(date.year)
   const schoolYear = schoolYearAround(currentYear, selectedAd)
-  const schoolYearName = schoolYear ? academicYearLabel(schoolYear, 'bikram_sambat') || schoolYear.name : ''
-  const yearSpan = schoolYear ? text.weekTitle(schoolYear.startDate, schoolYear.endDate) : yearRange ? text.adSpan(yearRange.start, yearRange.end) : ''
+  // A Gregorian school's year grid runs January to December, so only its number heads it, not the school year's name.
+  const schoolYearName = schoolYear && text.nepali ? academicYearLabel(schoolYear, cal.system) || schoolYear.name : ''
+  const yearSpan = !text.nepali
+    ? undefined
+    : schoolYear
+      ? text.weekTitle(schoolYear.startDate, schoolYear.endDate)
+      : yearRange
+        ? text.adSpan(yearRange.start, yearRange.end)
+        : ''
   const heading =
     view === 'week'
       ? text.weekTitle(week[0], week[6])
       : view === 'day'
-        ? text.bsDay(selectedAd)
+        ? text.day(selectedAd)
         : view === 'year'
-          ? t('year.viewTitle', { year: text.n(schoolYearName || date.year) })
+          ? text.nepali
+            ? t('year.viewTitle', { year: text.n(schoolYearName || date.year) })
+            : text.n(date.year)
           : view === 'schedule'
             ? (term?.name ?? t('views.schedule'))
             : text.monthYear(month.year, month.month)
@@ -282,9 +321,9 @@ export default function CalendarPage() {
           : view === 'schedule'
             ? [
                 term
-                  ? text.adSpan(term.start, term.end)
+                  ? text.rangeLine(term.start, term.end)
                   : first?.range
-                    ? text.adSpan(first.range.start, first.range.end)
+                    ? text.rangeLine(first.range.start, first.range.end)
                     : null,
                 schoolDaysText,
               ]
@@ -309,7 +348,7 @@ export default function CalendarPage() {
   })
 
   useCalendarKeyboard({
-    onToday: () => go({ date: formatBsDay(todayBs) }),
+    onToday: () => go({ date: addressDay(today) }),
     onView: (v) => {
       if (v === view) return
       pending.current = 'view'
@@ -343,7 +382,7 @@ export default function CalendarPage() {
       {t('subscribe.button')}
     </button>
   )
-  const subscribeDialog = subscribeOpen && schoolId && <SubscribeDialog schoolId={schoolId} formatDay={(iso) => text.bsDay(iso)} onClose={() => setSubscribeOpen(false)} />
+  const subscribeDialog = subscribeOpen && schoolId && <SubscribeDialog schoolId={schoolId} formatDay={(iso) => text.day(iso)} onClose={() => setSubscribeOpen(false)} />
   // A layer the server could not read (R4B-9) is named, never drawn as empty.
   const unavailable = [...new Set((view === 'year' ? [yearRead.data] : calendar.data).flatMap((d) => d?.unavailable ?? []))]
   const unavailableNote = !failed && unavailable.length > 0 && (
@@ -359,6 +398,7 @@ export default function CalendarPage() {
         onClick={() => {
           calendar.retry()
           yearRead.retry()
+          dayEvents.retry()
         }}
         className="min-h-11 rounded-lg px-2 font-semibold">
         {t('error.retry')}
@@ -375,7 +415,7 @@ export default function CalendarPage() {
       {view === 'month' ? (
         <MonthPane
           month={month}
-          data={calendar.data[0]}
+          data={ranges[0]}
           today={today}
           selected={selectedAd}
           daysOff={daysOff}
@@ -391,7 +431,7 @@ export default function CalendarPage() {
           mode={view}
           day={selectedAd}
           week={week}
-          months={calendar.data}
+          months={ranges}
           yearDays={yearLedger?.days}
           today={today}
           daysOff={daysOff}
@@ -406,11 +446,11 @@ export default function CalendarPage() {
           data={yearRead.data}
           today={today}
           loading={loading}
-          onSelectMonth={(m) => go({ view: 'month', date: formatBsDay({ year: date.year, month: m, day: Math.min(date.day, getDaysInBSMonth(date.year, m)) }) })}
+          onSelectMonth={(m) => go({ view: 'month', date: addressDay(cal.iso({ year: date.year, month: m, day: Math.min(date.day, cal.days(date.year, m)) })) })}
         />
       ) : (
         <SchedulePane
-          months={calendar.data}
+          months={ranges}
           today={today}
           query={query}
           onQuery={setQuery}
@@ -440,53 +480,55 @@ export default function CalendarPage() {
 
   if (isPhone) {
     return (
-      <MobilePageFrame
-        chrome="pushed"
-        title={t('title')}
-        subtitle={subtitle || undefined}
-        back={{ label: tNav('phoneTabs.today'), href: '/home', onPress: () => void navigate({ to: '/home' }) }}
-        trailing={
-          inLens.length > 0 ? (
-            <IconButton icon={Layers} label={t('layers.title')} variant="ghost" size="icon" onClick={() => setSheetOpen(true)} />
-          ) : undefined
-        }
-        accessory={
-          <SegmentedControl
-            aria-label={t('views.label')}
-            className="w-full [&>button]:flex-1"
-            tabs={[
-              { id: 'schedule', label: t('views.schedule') },
-              { id: 'day', label: t('views.day') },
-              { id: 'week', label: t('views.week') },
-              { id: 'month', label: t('views.month') },
-            ]}
-            value={view}
-            onChange={(v) => go({ view: v as CalendarPageView })}
-          />
-        }
-      >
-        {errorBanner}
-        {unavailableNote}
-        {viewBox}
-        {overlays}
-        <Sheet
-          open={sheetOpen}
-          onClose={() => setSheetOpen(false)}
-          title={t('layers.title')}
-          showCloseButton={false}
-          headerActions={
-            <button type="button" onClick={() => setSheetOpen(false)} className="min-h-11 rounded-lg px-2 text-base font-semibold text-[rgb(var(--tint))]">
-              {t('layers.done')}
-            </button>
+      <CalendarSystemProvider value={cal.system}>
+        <MobilePageFrame
+          chrome="pushed"
+          title={t('title')}
+          subtitle={subtitle || undefined}
+          back={{ label: tNav('phoneTabs.today'), href: '/home', onPress: () => void navigate({ to: '/home' }) }}
+          trailing={
+            inLens.length > 0 ? (
+              <IconButton icon={Layers} label={t('layers.title')} variant="ghost" size="icon" onClick={() => setSheetOpen(true)} />
+            ) : undefined
+          }
+          accessory={
+            <SegmentedControl
+              aria-label={t('views.label')}
+              className="w-full [&>button]:flex-1"
+              tabs={[
+                { id: 'schedule', label: t('views.schedule') },
+                { id: 'day', label: t('views.day') },
+                { id: 'week', label: t('views.week') },
+                { id: 'month', label: t('views.month') },
+              ]}
+              value={view}
+              onChange={(v) => go({ view: v as CalendarPageView })}
+            />
           }
         >
-          {lensControl}
-          <LayerList variant="sheet" layers={layers} onToggle={toggleLayer} />
-          {subscribeButton}
-        </Sheet>
-        {subscribeDialog}
-        {eventSheet}
-      </MobilePageFrame>
+          {errorBanner}
+          {unavailableNote}
+          {viewBox}
+          {overlays}
+          <Sheet
+            open={sheetOpen}
+            onClose={() => setSheetOpen(false)}
+            title={t('layers.title')}
+            showCloseButton={false}
+            headerActions={
+              <button type="button" onClick={() => setSheetOpen(false)} className="min-h-11 rounded-lg px-2 text-base font-semibold text-[rgb(var(--tint))]">
+                {t('layers.done')}
+              </button>
+            }
+          >
+            {lensControl}
+            <LayerList variant="sheet" layers={layers} onToggle={toggleLayer} />
+            {subscribeButton}
+          </Sheet>
+          {subscribeDialog}
+          {eventSheet}
+        </MobilePageFrame>
+      </CalendarSystemProvider>
     )
   }
 
@@ -506,52 +548,54 @@ export default function CalendarPage() {
   )
 
   return (
-    <div className="flex min-h-[calc(100dvh-var(--shell-topbar-h,3.5rem))] flex-col">
-      <CalendarShell
-        className="flex-1"
-        phoneView="schedule"
-        onPhoneViewChange={() => undefined}
-        sidebar={
-          <>
-            <MiniMonth
-              year={month.year}
-              month={month.month}
-              today={today}
-              selected={selectedAd}
-              daysOff={daysOff}
-              marks={first ? dayMarks(first.events) : undefined}
-              onSelect={(day: string, _cell: CalendarCell) => goDay(day)}
-              onMonthChange={goMonth}
+    <CalendarSystemProvider value={cal.system}>
+      <div className="flex min-h-[calc(100dvh-var(--shell-topbar-h,3.5rem))] flex-col">
+        <CalendarShell
+          className="flex-1"
+          phoneView="schedule"
+          onPhoneViewChange={() => undefined}
+          sidebar={
+            <>
+              <MiniMonth
+                year={month.year}
+                month={month.month}
+                today={today}
+                selected={selectedAd}
+                daysOff={daysOff}
+                marks={first ? dayMarks(first.events) : undefined}
+                onSelect={(day: string, _cell: CalendarCell) => goDay(day)}
+                onMonthChange={goMonth}
+              />
+              {lensControl}
+              {inLens.length > 0 && <LayerList layers={layers} onToggle={toggleLayer} />}
+              {subscribeButton}
+            </>
+          }
+          toolbar={
+            <CalendarToolbar
+              month={view === 'month' ? month : undefined}
+              title={view === 'month' ? undefined : heading}
+              subtitle={headingLine}
+              term={termName}
+              schoolDays={view === 'month' ? (first?.schoolDays ?? undefined) : undefined}
+              onToday={() => go({ date: addressDay(today) })}
+              onPrevious={() => step(-1)}
+              onNext={() => step(1)}
+              view={view}
+              views={['day', 'week', 'month', 'schedule', 'year']}
+              onViewChange={(v) => go({ view: v as CalendarPageView })}
+              search={searchField}
             />
-            {lensControl}
-            {inLens.length > 0 && <LayerList layers={layers} onToggle={toggleLayer} />}
-            {subscribeButton}
-          </>
-        }
-        toolbar={
-          <CalendarToolbar
-            month={view === 'month' ? month : undefined}
-            title={view === 'month' ? undefined : heading}
-            subtitle={headingLine}
-            term={termName}
-            schoolDays={view === 'month' ? (first?.schoolDays ?? undefined) : undefined}
-            onToday={() => go({ date: formatBsDay(todayBs) })}
-            onPrevious={() => step(-1)}
-            onNext={() => step(1)}
-            view={view}
-            views={['day', 'week', 'month', 'schedule', 'year']}
-            onViewChange={(v) => go({ view: v as CalendarPageView })}
-            search={searchField}
-          />
-        }
-      >
-        {errorBanner}
-        {unavailableNote}
-        {viewBox}
-      </CalendarShell>
-      {overlays}
-      {subscribeDialog}
-      {eventSheet}
-    </div>
+          }
+        >
+          {errorBanner}
+          {unavailableNote}
+          {viewBox}
+        </CalendarShell>
+        {overlays}
+        {subscribeDialog}
+        {eventSheet}
+      </div>
+    </CalendarSystemProvider>
   )
 }

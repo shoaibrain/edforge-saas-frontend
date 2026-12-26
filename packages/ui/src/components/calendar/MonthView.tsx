@@ -15,15 +15,14 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   addIsoDays,
-  bsMonthMatrix,
-  getDaysInBSMonth,
   layoutAllDay,
   type BSDate,
   type CalendarCell,
+  type SchoolMonths,
 } from '@edforge/date-utils'
 import { cn, focusRingInset } from '../../utils'
 import { EventChip } from './EventChip'
-import { PROVISIONAL_CLASSES, useCalendarKitText, type CalendarEvent } from './kit'
+import { PROVISIONAL_CLASSES, useCalendarKitText, useSchoolMonths, type CalendarEvent } from './kit'
 
 export interface MonthViewProps {
   /** BS year and month (1–12). */
@@ -54,11 +53,11 @@ const LANE_REM = 1.75
 const sameBs = (a: BSDate, b: BSDate) => a.year === b.year && a.month === b.month && a.day === b.day
 const endOf = (e: CalendarEvent) => (e.end && e.end > e.start ? e.end : e.start)
 
-function addMonths(bs: BSDate, by: number): BSDate {
+function addMonths(cal: SchoolMonths, bs: BSDate, by: number): BSDate {
   const index = bs.year * 12 + bs.month - 1 + by
   const year = Math.floor(index / 12)
   const month = (index % 12) + 1
-  return { year, month, day: Math.min(bs.day, getDaysInBSMonth(year, month)) }
+  return { year, month, day: Math.min(bs.day, cal.days(year, month)) }
 }
 
 export function MonthView({
@@ -79,7 +78,8 @@ export function MonthView({
   className,
 }: MonthViewProps) {
   const text = useCalendarKitText()
-  const weeks = useMemo(() => bsMonthMatrix(year, month, weekStartsOn), [year, month, weekStartsOn])
+  const cal = useSchoolMonths()
+  const weeks = useMemo(() => cal.matrix(year, month, weekStartsOn), [cal, year, month, weekStartsOn])
   const cells = useMemo(() => weeks.flat(), [weeks])
 
   const { closures, bands, timed } = useMemo(() => {
@@ -133,9 +133,9 @@ export function MonthView({
       if (next?.inMonth || (next && onMonthChange)) return go(next.bs)
       if (!onMonthChange) return
       const day = active.day + by
-      const prev = addMonths({ year, month, day: 1 }, -1)
-      if (day < 1) return go({ ...prev, day: getDaysInBSMonth(prev.year, prev.month) + day })
-      go({ ...addMonths({ year, month, day: 1 }, 1), day: day - getDaysInBSMonth(year, month) })
+      const prev = addMonths(cal, { year, month, day: 1 }, -1)
+      if (day < 1) return go({ ...prev, day: cal.days(prev.year, prev.month) + day })
+      go({ ...addMonths(cal, { year, month, day: 1 }, 1), day: day - cal.days(year, month) })
     }
     const keys: Record<string, () => void> = {
       ArrowLeft: () => step(-1),
@@ -144,8 +144,8 @@ export function MonthView({
       ArrowDown: () => step(7),
       Home: () => go((cells.slice(index - column, index + 1).find((c) => c.inMonth) ?? cells[index]).bs),
       End: () => go((cells.slice(index, index - column + 7).reverse().find((c) => c.inMonth) ?? cells[index]).bs),
-      PageUp: () => onMonthChange && go(addMonths(active, -1)),
-      PageDown: () => onMonthChange && go(addMonths(active, 1)),
+      PageUp: () => onMonthChange && go(addMonths(cal, active, -1)),
+      PageDown: () => onMonthChange && go(addMonths(cal, active, 1)),
     }
     const run = keys[e.key]
     if (run) {
@@ -164,7 +164,9 @@ export function MonthView({
         month: text.month(c.bs.month),
         year: text.n(c.bs.year),
         ad: text.adDay(c.ad, true),
-      }),
+      })
+        // A Gregorian school has no second date to say.
+        .replace(/ · $/, ''),
       closure && text.t('month.closedNamed', '{{name}} · closed', { name: closure.title }),
       closure?.provisional && text.provisional(),
       count > 0 && text.n(count),

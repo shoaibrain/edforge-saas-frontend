@@ -8,7 +8,7 @@
  * all-day items, then the timed ones. Data comes in props only.
  */
 import { useMemo } from 'react'
-import { bsOf, layoutAllDay } from '@edforge/date-utils'
+import { layoutAllDay } from '@edforge/date-utils'
 import { cn, focusRingInset } from '../../utils'
 import { EventChip } from './EventChip'
 import { AgendaRow, closedTitle, itemsOn } from './agenda'
@@ -44,7 +44,7 @@ export function WeekView({ days, today, selected, daysOff = [6], events, statuse
         <div className="border-b border-[rgb(var(--cal-separator))]">
           <div className="grid grid-cols-7">
             {days.map((day) => {
-              const bs = bsOf(day)
+              const bs = text.of(day)
               const weekday = weekdayOf(day)
               const off = daysOff.includes(weekday)
               const isToday = day === today
