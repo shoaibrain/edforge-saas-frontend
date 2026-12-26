@@ -56,6 +56,8 @@ export interface AdmissionDraft {
   previousSchool: string
   lastGradePassed: string
   stay: Stay
+  /** The parents of a new family the office said may collect the child. */
+  collects: string[]
   /** Why the child is not the student the duplicate check found (twin, same name). */
   duplicateReason: 'twin' | 'same_name' | null
   allergies: string
@@ -65,7 +67,7 @@ export interface AdmissionDraft {
 }
 
 export function emptyGuardian(relationship = 'father'): GuardianDraft {
-  return { firstName: '', lastName: '', relationship, phone: '', isPrimary: false, canPickup: true, include: true }
+  return { firstName: '', lastName: '', relationship, phone: '', isPrimary: false, canPickup: false, include: true }
 }
 
 export function emptyDraft(today: string): AdmissionDraft {
@@ -91,6 +93,7 @@ export function emptyDraft(today: string): AdmissionDraft {
     previousSchool: '',
     lastGradePassed: '',
     stay: 'day',
+    collects: [],
     duplicateReason: null,
     allergies: '',
     conditions: '',
@@ -356,8 +359,8 @@ function split(full: string): { firstName: string; lastName: string } {
 /**
  * The create-student body. Father's and mother's names become guardians when
  * no guardian with that relationship was entered, so official returns have
- * both parents; they are never the primary contact or allowed to pick up
- * unless entered as guardians.
+ * both parents; they are never the primary contact, and may pick up only when
+ * the office said so.
  */
 export function studentPayload({ draft: d, schoolId, address }: StudentPayloadInput): Record<string, unknown> {
   const guardians = d.guardians
@@ -374,7 +377,7 @@ export function studentPayload({ draft: d, schoolId, address }: StudentPayloadIn
   // A parent left out of the rows but named here keeps their restriction.
   const restricted = (rel: string) => d.guardians.some((g) => g.relationship === rel && g.contactRestricted) && { contactRestricted: true }
   for (const [rel, name] of [['father', d.fatherName], ['mother', d.motherName]] as const) {
-    if (name.trim() && !has(rel)) guardians.push({ ...split(name), relationship: rel, isPrimary: false, canPickup: false, hasPortalAccess: false, ...restricted(rel) })
+    if (name.trim() && !has(rel)) guardians.push({ ...split(name), relationship: rel, isPrimary: false, canPickup: d.collects.includes(rel) && !restricted(rel), hasPortalAccess: false, ...restricted(rel) })
   }
 
   const notes: string[] = []

@@ -44,6 +44,8 @@ export interface Admitted {
   sectionId: string | null
   /** The student is admitted but the class list did not take them. */
   sectionFailed: boolean
+  /** The other classes of the section that did not take them, by name. */
+  notJoined: string[]
   /** The brother or sister whose family the child really joined; null when none or the link failed. */
   linkedTo: string | null
 }
@@ -60,6 +62,7 @@ export function useAdmitDraft({
   finishId,
   siblingId,
   familiesOn,
+  classesWithRegister,
   t,
 }: {
   schoolId: string
@@ -68,6 +71,8 @@ export function useAdmitDraft({
   finishId?: string
   siblingId?: string
   familiesOn: boolean
+  /** The classes the child joins along with their register class. */
+  classesWithRegister: (sectionId: string) => ReadonlyArray<{ sectionId: string; name: string }>
   t: Translate
 }) {
   const navigate = useNavigate()
@@ -182,7 +187,7 @@ export function useAdmitDraft({
     if (finishStudent && draft.guardians.some((g) => g.phone)) return draft.guardians
     const named: PhoneOwner | null = draft.motherName.trim() && draft.fatherName.trim() ? owner : draft.motherName.trim() ? 'mother' : draft.fatherName.trim() ? 'father' : null
     if (!named) return [{ ...emptyGuardian('mother'), isPrimary: true, phone: mobile }]
-    return [{ ...emptyGuardian(named), ...split(named === 'mother' ? draft.motherName : draft.fatherName), phone: mobile, isPrimary: true }]
+    return [{ ...emptyGuardian(named), ...split(named === 'mother' ? draft.motherName : draft.fatherName), phone: mobile, isPrimary: true, canPickup: draft.collects.includes(named) }]
   })()
   const full: AdmissionDraft = { ...draft, guardians }
 
@@ -261,14 +266,13 @@ export function useAdmitDraft({
     }
   }
 
-  const place = async (studentId: string): Promise<boolean> => {
-    if (!sectionId) return true
-    try {
-      await enrollStudentInSection(sectionId, schoolId, studentId)
-      return true
-    } catch {
-      return false
-    }
+  const join = (id: string, studentId: string) => enrollStudentInSection(id, schoolId, studentId).then(() => true, () => false)
+
+  const place = async (studentId: string): Promise<{ sectionFailed: boolean; notJoined: string[] }> => {
+    if (!sectionId) return { sectionFailed: false, notJoined: [] }
+    if (!(await join(sectionId, studentId))) return { sectionFailed: true, notJoined: [] }
+    const others = await Promise.all(classesWithRegister(sectionId).map(async (c) => ((await join(c.sectionId, studentId)) ? null : c.name)))
+    return { sectionFailed: false, notJoined: others.flatMap((name) => (name ? [name] : [])) }
   }
 
   const done = async (studentId: string, number: string | null, linkedTo: string | null) => {
@@ -280,7 +284,7 @@ export function useAdmitDraft({
       number,
       grade: draft.gradeLevel,
       sectionId,
-      sectionFailed: !placed,
+      ...placed,
       linkedTo,
     })
   }
