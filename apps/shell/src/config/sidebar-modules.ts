@@ -89,7 +89,7 @@ export interface NavItem {
   requiresSchoolFeature?: 'staffAttendance'
 
   // Shown only while this frontend flag is on for the school
-  requiresAcadFlag?: 'acadTransportRules'
+  requiresAcadFlag?: 'acadTransportRules' | 'acadResidential'
 
   // Badge for notifications/counts
   badge?: number | string

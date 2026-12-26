@@ -230,3 +230,13 @@ describe('v2NavGroups', () => {
     expect(items.filter((id) => /finance|counter|payments|accounts/.test(id))).toEqual([])
   })
 })
+
+describe('pages on trial', () => {
+  it('opens the Residence pages only on a build marked for uat, and never the health room', () => {
+    for (const place of ['care', 'rooms', 'night-attendance']) {
+      expect(routeOnUat(place, 'warden', false, false)).toBeNull()
+      expect(routeOnUat(place, 'warden', false, true)).toMatch(/^\/people\/residence/)
+    }
+    expect(routeOnUat('sick-bay', 'admin', false, true)).toBeNull()
+  })
+})
