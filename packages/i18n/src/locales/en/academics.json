@@ -441,6 +441,8 @@
         "change": "Change marks"
       },
       "reasons": {
+        "optional": "You can save without a reason.",
+        "saveWithout": "Save without a reason",
         "title": "Reason for absence",
         "body": "Choose a reason for {{count}} student before saving.",
         "body_other": "Choose a reason for {{count}} students before saving.",

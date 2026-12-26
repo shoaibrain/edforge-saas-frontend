@@ -175,18 +175,17 @@ describe('TakeAttendanceStep', () => {
     expect(screen.getByText('3 present · 0 absent · 0 late')).toBeInTheDocument()
   })
 
-  it('takes P/A/L keys on a row and asks for a reason before saving an absence', async () => {
+  it('takes P/A/L keys on a row and saves an absence without a reason', async () => {
     const user = userEvent.setup()
     render(<Harness />)
     within(row('Abby Kent')).getByRole('radio', { name: 'Present' }).focus()
     await user.keyboard('a')
     expect(within(row('Abby Kent')).getByRole('radio', { name: 'Absent' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByText('Needs a reason')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Save attendance' }))
-    expect(persistLocally).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: '1 needs a reason' })).toBeInTheDocument()
+    expect(screen.queryByText('Needs a reason')).not.toBeInTheDocument()
     await user.keyboard('{ArrowDown}l')
     expect(within(row('Ben Garner')).getByRole('radio', { name: 'Late' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByRole('button', { name: 'Save attendance' }))
+    expect(persistLocally).toHaveBeenCalledTimes(1)
   })
 
   it('a row another class marked takes this class\'s own mark (edforge#1748)', async () => {
@@ -209,6 +208,13 @@ describe('TakeAttendanceStep', () => {
     expect(screen.getByText('Changed')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save 1 correction' }))
     expect(persistLocally).toHaveBeenCalledWith([{ studentId: 's3', status: 'late', notes: '', excuseReason: undefined, expectedVersion: 4 }])
+  })
+
+  it('reads a stored tardy mark as late', () => {
+    records = [{ studentId: 's1', status: 'tardy' }]
+    render(<Harness day="2026-11-17" />)
+    expect(screen.queryByText(/attendance\.status/)).not.toBeInTheDocument()
+    expect(within(row('Abby Kent')).getByRole('radio', { name: 'Late' })).toHaveAttribute('aria-checked', 'true')
   })
 
   it('reads only on a day the calendar marks off', () => {
