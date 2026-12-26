@@ -100,6 +100,11 @@ export function useUpdateNotice(schoolId: Id, noticeId: Id) {
   return useKindWrite((body: UpdateNoticeDto) => apiPatch<NoticeResponseDto>(withSchool(`${NOTICES}/${seg(noticeId ?? '')}`, schoolId ?? ''), body, asStaff), noticesOf(schoolId))
 }
 
+/** As useUpdateNotice, for a page whose notice gets its id with the first save. */
+export function useSaveNotice(schoolId: Id) {
+  return useKindWrite(({ noticeId, ...body }: UpdateNoticeDto & { noticeId: string }) => apiPatch<NoticeResponseDto>(withSchool(`${NOTICES}/${seg(noticeId)}`, schoolId ?? ''), body, asStaff), noticesOf(schoolId))
+}
+
 export function useAcknowledgeNotice(schoolId: Id, role?: RoleContext) {
   return useKindWrite((noticeId: string) => apiPost<NoticeResponseDto>(withSchool(`${NOTICES}/${seg(noticeId)}/acknowledge`, schoolId ?? ''), undefined, metaFor(role)), noticesOf(schoolId))
 }

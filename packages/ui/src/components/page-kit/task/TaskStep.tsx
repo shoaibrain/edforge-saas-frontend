@@ -31,6 +31,11 @@ export interface TaskStepProps {
   };
   children?: ReactNode;
   className?: string;
+  /**
+   * The rulebook kit's step (20px all round, the head 16px above the fields).
+   * Without it the step keeps Bill students' tighter one.
+   */
+  roomy?: boolean;
 }
 
 export function TaskStep({
@@ -42,6 +47,7 @@ export function TaskStep({
   numbered,
   children,
   className,
+  roomy,
 }: TaskStepProps) {
   if (numbered) {
     const { state, answer, edit, open } = numbered;
@@ -119,15 +125,17 @@ export function TaskStep({
       aria-labelledby={id}
       data-task-step={n}
       className={cn(
-        "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4 md:px-5 md:py-4.5",
+        "mb-3 rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))]",
+        roomy ? "p-5" : "p-4 md:px-5 md:py-4.5",
         className,
       )}
     >
-      <div className="mb-3 flex items-center gap-2.5">
+      <div className={cn("flex items-center", roomy ? "mb-4 gap-3" : "mb-3 gap-2.5")}>
         <span
           aria-hidden="true"
           className={cn(
-            "grid h-6.5 w-6.5 flex-none place-items-center rounded-full text-phone-footnote font-bold",
+            "grid flex-none place-items-center rounded-full",
+            roomy ? "h-7 w-7 text-sm font-semibold" : "h-6.5 w-6.5 text-phone-footnote font-bold",
             done
               ? "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))]"
               : "bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-secondary))]",
@@ -137,7 +145,10 @@ export function TaskStep({
         </span>
         <h3
           id={id}
-          className="m-0 text-lg leading-6.5 font-semibold text-[rgb(var(--text-primary))]"
+          className={cn(
+            "m-0 font-semibold text-[rgb(var(--text-primary))]",
+            roomy ? "text-phone-body leading-6" : "text-lg leading-6.5",
+          )}
         >
           {title}
         </h3>
