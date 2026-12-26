@@ -227,6 +227,7 @@
     "unreachable": "The school can’t be reached just now",
     "stale": "The school can’t be reached just now. What you see is from {{time}}. Nothing you owe has changed because of this.",
     "offline": "No internet. This is from {{time}}. Paying needs a connection.",
+    "seeBills": "See {{name}}’s bills",
     "loading": "Loading your fees"
   },
   "classroom": {
