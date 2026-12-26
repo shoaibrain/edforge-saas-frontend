@@ -14,8 +14,8 @@ import { paritySummary } from '../../../../../../../test-utils/fixtures/parity-s
 /** The parity school's year summary: owed 2.00 crore = not due 1.686 crore + late 31.4 lakh. */
 const PARITY_SUMMARY = () => paritySummary() as Record<string, unknown>
 const ACCOUNTS = [
-  { id: 'a2', studentId: 'aaisha', schoolId: 's', studentName: 'Aaisha Khatun', gradeLevel: '2', balance: 57388.87, overdueAmount: 0, totalPaid: 4000, lastPaymentDate: '2026-11-13', createdAt: '', updatedAt: '' },
   { id: 'a1', studentId: 'aahil', schoolId: 's', studentName: 'Aahil Ansari', gradeLevel: '3', balance: 93200, overdueAmount: 93200, totalPaid: 47500, lastPaymentDate: '2026-11-20', createdAt: '', updatedAt: '' },
+  { id: 'a2', studentId: 'aaisha', schoolId: 's', studentName: 'Aaisha Khatun', gradeLevel: '2', balance: 57388.87, overdueAmount: 0, totalPaid: 4000, lastPaymentDate: '2026-11-13', createdAt: '', updatedAt: '' },
   { id: 'a4', studentId: 'rita', schoolId: 's', studentName: 'Rita Gurung', gradeLevel: '4', balance: 9000, openingBalanceRemaining: 9000, totalPaid: 0, lastPaymentDate: null, createdAt: '', updatedAt: '' },
 ]
 const h = vi.hoisted(() => ({
@@ -82,7 +82,7 @@ const rows = () => screen.getAllByRole('row').slice(1).map((r) => within(r).getA
 describe('Student accounts', () => {
   it("lists the server's page of who owes, most owed first, with paisa only where there are any", () => {
     render(<Page />)
-    expect(h.listArgs[0]).toEqual(['s', { hasOutstandingBalance: true, enrollment: 'active' }])
+    expect(h.listArgs[0]).toEqual(['s', { sort: 'owed', hasOutstandingBalance: true, enrollment: 'active' }])
     expect(rows()).toHaveLength(3)
     expect(rows()[0]).toContain('Aahil Ansari')
     expect(screen.getAllByText(/57,388\.87/).length).toBeGreaterThan(0)
@@ -135,7 +135,7 @@ describe('Student accounts', () => {
   it('All reads every account; a chip writes the URL', () => {
     h.search = { chip: 'all' }
     render(<Page />)
-    expect(h.listArgs[0]).toEqual(['s', { enrollment: 'active' }])
+    expect(h.listArgs[0]).toEqual(['s', { sort: 'owed', enrollment: 'active' }])
     fireEvent.click(screen.getByRole('button', { name: /accountsList\.chips\.owes/ }))
     expect(h.navigate.mock.calls[0][0].search({})).toMatchObject({ chip: undefined })
   })
@@ -149,7 +149,7 @@ describe('Student accounts', () => {
   it('Any status drops the filter on the list and the summary, and Status writes the URL', () => {
     h.search = { status: 'all' }
     render(<Page />)
-    expect(h.listArgs[0]).toEqual(['s', { hasOutstandingBalance: true }])
+    expect(h.listArgs[0]).toEqual(['s', { sort: 'owed', hasOutstandingBalance: true }])
     expect(h.summaryArgs[0]).toEqual(['s', undefined])
     expect(screen.getByRole('button', { name: /accountsList\.toolbar\.status/ })).toHaveTextContent('accountsList.toolbar.anyStatus')
   })

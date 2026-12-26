@@ -45,12 +45,12 @@ describe('Late, families to contact (R4B-5)', () => {
     expect(accountListParams({}, 'late', null)).toEqual({ sort: 'daysLate', include: 'payerContact', enrollment: 'active' })
     expect(accountListParams({ sort: 'owed', status: 'all' }, 'late', null)).toEqual({ sort: 'overdueAmount', include: 'payerContact' })
     expect(accountListParams({}, 'late', 'asha')).toEqual({ search: 'asha' })
-    expect(accountListParams({}, 'owes', null)).toEqual({ hasOutstandingBalance: true, enrollment: 'active' })
+    expect(accountListParams({}, 'owes', null)).toEqual({ sort: 'owed', hasOutstandingBalance: true, enrollment: 'active' })
   })
   it('with the 1768 contract the grade and Show go to the server; without it nothing new is sent', () => {
-    expect(accountListParams({ grade: '5', show: 'over60' }, 'owes', null)).toEqual({ hasOutstandingBalance: true, enrollment: 'active' })
-    expect(accountListParams({ grade: '5', show: 'over60' }, 'owes', null, true)).toEqual({ hasOutstandingBalance: true, enrollment: 'active', gradeLevel: '5', over60: true })
-    expect(accountListParams({ grade: '5', show: 'neverPaid' }, 'all', null, true)).toEqual({ enrollment: 'active', gradeLevel: '5', neverPaid: true })
+    expect(accountListParams({ grade: '5', show: 'over60' }, 'owes', null)).toEqual({ sort: 'owed', hasOutstandingBalance: true, enrollment: 'active' })
+    expect(accountListParams({ grade: '5', show: 'over60' }, 'owes', null, true)).toEqual({ sort: 'owed', hasOutstandingBalance: true, enrollment: 'active', gradeLevel: '5', over60: true })
+    expect(accountListParams({ grade: '5', show: 'neverPaid' }, 'all', null, true)).toEqual({ sort: 'owed', enrollment: 'active', gradeLevel: '5', neverPaid: true })
     expect(accountListParams({ grade: '5' }, 'owes', 'asha', true)).toEqual({ search: 'asha' })
   })
   it("keeps the server's order and reads days late and the contact; null is no one to call, absent is unread", () => {

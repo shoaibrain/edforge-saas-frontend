@@ -21,7 +21,7 @@ import { Download } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Button, InlineAlert, ListToolbar, PageActions, PageHero, PillSelect, Tabs, buttonVariants, cn, useIsPhone } from '@edforge/ui'
 import { useFinanceFlag } from '@edforge/abac'
-import { owedSummary, useAccountFamilies, useAcademicYears, useCreateCollectionNote, useDashboardSummary, useStudentAccountSummary, useStudentAccountsInfinite } from '@edforge/finance-services'
+import { owedSummary, useAccountFamilies, useAcademicYears, useCreateCollectionNote, useDashboardSummary, useStudentAccountSummary } from '@edforge/finance-services'
 import { useCurrency } from '@edforge/types/use-currency'
 import { csvCell } from '@edforge/ui/csv'
 import { useAppStore } from '../../../stores/app.store'
@@ -38,6 +38,7 @@ import { AccountsList } from '../../../components/billing/accounts-list/Accounts
 import { accountColumns, accountsListSpec } from '../../../components/billing/accounts-list/accounts-list-spec'
 import { AccountQuickLook } from '../../../components/billing/accounts-list/AccountQuickLook'
 import { DESKTOP_ACCOUNT_CHIPS, FOLLOW_UP_CHIPS, accountChipOf, accountListParams, loadedAccountsView, type AccountRow } from '../../../components/billing/accounts-list/accounts-view'
+import { useAccountsList } from '../../../components/billing/accounts-list/useAccountsList'
 import { PromiseDialog } from '../../../components/billing/follow-up/PromiseDialog'
 import { RemindDialog } from '../../../components/billing/follow-up/RemindDialog'
 import { PhoneAccounts } from '../../../components/billing/accounts-list/PhoneAccounts'
@@ -79,7 +80,7 @@ function DesktopStudentAccounts() {
   // The list as the server filters it, one page at a time: the same reads (and cache) as the phone's.
   const enrolledOnly = search.status !== 'all'
   const byFamily = contract && search.group === 'family'
-  const list = useStudentAccountsInfinite(schoolId, accountListParams(search, chip, searching ? query : null, contract))
+  const list = useAccountsList(schoolId, accountListParams(search, chip, searching ? query : null, contract))
   const families = useAccountFamilies(schoolId, { enabled: byFamily })
   // The summary in the same scope, so "by 64 of 272 children" counts enrolled children by default (B-5).
   const summary = useStudentAccountSummary(schoolId, enrolledOnly ? { enrollment: 'active' } : undefined).data
@@ -96,7 +97,7 @@ function DesktopStudentAccounts() {
 
   // Late (R4B-5): the server's ranking of who is late, with who to call; its order is kept.
   const ranked = chip === 'late' && !searching
-  const view = useMemo(() => loadedAccountsView(list.items, search.grade, compareGrades, { ranked }), [list.items, search.grade, ranked])
+  const view = useMemo(() => loadedAccountsView(list.items, search.grade, compareGrades, { ranked: !searching }), [list.items, search.grade, searching])
   // Chip counts are the summary's, never the pages loaded; the summary does not count Late, so Late shows none.
   const chipCount = (c: (typeof DESKTOP_ACCOUNT_CHIPS)[number]) => (c === 'late' ? null : accounts ? (c === 'owes' ? accounts.owing : accounts.total) : null)
   const total = searching ? null : chipCount(chip)
@@ -305,6 +306,7 @@ function DesktopStudentAccounts() {
             emptyText={emptyText}
             onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, show: undefined, chip: 'all', status: undefined }) : undefined}
             footer={footer}
+            unordered={!list.ordered}
           />
           {selected && (
             <div className="xl:sticky xl:top-4">
