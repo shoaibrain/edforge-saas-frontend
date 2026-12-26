@@ -106,9 +106,15 @@ export function CalendarPage({ role }: { role: V2Role }) {
 
   const calendar = useCalendarRead(range, { hidden: filters.hidden, find: filters.find, grows: view === 'schedule' })
   const { kinds, read } = calendar
-  const items = useMemo(() => (view === 'month' ? (read?.items ?? []) : examsBegin(read?.items ?? [], range)), [view, read, range])
-  // Only a day and a week are drawn on the bell; the other views don't pay for the read.
-  const onTheBell = view === 'day' || view === 'week'
+  // A run nobody here sits or proctors shades the month, term and year; it is not a row of their day (design 2.0.14).
+  const items = useMemo(() => {
+    const all = read?.items ?? []
+    if (view === 'month') return all
+    const begun = examsBegin(all, range)
+    return view === 'day' || view === 'schedule' ? begun.filter((item) => !(item.kind === 'exam' && item.uncounted)) : begun
+  }, [view, read, range])
+  // Only what draws periods pays for the bell: a day, a week, the picked day under a phone's month, and a staff Schedule.
+  const onTheBell = view === 'day' || view === 'week' || (phone && view === 'month') || (view === 'schedule' && !only)
   const bell = useSchoolBell(onTheBell ? day : '')
   const own = useOwnPeriods({ from: week[0]!.date, to: week[6]!.date })
   // A student's own classes are on their Day. Schedule and a phone's Week name only the next one.
@@ -130,6 +136,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
     items: behind,
     kinds,
     bell: bell.bell,
+    bellDate: day,
     filters,
     selected,
     onSelect: (id) => setPicked({ at, ...(id !== selected && { id }) }),
@@ -140,7 +147,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const isEmpty = school.isEmpty && items.every(isTermDate)
   // One filled button per screen: Add steps back while a quick look or an empty calendar asks for something else.
   const quiet = !!selected || event.open || isEmpty
-  useDockPlace({ shape: 'list', kind: 'CalendarEvent', asks: quiet, ...(event.allowed && { jobs: { [ADD_WORDS.add]: { icon: Plus, onPress: event.start } } }) })
+  useDockPlace({ shape: 'list', kind: 'CalendarEvent', asks: quiet, ...(event.allowed && { jobs: { [ADD_WORDS.add]: { icon: Plus, phoneGlyph: true, onPress: event.start } } }) })
   usePhoneTitle(WORDS.title, phone)
 
   const show = (next: TimePeriod) => {
@@ -163,7 +170,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
       case 'term':
         return shownTerm ? [shownTerm.name, WORDS.run(dates.day(shownTerm.start), dates.day(shownTerm.end))] : [dates.monthYear(day), undefined]
       case 'year':
-        return school.dates ? [dates.schoolYear(school.dates.start, school.dates.end), WORDS.run(dates.month(school.dates.start), dates.month(school.dates.end))] : [dates.year(day), undefined]
+        return school.dates ? [dates.schoolYear(school.dates.start, school.dates.end), WORDS.run(dates.month(school.dates.start), dates.month(addIsoDays(dates.monthStart(school.dates.start), -1)))] : [dates.year(day), undefined]
       case 'schedule':
         return [WORDS.from(dates.day(day), day === today), term?.name]
     }
@@ -173,6 +180,8 @@ export function CalendarPage({ role }: { role: V2Role }) {
     const def = CALENDAR_LAYERS.find((each) => each.id === layer.id)!
     return def.short ?? def.word
   })
+  // A student's next class and a teacher's week come from their timetable: a failed read says so, never "no class".
+  const classesLost = own.isError && (role === 'student' ? view === 'schedule' || (view === 'week' && phone) : role === 'teacher' && view === 'week')
   const lost = calendar.isError || (school.isError && !school.dates) || (onTheBell && bell.isError)
   const loading = !read || school.isLoading || weekLoading || bell.isLoading || (view === 'week' && own.isLoading)
 
@@ -192,7 +201,8 @@ export function CalendarPage({ role }: { role: V2Role }) {
     if (loading) {
       return <LoadingState key={view}>{view === 'day' && leads(role) ? <DaySkeleton phone={phone} /> : <CalendarPane><CalendarSkeleton rows={view === 'month' ? 8 : 9} /></CalendarPane>}</LoadingState>
     }
-    if (isEmpty && !filters.find && filters.hidden.size === 0) return <EmptyPane scene={scene} />
+    // Nothing is called empty while a part of it didn't load.
+    if (isEmpty && failed.length === 0 && !filters.find && filters.hidden.size === 0) return <EmptyPane scene={scene} />
     switch (view) {
       case 'day':
         return leads(role) ? <LeaderDay scene={scene} /> : <OwnDayPane scene={scene} />
@@ -295,6 +305,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
           phone={phone}
         />
         {!lost && failed.length > 0 && <ErrorState size="inline" className={FAILED_LINE} title={CALENDAR_ERROR_WORDS.layers(failed)} onRetry={calendar.retry} />}
+        {!lost && classesLost && <ErrorState size="inline" className={FAILED_LINE} title={CALENDAR_ERROR_WORDS.classes} onRetry={own.retry} />}
         {pane()}
       </div>
       {event.used && <NewEventSheet draft={event.draft} open={event.open} onDraft={event.write} onClose={event.close} kindsToAdd={event.kinds} kinds={kinds} dates={dates} today={clock.date} online={online} adding={event.adding} canHide={event.canHide} />}

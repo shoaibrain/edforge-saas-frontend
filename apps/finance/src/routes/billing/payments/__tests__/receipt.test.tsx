@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
   waiting: [] as unknown[],
   invoice: undefined as unknown,
   online: true,
+  calendar: 'gregorian',
 }))
 
 const idle = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }
@@ -44,12 +45,12 @@ vi.mock('@edforge/finance-services', () => ({
   useAskForMoneyChange: () => idle,
   useDownloadReceiptPdf: () => idle,
 }))
-vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }))
+vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string, o?: { date?: string }) => (key.endsWith('.asOf') && o?.date ? `${key} ${o.date}` : key), i18n: { language: 'en' } }) }))
 vi.mock('@edforge/types/use-currency', () => ({ useCurrency: () => ({ format: (n: number) => `$${n}`, formatWhole: (n: number) => `$${n}` }) }))
 vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ paymentId: 'p1' }), useNavigate: () => vi.fn() }))
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: { activeSchoolId: string }) => unknown) => pick({ activeSchoolId: 's1' }) }))
-vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: h.zone, calendarSystem: 'gregorian' }) }))
+vi.mock('../../../../layouts/FinanceLayout', () => ({ useFinanceSettings: () => ({ currency: 'USD', timezone: h.zone, calendarSystem: h.calendar }) }))
 vi.mock('../../../../hooks/useSchoolToday', () => ({ useSchoolToday: () => h.today, useSchoolTimeZone: () => h.zone }))
 vi.mock('../../../../hooks/useCurrentUserName', () => ({ useCurrentUserName: () => 'Kevin Doyle' }))
 vi.mock('../../../../lib/share-receipt', () => ({ useShareReceipt: () => idle }))
@@ -86,7 +87,7 @@ const paid = { id: 'p1', invoiceId: 'i1', studentId: 'st1', status: 'completed',
 const has = (name: RegExp) => screen.queryByRole('button', { name }) !== null
 
 beforeEach(() => {
-  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', zone: 'America/Denver', payment: paid, waiting: [], invoice: undefined, online: true })
+  Object.assign(h, { personas: ['accountant'], askFlag: false, today: '2027-02-10', zone: 'America/Denver', payment: paid, waiting: [], invoice: undefined, online: true, calendar: 'gregorian' })
 })
 afterEach(cleanup)
 
@@ -236,5 +237,14 @@ describe('receipt money facts', () => {
     expect(idle.mutateAsync).not.toHaveBeenCalled()
     expect(screen.getByText(/receiptPage\.offlineAsOf/)).toBeTruthy()
     h.online = true
+  })
+})
+
+describe('receipt dates on a Bikram Sambat school', () => {
+  it('names a previous balance by the same day as the Payments list', () => {
+    h.calendar = 'bikram_sambat'
+    h.payment = { ...paid, invoiceId: null, targets: [{ kind: 'previous_balance', studentId: 'st1', studentName: 'Amelia Adams', asOf: '2026-04-14', amount: 7950 }] }
+    render(<FinanceReceiptPage />)
+    expect(screen.getByText(/asOf 1 Baishakh 2083/)).toBeTruthy()
   })
 })

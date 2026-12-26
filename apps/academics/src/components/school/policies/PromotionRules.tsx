@@ -51,7 +51,7 @@ const isPercent = (value: string) => value.trim() !== '' && Number(value) >= 0 &
 
 export function PromotionRules({ schoolId }: { schoolId: string }) {
   const { t } = useAcademicsI18n()
-  const perms = useResourcePermissions('grades')
+  const canManage = useResourcePermissions('settings').manage
   const archetype = useTenantContext().archetype ?? null
   const defaults = useMemo(() => archetypeDefaults(archetype), [archetype])
   const rules = usePromotionRules(schoolId)
@@ -76,7 +76,7 @@ export function PromotionRules({ schoolId }: { schoolId: string }) {
       </header>
 
       {rules.isLoading ? (
-        <div className="h-40 animate-pulse rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
+        <div className="h-40 rounded-xl bg-[rgb(var(--background-tertiary))]" aria-busy="true" />
       ) : rules.isError ? (
         readApiError(rules.error).status === 403 ? (
           <InlineAlert variant="info">{t('school.promotionRules.refusal.roleRead')}</InlineAlert>
@@ -101,8 +101,8 @@ export function PromotionRules({ schoolId }: { schoolId: string }) {
                 rule={rule}
                 defaults={defaults}
                 t={t}
-                canEdit={rule ? perms.edit : perms.create}
-                canRemove={!!rule && !rule.archetypeDefaulted && perms.delete}
+                canEdit={canManage}
+                canRemove={canManage && !!rule && !rule.archetypeDefaulted}
                 onEdit={() => setEditing(grade)}
                 onRemove={() => rule && setRemoving(rule)}
               />
