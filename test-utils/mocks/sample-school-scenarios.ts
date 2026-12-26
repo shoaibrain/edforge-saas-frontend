@@ -575,6 +575,26 @@ const absentMorning: HttpHandler[] = [
     return HttpResponse.json(mine ? { ...all, items: all.items.filter((s) => TAUGHT.includes(s.sectionName ?? '')) } : all)
   }),
 ]
+const RULES = 'people-transport-transport-rules'
+const rulesPath = '/api/academics/transport/rules'
+/** The rules the frame draws (TR-1..TR-8). */
+const rules = (over: Record<string, unknown> = {}) => ({
+  schoolId: configuration().schoolId,
+  rules: {
+    busAideRequired: true, womanAideWhereGirlsRide: true, emptyBusCheckRequired: true, stopWaitMinutes: 2, walkHomeFromGrade: '6',
+    noCollectPlace: 'the homework club', missingToPrincipalMinutes: 10, afternoonChangeCutoff: '11:30',
+    requiredPapers: ['vehicle_registration', 'vehicle_insurance', 'vehicle_inspection', 'vehicle_other'], paperReminderDays: 14, nonStaffCrewTripLogin: false, ...over,
+  },
+})
+const rulesRead = http.get(rulesPath, () => HttpResponse.json(rules()))
+const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
+  [`${RULES}:default`]: [rulesRead],
+  [`${RULES}:offline`]: [rulesRead],
+  [`${RULES}:changed`]: [rulesRead],
+  [`${RULES}:saved`]: [rulesRead, http.patch(rulesPath, () => HttpResponse.json(rules({ stopWaitMinutes: 3 })))],
+  [`${RULES}:error`]: [http.get(rulesPath, failed('The transport rules'))],
+  [`${RULES}:loading`]: [http.get(rulesPath, held)],
+}
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
   'academics-classes-add-section:default': ADD_SECTION,
@@ -674,6 +694,7 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
   ],
   ...PHOTO_SCENARIOS,
+  ...RULES_SCENARIOS,
   // A state the person reaches by pressing a preset or typing reads the school as it is.
   ...Object.fromEntries(PREFS_STATES.flatMap((state) => Object.keys(NOTES).map((persona) => [`${PREFS}:${state}@${persona}`, prefsScenario(state, persona)]))),
   ...Object.fromEntries(['default', 'in-today', 'on-leave', 'not-marked', 'cant-sign-in', 'filtered', 'offline', 'big'].map((s) => [`${STAFF}:${s}`, []])),

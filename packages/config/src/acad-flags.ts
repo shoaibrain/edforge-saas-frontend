@@ -52,6 +52,9 @@ export const ACAD_UI_FLAGS = {
   acadSectionsSetup: 'internal',
   // Add a section in one save (edforge#2661); waits for the server switch.
   acadAddClass: 'internal',
+  // Transport rules settings (edforge#2666) and the recorded handovers its walk-home rule needs.
+  acadTransportRules: 'internal',
+  acadTransportHandovers: 'internal',
   /** Students on the Leave page. A request opens in the staff sheet, which no design draws for a student yet. */
   acadStudentLeaveQueue: 'sample',
   /**

@@ -79,6 +79,9 @@ const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<str
 export function sampleRoute(screen: string, route: string, search?: string): string {
   // Search has no page of its own: the locked map gives its captures "/search", and each opens it over a page.
   if (route === '/search') return screen.startsWith('shell-search-search--in-a-list') ? '/finance/invoices' : '/home'
+  // Settings places drawn as sections of /settings are views of it; the locked map names only the address.
+  const view = route === '/settings' && /^(?:pending-settings|people-transport)-(student-photos|transport-rules)/.exec(screen)?.[1]
+  if (view) return `/settings?view=${view}`
   const ethan = studentNamed('Ethan Carter')
   const record: Record<string, string> = { sectionId: classByKey('8B').id, studentId: ethan.id, familyId: ethan.familyId, staffId: staffNamed('Claire Greene').id, ...DRAWN_ON.find(([start]) => screen.startsWith(start))?.[1]() }
   const path = route.replace(/\$(\w+)/g, (written, key: string) => record[key] ?? written)
