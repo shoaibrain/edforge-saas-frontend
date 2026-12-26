@@ -3059,6 +3059,7 @@
       "note": "Owed is this year’s open invoices: not due and late. Previous dues are kept apart."
     },
     "families": {
+      "soFar": "None found yet. Load more to keep looking.",
       "loading": "Reading the families…",
       "empty": "No family has a child with an account yet.",
       "partial": "The server stopped reading before the last family, so this list is incomplete.",
@@ -3099,6 +3100,8 @@
       "owes": "Showing everyone who owes anything, including opening balances"
     },
     "empty": {
+      "soFar": "None found yet. Load more to keep looking.",
+      "loadMore": "Load more",
       "error": "Student accounts could not load.",
       "retry": "Try again",
       "loading": "Loading every account…",

@@ -23,6 +23,7 @@ const h = vi.hoisted(() => ({
   dashboard: {} as Record<string, unknown>,
   listArgs: [] as unknown[][],
   hasMore: false,
+  items: null as unknown[] | null,
   loadMore: vi.fn(),
   payablesArgs: [] as unknown[][],
   personas: ['admin'] as string[],
@@ -37,7 +38,7 @@ vi.mock('@edforge/finance-services', async () => ({
   useCreateCollectionNote: () => ({ mutateAsync: vi.fn() }),
   useStudentAccountsInfinite: (...args: unknown[]) => {
     h.listArgs.push(args)
-    return { items: ACCOUNTS, isLoading: false, error: null, hasMore: h.hasMore, loadMore: h.loadMore, isFetchingNextPage: false, refetch: vi.fn() }
+    return { items: h.items ?? ACCOUNTS, isLoading: false, error: null, hasMore: h.hasMore, loadMore: h.loadMore, isFetchingNextPage: false, refetch: vi.fn() }
   },
   useStudentAccountSummary: (...args: unknown[]) => (h.summaryArgs.push(args), { data: { totalAccounts: 40, accountsWithBalance: 12, accountsFullyPaid: 20, totalOutstanding: 1, totalPaid: 0, truncated: false } }),
   useAccountFamilies: () => ({ items: [], isLoading: false, hasMore: false, isFetchingNextPage: false, partial: false, loadMore: vi.fn() }),
@@ -80,6 +81,7 @@ beforeEach(() => {
   h.payablesArgs = []
   h.summaryArgs = []
   h.hasMore = false
+  h.items = null
   h.personas = ['admin']
   h.contract = false
   h.phone = false
@@ -222,5 +224,17 @@ describe('Accounts', () => {
     render(<Page />)
     expect(screen.queryByRole('button', { name: 'accountsList.quick.pay' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'accountsList.pay' })).toBeNull()
+  })
+})
+
+describe('pages left and nothing found', () => {
+  it('says none found yet, not that nobody matches, and offers the next page', () => {
+    h.search = { chip: 'all' }
+    h.items = []
+    h.hasMore = true
+    render(<Page />)
+    expect(screen.getByText('accountsList.empty.soFar')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'accountsList.empty.loadMore' }))
+    expect(h.loadMore).toHaveBeenCalled()
   })
 })

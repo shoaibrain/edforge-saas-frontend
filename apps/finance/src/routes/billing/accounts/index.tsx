@@ -263,7 +263,19 @@ function Accounts({ schoolId }: { schoolId: string }) {
         view={tableView}
         onView={keepView}
         state={state}
-        stateView={state === 'error' ? <ErrorState title={l('empty.error')} onRetry={() => void list.refetch()} /> : undefined}
+        stateView={
+          state === 'error' ? (
+            <ErrorState title={l('empty.error')} onRetry={() => void list.refetch()} />
+          ) : // While pages are left, an empty view is "none found yet", never "none".
+          state && state !== 'loading' && list.hasMore ? (
+            <div className="flex flex-col items-center gap-3 px-6 py-12 text-center text-sm text-[rgb(var(--text-secondary))]">
+              <p role="status">{l('empty.soFar')}</p>
+              <Button variant="secondary" size="sm" disabled={list.isFetchingNextPage} onClick={() => void list.loadMore()}>
+                {l('empty.loadMore')}
+              </Button>
+            </div>
+          ) : undefined
+        }
         note={note}
         more={phone ? undefined : more}
         foot={onLate ? k(view.chip === 'promised' ? 'footPromised' : contract && view.order !== 'amount' ? 'footFollowUp' : 'foot') : undefined}
