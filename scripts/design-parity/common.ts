@@ -415,6 +415,7 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   // "This month" from the day: the drawn January on its last school day, and February's first morning before anything is marked.
   ...Object.fromEntries(['default', 'big', 'offline'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-01-29T17:48:00.000Z'])),
   ...Object.fromEntries(['empty', 'error', 'loading'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-02-01T17:48:00.000Z'])),
+  'pending-transport-boarding:default': '2027-02-10T15:17:00.000Z',
   // Payments offline shows figures from 9:40 AM.
   'finance-payments-payments:offline': '2027-02-10T16:40:00.000Z',
   'shell-today-new-school:default': '2026-08-21T17:20:00.000Z',
@@ -464,7 +465,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
   await page.context().route((url) => url.origin !== APP_ORIGIN, (route) => route.abort('blockedbyclient'))
   if (opts.mock !== false && s.school === 'review') {
     const screen = s.id.replace(/@.*$/, '').replace(/--.*$/, '')
-    await mockSampleSchool(page, { persona: SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona) })
+    await mockSampleSchool(page, { persona: screen.startsWith('final-sign-in-') ? 'visitor' : SAMPLE_PERSONA[s.persona] ?? s.persona, now: sampleDay(screen, s.state, s.persona) })
     // A state's own handlers (an error, a hold, an empty list) answer first; the school answers the rest.
     const own = (s.state ?? 'default') === 'default' && !s.scenario ? [] : (reviewScenario(s.scenario ?? `${screen}:${s.state}`) ?? [])
     if (own.length) await serveHandlers(page, own, { skip: (url) => /^\/api\/(users\/me(\/|$)|tenants\/[^/]+$|schools$)/.test(url.pathname) })
@@ -493,7 +494,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     return undefined
   }
   await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined)
-  await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
+  if (s.persona !== 'visitor' && !s.id.startsWith('final-sign-in-')) await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
   // 60 s: a fresh dev server compiles a route on its first request.
   await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 }).catch(() => undefined)
   await settleModule(page)
