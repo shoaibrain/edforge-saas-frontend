@@ -20,6 +20,7 @@
  *   in-page back link.
  */
 
+import { useAssigned } from '../../config/place-assignments'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useMatches } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
@@ -30,7 +31,7 @@ import { useAppStore } from '../../stores/app.store'
 import { phonePersona, portalPersona } from '../../lib/phone-persona'
 import { LEVEL_1, MODULE_PLACES, PORTAL_PLACES, hasModuleLevel, wideNavGroups } from '../../lib/persona-places'
 import type { PhonePersona } from '../../lib/phone-persona'
-import { isPlacePage, placeRouteAt, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
+import { isPlacePage, placeRouteAt, trailsFromModule, v2FrameOn, v2Role, type V2Role } from '../../config/nav-v2'
 
 // ============================================================================
 // ROUTE LABEL FALLBACKS
@@ -185,7 +186,7 @@ const SPLAT_PARAMS = new Set(['*', '_splat'])
 const DROP_LAST_CRUMB: RegExp[] = [/^\/settings\/organization\/schools\/(?!new$)[^/]+$/]
 
 /** Records whose approved frame draws no trail: the page names its way back itself. */
-const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/]
+const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/finance\/invoices\/(?!(?:generate|repeats)$)[^/]+$/]
 
 /**
  * Id segments whose own path has no page; the crumb is left out of the trail.
@@ -212,6 +213,31 @@ interface BreadcrumbItem {
 
 /** A remote names one URL segment (a person, a classroom) with `edforge:crumb` { segment, label }. */
 const CRUMB_EVENT = 'edforge:crumb'
+
+/**
+ * A page that lives under one place and belongs to another (Enter scores is
+ * under its class and reads "Exams › Unit test 2 › Science · 10 A") sends its
+ * whole trail: `edforge:trail` { path, items }, the last item being the page.
+ */
+const TRAIL_EVENT = 'edforge:trail'
+
+interface SentTrail {
+  path: string
+  items: { label: string; path?: string }[]
+}
+
+function useSentTrail(): SentTrail | null {
+  const [sent, setSent] = useState<SentTrail | null>(null)
+  useEffect(() => {
+    const onTrail = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<SentTrail>>).detail
+      setSent(detail?.path && detail.items?.length ? { path: detail.path, items: detail.items } : null)
+    }
+    window.addEventListener(TRAIL_EVENT, onTrail)
+    return () => window.removeEventListener(TRAIL_EVENT, onTrail)
+  }, [])
+  return sent
+}
 
 function useCrumbLabels(): Record<string, string> {
   const [labels, setLabels] = useState<Record<string, string>>({})
@@ -262,14 +288,17 @@ function personaTrail(trail: BreadcrumbItem[], persona: PhonePersona | null, t: 
 
 /**
  * The v2 frame's trail: none on a page the role reaches as a place (Drive, Buses), no module crumb, and a crumb at a
- * place reads the place's word ("Classes › Grade 9 A", design 2.0.2).
+ * place reads the place's word ("Classes › Grade 9 A", design 2.0.2). Timetable is reached through its module and
+ * reads it first ("Academics › Timetable").
  */
 function v2Trail(trail: BreadcrumbItem[], pathname: string, role: V2Role, t: (key: string, opts?: { defaultValue?: string }) => string): BreadcrumbItem[] {
-  if (isPlacePage(pathname)) return []
+  const fromModule = trailsFromModule(pathname, role)
+  if (!fromModule && isPlacePage(pathname)) return []
   return trail
-    .filter((crumb) => crumb.isCurrentPage || !MODULE_ROOTS.has(crumb.path))
+    .filter((crumb) => fromModule || crumb.isCurrentPage || !MODULE_ROOTS.has(crumb.path))
     .map((crumb) => {
-      const place = crumb.isDynamic ? null : placeRouteAt(crumb.path, role)
+      // The module's crumb reads the module's name, not its overview place's word.
+      const place = crumb.isDynamic || (fromModule && MODULE_ROOTS.has(crumb.path)) ? null : placeRouteAt(crumb.path, role)
       if (!place) return crumb
       return { ...crumb, label: place.labelKey ? t(`phoneTabs.${place.labelKey}`, { defaultValue: place.word }) : place.word }
     })
@@ -279,6 +308,7 @@ export function Breadcrumbs() {
   const matches = useMatches()
   const { t: tNav } = useTranslation('nav')
   const named = useCrumbLabels()
+  const sent = useSentTrail()
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, activeSchoolId)
@@ -405,12 +435,22 @@ export function Breadcrumbs() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matches, tNav, named])
 
+  useAssigned()
   const role = v2FrameOn() ? v2Role(user, activeSchoolId) : null
   const pathname = matches[matches.length - 1]?.pathname ?? '/'
-  const breadcrumbs = useMemo(
-    () => (role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)),
-    [trail, pathname, role, persona, tNav],
-  )
+  const breadcrumbs = useMemo(() => {
+    if (sent && pathname.endsWith(sent.path)) {
+      return sent.items.map((item, index) => ({
+        id: `crumb-sent-${index}`,
+        label: item.label,
+        path: item.path ?? '',
+        isCurrentPage: index === sent.items.length - 1,
+        isDynamic: false,
+        isNonNavigable: !item.path,
+      }))
+    }
+    return role ? v2Trail(trail, pathname, role, tNav) : personaTrail(trail, persona, tNav)
+  }, [trail, pathname, role, persona, tNav, sent])
 
   // A family's class page hangs off no list they can open ("Classrooms" is for teaching staff).
   const familyClass = !!portalPersona(user, activeSchoolId) && /^\/academics\/classrooms\/[^/]+$/.test(pathname)

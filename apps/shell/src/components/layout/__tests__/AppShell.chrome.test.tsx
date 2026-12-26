@@ -340,6 +340,30 @@ describe('AppShell v2 task (DK-16)', () => {
     await act(async () => {})
   })
 
+  it('on a tablet in the hand, a head with no way back takes 16px, not the whole row', async () => {
+    route.path = '/dev/golden/task'
+    layout.current = 'tablet'
+    touch.wide = true
+    function NightAttendance() {
+      useFramePage()
+      useDockPlace({ shape: 'task', kind: 'Residence' })
+      return (
+        <div data-page-head="flush">
+          <h1>Tonight’s attendance</h1>
+        </div>
+      )
+    }
+    render(
+      <AppShell>
+        <NightAttendance />
+      </AppShell>,
+    )
+    const bar = document.querySelector('[data-task-title-bar]') as HTMLElement
+    expect(bar).toHaveClass('h-14', '-mb-10', 'pointer-events-none')
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    await act(async () => {})
+  })
+
   function SavedRoll() {
     useFramePage()
     useEffect(() => {
@@ -478,7 +502,7 @@ describe('AppShell offline notice (S13-09)', () => {
         <p>page</p>
       </AppShell>,
     )
-    expect(screen.getByRole('status')).toHaveTextContent('No internet. Changes are saved once you are back online.')
+    expect(screen.getByRole('status')).toHaveTextContent('No internet. Some things won\'t load or save until you are back online.')
     online.mockRestore()
   })
 

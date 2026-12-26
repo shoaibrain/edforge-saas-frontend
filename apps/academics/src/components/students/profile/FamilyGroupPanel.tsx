@@ -32,11 +32,13 @@ import {
   Modal,
   ModalFooter,
   SegmentedControl,
-  StatusBadge,
-  type StatusTone,
+  Skeleton,
+  SkeletonStatus,
+  StatusWord,
+  type StatusWordTone,
 } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import type { FamilyResponse, FamilySibling } from '@edforge/types'
+import { familyContactId, type FamilyResponse, type FamilySibling } from '@edforge/types'
 import {
   useStudentFamily,
   useFamilies,
@@ -44,6 +46,7 @@ import {
   useAddFamilyMember,
   useRemoveFamilyMember,
 } from '../../../hooks/useFamily'
+import { useContactReach } from '../../../hooks/useContactReach'
 
 // ============================================================================
 // TYPES
@@ -68,7 +71,7 @@ function isConflict(err: unknown): boolean {
 // SIBLING ROW
 // ============================================================================
 
-const STATUS_TONE: Record<string, StatusTone> = {
+const STATUS_TONE: Record<string, StatusWordTone> = {
   active: 'success',
   enrolled: 'success',
   withdrawn: 'neutral',
@@ -103,9 +106,10 @@ function SiblingRow({
         )}
       </div>
       {sibling.status && (
-        <StatusBadge tone={STATUS_TONE[sibling.status] ?? 'neutral'} size="sm" dot>
-          {t(`status.${sibling.status}`, { defaultValue: sibling.status })}
-        </StatusBadge>
+        <StatusWord
+          tone={STATUS_TONE[sibling.status] ?? 'neutral'}
+          label={t(`status.${sibling.status}`, { defaultValue: sibling.status })}
+        />
       )}
     </div>
   )
@@ -402,6 +406,7 @@ export function FamilyGroupPanel({ studentId, schoolId, canEdit = true }: Family
   const siblings = data?.siblings ?? []
 
   const removeMember = useRemoveFamilyMember(schoolId ?? '')
+  const contact = useContactReach(data?.family ? [studentId, ...data.siblings.map((s) => s.studentId)] : [], schoolId)
 
   const handleUnlink = () => {
     if (!family || !schoolId) return
@@ -427,10 +432,10 @@ export function FamilyGroupPanel({ studentId, schoolId, canEdit = true }: Family
       </div>
 
       {isLoading ? (
-        <div className="space-y-2">
-          <div className="h-5 w-40 bg-surface-tertiary rounded animate-pulse" />
-          <div className="h-4 w-28 bg-surface-tertiary rounded animate-pulse" />
-        </div>
+        <SkeletonStatus className="space-y-2">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-4 w-28" />
+        </SkeletonStatus>
       ) : isError ? (
         <div className="text-center py-8">
           <AlertTriangle className="w-9 h-9 text-[rgb(var(--state-danger-fg))] mx-auto mb-3" />
@@ -460,7 +465,7 @@ export function FamilyGroupPanel({ studentId, schoolId, canEdit = true }: Family
               <p className="font-medium text-text-primary">{family.name}</p>
               <p className="text-sm text-text-secondary mt-0.5">
                 {t('family.primaryContact')}: {family.primaryContact.name}
-                {family.primaryContact.phone && (
+                {family.primaryContact.phone && contact.mayReach({ ...family.primaryContact, contactId: familyContactId(family) }) && (
                   <span className="text-text-tertiary ml-1">
                     ({family.primaryContact.phone})
                   </span>
@@ -470,7 +475,7 @@ export function FamilyGroupPanel({ studentId, schoolId, canEdit = true }: Family
           </div>
 
           <div>
-            <p className="text-xs text-text-tertiary uppercase tracking-wide mb-1">
+            <p className="text-xs text-text-tertiary mb-1">
               {t('family.group.siblingsTitle')}
             </p>
             {siblings.length === 0 ? (

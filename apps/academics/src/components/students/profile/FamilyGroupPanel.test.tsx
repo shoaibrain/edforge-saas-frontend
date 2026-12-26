@@ -21,6 +21,7 @@ import type { StudentFamily } from '@edforge/types'
 const mockUseStudentFamily = vi.fn()
 const idleMutation = { mutate: vi.fn(), isPending: false }
 
+vi.mock('../../../hooks/useContactReach', () => ({ useContactReach: () => ({ mayReach: () => true }) }))
 vi.mock('../../../hooks/useFamily', () => ({
   useStudentFamily: (...args: unknown[]) => mockUseStudentFamily(...args),
   useFamilies: () => ({ data: undefined, isFetching: false }),
@@ -76,7 +77,7 @@ describe('FamilyGroupPanel', () => {
   it('shows the loading skeleton while the family query is loading', () => {
     mockUseStudentFamily.mockReturnValue({ data: undefined, isLoading: true })
     const { container } = render(<FamilyGroupPanel studentId={SUBJECT} schoolId={SCHOOL} />)
-    expect(container.querySelector('.animate-pulse')).not.toBeNull()
+    expect(container.querySelector('[data-skeleton]')).not.toBeNull()
   })
 
   it('renders the not-linked empty state with a Link CTA when family is null', () => {

@@ -11,6 +11,7 @@ import {
   staffListResponseSchema,
   staffResponseSchema,
   studentListResponseSchema,
+  studentProfileResponseSchema,
   studentResponseSchema,
   userPermissionsResponseSchema,
   workspaceSettingsResponseSchema,
@@ -23,7 +24,7 @@ import {
 // @ts-expect-error the generator is plain JavaScript
 import { build, findSource, serialize } from '../../../scripts/sample-school/generate.mjs'
 import { GIRLS_RESIDENCE_ID, SAMPLE_OCCUPANCY, SAMPLE_PASSES, SAMPLE_RESIDENCES, SAMPLE_RESIDENCIES, passesAt, sheetFor } from './residence'
-import { SAMPLE, academicYearDto, enrollmentDto, familyListItem, schoolDto, sectionDto, sessionPermissions, sessionPersona, sessionProfile, staffDto, studentDto, studentsOf, workspaceSettingsDto } from '.'
+import { SAMPLE, academicYearDto, enrollmentDto, familyListItem, schoolDto, sectionDto, sessionPermissions, sessionPersona, sessionProfile, staffDto, studentDto, studentProfileDto, studentsOf, workspaceSettingsDto } from '.'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 const TEXT = readFileSync(join(__dirname, 'sample-school.json'), 'utf8')
@@ -33,6 +34,10 @@ describe('the sample school as API responses (published @aibrains/shared-types)'
     for (const s of SAMPLE.students) studentResponseSchema.parse(studentDto(s))
     studentListResponseSchema.parse({ items: SAMPLE.students.map(studentDto), hasMore: false, total: SAMPLE.students.length })
   })
+  it("every student's record read, in their grade", () => {
+    for (const s of SAMPLE.students) expect(studentProfileResponseSchema.parse(studentProfileDto(s)).currentEnrollment?.gradeLevel).toBe(s.gradeLevel)
+  })
+
   it('every staff record, as one record and as the list', () => {
     for (const p of SAMPLE.staff) staffResponseSchema.parse(staffDto(p))
     staffListResponseSchema.parse({ items: SAMPLE.staff.map(staffDto), hasMore: false })
@@ -91,7 +96,9 @@ describe('each persona signs in as itself (published @aibrains/shared-types)', (
     // Three schools, the design's "few" size: Alder Ridge first, the same role at each.
     expect(principal.assignments.map((a) => [a.schoolName, a.role, a.roles])).toEqual(['Alder Ridge School', 'Quarry Hill School', 'Fenwick Prep'].map((n) => [n, 'Principal', ['Principal']]))
     expect(principal.assignments[0]!.schoolId).toBe(SAMPLE.school.id)
-    expect(sessionProfile('parent').assignments.map((a) => a.schoolId)).toEqual([SAMPLE.school.id])
+    // The drawings name the school for a family as for staff, so the parent is at the three too.
+    expect(sessionProfile('parent').assignments.map((a) => [a.schoolName, a.role])).toEqual(['Alder Ridge School', 'Quarry Hill School', 'Fenwick Prep'].map((n) => [n, 'Parent']))
+    expect(sessionProfile('student').assignments.map((a) => a.schoolId)).toEqual([SAMPLE.school.id])
     expect(sessionPersona('admin').globalRole).toBe('TenantAdmin')
     expect(sessionPersona('principal').globalRole).toBe('StandardUser')
   })

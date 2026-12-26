@@ -46,6 +46,24 @@ it('keeps a <main> page on <main>: a painted wrapper is not its ground, and #mai
   expect(read(`<div id="main-content"><h1>Frame</h1><main></main></div>`).title).toBeFalsy()
 })
 
+describe('a reason box', () => {
+  const failed = (design: string, app: string) => compareStructure(read(`<main>${design}</main>`), read(`<main>${app}</main>`), calibration.structure).failed.map((c: { name: string }) => c.name)
+  const drawn = '<div style="font-size: 17px; letter-spacing: normal; line-height: 1.5; text-transform: none">Family trip</div>'
+  const field = '<textarea style="font-size: 17px; letter-spacing: normal; line-height: 1.5; text-transform: none">Family trip</textarea>'
+
+  it('may be a real textarea where the design draws plain text', () => {
+    expect(failed(drawn, field).filter((name) => name.startsWith('text styles'))).toEqual([])
+  })
+
+  it('may not be plain text where the design draws a textarea', () => {
+    expect(failed(field, drawn)).toContain('text styles')
+  })
+
+  it('still has to look as drawn', () => {
+    expect(failed(drawn, field.replace('17px', '13px'))).toContain('text styles')
+  })
+})
+
 const roles = (html: string) => Object.fromEntries((read(html).typeLooks as { role: string; size: number }[]).map((t) => [t.size, t.role]))
 const sized = (size: number, word: string) => `<span style="font-size: ${size}px">${word}</span>`
 
@@ -349,5 +367,23 @@ describe('a linked phone row', () => {
     const marks = read(`<main><h1>Students</h1>${html}</main>`)
     expect(marks.words).toEqual(['students'])
     expect((marks.typeLooks as { role: string }[]).map((t) => t.role)).not.toContain('button')
+  })
+})
+
+describe('the school’s name the Finance drawing writes as plain words', () => {
+  const drawn = '<h1>Finance</h1><p>Winter term</p><div>Alder Ridge School</div>'
+  const line = (kind: string) => `<h1>Finance</h1><p>Winter term</p><div data-page-school-line="${kind}"><button type="button"><span>Alder Ridge School</span></button></div>`
+  const seen = (html: string) => {
+    const marks = read(`<main>${html}</main>`)
+    return { words: marks.words, roles: (marks.typeLooks as { role: string }[]).map((t) => t.role) }
+  }
+
+  it('reads the app’s plain line, which also opens the list of schools, as those words', () => {
+    expect(seen(line('plain'))).toEqual(seen(drawn))
+  })
+
+  it('still reads the line with a chevron as a button', () => {
+    expect(seen(line('')).words).toContain('alder ridge school')
+    expect(seen(line('')).roles).toContain('button')
   })
 })

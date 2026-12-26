@@ -44,3 +44,12 @@ describe('useResolvedSettings currency', () => {
     expect(result.current).toMatchObject({ currency: SYSTEM_DEFAULTS.currency, currencyConfigured: false })
   })
 })
+
+describe('settings that could not be read', () => {
+  it('marks the stand-in values unread, and only then', () => {
+    const none = renderHook(() => useResolvedSettings({ workspaceSettings: null, activeSchool: null }))
+    expect(none.result.current.unread).toBe(true)
+    const some = renderHook(() => useResolvedSettings({ workspaceSettings: { defaultTimezone: 'Asia/Kathmandu' } as never, activeSchool: null }))
+    expect(some.result.current.unread).toBeUndefined()
+  })
+})
