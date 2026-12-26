@@ -196,7 +196,7 @@ export function CreditNoteFormPage({ search }: { search: NewCreditNoteSearch }) 
           {refused && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{refused}</p>}
           {touched && Object.keys(errors).length > 0 && <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">{k('fix')}</p>}
           <div className="flex flex-wrap gap-2">
-            <Button className="flex-1" disabled={create.isPending} onClick={() => void save()}>
+            <Button className="h-auto min-h-10 flex-1 whitespace-normal py-2" disabled={create.isPending} onClick={() => void save()}>
               {create.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" />}
               {k('create')}
             </Button>
