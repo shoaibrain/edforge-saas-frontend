@@ -106,9 +106,15 @@ export function CalendarPage({ role }: { role: V2Role }) {
 
   const calendar = useCalendarRead(range, { hidden: filters.hidden, find: filters.find, grows: view === 'schedule' })
   const { kinds, read } = calendar
-  const items = useMemo(() => (view === 'month' ? (read?.items ?? []) : examsBegin(read?.items ?? [], range)), [view, read, range])
-  // Only what draws periods pays for the bell: a day, a week, and the picked day under a phone's month.
-  const onTheBell = view === 'day' || view === 'week' || (phone && view === 'month')
+  // A run nobody here sits or proctors shades the month, term and year; it is not a row of their day (design 2.0.14).
+  const items = useMemo(() => {
+    const all = read?.items ?? []
+    if (view === 'month') return all
+    const begun = examsBegin(all, range)
+    return view === 'day' || view === 'schedule' ? begun.filter((item) => !(item.kind === 'exam' && item.uncounted)) : begun
+  }, [view, read, range])
+  // Only what draws periods pays for the bell: a day, a week, the picked day under a phone's month, and a staff Schedule.
+  const onTheBell = view === 'day' || view === 'week' || (phone && view === 'month') || (view === 'schedule' && !only)
   const bell = useSchoolBell(onTheBell ? day : '')
   const own = useOwnPeriods({ from: week[0]!.date, to: week[6]!.date })
   // A student's own classes are on their Day. Schedule and a phone's Week name only the next one.
@@ -140,7 +146,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const isEmpty = school.isEmpty && items.every(isTermDate)
   // One filled button per screen: Add steps back while a quick look or an empty calendar asks for something else.
   const quiet = !!selected || event.open || isEmpty
-  useDockPlace({ shape: 'list', kind: 'CalendarEvent', asks: quiet, ...(event.allowed && { jobs: { [ADD_WORDS.add]: { icon: Plus, onPress: event.start } } }) })
+  useDockPlace({ shape: 'list', kind: 'CalendarEvent', asks: quiet, ...(event.allowed && { jobs: { [ADD_WORDS.add]: { icon: Plus, phoneGlyph: true, onPress: event.start } } }) })
   usePhoneTitle(WORDS.title, phone)
 
   const show = (next: TimePeriod) => {
