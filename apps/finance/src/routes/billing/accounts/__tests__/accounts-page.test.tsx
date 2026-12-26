@@ -204,8 +204,16 @@ describe('Accounts', () => {
     expect(screen.getByText(/accountsList\.phone\.filteredLoadedNoTotal:\{"loaded":3\}/)).toBeInTheDocument()
   })
 
+  it('Export does not wait for pages that can hold nobody that late', () => {
+    h.hasMore = true
+    h.items = [...ACCOUNTS].sort((a, b) => b.daysLate - a.daysLate).map((a, i) => (i === 2 ? { ...a, daysLate: 5 } : a))
+    render(<Page />)
+    expect(screen.getByRole('button', { name: 'accountsList.export' })).toBeEnabled()
+  })
+
   it('Export waits until every row is loaded', () => {
     h.hasMore = true
+    h.items = ACCOUNTS.filter((x) => x.daysLate >= 60)
     render(<Page />)
     expect(screen.getByRole('button', { name: 'accountsList.export' })).toBeDisabled()
   })
@@ -262,7 +270,16 @@ describe('when nobody is late enough for the opening preset', () => {
     expect(h.navigate).not.toHaveBeenCalled()
   })
 
-  it('stays put while later pages may hold someone that late', () => {
+  it('without the contract the first page, most days late first, already answers it', () => {
+    h.items = nobodyThatLate()
+    h.hasMore = true
+    render(<Page />)
+    expect(wentTo()).toContainEqual({ chip: 'all', show: 'owes' })
+    expect(h.loadMore).not.toHaveBeenCalled()
+  })
+
+  it('stays put while later pages of the contract list may hold someone that late', () => {
+    h.contract = true
     h.items = nobodyThatLate()
     h.hasMore = true
     render(<Page />)

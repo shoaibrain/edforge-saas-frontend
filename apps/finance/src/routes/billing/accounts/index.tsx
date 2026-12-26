@@ -117,9 +117,12 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const inPreset = (r: AccountRow, chip: 'late' | 'promised') => (chip === 'late' ? (r.daysLate ?? 0) >= lateFrom : r.account.promise?.state === 'pending')
   const loaded = useMemo(() => loadedAccountsView(all.items, view.grade, compareGrades, { ranked: searching }), [all.items, view.grade, searching])
   const rows = onLate ? lateRows.filter((r) => inPreset(r, view.chip as 'late' | 'promised')) : loaded.rows
+  // Pages come most days late first: once a loaded row falls short of the preset, no later page holds one that does not.
+  const pastPreset = view.chip === 'late' && lateParams.sort === 'daysLate' && lateRows.some((r) => !inPreset(r, 'late'))
   const grades = useMemo(() => [...new Set([...all.items, ...late.items].flatMap((a) => (a.gradeLevel ? [a.gradeLevel] : [])))].sort(compareGrades), [all.items, late.items])
-  // A page can hold nobody late enough for the preset while later pages do. Only the contract list comes in pages; the ranked read is whole.
-  const readOn = onLate && rows.length === 0 && late.hasMore && !late.isLoading && !late.isFetchingNextPage && !late.error
+  // A page of the contract list, in follow-up order, can hold nobody late enough for the preset while later pages do.
+  // Without the contract the pages come most days late first, so the first one already answers that.
+  const readOn = contract && onLate && rows.length === 0 && late.hasMore && !late.isLoading && !late.isFetchingNextPage && !late.error
   const loadMoreLate = late.loadMore
   useEffect(() => {
     if (readOn) void loadMoreLate()
@@ -133,7 +136,8 @@ function Accounts({ schoolId }: { schoolId: string }) {
 
   // The opening preset is a shortcut to who to chase. When nobody is that late, the page opens on who owes instead.
   const opening = raw.chip === undefined && view.chip === 'late' && !view.grade && !query
-  const noneThatLate = lateKnown && !view.grade && !lateRows.some((r) => inPreset(r, 'late'))
+  const firstPageTells = lateParams.sort === 'daysLate' && !late.isLoading && !late.partial && !late.error
+  const noneThatLate = (lateKnown || firstPageTells) && !view.grade && !lateRows.some((r) => inPreset(r, 'late'))
   const paidUp = !!summary && !summary.truncated && summary.accountsWithBalance === 0
   const openingEmpty = opening && noneThatLate
   const fallingBack = openingEmpty && !summaryRead.isLoading && !paidUp
@@ -188,7 +192,8 @@ function Accounts({ schoolId }: { schoolId: string }) {
     a.click()
     URL.revokeObjectURL(href)
   }
-  const canExport = !state && !list.hasMore && !(onLate && lateCut)
+  const moreRows = list.hasMore && !(onLate && pastPreset)
+  const canExport = !state && !moreRows && !(onLate && lateCut)
 
   useDockPlace({
     shape: 'list',
@@ -280,7 +285,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
         note={note}
         more={phone ? undefined : more}
         foot={onLate ? k(view.chip === 'promised' ? 'footPromised' : contract && view.order !== 'amount' ? 'footFollowUp' : 'foot') : undefined}
-        onEndReached={list.hasMore ? () => list.loadMore() : undefined}
+        onEndReached={moreRows ? () => list.loadMore() : undefined}
       />
     </TableBeside>
   )
