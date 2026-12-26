@@ -54,7 +54,6 @@ export function OverviewNeeds({ title, rows, error, beside = false, className }:
                 key={r.key}
                 href={link?.href}
                 onClick={link?.onSelect && ((e) => { e.preventDefault(); link.onSelect?.() })}
-                aria-label={link?.label}
                 className={cn(
                   'flex items-center gap-3.5 px-4 py-3 max-[19em]:flex-wrap!',
                   beside && 'flex-wrap phone:flex-nowrap',
@@ -71,6 +70,7 @@ export function OverviewNeeds({ title, rows, error, beside = false, className }:
                     <span className={cn('block text-phone-footnote leading-4.5', r.subTone === 'warning' ? 'text-state-warning-fg' : 'text-text-secondary')}>{r.sub}</span>
                   )}
                 </span>
+                {link && <span className="sr-only">{link.label}</span>}
                 {link
                   ? <ChevronRight aria-hidden="true" strokeWidth={1.75} className="h-4.5 w-4.5 flex-none text-text-tertiary" />
                   : r.action && <span className={cn('flex-none', beside && 'ml-12.5 phone:ml-0')}>{r.action}</span>}

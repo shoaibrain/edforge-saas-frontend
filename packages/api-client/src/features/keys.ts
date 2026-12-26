@@ -51,6 +51,7 @@ export const FEATURE_KEYS = [
   'acadDining',
   'acadWardens',
   'acadWardenDecides',
+  'acadResidentialFamily',
   'acadRollCallAlerts',
   'acadInquiries',
   'acadGuardianLinkGrant',
@@ -103,6 +104,8 @@ export const FEATURE_KEYS = [
   'acadTransportHandovers',
   'acadLessonPlan',
   'acadClassroomStream',
+  // shoaibrain/edforge PR 2650; dark until the server answers it.
+  'acadScoreSharing',
   'acadDuplicateDismiss',
   'acadVehicleDocuments',
   'acadExamRoutinePdf',

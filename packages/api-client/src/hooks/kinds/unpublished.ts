@@ -97,6 +97,27 @@ export interface StaffActivity {
   activityBand?: 'now' | 'today' | 'yesterday' | 'earlier'
 }
 
+/** PR 2646 at 8849cfdcc0234a7d3acf41cb27d6df8039f1661d. */
+export interface FamilyResidentialPass {
+  leaveId: string
+  status: 'requested' | 'approved' | 'rejected' | 'cancelled' | 'out' | 'returned'
+  familyAgreement?: 'waiting' | 'agreed' | 'declined'
+  reason: string
+  destination?: string
+  expectedOut: string
+  expectedReturn: string
+}
+export interface StudentRoom {
+  room: { residenceName: string; roomName: string; bed: string; roommates: Array<{ firstName: string; bed: string }> } | null
+  passes: FamilyResidentialPass[]
+}
+export interface FamilyPassRequest {
+  expectedOut: string
+  expectedReturn: string
+  reason: string
+  destination?: string
+}
+
 /**
  * Cover a class (#2392). The server's contract is published; what's added here is the fields
  * and actions the frontend asked for on #2392 for the drawn sheet. The page reads each field only
