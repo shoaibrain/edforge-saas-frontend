@@ -6,7 +6,7 @@ import { Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { bsToGregorian } from '@edforge/date-utils'
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
-import { formatDate } from '../../../utils/format-date'
+import { formatDateAd } from '../../../utils/format-date'
 
 export function BsYearFix({ iso, onUse }: { iso: string; onUse: (ad: string) => void }) {
   const { t } = useTranslation('payments')
@@ -21,7 +21,7 @@ export function BsYearFix({ iso, onUse }: { iso: string; onUse: (ad: string) => 
   if (!ad) return null
   return (
     <Button type="button" size="sm" variant="outline" className="mt-1.5" onClick={() => onUse(ad!)}>
-      {t('agreement.form.term.useAd', { ad: formatDate(ad, settings), bs: iso.replace(/-/g, '/') })}
+      {t('agreement.form.term.useAd', { ad: formatDateAd(ad, settings), bs: iso.replace(/-/g, '/') })}
     </Button>
   )
 }

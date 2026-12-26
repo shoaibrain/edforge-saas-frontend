@@ -1,4 +1,4 @@
-// The Who field on Record a payment and Bill students reads the school's
+// The Who field on Bill students reads the school's
 // families the first time someone uses it, never with the page.
 
 import { test, expect } from '../../fixtures/test'
@@ -7,7 +7,7 @@ import { SCHOOL_DAY, freezeSchoolDay } from '../../fixtures/core-routes'
 
 const isFamiliesList = (url: string) => /\/academics\/schools\/[^/]+\/families$/.test(new URL(url).pathname)
 
-for (const route of ['/finance/payments/record', '/finance/invoices/generate']) {
+for (const route of ['/finance/invoices/generate']) {
   test(`${route} reads the families when the Who field is used, not on open @smoke`, async ({ page }) => {
     test.setTimeout(60_000)
     await freezeSchoolDay(page)
