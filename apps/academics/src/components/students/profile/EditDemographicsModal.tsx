@@ -133,7 +133,11 @@ export function EditDemographicsModal({
 
   const onSubmit = handleSubmit(async (values) => {
     // Read again so the save lands on the record as it is now, and names its version.
-    const now = await getStudent(student.studentId, schoolId ?? undefined)
+    const now = await getStudent(student.studentId, schoolId ?? undefined).catch(() => null)
+    if (!now) {
+      toast.error(t('studentProfile.guardian.notSaved'))
+      return
+    }
     const latest = studentToFormDefaults(now as unknown as StudentProfileResponseDto)
     const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
     // Compared by value: the form's dirty marks miss a removed last row.
