@@ -151,7 +151,7 @@ describe('Today: a root screen titled "Today" (SH-2, FS-7)', () => {
     show()
     expect(within(banner()).getByRole('heading', { level: 1, name: 'Today' })).toBeInTheDocument()
     fireEvent.click(within(banner()).getByRole('button', { name: 'Scoggins Middle School' }))
-    expect(screen.getByRole('dialog', { name: 'Choose a school' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Switch school' })).toHaveTextContent('2 schools')
   })
 
   it('reads the same once the page publishes its root chrome', () => {
