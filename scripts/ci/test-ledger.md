@@ -112,3 +112,10 @@ Changed 25 Dec with the vice principal's Today on trial. None is quarantined or 
   serves, checked as before. On the mocked build (pages on trial) they get the approved Today, so the spec
   checks that page is up, draws no such list and reads no day's absences. The approved design draws the list
   nowhere for them: recorded as a gap.
+
+Changed 26 Dec with the People count on every page. None is quarantined or skipped.
+- request budgets: a leader's frame now reads the staff summary on every page, so most rows rose by one
+  under a dated exception (e2e/request-budgets.json, ends 31 January 2027).
+- kind-hooks "the waiting leave the frame counts": it held that the frame asks nothing until a page has
+  read it. It now holds one read under the key Today shares, the figure after a decision, and no read for
+  someone who may not see it.

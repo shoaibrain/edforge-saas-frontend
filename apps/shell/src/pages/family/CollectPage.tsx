@@ -17,7 +17,7 @@ import { useFeatureSwitches } from '@edforge/api-client/features'
 import { readApiError } from '@edforge/api-client/errors'
 import { useStudentBus } from '@edforge/api-client/hooks'
 import { useFramePage } from '@edforge/config/dock-place'
-import { Avatar, ErrorState, LiveNotice, LiveSkeleton, NoAccess, TaskCommit, TaskLayout, TaskPage, useBreakpoint, useIsPhone, useOnlineStatus } from '@edforge/ui'
+import { Avatar, ErrorState, LiveNotice, LiveSkeleton, NoAccess, PageSchoolLine, TaskCommit, TaskLayout, TaskPage, useBreakpoint, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { Field, Input } from '@edforge/ui/forms'
 import { useAppStore } from '../../stores/app.store'
@@ -224,6 +224,7 @@ function Collect() {
           </button>
         )}
         {!phone && <h1 className="m-0">{title}</h1>}
+        <PageSchoolLine />
         {stop && <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{t('collect.sub', { stop })}</p>}
       </header>
       {!online && <LiveNotice>{t('collect.offline')}</LiveNotice>}
