@@ -2338,6 +2338,7 @@
     "cameLate": "Back late",
     "sayingYes": "{{name}} is away until {{when}}. Saying yes leaves {{name}} out of attendance until then.",
     "sayNo": "Say no",
+    "awaitingFamily": "A parent or guardian has to agree first, and they can't do that in the app yet. The pass stays waiting. You can still say no.",
     "letGo": "Let {{name}} go",
     "again": "Try again",
     "markGone": "Mark as left",
