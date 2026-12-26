@@ -265,7 +265,7 @@ export function paymentShapes({ legacy = false }: { legacy?: boolean } = {}): Re
       studentAccountId: 'acct-sita',
       studentName: legacy ? undefined : sita.studentName,
       invoiceNumber: legacy ? undefined : null,
-      metadata: { voidReason: 'Duplicate entry' },
+      metadata: { voidedAt: NOW, voidReason: 'Duplicate entry' },
       applications: [{ targetType: 'opening_balance', studentId: sita.studentId, amount: 800 }],
       targets: [{ kind: 'previous_balance', ...sita, asOf: '2026-04-14', amount: 800 }],
     }),

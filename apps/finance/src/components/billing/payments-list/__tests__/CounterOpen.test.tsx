@@ -8,10 +8,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import type { StudentAccount } from '@edforge/types'
 
 const navigate = vi.fn()
-const accounts = vi.hoisted(() => ({ items: [] as Partial<StudentAccount>[] }))
-const who = vi.hoisted(() => ({ personas: ['accountant'], mayCreate: true }))
-
-vi.mock('@edforge/abac', () => ({ usePersonas: () => who.personas, usePermission: () => who.mayCreate }))
+const accounts = vi.hoisted(() => ({ items: [] as Partial<StudentAccount>[], notes: [] as { id: string; text: string }[] }))
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate }))
 vi.mock('@edforge/i18n', () => ({
@@ -19,6 +16,7 @@ vi.mock('@edforge/i18n', () => ({
 }))
 const families = vi.hoisted(() => ({ read: { data: [] as unknown[] | undefined, isError: false, refetch: vi.fn() } }))
 vi.mock('@edforge/finance-services', () => ({
+  useCollectionNotes: () => ({ data: accounts.notes }),
   useSchoolFamilies: () => families.read,
   useLoadSchoolFamilies: () => () => {},
   useStudentAccountsInfinite: () => ({ items: accounts.items }),
@@ -34,15 +32,14 @@ afterEach(() => {
   cleanup()
   navigate.mockReset()
   accounts.items = []
-  who.personas = ['accountant']
-  who.mayCreate = true
+  accounts.notes = []
 })
 
 describe('CounterOpen', () => {
   it('says the families could not be read, and reads them again when asked', () => {
     const ok = families.read
     families.read = { data: undefined, isError: true, refetch: vi.fn() }
-    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} />)
+    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} canTake />)
     expect(screen.getByRole('alert').textContent).toContain('bill.who.familiesFailed')
     fireEvent.click(screen.getByRole('button', { name: 'bill.who.retry' }))
     expect(families.read.refetch).toHaveBeenCalled()
@@ -50,11 +47,11 @@ describe('CounterOpen', () => {
   })
 
   it('says the counter is open, with the field to find who is paying, and no list when nobody promised today', () => {
-    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} />)
-    expect(screen.getByRole('heading', { name: 'paymentsMonth.counterOpen.title' })).toBeInTheDocument()
-    expect(screen.getByText('paymentsMonth.counterOpen.noneYet')).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'paymentsMonth.counterOpen.find' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'paymentsMonth.counterOpen.expected' })).not.toBeInTheDocument()
+    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} canTake />)
+    expect(screen.getByRole('heading', { name: 'paymentsPage.counter.title' })).toBeInTheDocument()
+    expect(screen.getByText('paymentsPage.counter.none')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'paymentsPage.counter.find' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'paymentsPage.counter.expected' })).not.toBeInTheDocument()
   })
 
   it('lists the families who promised to pay today, each opening the counter on that student', () => {
@@ -65,12 +62,12 @@ describe('CounterOpen', () => {
       account('st-4', 'Riley Parker', { id: 'p4', amount: 1500, promisedDate: TODAY, state: 'broken' }),
       account('st-5', 'Morgan Reed'),
     ]
-    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} />)
-    expect(screen.getByText(/counterOpen\.expectedCount \{"count":1,"n":"paymentsMonth\.counterOpen\.countWords\.1"\}/)).toBeInTheDocument()
-    const list = screen.getByRole('region', { name: 'paymentsMonth.counterOpen.expected' })
+    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} canTake />)
+    expect(screen.getByText(/counter\.families \{"count":1,"n":"1"\}/)).toBeInTheDocument()
+    const list = screen.getByRole('region', { name: 'paymentsPage.counter.expected' })
     const row = within(list).getByRole('link')
     expect(row).toHaveTextContent('Avery Brooks')
-    expect(row).toHaveTextContent('paymentsMonth.counterOpen.take {"amount":"NPR 2000"}')
+    expect(row).toHaveTextContent('paymentsPage.counter.take {"amount":"NPR 2000"}')
     expect(row).toHaveAttribute('href', '/finance/counter?studentId=st-1')
     fireEvent.click(row)
     expect(navigate).toHaveBeenCalledWith({ to: '/counter', search: { studentId: 'st-1' } })
@@ -82,23 +79,21 @@ describe('CounterOpen', () => {
       account('st-2', 'Jordan Ellis', { id: 'p2', amount: 7200, promisedDate: TODAY, state: 'pending' }, 7200),
       account('st-3', 'Casey Morgan', { id: 'p3', amount: 3950, promisedDate: TODAY, state: 'pending' }),
     ]
-    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} />)
-    expect(screen.getByText(/counterOpen\.expectedCount \{"count":3,"n":"paymentsMonth\.counterOpen\.countWords\.3"\}/)).toBeInTheDocument()
-    const rows = within(screen.getByRole('region', { name: 'paymentsMonth.counterOpen.expected' })).getAllByRole('link')
-    expect(rows[0]).toHaveTextContent('paymentsMonth.counterOpen.promised {"amount":"NPR 2000"}')
-    expect(rows[1]).toHaveTextContent('paymentsMonth.counterOpen.promisedFull {"amount":"NPR 7200"}')
+    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} canTake />)
+    expect(screen.getByText(/counter\.families \{"count":3,"n":"paymentsPage\.counter\.words\.3"\}/)).toBeInTheDocument()
+    const rows = within(screen.getByRole('region', { name: 'paymentsPage.counter.expected' })).getAllByRole('link')
+    expect(rows[0]).toHaveTextContent('paymentsPage.counter.promised {"amount":"NPR 2000"}')
+    expect(rows[1]).toHaveTextContent('paymentsPage.counter.promisedFull {"amount":"NPR 7200"}')
   })
 
-  it.each([
-    ['the vice principal', ['vice-principal'], false],
-    ['someone whose own permission to take money is withdrawn', ['accountant'], false],
-  ])('offers %s no way to take a payment', (_who, personas, mayCreate) => {
-    who.personas = personas
-    who.mayCreate = mayCreate
+  it('shows the words the office wrote down, and gives someone who takes no payments the account instead of the counter', () => {
     accounts.items = [account('st-1', 'Avery Brooks', { id: 'p1', amount: 2000, promisedDate: TODAY, state: 'pending' })]
-    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} />)
-    expect(screen.getByText('paymentsMonth.counterOpen.noneYet')).toBeInTheDocument()
+    accounts.notes = [{ id: 'p1', text: 'Coming in after pickup' }]
+    render(<CounterOpen schoolId="s1" today={TODAY} money={(n) => `NPR ${n}`} canTake={false} />)
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    const row = screen.getByRole('link')
+    expect(row).toHaveTextContent('Coming in after pickup')
+    expect(row).toHaveTextContent('NPR 2000')
+    expect(row).toHaveAttribute('href', '/finance/accounts/st-1')
   })
 })
