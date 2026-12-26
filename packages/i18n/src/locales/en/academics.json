@@ -5216,10 +5216,7 @@
           "returning": "Left as {{id}}: re-enrolled into this year",
           "returningNeedsYear": "A student who left: tick Admit to re-enroll them",
           "ambiguous": "Matches more than one record, one of them a student who left: admit or re-enroll them one by one",
-          "section": "No class “{{value}}” this year",
-          "sectionNeedsYear": "Choose the academic year to place students in a section",
-          "sectionNotJoined": "Added, but not every classroom of the section took the student",
-          "relationship": "The relationship is not one the school records use"
+          "section": "No class “{{value}}” this year"
         },
         "admit": "Admit new students into {{year}} in their grade",
         "downloadFixes": "Download the {{count}} row to fix",
@@ -5573,17 +5570,13 @@
           "photo": "Photo",
           "birth_certificate": "Birth certificate",
           "transfer_certificate": "Transfer certificate",
-          "other": "Other document",
-          "guardian_id": "Guardian ID",
-          "admission_form": "Admission form",
-          "medical": "Medical paper",
-          "counselor_note": "Counselor note"
+          "other": "Other document"
         },
         "number": "Certificate number (optional)",
         "numberHelp": "As printed on the certificate.",
         "title": "What it is (optional)",
         "file": "File",
-        "photoTypes": "A PNG or JPEG image up to 20 MB",
+        "photoTypes": "A PNG, JPEG or WebP image up to 20 MB",
         "fileTypes": "A PDF or an image up to 20 MB",
         "choose": "Choose file",
         "chooseAnother": "Choose another",
@@ -5605,11 +5598,7 @@
         "removeTitle": "Remove {{name}}?",
         "removeBody": "It leaves the student's documents. The school's stored copy is kept.",
         "remove": "Remove",
-        "keep": "Keep",
-        "status": {
-          "scanning": "Being checked for viruses. Download is ready once it passes.",
-          "quarantined": "Refused by the virus check. Remove it and add a clean copy."
-        }
+        "keep": "Keep"
       },
       "move": {
         "action": {

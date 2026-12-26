@@ -4,13 +4,11 @@ import { ACADEMIC_FILE_MAX_BYTES, ATTACHMENT_CONTENT_TYPES, CLASSWORK_MAX_ATTACH
 
 type T = (key: string, options?: Record<string, unknown>) => string
 
-// The server refuses WebP for a student document.
-const DOCUMENT_TYPES = STUDENT_DOCUMENT_CONTENT_TYPES.filter((type) => type !== 'image/webp')
-const IMAGE_TYPES = DOCUMENT_TYPES.filter((type) => type.startsWith('image/'))
+const IMAGE_TYPES = STUDENT_DOCUMENT_CONTENT_TYPES.filter((type) => type.startsWith('image/'))
 
 /** The file types a document of this kind takes: a photo is an image; the rest also take a PDF. */
 export function documentAccept(type: StudentDocumentType): readonly string[] {
-  return type === 'photo' ? IMAGE_TYPES : DOCUMENT_TYPES
+  return type === 'photo' ? IMAGE_TYPES : STUDENT_DOCUMENT_CONTENT_TYPES
 }
 
 export function documentFileCheck(type: StudentDocumentType, t: T): (file: File) => string | null {
