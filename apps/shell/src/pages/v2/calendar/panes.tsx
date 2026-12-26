@@ -35,7 +35,7 @@ function PhoneLook({ scene }: { scene: Scene }) {
   return <QuickLookSheet kinds={scene.kinds} onClose={scene.onClose} look={look?.look} actions={look?.actions} />
 }
 
-const inList = ({ kinds, today, bell, selected, onSelect, hrefFor, items }: Scene) => ({ kinds, today, bell, selected, onSelect, hrefFor, items, formatTime: clockWords })
+const inList = ({ kinds, today, bell, bellDate, selected, onSelect, hrefFor, items }: Scene) => ({ kinds, today, bell, bellDate, selected, onSelect, hrefFor, items, formatTime: clockWords })
 
 export function WeekPane({ scene, days, own }: { scene: Scene; days: readonly BellWeekDay[]; own: ReturnType<typeof useOwnPeriods>['periods'] }) {
   const { dates, phone, place, role, today, weekend, clock } = scene
@@ -136,7 +136,7 @@ export function TermPane({ scene, school, term }: { scene: Scene; school: School
     words: role === 'teacher' ? { ...TERM_WORDS, lastDay: 'scores due' } : TERM_WORDS,
   })
   return (
-    <CalendarPane aria-label={term.name}>
+    <CalendarPane aria-label={term.name} className="phone:rounded-[18px]">
       <TermGrid
         term={model}
         name={term.name}
@@ -157,12 +157,14 @@ export function YearPane({ scene, school }: { scene: Scene; school: SchoolDates 
   const starts = [dates.monthStart(school.start)]
   while (starts.length < 12) starts.push(dates.nextMonth(starts[starts.length - 1]!))
   const months = starts.map((start) => ({ id: start, name: dates.month(start), year: dates.year(start), ...yearMonth(dates.monthDays(start), marks, today) }))
+  const dayIn = (start: string) => (dates.monthStart(today) === start ? today : start)
   return (
-    <CalendarPane aria-label={dates.schoolYear(school.start, school.end)}>
+    <CalendarPane aria-label={dates.schoolYear(school.start, school.end)} className="phone:rounded-[18px]">
       <YearGrid
         months={months}
         weekdays={weekOrder(weekStart).map((day) => WEEKDAYS[day]![0]!)}
-        onOpen={(start) => place.open({ view: 'month', day: dates.monthStart(today) === start ? today : start })}
+        hrefFor={(start) => place.hrefOf({ view: 'month', day: dayIn(start) })}
+        onOpen={(start) => place.open({ view: 'month', day: dayIn(start) })}
       />
     </CalendarPane>
   )

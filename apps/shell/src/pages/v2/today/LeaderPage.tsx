@@ -164,6 +164,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
 
   const year = useHomeAcademicYear(schoolId)
   const yearId = year.data?.yearId
+  const { isError: yearFailed, refetch: askYear } = year
   const enrolled = useStudentsEnrolled(schoolId, yearId)
   const attendance = useAttendanceToday(schoolId, yearId, today)
   const staff = useStaffToday(schoolId, { canRead: canStaff })
@@ -214,7 +215,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const office = canMoney && persona === 'admin'
     const exams = persona !== 'admin' && toWrite ? examsToWriteNeed(toWrite, today) : null
     // Nothing on the day asks anything of the leader, and every exam paper is known to be written.
-    const calm = !!toWrite && !exams && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
+    // With no current year read, the overview is never asked, so a failed year read is a failed attendance read.
+    const attendanceRetry = yearFailed ? () => void askYear() : day.attendanceFailed
+    const calm = !!toWrite && !exams && !attendanceRetry && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
@@ -223,8 +226,8 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       // With no current year (404) the year's reads are never asked, so they are not waited for.
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
       eyebrow: leaderEyebrow(now) ?? '',
-      sentence: allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
-      sentenceHref: absentToday ?? undefined,
+      sentence: day.state === 'no-school' ? 'No school today' : allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
+      sentenceHref: day.state === 'no-school' ? undefined : absentToday ?? undefined,
       figures: [
         // Its place is held while it is read, so the line doesn't move under the eye.
         ...(collecting ? [{ value: <Skeleton className="w-20" />, label: 'collected this week' }] : []),
@@ -242,7 +245,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       }),
       needs: ([[exams, ACADEMICS_TILE], [need, FINANCE_TILE]] as const).flatMap(([n, tile]: readonly [NeedWords | null, ReactNode]) =>
         n ? [{ key: n.key, tile, title: n.key === 'late-bills' ? <Figure name="late" value={figureValue(late.amount) ?? null}>{n.title}</Figure> : n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href), open: openOf(n.action, href) }] : []),
-      blocks: desk
+      blocks: [...(attendanceRetry ? [{ key: 'attendance', title: 'Attendance', rows: [], failed: { what: 'attendance', retry: attendanceRetry } }] : []), ...(desk
         ? [{
             key: 'counter', title: desk.title, summary: <Figure name="paymentsToday" value={till ? paymentsTaken(till) : null}>{desk.summary}</Figure>, foot: footOf(desk.foot, href),
             rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: r.title, sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
@@ -251,9 +254,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
           ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }, ...(onDock ? weekBlock(ahead, href, false) : [])]
           : counting
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
-            : [...followUpBlock(followUp, href), ...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
+            : [...followUpBlock(followUp, href), ...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
     }
-  }, [year.isLoading, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday])
+  }, [year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday])
 
   return (
     <>

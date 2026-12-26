@@ -48,6 +48,7 @@ vi.mock('@edforge/finance-services', async () => ({
     return { isSuccess: true, data: { openInvoices: [{ id: 'i1', invoiceNumber: 'INV-0004', studentId: 'aahil', status: 'overdue', dueDate: '2026-05-15', amountDue: 93200 }], previousBalanceRemaining: 0, billedFees: [], account: null } }
   },
   useStudentFamily: () => ({ data: { family: { id: 'f', name: 'Ansel' }, siblings: [] } }),
+  useChildReach: () => () => 'allowed',
 }))
 vi.mock('@edforge/abac', () => ({ usePersonas: () => h.personas, useFinanceFlag: () => h.contract, usePermission: (_action: string, resource: string) => resource !== 'students' || h.canViewStudents, useIsSchoolAccountant: () => h.personas.includes('accountant') }))
 vi.mock('@edforge/ui', async (original) => ({ ...(await original<object>()), useIsPhone: () => h.phone }))
@@ -118,7 +119,7 @@ describe('the ways in from Accounts', () => {
 describe('Accounts', () => {
   it('a leader opens on 60 days or more late, from one read of the ranking', () => {
     render(<Page />)
-    expect(listCalls()[0]).toEqual({ sort: 'daysLate', include: 'payerContact', enrollment: 'active' })
+    expect(listCalls()[0]).toEqual({ sort: 'daysLate', late: true, include: 'payerContact', enrollment: 'active' })
     expect(shown()).toEqual(['Aahil Ansel', 'Rita Gurung'])
     expect(screen.queryByText('Sita Ansel')).toBeNull()
   })
@@ -177,7 +178,7 @@ describe('Accounts', () => {
   it('Any status drops the filter on the list and the summary', () => {
     h.search = { status: 'all' }
     render(<Page />)
-    expect(listCalls()[0]).toEqual({ sort: 'daysLate', include: 'payerContact' })
+    expect(listCalls()[0]).toEqual({ sort: 'daysLate', late: true, include: 'payerContact' })
     expect(h.summaryArgs[0]).toEqual(['s', undefined])
   })
 

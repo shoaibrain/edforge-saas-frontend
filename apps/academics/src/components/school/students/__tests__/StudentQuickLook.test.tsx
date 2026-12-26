@@ -10,6 +10,9 @@ import { StudentQuickLook } from '../StudentQuickLook'
 import type { StudentRow } from '../useStudentsList'
 
 const detail = vi.hoisted(() => ({ value: {} as { data?: unknown; error?: Error } }))
+// The mark across brothers and sisters has its own tests; here only this record's own.
+const sibling = vi.hoisted(() => ({ may: 'allowed' }))
+vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : sibling.may) }))
 vi.mock('../../../../hooks/useStudents', () => ({ useStudent: () => detail.value }))
 
 const mother = { isPrimary: true, relationship: 'mother', firstName: 'Ruth', lastName: 'Carter' }
@@ -40,10 +43,19 @@ const parentLine = () => screen.getByText('Ruth Carter').parentElement!.querySel
 const call = () => screen.queryByRole('link', { name: /studentsList\.ql\.call/ })
 
 beforeEach(() => {
+  sibling.may = 'allowed'
   detail.value = { error: Object.assign(new Error('Forbidden'), { status: 403 }) }
 })
 
 describe('StudentQuickLook parent number', () => {
+  it.each(['restricted', 'unchecked', 'unknown'])('offers a leader no number when the brothers and sisters answer %s', (may) => {
+    sibling.may = may
+    show(row(hers), 'principal')
+    expect(call()).toBeNull()
+    expect(document.body).not.toHaveTextContent('555')
+    expect(document.body).not.toHaveTextContent('0110')
+  })
+
   it("shows a teacher the row's number, masked, when the detail read is refused", () => {
     show(row(hers), 'teacher')
     expect(parentLine()).toHaveTextContent(`${relation} · (970) •••-0110`, { normalizeWhitespace: true })
