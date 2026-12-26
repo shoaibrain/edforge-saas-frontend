@@ -405,7 +405,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
           schoolId={schoolId}
           payment={payment}
           method={method}
-          voidReason={receipt.voidReason}
+          voidReason={receipt.voidReason ?? undefined}
           paidOn={paidOn}
           waiting={waiting}
           approver={approver}
