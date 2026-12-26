@@ -62,6 +62,8 @@ const WHY_MAX = 300
 const dayBefore = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
 const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
 
+const balanceUnread = (error: unknown) => (readApiError(error).payload.meta as { checked?: boolean } | undefined)?.checked === false
+
 export function LeaveSchoolPage() {
   const { studentId } = useParams({ strict: false }) as { studentId: string }
   const { t } = useAcademicsI18n()
@@ -86,6 +88,8 @@ export function LeaveSchoolPage() {
   const [why, setWhy] = useState('')
   // Set once the server answers that fees are owed; the leader's reason then goes with the letter.
   const [owes, setOwes] = useState(false)
+  // The server asks the same when it could not read the balance; then nobody knows whether fees are owed.
+  const [unchecked, setUnchecked] = useState(false)
 
   const back = () => void navigate({ to: '/students/$studentId', params: { studentId }, search: {} as never })
   const title = t('school.students.leaving.title')
@@ -189,14 +193,20 @@ export function LeaveSchoolPage() {
           }),
         },
       },
-      { onError: (error) => { if (isCode(error, 'TRANSFER_CERTIFICATE_DUES_OUTSTANDING')) setOwes(true) } },
+      {
+        onError: (error) => {
+          if (!isCode(error, 'TRANSFER_CERTIFICATE_DUES_OUTSTANDING')) return
+          setOwes(true)
+          setUnchecked(balanceUnread(error))
+        },
+      },
     )
   }
   const numberTaken = isCode(withdraw.error, 'TRANSFER_CERTIFICATE_NUMBER_TAKEN')
   const refusal = () => {
     if (numberTaken) return t('school.students.leaving.letter.taken')
-    if (isCode(withdraw.error, 'TRANSFER_CERTIFICATE_DUES_OUTSTANDING')) return t('school.students.leaving.letter.owes')
-    if (isCode(withdraw.error, 'TRANSFER_CERTIFICATE_OVERRIDE_NOT_ALLOWED')) return t('school.students.leaving.letter.leadersOnly')
+    if (isCode(withdraw.error, 'TRANSFER_CERTIFICATE_DUES_OUTSTANDING')) return t(`school.students.leaving.letter.${balanceUnread(withdraw.error) ? 'unchecked' : 'owes'}`)
+    if (isCode(withdraw.error, 'TRANSFER_CERTIFICATE_OVERRIDE_NOT_ALLOWED')) return t(`school.students.leaving.letter.${unchecked ? 'leadersOnlyUnchecked' : 'leadersOnly'}`)
     if (isCode(withdraw.error, 'TRANSFER_CERTIFICATE_DISABLED')) return t('school.students.leaving.letter.off')
     if (isVersionConflict(withdraw.error)) return t('school.students.leaving.failed.changed')
     const { status } = readApiError(withdraw.error)
@@ -285,7 +295,7 @@ export function LeaveSchoolPage() {
           {whyNeeded ? (
             <div className="mt-3">
               <Field
-                label={t('school.students.leaving.letter.why')}
+                label={t(`school.students.leaving.letter.${unchecked ? 'whyUnchecked' : 'why'}`)}
                 helperText={t('school.students.leaving.letter.whyHelp')}
                 required
               >

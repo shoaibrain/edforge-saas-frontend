@@ -105,4 +105,16 @@ describe('LeaveSchoolPage', () => {
     await userEvent.click(commit())
     expect((await screen.findAllByText('Another student has this number. Use a different one.')).length).toBeGreaterThan(0)
   })
+
+  it('says the balance could not be checked, not that fees are owed', async () => {
+    flags.letters = true
+    apiPost.mockRejectedValue(Object.assign(new Error('unread'), { response: { status: 409, data: { code: 'TRANSFER_CERTIFICATE_DUES_OUTSTANDING', meta: { checked: false } } } }))
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'Other' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /^Number/ }), 'TC-2')
+    await userEvent.click(commit())
+    expect(await screen.findByRole('alert')).toHaveTextContent("The fee balance couldn't be checked.")
+    expect(screen.getByRole('textbox', { name: /without the fee check/ })).toBeInTheDocument()
+    expect(screen.queryByText(/fees are owed|fees owing/)).not.toBeInTheDocument()
+  })
 })

@@ -5729,7 +5729,10 @@
           "owes": "The family has fees owing. A principal or organization admin can still give the letter, with a reason.",
           "taken": "Another student has this number. Use a different one.",
           "leadersOnly": "Only a principal or organization admin can give a letter while fees are owed.",
-          "off": "Leaving letters aren't turned on for your school. Clear the number to record leaving."
+          "off": "Leaving letters aren't turned on for your school. Clear the number to record leaving.",
+          "unchecked": "The fee balance couldn't be checked. A principal or organization admin can still give the letter, with a reason.",
+          "whyUnchecked": "Why give it without the fee check",
+          "leadersOnlyUnchecked": "The fee balance couldn't be checked, so only a principal or organization admin can give the letter."
         }
       },
       "admit": {
