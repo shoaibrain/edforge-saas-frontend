@@ -320,7 +320,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
         {pane()}
       </div>
       {subscribe.times > 0 && activeSchoolId && (
-        <SubscribeSheet key={subscribe.times} open={subscribe.open} schoolId={activeSchoolId} schoolName={activeSchool?.name ?? ''} dates={dates} online={online} onClose={() => setSubscribe((before) => ({ ...before, open: false }))} />
+        <SubscribeSheet key={subscribe.times} open={subscribe.open} schoolId={activeSchoolId} schoolName={activeSchool?.name ?? ''} dates={dates} timeZone={settings?.timezone} online={online} onClose={() => setSubscribe((before) => ({ ...before, open: false }))} />
       )}
       {event.used && <NewEventSheet draft={event.draft} open={event.open} onDraft={event.write} onClose={event.close} kindsToAdd={event.kinds} kinds={kinds} dates={dates} today={clock.date} online={online} adding={event.adding} canHide={event.canHide} />}
     </div>

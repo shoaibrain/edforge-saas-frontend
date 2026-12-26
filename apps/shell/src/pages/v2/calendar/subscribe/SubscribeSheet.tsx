@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, Loader2 } from 'lucide-react'
 import { cn, Drawer } from '@edforge/ui'
+import { schoolDayOf } from '@edforge/date-utils'
 import { PlainInput } from '@edforge/ui/forms'
 import { createFeed, feedLink, feedsKey, isFeedForbidden, listFeeds, revokeFeed, webcalLink } from '../../../../lib/calendar/feeds'
 import { WEEKDAYS, weekdayOf, type Dates } from '../dates'
@@ -18,6 +19,7 @@ export interface SubscribeSheetProps {
   schoolId: string
   schoolName: string
   dates: Dates
+  timeZone: string | undefined
   online: boolean
   onClose: () => void
 }
@@ -38,7 +40,7 @@ function Failed({ children }: { children: ReactNode }) {
   )
 }
 
-export function SubscribeSheet({ open, schoolId, schoolName, dates, online, onClose }: SubscribeSheetProps) {
+export function SubscribeSheet({ open, schoolId, schoolName, dates, timeZone, online, onClose }: SubscribeSheetProps) {
   const client = useQueryClient()
   const feeds = useQuery({ queryKey: feedsKey, queryFn: ({ signal }) => listFeeds(signal), staleTime: 60_000, retry: false })
   const [link, setLink] = useState<string | null>(null)
@@ -61,7 +63,8 @@ export function SubscribeSheet({ open, schoolId, schoolName, dates, online, onCl
   const feed = feeds.data?.find((each) => each.schoolId === schoolId)
   const forbidden = [feeds.error, create.error, revoke.error].some(isFeedForbidden)
   const busy = create.isPending || revoke.isPending
-  const made = feed && (feed.lastRotatedAt ?? feed.createdAt).slice(0, 10)
+  // A moment, so the day it falls on at the school.
+  const made = feed && schoolDayOf(feed.lastRotatedAt ?? feed.createdAt, timeZone)
 
   const make = () => {
     revoke.reset()
