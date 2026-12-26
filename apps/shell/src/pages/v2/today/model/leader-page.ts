@@ -4,6 +4,7 @@
  * (design 2.0.1 + Shell 23, admin and principal). Pure strings and places;
  * the page adds the glyphs. Anything not read is left off, never said as zero.
  */
+import { schoolDayOf } from '@edforge/date-utils'
 import { figureValue, type Figure } from '@edforge/api-client/hooks'
 import type { Payment } from '@edforge/types'
 import { clock, plural } from './words'
@@ -140,9 +141,8 @@ export async function takenPayments(
 /** The latest two taken today, on the school's calendar: a time alone never stands for another day. */
 export function latestAtCounter(payments: readonly Payment[] | undefined, today: string, timeZone: string | undefined, timeless = false): CounterPayment[] {
   const hhmm = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
-  const dayOf = (iso: string) => new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(new Date(iso))
   return [...(payments ?? [])]
     .sort((a, b) => Date.parse(b.paidAt ?? '') - Date.parse(a.paidAt ?? ''))
-    .flatMap((p) => (p.studentName && p.paidAt && TAKEN.has(p.status) && dayOf(p.paidAt) === today ? [{ paymentId: p.id, who: p.studentName, method: METHOD[p.gateway ?? ''] ?? '', at: timeless ? '' : hhmm(p.paidAt), amount: p.amount }] : []))
+    .flatMap((p) => (p.studentName && p.paidAt && TAKEN.has(p.status) && schoolDayOf(p.paidAt, timeZone) === today ? [{ paymentId: p.id, who: p.studentName, method: METHOD[p.gateway ?? ''] ?? '', at: timeless || !p.paidAt.includes('T') ? '' : hhmm(p.paidAt), amount: p.amount }] : []))
     .slice(0, 2)
 }
