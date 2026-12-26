@@ -15,7 +15,7 @@ vi.mock('@edforge/api-client/features', async (original) => ({ ...(await origina
 vi.mock('@tanstack/react-router', async (original) => ({ ...(await original<object>()), Navigate: ({ to }: { to: string }) => <p>went to {to}</p> }))
 vi.mock('@edforge/api-client', async (original) => ({ ...(await original<object>()), ...api }))
 vi.mock('@edforge/abac', async (original) => ({ ...(await original<object>()), useAcadFlag: (flag: string) => (flag === 'acadTransportRules' ? rules.on : handovers.on) }))
-vi.mock('@/hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ activeSchool: { name: 'Alder Ridge School' } }) }))
+vi.mock('@/hooks/useSchoolChoices', () => ({ useSchoolChoices: () => ({ activeSchool: { name: 'Alder Ridge School' }, schools: [], isLoading: false }) }))
 vi.mock('@/components/scheduling/useSchoolGradeChips', () => ({ useSchoolGradeChips: () => ({ grades: [{ code: '6', label: 'Grade 6' }] }) }))
 
 const RULES = {
