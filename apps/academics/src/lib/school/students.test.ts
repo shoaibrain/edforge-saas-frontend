@@ -14,6 +14,7 @@ import {
   pageOfGroups,
   pageOfStudent,
   guardianContactMarker,
+  markedElsewhere,
   guardianToShow,
   callablePhone,
   guardianStack,
@@ -225,9 +226,14 @@ describe('guardian contact marker', () => {
     expect(guardianContactMarker({ phone: '9841000001' })).toBeNull()
     expect(guardianContactMarker({ phone: '9841000001', contactRestricted: true })).toBe('restricted')
     expect(guardianContactMarker({ email: 'a@example.test', contactRestricted: true })).toBe('restricted')
-    expect(guardianContactMarker({ contactRestricted: true })).toBe('hidden')
+    expect(guardianContactMarker({ contactRestricted: true })).toBe('restricted')
+    expect(guardianContactMarker({ contactRestricted: true, contactMasked: true })).toBe('restricted')
     expect(guardianContactMarker({ phone: '*******001', contactMasked: true })).toBe('hidden')
     expect(guardianContactMarker({ contactMasked: false })).toBeNull()
+    expect(guardianContactMarker({ phone: '9841000001', contactRestrictedElsewhere: true })).toBe('elsewhere')
+    expect(guardianContactMarker({ phone: '9841000001', contactRestrictedElsewhere: true, contactRestricted: true })).toBe('restricted')
+    expect(markedElsewhere({ contactRestrictedElsewhere: true })).toBe(true)
+    expect(markedElsewhere({})).toBe(false)
   })
 })
 

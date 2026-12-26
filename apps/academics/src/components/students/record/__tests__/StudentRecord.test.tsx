@@ -138,4 +138,10 @@ describe('student record', () => {
     expect(screen.getAllByRole('button', { name: /studentRecord.call/ })).toHaveLength(1)
     expect(screen.queryByText(/555-0101/)).not.toBeInTheDocument()
   })
+
+  it.each(['teacher', 'principal'] as const)('warns a %s before a number that is "no contact" on another record', (persona) => {
+    const marked = { ...(student as { guardians: object[] }), guardians: [{ guardianId: 'g1', firstName: 'Sarah', lastName: 'Carter', relationship: 'mother', phone: '555-0100', isPrimary: true, contactRestrictedElsewhere: true }] }
+    const { container } = show(persona, persona === 'teacher' ? null : 'family', { ...(student as object), ...marked } as never)
+    expect(container.textContent).toContain('studentRecord.contactElsewhere')
+  })
 })

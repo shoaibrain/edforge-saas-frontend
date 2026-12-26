@@ -19,7 +19,7 @@ import { SYSTEM_DEFAULTS } from '@edforge/config/resolved-settings'
 import { useCurrency } from '@edforge/types/use-currency'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../lib/i18n'
-import { statusGroup } from '../../../lib/school/students'
+import { markedElsewhere, statusGroup } from '../../../lib/school/students'
 import { homeClassroom, relationshipLabel } from '../../../lib/school/studentRecord'
 import { unexplained, type RecordPageId } from '../../../lib/school/record'
 import { gradeName } from '../../school/curriculum/labels'
@@ -129,7 +129,7 @@ export function StudentRecord({ student, data, page: asked, actions, canEdit }: 
         name={fullName}
         personKind="student"
         context={[statusGroup(student.status) === 'left' ? t('school.students.status.left') : '', gradeName(student.currentGradeLevel, t), home?.teacherName ? k('homeroom', { name: home.teacherName }) : ''].filter(Boolean).join(' · ')}
-        line={!sees.family && primary ? [k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }), askOffice ? k('askOffice') : ''].filter(Boolean).join(' · ') : undefined}
+        line={!sees.family && primary ? [k('familyLine', { name: primaryName, relationship: relationshipLabel(primary.relationship, t).toLocaleLowerCase() }), askOffice ? k('askOffice') : '', markedElsewhere(primary) ? k('contactElsewhere') : ''].filter(Boolean).join(' · ') : undefined}
         contactLabel={primary ? k('contact', { name: primaryName }) : undefined}
         contact={!sees.family && callable?.phone ? [{ label: k('call'), icon: <Phone aria-hidden="true" />, href: `tel:${callable.phone}` }] : undefined}
         actions={

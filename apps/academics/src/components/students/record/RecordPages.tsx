@@ -20,6 +20,7 @@ import { EditGuardianModal } from '../profile/EditGuardianModal'
 import { usePrintReportCard } from './usePrintReportCard'
 import { useRecordFormat } from './StudentRecord'
 import type { StudentRecordData } from './useStudentRecord'
+import { markedElsewhere } from '../../../lib/school/students'
 
 export interface RecordSubPageProps {
   page: RecordPageId
@@ -223,7 +224,7 @@ function Family({ student, data, canEdit, onOpen }: RecordSubPageProps) {
                 key={g.guardianId ?? `${g.firstName} ${g.lastName}`}
                 title={`${g.firstName} ${g.lastName}`}
                 // A contact-restricted guardian never gets Call, and a family is never told which adult that is.
-                sub={[relationshipLabel(g.relationship, t), may === 'restricted' ? (data.sees.family ? '' : k('contactRestricted')) : may === 'unchecked' ? k('askOffice') : phone].filter(Boolean).join(' · ')}
+                sub={[relationshipLabel(g.relationship, t), may === 'restricted' ? (data.sees.family ? '' : k('contactRestricted')) : may === 'unchecked' ? k('askOffice') : phone, !data.sees.family && may !== 'restricted' && markedElsewhere(g) ? k('contactElsewhere') : ''].filter(Boolean).join(' · ')}
                 job={!data.sees.family && phone ? { label: k('call'), icon: <Phone aria-hidden="true" />, onPress: () => window.location.assign(`tel:${phone}`) } : undefined}
               />
             )
