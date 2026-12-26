@@ -14,6 +14,13 @@ import { tenantService } from '../../../services/tenant.service'
 import { newSchoolView, weekWords, type NewSchoolView, type SetupStep } from './model/new-school'
 import { clock, plural } from './model/words'
 
+interface Homeroom {
+  name: string
+  grade: string
+  teacherId: string
+  teacher: string
+}
+
 interface SetUp {
   step: SetupStep
   title: string
@@ -32,13 +39,22 @@ export type NewSchool =
       classes: readonly { name: string; grade: string; teacher: string }[]
       done: readonly SetUp[]
     }
+  | {
+      state: 'countdown'
+      firstDay: string
+      /** "09:30", the first bell, when the school day is read. */
+      firstBell: string | null
+      students: number
+      homerooms: readonly Homeroom[]
+    }
+  | { state: 'first-morning' }
 
 const longDate = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 
 export function useNewSchool(schoolId: string, today: string): NewSchool {
   const current = useHomeAcademicYear(schoolId)
-  // An open school: its year has begun. Nothing below is read for it.
-  const begun = !!current.data?.startDate && current.data.startDate.slice(0, 10) <= today
+  // An open school: its year began before today. Nothing below is read for it.
+  const begun = !!current.data?.startDate && current.data.startDate.slice(0, 10) < today
   const candidate = !current.isLoading && !begun
   const id = candidate ? schoolId : ''
 
@@ -47,6 +63,7 @@ export function useNewSchool(schoolId: string, today: string): NewSchool {
   const ranBefore = (years.data ?? []).some((y) => y.endDate.slice(0, 10) < today)
   const firstDay = first?.startDate.slice(0, 10) ?? null
   const before = candidate && years.isSuccess && !ranBefore && (!firstDay || today < firstDay)
+  const opening = candidate && years.isSuccess && !ranBefore && firstDay === today
   const on = before ? schoolId : ''
   const yearId = before ? (first?.id ?? '') : ''
 
@@ -65,6 +82,7 @@ export function useNewSchool(schoolId: string, today: string): NewSchool {
   if (!candidate || !id) return { state: 'ordinary' }
   if (years.isError) return { state: 'ordinary' }
   if (!years.isSuccess) return { state: 'loading' }
+  if (opening) return { state: 'first-morning' }
   if (!before) return { state: 'ordinary' }
 
   const retry = () => void Promise.all([school.refetch(), config.refetch(), terms.refetch(), sections.refetch(), bell.refetch(), staff.refetch(), timetable.refetch(), fees.refetch()])
@@ -90,7 +108,9 @@ export function useNewSchool(schoolId: string, today: string): NewSchool {
     fees: feeCount > 0,
   }
   const view = newSchoolView({ today, firstDay, ranBefore, has })
-  if (!view || !('next' in view)) return { state: 'ordinary' }
+  if (!view) return { state: 'ordinary' }
+  const homeroomList = registers.map((s) => ({ name: (s.sectionName ?? '').replace(/^Grade (?=\d)/, '').replace(/^Kindergarten/, 'K'), grade: s.gradeLevel ?? '', teacherId: s.primaryTeacherId ?? '', teacher: s.primaryTeacherName ?? '' }))
+  if (!('next' in view)) return { state: 'countdown', firstDay: firstDay!, firstBell: periods[0]?.startTime ?? null, students: enrolled, homerooms: homeroomList }
 
   const address = school.data.address
   const grades = [...new Set(registers.flatMap((s) => (s.gradeLevel ? [s.gradeLevel] : [])))]
@@ -110,7 +130,7 @@ export function useNewSchool(schoolId: string, today: string): NewSchool {
     state: 'setup',
     view,
     school: school.data.name.replace(/\s+School$/i, ''),
-    classes: registers.map((s) => ({ name: (s.sectionName ?? '').replace(/^Grade (?=\d)/, '').replace(/^Kindergarten/, 'K'), grade: s.gradeLevel ?? '', teacher: s.primaryTeacherName ?? '' })),
+    classes: homeroomList,
     done: view.done.flatMap((step) => (lines[step] ? [{ step, title: lines[step]![0], line: lines[step]![1] }] : [])),
   }
 }
