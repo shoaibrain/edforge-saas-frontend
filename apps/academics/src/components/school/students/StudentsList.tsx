@@ -254,9 +254,10 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
     : data.loading && total === 0
       ? undefined
       : teacher
-        ? t('studentsList.teacherSub', { count: myClasses, n: formatNumber(count), classes: formatNumber(myClasses) })
+        ? t('studentsList.teacherSub', { count: myClasses, students: t('studentsList.studentCount', { count, n: formatNumber(count) }), classes: formatNumber(myClasses) })
         : enrolled === null
-          ? data.termName ?? undefined
+          ? // Pages still on their way: say how far it is, so a search that misses is not read as "not here".
+            t('studentsList.subLoading', { count: data.total ?? total, n: formatNumber(total), total: formatNumber(data.total ?? total) })
           : data.termName
             ? t(allEnrolled ? 'studentsList.sub' : 'studentsList.subEnrolled', { count: enrolled, n: formatNumber(enrolled), term: data.termName })
             : t(allEnrolled ? 'studentsList.subNoTerm' : 'studentsList.subEnrolledNoTerm', { count: enrolled, n: formatNumber(enrolled) })
@@ -334,7 +335,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
           size="inline"
           icon={<Users />}
           title={t('studentsList.emptyTitle')}
-          description={t('studentsList.emptyBody')}
+          description={t(data.sections.size > 0 ? 'studentsList.emptyBody' : 'studentsList.emptyBodyNoClasses')}
           action={
             perms.create ? (
               // The frame keeps both on one line at 390px, past the card's padding.
@@ -388,7 +389,7 @@ export function StudentsList({ schoolId }: { schoolId: string }) {
             sheet={sheet}
             rows={rows}
             url={url}
-            counts={state === 'loading' ? undefined : counts}
+            counts={state === 'loading' || !complete ? undefined : counts}
             total={data.rows.length}
             matching={rows.length}
             selection={selection}
