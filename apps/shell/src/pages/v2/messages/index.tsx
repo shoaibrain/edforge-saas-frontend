@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { ChevronLeft, Eye, SquarePen } from 'lucide-react'
+import { Eye, SquarePen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   Button,
@@ -149,7 +149,8 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   const startNew = newable && recipients.state === 'ready' && people.length > 0 ? () => setStarting(true) : undefined
   // Leaders and teachers reach Messages from Today, so on a phone it is a pushed page; it is in the office staff's dock.
   const pushed = staff && persona !== 'staff' && device !== 'desktop'
-  useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: { label: t('today'), href: '/home' }, jobs: phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined } : null)
+  const supervising = search.view === 'supervised'
+  useDockPlace(pushed ? { shape: 'list', kind: 'Conversation', places: false, back: !supervising ? { label: t('today'), href: '/home' } : phone && openId ? { label: t('supervised'), href: '/messages?view=supervised' } : { label: t('title'), href: '/messages' }, jobs: !supervising && phone && startNew && !openId && online && read.state === 'ready' && list.length > 0 ? { [t('newConversation')]: { onPress: startNew, icon: SquarePen, phoneGlyph: true } } : undefined } : null)
   const leads = SUPERVISORS.includes(persona)
   const writeOffice = persona === 'parent' && talks.state === 'ready' ? () => go({ view: 'office', about: '' }) : undefined
 
@@ -217,18 +218,17 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
   if (!noParty && (read.state === 'failed' || read.state === 'missing')) return whole(<ErrorState size="card" title={t('failed')} onRetry={read.refetch} />)
 
   if (search.view === 'supervised') {
-    const title = <h1 className={cn('ef-display m-0 mb-4 text-3xl leading-9 font-[650]', !phone && 'touch:text-2xl')}>{t('supervised')}</h1>
     if (!leads) return <NoAccess page={t('supervised')} />
     return (
       <div>
-        {!(phone && openId) && title}
-        {!phone && (
-          <Button variant="plain" className="mb-2" onClick={() => go({})}>
-            <ChevronLeft aria-hidden="true" />
-            {t('title')}
-          </Button>
+        {!phone && <PageTitle title={t('supervised')} />}
+        {phone && !openId && <h1 className="ef-display m-0 pt-1.5 text-3xl leading-9 font-[650]">{t('supervised')}</h1>}
+        {phone && !openId && (
+          <div className="pb-3">
+            <SchoolLine />
+          </div>
         )}
-        <Supervised schoolId={schoolId} openId={openId} when={when} onOpen={(c) => go({ view: 'supervised', c })} />
+        <Supervised schoolId={schoolId} openId={openId} persona={persona} school={schoolName} when={when} online={online} readAt={readAt} onOpen={(c) => go({ view: 'supervised', c })} />
       </div>
     )
   }

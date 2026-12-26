@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 let pathname = '/'
+let search: { view?: string } = {}
 const who = vi.hoisted(() => ({ user: null as Record<string, unknown> | null }))
 vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: who.user }) }))
 vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
@@ -13,6 +14,7 @@ vi.mock('@tanstack/react-router', () => ({
     const splat = pathname.replace(/^\/[^/]+\//, '')
     return [{ pathname, params: { _splat: splat, '*': splat }, routeId: `/${pathname.split('/')[1]}/$` }]
   },
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { search } }),
   Link: ({ to, children, ...rest }: { to: string; children: ReactNode }) => (
     <a href={to} {...rest}>
       {children}
@@ -42,7 +44,17 @@ const INVOICE_ID = '7d1e2f3a-4b5c-4d6e-8f70-91a2b3c4d5e6'
 describe('Breadcrumbs', () => {
   beforeEach(() => {
     pathname = '/'
+    search = {}
     who.user = null
+  })
+
+  it('leads Supervised back to Messages', () => {
+    pathname = '/messages'
+    search = { view: 'supervised' }
+    render(<Breadcrumbs />)
+
+    expect(screen.getByRole('link', { name: 'Messages' })).toHaveAttribute('href', '/messages')
+    expect(screen.getByText('Supervised')).toBeTruthy()
   })
 
   it('draws no trail on a receipt, as its approved frame does', () => {

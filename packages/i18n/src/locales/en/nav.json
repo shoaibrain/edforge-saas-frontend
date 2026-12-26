@@ -135,6 +135,7 @@
     "calendar": "Calendar"
   },
   "breadcrumb": {
+    "supervised": "Supervised",
     "setup": "Setup",
     "details": "Details",
     "agreements": "Agreements",

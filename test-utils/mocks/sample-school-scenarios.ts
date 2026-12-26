@@ -7,6 +7,7 @@
  * Test only: never import this from application code.
  */
 
+import { sampleSupervised } from '../fixtures/sample-school/messages'
 import { delay, http, HttpResponse, type HttpHandler } from 'msw'
 import { GRADE_LEVEL_OPTIONS, type SectionAttendanceResponseDto, type SendStaffMessageDto, type StaffMessageSendDto } from '@aibrains/shared-types'
 import { SAMPLE, name, relatedId, sampleFamily, staffDto, staffNamed, studentNamed, studentsOf, workspaceSettingsDto, classByKey, userIdOf, academicYearDto, schoolDto } from '../fixtures/sample-school'
@@ -510,6 +511,17 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+const SUPERVISED = 'pending-messages-supervised'
+const supervisedList = (answer: Parameters<typeof http.get>[1]) => [http.get('/api/messages/conversations/supervised', answer)]
+/** The design's longer list: more conversations than a page holds. */
+function manySupervised(): HttpHandler[] {
+  const all = sampleSupervised().map((t) => t.conversation)
+  const items = Array.from({ length: 27 }, (_, i) => {
+    const c = all[i % all.length]!
+    return i < all.length ? c : { ...c, conversationId: `${c.conversationId.slice(0, -2)}${String(i).padStart(2, '0')}`, lastMessageAt: at('2027-02-05', '15:00') }
+  })
+  return supervisedList(() => HttpResponse.json({ items, cursor: 'older' }))
+}
 /** Weekend passes after 6 PM: the one due back at 5 is late. Two places are worded as the screen draws them. */
 const DRAWN_PLACES: Readonly<Record<string, string>> = { 'Ridgeton Center': 'Dentist in Ridgeton Center', Ridgeton: 'Ridgeton, with her aunt' }
 const passesAfterSix = http.get('/api/academics/schools/:schoolId/residential-leaves', () =>
@@ -680,6 +692,11 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${MESSAGES}:loading`]: inbox(held),
   [`${MESSAGES}:error`]: inbox(() => HttpResponse.json({ code: 'INTERNAL', message: 'Failed' }, { status: 500 })),
   [`${MESSAGES}:offline`]: [],
+  ...Object.fromEntries(['default', 'thread', 'offline'].map((st) => [`${SUPERVISED}:${st}`, []])),
+  [`${SUPERVISED}:empty`]: supervisedList(() => HttpResponse.json({ items: [] })),
+  [`${SUPERVISED}:loading`]: supervisedList(held),
+  [`${SUPERVISED}:error`]: supervisedList(failed('Conversations')),
+  [`${SUPERVISED}:big`]: manySupervised(),
   [`${MESSAGES}:big`]: [],
   [`${MESSAGES}:second`]: [],
   'final-notices-board:default': [],

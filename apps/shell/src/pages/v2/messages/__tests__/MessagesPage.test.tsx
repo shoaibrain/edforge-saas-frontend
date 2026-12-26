@@ -267,6 +267,18 @@ describe('Messages', () => {
     expect(calls.reads).not.toContain('supervised')
   })
 
+  it('says whose thread a leader is reading, that it is recorded and who writes in it', async () => {
+    state.role = 'admin'
+    state.search = { view: 'supervised', c: 'v1' }
+    render(<MessagesPage />)
+    expect(await screen.findByRole('heading', { name: 'Claire Greene and Brenda Cooper' })).toBeTruthy()
+    expect(screen.getByText('Read only. Alder Ridge School records that you opened this conversation, and when.')).toBeTruthy()
+    expect(screen.getByText('You can read this conversation. Only Claire and Brenda write in it.')).toBeTruthy()
+    expect(screen.getByText(/started this conversation on Feb 10\./)).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(calls.writes.filter((w) => w.startsWith('read:'))).toEqual([])
+  })
+
   it('says an account with no staff record cannot use Messages, and keeps Supervised open', async () => {
     state.role = 'admin'
     state.talksError = { isAxiosError: true, response: { status: 404, data: { code: 'NO_MESSAGE_PARTY' } } }
