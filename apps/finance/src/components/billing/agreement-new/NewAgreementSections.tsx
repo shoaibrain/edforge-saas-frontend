@@ -4,7 +4,7 @@
  * useNewAgreement state.
  */
 import { Link } from '@tanstack/react-router'
-import { AlertTriangle, Check } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import { Checkbox, DateInput, Field, Input, Textarea, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { FeeType } from '@edforge/types'
@@ -12,6 +12,7 @@ import { daysInclusive, dayLabel, termOnYear, tokenKey, type WhoToken } from '..
 import { sanitizeAmountInput } from '../../../utils/amount'
 import { FEE_TYPES, feeTypeLabel } from '../../shared/fee-types'
 import { WhoField } from '../bill/WhoField'
+import { ReadFailed, readFailed } from '../../shared/ReadFailed'
 import { gradeLabelOf } from '../generate-invoice/labels'
 import { TermBar } from '../agreements-shared/TermBar'
 import { looksLikeBsYear, standardRate } from '../agreements/fee-rates'
@@ -64,13 +65,16 @@ export function WhoSection({ m, schoolId }: { m: NewAgreement; schoolId: string 
                     <Link to="/agreements/$agreementId" params={{ agreementId: clash.agreementId }} className="font-semibold underline">{clash.title}</Link>
                   </span>
                 ) : (
-                  !m.conflictsLoading && <span className="text-[rgb(var(--text-tertiary))]">{n('who.free')}</span>
+                  !m.conflictsLoading && !m.unchecked.has(c.studentId) && <span className="text-[rgb(var(--text-tertiary))]">{n('who.free')}</span>
                 )}
               </li>
             )
           })}
         </ul>
       )}
+      <ReadFailed reads={m.reads.summaries} title={t('loadFailed.clashes')} />
+      <ReadFailed reads={[m.reads.family]} title={t('loadFailed.family')} />
+      <ReadFailed reads={[m.reads.source]} title={t('loadFailed.copy')} />
       {m.family && <p className="text-sm text-[rgb(var(--text-secondary))]">{n('who.family', { name: m.family.name })}</p>}
 
       <div role="radiogroup" aria-label={n('payer.title')} className="flex flex-wrap items-center gap-2">
@@ -107,6 +111,7 @@ export function TermSection({ m, calendarSystem, lang }: { m: NewAgreement; cale
   const bar = dated && m.year ? termOnYear(from, to, m.year.startDate.slice(0, 10), m.kind, m.today) : null
   return (
     <Section n={2} title={n('term.title')} sub={n('term.sub')}>
+      <ReadFailed reads={[m.reads.year, m.reads.terms]} title={t('loadFailed.terms')} />
       {m.choices.length > 0 && (
         <div role="radiogroup" aria-label={n('term.choices')} className="flex flex-wrap gap-2">
           {m.choices.map((c) => (
@@ -150,7 +155,8 @@ export function FeesSection({ m, money }: { m: NewAgreement; money: Money }) {
   }
   return (
     <Section n={3} title={n('fees.title')} sub={n('fees.sub')}>
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+      <ReadFailed reads={[m.reads.structures]} title={t('loadFailed.fees')} />
+      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3" hidden={readFailed(m.reads.structures)}>
         {FEE_TYPES.map((ft) => {
           const rate = standardRate(m.structures, ft, grades)
           const on = m.state.coveredFeeTypes.includes(ft)
@@ -166,27 +172,23 @@ export function FeesSection({ m, money }: { m: NewAgreement; money: Money }) {
                   ? n('fees.rate', { amount: money(rate.amounts[0]), every: t(`agreement.wizard.frequency.${rate.frequency}`) })
                   : n('fees.from', { amount: money(rate.amounts[0]) })
           return (
-            <button
+            <div
               key={ft}
-              type="button"
-              role="checkbox"
-              aria-checked={on}
-              aria-disabled={off}
-              onClick={() => { if (!off) toggle(ft) }}
               className={cn(
-                'flex flex-col gap-1 rounded-xl border p-3 text-left text-sm text-[rgb(var(--text-secondary))]',
+                'rounded-xl border p-3',
                 on ? 'border-[rgb(var(--state-warning-mark))] bg-[rgb(var(--state-warning-bg)/0.6)]' : 'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))]',
-                off && 'cursor-not-allowed opacity-60',
+                off && 'opacity-60',
               )}
             >
-              <b className="flex items-center justify-between gap-2 text-[rgb(var(--text-primary))]">
-                {feeTypeLabel(t, ft)}
-                <span className={cn('flex h-4 w-4 flex-none items-center justify-center rounded border', on ? 'border-[rgb(var(--state-warning-fg))] bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--background-primary))]' : 'border-[rgb(var(--border-primary))]')} aria-hidden="true">
-                  {on && <Check className="h-3 w-3" />}
-                </span>
-              </b>
-              <span>{sub}</span>
-            </button>
+              <Checkbox
+                id={`new-agreement-fee-${ft}`}
+                size="sm"
+                checked={on}
+                aria-disabled={off}
+                onChange={() => { if (!off) toggle(ft) }}
+                label={<>{feeTypeLabel(t, ft)}<span className="mt-0.5 block font-normal text-[rgb(var(--text-secondary))]">{sub}</span></>}
+              />
+            </div>
           )
         })}
       </div>

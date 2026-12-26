@@ -2070,6 +2070,9 @@
     }
   },
   "drive": {
+    "notRidingAt": "{{name}} isn’t riding. Don’t wait at {{stop}}.",
+    "notRidingHome": "{{name}} isn’t riding this afternoon. Don’t wait for them.",
+    "notRidingUnread": "Who isn’t riding couldn’t be checked. Ask the office before you leave a child behind.",
     "title": "Drive",
     "morning": "Morning trip",
     "afternoon": "Afternoon trip",
@@ -2182,6 +2185,7 @@
     "freeBed": "Free",
     "grade": "Grade {{grade}}",
     "leaves": "Leaves in {{month}}",
+    "feeUnchecked": "Couldn’t check whether this residence charges a fee.",
     "feeAdded": "This adds the hostel fee to the family’s account.",
     "feeAmount": "This adds the hostel fee to the family’s account: {{amount}} {{frequency}}.",
     "every": {
@@ -2858,6 +2862,7 @@
     "leaves": "Leaves {{time}}"
   },
   "buses": {
+    "crumb": "Buses",
     "liveUnknown": "Can’t tell right now whether this bus is out",
     "title": "Buses and their papers",
     "noAccess": "Buses aren't yours to open",
@@ -2950,17 +2955,20 @@
     "allOn": "Everyone gets on"
   },
   "addRoute": {
+    "nameHint": "Where it goes, like Birch Lane",
+    "afterName": "Comes after the name.",
+    "parent": "Transport",
     "title": "Add a route",
     "noAccess": "Adding a route is the transport office's job",
     "noAccessWho": "An organization admin can add it.",
-    "name": "Name, where it goes",
+    "name": "Name",
     "stop": "Stop {{number}}",
     "pickup": "Morning pickup",
     "remove": "Remove stop {{number}}",
-    "another": "Add another stop",
+    "another": "Add a stop",
     "bus": "Bus",
     "noBus": "Choose later",
-    "save": "Add route",
+    "save": "Add the route",
     "sub": "Stops, a bus and a driver",
     "stepName": "Name",
     "stepStops": "Stops",
