@@ -30,7 +30,7 @@ export interface CreditNotesListProps {
   compact?: boolean
 }
 
-const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+const TH = 'px-3 py-2.5 text-left text-xs font-bold text-[rgb(var(--text-secondary))]'
 const TD = 'px-3 py-3 align-middle'
 
 export function CreditNotesList(p: CreditNotesListProps) {
