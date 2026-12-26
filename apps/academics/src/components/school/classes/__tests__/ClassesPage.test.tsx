@@ -297,7 +297,7 @@ describe('Classes', () => {
     expect(screen.getByText('12 of 18')).toBeInTheDocument()
     expect(screen.queryByText('3 of 18')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Enter scores' }))
-    expect(navigate).toHaveBeenCalledWith({ to: '/exams/$examId', params: { examId: 'e1' }, search: { tab: 'marks', paper: 'paper-1' } })
+    expect(navigate).toHaveBeenCalledWith({ to: '/classrooms/$sectionId/marks', params: { sectionId: '9b-math' }, search: { exam: 'e1' } })
   })
 
   it('keeps a teacher a way to Exams, the Gradebook and Grading policies, which no place of theirs holds', () => {

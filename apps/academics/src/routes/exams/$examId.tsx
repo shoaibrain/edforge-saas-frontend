@@ -20,9 +20,11 @@ export function ExamDetailModule() {
   const { paper, section } = useSearch({ strict: false }) as { paper?: string; section?: string }
   const { stage, tab } = useSearch({ strict: false }) as { stage?: 'schedule'; tab?: string }
   const read = useExamStage(examId)
+  const teacherScores = read.scorer && read.on && (read.loading || read.exam?.status === 'in_progress')
   // A tab of the exam's own page was asked for: its details, subjects, scores or report cards.
-  if (tab) return <ExamDetailPage />
-  if (read.scorer && read.on && stage !== 'schedule' && (read.loading || read.exam?.status === 'in_progress')) return <TeacherScoring read={read} examId={examId} />
+  // The old scores tab knows nothing of score sheets (a sent sheet would still take typing), so a teacher gets their papers instead.
+  if (tab && !(tab === 'marks' && teacherScores)) return <ExamDetailPage />
+  if (teacherScores && stage !== 'schedule') return <TeacherScoring read={read} examId={examId} />
   if (!read.scorer && read.on && stage !== 'schedule' && read.ctx.perms.transition && read.exam?.status === 'in_progress') return <CheckScores read={read} examId={examId} paper={paper} section={section} />
   if (read.on && read.ctx.perms.viewCards && (read.exam?.status === 'closed' || read.exam?.status === 'published')) return <ResultsStage read={read} examId={examId} />
   const unsat = read.exam?.status === 'draft' || read.exam?.status === 'scheduled'

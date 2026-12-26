@@ -6,7 +6,7 @@ const exam = (...items: ReturnType<typeof sheet>[]) => [{ examId: 'e1', examName
 
 describe('scoresDue', () => {
   it('counts the students who sit the paper', () => {
-    expect(scoresDue(exam(sheet()), ['s1'])).toEqual({ exam: 'Unit test 2', examId: 'e1', paper: 'p1', entered: 12, total: 18 })
+    expect(scoresDue(exam(sheet()), ['s1'])).toEqual({ exam: 'Unit test 2', examId: 'e1', paper: 'p1', sectionId: 's1', entered: 12, total: 18 })
   })
 
   it.each([

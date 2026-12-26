@@ -19,6 +19,7 @@ export interface ScoresDue {
   exam: string
   examId: string
   paper: string
+  sectionId: string
   entered: number
   total: number
 }
@@ -36,7 +37,7 @@ export function scoresDue(scoring: readonly (ScoringExam & Sheets)[], classroomI
     for (const sheet of exam.items) {
       const total = sheet.progress.students - sheet.progress.notTaking
       if (sheet.state === 'entering' && sheet.allowed.includes('edit') && classroomIds.includes(sheet.sectionId) && sheet.progress.entered < total) {
-        return { exam: exam.examName, examId: exam.examId, paper: sheet.examCourseId, entered: sheet.progress.entered, total }
+        return { exam: exam.examName, examId: exam.examId, paper: sheet.examCourseId, sectionId: sheet.sectionId, entered: sheet.progress.entered, total }
       }
     }
   }
