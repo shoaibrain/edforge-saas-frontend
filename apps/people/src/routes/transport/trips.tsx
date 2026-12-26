@@ -158,7 +158,7 @@ function TripsPage() {
 
   const toBuses = () => void navigate({ to: '/transport/buses' as never })
   const head = (sub?: string) => (
-    <header className="mb-4 flex flex-wrap items-start gap-3">
+    <header className="mb-4 flex flex-wrap items-start gap-3 phone:flex-col phone:gap-1">
       <div className="min-w-0 flex-1">
         <h1 className="m-0">{title}</h1>
         {sub && <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{sub}</p>}
@@ -245,7 +245,7 @@ function TripsPage() {
           ? t('trips.leadRunning', { count: running.length })
           : t('trips.leadQuiet')
   const riders = routeList.reduce((n, r) => n + r.riderCount, 0)
-  const dateLine = date.format(day, 'weekday')
+  const dateLine = new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'short', day: 'numeric', timeZone }).format(new Date())
 
   const needs = (marked.length > 0 || due.length > 0) && (
     <LiveSection title={t('trips.needs')}>
