@@ -6,7 +6,7 @@ import { ArrowRightLeft, Download, Phone } from 'lucide-react'
 import { Avatar, JobChip, Who, type SheetBulkAction, type SheetChoice, type SheetColumn, type SheetColumns, type SheetPresets, type TableSheet } from '@edforge/ui'
 import { listGuardian, noWord, telHref, type Absence } from '../../../lib/school/absent-today'
 import { statusGroup } from '../../../lib/school/students'
-import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
+import { callsAbsent, maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
 import type { StudentRow } from './useStudentsList'
 
 type Translate = (key: string, values?: Record<string, unknown>) => string
@@ -162,12 +162,11 @@ export function studentsSheet(persona: StudentsPersona, ctx: StudentsSheetContex
       { value: 'review', label: t('studentsList.preset.review') },
       { value: 'new', label: t('studentsList.preset.new') },
       { value: 'left', label: t('studentsList.preset.left') },
-      // Offered only while it is showing: the pinned design's list has no such preset. Today's attendance figure opens it.
-      ...(ctx.absent ? [{ value: 'today', label: t('studentsList.preset.today') }] : []),
+      ...(callsAbsent(persona) && ctx.attendanceOn ? [{ value: 'today', label: t('studentsList.preset.today') }] : []),
       ...(sees.bulk && ctx.toFix > 0 ? [{ value: 'tofix', label: t('studentsList.preset.tofix') }] : []),
     ],
     ...(ctx.attendanceOn && { alert: { value: 'absent', label: t('studentsList.preset.absent') } }),
-    ...(ctx.absent && { tight: true }),
+    ...(callsAbsent(persona) && ctx.attendanceOn && { tight: true }),
   }
   const presets: SheetPresets | undefined = teacher ? (ctx.classes.length > 1 ? { key: 'class', all: t('studentsList.preset.myClasses'), choices: ctx.classes } : undefined) : schoolPresets
   const gradeFilter = { key: 'grade', label: t('studentsList.grade'), all: t('studentsList.preset.all'), choices: ctx.grades }

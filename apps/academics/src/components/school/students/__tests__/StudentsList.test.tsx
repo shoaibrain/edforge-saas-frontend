@@ -201,8 +201,8 @@ describe('Students (design v2 students/list)', { timeout: 20_000 }, () => {
     search.value = { sel: '0412' }
     await show()
     expect(screen.getByText(/^Absent today ·/)).toHaveTextContent('Absent today · Fever')
-    // Reading it for the quick look doesn't add the list's own view.
-    expect(preset(/^Absent today/)).toBeNull()
+    // Reading it for the quick look leaves the list as it was.
+    expect(screen.queryByRole('columnheader', { name: 'Today' })).not.toBeInTheDocument()
   })
 
   it('the quick look never calls a restricted parent: it names and calls another, or nobody', async () => {
@@ -401,10 +401,10 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(screen.queryByText('No one is absent today')).not.toBeInTheDocument()
   })
 
-  it('is not a preset on the list as it opens, which reads nothing for it', async () => {
+  it('is a preset with its count on the list as it opens, which keeps its own columns', async () => {
     await show()
-    expect(preset(/Absent today/)).not.toBeInTheDocument()
-    expect(absent.asked.every((asked) => !asked)).toBe(true)
+    expect(preset(/Absent today\s*2/)).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Today' })).not.toBeInTheDocument()
   })
 
   it('is not offered to the vice principal, who reads nothing for it', async () => {
