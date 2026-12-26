@@ -10,12 +10,12 @@ import type { TeacherContext } from './useTeacherToday'
 
 export type ComingUp = { state: 'loading' | 'off' } | { state: 'failed'; retry: () => void } | { state: 'ready'; view: ComingUpView | null }
 
-export function useComingUp(schoolId: string, today: string, now: string, userId: string, context: TeacherContext | undefined): ComingUp {
+export function useComingUp(schoolId: string, today: string, now: string, userId: string, context: TeacherContext | undefined, { withExams = true } = {}): ComingUp {
   const days = useMemo(() => upDays(today), [today])
   const canRead = !!context
   const [from, to] = eventSpan(today)
   const week = useRangeEvents(schoolId, from, to, { canRead })
-  const exams = useExamList(schoolId, { limit: 50 }, { canRead })
+  const exams = useExamList(schoolId, { limit: 50 }, { canRead: canRead && withExams })
   // The app frame's read of the person's own record, so Today asks for it once.
   const own = useCurrentUserProfile()
   const meetings = useMeetingDays(schoolId, today, { canRead: canRead && !!context?.homeroom })
@@ -26,8 +26,9 @@ export function useComingUp(schoolId: string, today: string, now: string, userId
 
   return useMemo<ComingUp>(() => {
     if (!context || week.state === 'off') return { state: 'off' }
-    if ([week, exams].some((r) => r.state === 'loading') || own.isLoading || meetings.state === 'loading' || (day && times.state === 'loading')) return { state: 'loading' }
-    const failed = [week, exams].filter((r) => r.state !== 'ready')
+    const wanted = withExams ? [week, exams] : [week]
+    if (wanted.some((r) => r.state === 'loading') || own.isLoading || meetings.state === 'loading' || (day && times.state === 'loading')) return { state: 'loading' }
+    const failed = wanted.filter((r) => r.state !== 'ready')
     if (failed.length) return { state: 'failed', retry: () => failed.forEach((r) => void r.refetch()) }
     const events = new Map<string, UpEvent[]>(days.map((d) => [d, (week.byDate.get(d) ?? []).map((e) => ({ ...e, description: e.description ?? '' }))]))
     const list = (exams.rows ?? []).flatMap((x) => (x.startDate && x.endDate ? [{ examId: x.examId, examName: x.examName, startDate: x.startDate, endDate: x.endDate, gradeLevels: x.gradeLevels }] : []))
@@ -39,5 +40,5 @@ export function useComingUp(schoolId: string, today: string, now: string, userId
       state: 'ready',
       view: comingUp({ today, now, events, exams: list, staffId: own.data?.staffId, grades: context.grades, homeroom: context.homeroom, meeting, duties, periodAt: context.periodAt }),
     }
-  }, [context, today, now, days, week, exams, own.isLoading, own.data, meetings.state, day, times, duties])
+  }, [context, today, now, days, week, exams, own.isLoading, own.data, meetings.state, day, times, duties, withExams])
 }

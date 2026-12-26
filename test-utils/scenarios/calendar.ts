@@ -58,7 +58,15 @@ export function sampleCalendarHandlers(persona?: string, state: CalendarState = 
     http.patch(`${S}/calendar-dates/:date`, async ({ request, params }) => HttpResponse.json({ date: params.date, ...((await request.json()) as object) })),
     http.get('/api/holiday-seeds', () => HttpResponse.json(holidaySeedDto())),
     http.get(`${S}/academic-years/:yearId/grading-periods`, () => all(gradingPeriodDtos())),
-    http.get(`${S}/shift-profile`, ({ request }) => HttpResponse.json(shiftProfileDto(query(request).get('date') ?? SAMPLE.now.date))),
+    http.get(`${S}/shift-profile`, ({ request }) => {
+      const q = query(request)
+      const from = q.get('from')
+      if (!from) return HttpResponse.json(shiftProfileDto(q.get('date') ?? SAMPLE.now.date))
+      const to = q.get('to')!
+      const items = []
+      for (let date = from; date <= to; date = new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)) items.push(shiftProfileDto(date))
+      return HttpResponse.json({ from, to, items })
+    }),
     http.get(`${S}/leave`, ({ request }) => {
       const q = query(request)
       return HttpResponse.json(empty ? { items: [], truncated: false } : leaveDto(q.get('from') ?? SAMPLE.year.startDate, q.get('to') ?? SAMPLE.year.endDate))
