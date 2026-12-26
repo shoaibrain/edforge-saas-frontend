@@ -48,6 +48,9 @@ interface YearRecord {
 
 export interface SchoolConfigLike {
   schoolDays?: number[]
+  schoolDaysChange?: { from: string; schoolDays: number[] }
+  /** Present only on a server that takes a start date for a week change. */
+  schoolDaysFromMaxDaysAhead?: number
 }
 
 export function usePlannerData(schoolId: string, calendar: PlanCalendar, requestedYearId: string | undefined) {
