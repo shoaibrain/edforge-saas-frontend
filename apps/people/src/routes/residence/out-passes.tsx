@@ -151,7 +151,7 @@ function Passes({ schoolId, residence, others, onResidence, decides, agrees }: P
     <div className="ef-rowitem flex min-h-14 items-center px-4 py-2 text-phone-subhead font-medium leading-5.5 text-text-primary">{words}</div>
   )
   // No read says which parent asked, or how long ago; the sample school's two asks say it.
-  const asked = (p: ResidentialLeaveResponseDto) => (sample && ASKED_BY[p.studentName]) || words.asked(p.createdAt)
+  const asked = (p: ResidentialLeaveResponseDto) => (sample && ASKED_BY[p.studentName ?? '']) || words.asked(p.createdAt)
   const where = (p: ResidentialLeaveResponseDto) => p.destination || p.reason
 
   const sub = t('passes.sub', { name: residence.name, asking: groups.asking.length, out: groups.out.length })
