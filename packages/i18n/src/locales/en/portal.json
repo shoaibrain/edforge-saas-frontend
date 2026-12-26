@@ -404,7 +404,7 @@
     "sub": "Afternoon bus · {{stop}}",
     "back": "{{name}}'s bus",
     "error": "{{name}}'s list couldn't load",
-    "offline": "No signal. This sends once you're back online.",
+    "offline": "No signal. Send this once you're back online.",
     "chosen": "{{adult}} collects {{name}} today.",
     "cancel": "Cancel, {{name}} rides as usual",
     "cancelFailed": "It couldn't be cancelled. Try again.",

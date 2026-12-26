@@ -11,6 +11,7 @@
 
 import { QueryClient, QueryCache, MutationCache } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { i18n } from '@edforge/i18n'
 import { isUnansweredWrite, retryTransient } from '@edforge/api-client/errors'
 import { queryMatchesSchool } from './school-queries'
 
@@ -76,6 +77,7 @@ export const queryClient = new AppQueryClient({
         message: error.message,
         status: (error as any)?.response?.status,
       })
+      if (!navigator.onLine) toast.error(String(i18n.t('common:needsConnection')), { id: 'needs-connection' })
       // The server may hold the write: read it again, so "check before trying again" shows what it has.
       if (isUnansweredWrite(error)) void queryClient.invalidateQueries()
     },
@@ -85,6 +87,11 @@ export const queryClient = new AppQueryClient({
       staleTime: 5 * 60 * 1000, // 5 minutes
       retry: retryTransient(1),
       refetchOnReconnect: true,
+    },
+    // TanStack's default holds a save pressed offline and sends it by itself later. A save goes
+    // out when pressed, or fails then. Screens that keep work offline have their own queue.
+    mutations: {
+      networkMode: 'always',
     },
   },
 })
