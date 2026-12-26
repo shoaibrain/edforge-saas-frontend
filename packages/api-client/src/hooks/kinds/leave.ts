@@ -109,13 +109,15 @@ export function useStaffLeaveWaiting(schoolId: Id, today: string, { canRead = tr
     gcTime: Infinity,
     refetchOnWindowFocus: false,
     retry: retryTransient(2),
-  }).data
+  })
   const list = useHeld(leaveKeys.school(schoolId, range), () => readSchoolLeave(schoolId, range), may)
   const unfiltered = { from: range.from, to: range.to }
   const all = useHeld(leaveKeys.school(schoolId, unfiltered), () => readSchoolLeave(schoolId, unfiltered), may)
   if (!may) return undefined
   const rows = list ?? (all?.truncated ? undefined : all)
-  return summary?.leaveWaiting ?? rows?.items.filter((leave) => leave.status === 'pending').length
+  // A failed read claims no figure, not even the last one it had: a list a page has read still counts.
+  const counted = summary.isError ? undefined : summary.data?.leaveWaiting
+  return counted ?? rows?.items.filter((leave) => leave.status === 'pending').length
 }
 
 /** Leave the signed-in person takes or covers. No reasons, for any staff member. */

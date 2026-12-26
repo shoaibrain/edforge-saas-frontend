@@ -464,6 +464,17 @@ describe('the waiting leave the frame counts', () => {
     await waitFor(() => expect(result.current).toBe(2))
   })
 
+  it('keeps no figure from a summary that has since failed', async () => {
+    const index = await import('../index')
+    const get = vi.spyOn(index, 'apiGet')
+    get.mockResolvedValueOnce({ leaveWaiting: 3 })
+    const { client, result } = mount(() => kinds.useStaffLeaveWaiting(S, today))
+    await waitFor(() => expect(result.current).toBe(3))
+    get.mockRejectedValueOnce(Object.assign(new Error('no'), { status: 403 }))
+    await act(() => client.invalidateQueries({ queryKey: ['staff'] }))
+    await waitFor(() => expect(result.current).toBeUndefined())
+  })
+
   it('asks nothing of someone who may not read it', async () => {
     const index = await import('../index')
     const get = vi.spyOn(index, 'apiGet')
