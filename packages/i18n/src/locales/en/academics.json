@@ -113,15 +113,6 @@
     "lowAttendance": "Attendance below 90% may affect academic performance. Consider follow-up.",
     "highAttendance": "Outstanding attendance record!"
   },
-  "tableHeaders": {
-    "number": "#",
-    "class": "Class",
-    "subject": "Subject",
-    "teacher": "Teacher",
-    "academicYear": "Academic Year",
-    "entryDate": "Entry Date",
-    "status": "Status"
-  },
   "fields": {
     "dateOfBirth": "Date of Birth",
     "gender": "Gender",
@@ -214,18 +205,7 @@
   },
   "studentProfile": {
     "staffMustKnow": {
-      "title": "Staff must know",
-      "fromRecord": "From the allergy list, until the nurse writes one",
-      "loadFailed": "Couldn't load this.",
-      "retry": "Try again"
-    },
-    "notShown": "Not shown to you",
-    "tabsAria": "Student profile sections",
-    "overview": {
-      "attendanceTrendAria": "Student attendance trend",
-      "categoryBreakdown": "Category Breakdown",
-      "notJudged": "Not judged",
-      "notJudgedNote": "Pre-primary isn't judged: marks show without letters, pass or fail."
+      "title": "Staff must know"
     },
     "guardian": {
       "addTitle": "Add Guardian",
@@ -285,7 +265,6 @@
     "demographics": {
       "title": "Ed-Fi Demographics",
       "description": "IEMIS-aligned fields used for Flash I / II reporting. Edits are audited.",
-      "edit": "Edit",
       "editTitle": "Edit Demographics",
       "editDescription": "Ed-Fi descriptor fields for {{student}}. Changes are audited.",
       "thisStudent": "this student",
@@ -296,13 +275,9 @@
       "ethnicity": "Ethnicity",
       "disabilities": "Disabilities",
       "flags": "Flags",
-      "transferredIn": "Transferred in?",
       "belowPovertyLine": "Below poverty line?",
       "scholarshipCategory": "Scholarship category",
-      "notSpecified": "Not specified",
       "notSpecifiedOption": "— Not specified —",
-      "derivedConfirm": "Derived — click Edit to confirm",
-      "noDisabilities": "No disabilities recorded",
       "noDisabilitiesPeriod": "No disabilities recorded.",
       "ethnicityDescriptorUri": "Ethnicity descriptor URI",
       "ethnicityHelper": "Free-text URI for V1 (the ethnicity catalog ships in Sprint 6).",
@@ -316,30 +291,9 @@
       "scholarshipPlaceholder": "e.g. Dalit, Janajati, ..."
     },
     "glance": {
-      "today": "Today",
-      "thisTerm": "This term",
-      "attendance": "Attendance",
-      "notMarked": "Not marked yet",
-      "classTeacher": "Class teacher",
-      "feesDue": "Fees due",
-      "noAttendance": "No attendance yet",
-      "coveragePct": "marked on {{pct}}% of school days",
-      "coverageDays": "{{recorded}} of {{expected}} school days marked",
       "atMark": "Last {{days}} days · at or above {{target}}%",
       "belowMark": "Last {{days}} days · below {{target}}%",
-      "reportCard": "Report card",
-      "published": "Published",
-      "notPublished": "Not published yet",
-      "absentRun": "Absent {{days}}+ days in a row",
-      "no": "No",
-      "yesDays_one": "Yes · {{value}} day",
-      "yesDays_other": "Yes · {{value}} days",
-      "lastDays": "Last {{days}} days",
-      "classroom": "Classroom",
-      "teacherLine": "Class teacher {{name}}",
-      "family": "Family",
-      "call": "Call {{name}}",
-      "noGuardians": "No guardians added yet"
+      "lastDays": "Last {{days}} days"
     },
     "week": {
       "title": "Timetable"
@@ -349,190 +303,24 @@
     "phone": {
       "title": "Students",
       "total": "{{value}} students",
-      "totalActive_one": "{{value}} active student",
-      "totalActive_other": "{{value}} active students",
-      "totalSuspended_one": "{{value}} suspended student",
-      "totalSuspended_other": "{{value}} suspended students",
-      "emptyTitle": "No students here yet",
-      "number": "No. {{number}}",
-      "noGrade": "No grade",
-      "loading": "Loading…",
-      "more": "Show {{count}} more",
-      "records": {
-        "header": "Records",
-        "families": "Families",
-        "enrollments": "Enrollments",
-        "waiting_one": "{{value}} waiting",
-        "waiting_other": "{{value}} waiting"
-      },
       "families": {
-        "title": "Families",
-        "back": "Students",
-        "households_one": "{{value}} household",
-        "households_other": "{{value}} households",
-        "householdsMore_one": "{{value}}+ households",
-        "householdsMore_other": "{{value}}+ households",
-        "search": "Family, guardian, child or phone",
-        "header": "Families",
-        "matches": "Matches",
-        "noPhone": "no phone on file",
-        "children_one": "{{value}} child",
-        "children_other": "{{value}} children",
-        "firstOnly": "Showing the first {{value}}. Search to find any other family.",
-        "more": "Show more",
-        "none": "No families yet",
-        "noneBody": "A family is made when a brother or sister is admitted, or on a computer from the Families page.",
-        "offTitle": "Families aren't available to you",
-        "offBody": "Families are off for this school, or your role can't see them."
+        "title": "Families"
       },
       "family": {
-        "title": "Family",
-        "back": "Families",
-        "more": "More",
-        "addChild": "Add a child",
-        "addGuardian": "Add a guardian",
-        "error": "The family didn't load",
-        "empty": "No children in this family",
-        "children_one": "{{value}} child",
-        "children_other": "{{value}} children",
-        "guardians_one": "{{value}} guardian",
-        "guardians_other": "{{value}} guardians",
-        "childrenHeader": "Children",
-        "guardiansHeader": "Guardians",
-        "noGuardians": "No guardian is on file for these children.",
-        "billed": "pays the fees",
-        "parentApp": "parent app",
-        "noPhone": "no phone on file",
-        "contactHidden": "contact hidden",
-        "call": "Call {{name}}",
-        "addPhone": "Add phone",
-        "feesHeader": "Fees",
-        "agreementFor_one": "For the child in this family",
-        "agreementFor_other": "For all {{value}} children",
-        "owed_one": "{{amount}} owed for 1 child",
-        "owed_other": "{{amount}} owed for {{value}} children",
-        "nothingOwed": "Paid up",
-        "lateInvoices_one": "{{value}} invoice late",
-        "lateInvoices_other": "{{value}} invoices late",
-        "lateDays_one": "the oldest by {{value}} day",
-        "lateDays_other": "the oldest by {{value}} days",
-        "takePayment": "Take a payment"
+        "title": "Family"
       },
       "enrollments": {
-        "title": "Enrollments",
-        "back": "Students",
-        "error": "The school year didn't load",
-        "noYear": "There's no current school year yet",
-        "day": "day {{day}} of {{total}}",
-        "countsLabel": "This year",
-        "count": {
-          "enrolled": "enrolled",
-          "joined": "joined",
-          "left": "left",
-          "noshow": "never came"
-        },
-        "segments": "Show",
-        "waiting": "Waiting",
-        "waitingN": "Waiting · {{value}}",
-        "joined": "Joined",
-        "left": "Left",
-        "applied": "applied {{date}}",
-        "joinedOn": "{{grade}} · joined {{date}}",
-        "leftOn": "{{grade}} · left {{date}}",
-        "neverCame": "{{grade}} · never came",
-        "askToAdmit": "Someone who can edit students finishes an admission.",
-        "empty": {
-          "waiting": "Nobody is waiting",
-          "joined": "Nobody new has joined this year",
-          "left": "Nobody has left this year"
-        }
+        "title": "Enrollments"
       },
       "admit": {
         "title": "Admit {{name}}",
-        "applied": "Applied {{date}}",
-        "where": "Grade and classroom",
-        "grade": "Grade",
-        "noGrade": "No grade yet",
-        "classroom": "Classroom",
-        "loading": "Loading…",
-        "choose": "Choose",
-        "noRoom": "None for this grade",
-        "room_one": "{{name}} · {{value}} student",
-        "room_other": "{{name}} · {{value}} students",
-        "students_one": "{{value}} student",
-        "students_other": "{{value}} students",
-        "consequence": "Admitting adds {{name}} to {{classroom}} from today.",
-        "consequenceNoRoom": "Admitting enrolls {{name}} in {{grade}} from today. A classroom can be picked later.",
-        "notNow": "Not now",
-        "admit": "Admit",
-        "admitTo": "Admit to {{classroom}}",
-        "admitted": "{{name}} is admitted",
-        "admittedTo": "{{name}} is admitted to {{classroom}}",
-        "roomFailed": "{{name}} is admitted, but wasn't added to {{classroom}}: {{reason}}"
+        "consequence": "Admitting adds {{name}} to {{classroom}} from today."
       },
       "student": {
-        "loading": "Student",
-        "back": "Students",
-        "more": "More",
-        "emis": "EMIS {{id}}",
-        "actions": "Quick actions",
-        "call": "Call {{who}}",
-        "family": "Family",
-        "takePayment": "Take a payment",
-        "thisTerm": "This term",
-        "attendance": "Attendance",
-        "attendanceLine_one": "{{rate}}% present · {{absent}} day absent in the last {{days}} days",
-        "attendanceLine_other": "{{rate}}% present · {{absent}} days absent in the last {{days}} days",
-        "attendanceTrend": "Attendance over the last weeks, now {{rate}}%",
-        "noAttendance": "No attendance marked lately",
-        "owed": "{{amount}} owed",
-        "late_one": "{{value}} day late",
-        "late_other": "{{value}} days late",
-        "nothingOwed": "Paid up",
-        "noAccount": "No fee account yet",
-        "records": "Records",
-        "classes": "Classes",
-        "classCount_one": "{{value}} class",
-        "classCount_other": "{{value}} classes",
-        "noClasses": "Not in a classroom yet",
-        "profile": "Profile",
-        "guardians": "Guardians",
-        "enrollment": "Enrollment",
-        "since": "Since {{date}}",
-        "documents": "Documents",
-        "section": {
-          "classes": "Classes",
-          "profile": "Profile",
-          "enrollment": "Enrollment",
-          "family": "Guardians",
-          "documents": "Documents",
-          "demographics": "Background"
-        }
+        "loading": "Student"
       },
       "results": {
-        "title": "Results",
-        "published": "published {{date}}",
-        "print": "Print report card",
-        "popupBlocked": "The print window was blocked. Allow pop-ups and try again.",
-        "none": "No published results yet",
-        "noneBody": "Results show here once the school publishes this year's result cards.",
-        "summary": "Overall",
-        "percentage": "Percentage",
-        "since": "since {{exam}}",
-        "sinceLast": "since the last exam",
-        "trend_one": "Results over {{value}} exam",
-        "trend_other": "Results over the last {{value}} exams",
-        "lastExams_one": "Last {{value}} exam",
-        "lastExams_other": "Last {{value}} exams",
-        "subjects": "Subjects · {{value}}",
-        "policy": "Grades follow the school's grading policy.",
-        "attendance": "Attendance lately: {{rate}}%.",
-        "others": "Other results this year",
-        "ngAbsent": "Not graded: absent",
-        "ngPart": "Not graded: {{part}} {{obtained}}, {{pass}} needed",
-        "ngBelow": "Not graded: below the pass mark",
-        "part": "{{part}} {{obtained}}/{{full}}",
-        "marks": "{{obtained}}/{{full}}"
+        "title": "Results"
       }
     },
     "noSchool": {
@@ -563,10 +351,6 @@
       "cancel": "Cancel",
       "saved": "Student updated"
     }
-  },
-  "privacy": {
-    "showSensitive": "Show sensitive details",
-    "hideSensitive": "Hide sensitive details"
   },
   "enrollment": {
     "studentIsEnrolled": "Student is enrolled",
@@ -1414,7 +1198,6 @@
       "total": "Total",
       "conduct": "Conduct",
       "classTeacherRemark": "Class-Teacher Remark",
-      "publish": "Publish",
       "print": {
         "reportCard": "Report Card",
         "progressReport": "Progress Report",
@@ -2457,25 +2240,13 @@
       "attendancePartly": "Attendance saved, but {{errors}} could not be saved: {{present}} present, {{late}} late, {{absent}} absent, {{excused}} excused"
     },
     "phone": {
-      "back": "Classrooms",
-      "notTaken": "Not marked yet today",
-      "taken": "Taken · {{present}} of {{total}} present",
       "search": "Search by name or student number",
       "studentsCount": "{{value}} students",
       "number": "No. {{number}}",
       "rosterActions": "Roster",
       "attendanceRate": "{{rate}}% attendance",
       "belowPass": "Below pass",
-      "marksMissing": "{{value}} marks missing",
-      "yours": "Your classrooms",
-      "noGrade": "No grade",
-      "listTitle": "Classrooms",
-      "noMatch": "No classroom matches. Clear the search or the filter.",
-      "ofMarked": "{{recorded}} of {{total}}",
-      "gradeFilter": "Grade",
-      "allGrades": "All grades",
-      "daySummary_one": "{{total}} classroom · {{marked}} marked today · {{notYet}} not yet",
-      "daySummary_other": "{{total}} classrooms · {{marked}} marked today · {{notYet}} not yet"
+      "marksMissing": "{{value}} marks missing"
     },
     "roster": {
       "notEnrolledForYear": "Enroll this student at the school for this year first.",
@@ -2506,15 +2277,10 @@
       "editSection": "Edit classroom",
       "printRoster": "Roster PDF",
       "backToClassrooms": "Back to Classrooms",
-      "takeAttendance": "Take Attendance",
-      "loadMore": "Load More",
-      "loading": "Loading...",
       "retry": "Try again",
       "cancel": "Cancel",
-      "create": "Create",
       "saveChanges": "Save Changes",
       "saving": "Saving...",
-      "creating": "Creating...",
       "closeClassroom": "Close classroom…",
       "deleteClassroom": "Delete",
       "deleteOnlyEmpty": "Only a classroom with no students"
@@ -2522,58 +2288,22 @@
     "aria": {
       "tabs": "Classrooms tabs",
       "classroomTabs": "Classroom tabs",
-      "sectionActions": "Classroom actions",
-      "attachments": "Attachments:"
+      "sectionActions": "Classroom actions"
     },
     "empty": {
       "noAccess": "This class is for its teachers",
       "sectionNotFound": "Classroom not found",
       "sectionNotFoundDescription": "This classroom may have been removed, or you don't have access to it."
     },
-    "context": {
-      "courses": "courses",
-      "grading": "Grading",
-      "complete": "complete"
-    },
     "card": {
       "noTeacherAssigned": "No teacher assigned"
-    },
-    "detail": {
-      "course": "Course",
-      "teacher": "Teacher",
-      "room": "Room",
-      "period": "Period"
     },
     "classwork": {
       "title": "All Classwork",
       "failedToLoad": "Failed to load classwork",
-      "other": "Other",
-      "create": "Create",
-      "assignment": "Assignment",
-      "quiz": "Quiz",
-      "material": "Material",
-      "question": "Question",
-      "topic": "Topic",
-      "add": "Add",
-      "editTitle": "Edit Classwork",
-      "createTitle": "Create Classwork",
       "type": "Type",
       "titlePlaceholder": "e.g. Chapter 3 Reading Response",
-      "description": "Description",
-      "dueDate": "Due Date",
-      "draft": "Draft",
-      "published": "Published",
-      "typePlural": {
-        "assignment": "Assignments",
-        "quiz": "Quizzes",
-        "material": "Materials",
-        "question": "Questions"
-      }
-    },
-    "overviewPanels": {
-      "grades": "Grades",
-      "attendance": "Attendance",
-      "classwork": "Classwork"
+      "description": "Description"
     },
     "page": {
       "periodWithSet": "{{name}} · {{set}}",
@@ -3303,22 +3033,9 @@
         },
         "conflict": "Someone else saved this day since you opened it: {{names}}. Your changes are kept.",
         "useTheirs": "Use theirs",
-        "filterLabel": "Show",
-        "chip": {
-          "all": "All",
-          "unmarked": "Not marked",
-          "absentTardy": "Absent or late",
-          "note": "With a note"
-        },
-        "sortLabel": "Sort students",
-        "search": "Search by name, roll or student ID",
         "sort": {
-          "name": "Name",
-          "roll": "Roll number",
-          "number": "Student ID",
-          "unmarked": "Not marked first"
+          "name": "Name"
         },
-        "keys": "P, A, L, E, R mark the student · ↑↓ next student · ←→ change status",
         "rowLabel": "Attendance for {{name}}",
         "changed": "Changed",
         "needsReason": "Needs a reason",
@@ -3334,7 +3051,6 @@
           "other": "Other"
         },
         "notePlaceholder": "Note",
-        "counts": "{{present}} present · {{absent}} absent · {{tardy}} late · {{excused}} excused · {{unmarked}} not marked",
         "needReasonCount": "{{count}} needs a reason",
         "needReasonCount_other": "{{count}} need a reason",
         "save": "Save attendance",
@@ -3343,7 +3059,6 @@
         "state": {
           "saving": "Saving…",
           "saved": "Saved",
-          "unsaved": "Unsaved changes",
           "failed": "Couldn't save. Try again.",
           "unanswered": "No answer came back. Sending it again."
         },
@@ -3375,7 +3090,6 @@
         }
       },
       "marksStep": {
-        "intro": "Leave a mark blank to fill in later; blanks don't count toward the term grade. Mark it Missing to count it as zero.",
         "counts": "{{marked}} entered · {{blank}} blank · {{missing}} missing · {{excused}} excused",
         "paste": "Paste from a spreadsheet",
         "pasteTitle": "Paste two columns: student ID or name, then the mark",
@@ -3665,21 +3379,6 @@
       },
       "emptyBodyReadOnly": "Assignments, quizzes and materials show here once they're posted."
     },
-    "ov": {
-      "today": "Today",
-      "noPeriod": "Period not set",
-      "room": "Room {{room}}",
-      "noRoom": "Room not set",
-      "notSchoolDay": "Not a school day by the school calendar.",
-      "todo": {
-        "attendance": "Attendance not marked today",
-        "blanks": "{{count}} blank mark to fill in",
-        "blanks_other": "{{count}} blank marks to fill in"
-      },
-      "comingUp": "Coming up",
-      "glance": "This classroom at a glance",
-      "recent": "Recent classwork"
-    },
     "closed": {
       "title": "Closed on {{date}}",
       "titleNoDate": "This classroom is closed",
@@ -3698,26 +3397,7 @@
     },
     "pushed": {
       "back": "Classrooms",
-      "today": "Today",
-      "class": "Class",
-      "progress": "Progress",
-      "attendance": "Attendance",
-      "notTaken": "Not marked",
-      "present": "{{present}} of {{total}} present",
-      "period": "{{subject}} period",
-      "at": "{{time}} · Room {{room}}",
-      "notToday": "Not today",
-      "notSet": "Not set",
-      "topic": "Topic",
-      "noneYet": "None yet",
-      "students": "Students",
-      "classTeacher": "Class teacher",
-      "you": "You",
       "noTeacher": "Not assigned",
-      "timetable": "Timetable",
-      "daysRange": "{{from}} to {{to}}",
-      "marks": "{{what}} marks",
-      "absent3": "Absent 3+ days",
       "takeAttendance": "Take attendance",
       "enterMarks": "Enter marks"
     },
@@ -4546,11 +4226,6 @@
       "studentCount": "{{count}} student",
       "studentCount_other": "{{count}} students",
       "notOffered": "Not offered this year",
-      "pending": {
-        "usage": "Course usage",
-        "status": "Make inactive",
-        "standards": "Standards"
-      },
       "title": "Curriculum",
       "inactive": "Inactive",
       "heroLabel": "Where the catalog stands",
@@ -5054,26 +4729,6 @@
         "active_pending": "Active and pending",
         "all": "All"
       },
-      "check": {
-        "low_attendance": "below {{pct}}% attendance · this term",
-        "no_classroom": "in no classroom",
-        "duplicate": "may be duplicates or re-admissions",
-        "no_phone": "no guardian phone",
-        "test": "look like test records"
-      },
-      "flag": {
-        "low_attendance": "Low attendance",
-        "no_classroom": "In no classroom",
-        "duplicate": "May be a duplicate",
-        "readmitted": "May be re-admitted",
-        "no_phone": "No guardian phone",
-        "test": "Looks like a test record"
-      },
-      "band": {
-        "good": "{{pct}}% and up",
-        "low": "Below {{pct}}%",
-        "none": "No records"
-      },
       "relationship": {
         "mother": "Mother",
         "father": "Father",
@@ -5095,127 +4750,27 @@
         "attendance": "Attendance, this term"
       },
       "title": "Students",
-      "tab": "Students",
       "importStudents": "Import students",
-      "reports": "Reports",
-      "addStudent": "Admit student",
-      "admitShort": "Admit",
-      "heroLabel": "Where your students stand",
-      "year": "Year {{year}}",
-      "gradeCount": "{{count}} grade",
-      "gradeCount_other": "{{count}} grades",
       "hero": {
-        "enrolled": "Enrolled this year",
-        "enrolledUnit": "student",
-        "enrolledUnit_other": "students",
-        "enrolledFailed": "Couldn't load this year's count.",
-        "noYear": "Set the current academic year to count enrollments.",
-        "notAllowed": "Enrollment counts aren't shown for your role.",
-        "bands": "Pre-primary and Grades 1–5 {{primary}} · 6–8 {{lower}} · 9–12 {{upper}}",
-        "today": "Today",
-        "noMarks": "no attendance marked yet today",
-        "notMarked": "{{n}} of {{total}} not marked yet",
-        "todayBar": "{{marked}} of {{total}} students marked today",
-        "openAttendance": "Attendance",
-        "toCheck": "To check",
-        "checkFlags": "Show students to check",
-        "nothingToCheck": "Nothing to check",
-        "ofMarked": "of {{total}} marked",
-        "presentAbsent": "{{present}} present · {{absent}} absent"
+        "todayBar": "{{marked}} of {{total}} students marked today"
       },
-      "searchPlaceholder": "Name, student ID or guardian name",
-      "searchLabel": "Search students",
-      "statusLabel": "Status",
-      "groupLabel": "Group",
-      "byGrade": "By grade",
-      "byFamily": "By family",
-      "export": "Export",
-      "gradeFilter": "Grade",
-      "allChip": {
-        "active_pending": "active or pending",
-        "active": "active",
-        "pending": "pending",
-        "suspended": "suspended",
-        "left": "left",
-        "all": "on file"
-      },
-      "showingScopeAll": "{{total}} {{scope}}",
-      "showingScope": "Showing {{shown}} of {{total}} {{scope}}",
       "loadingSome": "Loading {{loaded}} of {{total}} records on file…",
-      "showAll": "Show all",
-      "emptyTitle": "No students yet",
-      "emptyBody": "Add students one at a time, or import a list.",
-      "listFailed": "The student list didn't load.",
-      "retry": "Try again",
-      "noMatch": "No student matches these filters.",
-      "listLabel": "Students",
       "col": {
-        "student": "Student",
-        "classrooms": "Classrooms",
-        "guardian": "Primary guardian",
-        "family": "Family",
-        "attendance": "Attendance, this term",
-        "status": "Status",
-        "open": "Open"
+        "student": "Student"
       },
-      "notLinked": "Not linked to a family",
-      "studentCount": "{{count}} student",
-      "studentCount_other": "{{count}} students",
-      "classroomCount": "{{count}} classroom",
-      "classroomCount_other": "{{count}} classrooms",
-      "noClassroom": "No classroom",
-      "siblingCount": "{{count}} sibling",
-      "siblingCount_other": "{{count}} siblings",
-      "selectedCount": "{{count}} selected",
-      "selectedCount_other": "{{count}} selected",
-      "messageGuardians": "Message guardians",
       "putInClassroom": "Add to a classroom",
-      "clear": "Clear",
-      "selectAllShown": "Select all shown",
-      "select": "Select {{name}}",
-      "quickLookAt": "Quick look at {{name}}",
       "gender": {
         "male": "Boy",
         "female": "Girl",
         "other": "Other",
         "prefer_not_to_say": "Not given"
       },
-      "action": {
-        "change_grade": "Change grade",
-        "transfer_out": "Transfer out",
-        "withdraw": "Withdraw"
-      },
       "ql": {
         "age": "{{count}} year",
         "age_other": "{{count}} years",
-        "close": "Close quick look",
-        "readmitted": "Re-admitted?",
-        "duplicate": "May be a duplicate.",
-        "matches": "Matches {{id}}",
-        "previewMerge": "Preview merge",
-        "family": "Family",
-        "allGuardians": "All {{count}} guardians, open the Family tab",
-        "allGuardians_other": "All {{count}} guardians, open the Family tab",
-        "guardianCount": "{{count}} guardian",
-        "guardianCount_other": "{{count}} guardians",
-        "noPhone": "No phone on file",
-        "primaryEmergency": "Primary · emergency",
         "pickup": "Can pick up",
-        "call": "Call {{name}}",
-        "message": "Message {{name}}",
-        "messageTitle": "Message a guardian",
         "noGuardian": "No guardian on file",
-        "siblings": "With {{names}}",
-        "noSiblings": "No brothers or sisters linked",
-        "openFamily": "Open family",
-        "thisYear": "This year",
-        "enrolled": "Enrolled",
-        "reportingId": "Reporting ID",
-        "notIssued": "Not issued yet",
-        "openProfile": "Open profile",
-        "edit": "Edit",
-        "more": "More for {{name}}",
-        "phoneVia": "{{phone}} · {{name}}, {{relationship}}"
+        "reportingId": "Reporting ID"
       },
       "leave": {
         "title": {
@@ -5224,13 +4779,7 @@
           "withdraw": "Withdraw {{name}}"
         },
         "body": "Ends this year’s enrollment on the date you give. The student’s record and history stay.",
-        "gradeBody": "Moves the student to another grade this year. Classrooms stay as they are until you change them.",
-        "grade": "Grade",
-        "date": "Last day",
-        "school": "New school",
         "schoolPlaceholder": "School name and town",
-        "transferReason": "Transferred to {{school}}",
-        "why": "Why is the student leaving?",
         "reason": {
           "moved": "Moved away",
           "stopped": "Stopped coming",
@@ -5239,62 +4788,18 @@
         },
         "notes": "Notes (optional)",
         "cancel": "Cancel",
-        "confirm": {
-          "change_grade": "Change grade",
-          "transfer_out": "Transfer out",
-          "withdraw": "Withdraw"
-        },
         "tc": {
           "title": "Transfer certificate (optional)",
-          "body": "Give the number of the certificate the school issues. It goes on this enrollment.",
-          "number": "Certificate number",
-          "issued": "Issued on"
-        },
-        "unknownReason": "This reason for leaving is not accepted. Pick one of the reasons shown and try again.",
-        "failed": "Could not save. Check your connection and try again."
+          "body": "Give the number of the certificate the school issues. It goes on this enrollment."
+        }
       },
       "enrollments": {
-        "tab": "Enrollments",
-        "span": "{{from}} to {{to}}",
-        "day": "day {{day}} of {{total}}",
-        "stages": "Enrollments by stage",
-        "stage": {
-          "pending": "Pending",
-          "enrolled": "Enrolled",
-          "left": "Left",
-          "finished": "Finished",
-          "noshow": "No-show"
-        },
-        "stageCap": {
-          "pending": "started, not admitted",
-          "enrolled": "this year",
-          "left": "withdrew or transferred out",
-          "finished": "graduated or completed",
-          "noshow": "admitted, never came"
-        },
-        "pendingTitle": "Pending: the student record exists, the admission was never finished.",
-        "pendingBody": "Finish it to give the student a grade and a start date. A returning child is re-enrolled on their earlier record, never a new one.",
-        "searchPlaceholder": "Search student or ID",
-        "searchLabel": "Search enrollments",
-        "anyWay": "Any way in",
-        "joinedLabel": "How they joined",
         "joined": {
           "new": "New",
           "returning": "Returning",
           "transfer_in": "Transfer in"
         },
-        "showing": "Showing {{shown}} of {{total}}",
-        "col": {
-          "what": "What happened",
-          "date": "Date",
-          "joined": "How they joined",
-          "next": "Next step"
-        },
         "what": {
-          "pending": "Record made, not admitted",
-          "enrolled": "Enrolled",
-          "left": "Left",
-          "finished": "Finished the year",
           "noshow": "Never came"
         },
         "reason": {
@@ -5306,20 +4811,7 @@
           "deceased": "Died",
           "other": "Withdrew · other reason"
         },
-        "unknownStudent": "Student",
-        "empty": {
-          "pending": "No pending admissions.",
-          "enrolled": "No one is enrolled in this year yet.",
-          "left": "No one has left this year.",
-          "finished": "No one has finished this year.",
-          "noshow": "No no-shows this year."
-        },
-        "finish": "Finish admission",
-        "remove": "Remove record",
-        "removeTitle": "Remove {{name}}?",
-        "removeBody": "Use this for test or mistaken records. The record is marked inactive and leaves the roster and reports.",
-        "certificate": "Transfer certificate {{number}}, issued {{date}}",
-        "certificateNoDate": "Transfer certificate {{number}}"
+        "finish": "Finish admission"
       },
       "remove": {
         "action": "Remove student",
@@ -5553,92 +5045,12 @@
         "documentsLater": "You can add a document again from the student's profile, under Documents."
       },
       "families": {
-        "tab": "Families",
-        "heroLabel": "Families at a glance",
-        "hero": {
-          "families": "Families",
-          "households": "household with {{students}} students",
-          "households_other": "households with {{students}} students",
-          "off": "Families are off for this school",
-          "multi": "{{count}} has more than one child here",
-          "multi_other": "{{count}} have more than one child here",
-          "reachable": "Reachable",
-          "reachableUnit": "of students have a guardian with a phone",
-          "reachableHow": "Any guardian with a phone counts",
-          "pick": "Pick one to show those families"
-        },
-        "check": {
-          "suggest": "may be siblings",
-          "suggest_other": "may be siblings",
-          "no_phone": "no guardian phone",
-          "no_phone_other": "no guardian phone",
-          "no_guardian": "student with no guardian",
-          "no_guardian_other": "students with no guardian"
-        },
-        "searchLabel": "Search families",
-        "searchPlaceholder": "Family, guardian, phone, child or student ID",
-        "sizeLabel": "Family size",
-        "size": {
-          "all": "All families",
-          "multi": "More than one child",
-          "single": "One child"
-        },
-        "export": "Export contacts",
         "csv": {
-          "family": "Family",
-          "contact": "Primary contact",
           "phone": "Phone",
           "student": "Student"
         },
-        "suggestTitle": "May be the same family",
-        "suggestSub": "Suggestions never link by themselves; one phone can serve two households.",
-        "sharePhone": "{{names}} share a guardian phone ({{guardian}}). Brothers and sisters?",
-        "shareGuardian": "{{names}} have the same parents, {{guardian}}. Brothers and sisters?",
-        "and": " and ",
-        "review": "Review",
-        "notFamily": "Not a family",
-        "link": "Link as one family",
-        "addTo": "Add to the {{family}}",
-        "conflict": "They are already in {{families}}. A student can be in one family only; move one of them from their profile first.",
-        "offLink": "Families are off for this school, so they can't be linked here.",
-        "offTitle": "Families are off for this school.",
-        "offBody": "Brothers and sisters still show in the suggestions above; turning families on groups them for fees.",
         "loading": "Loading families…",
-        "none": "No families yet. Link brothers and sisters from a suggestion or from Admit student.",
-        "noMatch": "No family matches.",
-        "list": "Families",
-        "children": "{{count}} child",
-        "children_other": "{{count}} children",
-        "billedTogether": "billed together",
-        "primaryContact": "Primary contact",
-        "childrenOf": "Children in the {{family}}",
-        "backToFamilies": "Back to families",
-        "addGuardian": "Add a guardian",
-        "showAll": "Show all {{count}} suggestions",
-        "showFewer": "Show fewer",
-        "dismissed": "Marked as not a family. It won't be suggested again.",
-        "refusal": {
-          "needsTwo": "A suggestion needs at least two different students.",
-          "studentGone": "One of these students is no longer at this school. Reload the page.",
-          "staffOnly": "Families are visible to school staff only."
-        },
-        "searchFailed": "The search didn't work: {{reason}}",
-        "retry": "Try again",
-        "searching": "Searching…",
-        "noneOfSize": "No family of this size.",
-        "notInFamily": "Not in a family yet",
-        "matchedOn": "Matches {{what}}",
-        "match": {
-          "guardian_phone": "guardian phone",
-          "guardian_name": "guardian name",
-          "child_name": "child's name",
-          "student_number": "student ID",
-          "family_name": "family name"
-        },
-        "partial": "Showing {{count}} of {{total}} households.",
-        "loadMore": "Show more",
-        "households": "Households",
-        "views": "Show families as"
+        "primaryContact": "Primary contact"
       },
       "import": {
         "subtitle": "Bring in many students from a spreadsheet. Every row is checked before anything is saved.",
@@ -5891,8 +5303,6 @@
       },
       "login": {
         "action": "Give login",
-        "has": "Has a login",
-        "none": "No login",
         "title": "Give {{name}} a login",
         "body": "They sign in to the student portal. We email an invitation, or link the account they already have.",
         "email": "Email for the login",
@@ -5915,23 +5325,7 @@
       },
       "dupes": {
         "title": "Records that may be the same child",
-        "body": "Found by name, birthday and guardian phone. Twins can match too, so preview a merge before you decide.",
-        "list": "Pairs to review",
-        "empty": "No records look like the same child.",
-        "failed": "Could not check for records of the same child.",
-        "retry": "Try again",
-        "preview": "Preview merge",
-        "confidence": {
-          "high": "Very likely the same child",
-          "medium": "Possibly the same child"
-        },
-        "reason": {
-          "name_dob_exact": "Same name and birthday",
-          "name_dob_similar": "Similar name, same birthday",
-          "surname_dob": "Same surname and birthday",
-          "name_phone": "Same name and guardian phone",
-          "guardian_phone": "Same guardian phone"
-        }
+        "body": "Found by name, birthday and guardian phone. Twins can match too, so preview a merge before you decide."
       },
       "merge": {
         "title": "Merge two records",
@@ -6025,49 +5419,6 @@
         "contactOnStudent": "That person is already a guardian of the same student. Pick a different student or person.",
         "familyContact": "A family needs a primary contact or a payer. Add one, then save."
       },
-      "guardians": {
-        "tab": "Parents & guardians",
-        "heroLabel": "Guardians at a glance",
-        "hero": {
-          "guardians": "Guardians",
-          "unit": "listed for the students here",
-          "how": "Grouped by contact, so the same person can show twice if their details differ between children",
-          "pick": "Pick one to show those guardians"
-        },
-        "search": "Name, phone, email or child",
-        "searchLabel": "Search guardians",
-        "clearSearch": "Clear search",
-        "loadFailed": "Guardians couldn't be loaded.",
-        "retry": "Try again",
-        "staffOnly": "The guardian directory is for school staff",
-        "staffOnlyBody": "Ask the school office for a guardian's details.",
-        "none": "No guardians yet",
-        "noneBody": "Guardians show here once students at the school have them.",
-        "noMatch": "No guardian matches",
-        "clear": "Clear filters",
-        "list": "Guardians",
-        "col": {
-          "guardian": "Guardian",
-          "children": "Children",
-          "portal": "Portal"
-        },
-        "noContact": "No phone or email",
-        "childrenOf": "Children of {{name}}",
-        "partial": "Showing {{count}} of {{total}}.",
-        "loadMore": "Show more",
-        "showing": "Showing {{count}} guardian",
-        "showing_other": "Showing all {{count}} guardians",
-        "toFix": "To fix",
-        "fix": {
-          "noPhone_one": "with no phone",
-          "noPhone_other": "with no phone",
-          "unlinked_one": "not on the portal",
-          "unlinked_other": "not on the portal",
-          "duplicates_one": "possible duplicate",
-          "duplicates_other": "possible duplicates"
-        },
-        "projection": "Not yet a contact: edit it from the child’s Family tab"
-      },
       "documents": {
         "heading": "Documents",
         "body": "The photo, birth certificate, transfer certificate and other papers. Only school staff can open them.",
@@ -6109,22 +5460,6 @@
         "remove": "Remove",
         "keep": "Keep"
       },
-      "testRecord": {
-        "badge": "Test record",
-        "mark": "Mark as a test record",
-        "unmark": "Not a test record",
-        "markTitle": "Mark {{name}} as a test record?",
-        "markBody": "Use this for practice or sample records. A test record is left out of enrolled counts and official reports; the record and its history stay as they are.",
-        "unmarkTitle": "Count {{name}} again?",
-        "unmarkBody": "{{name}} is a real student. The record counts again in enrolled counts and official reports.",
-        "reason": "Why",
-        "confirmMark": "Mark as test record",
-        "confirmUnmark": "Count again",
-        "cancel": "Cancel",
-        "marked": "{{name}} is a test record now. It's left out of counts.",
-        "unmarked": "{{name}} counts again."
-      },
-      "emptyTitleOwn": "You have no students in your classrooms yet",
       "move": {
         "action": {
           "transfer": "Move to another school",
@@ -6174,27 +5509,7 @@
       },
       "history": {
         "title": "Enrollment history",
-        "open": "Still enrolled",
-        "ended": "Ended: {{reason}}",
-        "since": "Since {{from}}",
-        "range": "{{from}} – {{to}}",
-        "unknown": "Enrollment",
-        "empty": "No enrollments yet.",
-        "role": "Your role can't see this student's enrollment history.",
-        "failed": "Couldn't load the enrollment history.",
-        "retry": "Try again",
-        "exit": {
-          "graduated": "Graduated",
-          "transferred": "Moved to another school",
-          "droppedOut": "Stopped coming",
-          "deceased": "Deceased",
-          "migrated": "Moved away",
-          "expelled": "Expelled",
-          "notContinuing": "Not continuing",
-          "other": "Other reason",
-          "noShow": "No-show",
-          "yearEnd": "End of the school year"
-        }
+        "role": "Your role can't see this student's enrollment history."
       },
       "pager": {
         "range": "{{from}}–{{to}} of {{total}} students",
@@ -6204,34 +5519,7 @@
         "page": "Page {{page}}",
         "nav": "Student list pages"
       },
-      "fix": {
-        "low_attendance": "Below {{pct}}%",
-        "no_classroom": "Not in a classroom",
-        "no_phone": "No guardian phone",
-        "duplicate": "Possible duplicates",
-        "test": "Look like test records"
-      },
-      "cause": {
-        "low_attendance": "those below {{pct}}% this term",
-        "no_classroom": "those not in a classroom",
-        "no_phone": "those with no guardian phone",
-        "duplicate": "possible duplicates",
-        "test": "possible test records"
-      },
-      "clearSearch": "Clear search",
-      "allGrades": "All",
-      "showingRange": "Showing {{from}}–{{to}} of {{total}} {{scope}}",
-      "keyAttendance": "Attendance",
-      "listNoun": "students",
-      "continuesOn": "continues on page {{page}}",
-      "selectionLabel": "Selected students",
-      "activeToday": "{{count}} active · {{date}}",
-      "enrolledToday": "{{count}} enrolled this year · {{date}}",
-      "allEnrolledThisYear": "All enrolled this year",
-      "activeNotEnrolled": "Active, not enrolled this year",
-      "notMarkedYet": "Not marked yet",
       "coveragePct": "marked on {{pct}}% of school days",
-      "coverageDays": "{{recorded}} of {{expected}} days marked",
       "leaving": {
         "title": "Leaving the school",
         "action": "Leaves the school",
@@ -6548,13 +5836,10 @@
   },
   "phoneLists": {
     "students": {
-      "list": "students",
       "class": "Class",
-      "youClassTeacher": "{{name}} · you are the class teacher",
       "roll": "Roll {{value}}",
       "absentToday": "Absent today",
       "status": "Status",
-      "noneYours": "No students in your classes yet.",
       "backToday": "Back today"
     },
     "classes": {
@@ -6569,18 +5854,8 @@
       "restOfWeek": "Rest of the week",
       "needs": "Needs",
       "attendanceNotTaken": "Attendance not marked",
-      "notMarkedYet": "Not marked yet",
-      "markedToday_one": "Marked today · {{value}} classroom",
-      "markedToday_other": "Marked today · {{value}} classrooms",
-      "all": "Classrooms",
-      "classTeacher": "Class teacher {{name}}",
       "section": "{{grade}} {{letter}}",
-      "classOf": "Class {{name}}",
-      "withSubject": "{{name}} · {{subject}}",
-      "room": "Room {{room}}",
-      "youClassTeacher": "class teacher",
-      "noneYours": "You have no classrooms this year.",
-      "notToday": "Not meeting today"
+      "room": "Room {{room}}"
     },
     "exams": {
       "list": "exams",
@@ -6781,9 +6056,7 @@
     "low": "{{pct}}% low",
     "noGuardian": "No guardian on record",
     "admit": "Admit a student",
-    "admitShort": "Admit",
     "import": "Import students",
-    "select": "Select",
     "done": "Done",
     "bulk": {
       "move": "Move class",
