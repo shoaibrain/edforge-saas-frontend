@@ -16,7 +16,7 @@ export function NewSchoolPage({ today, now, children }: { today: string; now: st
   const online = useOnlineStatus()
   return (
     <div className="px-8 pb-8 pt-2 max-md:px-4">
-      <PageTitle title="Today" line={`${longDay(today).replace(/, \d{4}$/, '')} · ${clock(now)}`} />
+      <PageTitle dated title="Today" line={`${longDay(today).replace(/, \d{4}$/, '')} · ${clock(now)}`} />
       {!online && <OfflineBanner />}
       {children}
     </div>
