@@ -394,7 +394,11 @@ export function ConversationThread({
   return (
     <section
       aria-label={typeof title === 'string' ? title : undefined}
-      className={cn(phone ? 'relative' : cn(card, 'flex min-h-0 flex-col overflow-hidden'), className)}
+      className={cn(
+        // A caution makes the fixed box taller on a phone, so the last message needs more room under it.
+        phone ? 'relative [&:has([data-composer-caution])>[tabindex]]:pb-[210px]' : cn(card, 'flex min-h-0 flex-col overflow-hidden'),
+        className,
+      )}
     >
       <header className={cn('flex items-center gap-3', phone ? 'px-0.5 pt-1.5 pb-3' : 'border-b-[.5px] border-[rgb(var(--separator))] px-4.5 pt-3.5 pb-3')}>
         {head}
@@ -569,6 +573,8 @@ export interface ConversationComposerProps {
   onSend: () => void
   /** It can't be sent now (no connection): Send is off and what is typed stays. */
   blocked?: boolean
+  /** A line to read before typing, above the box. */
+  caution?: ReactNode
   /** "Replying to Daniel · Booked. The office…", with a way to stop. */
   replying?: { name: ReactNode; text: ReactNode; onStop: () => void }
   /** Phone: Back beside the box, which takes the dock's place. */
@@ -582,7 +588,7 @@ export interface ConversationComposerProps {
   className?: string
 }
 
-export function ConversationComposer({ sendLabel, to, value, onChange, onSend, blocked, replying, back, attach, tray, held, className }: ConversationComposerProps) {
+export function ConversationComposer({ sendLabel, to, value, onChange, onSend, blocked, caution, replying, back, attach, tray, held, className }: ConversationComposerProps) {
   const { t } = useTranslation('common')
   const device = useConversationDevice()
   const phone = device === 'phone'
@@ -617,6 +623,12 @@ export function ConversationComposer({ sendLabel, to, value, onChange, onSend, b
           : 'border-t-[.5px] border-[rgb(var(--separator))] bg-[rgb(var(--background-secondary))] px-3 pt-2.5 pb-3',
       )}
     >
+      {caution && (
+        <p data-composer-caution="" className={cn('m-0 flex items-start gap-2 text-sm leading-5 text-[rgb(var(--text-primary))]', phone ? 'px-2.5 pt-1' : 'px-1.5')}>
+          <CircleAlert aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none text-[rgb(var(--state-warning-fg))]" />
+          <span>{caution}</span>
+        </p>
+      )}
       {replying && (
         <div className={cn('flex items-center gap-2 text-phone-footnote leading-4.5', secondary, phone ? 'pt-0.5 pr-1 pl-2.5' : 'pr-1 pl-1.5')}>
           <Reply aria-hidden="true" className="h-3.5 w-3.5 flex-none" />
