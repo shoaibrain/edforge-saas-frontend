@@ -81,6 +81,16 @@ describe('CollectPage', () => {
     expect(screen.queryByText(/Ray/)).toBeNull()
   })
 
+  it('lists everyone the helper may hand the child to on the card, the chosen one first', async () => {
+    const also = (collectorId: string, name: string, more: object) => ({ collectorId, name, relationship: 'Grandmother', kind: 'standing', status: 'active', ...more })
+    m.apiGet.mockResolvedValue({ items: [also('linda', 'Linda Carter', {}), MAYA, also('later', 'Omar Reed', { kind: 'dated', validOn: ['2099-01-01'] })] })
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: /Maya Carter/ }))
+    const card = screen.getByRole('list', { name: 'Who can collect' })
+    expect(card).toHaveTextContent(/Maya.*today.*Linda.*Grandmother/)
+    expect(card).not.toHaveTextContent('Omar')
+  })
+
   it('keeps the same key when a lost send is tried again', async () => {
     m.apiPost.mockRejectedValueOnce(new Error('offline'))
     renderPage()

@@ -232,7 +232,8 @@ function Collect() {
         </div>
         <ul aria-label={t('collect.faces')} className="m-0 mt-4 flex list-none flex-wrap gap-3 p-0">
           {selected && onCard('today', selected.name, failed ? t('collect.notSent') : t('collect.todayFace'), !failed)}
-          {parents.filter((c) => c.collectorId !== picked).map((c) => onCard(c.collectorId, c.name, c.relationship))}
+          {/* The helper's card: everyone the child can be handed to today, not only the chosen one. */}
+          {usable.filter((c) => c.collectorId !== picked).map((c) => onCard(c.collectorId, c.name, c.relationship))}
         </ul>
       </div>
       <p className={`m-0 mt-2 text-sm ${quiet}`}>{helper ? t('collect.previewLineNamed', { helper, name }) : t('collect.previewLine', { name })}</p>
