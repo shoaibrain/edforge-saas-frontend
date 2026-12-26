@@ -99,6 +99,20 @@ export function useCanListFamilies(schoolId: string): boolean {
   return roles.some((role) => !!role && FAMILY_LIST_ROLES.has(role))
 }
 
+/** The server answers 200 families at most; a read that asks for that many wants them all. */
+const WHOLE_LIST = 200
+
+async function readFamilies(schoolId: string, params: FamilyListParams | undefined, signal: AbortSignal): Promise<FamilyListResponse> {
+  let page = await listFamilies(schoolId, params, signal)
+  if (params?.limit !== WHOLE_LIST || params.namePrefix) return page
+  const items = [...page.items]
+  while (page.hasMore && page.lastEvaluatedKey) {
+    page = await listFamilies(schoolId, { ...params, cursor: page.lastEvaluatedKey }, signal)
+    items.push(...page.items)
+  }
+  return { ...page, items }
+}
+
 export function useFamilies(
   schoolId: string,
   params?: FamilyListParams,
@@ -110,7 +124,7 @@ export function useFamilies(
   const queryKey = familyKeys.list(schoolId, asked)
   const query = useQuery<FamilyListResponse, Error>({
     queryKey,
-    queryFn: ({ signal }) => listFamilies(schoolId, asked, signal),
+    queryFn: ({ signal }) => readFamilies(schoolId, asked, signal),
     enabled: (options.enabled ?? true) && !!schoolId && allowed && !(pending && !term),
     staleTime: options.staleTime ?? 60 * 1000,
     placeholderData: keepRowsWhileSearching(queryKey),
