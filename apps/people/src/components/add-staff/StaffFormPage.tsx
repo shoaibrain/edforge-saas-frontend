@@ -162,7 +162,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
   const subjects = subjectKeys.map((k) => ({ key: k, label: t(`addStaff.subjects.${k}`) }))
   const [digits, setDigits] = useState(() => String(Math.floor(1000 + Math.random() * 9000)))
   /** The form as the record was read (edit) — what Save compares against. */
-  const [before] = useState<AddStaffForm>(() => (editing ? formFromStaff(staff, { isPabson, subjects: subjects.map((s) => s.label) }) : emptyAddStaffForm(today)))
+  const [before] = useState<AddStaffForm>(() => (editing ? formFromStaff(staff, { isPabson, subjects: subjects.map((s) => s.label) }) : { ...emptyAddStaffForm(today), sendLogin: drawn }))
   const [form, setForm] = useState<AddStaffForm>(before)
   const [tried, setTried] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -384,7 +384,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
       if (another) {
         setFoundLogin(null)
         setLinkLogin(true)
-        setForm(emptyAddStaffForm(today))
+        setForm({ ...emptyAddStaffForm(today), sendLogin: drawn })
         setDigits(String(Math.floor(1000 + Math.random() * 9000)))
         setTried(false)
         // The page scrolls inside the shell's main, not the window: back to the top, typing the next first name.
@@ -576,8 +576,8 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
           {folded ? (
             <section className={cn(STEP, 'flex-row flex-wrap items-center')} aria-labelledby="add-who">
               <RuleHead n={next()} id="add-who" done title={t('addStaff.who.title')} />
-              <span className="ml-auto text-sm text-[rgb(var(--text-secondary))]">{t('addStaff.who.folded', { name, date: format(form.hireDate, 'monthDay') })}</span>
-              <button type="button" className={LINK} aria-label={t('addStaff.who.changeLabel')} onClick={() => setWhoOpen(true)}>{t('addStaff.who.change')}</button>
+              <span className="order-last w-full pl-10 text-sm text-[rgb(var(--text-secondary))] md:order-none md:ml-auto md:w-auto md:pl-0">{t('addStaff.who.folded', { name, date: format(form.hireDate, 'monthDay') })}</span>
+              <button type="button" className={cn('ml-auto text-sm font-semibold text-[rgb(var(--tint-ink))] md:ml-0', FOCUS)} aria-label={t('addStaff.who.changeLabel')} onClick={() => setWhoOpen(true)}>{t('addStaff.who.change')}</button>
             </section>
           ) : (
           <section className={STEP} aria-labelledby="add-who">
@@ -618,6 +618,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
               done={!!form.job}
               title={t('addStaff.job.title')}
             />
+            {drawn && <span className="-mb-2 text-sm font-medium text-[rgb(var(--text-primary))]">{t('addStaff.job.label')}</span>}
             <JobPicker value={form.job} onChange={(job) => set({ job })} disabled={editing} invalid={!!show('job')} describedBy={show('job') ? 'add-job-error' : editing ? 'add-job-locked' : undefined} />
             {show('job') && <p id="add-job-error" className="text-sm font-semibold text-[rgb(var(--state-danger-fg))]">{show('job')}</p>}
             {editing && (
@@ -855,7 +856,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
         </div>
 
         <aside className="flex min-w-0 flex-col gap-3 xl:sticky xl:top-4" aria-label={t('addStaff.rail.label')}>
-          <h2 className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{t('addStaff.rail.label')}</h2>
+          <h2 className={cn('font-semibold text-[rgb(var(--text-secondary))]', drawn ? 'text-[13px]' : 'text-sm')}>{t('addStaff.rail.label')}</h2>
           <IdCard
             brand={brandFromSchool(school ?? { name: schoolName ?? '' }, CARD_COLOR)}
             kind="staff"
@@ -907,7 +908,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
               ? dirty
                 ? t('addStaff.edit.unsaved')
                 : undefined
-              : name && !phoneOk
+              : name && !phoneOk && !drawn
                 ? t('addStaff.dock.toFinish', { count: 1, n: n(1), what: t('addStaff.rail.whatMobile') })
                 : undefined
         }
@@ -915,7 +916,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
         leading={editing || drawn ? undefined : <Switch checked={another} onChange={setAnother} label={t('addStaff.dock.another')} size="sm" />}
         secondary={editing || !shellCancel ? { label: t('addStaff.cancel'), onPress: cancel } : undefined}
         primary={{
-          label: editing ? t('addStaff.edit.save') : linking ? t('addStaff.link.save') : sending ? t('addStaff.saveSend') : form.firstName.trim() && form.job ? t(`addStaff.${articleFor(form.job)}`, { name: form.firstName.trim(), job: jobName.replace(/^([A-Z])([a-z])/, (_, x: string, y: string) => x.toLowerCase() + y) }) : t('addStaff.save'),
+          label: editing ? t('addStaff.edit.save') : linking ? t('addStaff.link.save') : sending && !drawn ? t('addStaff.saveSend') : form.firstName.trim() && form.job ? t(`addStaff.${articleFor(form.job)}`, { name: form.firstName.trim(), job: jobName.replace(/^([A-Z])([a-z])/, (_, x: string, y: string) => x.toLowerCase() + y) }) : t('addStaff.save'),
           onPress: () => void submit(),
           disabled: saving,
           busy: saving,
