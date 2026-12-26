@@ -3,7 +3,7 @@
  * how far it is, who it belongs to and how many scores are in.
  */
 import type { ScoreSheetResponseDto } from '@aibrains/shared-types'
-import { returnedNote, sentAt, stageOf, type Stage } from './sheets'
+import { returnedNote, sentAt, stageOf, type NamedSheet, type Stage } from './sheets'
 
 export interface ClassPaper {
   key: string
@@ -16,6 +16,8 @@ export interface ClassPaper {
   returned?: ScoreSheetResponseDto
   sentAt?: string
   checkedAt?: string
+  /** Who checked it, where the server names them. */
+  checkedBy?: string
 }
 
 export function classPapers(sheets: readonly ScoreSheetResponseDto[]): ClassPaper[] {
@@ -38,6 +40,7 @@ export function classPapers(sheets: readonly ScoreSheetResponseDto[]): ClassPape
         returned: returnedNote(parts),
         sentAt: sentAt(parts),
         checkedAt: parts.map((p) => p.checkedAt).filter((x): x is string => !!x).sort().at(-1),
+        checkedBy: (parts as NamedSheet[]).filter((p) => p.checkedAt).sort((a, b) => a.checkedAt!.localeCompare(b.checkedAt!)).at(-1)?.checkedByName,
       }
     })
     .sort((a, b) => a.courseName.localeCompare(b.courseName) || a.sectionName.localeCompare(b.sectionName, undefined, { numeric: true }))
