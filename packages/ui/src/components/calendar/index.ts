@@ -13,7 +13,7 @@ export { LayerList, CalendarKey, type LayerListProps, type CalendarLayer, type C
 export { markOf, MARK_PRIORITY, MARK_LABELS, type CalendarMark, type CalendarDayInput, type DayMark } from './marks'
 export { MonthView, type MonthViewProps } from './MonthView'
 export { EventChip, type EventChipProps } from './EventChip'
-export { ROLE_CLASSES as CALENDAR_ROLE_CLASSES, PROVISIONAL_CLASSES as CALENDAR_PROVISIONAL_CLASSES, type CalendarEvent, type CalendarRole, type CalendarView } from './kit'
+export { CalendarSystemProvider, useSchoolMonths, ROLE_CLASSES as CALENDAR_ROLE_CLASSES, PROVISIONAL_CLASSES as CALENDAR_PROVISIONAL_CLASSES, type CalendarEvent, type CalendarRole, type CalendarView } from './kit'
 export { WeekView, type WeekViewProps } from './WeekView'
 export { DayView, type DayViewProps } from './DayView'
 export { YearView, type YearViewProps, type YearMonthInfo, type YearDayMarks } from './YearView'
