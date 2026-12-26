@@ -13,6 +13,10 @@ test.describe('Staff attendance on a phone (P7)', () => {
       saves.push(r.request().postDataJSON())
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ schoolId: 's', date: 'd', entries: [], markedBy: 'u', markedAt: new Date().toISOString(), version: 1 }) })
     })
+    // Saturday is the school's closed day, with no roll to take: read Friday instead.
+    // Anita's sample leave covers yesterday and today, so the roll is the same.
+    const inKathmandu = new Date(Date.now() + 5.75 * 3_600_000)
+    if (inKathmandu.getUTCDay() === 6) await page.clock.setFixedTime(new Date(Date.now() - 86_400_000))
     await mockPeopleApi(page, { staffAttendance: true })
     await page.goto('/people/attendance')
     const roll = page.getByRole('list', { name: 'Staff attendance' })

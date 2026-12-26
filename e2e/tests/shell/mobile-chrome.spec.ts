@@ -129,7 +129,7 @@ test.describe('Phone chrome — accountant', () => {
     await page.goto('/home')
     await expect(tabBar(page).getByRole('link')).toHaveText([/Today/, /Counter/, /Accounts/, /Calendar/])
     await expect(page.getByRole('searchbox', { name: 'Find a student to take a payment' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Take a payment' })).toHaveAttribute('href', /^\/finance\/payments\/record(\?|$)/)
+    await expect(page.getByRole('link', { name: 'Take a payment' })).toHaveAttribute('href', /^\/finance\/counter(\?|$)/)
   })
 })
 

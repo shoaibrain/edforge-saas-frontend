@@ -114,18 +114,11 @@ afterEach(() => {
 describe('the classes a person teaches', () => {
   const classReads = () => world.reads.filter(([url, params]) => url === '/academics/sections' && params?.teacherId === CLAIRE.id).map(([, params]) => params)
 
-  it.each(['principal', 'vp', 'teacher'])('names the school for the %s, who is refused without it', async (persona) => {
+  it.each(['principal', 'vp', 'teacher', 'admin'])('names the chosen school for the %s', async (persona) => {
     world.reads = []
     openAs(persona)
     await vi.waitFor(() => expect(classReads().length).toBeGreaterThan(0))
     for (const params of classReads()) expect(params).toHaveProperty('schoolId', SCHOOL)
-  })
-
-  it('reads across all schools for the tenant admin', async () => {
-    world.reads = []
-    openAs('admin')
-    await vi.waitFor(() => expect(classReads().length).toBeGreaterThan(0))
-    for (const params of classReads()) expect(params).not.toHaveProperty('schoolId')
   })
 })
 
