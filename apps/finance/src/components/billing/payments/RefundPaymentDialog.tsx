@@ -61,6 +61,7 @@ export function RefundPaymentDialog({
   schoolId,
   isPending,
   ask,
+  offline,
   onConfirm,
   onCancel,
 }: {
@@ -69,6 +70,8 @@ export function RefundPaymentDialog({
   isPending: boolean
   /** Sends the refund to the principal instead of paying it. */
   ask?: boolean
+  /** Why it can't be sent, when the connection went while this was open. */
+  offline?: string
   /** Records the refund; rejects with the API error when the server refuses. */
   onConfirm: (data: CreateRefundDto) => Promise<void>
   onCancel: () => void
@@ -112,8 +115,9 @@ export function RefundPaymentDialog({
   const [failure, setFailure] = useState<'refused' | 'unknown' | null>(null)
 
   const parsedAmount = parseAmountInput(amount)
-  const blocker =
-    maxRefundable <= 0
+  const blocker = offline
+    ? offline
+    : maxRefundable <= 0
       ? t('paymentsList.refundBlocked.nothingLeft')
       : !amount.trim() || parsedAmount <= 0
         ? t('paymentsList.refundBlocked.amount')

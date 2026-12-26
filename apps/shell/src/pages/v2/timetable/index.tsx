@@ -1,8 +1,11 @@
 /**
  * The design's Timetable place (/academics/timetable): the whole school, scoped by
  * the server to what each role reads, and the Cover a class sheet at
- * `?view=cover&section=<sectionId>&period=<classPeriodId>`.
+ * `?view=cover&section=<sectionId>&period=<classPeriodId>`. The sheet is off with
+ * its entry points until the server's side of it is switched on, and its address
+ * then shows the timetable.
  */
+import { useAcadFlag } from '@edforge/abac'
 import { NoAccess } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useAppStore } from '../../../stores/app.store'
@@ -14,9 +17,10 @@ import { roles } from './roles'
 import { WholeSchool } from './school/WholeSchool'
 
 export default function TimetablePage() {
+  const findCover = useAcadFlag('acadTodayFindCover')
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const cover = coverParams(window.location.search)
-  if (cover && schoolId) return <CoverTask key={`${cover.sectionId}~${cover.classPeriodId}`} schoolId={schoolId} sectionId={cover.sectionId} classPeriodId={cover.classPeriodId} />
+  if (findCover && cover && schoolId) return <CoverTask key={`${cover.sectionId}~${cover.classPeriodId}`} schoolId={schoolId} sectionId={cover.sectionId} classPeriodId={cover.classPeriodId} />
   return <SchoolTimetable />
 }
 

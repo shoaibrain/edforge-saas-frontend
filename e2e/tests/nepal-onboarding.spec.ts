@@ -130,7 +130,7 @@ test.describe('Nepal school onboarding', () => {
     await pinSchoolDay(page)
     await mockFinanceApi(page, { payments: [payment({ paidAt: '2026-01-15T06:00:00.000Z', createdAt: '2026-01-15T06:00:00.000Z' })] })
     await page.goto('/finance/payments?month=all')
-    await page.getByRole('cell', { name: /RCT-2082-0001/ }).last().click()
+    await page.getByRole('gridcell', { name: /^RCT-2082-0001/ }).click()
     // 15 January 2026 is 1 Magh 2082, 11:45 in Kathmandu.
     await expect(page.getByText(/Magh.*11:45/)).toBeVisible()
   })
