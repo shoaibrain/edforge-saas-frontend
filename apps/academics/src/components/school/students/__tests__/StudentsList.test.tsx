@@ -401,15 +401,17 @@ describe('Students, Absent today', { timeout: 20_000 }, () => {
     expect(screen.queryByText('No one is absent today')).not.toBeInTheDocument()
   })
 
-  it('is a preset with its count on the list as it opens, which keeps its own columns', async () => {
+  it('is a preset on the list as it opens, which reads nothing for it', async () => {
     await show()
-    expect(preset(/Absent today\s*2/)).toBeInTheDocument()
+    expect(preset(/^Absent today$/)).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: 'Today' })).not.toBeInTheDocument()
+    expect(absent.asked.every((asked) => !asked)).toBe(true)
   })
 
-  it('counts only students marked absent, not those in a class still to take attendance', async () => {
+  it('counts, once read, only students marked absent, not those in a class still to take attendance', async () => {
     absent.byStudent = new Map([['0412', { word: null, excused: false, guardian: null }]])
     absent.taken = { due: 3, waiting: ['s-10A', 's-8A'] }
+    search.value = { show: 'today' }
     await show()
     expect(preset(/Absent today\s*1/)).toBeInTheDocument()
   })
