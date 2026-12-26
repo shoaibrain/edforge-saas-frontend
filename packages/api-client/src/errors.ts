@@ -109,13 +109,19 @@ export function isRefusal(err: unknown): boolean {
   return readApiError(err).status === 403
 }
 
+/** A dry run says what a change would do and writes nothing, however it is sent. */
+function isDryRun(err: unknown): boolean {
+  const { url, params, data } = (err as { config?: { url?: string; params?: { dryRun?: unknown }; data?: unknown } }).config ?? {}
+  return String(params?.dryRun) === 'true' || /[?&]dryRun=true\b/.test(url ?? '') || (typeof data === 'string' && /"dryRun":true\b/.test(data))
+}
+
 /**
  * A write that was sent and got no answer (a dropped connection or a timeout): the server may or may
  * not have it, so no screen may call it "not saved".
  */
 export function isUnansweredWrite(err: unknown): boolean {
   const e = (err ?? {}) as { isAxiosError?: boolean; code?: string; response?: unknown; config?: { method?: string } }
-  if (!e.isAxiosError || e.response || e.code === 'ERR_CANCELED') return false
+  if (!e.isAxiosError || e.response || e.code === 'ERR_CANCELED' || isDryRun(err)) return false
   return ['post', 'put', 'patch', 'delete'].includes(e.config?.method?.toLowerCase() ?? '')
 }
 

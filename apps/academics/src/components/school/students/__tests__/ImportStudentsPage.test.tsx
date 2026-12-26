@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError, type AxiosResponse } from 'axios'
+import { asHostingFailure } from '@edforge/api-client/errors'
 import type { ReactNode } from 'react'
 import { initI18n } from '@edforge/i18n'
 import { ImportStudentsPage } from '../ImportStudentsPage'
@@ -389,7 +390,7 @@ describe('ImportStudentsPage', () => {
   })
 
   it('says in plain words that a check got no answer, never "may have been saved"', async () => {
-    apiPost.mockRejectedValueOnce(new AxiosError('Network Error', 'ERR_NETWORK', { method: 'post' } as never))
+    apiPost.mockRejectedValueOnce(asHostingFailure(new AxiosError('Network Error', 'ERR_NETWORK', { method: 'post', data: '{"dryRun":true}' } as never)))
     render(page())
     await drop(FILE)
     expect(await screen.findByText("The rows couldn't be checked: Couldn’t reach EdForge. Check your connection and try again.")).toBeInTheDocument()

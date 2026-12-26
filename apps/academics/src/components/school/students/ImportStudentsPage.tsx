@@ -225,12 +225,11 @@ function ImportStudents() {
 
   const noteText = (n: RowNote) => (n.key === 'server' ? String(n.values?.message ?? '') : tr(`note.${n.key}`, n.values))
   const notesText = (r: CheckedRow) => r.notes.map(noteText).filter(Boolean).join(' · ')
-  // A check saves nothing, though it is sent as a write: no answer to one is never "may have been saved".
-  const refusal = (err: unknown, saves = true) => {
-    const { status, code, message } = readApiError(err)
-    if (!saves && status === undefined) return t(navigator.onLine ? 'common:unreachable' : 'common:needsConnection')
+  const refusal = (err: unknown) => {
+    const { code, message } = readApiError(err)
     return code === 'IMPORT_ENROLL_NEEDS_BACKGROUND' ? tr('enrollNeedsBackground') : message
   }
+  const notChecked = (err: unknown) => tr('checkFailed', { message: refusal(err) })
 
   /* ------------------------------------------------------------------ check */
 
@@ -255,7 +254,7 @@ function ImportStudents() {
       const result = await dryRun.mutateAsync({ students: sent.map((r) => importPayload(r, !!enroll)), schoolId, ...(enroll && { enrollInAcademicYearId: enroll }) })
       if (ticket === request.current) setDry({ sent, result })
     } catch (err) {
-      if (ticket === request.current) setCheckError(refusal(err, false))
+      if (ticket === request.current) setCheckError(notChecked(err))
     }
   }
 
@@ -610,7 +609,7 @@ function ImportStudents() {
         result = await dryRun.mutateAsync({ students: all.map((r) => importPayload(r, !!enroll)), schoolId, ...(enroll && { enrollInAcademicYearId: enroll }) })
       } catch (err) {
         if (ticket !== request.current) return
-        setCheckError(refusal(err, false))
+        setCheckError(notChecked(err))
         return setStep('check')
       }
       if (ticket !== request.current) return
@@ -774,7 +773,7 @@ function ImportStudents() {
           {mappingFailed && <ImportNotice tone="warning">{tr('mappingNotSaved', { message: mappingFailed })}</ImportNotice>}
           {checkError ? (
             <ImportNotice tone="warning" action={sheet && choices ? { label: tr('checkAgain'), onSelect: () => void check(sheet, choices) } : undefined}>
-              {tr('checkFailed', { message: checkError })}
+              {checkError}
             </ImportNotice>
           ) : checking ? (
             <LoadingState label={tr('checking', { count: sheet?.cells.length ?? 0 })} size="page">

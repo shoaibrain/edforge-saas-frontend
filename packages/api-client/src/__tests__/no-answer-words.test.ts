@@ -12,6 +12,13 @@ describe('a request that got no answer', () => {
     expect(said(unanswered('get', 'timeout of 30000ms exceeded', 'ECONNABORTED'))).not.toContain('timeout')
   })
 
+  it('never says a dry run may have been saved, however it is sent', () => {
+    for (const config of [{ method: 'post', data: '{"students":[],"dryRun":true}' }, { method: 'post', params: { dryRun: 'true' } }, { method: 'delete', url: '/schools/s1?dryRun=true' }]) {
+      expect(said(new AxiosError('Network Error', 'ERR_NETWORK', config as never))).toBe('Couldn’t reach EdForge. Check your connection and try again.')
+    }
+    expect(said(new AxiosError('Network Error', 'ERR_NETWORK', { method: 'post', data: '{"dryRun":false}' } as never))).toContain('may have been saved')
+  })
+
   it('leaves a cancelled request alone', () => {
     expect(said(unanswered('get', 'canceled', 'ERR_CANCELED'))).toBe('canceled')
   })
