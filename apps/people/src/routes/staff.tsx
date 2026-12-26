@@ -94,6 +94,8 @@ export default function StaffPage() {
   const config = useSchoolConfig(schoolId)
   const attendanceOn = leader && config.data?.features?.staffAttendance === true
   const attendance = useStaffAttendance(schoolId, today, today, attendanceOn)
+  // With no attendance to go by, only the leave read says who is in; a read that failed says nothing.
+  const dayUnknown = leader && (attendanceOn ? attendance.isError && !attendance.data : leaveMissing)
   const [giveLoginFor, setGiveLoginFor] = useState<PersonRow | null>(null)
   const n = (v: number) => localDigits(v, i18n.language)
 
@@ -153,6 +155,7 @@ export default function StaffPage() {
         leader,
         admin,
         attendanceOn,
+        dayUnknown,
         departments,
         jobOf,
         wordOf,
@@ -168,7 +171,7 @@ export default function StaffPage() {
       }),
     // giveLogins reads the selection through its ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [t, leader, admin, attendanceOn, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable],
+    [t, leader, admin, attendanceOn, dayUnknown, departments, jobOf, wordOf, seenOf, activeOf, classroomsReady, loginable],
   )
 
   const go = useCallback(
@@ -179,8 +182,8 @@ export default function StaffPage() {
   const preset = url.preset as StaffPreset | undefined
   const dept = url.filter('dept')
   const presets = useMemo<StaffPreset[]>(
-    () => (leader ? ['in', 'leave', ...(attendanceOn ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
-    [leader, attendanceOn, admin],
+    () => (leader ? [...(dayUnknown ? [] : (['in', 'leave'] as const)), ...(attendanceOn && !dayUnknown ? (['unmarked'] as const) : []), ...(admin ? ([CANT_SIGN_IN_PRESET] as const) : [])] : []),
+    [leader, attendanceOn, admin, dayUnknown],
   )
   const searched = useMemo(() => onStaff.filter((r) => matchesSearch(r, url.query.q, jobOf(r)) && (!dept || inDepartment(r, dept))), [onStaff, url.query.q, jobOf, dept])
   const counts = useMemo(() => presetCounts(searched, wordOf, presets), [searched, wordOf, presets])
@@ -263,7 +266,7 @@ export default function StaffPage() {
             key={open.id}
             row={open}
             today={today}
-            leader={leader ? { word: wordOf(open), seen: seenOf(open) } : undefined}
+            leader={leader ? { word: dayUnknown ? undefined : wordOf(open), seen: seenOf(open) } : undefined}
             active={leader ? undefined : activeOf(open)}
             classesKnown={classroomsReady}
             onClose={closeOpen}

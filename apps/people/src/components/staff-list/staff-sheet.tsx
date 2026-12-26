@@ -21,6 +21,8 @@ export interface StaffSheetOptions {
   /** Gives logins (TenantAdmin). */
   admin: boolean
   attendanceOn: boolean
+  /** The read that says who is in today failed: nothing is said about today. */
+  dayUnknown?: boolean
   departments: ReadonlyArray<{ value: string; label: string }>
   jobOf: (row: PersonRow) => string
   wordOf: (row: PersonRow) => DayWord
@@ -85,7 +87,7 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
       sortKey: 'name',
       sortValue: (r) => r.name,
     },
-    columns: leader ? [classes, today, lastSeen] : [classes, active, email],
+    columns: leader ? (o.dayUnknown ? [classes, lastSeen] : [classes, today, lastSeen]) : [classes, active, email],
     phone: {
       face,
       title: (r) => r.name,
@@ -104,14 +106,14 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
               </span>
             </>
           ),
-      value: leader ? (r) => <DayWordCell row={r} word={o.wordOf(r)} /> : undefined,
+      value: leader && !o.dayUnknown ? (r) => <DayWordCell row={r} word={o.wordOf(r)} /> : undefined,
     },
     card: {
       who: (r) => <Who face={face(r)} name={r.name} sub={o.jobOf(r)} />,
       foot: (r) =>
         leader ? (
           <span className="flex flex-wrap items-center justify-between gap-2">
-            <DayWordCell row={r} word={o.wordOf(r)} />
+            {!o.dayUnknown && <DayWordCell row={r} word={o.wordOf(r)} />}
             <span className="text-sm">{seen(r, true)}</span>
           </span>
         ) : (
@@ -129,9 +131,8 @@ export function staffSheet(o: StaffSheetOptions): TableSheet<PersonRow> {
           key: 'show',
           all: t('staffDir.all'),
           choices: [
-            { value: 'in', label: t('staffDir.preset.in') },
-            { value: 'leave', label: t('staffDir.preset.leave') },
-            ...(o.attendanceOn ? [{ value: 'unmarked', label: t('staffDir.preset.unmarked') }] : []),
+            ...(o.dayUnknown ? [] : [{ value: 'in', label: t('staffDir.preset.in') }, { value: 'leave', label: t('staffDir.preset.leave') }]),
+            ...(o.attendanceOn && !o.dayUnknown ? [{ value: 'unmarked', label: t('staffDir.preset.unmarked') }] : []),
           ],
           alert: o.admin ? { value: CANT_SIGN_IN_PRESET, label: t('staffDir.preset.cantSignIn') } : undefined,
         }
