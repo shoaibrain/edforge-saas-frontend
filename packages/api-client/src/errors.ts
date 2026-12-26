@@ -68,6 +68,27 @@ export function isCode(err: unknown, ...codes: string[]): boolean {
   return code !== undefined && codes.includes(code)
 }
 
+/** How a request that got no answer is worded. The shell sets the reader's language. */
+export type NoAnswer = 'offline' | 'read' | 'write'
+let noAnswerWords = (kind: NoAnswer): string =>
+  ({
+    offline: 'No internet. This needs a connection.',
+    read: 'Couldn’t reach EdForge. Check your connection and try again.',
+    write: 'No answer came back, so this may have been saved. Check before trying again.',
+  })[kind]
+
+export function setNoAnswerWords(words: (kind: NoAnswer) => string): void {
+  noAnswerWords = words
+}
+
+/** The transport's own words ("Network Error", "timeout of 30000ms exceeded") never reach a screen. */
+function inPlainWords(err: unknown): void {
+  const e = err as { isAxiosError?: boolean; code?: string; message?: string; response?: unknown; config?: { method?: string } } | null
+  if (!e?.isAxiosError || e.response || e.code === 'ERR_CANCELED') return
+  const offline = typeof navigator !== 'undefined' && !navigator.onLine
+  e.message = noAnswerWords(offline ? 'offline' : isUnansweredWrite(err) ? 'write' : 'read')
+}
+
 /**
  * A 403 the hosting in front of the API answered itself: the request never reached the server, so it says
  * nothing about the caller's access. The server's own refusals are JSON; the hosting marks its answer with
@@ -75,6 +96,7 @@ export function isCode(err: unknown, ...codes: string[]): boolean {
  * save that failed and can be tried again, never as "not allowed".
  */
 export function asHostingFailure<T>(err: T): T {
+  inPlainWords(err)
   const response = (err as { response?: { status?: number; data?: unknown; headers?: Record<string, unknown> } } | null)?.response
   if (response?.status !== 403) return err
   const page = typeof response.data === 'string' && response.data.trimStart().startsWith('<')
@@ -87,13 +109,19 @@ export function isRefusal(err: unknown): boolean {
   return readApiError(err).status === 403
 }
 
+/** A dry run says what a change would do and writes nothing, however it is sent. */
+function isDryRun(err: unknown): boolean {
+  const { url, params, data } = (err as { config?: { url?: string; params?: { dryRun?: unknown }; data?: unknown } }).config ?? {}
+  return String(params?.dryRun) === 'true' || /[?&]dryRun=true\b/.test(url ?? '') || (typeof data === 'string' && /"dryRun":true\b/.test(data))
+}
+
 /**
  * A write that was sent and got no answer (a dropped connection or a timeout): the server may or may
  * not have it, so no screen may call it "not saved".
  */
 export function isUnansweredWrite(err: unknown): boolean {
   const e = (err ?? {}) as { isAxiosError?: boolean; code?: string; response?: unknown; config?: { method?: string } }
-  if (!e.isAxiosError || e.response || e.code === 'ERR_CANCELED') return false
+  if (!e.isAxiosError || e.response || e.code === 'ERR_CANCELED' || isDryRun(err)) return false
   return ['post', 'put', 'patch', 'delete'].includes(e.config?.method?.toLowerCase() ?? '')
 }
 
