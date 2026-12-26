@@ -26,12 +26,13 @@ import { useSchoolTimeZone, useSchoolToday } from '../../../hooks/useSchoolToday
 import { useFinanceSettings } from '../../../layouts/FinanceLayout'
 import { manualMethodsFor, manualMethodWord, paymentMethod, receivedOf, referenceRequired, type ManualMethod, type WhoToken } from '../../../lib/finance'
 import { useSchoolArchetype } from '../../../hooks/useSchoolArchetype'
-import { keepsIdempotencyKey } from '../../../lib/api-validation-errors'
 import { financeErrorMessage, paidDateRefusal } from '../../../lib/finance-error-messages'
 import { parseAmountInput, sanitizeAmountInput } from '../../../utils/amount'
 import { isFuturePaidDate } from '../../../utils/school-date'
 import { allocate, defaultIncluded, owedLines, presets, receiptPlan, requestsFor, type Child } from './pay-model'
 import { discountProblem, discountRefusal, withDiscounts, type InvoiceDiscount } from './counter-discount'
+import { holdPayment, mayHaveRecorded, releasePayment, useHeldPayments } from '../../../lib/held-payment'
+import { heldFor } from '../../shared/HeldPaymentNotice'
 
 const ONCE: FeeFrequency[] = ['one_time', 'annual']
 export type { ManualMethod }
@@ -46,7 +47,7 @@ export interface PaySearch {
 export interface PayResult {
   recorded: Payment[]
   /** Entries a failed request carried, when one failed; the requests before it were recorded. */
-  failed?: { message: string; left: number }
+  failed?: { message: string; left: number; unsure?: boolean }
 }
 
 /**
@@ -172,7 +173,10 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   const history = usePayerPayments(schoolId, historyBy, { enabled: !phone })
 
   const record = useRecordManualPayment(schoolId)
-  const keys = useRef(new Map<string, string>())
+  const held = useHeldPayments(schoolId)
+  const students = people.map((p) => p.studentId)
+  // This payer's money may already be recorded: it is settled before more is taken.
+  const waiting = !!payer && heldFor(held, students).length > 0
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<PayResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -182,6 +186,8 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
   const blocked =
     !payer
       ? t('takePayment.blocked.who')
+      : waiting
+        ? t('heldPayment.blocked')
       : loading
         ? t('takePayment.blocked.loading')
         : included.size === 0
@@ -214,13 +220,18 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
         paidDate,
         ...(familyId && 'applications' in req && people.length > 1 ? { familyId } : {}),
       }
-      const signature = JSON.stringify(dto)
-      if (!keys.current.has(signature)) keys.current.set(signature, crypto.randomUUID())
+      const key = crypto.randomUUID()
+      // Held before it goes out: the page may be left while it is in flight.
+      holdPayment(schoolId, { dto, key, from: 'counter', students })
       try {
-        recorded.push(await record.mutateAsync({ ...dto, idempotencyKey: keys.current.get(signature)! }))
-        keys.current.delete(signature)
+        recorded.push(await record.mutateAsync({ ...dto, idempotencyKey: key }))
+        releasePayment(schoolId, key)
       } catch (err) {
-        if (!keepsIdempotencyKey(err)) keys.current.delete(signature)
+        if (mayHaveRecorded(err, false)) {
+          failed = { message: t('recordPayment.drawer.mayBeRecorded'), left: requests.length - i, unsure: true }
+          break
+        }
+        releasePayment(schoolId, key)
         const refusal = discountRefusal(err, lines, t, money)
         if (refusal?.disabled) setDiscountsDisabled(true)
         failed = { message: refusal?.message ?? paidDateRefusal(err, t) ?? financeErrorMessage(err, t) ?? t('takePayment.failed'), left: requests.length - i }
@@ -230,8 +241,8 @@ export function useTakePayment(schoolId: string, search: PaySearch, { phone = fa
     setBusy(false)
     // What is owed may have changed under us (another payment landed): reload it.
     if (failed) for (const q of payables) void q.refetch()
-    // Nothing recorded: the form stays as it is, with the reason, so Record can be pressed again.
-    if (recorded.length === 0 && failed) setError(failed.message)
+    // Nothing recorded: the form stays as it is. A refusal says why; a lost answer shows in the held notice.
+    if (recorded.length === 0 && failed) setError(failed.unsure ? null : failed.message)
     else setResult({ recorded, failed })
   }
 

@@ -29,7 +29,7 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { usePresenceSummary } from '../../../hooks/usePresenceSummary'
 import { FamilyGroupPanel } from './FamilyGroupPanel'
 import { GuardianContactMarker } from './GuardianContactMarker'
-import { callablePhone } from '../../../lib/school/students'
+import { callablePhone, markedElsewhere } from '../../../lib/school/students'
 import { useGuardianReach, type GuardianReach as Reach } from '../../../hooks/useGuardianReach'
 import { GuardianLinkBadge } from './GuardianLinkBadge'
 
@@ -93,10 +93,11 @@ function GuardianRow({
   repairing,
   canEdit,
   may,
-  familyReader,
+  family,
 }: {
   may: Reach
-  familyReader: boolean
+  /** A parent's or student's own view, which is never told which adult is restricted. */
+  family: boolean
   guardian: Guardian
   relationships: string[]
   presence?: PresenceSummaryItem
@@ -173,10 +174,9 @@ function GuardianRow({
                 {t('guardian.pickupAuth')}
               </span>
             )}
-            <GuardianContactMarker
-              // A parent or student is not told of a mark behind details that were held back from them.
-              guardian={familyReader && !guardian.phone && !guardian.email && !guardian.alternatePhone && guardian.contactRestricted ? { contactMasked: true } : may === 'restricted' ? { ...guardian, contactRestricted: true } : guardian}
-            />
+            {!(family && (may === 'restricted' || markedElsewhere(guardian))) && (
+              <GuardianContactMarker guardian={may === 'restricted' ? { ...guardian, contactRestricted: true } : guardian} />
+            )}
             {may === 'unchecked' && <span className="text-xs text-text-secondary">{t('guardian.askOffice')}</span>}
           </div>
           </div>
@@ -376,7 +376,7 @@ export function FamilyTab({
               <GuardianRow
                 key={guardian.guardianId || index}
                 may={reach(guardian)}
-                familyReader={isParentOrStudent}
+                family={isParentOrStudent}
                 guardian={guardian}
                 relationships={relationships}
                 presence={canSeePresence && guardian.guardianId ? presence.data?.[guardian.guardianId] : undefined}

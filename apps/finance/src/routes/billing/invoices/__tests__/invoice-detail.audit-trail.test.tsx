@@ -157,6 +157,18 @@ describe('who to call', () => {
   })
 })
 
+describe('no internet, with the invoice already read', () => {
+  it('turns the money and reminder buttons off and keeps the figures', () => {
+    const net = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    render(<InvoiceDetailPage />)
+    const money = screen.getAllByRole('button', { name: /invoicePage\.(take|remind|print)/ })
+    expect(money.length).toBeGreaterThan(0)
+    for (const button of money) expect(button).toBeDisabled()
+    expect(screen.getByText(/invoicePage\.offlineDetail/)).toBeTruthy()
+    net.mockRestore()
+  })
+})
+
 describe('a void that waits for the principal', () => {
   const waiting = { id: 'r1', reason: 'Billed at the wrong grade', amount: 3500, requestedAt: '2027-02-10T17:20:00Z' }
   it('shows the request, and lets only the principal decide it', () => {
