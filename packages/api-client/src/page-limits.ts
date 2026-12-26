@@ -9,7 +9,7 @@ interface PageLimit {
   view?: string
 }
 
-export const PAGE_LIMITS: readonly PageLimit[] = [
+const PAGE_LIMITS: readonly PageLimit[] = [
   { path: /^\/staff$/, max: 100 },
   { path: /^\/schools\/[^/]+\/staff$/, max: 100 },
   { path: /^\/schools\/[^/]+\/calendar-dates$/, max: 400 },
