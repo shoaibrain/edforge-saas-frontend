@@ -237,12 +237,11 @@ test.describe('@wave-r3 Take a payment', () => {
 
   test('Take a payment - accountant - two-letter search shows a selectable payer', async ({ page }) => {
     const errors = watchErrors(page)
-    await open(page, '/finance/payments/record')
+    await open(page, '/finance/counter')
     const main = page.locator('main').first()
 
-    await expect(main.getByRole('heading', { name: 'Take a payment', exact: true }).first()).toBeVisible({ timeout: 20_000 })
-    await expect(main.getByText('Who is paying?', { exact: true }).first()).toBeVisible({ timeout: 20_000 })
-    const search = main.getByPlaceholder('Search a student or a family', { exact: true })
+    await expect(main.getByRole('heading', { name: 'Who is paying?', exact: true }).first()).toBeVisible({ timeout: 20_000 })
+    const search = main.getByPlaceholder('Student name', { exact: true })
     await expect(search).toBeVisible({ timeout: 20_000 })
     await search.fill('Aa')
 
@@ -253,7 +252,7 @@ test.describe('@wave-r3 Take a payment', () => {
 
   test('Take a payment - accountant - empty form cannot submit and Cancel returns to payments', async ({ page }) => {
     const errors = watchErrors(page)
-    await open(page, '/finance/payments/record')
+    await open(page, '/finance/counter')
     const main = page.locator('main').first()
     const finalSubmit = main.getByRole('button', { name: /^(Record|Record payment|Take payment)$/i })
 

@@ -36,7 +36,7 @@ export function CounterOpen({ schoolId, today, money }: CounterOpenProps) {
   const owing = useStudentAccountsInfinite(schoolId, { hasOutstandingBalance: true, enrollment: 'active' })
   const expected = useMemo(() => expectedToday(owing.items, today), [owing.items, today])
 
-  const pay = (search: { studentId?: string; familyId?: string }) => void navigate({ to: '/payments/record', search: search as never })
+  const pay = (search: { studentId?: string; familyId?: string }) => void navigate({ to: '/counter', search: search as never })
   const open = (studentId: string) => (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
@@ -79,7 +79,7 @@ export function CounterOpen({ schoolId, today, money }: CounterOpenProps) {
               return (
                 <li key={a.studentId} className="flex items-center">
                   <a
-                    href={`/finance/payments/record?studentId=${encodeURIComponent(a.studentId)}`}
+                    href={`/finance/counter?studentId=${encodeURIComponent(a.studentId)}`}
                     onClick={open(a.studentId)}
                     className="flex min-h-15 w-full min-w-0 items-center gap-3 px-4 py-2 text-[rgb(var(--text-primary))] no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]"
                   >

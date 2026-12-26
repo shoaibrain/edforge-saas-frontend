@@ -6,6 +6,8 @@ import { mockPeopleApi } from '../../fixtures/people'
 import { expectNoHorizontalOverflow, expectNoTable } from '../../fixtures/hig'
 
 test.describe('One person on a phone (P3, P4)', () => {
+  // The tabbed page shows only where the v2 frame is off; with it on, staff-profile.spec.ts covers the person.
+  test.skip(!/(^|,)\s*-v2Frame\b/.test(process.env.PUBLIC_FEATURE_SWITCHES ?? ''), 'The v2 frame shows the design 2 profile; set PUBLIC_FEATURE_SWITCHES=-v2Frame to run.')
   test('back to Staff, set up rows, records push focused screens, no tab strip @phone', async ({ page }) => {
     await mockPeopleApi(page)
     await page.goto('/people/staff/staff-anita')

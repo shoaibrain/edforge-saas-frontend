@@ -8,6 +8,7 @@
 import { PortalLoadFailed } from '../portal-shared/PortalLoadFailed'
 import { useState, useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
+import { Link } from '@tanstack/react-router'
 import { WidgetErrorBoundaryV2 } from '@edforge/ui'
 import { useAppStore } from '../../stores/app.store'
 import { useShell } from '../../lib/shell-context'
@@ -190,7 +191,7 @@ function CourseGridSection({
     <section className="fp-section">
       <div className="fp-section-head">
         <h2 className="fp-section-title">Course by course</h2>
-        <a className="fp-section-link" href="#">See schedule →</a>
+        <Link className="fp-section-link" to="/parent-portal/schedule">See schedule →</Link>
       </div>
       <div className="fp-course-grid">
         {grades.map((grade, idx) => {
