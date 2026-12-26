@@ -81,3 +81,51 @@ describe('Button', () => {
     expect(container.querySelector('.ef-btn-spinner')!.classList.contains('w-2')).toBe(true)
   })
 })
+
+// HQ QA P1-8 (#978): 44 px to tap on touch, without drawing the button any bigger.
+// jsdom applies no media queries, so this checks the classes.
+describe('Button touch targets', () => {
+  const classes = (name: string) => screen.getByRole('button', { name }).className.split(/\s+/)
+  const HIT = ['touch:after:absolute', 'touch:after:min-h-11', 'touch:after:min-w-11']
+  const touchSizes = (name: string) => classes(name).filter((c) => /^touch:(min-)?[hw]-/.test(c))
+  const hit = (name: string) => classes(name).filter((c) => c.startsWith('touch:after:'))
+
+  it.each(['primary', 'secondary', 'outline', 'ghost', 'tonal', 'danger'] as const)(
+    'a %s button keeps its box and takes taps over 44px on touch',
+    (variant) => {
+      render(
+        <>
+          <Button variant={variant} size="sm">Small</Button>
+          <Button variant={variant}>Medium</Button>
+          <Button variant={variant} size="icon" aria-label="Close" />
+        </>,
+      )
+      expect(classes('Small')).toContain('h-8')
+      expect(classes('Medium')).toContain('h-10')
+      expect(classes('Close')).toEqual(expect.arrayContaining(['h-10', 'w-10']))
+      for (const name of ['Small', 'Medium', 'Close']) {
+        expect(touchSizes(name)).toEqual([])
+        expect(classes(name)).toEqual(expect.arrayContaining(['relative', ...HIT]))
+      }
+    },
+  )
+
+  it('leaves a link button inside text as tall as its text', () => {
+    render(<Button variant="link" size="sm" className="h-auto px-0">Try again</Button>)
+    expect(classes('Try again')).toContain('h-auto')
+    expect(touchSizes('Try again')).toEqual([])
+    expect(hit('Try again')).toEqual([])
+  })
+
+  it('leaves a kit button, already 44px on touch, as it was', () => {
+    render(<Button variant="plain">Import</Button>)
+    expect(classes('Import')).toContain('touch:h-11')
+    expect(hit('Import')).toEqual([])
+  })
+
+  it('does not pull a button its caller placed back into the flow', () => {
+    render(<Button size="icon" aria-label="Close" className="absolute right-2 top-2" />)
+    expect(classes('Close')).toContain('absolute')
+    expect(classes('Close')).not.toContain('relative')
+  })
+})
