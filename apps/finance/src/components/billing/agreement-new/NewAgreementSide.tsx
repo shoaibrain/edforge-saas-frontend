@@ -34,7 +34,7 @@ export function NewAgreementSide({ m, money, lang }: { m: NewAgreement; money: (
     { ok: termOk, label: termOk ? t('agreement.form.summary.term', { count: daysInclusive(state.effectiveFrom, state.effectiveTo), max: AGREEMENT_MAX_TERM_DAYS }) : t('agreement.form.summary.termPending') },
     { ok: state.coveredFeeTypes.length > 0 && m.taxedFees.length === 0, label: state.coveredFeeTypes.length > 0 ? t('agreement.form.summary.noTax', { fees, count: state.coveredFeeTypes.length }) : t('agreement.form.summary.noFees') },
     { ok: sharesOk, label: fixed ? t('agreement.form.summary.sharesAddUp', { total: money(price.agreedTotal) }) : t('agreement.form.summary.everyPrice') },
-    { ok: m.members.length > 0 && !m.conflictsLoading && m.conflicts.size === 0, label: t('agreement.form.summary.noClash') },
+    { ok: m.members.length > 0 && !m.conflictsLoading && m.unchecked.size === 0 && m.conflicts.size === 0, label: t('agreement.form.summary.noClash') },
   ]
 
   return (

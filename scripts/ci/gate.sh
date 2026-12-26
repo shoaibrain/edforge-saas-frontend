@@ -61,6 +61,7 @@ env_self_test() {
 case "$step" in
   static)
     pnpm turbo typecheck --concurrency=4
+    node scripts/failed-reads/check.mjs
     pnpm check:icons
     pnpm turbo lint --concurrency=4
     pnpm lint:scripts --quiet
