@@ -99,9 +99,9 @@ describe('OverviewNeeds', () => {
         rows={[{ key: 'late', tile: <svg />, title: '24 invoices are late', action: <OverviewPill href="/late">See 24 late invoices</OverviewPill>, open: { href: '/late', label: 'See 24 late invoices' } }]}
       />,
     )
-    const row = screen.getByRole('link', { name: 'See 24 late invoices' })
-    expect(row).toHaveTextContent('24 invoices are late')
-    expect(screen.queryByText('See 24 late invoices')).toBeNull()
+    const row = screen.getByRole('link', { name: /24 invoices are late.*See 24 late invoices/ })
+    expect(row).not.toHaveAttribute('aria-label')
+    expect(screen.getByText('See 24 late invoices')).toHaveClass('sr-only')
     vi.unstubAllGlobals()
   })
 
