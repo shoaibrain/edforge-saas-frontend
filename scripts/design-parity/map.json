@@ -17246,7 +17246,8 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "scenario": "finance-reports-collections:default"
     },
     "finance-reports-collections--as-accountant": {
       "status": "not built yet",
@@ -17266,7 +17267,8 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "scenario": "finance-reports-collections:default"
     },
     "finance-reports-collections--as-principal": {
       "status": "not built yet",
@@ -17286,7 +17288,8 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "scenario": "finance-reports-collections:default"
     },
     "finance-reports-collections--as-vp": {
       "status": "not built yet",
@@ -17306,7 +17309,8 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "scenario": "finance-reports-collections:default"
     },
     "finance-reports-collections--big": {
       "status": "not built yet",
@@ -22414,7 +22418,21 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "done"
+      "state": "done",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "^Moving to another school$"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Mark Preston as left$"
+          }
+        }
+      ]
     },
     "pending-leaving-leave-school--dues": {
       "status": "not built yet",
@@ -22514,7 +22532,21 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "save-error"
+      "state": "save-error",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "^Moving to another school$"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "^Mark Preston as left$"
+          }
+        }
+      ]
     },
     "pending-leaving-leave-school--short-reason": {
       "status": "not built yet",
@@ -23740,7 +23772,7 @@
       "state": "default"
     },
     "pending-messages-segments--as-parent": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/pending/messages/segments.html",
       "place": "messages/segments",
       "kind": "view",
@@ -23820,7 +23852,7 @@
       "state": "default"
     },
     "pending-messages-segments--as-teacher": {
-      "status": "not built yet",
+      "status": "mapped",
       "design": "screens/pending/messages/segments.html",
       "place": "messages/segments",
       "kind": "view",
@@ -23917,7 +23949,11 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "empty"
+      "state": "empty",
+      "as": {
+        "teacher": "mapped",
+        "parent": "mapped"
+      }
     },
     "pending-messages-segments--error": {
       "status": "not built yet",
@@ -23937,7 +23973,12 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "error"
+      "state": "error",
+      "expect": "load messages",
+      "as": {
+        "teacher": "mapped",
+        "parent": "mapped"
+      }
     },
     "pending-messages-segments--loading": {
       "status": "not built yet",
@@ -23957,7 +23998,12 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "loading"
+      "state": "loading",
+      "score": false,
+      "as": {
+        "teacher": "mapped",
+        "parent": "mapped"
+      }
     },
     "pending-messages-segments--offline": {
       "status": "not built yet",
@@ -23977,7 +24023,11 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "offline"
+      "state": "offline",
+      "as": {
+        "teacher": "mapped",
+        "parent": "mapped"
+      }
     },
     "pending-messages-segments--second": {
       "status": "not built yet",
@@ -29686,7 +29736,35 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "steps": [
+        {
+          "fill": {
+            "label": "^First name",
+            "text": "Joanna"
+          }
+        },
+        {
+          "fill": {
+            "label": "^Last name",
+            "text": "Bailey"
+          }
+        },
+        {
+          "click": {
+            "selector": "[role=radio]:text-is(\"Teacher\")"
+          }
+        },
+        {
+          "fill": {
+            "selector": "input[type=email]",
+            "text": "joanna.bailey@alderridge.example"
+          }
+        },
+        {
+          "top": true
+        }
+      ]
     },
     "people-staff-add-staff--as-principal": {
       "status": "not built yet",
@@ -29706,7 +29784,35 @@
       ],
       "lang": "en",
       "school": "review",
-      "state": "default"
+      "state": "default",
+      "steps": [
+        {
+          "fill": {
+            "label": "^First name",
+            "text": "Joanna"
+          }
+        },
+        {
+          "fill": {
+            "label": "^Last name",
+            "text": "Bailey"
+          }
+        },
+        {
+          "click": {
+            "selector": "[role=radio]:text-is(\"Teacher\")"
+          }
+        },
+        {
+          "fill": {
+            "selector": "input[type=email]",
+            "text": "joanna.bailey@alderridge.example"
+          }
+        },
+        {
+          "top": true
+        }
+      ]
     },
     "people-staff-add-staff--done": {
       "status": "not built yet",
