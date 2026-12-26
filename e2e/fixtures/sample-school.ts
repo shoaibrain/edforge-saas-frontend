@@ -35,7 +35,11 @@ export const SAMPLE_PERSONA_IDS = [...SAMPLE.personas.map((p) => p.id), 'visitor
 const lessonId = (classKey: string, subject: string) => lessonSectionDto(lessonsOf(classKey).find((l) => l.subject === subject)!).sectionId
 
 /** The record each approved screen is drawn on, by screen id or its start; the rest open on the first of each kind below. */
+import { BUS_2_ROUTE } from '../../test-utils/fixtures/sample-school/transport'
 const DRAWN_ON: ReadonlyArray<readonly [screen: string, record: () => Record<string, string>]> = [
+  // The drawn route and bus are Mill Creek's, Bus 2.
+  ['people-transport-route-detail', () => ({ routeId: BUS_2_ROUTE.routeId })],
+  ['people-transport-bus', () => ({ vehicleId: BUS_2_ROUTE.vehicleId! })],
   // The public inquiry link: any token opens the sample school's form.
   ['final-inquiries-public-form', () => ({ schoolSlug: 'sample' })],
   ['finance-payments-receipt--waiting', () => ({ paymentId: WAITING_RECEIPT.payment.id })],
