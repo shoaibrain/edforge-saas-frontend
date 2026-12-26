@@ -18,6 +18,7 @@ import type {
 import { apiGet, apiPost } from '../../index'
 import { countKeys } from '../useCounts'
 import { asStaff, given, metaFor, seg, useKindPages, useKindRead, useKindWrite, type Access, type Id } from './read'
+import { useSettledQuery } from '../../settled-term'
 
 export interface EnrollmentListQuery {
   search?: string
@@ -37,10 +38,11 @@ const touched = [['enrollments'], ['students'], ['families'], ['sections'], ['ho
 const yearPath = (schoolId: Id, yearId: Id) => `/academics/schools/${seg(schoolId ?? '')}/years/${seg(yearId ?? '')}`
 
 export function useEnrollmentList(schoolId: Id, yearId: Id, query: EnrollmentListQuery = {}, { canRead }: Access = {}) {
+  const { query: asked, hold } = useSettledQuery(query)
   return useKindPages({
-    queryKey: enrollmentKindKeys.list(schoolId, yearId, query),
-    fetch: (cursor) => apiGet<EnrollmentListResponseDto>(`${yearPath(schoolId, yearId)}/enrollments`, given({ ...query, cursor }), asStaff),
-    ready: !!schoolId && !!yearId, canRead,
+    queryKey: enrollmentKindKeys.list(schoolId, yearId, asked),
+    fetch: (cursor) => apiGet<EnrollmentListResponseDto>(`${yearPath(schoolId, yearId)}/enrollments`, given({ ...asked, cursor }), asStaff),
+    ready: !!schoolId && !!yearId && !hold, canRead,
   })
 }
 
