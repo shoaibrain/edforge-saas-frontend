@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
-import { CircleCheck } from 'lucide-react'
+import { Check, CircleCheck } from 'lucide-react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { cn, focusRing } from '../../utils'
 import { useBreakpoint } from '../../hooks/useBreakpoint'
-import { card, sectionTitle, tile } from './styles'
+import { buttons, card, sectionTitle, tile } from './styles'
 import { useImportNumber } from './number'
 
 export interface CheckCountsProps {
@@ -53,15 +53,39 @@ export interface CheckQuestionData {
 
 export interface CheckQuestionProps extends CheckQuestionData {
   onAnswer: (questionId: string, optionId: string) => void
+  /** A picture of what is asked about, before the question. */
+  lead?: ReactNode
+  /** What the answer covers (faces, the values), between the question and its answers. */
+  extra?: ReactNode
+  /** Given: an answered question folds to one line with "Change", and the first answer is the gray one. */
+  change?: { label: string; onPress: () => void }
   /** "Question 1 of 3", on the phone. */
   position?: { index: number; total: number }
   className?: string
 }
 
-export function CheckQuestion({ id, title, detail, options, answer, onAnswer, position, className }: CheckQuestionProps) {
+export function CheckQuestion({ id, title, detail, options, answer, onAnswer, position, lead, extra, change, className }: CheckQuestionProps) {
   const { t } = useTranslation('common')
   const n = useImportNumber()
   const headingId = `${id}-q`
+  const chosen = change && options.find((o) => o.id === answer)
+  if (change && chosen)
+    return (
+      <section aria-labelledby={headingId} className={cn(card, 'flex items-start gap-3 px-4 py-3', className)}>
+        <span aria-hidden="true" className={cn(tile, 'h-8 w-8 rounded-[8px]')}>
+          <Check className="h-4.5 w-4.5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 id={headingId} className="m-0 text-base leading-5.5 font-semibold text-[rgb(var(--text-primary))] tabular-nums">
+            {title}
+          </h3>
+          <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{chosen.label}</span>{' '}
+          <button type="button" className={cn('min-h-7 rounded-[8px] px-1.5 text-phone-footnote font-semibold text-[rgb(var(--tint))]', focusRing)} onClick={change.onPress}>
+            {change.label}
+          </button>
+        </div>
+      </section>
+    )
   return (
     <section aria-labelledby={headingId} className={cn(card, 'p-4 md:p-5', className)}>
       {position && (
@@ -69,13 +93,25 @@ export function CheckQuestion({ id, title, detail, options, answer, onAnswer, po
           {t('importKit.check.questionOf', { n: n(position.index + 1), total: n(position.total) })}
         </div>
       )}
-      <h3 id={headingId} className="m-0 text-base leading-6 font-semibold text-[rgb(var(--text-primary))] tabular-nums">
-        {title}
-      </h3>
-      {detail && <p className="m-0 mt-1.5 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{detail}</p>}
+      <div className="flex items-start gap-3">
+        {lead}
+        <div className="min-w-0 flex-1">
+          <h3 id={headingId} className="m-0 text-base leading-6 font-semibold text-[rgb(var(--text-primary))] tabular-nums">
+            {title}
+          </h3>
+          {detail && <p className="m-0 mt-1.5 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{detail}</p>}
+        </div>
+      </div>
+      {extra}
       <div role="group" aria-labelledby={headingId} className="mt-3 flex flex-wrap gap-2">
-        {options.map((o) => {
+        {options.map((o, i) => {
           const on = answer === o.id
+          if (change)
+            return (
+              <button key={o.id} type="button" className={i === 0 ? buttons.gray : buttons.plain} onClick={() => onAnswer(id, o.id)}>
+                {o.label}
+              </button>
+            )
           return (
             <button
               key={o.id}
