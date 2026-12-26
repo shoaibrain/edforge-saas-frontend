@@ -77,9 +77,15 @@ function workspace() {
   return getSchoolContext().resolvedSettings
 }
 
+/** Nothing when the settings couldn't be read: their UTC stand-in would name the wrong day, so the device's clock is used. */
+function workspaceZone() {
+  const settings = workspace()
+  return settings?.unread ? undefined : settings?.timezone
+}
+
 /** The school's date (YYYY-MM-DD). The time zone defaults to the workspace's. */
 export function schoolToday(timeZone?: string | null, now: Date = new Date()): string {
-  return isoDateInTimeZone(timeZone ?? workspace()?.timezone, now)
+  return isoDateInTimeZone(timeZone ?? workspaceZone(), now)
 }
 
 export type PartOfDay = 'morning' | 'afternoon' | 'evening'
@@ -91,7 +97,7 @@ export type PartOfDay = 'morning' | 'afternoon' | 'evening'
  */
 export function schoolPartOfDay(timeZone?: string | null, now: Date = new Date()): PartOfDay {
   let hour = now.getHours()
-  const zone = timeZone ?? workspace()?.timezone
+  const zone = timeZone ?? workspaceZone()
   if (zone) {
     try {
       hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: zone }).format(now)) % 24
@@ -122,7 +128,7 @@ export function schoolDayOf(value: string | Date | null | undefined, timeZone?: 
   if (midnight) return midnight[1]
   const at = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(at.getTime())) return null
-  return isoDateInTimeZone(timeZone ?? workspace()?.timezone, at)
+  return isoDateInTimeZone(timeZone ?? workspaceZone(), at)
 }
 
 function nepali(language: string | null | undefined): boolean {
@@ -241,7 +247,7 @@ export function schoolDateParts(
   options: SchoolDateOptions = {},
 ): SchoolDateParts | null {
   const settings = workspace()
-  const day = schoolDayOf(value, options.timeZone ?? settings?.timezone)
+  const day = schoolDayOf(value, options.timeZone ?? workspaceZone())
   if (!day) return null
   const calendar = options.calendar ?? settings?.calendarSystem ?? 'gregorian'
   const dateFormat = options.dateFormat ?? settings?.dateFormat
@@ -275,7 +281,7 @@ export function formatSchoolTime(
   if (value == null || value === '') return ''
   const at = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(at.getTime())) return ''
-  const timeZone = options.timeZone ?? workspace()?.timezone ?? undefined
+  const timeZone = options.timeZone ?? workspaceZone() ?? undefined
   if (nepali(options.language)) return nepaliClock(minuteOfDayIn(at, timeZone))
   try {
     return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone }).format(at)
