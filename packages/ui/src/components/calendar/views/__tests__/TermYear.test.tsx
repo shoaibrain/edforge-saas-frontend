@@ -38,6 +38,7 @@ function Term({ onOpen = () => {}, day = today }: { onOpen?: (start: string) => 
       weekdays={WEEKDAYS.slice(1, 6).map((name) => ({ name, letter: name[0]! }))}
       formatNumber={(iso) => String(Number(iso.slice(8)))}
       formatDate={(iso) => iso.slice(5)}
+      hrefFor={(start) => `?day=${start}`}
       onOpen={onOpen}
     />
   )
@@ -73,20 +74,24 @@ describe('TermGrid', () => {
     render(<Term />)
     expect(screen.getByText('Week 5 of 6 · 22 of 29 school days done, 6 left after today')).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Winter term by week' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Week 5 02-08' })).toHaveAttribute('aria-current', 'date')
-    expect(screen.getAllByRole('button', { name: /^Break/ })).toHaveLength(2)
+    expect(screen.getByRole('row', { name: /^Week 5 02-08/ })).toHaveAttribute('aria-current', 'date')
+    expect(screen.getAllByRole('row', { name: /^Break/ })).toHaveLength(2)
   })
 
   it('opens the week from its row', () => {
     const onOpen = vi.fn()
     render(<Term onOpen={onOpen} />)
-    fireEvent.click(screen.getByRole('button', { name: /^Week 6/ }))
+    const row = screen.getByRole('row', { name: /^Week 6/ })
+    expect(row).toHaveAttribute('href', '?day=2027-02-15')
+    fireEvent.click(row, { metaKey: true })
+    expect(onOpen).not.toHaveBeenCalled()
+    fireEvent.click(row)
     expect(onOpen).toHaveBeenCalledExactlyOnceWith('2027-02-15')
   })
 
   it('says each mark in words to a screen reader', () => {
     render(<Term />)
-    const row = screen.getByRole('button', { name: /^Week 6/ }).closest<HTMLElement>('[role=row]')!
+    const row = screen.getByRole('row', { name: /^Week 6/ })
     expect(within(row).getAllByRole('cell').slice(0, 5).map((cell) => cell.textContent)).toEqual(['15, No school', '16, Exams', '17, Exams', '18', '19'])
     expect(screen.getByRole('cell', { name: '10, Today' })).toBeInTheDocument()
   })
@@ -94,13 +99,14 @@ describe('TermGrid', () => {
   it('leaves the count out when today is outside the term', () => {
     render(<Term day="2027-05-01" />)
     expect(screen.queryByText(/school days done/)).toBeNull()
-    expect(screen.getAllByRole('button').every((button) => !button.hasAttribute('aria-current'))).toBe(true)
+    expect(screen.getAllByRole('row').every((row) => !row.hasAttribute('aria-current'))).toBe(true)
   })
 
-  it('draws one straight exam rule a week, under today and with words only on the exam days', () => {
+  it('marks each exam day, says it in words, and keeps today a filled circle', () => {
     const { container } = render(<Term day="2027-02-16" />)
-    const ruled = [...container.querySelectorAll('[data-exam]')].map((rule) => rule.parentElement!)
+    const ruled = [...container.querySelectorAll('[data-day]')].filter((day) => day.textContent!.includes('Exams'))
     expect(ruled.map((day) => day.getAttribute('data-day'))).toEqual(['2027-02-12', '2027-02-16', '2027-02-17'])
     expect(ruled[1]).toHaveTextContent('16, Exams, Today')
+    expect(ruled.map((day) => day.className.includes('area-academics-mark'))).toEqual([true, false, true])
   })
 })

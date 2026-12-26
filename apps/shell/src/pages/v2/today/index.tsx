@@ -6,6 +6,7 @@
 import { useSearch } from '@tanstack/react-router'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useAssigned } from '../../../config/place-assignments'
+import { useAcadFlag } from '@edforge/abac'
 import { useAppStore } from '../../../stores/app.store'
 import { useAuthStore } from '../../../stores/auth.store'
 import { placeHref, v2Role, type V2Role } from '../../../config/nav-v2'
@@ -18,8 +19,8 @@ import { StudentPage } from './StudentPage'
 import { StudentRoomPage } from './StudentRoomPage'
 import { TeacherPage } from './TeacherPage'
 
-function lensOf(role: V2Role, schoolId: string) {
-  const href: PlaceHref = (to, params) => placeHref(to, role, params)
+function lensOf(role: V2Role, schoolId: string, busPages: boolean) {
+  const href: PlaceHref = (to, params) => placeHref(to, role, params, busPages)
   if (role === 'admin' || role === 'principal' || role === 'vice-principal') return <LeaderPage persona={role} schoolId={schoolId} href={href} />
   if (role === 'teacher') return <TeacherPage schoolId={schoolId} href={href} />
   if (role === 'student') return <StudentPage schoolId={schoolId} href={href} />
@@ -36,11 +37,12 @@ export default function TodayV2() {
   const role = v2Role(user, schoolId)
   const { view } = useSearch({ strict: false }) as { view?: string }
   const { isOn } = useFeatureSwitches()
+  const busPages = useAcadFlag('acadBusPages')
   if (!schoolId || !role) return null
   if (role === 'student' && view === 'my-room' && isOn('acadResidential') && isOn('acadResidentialFamily')) {
     return <div data-unit="people-residence-student-room"><StudentRoomPage schoolId={schoolId} /></div>
   }
   const unit = Object.entries(units).find(([, list]) => list.includes(role))?.[0]
   // Several views share this address: the root names the one drawn here, which the design gate reads.
-  return <div data-unit={unit}>{lensOf(role, schoolId)}</div>
+  return <div data-unit={unit}>{lensOf(role, schoolId, busPages)}</div>
 }
