@@ -96,6 +96,16 @@ describe('ScaleStrip at 10 classrooms', () => {
     expect(notMarked).toHaveClass('shadow-[inset_0_0_0_1.5px_rgb(var(--crayon-gold))]')
   })
 
+  it('counts a classroom of one student in the singular', () => {
+    render(<ScaleStrip rooms={[{ ...TEN[1], students: 1 }]} />)
+    expect(screen.getByRole('link', { name: 'Grade 2 A: not marked yet, 1 student' })).toBeInTheDocument()
+  })
+
+  it('counts a taken classroom of one student in the singular', () => {
+    render(<ScaleStrip rooms={[{ ...TEN[1], students: 1, taken: true }]} />)
+    expect(screen.getByRole('link', { name: 'Grade 2 A: taken, 1 student' })).toBeInTheDocument()
+  })
+
   it('keeps tiles up to 12 classrooms and switches to grade rows at 13', () => {
     const twelve = Array.from({ length: SCALE_TILE_LIMIT }, (_, i) => ({ ...TEN[i % 10], id: `t${i}`, grade: `Grade ${i}` }))
     const { unmount } = render(<ScaleStrip rooms={twelve} />)

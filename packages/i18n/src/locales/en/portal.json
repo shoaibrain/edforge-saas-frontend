@@ -109,12 +109,10 @@
   "fees": {
     "yearOnOneLine": "The year on one line",
     "invoices": "Invoices",
-    "paymentHistory": "Payment History",
     "categoryBreakdown": "By Category",
-    "noPayments": "No payments recorded yet.",
     "allFeesCurrent": "All fees are current",
     "daysUntilDue": "{{count}} days",
-    "receipt": "Receipt"
+    "daysUntilDue_one": "{{count}} day"
   },
   "home": {
     "greeting": "Hi, {{name}}.",
@@ -242,6 +240,9 @@
     "homework": "{{course}} · homework",
     "material": "{{course}} · material",
     "diary": "{{course}} · class diary",
+    "homeworkAlone": "Homework",
+    "materialAlone": "Material",
+    "diaryAlone": "Class diary",
     "due": "Due {{date}}",
     "someone": "Someone",
     "moreComments": "More comments",
@@ -253,7 +254,36 @@
     "back": "Back to Today",
     "childClass": "{{name}}'s class",
     "yourClass": "Your class",
-    "room": "Room {{room}}"
+    "room": "Room {{room}}",
+    "tell": "Tell {{name}} and their families something…",
+    "about": "About this class",
+    "students_one": "{{count}} student",
+    "students_other": "{{count}} students",
+    "classList": "Open the class list",
+    "teacher": "Class teacher",
+    "noTeacher": "No class teacher yet",
+    "classwork": "Classwork",
+    "stream": "Stream",
+    "post": {
+      "title": "New post in {{name}}",
+      "kind": "Kind of post",
+      "kinds": {
+        "homework": "Homework",
+        "notice": "Notice"
+      },
+      "message": "Message",
+      "empty": "Write what the class should know before you post.",
+      "due": "Due",
+      "who": {
+        "homework_one": "{{count}} student and their family see it in the class.",
+        "homework": "{{count}} students and their families see it in the class.",
+        "notice": "The students of {{name}} and their families see it in the class and on the notice board."
+      },
+      "send": "Post",
+      "retry": "Try again",
+      "failed": "Couldn't post it. Nothing was sent.",
+      "notYours": "Posts come from the class's teachers and school leaders."
+    }
   },
   "accountantToday": {
     "counter": "Counter",
