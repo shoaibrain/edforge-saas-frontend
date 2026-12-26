@@ -22,6 +22,7 @@ vi.mock('@edforge/api-client/hooks', () => ({
     },
   }),
   useRouteRiders: () => (flags.riders === 'ready' ? { state: 'ready', data: { items: [{ studentId: 's1', pickupStopId: 'po', dropStopId: 'plaza' }] } } : { state: flags.riders, refetch: vi.fn() }),
+  useLiveTrips: () => ({ state: 'ready', data: { items: [] } }),
   useBuses: () => ({ data: { items: [{ vehicleId: 'v2', label: 'Bus 2', seats: 32 }] } }),
   useStudentList: () => ({ rows: [{ studentId: 's1', firstName: 'Dylan', lastName: 'Reed' }], hasMore: false, loadingMore: false, loadMore: vi.fn() }),
 }))
@@ -44,7 +45,7 @@ const open = (persona: 'TenantAdmin' | 'Teacher' = 'TenantAdmin') =>
       <RouteRoute />
     </AsPersona>,
   )
-const stops = () => screen.getAllByRole('listitem').map((li) => li.querySelector('b')!.textContent)
+const stops = () => [...document.querySelectorAll('ol > li b')].map((b) => b.textContent)
 
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
@@ -55,8 +56,8 @@ describe('A route', () => {
     open()
     expect(stops()).toEqual(['Post office', 'Plaza'])
     expect(screen.getByText('1 gets on')).toBeInTheDocument()
-    expect(screen.getByText('Dylan Reed')).toBeInTheDocument()
-    expect(screen.getByText('31 seats free')).toBeInTheDocument()
+    expect(screen.getByText('Dylan')).toBeInTheDocument()
+    expect(screen.getByText('1 morning, 1 afternoon · 31 seats free')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('radio', { name: /Afternoon/ }))
     expect(stops()).toEqual(['Plaza', 'Post office'])
     expect(screen.getByText('1 gets off')).toBeInTheDocument()

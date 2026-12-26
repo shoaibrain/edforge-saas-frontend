@@ -9,6 +9,7 @@ import { AsPersona } from '../../../__tests__/as-persona'
 const m = vi.hoisted(() => ({ create: vi.fn(), navigate: vi.fn() }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useBuses: () => ({ data: { items: [] } }),
+  useStaffList: () => ({ rows: [] }),
   useCreateRoute: () => ({ mutateAsync: m.create, isError: false, isPending: false }),
 }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-hill' }))
@@ -19,7 +20,8 @@ vi.mock('@tanstack/react-router', async (orig) => ({
   useNavigate: () => m.navigate,
 }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: () => true }))
-vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: 'ready' }) }))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: 'ready', isOn: () => false }) }))
+vi.mock('@edforge/ui', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useTaskFrame: () => false, useConfirm: () => ({ confirm: async () => true, sheet: null }) }))
 
 import AddRouteRoute from '../add-route'
 
@@ -38,14 +40,14 @@ describe('Add a route', () => {
   it('sends the name and its stops', async () => {
     m.create.mockResolvedValue({ routeId: 'r4' })
     open()
-    const save = screen.getByRole('button', { name: 'Add route' })
-    expect(save).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add route' })).toBeDisabled()
     await userEvent.type(screen.getByLabelText('Name, where it goes'), 'Birch Lane')
     await userEvent.type(screen.getByLabelText('Stop 1'), 'Birch Lane plaza')
     await userEvent.type(screen.getByLabelText('Morning pickup'), '07:45')
     await userEvent.click(screen.getByRole('button', { name: 'Add another stop' }))
-    await userEvent.click(save)
-    expect(m.create).toHaveBeenCalledWith({ name: 'Birch Lane', stops: [{ stopId: 'stop-1', name: 'Birch Lane plaza', pickupTime: '07:45' }] })
+    await userEvent.type(screen.getByLabelText('Landmark', { selector: '#stop-1-landmark' }), 'By the bank')
+    await userEvent.click(screen.getByRole('button', { name: 'Add Birch Lane' }))
+    expect(m.create).toHaveBeenCalledWith({ name: 'Birch Lane', stops: [{ stopId: 'stop-1', name: 'Birch Lane plaza', landmark: 'By the bank', pickupTime: '07:45' }] })
     expect(m.navigate).toHaveBeenCalledWith(expect.objectContaining({ params: { routeId: 'r4' } }))
   })
 
