@@ -20,7 +20,7 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2, Save, Wallet } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, NativeSelect, DateInput, bsYearsBefore } from '@edforge/ui'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, DateInput, bsYearsBefore, isVersionConflict } from '@edforge/ui'
 import {
   useStudentAccounts,
   getStudentAccounts,
@@ -34,6 +34,7 @@ import { useCurrency } from '@edforge/types/use-currency'
 import { useTranslation } from '@edforge/i18n'
 import { toast } from 'sonner'
 import { useUpdateStudent } from '../../hooks'
+import { versionOf } from '../../lib/school/guardians-now'
 import { leftOutOf } from '../../lib/school/not-saved'
 import { getStudent, parseApiError } from '../../services/academics.service'
 import { useActiveSchoolId } from '../../stores/app.store'
@@ -227,27 +228,30 @@ export function EditStudentModal({
   // account first resolves (to prefill the financial fields). A refetch of the
   // same student or account must not reset: it would wipe what the operator
   // typed, the field errors, the history warning and the idempotency key.
+  const formOf = (record: typeof student): Partial<EditStudentFormData> => ({
+      firstName: record.firstName,
+      lastName: record.lastName,
+      middleName: record.middleName || '',
+      dateOfBirth: record.dateOfBirth || '',
+      gender: record.gender as EditStudentFormData['gender'],
+      currentGradeLevel: record.currentGradeLevel || '',
+      email: record.contactInfo?.email || '',
+      phone: record.contactInfo?.phone || '',
+      openingBalance: billingAccount?.openingBalance,
+      // The account's own as-of (a date-only edit updates it, not the old
+      // ledger entry). Blank means the school's today, at submit.
+      openingBalanceAsOf: billingAccount?.openingBalanceAsOf || '',
+      openingBalanceNote: billingAccount?.openingBalanceNote || '',
+    })
+  const loadedVersion = useRef<number | undefined>(undefined)
   const resetKey = open ? `${student?.studentId ?? ''}|${billingAccount?.id ?? ''}` : null
   const lastResetKey = useRef<string | null>(null)
   useEffect(() => {
     if (resetKey === lastResetKey.current) return
     lastResetKey.current = resetKey
     if (open && student) {
-      reset({
-        firstName: student.firstName,
-        lastName: student.lastName,
-        middleName: student.middleName || '',
-        dateOfBirth: student.dateOfBirth || '',
-        gender: student.gender as EditStudentFormData['gender'],
-        currentGradeLevel: student.currentGradeLevel || '',
-        email: student.contactInfo?.email || '',
-        phone: student.contactInfo?.phone || '',
-        openingBalance: billingAccount?.openingBalance,
-        // The account's own as-of (a date-only edit updates it, not the old
-        // ledger entry). Blank means the school's today, at submit.
-        openingBalanceAsOf: billingAccount?.openingBalanceAsOf || '',
-        openingBalanceNote: billingAccount?.openingBalanceNote || '',
-      })
+      reset(formOf(student))
+      loadedVersion.current = versionOf(student)
       openingKeyRef.current = null
       setHistoryConfirm(false)
       setOpeningError(null)
@@ -359,7 +363,12 @@ export function EditStudentModal({
             phone: (dirtyFields.phone ? data.phone : now?.phone) || undefined,
           }
         }
-        const reply = await updateMutation.mutateAsync({ studentId: student.studentId, silent: true, data: changed })
+        const reply = await updateMutation.mutateAsync({
+          studentId: student.studentId,
+          silent: true,
+          data: { ...changed, expectedVersion: loadedVersion.current },
+        })
+        loadedVersion.current = versionOf(reply)
         leftOut = leftOutOf(reply).length > 0
         profileSaved = true
       }
@@ -425,6 +434,13 @@ export function EditStudentModal({
       if (!leftOut && (profileSaved || financialChanged)) toast.success(t('studentsModule.editStudent.saved'))
       onClose()
     } catch (error) {
+      if (isVersionConflict(error)) {
+        // Untouched fields take the newer values; what was typed stays for the next save.
+        const latest = await getStudent(student.studentId, schoolId ?? undefined)
+        reset(formOf(latest), { keepDirtyValues: true })
+        loadedVersion.current = versionOf(latest)
+        return
+      }
       const parsed = parseApiError(error as Error)
       if (parsed.fieldErrors) {
         Object.entries(parsed.fieldErrors).forEach(([field, message]) => {

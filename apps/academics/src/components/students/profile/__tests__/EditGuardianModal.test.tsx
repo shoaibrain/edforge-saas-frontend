@@ -21,7 +21,8 @@ import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 
 const mutateAsyncSpy = vi.fn().mockResolvedValue({ studentId: 's-1' })
 const toastSuccess = vi.fn()
-vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: vi.fn() } }))
+const toastInfo = vi.fn()
+vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: vi.fn(), info: (...a: unknown[]) => toastInfo(...a) } }))
 vi.mock('../../../../hooks', () => ({
   useUpdateStudent: () => ({
     mutateAsync: mutateAsyncSpy,
@@ -94,6 +95,7 @@ describe('EditGuardianModal', () => {
     cleanup()
     mutateAsyncSpy.mockClear()
     toastSuccess.mockClear()
+    toastInfo.mockClear()
   })
 
   it('hydrates the form from the guardian matched by guardianId', () => {
@@ -221,5 +223,29 @@ describe('EditGuardianModal', () => {
     fireEvent.submit(container.querySelector('form')!)
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(mutateAsyncSpy).not.toHaveBeenCalled()
+  })
+
+  it('names the version it read just before saving', async () => {
+    readStudent.mockResolvedValue({ ...makeStudent(), version: 7 })
+    const { container } = render(<EditGuardianModal open onClose={() => {}} student={makeStudent()} guardianId="g-1" />)
+    fireEvent.change(screen.getByDisplayValue('9800000001'), { target: { value: '9812345678' } })
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy.mock.calls[0][0].data.expectedVersion).toBe(7)
+  })
+
+  it('does not write over a field someone else changed until Save is pressed again', async () => {
+    readStudent.mockResolvedValue(makeStudent({ guardians: [{ ...GUARDIAN_A, phone: '9855555555' }, GUARDIAN_B] }))
+    const onClose = vi.fn()
+    const { container } = render(<EditGuardianModal open onClose={onClose} student={makeStudent()} guardianId="g-1" />)
+    fireEvent.change(screen.getByDisplayValue('9800000001'), { target: { value: '9812345678' } })
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(toastInfo).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy).not.toHaveBeenCalled()
+    expect(screen.getByDisplayValue('9812345678')).toBeInTheDocument()
+
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalledTimes(1))
+    expect(mutateAsyncSpy.mock.calls[0][0].data.guardians[0].phone).toBe('9812345678')
   })
 })

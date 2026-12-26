@@ -15,10 +15,11 @@
  *     scholarshipCategory shown conditionally when belowPovertyLine is true.
  */
 
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useForm, useFieldArray, Controller } from 'react-hook-form'
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
-import { Modal, ModalFooter, Button, Field, Input, NativeSelect, Checkbox, Textarea } from '@edforge/ui'
+import { toast } from 'sonner'
+import { Modal, ModalFooter, Button, Field, Input, NativeSelect, Checkbox, Textarea, isVersionConflict } from '@edforge/ui'
 import {
   getDisplayName,
   listDescriptorUris,
@@ -26,7 +27,9 @@ import {
 } from '@aibrains/shared-types'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
 import { useUpdateStudentDescriptors } from '../../../hooks'
-import type { StudentDescriptorPatchInput } from '../../../services/academics.service'
+import { getStudent, type StudentDescriptorPatchInput } from '../../../services/academics.service'
+import { useActiveSchoolId } from '../../../stores/app.store'
+import { versionOf } from '../../../lib/school/guardians-now'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import { isOmitted } from '../../../lib/school/optional-fields'
 
@@ -113,13 +116,15 @@ export function EditDemographicsModal({
 }: EditDemographicsModalProps) {
   const { t } = useAcademicsI18n()
   const mutation = useUpdateStudentDescriptors()
+  const schoolId = useActiveSchoolId()
 
   const sexOptions = useMemo(() => listDescriptorUris('SexDescriptor'), [])
   const languageOptions = useMemo(() => listDescriptorUris('LanguageDescriptor'), [])
   const disabilityOptions = useMemo(() => listDescriptorUris('DisabilityDescriptor'), [])
 
-  const { register, handleSubmit, control, watch, formState } = useForm<FormShape>({
-    defaultValues: studentToFormDefaults(student),
+  const loaded = useRef(studentToFormDefaults(student))
+  const { register, handleSubmit, control, watch, reset, formState } = useForm<FormShape>({
+    defaultValues: loaded.current,
   })
 
   const disabilitiesArray = useFieldArray({ control, name: 'disabilities' })
@@ -127,10 +132,30 @@ export function EditDemographicsModal({
   const isSubmitting = mutation.isPending
 
   const onSubmit = handleSubmit(async (values) => {
-    await mutation.mutateAsync({
-      studentId: student.studentId,
-      data: formToPatch(values, student),
-    })
+    // Read again so the save lands on the record as it is now, and names its version.
+    const now = await getStudent(student.studentId, schoolId ?? undefined)
+    const latest = studentToFormDefaults(now as unknown as StudentProfileResponseDto)
+    const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+    // Compared by value: the form's dirty marks miss a removed last row.
+    const dirty = (Object.keys(values) as (keyof FormShape)[]).filter((key) => !same(values[key], loaded.current[key]))
+    const merged = { ...latest, ...Object.fromEntries(dirty.map((key) => [key, values[key]])) } as FormShape
+    if (dirty.some((key) => !same(latest[key], loaded.current[key]) && !same(latest[key], values[key]))) {
+      loaded.current = latest
+      reset(merged)
+      toast.info(t('common:conflict.reloaded'))
+      return
+    }
+    try {
+      await mutation.mutateAsync({
+        studentId: student.studentId,
+        data: formToPatch(merged, now as unknown as StudentProfileResponseDto),
+        expectedVersion: versionOf(now),
+      })
+    } catch (error) {
+      // The hook has already said why; what was typed stays for the next save.
+      if (isVersionConflict(error)) return
+      throw error
+    }
     onClose()
   })
 
