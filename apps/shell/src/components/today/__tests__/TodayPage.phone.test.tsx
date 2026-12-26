@@ -607,6 +607,17 @@ describe('the accountant (T4)', () => {
     expect(rows[0]).toHaveTextContent(/^10:12Asha K\.RCP-0412 · Cash/)
   })
 
+  it('times a payment saved with only its day by when it was recorded, never midnight UTC', () => {
+    data.finance = {
+      ...data.finance,
+      recentPayments: [
+        { id: 'p1', amount: 12500, gateway: 'cash', status: 'completed', receiptNumber: 'RCP-0412', paidAt: '2026-12-07', createdAt: '2026-12-07T04:27:00Z', studentName: 'Asha K.' },
+      ],
+    }
+    show('accountant')
+    expect(within(screen.getByRole('region', { name: 'Just now' })).getByRole('listitem')).toHaveTextContent(/^10:12Asha K\./)
+  })
+
   it('the parity school shows the same late as Finance and Student accounts (S3-08)', () => {
     data.finance = { ...data.finance, owed: owedSummary(paritySummary()) }
     show('accountant')
