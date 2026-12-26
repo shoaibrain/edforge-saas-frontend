@@ -99,12 +99,19 @@ describe('a parent and a child’s ask to go home', () => {
     expect(screen.getByRole('button', { name: 'Close the request' })).toBeEnabled()
   })
 
-  it.each(['RESIDENTIAL_LEAVE_NOT_WAITING', 'RESIDENTIAL_LEAVE_STATE', 'RESIDENTIAL_CHANGED'])('doesn’t call %s a failed send', async (code) => {
+  it.each(['RESIDENTIAL_LEAVE_NOT_WAITING', 'RESIDENTIAL_LEAVE_STATE'])('doesn’t call %s a failed send', async (code) => {
     state.send.mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { code } } })
     show([ASK])
     await userEvent.click(screen.getByRole('button', { name: 'Agree' }))
     await waitFor(() => expect(state.send).toHaveBeenCalled())
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('says the answer wasn’t saved when the request changed and still waits', async () => {
+    state.send.mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { code: 'RESIDENTIAL_CHANGED' } } })
+    show([ASK])
+    await userEvent.click(screen.getByRole('button', { name: 'Agree' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('still waiting for you')
   })
 
   it('tells a refused guardian nothing about a request', () => {

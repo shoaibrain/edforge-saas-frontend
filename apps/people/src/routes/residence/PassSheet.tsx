@@ -2,7 +2,7 @@
  * One pass: what was asked, who collects, the last passes, and the one decision
  * it is waiting for. The line above the button says what saying yes does.
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ResidentialLeaveResponseDto } from '@aibrains/shared-types'
 import { toast } from 'sonner'
 import { readApiError } from '@edforge/api-client/errors'
@@ -35,6 +35,8 @@ export function PassSheet({ schoolId, pass, decides, agrees, room, student, onCl
   const back = useMarkPassReturned(schoolId)
   const earlier = usePasses(schoolId, { status: 'all', studentId: pass.studentId })
   const [failed, setFailed] = useState(false)
+  // Two presses in one frame both see the write as not started yet.
+  const sending = useRef(false)
   const family = familyOf(pass)
   // The server refuses a yes until a parent agrees; no is always open.
   const waiting = family === 'waiting'
@@ -42,7 +44,8 @@ export function PassSheet({ schoolId, pass, decides, agrees, room, student, onCl
   const name = student?.firstName ?? pass.studentName?.split(' ')[0] ?? ''
 
   const run = (action: () => Promise<unknown>, done: string) => async () => {
-    if (busy) return
+    if (busy || sending.current) return
+    sending.current = true
     setFailed(false)
     try {
       await action()
@@ -52,6 +55,8 @@ export function PassSheet({ schoolId, pass, decides, agrees, room, student, onCl
       // Answered elsewhere since the list was read: the refetch draws it, not a failed save.
       if (readApiError(error).code === 'RESIDENTIAL_LEAVE_AWAITING_FAMILY') onStale()
       else setFailed(true)
+    } finally {
+      sending.current = false
     }
   }
   const agree = run(() => decide.mutateAsync({ leaveId: pass.leaveId, decision: 'approve' }), t('passes.agreed', { name }))
