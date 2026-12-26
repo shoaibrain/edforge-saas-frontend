@@ -127,14 +127,7 @@ function ParentAttendanceContent({
           <div className="fp-icon"><AlertCircle strokeWidth={2} /></div>
           <div style={{ flex: 1 }}>
             <h3>{formatSchoolDate(unexplainedRecord.date, 'weekday')}'s absence is <em>unexplained.</em></h3>
-            <p>The front office marked {childName} absent on {formatSchoolDate(unexplainedRecord.date, 'monthDay')} but no reason is on file. A quick note closes the loop and keeps the record clean.</p>
-          </div>
-          <div>
-            <button className="fp-t-btn primary"
-              // allow-presentation-style: the family portal's own palette
-              style={{ background: 'var(--fp-ink)', color: 'var(--fp-paper)', padding: '12px 24px', fontSize: '13px' }} disabled>
-              Add a reason
-            </button>
+            <p>The front office marked {childName} absent on {formatSchoolDate(unexplainedRecord.date, 'monthDay')} but no reason is on file. Please tell the school office why.</p>
           </div>
         </div>
       )}

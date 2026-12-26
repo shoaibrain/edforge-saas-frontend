@@ -195,6 +195,7 @@
     "payAmount": "Pay {{amount}}"
   },
   "familyFees": {
+    "seeBills": "See {{name}}’s bills",
     "method": {
       "card": "card",
       "bank": "bank transfer",

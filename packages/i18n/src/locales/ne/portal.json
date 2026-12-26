@@ -195,6 +195,7 @@
     "payAmount": "{{amount}} तिर्नुहोस्"
   },
   "familyFees": {
+    "seeBills": "{{name}}का बिलहरू हेर्नुहोस्",
     "method": {
       "card": "कार्ड",
       "bank": "बैंक ट्रान्सफर",

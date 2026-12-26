@@ -15,7 +15,7 @@ export interface GpaHeroSectionProps {
 export function GpaHeroSection({ data, loading, childName }: GpaHeroSectionProps) {
   if (loading) {
     return (
-      <section className="fp-progress-hero" style={{ padding: '40px 44px' }}>
+      <section className="fp-progress-hero">
         <div className="flex gap-8 items-center w-full">
           <Skeleton className="w-52 h-52 rounded-full shrink-0" />
           <div className="space-y-4 flex-1">
@@ -45,11 +45,12 @@ export function GpaHeroSection({ data, loading, childName }: GpaHeroSectionProps
   const firstName = childName || 'Student'
 
   if (courseCount === 0) {
-    narrativeTitle = <>No courses underway yet.</>
-    narrativeBody = `Once ${firstName} is enrolled in courses, their progress will appear here.`
+    // The count is of grades, not of enrolments: none says nothing about the courses a child takes.
+    narrativeTitle = <>No grades yet.</>
+    narrativeBody = `${firstName}'s grades will show here as teachers post them.`
   } else if (gradedCount === 0) {
     narrativeTitle = <>{courseCount} course{courseCount > 1 ? 's' : ''} underway. <em>No early marks yet.</em></>
-    narrativeBody = `${firstName} is a few weeks into the term. Teachers are still gathering their first round of work. The GPA will start to take shape once three or four assignments come in from each course — expect that around mid-term.`
+    narrativeBody = `${firstName}'s grades will show here as teachers post them.`
   } else {
     narrativeTitle = <>{courseCount} course{courseCount > 1 ? 's' : ''} underway. <em>{gradedCount} graded</em> so far.</>
     narrativeBody = `Teachers are starting to post grades. The GPA is forming but remember nothing is cast in stone until the definitive report card.`
@@ -114,7 +115,7 @@ export function GpaHeroSection({ data, loading, childName }: GpaHeroSectionProps
           </div>
           <div className="fp-hero-stat">
             <div className="fp-hero-stat-label">Courses</div>
-            <div className="fp-hero-stat-val">{courseCount}<em>active</em></div>
+            <div className={`fp-hero-stat-val ${courseCount > 0 ? '' : 'empty'}`}>{courseCount > 0 ? <>{courseCount}<em>active</em></> : '—'}</div>
           </div>
           <div className="fp-hero-stat">
             <div className="fp-hero-stat-label">Graded items</div>

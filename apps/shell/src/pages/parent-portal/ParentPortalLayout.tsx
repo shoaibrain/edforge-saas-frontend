@@ -29,6 +29,8 @@ interface ParentPortalContextValue {
   children: ChildProfile[]
   activeChild: ChildProfile | null
   setActiveChildId: (studentId: string) => void
+  /** The child the address names, if it names one. */
+  namedChildId?: string
 }
 
 const ParentPortalContext = createContext<ParentPortalContextValue | null>(null)
@@ -95,7 +97,7 @@ export default function ParentPortalLayout() {
 
   return (
     <PortalRoleProvider value="Parent">
-      <ParentPortalContext.Provider value={{ children, activeChild, setActiveChildId }}>
+      <ParentPortalContext.Provider value={{ children, activeChild, setActiveChildId, namedChildId: typeof asked === 'string' ? asked : undefined }}>
         {/* Family Today is built on the shell kit; the other portal pages keep the older portal look until they are rebuilt. */}
         <div data-family-portal={onToday ? undefined : 'true'}>
           {/* Child selector (shown when parent has multiple children) */}
