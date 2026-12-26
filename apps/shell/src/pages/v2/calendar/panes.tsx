@@ -60,7 +60,7 @@ export function SchedulePane({ scene, days, onEarlier, onLater }: { scene: Scene
   return (
     <>
       <CalendarPane aside={look && <QuickLookColumn {...look} />}>
-        <ScheduleList {...inList(scene)} days={days} finding={scene.filters.find.trim() !== ''} onEarlier={onEarlier} onLater={onLater} />
+        <ScheduleList {...inList(scene)} bellDate={scene.bellDate} days={days} finding={scene.filters.find.trim() !== ''} onEarlier={onEarlier} onLater={onLater} />
       </CalendarPane>
       {scene.phone && <PhoneLook scene={scene} />}
     </>
