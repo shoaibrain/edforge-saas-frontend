@@ -91,6 +91,10 @@ const nightRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/residence/night-attendance',
     component: NightPage,
+    validateSearch: (search: Record<string, unknown>): { residence?: string; night?: string } => ({
+        ...(typeof search.residence === 'string' && { residence: search.residence }),
+        ...(typeof search.night === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.night) && { night: search.night }),
+    }),
 })
 
 // Residence: its views are chosen in the address
