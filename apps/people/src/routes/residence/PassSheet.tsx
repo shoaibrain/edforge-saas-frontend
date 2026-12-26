@@ -2,9 +2,10 @@
  * One pass: what was asked, who collects, the last passes, and the one decision
  * it is waiting for. The line above the button says what saying yes does.
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { ResidentialLeaveResponseDto } from '@aibrains/shared-types'
 import { toast } from 'sonner'
+import { readApiError } from '@edforge/api-client/errors'
 import { useDecidePass, useMarkPassOut, useMarkPassReturned, usePasses } from '@edforge/api-client/hooks'
 import { useSchoolSettings } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
@@ -31,19 +32,24 @@ export function PassSheet({ schoolId, pass, decides, agrees, room, student, onCl
   const gone = useMarkPassOut(schoolId)
   const back = useMarkPassReturned(schoolId)
   const earlier = usePasses(schoolId, { status: 'all', studentId: pass.studentId })
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<'family' | 'other'>()
+  // Two presses in one frame both see the write as not started yet.
+  const sending = useRef(false)
   const busy = decide.isPending || gone.isPending || back.isPending
   const name = student?.firstName ?? pass.studentName?.split(' ')[0] ?? ''
 
   const run = (action: () => Promise<unknown>, done: string) => async () => {
-    if (busy) return
-    setFailed(false)
+    if (busy || sending.current) return
+    sending.current = true
+    setFailed(undefined)
     try {
       await action()
       toast.success(done)
       onClose()
-    } catch {
-      setFailed(true)
+    } catch (error) {
+      setFailed(readApiError(error).code === 'RESIDENTIAL_LEAVE_AWAITING_FAMILY' ? 'family' : 'other')
+    } finally {
+      sending.current = false
     }
   }
   const agree = run(() => decide.mutateAsync({ leaveId: pass.leaveId, decision: 'approve' }), t('passes.agreed', { name }))
@@ -77,7 +83,7 @@ export function PassSheet({ schoolId, pass, decides, agrees, room, student, onCl
       footer={
         actions && (
           <>
-            {failed && <p role="alert" className="m-0 mb-2 text-phone-footnote text-[rgb(var(--state-danger-fg))]">{t('passes.failed')}</p>}
+            {failed && <p role="alert" className="m-0 mb-2 text-phone-footnote text-[rgb(var(--state-danger-fg))]">{t(failed === 'family' ? 'passes.awaitingFamily' : 'passes.failed')}</p>}
             {actions}
           </>
         )
