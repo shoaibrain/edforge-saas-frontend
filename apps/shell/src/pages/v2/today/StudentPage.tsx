@@ -8,7 +8,7 @@ import { FileText, House, Presentation } from 'lucide-react'
 import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useFramePage } from '@edforge/config/dock-place'
-import { localDigits, schoolToday } from '@edforge/date-utils'
+import { addIsoDays, localDigits, schoolToday } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { PortalRoleProvider } from '../../../lib/portal-role'
 import { useStudentIdentity } from '../../../hooks/useStudentIdentity'
@@ -16,13 +16,12 @@ import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { clockText } from '../clock-text'
 import { PageTitle } from '../PageTitle'
 import type { Words } from './model/student-today'
-import { longDay } from '../long-day'
+import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { useSchoolClock } from './useSchoolClock'
 import { useMyRoom } from './useMyRoom'
 import { NoSchool } from './NoSchool'
 import { useStudentToday } from './useStudentToday'
 import { useTermName, useTerms } from './useTermName'
-import { dayHref } from './day-href'
 
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 /** The old portal page, still the way to every mark and to attendance until the student's own pages replace it. */
@@ -63,6 +62,8 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   const seeDay = href('calendar/day')
   const terms = useTerms(schoolId).data
   const view = day.state === 'ready' ? day.view : null
+  // That page lists this week's work, Sunday to Saturday (AssignmentList), so only those rows lead to it.
+  const nextWeek = addIsoDays(today, 7 - new Date(`${today}T00:00:00Z`).getUTCDay())
 
   return (
     <>
@@ -120,7 +121,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
         <OverviewSection
           title={t('familyToday.comingUp')}
           summary={due.days.length ? undefined : t('studentToday.nothingDue')}
-          rows={due.days.map((d) => ({ key: d.date, date: { day: t('studentToday.allDay'), date: dateText(d.date, language, { weekday: 'long' }) }, title: d.title, sub: d.sub, href: dayHref(seeDay, d.date) }))}
+          rows={due.days.map((d) => ({ key: d.date, date: { day: t('studentToday.allDay'), date: dateText(d.date, language, { weekday: 'long' }) }, title: d.title, sub: d.sub, href: d.date < nextWeek ? SEE_ALL_HREF : undefined }))}
         />
       )}
     </>
@@ -142,8 +143,9 @@ function MyRoomLink({ schoolId, studentId }: { schoolId: string; studentId: stri
 }
 
 function Student({ schoolId, href }: Props) {
+  const { date } = useHomeGreeting()
   useFramePage()
-  const { t, i18n } = useTranslation('portal')
+  const { t } = useTranslation('portal')
   const { zone } = useSchoolZone()
   const today = schoolToday(zone)
   const term = useTermName(schoolId, today)
@@ -151,7 +153,7 @@ function Student({ schoolId, href }: Props) {
 
   return (
     <>
-      <PageTitle today title={t('familyToday.title')} line={term ? <>{longDay(today, i18n.language)} <span className="text-text-tertiary">· {term}</span></> : longDay(today, i18n.language)} />
+      <PageTitle today title={t('familyToday.title')} line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>

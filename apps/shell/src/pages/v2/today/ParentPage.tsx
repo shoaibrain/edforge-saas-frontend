@@ -93,6 +93,8 @@ const KID_PAGES = [
   { key: 'timetable', to: '/parent-portal/schedule' },
 ] as const
 
+const KID_LINK = cn('inline-flex min-h-9 items-center rounded text-phone-subhead font-medium leading-5 text-tint no-underline hover:underline phone:min-h-11 touch:min-h-11', focusRing)
+
 const ofChild = (to: string, child: ChildOfMine) => `${to}?child=${encodeURIComponent(child.studentId)}`
 
 /** `bare`: under a child's load error there's no card, so no hairline, and the row lines up with the cards' text. */
@@ -106,11 +108,14 @@ function KidPages({ child, bare }: { child: ChildOfMine; bare?: boolean }) {
           key={key}
           href={ofChild(to, child)}
           aria-label={t(`parentToday.pageOf.${key}`, { name })}
-          className={cn('inline-flex min-h-9 items-center rounded text-phone-subhead font-medium leading-5 text-tint no-underline hover:underline phone:min-h-11 touch:min-h-11', focusRing)}
+          className={KID_LINK}
         >
           {t(`parentToday.page.${key}`)}
         </a>
       ))}
+      <a href={`/home?leave=${encodeURIComponent(child.studentId)}`} aria-label={t('parentToday.pageOf.leave', { name })} className={KID_LINK}>
+        {t('parentToday.page.leave')}
+      </a>
     </nav>
   )
 }
