@@ -4,6 +4,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 "/
 /academics
 /academics/$
+/academics/absence-notes
 /academics/assessments  → /academics/classrooms?tab=gradebook
 /academics/attendance  → /academics/classrooms?tab=attendance
 /academics/attendance/dashboard  → /academics/classrooms?tab=attendance
@@ -54,6 +55,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/students/profiles  → /academics/students
 /academics/students/reports
 /academics/teachers  → /people/staff?job=teacher
+/academics/timetable
 /academics/timetables  → /academics/classrooms
 /analytics/$  → /home
 /auth/callback
@@ -79,6 +81,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /finance/configuration/fee-structures/$feeId/price
 /finance/configuration/fee-structures/new
 /finance/configuration/payment-gateways
+/finance/counter
 /finance/credit-notes
 /finance/credit-notes/new
 /finance/dashboard  → /finance
@@ -89,12 +92,14 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /finance/invoices/repeats
 /finance/payments
 /finance/payments/$paymentId/receipt
-/finance/payments/record
+/finance/payments/record  → /finance/counter
 /finance/reports/collections
 /forgot-password
 /home
 /home/bus/$studentId
+/inquire/$token
 /login
+/messages
 /onboarding
 /parent-portal
 /parent-portal/attendance
@@ -111,12 +116,18 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /people/residence
 /people/residence/night-attendance
 /people/residence/rooms
+/people/residence/sick-bay
 /people/roles  → /settings/organization/access?tab=roles
 /people/staff
 /people/staff/$staffId
 /people/staff/$staffId/edit
 /people/staff/new
+/people/transport
+/people/transport/buses
 /people/transport/drive
+/people/transport/routes/$routeId
+/people/transport/routes/new
+/people/transport/trip
 /privacy
 /schools
 /security

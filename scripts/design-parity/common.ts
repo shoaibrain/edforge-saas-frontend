@@ -42,6 +42,8 @@ export interface MapEntry {
   state?: string
   size?: string
   open?: { role: 'button' | 'link' | 'tab'; name: string }
+  /** A sheet that opens on another view's route: the query the capture adds, `$params` filled like the route's (map-check: sheets only). */
+  search?: string
   /** After `open`: more clicks, typing into a field found by its label, or choosing a sample file, in order. */
   steps?: Step[]
   /**
@@ -391,6 +393,13 @@ const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
  * school's countdown, reading, questions, first morning and first week). Keyed `<screen>:<state>`.
  */
 export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
+  // The notice board is drawn as of 10:20 AM.
+  'final-notices-board:default': '2027-02-10T17:20:00.000Z',
+  'final-notices-board:empty': '2027-02-10T17:20:00.000Z',
+  'final-notices-board:error': '2027-02-10T17:20:00.000Z',
+  // The absence notes are drawn from attendance read at 9:10 AM.
+  'final-whatsapp-absence-notes:default': '2027-02-10T16:10:00.000Z',
+  'final-whatsapp-absence-notes:empty': '2027-02-10T16:10:00.000Z',
   'pending-forms-compose:default': '2027-02-10T17:48:00.000Z',
   // Classes is drawn as of 10:20 AM, and at 10:48 AM only once the late classes are asked for (not-marked, reminded). A teacher's cards count to 11:00 AM from 10:48.
   ...Object.fromEntries(['default', 'big', 'empty', 'error', 'loading', 'offline', 'no-access', 'to-fix', 'fix-confirm', 'fix-move', 'searched', 'no-match', 'grade-menu', 'grade-picked', 'no-classwork'].map((state) => [`academics-classes-list:${state}`, '2027-02-10T17:20:00.000Z'])),
@@ -400,6 +409,9 @@ export const SAMPLE_DAYS: Readonly<Record<string, string>> = {
   'academics-classes-rollcall:saving': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:save-error': '2027-02-10T16:36:00.000Z',
   'academics-classes-rollcall:changing': '2027-02-10T17:46:00.000Z',
+  // "This month" from the day: the drawn January on its last school day, and February's first morning before anything is marked.
+  ...Object.fromEntries(['default', 'big', 'offline'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-01-29T17:48:00.000Z'])),
+  ...Object.fromEntries(['empty', 'error', 'loading'].map((state) => [`people-attendance-attendance-month:${state}`, '2027-02-01T17:48:00.000Z'])),
   // Payments offline shows figures from 9:40 AM.
   'finance-payments-payments:offline': '2027-02-10T16:40:00.000Z',
   'shell-today-new-school:default': '2026-08-21T17:20:00.000Z',
@@ -469,7 +481,7 @@ export async function openReact(page: Page, s: Screen, d: Device, opts: { mock?:
     await page.context().grantPermissions(['geolocation'])
     await page.context().setGeolocation({ latitude: 39.74, longitude: -104.99 })
   }
-  await page.goto(s.school === 'review' ? sampleRoute(s.id, s.route) : s.route)
+  await page.goto(s.school === 'review' ? sampleRoute(s.id, s.route, s.search) : s.route)
   if (s.score === false) {
     await expect(page, `${s.route} bounced to sign-in: the mocked session did not hold`).not.toHaveURL(/\/login/)
     await expect(page.locator('main').first()).toBeVisible({ timeout: 60_000 }).catch(() => undefined)
