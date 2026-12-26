@@ -7,12 +7,11 @@
  * every academics call below it act in the Student role.
  */
 
-import { createContext, useContext } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { Outlet } from '@tanstack/react-router'
 import { useStudentIdentity } from '../../hooks/useStudentIdentity'
 import { Skeleton, Button } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
-import { AlertTriangle } from 'lucide-react'
 import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
 import { PortalRoleProvider } from '../../lib/portal-role'
 import { PortalAccessError } from '../portal-shared/PortalAccessError'
@@ -49,7 +48,7 @@ export function useStudentPortal() {
 // LAYOUT COMPONENT
 // ============================================================================
 
-export default function StudentPortalLayout() {
+export default function StudentPortalLayout({ children }: { children?: ReactNode }) {
   useFontStylesheets('geist', 'fraunces')
   const { t } = useTranslation('portal')
   const { studentId, studentProfile, isLoading, error, refetch } = useStudentIdentity()
@@ -76,9 +75,6 @@ export default function StudentPortalLayout() {
     return (
       <div className="min-h-96 flex items-center justify-center p-6">
         <div className="text-center max-w-md">
-          <div className="w-16 h-16 rounded-2xl bg-[rgb(var(--state-warning-bg))] flex items-center justify-center mx-auto mb-6">
-            <AlertTriangle className="w-8 h-8 text-[rgb(var(--state-warning-fg))]" />
-          </div>
           <h1 className="text-xl font-semibold text-[rgb(var(--text-primary))] mb-2">{t('noStudent.title')}</h1>
           <p className="text-sm text-[rgb(var(--text-secondary))] mb-8">{t('noStudent.body')}</p>
           <Button onClick={() => (window.location.href = '/home')}>{t('noStudent.home')}</Button>
@@ -92,7 +88,7 @@ export default function StudentPortalLayout() {
       <StudentPortalContext.Provider value={{ studentId, studentProfile }}>
         <div data-family-portal="true">
           <RouteErrorBoundary>
-            <Outlet />
+            {children ?? <Outlet />}
           </RouteErrorBoundary>
         </div>
       </StudentPortalContext.Provider>

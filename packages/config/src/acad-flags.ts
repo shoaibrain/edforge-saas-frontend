@@ -47,6 +47,8 @@ export const ACAD_UI_FLAGS = {
   acadDayRoutines: 'internal',
   acadStaffReminders: 'internal',
   acadExamReads: 'internal',
+  // A student's and family's Your scores page: shared quiz and test scores (edforge #2650).
+  acadScoreSharing: 'off',
   acadPhoneReads: 'internal',
   acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',

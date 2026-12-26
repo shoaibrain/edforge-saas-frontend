@@ -3,6 +3,7 @@
  * marks only; the design's test scores and a boarder's evening have no read
  * yet.
  */
+import { useAcadFlag } from '@edforge/abac'
 import { useMemo, useState } from 'react'
 import { FileText, House, Presentation } from 'lucide-react'
 import { ErrorState, OfflineBanner, OverviewBell, OverviewPair, OverviewSection, OverviewTask, Skeleton, SkeletonRow } from '@edforge/ui'
@@ -27,6 +28,8 @@ import { dayHref } from './day-href'
 const EYEBROW_TILE = 'grid h-6 w-6 place-items-center rounded-[7px] bg-area-academics-tile text-on-badge [&>svg]:h-3.75 [&>svg]:w-3.75 [&>svg]:stroke-2'
 /** The old portal page, still the way to every mark and to attendance until the student's own pages replace it. */
 const SEE_ALL_HREF = '/student-portal'
+/** Once teachers can share quiz and test scores, "See all" opens the student's Your scores. */
+const SEE_SCORES_HREF = '/academics/exams/mine'
 
 const dateText = (date: string, language: string, shape: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(language.startsWith('ne') ? 'ne-NP' : 'en-US', { ...shape, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
@@ -56,7 +59,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
   const words = useMemo<Words>(() => ({ t: (key, values) => t(key, values), time: (value) => clockText(value, language), n: (value) => localDigits(String(value), language) }), [t, language])
-  const seeAll = { label: t('studentToday.seeAll'), href: SEE_ALL_HREF }
+  const seeAll = { label: t('studentToday.seeAll'), href: useAcadFlag('acadScoreSharing') ? SEE_SCORES_HREF : SEE_ALL_HREF }
   const { day, due, scores } = useStudentToday(schoolId, studentId, today, now, words, zone, unread)
   // The student's Calendar lists no classes of their own, so the rest of the day opens here.
   const [wholeDay, setWholeDay] = useState(false)
@@ -107,7 +110,7 @@ function Day({ schoolId, studentId, href }: Props & { studentId: string }) {
               sub: [terms?.find((t) => t.id === r.termId)?.name, r.day && dateText(r.day, language, { month: 'short', day: 'numeric' })].filter(Boolean).join(' · ') || undefined,
               value: r.value,
               strong: true,
-              href: SEE_ALL_HREF,
+              href: seeAll.href,
             }))}
             foot={{ text: t('studentToday.thisYear'), ...seeAll }}
           />

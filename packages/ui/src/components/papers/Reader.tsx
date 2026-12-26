@@ -371,7 +371,7 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload,
   /* On a phone Print and Share stand under the facts, with Download when the header is stepping through a set. */
   const foot = ph && cur.face.is === 'ready' ? (
     <div className="ed-acts">
-      {step ? act('dl') : null}
+      {step && onDownload ? act('dl') : null}
       {act('print')}
       {onShare ? act('share') : null}
     </div>
@@ -405,17 +405,18 @@ export function Reader({ docs, at: start = 0, from, onClose, onMove, onDownload,
         </button>
         {ph ? (
           <>
-            {step ?? (
-              <button type="button" className="ed-x" aria-label={t('papers.download')} onClick={() => onDownload?.(cur)}>
-                <Download className="ef-ico" strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            )}
+            {step ??
+              (onDownload ? (
+                <button type="button" className="ed-x" aria-label={t('papers.download')} onClick={() => onDownload(cur)}>
+                  <Download className="ef-ico" strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              ) : null)}
           </>
         ) : (
           <>
             {act('print')}
             {onShare && device === 'ipad' ? act('share') : null}
-            {act('dl')}
+            {onDownload ? act('dl') : null}
             {step}
           </>
         )}
