@@ -58,6 +58,8 @@ export function TaskBar({ title, onCancel, cancelLabel, done, variant = 'phone',
         // Centred while the name fits between the two ends; a long one moves over rather than be cut.
         'ef-bar sticky top-0 z-30 grid flex-none grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] items-center gap-2',
         phone ? 'h-13 pl-2 pr-3 pt-[var(--safe-top,0px)]' : 'h-14 px-6',
+        // At large text (a rem-sized query, so no phone at normal text) the name takes its own row under the buttons.
+        'max-[18rem]:h-auto max-[18rem]:py-2',
         className,
       )}
     >
@@ -70,6 +72,7 @@ export function TaskBar({ title, onCancel, cancelLabel, done, variant = 'phone',
         className={cn(
           'pointer-events-none min-w-0 truncate text-center font-sans font-semibold tracking-normal [font-variation-settings:normal] text-[rgb(var(--text-primary))]',
           phone ? 'text-phone-body leading-5.5' : 'text-phone-body leading-5',
+          'max-[18rem]:col-span-full max-[18rem]:row-start-2 max-[18rem]:line-clamp-2 max-[18rem]:whitespace-normal',
         )}
       >
         {title}
@@ -81,7 +84,7 @@ export function TaskBar({ title, onCancel, cancelLabel, done, variant = 'phone',
           disabled={done.enabled === false}
           data-task-done=""
           className={cn(
-            'ef-press relative z-[1] inline-flex h-9 flex-none items-center justify-self-end rounded-full px-3.5',
+            'ef-press relative z-[1] inline-flex h-9 flex-none items-center justify-self-end rounded-full px-3.5 max-[18rem]:col-start-3 max-[18rem]:row-start-1',
             'bg-[rgb(var(--tint))] text-phone-subhead font-semibold leading-5 text-[rgb(var(--on-tint))] disabled:opacity-50',
             focusRingInset,
           )}
@@ -89,7 +92,7 @@ export function TaskBar({ title, onCancel, cancelLabel, done, variant = 'phone',
           {done.label}
         </button>
       ) : (
-        <span aria-hidden="true" />
+        <span aria-hidden="true" className="max-[18rem]:hidden" />
       )}
     </header>
   )

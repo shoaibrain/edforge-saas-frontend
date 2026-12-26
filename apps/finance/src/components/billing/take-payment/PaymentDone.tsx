@@ -64,9 +64,7 @@ export function PaymentDone({
       bottomBar={<StickySaveBar primary={{ label: k('next'), onPress: onNext }} />}
     >
       <section aria-live="polite" className="flex flex-col items-center gap-1 pt-2 text-center">
-        <span aria-hidden="true" className="mb-2 grid h-14 w-14 place-items-center rounded-full bg-[rgb(var(--state-success-bg))] text-[rgb(var(--state-success-fg))]">
-          <Check className="h-7 w-7" />
-        </span>
+        <Check aria-hidden="true" className="mb-2 h-10 w-10 text-[rgb(var(--state-success-fg))]" />
         <p className="m-0 text-3xl font-bold tabular-nums text-[rgb(var(--text-primary))]">{money(total)}</p>
         <p className="m-0 text-base text-[rgb(var(--text-secondary))]">{isWalletMethod(snapshot.method) ? k('received_wallet', { name: snapshot.name, method: manualMethodLabel(t, snapshot.method) }) : k(`received_${snapshot.method}`, { name: snapshot.name })}</p>
         <p className="m-0 text-sm text-[rgb(var(--text-tertiary))]">
@@ -77,7 +75,7 @@ export function PaymentDone({
       {result.failed && (
         <p role="alert" className="m-0 flex gap-2 rounded-xl bg-[rgb(var(--state-danger-bg))] px-4 py-3 text-sm text-[rgb(var(--state-danger-fg))]">
           <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 flex-none" />
-          {t('takePayment.paid.partly', { count: result.failed.left, message: result.failed.message })}
+          {result.failed.unsure ? t('heldPayment.partly', { count: result.failed.left }) : t('takePayment.paid.partly', { count: result.failed.left, message: result.failed.message })}
         </p>
       )}
 
