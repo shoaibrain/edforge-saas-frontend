@@ -49,6 +49,7 @@ import { openingSegment, segmentsFor, showsSegmentControl, sortIntoSegments, typ
 import { ThreadPane } from './ThreadPane'
 import { readUnsent, threadKey, useUnsentChanges, type ThreadUnsent } from './unsent'
 import { useAbout } from './useAbout'
+import { AnswerForm } from './AnswerForm'
 import { NewConversation } from './NewConversation'
 import { Supervised } from './Supervised'
 import { useMyParty } from './useMyParty'
@@ -203,6 +204,10 @@ function Messages({ schoolId, persona }: { schoolId: string; persona: MessagesPe
       {body}
     </div>
   )
+
+  if (search.view === 'form') {
+    return <AnswerForm schoolId={schoolId} formId={openId} childId={typeof search.about === 'string' && search.about ? search.about : undefined} when={when} onOpen={(c, about) => go({ view: 'form', c, about })} />
+  }
 
   if (search.view === 'notice') {
     return (
