@@ -31,7 +31,7 @@ export function DayView({ day, today, events, status, onSelectEvent, className }
           {heading}
           {day === today && <span className="font-normal text-[rgb(var(--text-secondary))]"> · {text.t('today', 'Today')}</span>}
         </h2>
-        <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{text.adDay(day, true)}</p>
+        {text.adDay(day) && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{text.adDay(day, true)}</p>}
         {status && <p className="m-0 mt-1 text-base text-[rgb(var(--text-primary))]">{status}</p>}
       </div>
       {allDay.length > 0 && (

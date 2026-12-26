@@ -1,7 +1,7 @@
-/** Words and BS date parts the calendar pages share (#717 CA-02, CA-05). */
+/** Words and dates the calendar pages share (#717 CA-02, CA-05), counted the way the school counts them. */
 import { useMemo } from 'react'
 import { useTranslation } from '@edforge/i18n'
-import { adMonthShort, bsMonthName, bsOf, localDigits, weekdayName } from '@edforge/date-utils'
+import { adMonthShort, localDigits, schoolMonths, useSchoolSettings, weekdayName } from '@edforge/date-utils'
 import type { NonInstructionalReason, SourceWords } from '../../lib/calendar/source'
 
 export const weekdayOf = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay()
@@ -9,9 +9,15 @@ export const weekdayOf = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00
 export function usePageText() {
   const { t, i18n } = useTranslation('calendar')
   const lang = i18n.language
+  const system = useSchoolSettings()?.calendarSystem ?? 'gregorian'
   return useMemo(() => {
     const ne = /^ne(\b|[-_])/i.test(lang ?? '')
     const n = (value: string | number) => localDigits(value, lang)
+    const months = schoolMonths(system)
+    // As the grids read it: only a school that says Gregorian is one.
+    const nepali = months.system === 'bikram_sambat'
+    // A second, Gregorian date is written only beside a Bikram Sambat one.
+    const dual = nepali
     const words: SourceWords = {
       closed: (reason: NonInstructionalReason) => t(`closed.${reason}`, { defaultValue: 'Closed' }),
       examWeek: (term: string) => t('terms.examWeek', { term }),
@@ -20,38 +26,49 @@ export function usePageText() {
       onLeave: (count: number, names: readonly string[]) =>
         names.length > 0 ? t('leave.named', { names: names.join(', ') }) : t('leave.count', { count, n: localDigits(count, lang) }),
     }
-    /** "16 Mangsir 2083", or without the year. */
-    const bsDay = (iso: string, withYear = true) => {
-      const bs = bsOf(iso)
-      if (!bs) return iso
-      const text = `${n(bs.day)} ${bsMonthName(bs.month, lang)}`
-      return withYear ? `${text} ${n(bs.year)}` : text
+    /** "16 Mangsir 2083" or "December 1, 2026", or without the year. */
+    const day = (iso: string, withYear = true) => {
+      const date = months.of(iso)
+      if (!date) return iso
+      const month = months.monthName(date.month, lang)
+      if (!nepali) return withYear ? `${month} ${n(date.day)}, ${n(date.year)}` : `${month} ${n(date.day)}`
+      const text = `${n(date.day)} ${month}`
+      return withYear ? `${text} ${n(date.year)}` : text
     }
-    const bsSpan = (start: string, end?: string) => {
-      if (!end || end === start) return bsDay(start)
-      const a = bsOf(start)
-      const b = bsOf(end)
+    const span = (start: string, end?: string) => {
+      if (!end || end === start) return day(start)
+      const a = months.of(start)
+      const b = months.of(end)
       if (a && b && a.year === b.year && a.month === b.month) {
-        return t('span.sameMonth', { from: n(a.day), to: n(b.day), month: bsMonthName(a.month, lang) })
+        const month = months.monthName(a.month, lang)
+        return nepali ? t('span.sameMonth', { from: n(a.day), to: n(b.day), month }) : `${month} ${n(a.day)} – ${n(b.day)}`
       }
-      return t('span.twoMonths', { from: bsDay(start, false), to: bsDay(end, false) })
+      return t('span.twoMonths', { from: day(start, false), to: day(end, false) })
     }
-    /** "Dec 1", or "Dec 1, 2026". */
+    /** "Dec 1", or "Dec 1, 2026"; empty for a Gregorian school. */
     const adDay = (iso: string, withYear = false) => {
+      if (!dual) return ''
       const text = `${adMonthShort(Number(iso.slice(5, 7)), lang)} ${n(Number(iso.slice(8, 10)))}`
       return withYear ? `${text}, ${n(iso.slice(0, 4))}` : text
     }
     /** "Nov 29 – Dec 5, 2026", with both years when the span crosses the AD new year. */
     const adSpan = (start: string, end: string) =>
-      t('adRange', { from: adDay(start, start.slice(0, 4) !== end.slice(0, 4)), to: adDay(end, true) })
-    /** "14 – 20 Mangsir 2083", "28 Mangsir – 4 Poush 2083", "28 Chaitra 2083 – 3 Baishakh 2084". */
+      !dual ? '' : t('adRange', { from: adDay(start, start.slice(0, 4) !== end.slice(0, 4)), to: adDay(end, true) })
+    /** "14 – 20 Mangsir 2083", "December 6 – 12, 2026", or across months and years. */
     const weekTitle = (start: string, end: string) => {
-      const a = bsOf(start)
-      const b = bsOf(end)
+      const a = months.of(start)
+      const b = months.of(end)
       if (!a || !b) return ''
-      if (a.year !== b.year) return t('weekTitle.twoYears', { from: bsDay(start), to: bsDay(end) })
-      if (a.month !== b.month) return t('weekTitle.twoMonths', { from: bsDay(start, false), to: bsDay(end, false), year: n(b.year) })
-      return t('weekTitle.sameMonth', { from: n(a.day), to: n(b.day), month: bsMonthName(a.month, lang), year: n(a.year) })
+      if (a.year !== b.year) return t('weekTitle.twoYears', { from: day(start), to: day(end) })
+      if (a.month !== b.month) {
+        return nepali
+          ? t('weekTitle.twoMonths', { from: day(start, false), to: day(end, false), year: n(b.year) })
+          : `${day(start, false)} – ${day(end, false)}, ${n(b.year)}`
+      }
+      const month = months.monthName(a.month, lang)
+      return nepali
+        ? t('weekTitle.sameMonth', { from: n(a.day), to: n(b.day), month, year: n(a.year) })
+        : `${month} ${n(a.day)} – ${n(b.day)}, ${n(a.year)}`
     }
     return {
       t,
@@ -62,14 +79,18 @@ export function usePageText() {
       ne,
       n,
       words,
-      bsDay,
-      bsSpan,
-      monthYear: (year: number, month: number) => `${bsMonthName(month, lang)} ${n(year)}`,
+      months,
+      nepali,
+      day,
+      span,
+      /** A stretch of days under a title that names no dates: the Gregorian one beside a Bikram Sambat calendar. */
+      rangeLine: (start: string, end: string) => (nepali ? adSpan(start, end) : weekTitle(start, end)),
+      monthYear: (year: number, month: number) => `${months.monthName(month, lang)} ${n(year)}`,
       /** "Term 2 and Term 3". */
       list: (items: readonly string[]) => new Intl.ListFormat(ne ? 'ne' : 'en', { type: 'conjunction' }).format(items),
       weekday: (iso: string, form: 'long' | 'short' = 'short') => weekdayName(weekdayOf(iso), lang, form),
     }
-  }, [t, lang])
+  }, [t, lang, system])
 }
 
 export type PageText = ReturnType<typeof usePageText>
