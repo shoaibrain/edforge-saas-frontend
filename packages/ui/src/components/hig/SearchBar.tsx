@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { cn, focusRingInset } from '../../utils'
 import { SERVER_SEARCH_DEBOUNCE_MS, SERVER_SEARCH_MIN_CHARS } from '../data-table/hooks/useServerSearch'
+import { SearchPill } from '../page-kit/SearchPill'
 import { useHigLabels } from './labels'
 
 export interface SearchBarProps {
@@ -36,9 +37,8 @@ export interface SearchBarProps {
   /** The longest search the server accepts. */
   maxLength?: number
   /**
-   * `field` (default): the phone's 44-high filled field. `pill`: the P-2
-   * board's 40-high outlined toolbar pill, the same shape as PillSelect and
-   * the chips beside it (ListToolbar `layout="desktop"`).
+   * `field` (default): the phone's 44-high filled field. `pill`: a toolbar's
+   * search, SearchPill (ListToolbar `layout="desktop"`).
    */
   shape?: 'field' | 'pill'
   className?: string
@@ -105,18 +105,31 @@ export function SearchBar({
     inputRef.current?.focus()
   }
 
-  const pill = shape === 'pill'
+  // A toolbar's search is the one shared box; `field` is the phone list's own 44-high one.
+  if (shape === 'pill') {
+    return (
+      <div role="search" className={cn('flex items-center', className)}>
+        <SearchPill
+          value={draft}
+          onChange={setDraft}
+          onClear={clear}
+          inputRef={inputRef}
+          inputMode={inputMode === 'numeric' ? 'numeric' : 'search'}
+          autoFocus={autoFocus}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          label={ariaLabel}
+          clearLabel={labels.clearSearch}
+          className="min-w-0 flex-1"
+        />
+      </div>
+    )
+  }
+
   return (
     <div role="search" className={cn('flex items-center gap-2', className)}>
-      <div
-        className={cn(
-          'flex min-w-0 flex-1 items-center',
-          pill
-            ? 'h-10 touch:h-11 rounded-full border border-[rgb(var(--border-primary)/0.45)] bg-[rgb(var(--background-secondary))] ps-4 focus-within:ring-2 focus-within:ring-[rgb(var(--border-focus))] focus-within:ring-offset-1'
-            : 'h-11 rounded-xl bg-[rgb(var(--background-tertiary))] ps-3',
-        )}
-      >
-        <Search aria-hidden="true" className={cn('flex-none text-[rgb(var(--text-tertiary))]', pill ? 'h-4 w-4' : 'h-4.5 w-4.5')} />
+      <div className="flex h-11 min-w-0 flex-1 items-center rounded-xl bg-[rgb(var(--background-tertiary))] ps-3">
+        <Search aria-hidden="true" className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-tertiary))]" />
         <label htmlFor={id} className="sr-only">
           {ariaLabel ?? placeholder}
         </label>
@@ -133,23 +146,16 @@ export function SearchBar({
           maxLength={maxLength}
           placeholder={placeholder}
           onChange={(e) => setDraft(e.target.value)}
-          className={cn(
-            'min-w-0 flex-1 border-0 bg-transparent px-2 text-[rgb(var(--text-primary))] focus:outline-none [&::-webkit-search-cancel-button]:hidden',
-            pill ? 'h-10 text-sm touch:h-11 placeholder:text-[rgb(var(--text-tertiary))]' : 'h-11 text-base placeholder:text-[rgb(var(--text-secondary))]',
-          )}
+          className="h-11 min-w-0 flex-1 border-0 bg-transparent px-2 text-base text-[rgb(var(--text-primary))] placeholder:text-[rgb(var(--text-secondary))] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         {draft.length > 0 && (
           <button
             type="button"
             onClick={clear}
             aria-label={labels.clearSearch}
-            className={cn(
-              'grid flex-none place-items-center border-0 bg-transparent text-[rgb(var(--text-tertiary))]',
-              pill ? 'h-10 w-10 rounded-full touch:h-11 touch:w-11' : 'h-11 w-11 rounded-xl',
-              focusRingInset,
-            )}
+            className={cn('grid h-11 w-11 flex-none place-items-center rounded-xl border-0 bg-transparent text-[rgb(var(--text-tertiary))]', focusRingInset)}
           >
-            <X aria-hidden="true" className={pill ? 'h-3.5 w-3.5' : 'h-4.5 w-4.5'} />
+            <X aria-hidden="true" className="h-4.5 w-4.5" />
           </button>
         )}
       </div>
