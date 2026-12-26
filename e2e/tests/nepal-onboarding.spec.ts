@@ -58,7 +58,11 @@ test.describe('Nepal school onboarding', () => {
     await toWorkspaceStep(page)
 
     await expect(page.getByText('Configured for Nepal')).toBeVisible()
-    for (const value of ['NPR', 'Bikram Sambat', 'Asia/Kathmandu', 'South Asian (10,00,000)']) {
+    // Currency and time zone are choosers, already set; the other two are only shown.
+    for (const value of ['NPR', 'Asia/Kathmandu']) {
+      await expect(page.locator('select', { has: page.locator(`option[value="${value}"]`) })).toHaveValue(value)
+    }
+    for (const value of ['Bikram Sambat', 'South Asian (10,00,000)']) {
       await expect(page.getByText(value).first()).toBeVisible()
     }
     await page.getByRole('button', { name: 'Confirm & Continue' }).click()

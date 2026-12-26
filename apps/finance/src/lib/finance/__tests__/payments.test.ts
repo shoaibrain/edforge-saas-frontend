@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isVoided, keptAmount, paymentDay, paymentMethod, type PaymentFigures } from '../payments'
+import { drawerOn, isVoided, keptAmount, paymentDay, paymentMethod, type PaymentFigures } from '../payments'
 
 const TZ = 'Asia/Kathmandu'
 const pay = (o: Partial<PaymentFigures>): PaymentFigures => ({
@@ -33,6 +33,15 @@ describe('payments', () => {
   it('maps gateways to methods', () => {
     expect(paymentMethod('bank_transfer')).toBe('bank_transfer')
     expect(paymentMethod('esewa')).toBe('online')
+  })
+  it('counts the drawer as cash in minus completed cash refunds that day', () => {
+    const d = drawerOn('2026-11-20', [
+      pay({ amount: 94450 }),
+      pay({ amount: 67150, status: 'partially_refunded', paidAt: '2026-11-19T04:00:00Z', refunds: [{ amount: 27150, status: 'completed', refundedAt: '2026-11-20T05:00:00Z', createdAt: '2026-11-20T05:00:00Z' }] }),
+      pay({ gateway: 'bank_transfer', amount: 3000 }),
+      pay({ amount: 1500, status: 'cancelled', metadata: { voidedAt: 'x' } }),
+    ], TZ)
+    expect(d).toEqual({ cashIn: 94450, cashRefunded: 27150, inDrawer: 67300 })
   })
 })
 

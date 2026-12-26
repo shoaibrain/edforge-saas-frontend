@@ -153,7 +153,7 @@ function Payments({ schoolId }: { schoolId: string }) {
   const sendPapers = useSendPapers(schoolId)
   const reversals = usePaymentReversals(schoolId, { personas, rulesOn, askLive, approver, money })
   const deciding = useWaitingMoney(schoolId, { on: seesWaiting && data.waiting.length > 0, decides: decides(refundRight), nameOf: staffName, money })
-  const take = () => void navigate({ to: '/payments/record' })
+  const take = () => void navigate({ to: '/counter' })
   const print = (p: Payment) => download.mutate({ schoolId, paymentId: p.id, receiptNumber: p.receiptNumber ?? undefined })
   const shareOne = (p: Payment) =>
     share.mutate(

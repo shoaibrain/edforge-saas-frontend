@@ -61,9 +61,9 @@ for (const size of SIZES) {
 
     test('Take a payment: the page title, then the find field', async ({ page }) => {
       await mockFinanceApi(page)
-      await page.goto('/finance/payments/record')
-      await expect(page.getByRole('heading', { level: 1, name: 'Take a payment' })).toBeVisible()
-      const find = page.getByRole('combobox').or(page.getByRole('textbox')).first()
+      await page.goto('/finance/counter')
+      await expect(page.getByRole('heading', { level: 1, name: 'Who is paying?' })).toBeVisible()
+      const find = page.getByRole('searchbox').first()
       expect(await bottomOf(page, find)).toBeLessThanOrEqual(size.height)
     })
 

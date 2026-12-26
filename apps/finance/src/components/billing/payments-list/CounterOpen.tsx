@@ -37,7 +37,7 @@ export function CounterOpen({ schoolId, today, money, canTake }: CounterOpenProp
   const owing = useStudentAccountsInfinite(schoolId, { hasOutstandingBalance: true, enrollment: 'active' })
   const expected = useMemo(() => expectedToday(owing.items, today), [owing.items, today])
 
-  const pay = (search: { studentId?: string; familyId?: string }) => void navigate({ to: '/payments/record', search: search as never })
+  const pay = (search: { studentId?: string; familyId?: string }) => void navigate({ to: '/counter', search: search as never })
   return (
     <section className="mb-6 grid grid-cols-[minmax(0,1fr)] items-start md:gap-7 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div>
@@ -92,13 +92,13 @@ function Expected({ schoolId, account: a, money, canTake }: { schoolId: string; 
   const open = (event: MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    if (canTake) void navigate({ to: '/payments/record', search: { studentId: a.studentId } as never })
+    if (canTake) void navigate({ to: '/counter', search: { studentId: a.studentId } as never })
     else void navigate({ to: '/accounts/$studentId', params: { studentId: a.studentId }, search: {} as never })
   }
   return (
     <li className="flex items-center">
       <a
-        href={canTake ? `/finance/payments/record?studentId=${encodeURIComponent(a.studentId)}` : `/finance/accounts/${encodeURIComponent(a.studentId)}`}
+        href={canTake ? `/finance/counter?studentId=${encodeURIComponent(a.studentId)}` : `/finance/accounts/${encodeURIComponent(a.studentId)}`}
         onClick={open}
         className="flex min-h-14 w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-[rgb(var(--text-primary))] no-underline hover:bg-[rgb(var(--background-tertiary)/0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[rgb(var(--border-focus))]"
       >

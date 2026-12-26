@@ -271,7 +271,7 @@ describe('Payments on the sample school', () => {
     goOffline()
     expect(screen.getByText(/Taking a payment needs a connection\.$/)).toBeTruthy()
     expect(screen.queryByRole('combobox')).toBeNull()
-    expect(document.querySelector('a[href*="/payments/record"]')).toBeNull()
+    expect(document.querySelector('a[href*="/finance/counter"]')).toBeNull()
   })
 
   const off = (name: RegExp) => screen.getAllByRole('button', { name }).every((b) => (b as HTMLButtonElement).disabled)

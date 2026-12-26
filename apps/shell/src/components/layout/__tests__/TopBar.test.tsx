@@ -56,7 +56,10 @@ vi.mock('@edforge/ui', async (importOriginal) => {
   }
 })
 vi.mock('../../../hooks/useSidebarModule', () => ({
-  useSidebarModule: () => ({ moduleId: state.pathname.startsWith('/academics') ? 'academics' : 'home', isSubModule: false, config: { title: 'Home', groups: [] } }),
+  useSidebarModule: () =>
+    state.pathname.startsWith('/people')
+      ? { moduleId: 'people', isSubModule: true, config: { title: 'People', groups: [{ items: [{ id: 'staff', label: 'Staff' }] }] } }
+      : { moduleId: state.pathname.startsWith('/academics') ? 'academics' : 'home', isSubModule: false, config: { title: 'Home', groups: [] } },
   useActiveNavItem: () => null,
   usePathname: () => state.pathname,
 }))
@@ -160,6 +163,20 @@ describe('Today: a root screen titled "Today" (SH-2, FS-7)', () => {
     state.pathname = '/settings/security'
     show()
     expect(screen.queryByRole('heading', { name: /^Today/ })).not.toBeInTheDocument()
+  })
+
+  it('a record page on the phone has nothing over it: it names itself and the dock goes back', () => {
+    state.pathname = '/people/staff/s03'
+    const { container } = show()
+    const section = container.textContent
+    expect(section).not.toBe('')
+    let handle!: ReturnType<typeof publishDockPlace>
+    act(() => {
+      handle = publishDockPlace({ shape: 'record', kind: 'Staff' })
+    })
+    expect(container).toBeEmptyDOMElement()
+    act(() => handle.release())
+    expect(container.textContent).toBe(section)
   })
 
   it('a pushed page draws its own bar: the shell draws none', () => {
