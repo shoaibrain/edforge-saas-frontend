@@ -157,6 +157,8 @@
     "loading": "Loading today…"
   },
   "parentToday": {
+    "noSchool": "No school today",
+    "noSchoolNamed": "No school today, {{day}}",
     "pages": "{{name}}'s pages",
     "page": {
       "attendance": "Attendance",
