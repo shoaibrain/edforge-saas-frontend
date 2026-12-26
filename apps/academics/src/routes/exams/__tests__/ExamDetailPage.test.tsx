@@ -16,6 +16,8 @@ const search = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 const params = vi.hoisted(() => ({ current: { examId: 'mid' } as Record<string, string> }))
 const flags = vi.hoisted(() => ({ current: {} as Record<string, boolean> }))
 const toast = vi.hoisted(() => ({ info: vi.fn(() => 'id'), success: vi.fn(), error: vi.fn(), dismiss: vi.fn() }))
+// A school without score sheets keeps these pages.
+vi.mock('@edforge/api-client/hooks', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useExamScoreSheets: () => ({ state: 'off', data: undefined, error: null, refetch: vi.fn() }) }))
 vi.mock('sonner', () => ({ toast }))
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), useSearch: () => search.current, useParams: () => params.current }))
 vi.mock('../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
