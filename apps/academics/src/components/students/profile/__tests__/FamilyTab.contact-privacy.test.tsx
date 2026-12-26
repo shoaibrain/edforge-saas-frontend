@@ -15,6 +15,10 @@ vi.mock('@edforge/i18n', () => ({ useTranslation: () => ({ t: (key: string) => k
 
 vi.mock('../../../../hooks/usePresenceSummary', () => ({ usePresenceSummary: () => ({ data: undefined }) }))
 
+// Own-record marks only here; FamilyTab.sibling-restriction holds the brothers' and sisters' rule.
+vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : 'allowed') }))
+
+import { ABACContext } from '@edforge/abac'
 import { FamilyTab } from '../FamilyTab'
 
 type Guardian = NonNullable<StudentProfileResponseDto['guardians']>[number]
@@ -58,5 +62,16 @@ describe('FamilyTab guardian contact marker', () => {
     render(<FamilyTab student={student([guardian({ phone: '+9779800000001' })])} canEdit={false} />)
     expect(screen.queryByText('guardian.contactRestricted')).not.toBeInTheDocument()
     expect(screen.queryByText('guardian.contactHidden')).not.toBeInTheDocument()
+  })
+
+  it('never tells a family that an adult is restricted', () => {
+    const own = student([guardian({ phone: '+9779800000001', contactRestricted: true })])
+    render(
+      <ABACContext.Provider value={{ user: { globalRole: 'Parent' } } as never}>
+        <FamilyTab student={own} canEdit={false} />
+      </ABACContext.Provider>,
+    )
+    expect(screen.queryByText('guardian.contactRestricted')).not.toBeInTheDocument()
+    expect(screen.queryByText(/9779800000001/)).not.toBeInTheDocument()
   })
 })

@@ -5,22 +5,23 @@
  */
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Banknote, CircleCheck, FileText, Lock, Receipt, Search, Undo2 } from 'lucide-react'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useFinanceFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, ConfirmSheet, ErrorState, OfflineBanner, OverviewNeeds, OverviewPair, OverviewPill, OverviewSection, OverviewTask, Skeleton, SkeletonRow, buttonVariants, cn, type NeedRow, useOnlineStatus } from '@edforge/ui'
 import { PlainInput } from '@edforge/ui/forms'
 import { useFramePage } from '@edforge/config/dock-place'
-import { localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
+import { formatSchoolTime, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { Trans, useTranslation } from '@edforge/i18n'
 import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useAuthStore } from '../../../stores/auth.store'
 import { longDay } from '../long-day'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
-import { drawerOf, methodOf } from './model/accountant-today'
+import { drawerOf, methodOf, hasTime } from './model/accountant-today'
 import { paymentsTaken } from './model/leader-page'
 import { clock } from './model/words'
 import { useAccountantToday } from './useAccountantToday'
+import { dayIn } from './useReceiptsToday'
 import { useSchoolClock } from './useSchoolClock'
 import { useTermName } from './useTermName'
 
@@ -30,15 +31,14 @@ const LATEST = 3
 
 const tile = (icon: ReactNode) => <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-area-finance-soft text-area-finance-ink">{icon}</span>
 
-function useStamps(timeZone: string | undefined) {
+function useStamps(timeZone: string | undefined, language: string) {
   return useMemo(() => {
-    const day = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone })
     const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })
     return {
-      dayOf: (iso: string) => day.format(new Date(iso)),
-      timeOf: (iso: string) => clock(time.format(new Date(iso))),
+      dayOf: dayIn(timeZone),
+      timeOf: (iso: string) => (language.startsWith('ne') ? formatSchoolTime(iso, { timeZone, language }) : clock(time.format(new Date(iso)))),
     }
-  }, [timeZone])
+  }, [timeZone, language])
 }
 
 function Counter({ counter, accounts }: { counter: string; accounts: string | null }) {
@@ -88,14 +88,21 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
   const now = useSchoolClock(zone)
   const term = useTermName(schoolId, today)
   const money = useWholeMoney()
-  const { dayOf, timeOf } = useStamps(zone)
+  const { dayOf, timeOf } = useStamps(zone, i18n.language)
   const check = usePermissionCheck()
   const canMoney = check({ action: 'view', resource: 'billing', schoolId })
   const userId = useAuthStore((s) => s.user?.id)
   const drawerCloses = useFinanceFlag('finS6Contracts')
   const navigate = useNavigate()
   const read = useAccountantToday(schoolId, today, dayOf, canMoney)
-  const [asking, setAsking] = useState(false)
+  // Search's "Send receipts" opens this page already asking.
+  const fromSearch = useRouterState({ select: (s) => (s.location.search as { receipts?: string }).receipts === 'send' })
+  const [asked, setAsking] = useState(false)
+  const asking = asked || fromSearch
+  const closeAsking = () => {
+    setAsking(false)
+    if (fromSearch) void navigate({ to: '/home', replace: true })
+  }
   const online = useOnlineStatus()
   const readAt = useRef<string | null>(null)
   if (online && read.till.data) readAt.current = now
@@ -153,7 +160,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
     const unsent = read.unsent?.ids.includes(p.id)
     return {
       key: p.id, round: true, lead: <Avatar name={p.studentName?.split(',')[0] ?? ''} personKind="student" />, title: p.studentName ?? '',
-      sub: [t(`accountantToday.method.${method}`), p.paidAt ? timeOf(p.paidAt) : undefined, unsent ? t('accountantToday.notSent') : undefined].filter(Boolean).join(' · '),
+      sub: [t(`accountantToday.method.${method}`), hasTime(p.paidAt) ? timeOf(p.paidAt) : undefined, unsent ? t('accountantToday.notSent') : undefined].filter(Boolean).join(' · '),
       subTone: unsent ? ('warning' as const) : undefined,
       value: money(p.amount), strong: true,
       href: href('receipt', { paymentId: p.id }) ?? undefined,
@@ -170,7 +177,7 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
 
   return (
     <>
-      <PageTitle title={t('familyToday.title')} line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title={t('familyToday.title')} line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
       </div>
@@ -219,8 +226,8 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
                 <p className="m-0 mb-1.5 mt-0.5 text-phone-footnote leading-4.5 text-text-secondary">
                   {[
                     t('accountantToday.inPayments', { count: paidCount, n: n(paidCount) }),
-                    read.complete && drawer.by.length ? drawer.by.map((b) => t(`accountantToday.by.${b.method}`, { n: n(b.count) })).join(', ') : undefined,
-                    read.complete && drawer.since ? t('accountantToday.since', { time: timeOf(drawer.since) }) : undefined,
+                    drawer.by.length ? drawer.by.map((b) => t(`accountantToday.by.${b.method}`, { n: n(b.count) })).join(', ') : undefined,
+                    drawer.since ? t('accountantToday.since', { time: timeOf(drawer.since) }) : undefined,
                   ].filter(Boolean).join(' · ')}
                 </p>
                 {drawerCloses && to.payments && (
@@ -248,9 +255,9 @@ export function AccountantPage({ schoolId, href }: { schoolId: string; href: Hre
               confirmLabel={t('accountantToday.sendReceipts', { count: read.unsent.ids.length, n: n(read.unsent.ids.length) })}
               busy={read.send.isPending}
               error={read.send.isError ? t('accountantToday.sendFailed') : undefined}
-              onCancel={() => { read.send.reset(); setAsking(false) }}
+              onCancel={() => { read.send.reset(); closeAsking() }}
               onConfirm={() => read.send.mutate((read.unsent?.ids ?? []).map((id) => ({ kind: 'receipt' as const, id })), {
-                onSuccess: (results) => { if (results.every((r) => r.status === 'sent' || r.status === 'already_sent')) setAsking(false) },
+                onSuccess: (results) => { if (results.every((r) => r.status === 'sent' || r.status === 'already_sent')) closeAsking() },
               })}
             />
           )}

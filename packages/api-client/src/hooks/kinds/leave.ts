@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 /**
  * Leave, for staff and for students. A staff request is decided by a leader;
- * a student's by a leader or the class teacher. Own staff leave (ask for it,
- * see it, cancel it) waits on edforge #2374.
+ * a student's by a leader or the class teacher. A person asks for and cancels
+ * their own while the school's `acadStaffSelfLeave` switch is on.
  */
 import type {
   ApproveLeaveDto,
@@ -24,7 +24,6 @@ import { apiGet, apiPatch, apiPost } from '../../index'
 import { askStudentLeave, decideStudentLeave, listLeaveQueue, listStudentLeave, studentLeaveKeys, type StudentLeaveQueueQuery } from '../../school-life/student-leave'
 import { metaFor, seg, useKindRead, useKindWrite, type Access, type Id } from './read'
 import { timetableKeys } from './timetable'
-import type { WaitingLeave } from './unpublished'
 import { countKeys } from '../useCounts'
 
 const quiet = metaFor()
@@ -101,7 +100,7 @@ function useHeld<T>(queryKey: QueryKey, queryFn: () => Promise<T>, canRead: bool
 export function useStaffLeaveWaitingHeld(schoolId: Id, today: string, { canRead = true }: Access = {}): number | undefined {
   const range = waitingLeaveRange(today)
   const may = canRead && !!schoolId
-  const summary = useHeld(countKeys.staffSummary(schoolId), () => apiGet<StaffSummaryDto & WaitingLeave>('/staff/summary', { schoolId }, quiet), may)
+  const summary = useHeld(countKeys.staffSummary(schoolId), () => apiGet<StaffSummaryDto>('/staff/summary', { schoolId }, quiet), may)
   const list = useHeld(leaveKeys.school(schoolId, range), () => readSchoolLeave(schoolId, range), may)
   const unfiltered = { from: range.from, to: range.to }
   const all = useHeld(leaveKeys.school(schoolId, unfiltered), () => readSchoolLeave(schoolId, unfiltered), may)
@@ -147,7 +146,7 @@ export function useStaffLeaveRequest(staffId: Id, leaveId: Id, { canRead }: Acce
 type StaffLeaveRef = { staffId: string; leaveId: string }
 const leavePath = ({ staffId, leaveId }: StaffLeaveRef, action: 'approve' | 'reject' | 'cancel') => `/staff/${seg(staffId)}/leave/${seg(leaveId)}/${action}`
 
-/** The office records leave for a staff member. It starts out waiting for a decision. */
+/** The office records leave for a staff member, or a person asks for their own. It starts out waiting for a decision. */
 export function useRecordStaffLeave() {
   return useKindWrite(({ staffId, ...body }: CreateLeaveRequestDto & { staffId: string }) => apiPost<LeaveRequestResponseDto>(`/staff/${seg(staffId)}/leave`, body, quiet), staffTouched)
 }

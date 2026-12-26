@@ -61,7 +61,11 @@ export function gradeRank(code: string): number {
 }
 
 export function nearlyFull(students: number, capacity: number | null): boolean {
-  return !!capacity && capacity > 0 && students / capacity >= 0.9
+  return !!capacity && capacity > 0 && students <= capacity && students / capacity >= 0.9
+}
+
+export function overCapacity(students: number, capacity: number | null): boolean {
+  return !!capacity && capacity > 0 && students > capacity
 }
 
 const NE_LETTERS = 'कखगघङचछजझञ'
@@ -159,7 +163,8 @@ export function classGroups(
 }
 
 /** What each preset keeps. `mismatch` is the classes with a student whose enrolled grade isn't the class's grade. */
-export function matchesPreset(row: ClassRow, preset: string | undefined, mismatch: ReadonlySet<string>): boolean {
+export function matchesPreset(row: ClassRow, preset: string | undefined, mismatch: ReadonlySet<string>, noWork: Pick<ReadonlySet<string>, 'has'> = new Set()): boolean {
+  if (preset === 'nowork') return noWork.has(row.id)
   if (preset === 'marked') return row.today === 'taken'
   if (preset === 'not') return row.today === 'notTaken'
   if (preset === 'tofix') return !row.teacherName || mismatch.has(row.id)

@@ -19,6 +19,8 @@ import { useDiscardConfirm } from '../../common/useDiscardConfirm'
 import { useTenantContext } from '@edforge/forms'
 import { phoneFormatForArchetype } from '@aibrains/shared-types'
 import { useUpdateStudent } from '../../../hooks'
+import { useActiveSchoolId } from '../../../stores/app.store'
+import { guardiansNow } from '../../../lib/school/guardians-now'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
 import type { StudentProfileResponseDto } from '@aibrains/shared-types'
@@ -74,6 +76,7 @@ export function AddGuardianModal({
   const { t } = useAcademicsI18n()
   const firstInputRef = useRef<HTMLInputElement>(null)
   const updateMutation = useUpdateStudent()
+  const schoolId = useActiveSchoolId()
 
   // Sprint A.15 — archetype-aware phone format hint (e.g., +977 for PABSON).
   const { archetype, country } = useTenantContext()
@@ -124,7 +127,6 @@ export function AddGuardianModal({
   const { requestClose: handleClose, sheet: discardSheet } = useDiscardConfirm(isDirty, onClose)
 
   const onSubmit = handleSubmit(async (data) => {
-    const existingGuardians = student.guardians || []
     const newGuardian = {
       firstName: data.firstName,
       lastName: data.lastName,
@@ -137,6 +139,7 @@ export function AddGuardianModal({
     }
 
     try {
+      const existingGuardians = await guardiansNow(student.studentId, schoolId)
       await updateMutation.mutateAsync({
         studentId: student.studentId,
         data: {
@@ -148,6 +151,7 @@ export function AddGuardianModal({
       onClose()
     } catch (error) {
       const parsed = parseApiError(error as Error)
+      if (!parsed.fieldErrors) toast.error(t('studentProfile.guardian.notSaved'))
       if (parsed.fieldErrors) {
         Object.entries(parsed.fieldErrors).forEach(([field, message]) => {
           setError(field as keyof GuardianFormData, { message })

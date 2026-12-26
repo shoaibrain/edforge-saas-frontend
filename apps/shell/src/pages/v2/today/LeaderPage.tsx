@@ -33,6 +33,8 @@ import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
 import { longDay } from '../long-day'
 import { useFramePage } from '@edforge/config/dock-place'
+import { dayHref } from './day-href'
+import { useSchedulingAccess } from '../../../lib/scheduling/access'
 
 const GLYPH: Record<JobGlyph, ReactNode> = {
   payment: <Banknote aria-hidden="true" />,
@@ -85,17 +87,19 @@ function staffBlock(away: StaffAway, href: PlaceHref): LeaderTodayView['blocks']
   }]
 }
 
+const NEW_EVENT = '/academics/setup/year?select=event:new'
+
 function weekBlock(week: ThisWeek, href: PlaceHref, calm: boolean): LeaderTodayView['blocks'] {
   if (week.state === 'failed') return [{ key: 'week', title: WEEK_TITLE, rows: [], failed: { what: 'this week’s events', retry: week.retry } }]
   if (week.state === 'loading') return [{ key: 'week', title: WEEK_TITLE, rows: [], loading: true }]
   if (week.state !== 'ready' || !week.view) return []
   const v = calm ? calmWeek(week.view) : week.view
-  const day = href('calendar/day') ?? undefined
+  const calendar = href('calendar/day')
   return [{
     key: 'week',
     title: WEEK_TITLE,
     summary: v.summary,
-    rows: v.rows.map((r) => ({ key: r.key, date: { day: r.day, date: r.date }, title: r.title, sub: r.sub, href: day })),
+    rows: v.rows.map((r) => ({ key: r.key, date: { day: r.day, date: r.date }, title: r.title, sub: r.sub, href: dayHref(calendar, r.on) })),
     // Until the calendar opens at a week, "See the calendar" opens the calendar.
     foot: footOf(v.foot && { ...v.foot, to: href(v.foot.to) ? v.foot.to : 'calendar/day' }, href),
   }]
@@ -131,9 +135,11 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const money = useWholeMoney()
   const canMoney = persona !== 'vice-principal' && check({ action: 'view', resource: 'billing', schoolId })
   const canStaff = check({ action: 'view', resource: 'staff', schoolId })
+  const { canEditCalendar } = useSchedulingAccess(schoolId)
 
   const year = useHomeAcademicYear(schoolId)
   const yearId = year.data?.yearId
+  const { isError: yearFailed, refetch: askYear } = year
   const enrolled = useStudentsEnrolled(schoolId, yearId)
   const attendance = useAttendanceToday(schoolId, yearId, today)
   const staff = useStaffToday(schoolId, { canRead: canStaff })
@@ -183,7 +189,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     const office = canMoney && persona === 'admin'
     const exams = persona !== 'admin' && toWrite ? examsToWriteNeed(toWrite, today) : null
     // Nothing on the day asks anything of the leader, and every exam paper is known to be written.
-    const calm = !!toWrite && !exams && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
+    // With no current year read, the overview is never asked, so a failed year read is a failed attendance read.
+    const attendanceRetry = yearFailed ? () => void askYear() : day.attendanceFailed
+    const calm = !!toWrite && !exams && !attendanceRetry && day.state === 'ready' && day.rows.every((r) => r.items.every((it) => !it.action && it.tone !== 'warning'))
     const need = office && !quiet ? lateBillsNeed(late.count, late.amount, money, oldest.data?.items?.[0]?.daysLate) : null
     const collecting = office && !collected.data && !collected.isError
     const counting = office && !till && !tillFailed
@@ -192,8 +200,8 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       // With no current year (404) the year's reads are never asked, so they are not waited for.
       loading: day.state === 'loading' || year.isLoading || (!!yearId && enrolled.state === 'loading'),
       eyebrow: leaderEyebrow(now) ?? '',
-      sentence: allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
-      sentenceHref: absentToday ?? undefined,
+      sentence: day.state === 'no-school' ? 'No school today' : allMarkedSentence(attendance, enrolled) ?? leadSentence(attendance.in, enrolled) ?? '',
+      sentenceHref: day.state === 'no-school' ? undefined : absentToday ?? undefined,
       figures: [
         // Its place is held while it is read, so the line doesn't move under the eye.
         ...(collecting ? [{ value: <Skeleton className="w-20" />, label: 'collected this week' }] : []),
@@ -205,12 +213,13 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       ],
       rows: day.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ ...it, action: withHref(it.action, href) })) })),
       jobs: leaderJobs(persona, { takesPayments: canMoney }).flatMap((j) => {
-        const to = href(j.to)
+        // The calendar page only shows the year. A new event is written in the year's own editor, by who may write it.
+        const to = j.key === 'event' ? (canEditCalendar ? NEW_EVENT : null) : href(j.to)
         return to ? [{ key: j.key, label: j.label, to, icon: GLYPH[j.glyph] }] : []
       }),
       needs: ([[exams, ACADEMICS_TILE], [need, FINANCE_TILE]] as const).flatMap(([n, tile]: readonly [NeedWords | null, ReactNode]) =>
         n ? [{ key: n.key, tile, title: n.key === 'late-bills' ? <Figure name="late" value={figureValue(late.amount) ?? null}>{n.title}</Figure> : n.title, sub: n.sub, subTone: n.subTone, action: pill(n.action, href), open: openOf(n.action, href) }] : []),
-      blocks: desk
+      blocks: [...(attendanceRetry ? [{ key: 'attendance', title: 'Attendance', rows: [], failed: { what: 'attendance', retry: attendanceRetry } }] : []), ...(desk
         ? [{
             key: 'counter', title: desk.title, summary: <Figure name="paymentsToday" value={till ? paymentsTaken(till) : null}>{desk.summary}</Figure>, foot: footOf(desk.foot, href),
             rows: desk.rows.map((r) => ({ key: r.key, round: true, lead: <Avatar name={r.title} personKind="student" />, title: r.title, sub: r.sub, value: r.value, strong: true, href: href('receipt', { paymentId: r.key }) ?? undefined })),
@@ -219,13 +228,13 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
           ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }, ...(onDock ? weekBlock(ahead, href, false) : [])]
           : counting
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
-            : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)],
+            : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
     }
-  }, [year.isLoading, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, href, quiet, onDock, absentToday])
+  }, [year.isLoading, yearFailed, askYear, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday])
 
   return (
     <>
-      <PageTitle title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />

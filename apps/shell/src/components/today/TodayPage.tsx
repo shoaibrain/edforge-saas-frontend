@@ -28,10 +28,12 @@ import { useHomeGreeting } from '../../hooks/useHomeGreeting'
 import { useHomeAcademicYear, useStaffOnStaff, useTodayAttendanceDetail, useTodayByGrade } from '../../hooks/useHomeData'
 import { useMySections } from '../../hooks/useMySections'
 import type { DeckId } from '../../lib/today-cards'
+import { InstallRow } from '../layout/InstallRow'
 import { DayList, NeedsYou, type DayItem } from '../home/phone/TodayLists'
 import { TodayDeck } from '../home/phone/TodayDeck'
 import { useNum } from '../home/phone/hooks'
 import { useAccountantToday, useLeaderToday, useTeacherToday, type AccountantContent, type LeaderContent, type TeacherContent } from './useTodayContent'
+import { OfficeWays } from './OfficeWays'
 import { DayPanel, NeedsPanel, TodayBand, TodayFrame } from './WideToday'
 import { PaymentStrip, PeriodStrip } from './TodayStrips'
 import { FollowUpSection } from './FollowUp'
@@ -184,8 +186,10 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
         <div data-page="today" className="-mx-4 -mt-3 flex flex-col">
           <p className="mx-4 mb-3 text-phone-footnote text-[rgb(var(--text-secondary))]">{date}</p>
           <OfflineBanner className="mx-4 mb-3 rounded-xl" />
+          <InstallRow className="mx-4 mb-5" />
           <TodayDeck cards={merged.cards} settled={merged.settled} abilities={merged.abilities} />
           <NeedsYou rows={merged.needs} />
+          <OfficeWays schoolId={schoolId} className="mt-6 px-4" />
           {lead && byGrade.length > 0 && <ByGrade grades={byGrade} phone />}
           {followUp && <FollowUpSection schoolId={schoolId} absent={followUp.absent} phone />}
           {remindersOn && <RemindersSection schoolId={schoolId} phone />}
@@ -217,6 +221,7 @@ function TodayBody({ parts, schoolId, phone }: { parts: Parts; schoolId: string;
       needs={
         <>
           <NeedsPanel rows={merged.needs} complete={merged.needsComplete} />
+          <OfficeWays schoolId={schoolId} />
           {/* Each job's section: one takes the width; two sit side by side from 1024 px. */}
           {sections.length === 1 && sections}
           {sections.length > 1 && <div className="grid items-start gap-4 lg:grid-cols-2">{sections}</div>}

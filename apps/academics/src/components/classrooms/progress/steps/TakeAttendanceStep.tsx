@@ -16,7 +16,7 @@
 import { addIsoDays, formatSchoolDate, formatSchoolTime } from '@edforge/date-utils'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { AlertTriangle, ArrowLeft, CalendarOff, ChevronLeft, ChevronRight, Info, Lock, PenLine } from 'lucide-react'
-import { Button, ConfirmSheet, DateInput, MoreMenu, SearchBar, Select, StickySaveBar, cn, useHigToast, useIsPhone, Avatar } from '@edforge/ui'
+import { Button, ConfirmSheet, DateInput, MoreMenu, SearchBar, NativeSelect, StickySaveBar, cn, useHigToast, useIsPhone, Avatar, Skeleton } from '@edforge/ui'
 import type { SectionResponseDto } from '@aibrains/shared-types'
 import { useAcademicsI18n } from '../../../../lib/i18n'
 import { ROLL_VISIBLE } from '../../../attendance/attendanceStatus'
@@ -68,7 +68,7 @@ export function TakeAttendanceStep(props: TakeAttendanceStepProps) {
 }
 
 function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBack, onDay, t, roll }: TakeAttendanceStepProps & { closed: boolean; roll: RollCall }) {
-  const { students, entries, locked, lockedIds, readOnly, correcting, holiday, holidayReason, changedIds, dirty, conflicts, counts, offline, nameOf } = roll
+  const { students, entries, locked, lockedIds, readOnly, correcting, holiday, holidayReason, changedIds, lostIds, dirty, conflicts, counts, offline, nameOf } = roll
   const { formatNumber, i18n } = useAcademicsI18n()
   const language = i18n.language
   const toast = useHigToast()
@@ -93,7 +93,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
   const summary = rollSummary(counts, t, n)
 
   // Saved (P-5 board 4): every student is on file, nothing changed, and the last save did not fail.
-  const saved = !readOnly && !roll.loading && students.length > 0 && roll.server.size >= students.length && !dirty && !changing && offline.saveStatus !== 'error'
+  const saved = !readOnly && !roll.loading && students.length > 0 && roll.server.size >= students.length && !dirty && !changing && offline.saveStatus !== 'error' && offline.saveStatus !== 'unanswered'
   const lastStatus = useRef(offline.saveStatus)
   useEffect(() => {
     if (lastStatus.current === 'saving' && offline.saveStatus === 'saved') setChanging(false)
@@ -137,7 +137,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
   }
 
   const go = (target: { to: 'back' } | { to: 'day'; day: string }) => {
-    if (dirty && offline.saveStatus !== 'saving') {
+    if (lostIds.length > 0 && offline.saveStatus !== 'saving') {
       setLeaving(target)
       return
     }
@@ -213,7 +213,9 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
       ) : (
         !readOnly && students.length > 0 && (
           <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
-            {offline.saveStatus === 'error' ? (
+            {offline.saveStatus === 'unanswered' ? (
+              <span role="alert" className="font-semibold text-[rgb(var(--state-warning-fg))]">{t('classrooms.progress.roll.state.unanswered')}</span>
+            ) : offline.saveStatus === 'error' ? (
               <span role="alert" className="font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.state.failed')}</span>
             ) : roll.server.size > 0 ? (
               t('attendance.phone.hint.saved')
@@ -264,7 +266,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
 
       {roll.loading ? (
         <div className="flex flex-col gap-2" aria-busy="true">
-          {Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-[rgb(var(--background-tertiary))]" />)}
+          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-lg" />)}
         </div>
       ) : roll.failed ? (
         <div role="alert" className="flex flex-col items-center gap-3 rounded-xl bg-[rgb(var(--background-primary))] px-4 py-6 text-center text-sm text-[rgb(var(--text-secondary))]">
@@ -325,7 +327,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
       <ConfirmSheet
         open={!!leaving}
         title={t('classrooms.progress.roll.leaveTitle')}
-        body={t('classrooms.progress.roll.leaveBody', { count: changedIds.length })}
+        body={t('classrooms.progress.roll.leaveBody', { count: lostIds.length })}
         confirmLabel={t('classrooms.progress.roll.leave')}
         cancelLabel={t('classrooms.progress.roll.stay')}
         tone="danger"
@@ -346,6 +348,7 @@ function DesktopRollCall({ section, day, today, calendar, canTake, closed, onBac
 function saveStateOf(status: string, online: boolean, dirty: boolean, t: Translate): { text: string; tone: 'neutral' | 'warning' | 'success' | 'danger' } | null {
   if (!online || status === 'offline') return { text: t('classrooms.progress.roll.offline'), tone: 'warning' }
   if (status === 'saving') return { text: t('classrooms.progress.roll.state.saving'), tone: 'neutral' }
+  if (status === 'unanswered') return { text: t('classrooms.progress.roll.state.unanswered'), tone: 'warning' }
   if (status === 'error') return { text: t('classrooms.progress.roll.state.failed'), tone: 'danger' }
   if (dirty) return { text: t('p5.roll.state.notSaved'), tone: 'neutral' }
   if (status === 'saved') return { text: t('classrooms.progress.roll.state.saved'), tone: 'success' }
@@ -396,8 +399,8 @@ function RollRow({
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[rgb(var(--text-tertiary))]">
             <span className="truncate">{[who, ...(saved && reasonText ? [reasonText] : [])].join(' · ')}</span>
             {asksReason && !saved && (
-              <span data-roll-detail className="inline-flex">
-                <Select
+              <span data-roll-detail className="inline-flex w-44 max-w-full">
+                <NativeSelect
                   size="sm"
                   value={entry.reason || null}
                   onChange={(v) => onReason(v ?? '')}
@@ -405,10 +408,11 @@ function RollRow({
                   placeholder={t('classrooms.progress.roll.chooseReason')}
                   aria-label={t('classrooms.progress.roll.reasonFor', { name: student.name })}
                   disabled={readOnly}
-                  className="w-full max-w-44"
+                  className="w-full"
                 />
               </span>
             )}
+            {missingReason && !saved && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--state-danger-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.needsReason')}</span>}
           </span>
         </span>
         {lock && (
@@ -417,7 +421,6 @@ function RollRow({
           </span>
         )}
         {changed && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--tint-soft))] px-2 text-xs font-semibold text-[rgb(var(--tint-ink))]">{t('classrooms.progress.roll.changed')}</span>}
-        {missingReason && !saved && <span className="inline-flex h-6 flex-none items-center rounded-full bg-[rgb(var(--state-danger-bg))] px-2 text-xs font-semibold text-[rgb(var(--state-danger-fg))]">{t('classrooms.progress.roll.needsReason')}</span>}
       </span>
       {saved ? (
         <RollPill status={entry.status} t={t} />

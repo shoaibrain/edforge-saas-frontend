@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, useQueries, useQuery } from '@tanstack/react-query'
 import type { ExamResponseDto } from '@aibrains/shared-types'
 import type * as SectionsModule from '../../../../hooks/useSections'
@@ -13,10 +13,12 @@ const enrollments = [
   { enrollmentId: 'e1', studentId: 's1', studentName: 'Aarav Sharma', gradeLevel: '9', status: 'enrolled' },
   { enrollmentId: 'e2', studentId: 's2', studentName: 'Bina Rai', gradeLevel: '9', status: 'enrolled' },
 ]
+/** The roster's next page, for the paging test. */
+let nextPage: string | undefined
 vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 vi.mock('@edforge/abac', async () => ({ ...(await vi.importActual<object>('@edforge/abac')), usePermission: () => true }))
 vi.mock('../../../../hooks/useExamRosterPage', () => ({
-  useExamRosterPage: () => useQuery({ queryKey: ['roster-page'], queryFn: async () => ({ items: enrollments, next: undefined }) }),
+  useExamRosterPage: () => useQuery({ queryKey: ['roster-page'], queryFn: async () => ({ items: enrollments, next: nextPage }) }),
 }))
 vi.mock('../../../../hooks/useExamScores', () => ({ useSaveMarks: () => ({ save: vi.fn(), saving: false }) }))
 vi.mock('../../../../hooks/useSections', async () => {
@@ -57,5 +59,29 @@ describe('mark sheet with classroom rosters loaded', () => {
     await new Promise((r) => setTimeout(r, 200))
     spy.mockRestore()
     expect(errors.map((e) => String((e as unknown[])[0])).filter((m) => /Maximum update depth/.test(m))).toEqual([])
+  })
+})
+
+describe('mark sheet by keyboard and screen reader', () => {
+  const draw = () => {
+    setScreen(false)
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(<QueryClientProvider client={qc}><MarksTab ctx={ctx} exam={exam} data={data} abilities={abilities} mine={null} search={{}} set={vi.fn()} /></QueryClientProvider>)
+    return screen.findByRole('textbox', { name: /mark for Aarav Sharma/i })
+  }
+
+  it('reads the maximum with a box that is over it, and names the rows to fix in words', async () => {
+    const box = await draw()
+    fireEvent.change(box, { target: { value: '120' } })
+    expect(box).toHaveAccessibleDescription('Max 100')
+    expect(screen.getByText('Fix the rows that say “Check marks” before saving')).toBeInTheDocument()
+  })
+
+  it('moves focus to the first box of the next page', async () => {
+    nextPage = 'two'
+    const box = await draw()
+    fireEvent.click(await screen.findByRole('button', { name: /next/i }))
+    expect(box).toHaveFocus()
+    nextPage = undefined
   })
 })
