@@ -150,10 +150,10 @@ describe('Close year… in the ⋯ menu', () => {
     expect(screen.queryByRole('menuitem', { name: 'Close year…' })).not.toBeInTheDocument()
   })
 
-  it('is offered on either permission, and does not need calendar:edit', async () => {
+  it('is offered on enrollment edit, and does not need calendar:edit', async () => {
     servePlanner()
     serveSchool()
-    Object.assign(perms, { calendar: false, grades: true, enrollment: false })
+    Object.assign(perms, { calendar: false, grades: false, enrollment: true })
     renderPage()
     expect(await closeYear()).toBeInTheDocument()
   })

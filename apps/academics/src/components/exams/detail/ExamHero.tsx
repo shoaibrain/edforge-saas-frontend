@@ -14,7 +14,7 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import type { ExamResponseDto, ExamStatus } from '@aibrains/shared-types'
-import { ConfirmSheet, MoreMenu, PageHero, type CheckItem } from '@edforge/ui'
+import { ConfirmSheet, MoreMenu, PageHero, useIsPhone, useMediaQuery, type CheckItem } from '@edforge/ui'
 import { formatSchoolDate, schoolDateRangeParts } from '@edforge/date-utils'
 import { ExamStatusChip } from '../ExamStatusChip'
 import type { ExamsContext } from '../../../hooks/useExamsContext'
@@ -34,6 +34,7 @@ import { backToScheduledChecks, closeChecks, publishChecks, scheduleChecks, star
 import { backStatus, heroSentence, nextStatus, stepOf, transitionCopyKey } from '../../../lib/exams/status'
 import { closesEarly, overrideReasonProblem, transitionRefusal } from '../../../lib/exams/transition-guards'
 import { useAcademicsI18n } from '../../../lib/i18n'
+import { useExamTrail } from '../stage/ExamHead'
 
 export interface ExamHeroProps {
   ctx: ExamsContext
@@ -49,6 +50,9 @@ export interface ExamHeroProps {
 
 export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, withNg, onClosed }: ExamHeroProps) {
   const { t, formatNumber } = useAcademicsI18n()
+  // On desktop the breadcrumb is the way back; phone and iPad keep the page's own.
+  const inHand = [useIsPhone(), useMediaQuery('(pointer: coarse)')].some(Boolean)
+  useExamTrail(exam.examId, exam.examName)
   const k = (key: string, o?: Record<string, unknown>) => t(`examModule.hero.${key}`, o)
   const navigate = useNavigate()
   const pending = useBackendPending()
@@ -187,7 +191,7 @@ export function ExamHero({ ctx, exam, data, abilities, teacher, draftCards, with
   return (
     <>
       <PageHero
-        back={{ label: k('back'), href: '/academics/exams', onClick: () => navigate({ to: '/exams', search: {} as never }) }}
+        back={inHand ? { label: k('back'), href: '/academics/exams', onClick: () => navigate({ to: '/exams', search: {} as never }) } : undefined}
         title={exam.examName}
         subtitle={subtitle}
         state={{ chip: <ExamStatusChip status={exam.status} />, sentence: sentenceText }}
