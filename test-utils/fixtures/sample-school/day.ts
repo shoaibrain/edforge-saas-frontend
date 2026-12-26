@@ -403,6 +403,16 @@ export const STUDENT_LEAVE: readonly StudentLeaveResponseDto[] = [
 ]
 
 /**
+ * A child's leave that is already over, as the family's sheet draws it. Not part of
+ * STUDENT_LEAVE: the queues list only what waits and what is coming.
+ */
+export const EARLIER_LEAVE: readonly StudentLeaveResponseDto[] = ((): StudentLeaveResponseDto[] => {
+  const { id } = studentNamed('Ethan Carter')
+  const asked = studentLeaveDto({ id: relatedId(id, '1eaf0001'), studentId: id, type: 'Sick', from: '2027-02-02', to: '2027-02-02', days: 1, askedAt: STAMP })
+  return [{ ...asked, status: 'approved', decidedBy: SAMPLE.personas.find((p) => p.id === 'teacher')!.userId, decidedAt: STAMP, version: 2 }]
+})()
+
+/**
  * The leave queue as the server answers it: a leader reads the school, a teacher only their own students,
  * with the reason only on the ones they decide.
  */
