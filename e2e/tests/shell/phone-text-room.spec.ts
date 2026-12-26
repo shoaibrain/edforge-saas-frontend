@@ -11,6 +11,8 @@ test.describe('for the school admin', () => {
   test.use({ role: 'TenantAdmin' })
 
   test('the student reports header keeps its line above the year', async ({ page }) => {
+    // The guardian contacts report reads the school's families for their contact marks.
+    await page.route('**/api/academics/schools/*/families**', (route) => route.fulfill({ json: { items: [], hasMore: false } }))
     await page.goto('/academics/students/reports')
     const title = page.getByRole('heading', { level: 1, name: 'Student reports' })
     await expect(title).toBeVisible()
