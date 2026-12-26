@@ -18,6 +18,7 @@ vi.mock('../../../../hooks/usePresenceSummary', () => ({ usePresenceSummary: () 
 // Own-record marks only here; FamilyTab.sibling-restriction holds the brothers' and sisters' rule.
 vi.mock('../../../../hooks/useGuardianReach', () => ({ useGuardianReach: () => (g: { contactRestricted?: boolean }) => (g.contactRestricted ? 'restricted' : 'allowed') }))
 
+import { ABACContext } from '@edforge/abac'
 import { FamilyTab } from '../FamilyTab'
 
 type Guardian = NonNullable<StudentProfileResponseDto['guardians']>[number]
@@ -52,9 +53,20 @@ describe('FamilyTab guardian contact marker', () => {
     expect(container.textContent).not.toMatch(/9779800000001|9779800000003|bina@example/)
   })
 
-  it('says the contact is hidden when it was removed for this reader', () => {
+  it('still says restricted to staff whom the server sends no details', () => {
     render(<FamilyTab student={student([guardian({ contactRestricted: true })])} canEdit={false} />)
+    expect(screen.getByText('guardian.contactRestricted')).toBeInTheDocument()
+    expect(screen.queryByText('guardian.contactHidden')).not.toBeInTheDocument()
+  })
+
+  it('tells a parent only that removed details are hidden', () => {
+    render(
+      <ABACContext.Provider value={{ user: { globalRole: 'Parent' } } as never}>
+        <FamilyTab student={student([guardian({ contactRestricted: true })])} canEdit={false} />
+      </ABACContext.Provider>,
+    )
     expect(screen.getByText('guardian.contactHidden')).toBeInTheDocument()
+    expect(screen.queryByText('guardian.contactRestricted')).not.toBeInTheDocument()
   })
 
   it('shows no marker for an unrestricted guardian', () => {

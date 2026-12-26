@@ -45,14 +45,15 @@ export function markedElsewhere(g: object | null | undefined): boolean {
 }
 
 /**
- * The marker a guardian's contact needs: `restricted` when the reader sees a
- * restricted guardian's contact (staff), `hidden` when the contact is masked
- * or was removed for this reader.
+ * The marker a guardian's contact needs: `restricted` for a "no contact" mark,
+ * with or without the details (the server may hold them back from this role);
+ * `elsewhere` when the mark is on another record; `hidden` when the contact is
+ * masked for this reader.
  */
 export function guardianContactMarker(g: GuardianContactFields): 'restricted' | 'hidden' | 'elsewhere' | null {
+  if (g.contactRestricted) return 'restricted'
   if (g.contactMasked) return 'hidden'
-  if (!g.contactRestricted) return g.contactRestrictedElsewhere ? 'elsewhere' : null
-  return g.email || g.phone || g.alternatePhone ? 'restricted' : 'hidden'
+  return g.contactRestrictedElsewhere ? 'elsewhere' : null
 }
 
 const KNOWN_LINK_FAILURES = new Set(['NO_EMAIL', 'ACCOUNT_DISABLED'])
