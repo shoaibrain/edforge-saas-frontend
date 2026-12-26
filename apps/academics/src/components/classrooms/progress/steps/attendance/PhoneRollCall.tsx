@@ -258,7 +258,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
         }
       >
         <div className="-mt-2 flex items-center gap-2">
-          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 text-[rgb(var(--text-secondary))]">
+          <span className="flex min-w-0 flex-1 flex-col items-start text-[rgb(var(--text-secondary))]">
             <button
               type="button"
               onClick={() => setDayOpen(true)}
@@ -268,7 +268,7 @@ export function PhoneRollCall({ section, day, today, calendar, canTake, closed, 
               {isToday ? t('attendance.phone.day.today', { date: dateText }) : dateText}
               <ChevronDown aria-hidden="true" className="h-4 w-4" />
             </button>
-            {students.length > 0 && <span>· {t('p5.classroom.students', { count: students.length, value: n(students.length) })}</span>}
+            {students.length > 0 && <span className="text-sm">{t('p5.classroom.students', { count: students.length, value: n(students.length) })}</span>}
           </span>
           {!readOnly && !saved && (
             <MoreMenu

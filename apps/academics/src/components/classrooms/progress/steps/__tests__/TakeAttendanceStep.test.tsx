@@ -210,6 +210,13 @@ describe('TakeAttendanceStep', () => {
     expect(persistLocally).toHaveBeenCalledWith([{ studentId: 's3', status: 'late', notes: '', excuseReason: undefined, expectedVersion: 4 }])
   })
 
+  it('reads a stored tardy mark as late', () => {
+    records = [{ studentId: 's1', status: 'tardy' }]
+    render(<Harness day="2026-11-17" />)
+    expect(screen.queryByText(/attendance\.status/)).not.toBeInTheDocument()
+    expect(within(row('Abby Kent')).getByRole('radio', { name: 'Late' })).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('reads only on a day the calendar marks off', () => {
     calendarDay = { isInstructionalDay: false, calendarEvents: [{ description: 'Tihar', eventType: 'holiday' }] }
     render(<Harness />)

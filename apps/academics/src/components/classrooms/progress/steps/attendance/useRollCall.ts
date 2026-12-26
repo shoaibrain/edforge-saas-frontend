@@ -86,7 +86,10 @@ function expectedVersionOf(record: RollServerRecord | undefined): number | undef
 export function useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent = false, checkInTimes, quiet, t }: UseRollCallOptions) {
   const sectionId = section.sectionId
   const roster = useSectionRoster({ sectionId, schoolId, date: day, enabled: !!schoolId })
-  const records = useSectionAttendanceRecords({ sectionId, schoolId, date: day, enabled: !!schoolId })
+  const read = useSectionAttendanceRecords({ sectionId, schoolId, date: day, enabled: !!schoolId })
+  // Older marks are stored as "tardy", which has no words or button of its own: it is late.
+  const marks = useMemo(() => read.data?.map((r) => ((r.status as string) === 'tardy' ? { ...r, status: 'late' as const } : r)), [read.data])
+  const records = { ...read, data: marks }
   const calendarDay = useCalendarDate({ schoolId, date: day, enabled: !!schoolId })
   const policy = useAttendancePolicy(schoolId)
   const daily = policy.data?.effectiveMode === 'daily_presence'
