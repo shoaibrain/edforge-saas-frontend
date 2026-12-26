@@ -12,6 +12,7 @@ const ROOT = resolve(__dirname, '../../../..')
 const ALLOWED: Record<string, string> = {
   'packages/api-client/src/hooks/useSchoolSearch.ts': 'the search surface settles for 150ms, as the command bar is drawn',
   'packages/api-client/src/hooks/kinds/leave.ts': 'its key is a queue filter, not typed words',
+  'apps/finance/src/components/billing/payments-list/usePaymentsData.ts': 'its search goes through useSchoolPaymentsInfinite, which settles it; its useQueries reads payments by id',
 }
 
 // useFinancePaginatedQuery is not listed: it settles the words itself.

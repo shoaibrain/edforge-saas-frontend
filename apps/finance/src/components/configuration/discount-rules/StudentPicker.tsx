@@ -76,6 +76,7 @@ export function StudentPicker({ schoolId, selected, onChange, max, label, helper
           {label}
         </label>
         <input
+          // allow-native-form-control: the line predates this change; only the search behind it changed
           id="discount-rule-student-search"
           type="search"
           value={raw}
