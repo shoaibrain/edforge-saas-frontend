@@ -54,6 +54,8 @@ export function BandAction({ tone, icon, children, href, onClick, busy, disabled
   const round = shape === 'round' && !!icon
   const cls = cn(
     'inline-flex items-center no-underline disabled:cursor-not-allowed disabled:opacity-50',
+    // A caller's bare icon is the drawn 20px, not the icon set's own 24.
+    '[&_svg:not([class*=h-]):not([class*=size-])]:size-5',
     round ? 'h-11 w-11 shrink-0 justify-center rounded-full' : 'h-10 gap-2 whitespace-nowrap rounded-xl pl-1.5 pr-3.5 text-sm font-semibold',
     focusRing,
     BODY[tone],

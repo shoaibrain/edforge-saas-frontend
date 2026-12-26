@@ -4910,7 +4910,7 @@
     "empty": "Nothing to report for this year yet",
     "emptyBody": "Reports fill in once students are billed and payments come in.",
     "seeEarlier": "See last year",
-    "offlineSince": "No internet. These figures are from {{time}} today. Export waits until you are back.",
+    "offlineSince": "No internet. These figures are from {{time}} today. Exporting needs a connection.",
     "partial": "There are too many records to read at once, so no totals can be shown here.",
     "chart": "Still out by month billed",
     "stillOut": "{{amount}} of this year’s bills is still out.",
