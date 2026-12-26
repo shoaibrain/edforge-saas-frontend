@@ -800,6 +800,30 @@
     }
   },
   "rooms": {
+    "drawn": {
+      "classrooms": "Classrooms",
+      "shared": "Shared rooms",
+      "allClassrooms": "All classrooms",
+      "otherClassrooms": "Other classrooms",
+      "floorIn": "{{floor}} · {{building}}",
+      "range": "Rooms {{from}} to {{to}}",
+      "more": "{{names}} and {{n}} more",
+      "foot": "Bedrooms in the residence are set up in Residence.",
+      "emptyTitle": "No rooms yet",
+      "emptyBody": "Add the rooms where classes and exams happen.",
+      "emptyBodyReadOnly": "A principal or an organization admin can add them.",
+      "add": "Add a room",
+      "loadFailed": "Couldn't load the rooms",
+      "floors": {
+        "0": "Ground floor",
+        "1": "First floor",
+        "2": "Second floor",
+        "3": "Third floor",
+        "4": "Fourth floor",
+        "5": "Fifth floor",
+        "other": "Floor {{n}}"
+      }
+    },
     "title": "Rooms",
     "caption": "School year {{year}}",
     "addRoom": "Add room",
