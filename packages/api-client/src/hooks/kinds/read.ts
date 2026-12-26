@@ -5,6 +5,7 @@
 import { useCallback, useMemo } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryKey, type UseMutationResult } from '@tanstack/react-query'
 import { readApiError, retryTransient } from '../../errors'
+import { keepRowsWhileSearching } from '../../keep-while-searching'
 import { useReadPastEmpty } from '../../read-past-empty'
 import { featureSwitchesKey, featureSwitchesQuery, switchIsOn, switchUnread, type FeatureKey } from '../../features'
 import type { RoleContext } from '../../index'
@@ -139,8 +140,9 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
     enabled: !gate && ready,
     staleTime,
     retry,
+    placeholderData: keepRowsWhileSearching(queryKey),
   })
-  const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = query
+  const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, isPlaceholderData } = query
   const reading = useReadPastEmpty(query)
   return useMemo(() => {
     const read = stateOf(gate, isFetchNextPageError ? null : error, data !== undefined, awaitsRelease)
@@ -151,7 +153,7 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
       rows: pages.flatMap((page) => page.items ?? []),
       total: pages[0]?.total,
       partial: pages.some((page) => page.partial),
-      hasMore: state === 'ready' && hasNextPage,
+      hasMore: state === 'ready' && !isPlaceholderData && hasNextPage,
       loadMore: () => {
         if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
       },
@@ -161,7 +163,7 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
       error,
       refetch: gate === 'failed' ? askSwitches : () => void refetch(),
     }
-  }, [data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, gate, askSwitches, awaitsRelease, reading])
+  }, [data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, isPlaceholderData, gate, askSwitches, awaitsRelease, reading])
 }
 
 /** Request params without the ones nobody set. */

@@ -303,6 +303,13 @@ describe('Staff attendance this month', () => {
     expect(route.navigate).toHaveBeenCalledWith({ to: '/attendance', search: { view: 'month' } })
   })
 
+  it('on a phone, it is a link under the date', async () => {
+    setPhone()
+    renderUi()
+    await userEvent.click(await screen.findByRole('link', { name: 'This month' }))
+    expect(route.navigate).toHaveBeenCalledWith({ to: '/attendance', search: { view: 'month' } })
+  })
+
   it('lists each person, the most absent first, with the school days counted', async () => {
     month()
     const table = await screen.findByRole('grid', {}, { timeout: 5000 }).catch(() => screen.findByRole('table'))

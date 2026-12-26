@@ -35,7 +35,7 @@ import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useTermName } from './useTermName'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { PageTitle } from '../PageTitle'
-import { longDay } from '../long-day'
+import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { useFramePage } from '@edforge/config/dock-place'
 import { dayHref } from './day-href'
 import { useSchedulingAccess } from '../../../lib/scheduling/access'
@@ -141,6 +141,7 @@ const PARTS: TodayParts = {
 }
 
 export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admin' | 'principal' | 'vice-principal'; schoolId: string; href: PlaceHref }) {
+  const { date } = useHomeGreeting()
   const findCover = useAcadFlag('acadTodayFindCover')
   const messageParents = useAcadFlag('acadTodayMessageParents')
   const assignWriters = useAcadFlag('acadTodayAssignWriters')
@@ -273,7 +274,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
 
   return (
     <>
-      <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle today title="Today" line={term ? <>{date} <span className="text-text-tertiary">· {term}</span></> : date} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />

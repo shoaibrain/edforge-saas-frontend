@@ -6,7 +6,7 @@
  * went, so it reads its timetable; there is no screen to edit a bus yet; and a
  * paper's end date is typed, not read off the photo.
  */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Archive, Camera } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -72,8 +72,18 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
     jobs: next ? { 'Add the new inspection': { onPress: next, label: t('papers.addNew', { paper: words.short(due!) }), icon: Camera } } : {},
     more,
     moreLook: 'record',
-    back: { label: t('buses.title'), onPress: back },
+    back: { label: t('buses.crumb'), onPress: back },
   })
+
+  // "Buses › Bus 2" on iPad and computer: the list and one bus share an address, so the page sends its own trail.
+  const place = t('buses.crumb')
+  useEffect(() => {
+    const send = (detail: object) => window.dispatchEvent(new CustomEvent('edforge:trail', { detail }))
+    send({ path: '/people/transport/buses', items: [{ label: place, path: '/people/transport/buses' }, { label: bus.label }] })
+    return () => {
+      send({})
+    }
+  }, [place, bus.label])
 
   const driver = route?.driverStaffId ?? bus.driverStaffId
   const aide = route?.aideStaffId ?? bus.aideStaffId
@@ -155,7 +165,8 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
     <div className="w-full">
       <header className="mb-4 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
-          {!inDock && (
+          {/* The phone's way back without the dock; wider screens have the trail. */}
+          {!inDock && phone && (
             <button type="button" className="ef-btn plain touch -ms-3" onClick={back}>
               {t('buses.title')}
             </button>
@@ -166,9 +177,16 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
             {route && (
               <>
                 {' · '}
-                <button type="button" className="cursor-pointer border-0 bg-transparent p-0 font-sans text-tint" onClick={openRoute}>
+                <a
+                  href={`/people/transport/routes/${route.routeId}`}
+                  className="text-tint no-underline"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    openRoute?.()
+                  }}
+                >
                   {t('buses.routeLink', { route: route.name })}
-                </button>
+                </a>
               </>
             )}
           </p>

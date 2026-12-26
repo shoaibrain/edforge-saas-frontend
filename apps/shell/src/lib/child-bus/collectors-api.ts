@@ -10,6 +10,8 @@ export interface Collector {
   name: string
   relationship: string
   kind: 'standing' | 'dated'
+  /** `guardian`: a parent on the child's record; always able to collect. */
+  source?: 'guardian'
   validOn?: string[]
   status: 'active' | 'awaitingAcceptance' | 'needsOfficeCheck'
 }
@@ -30,6 +32,14 @@ export const chooseCollector = (schoolId: string, studentId: string, collectorId
   apiPost<{ changeId: string }>(
     `/academics/transport/students/${student(studentId)}/plan-changes`,
     { schoolId, mutationId, kind: 'otherCollector', collectorId, directions: ['from_school'], dates: [date] },
+    parent,
+  )
+
+/** The child is not riding these trips; the same mutationId sent again is the same notice. */
+export const sayNotRiding = (schoolId: string, studentId: string, directions: ('to_school' | 'from_school')[], dates: string[], mutationId: string) =>
+  apiPost<{ changeId: string }>(
+    `/academics/transport/students/${student(studentId)}/plan-changes`,
+    { schoolId, mutationId, kind: 'notRiding', directions, dates },
     parent,
   )
 

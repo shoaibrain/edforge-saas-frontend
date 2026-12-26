@@ -30,6 +30,9 @@ export function useVoidRequest(schoolId: string | undefined, invoiceId: string) 
     staleTime: 5 * 60 * 1000,
   }).data?.principalName
   return {
+    /** Whether a void already waits could not be checked. */
+    unchecked: flag && requests.state === 'failed',
+    recheck: requests.refetch,
     waiting,
     mine,
     asker,

@@ -86,7 +86,10 @@ function expectedVersionOf(record: RollServerRecord | undefined): number | undef
 export function useRollCall({ section, schoolId, day, today, canTake, closed, defaultPresent = false, checkInTimes, quiet, t }: UseRollCallOptions) {
   const sectionId = section.sectionId
   const roster = useSectionRoster({ sectionId, schoolId, date: day, enabled: !!schoolId })
-  const records = useSectionAttendanceRecords({ sectionId, schoolId, date: day, enabled: !!schoolId })
+  const read = useSectionAttendanceRecords({ sectionId, schoolId, date: day, enabled: !!schoolId })
+  // Older marks are stored as "tardy", which has no words or button of its own: it is late.
+  const marks = useMemo(() => read.data?.map((r) => ((r.status as string) === 'tardy' ? { ...r, status: 'late' as const } : r)), [read.data])
+  const records = { ...read, data: marks }
   const calendarDay = useCalendarDate({ schoolId, date: day, enabled: !!schoolId })
   const policy = useAttendancePolicy(schoolId)
   const daily = policy.data?.effectiveMode === 'daily_presence'
@@ -167,18 +170,30 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
       const next: Record<string, RollEntry> = {}
       const onServer = new Map(records.data.map((r) => [r.studentId, r]))
       for (const r of records.data) next[r.studentId] = entryFromServer(r)
+      const seen = new Map(onServer)
+      // A tap kept from before someone else's save stays marked as changed elsewhere, so a reload can't hide it.
+      const keep = (p: { studentId: string; expectedVersion?: number }) => {
+        const version = expectedVersionOf(onServer.get(p.studentId))
+        if (p.expectedVersion !== undefined && version !== undefined && p.expectedVersion !== version) seen.delete(p.studentId)
+      }
       const asEntry = (p: { status: string | null; excuseReason?: string; notes?: string }): RollEntry => ({ status: (p.status as RollStatus | null) ?? null, reason: p.excuseReason ?? '', note: p.notes ?? '' })
       // The marks tapped before a reload (local only), then a save kept on this device: each wins over the server copy.
-      for (const d of kept ?? []) next[d.studentId] = asEntry(d)
+      for (const d of kept ?? []) {
+        next[d.studentId] = asEntry(d)
+        keep(d)
+      }
       const queued = pending ?? []
       if (queued.length > 0 && queued.every((p) => !entryChanged(asEntry(p), onServer.get(p.studentId)))) {
         // The server already holds this save (it went out before a reload): drop it, never send it again.
         offline.clearSaved()
       } else {
-        for (const p of queued) next[p.studentId] = asEntry(p)
+        for (const p of queued) {
+          next[p.studentId] = asEntry(p)
+          keep(p)
+        }
       }
       setDraft(next)
-      setLoaded(new Map(records.data.map((r) => [r.studentId, r])))
+      setLoaded(seen)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [records.data, loaded, pending, kept])
@@ -206,8 +221,8 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
 
   // Keep what the teacher tapped (not the present default) on this device until it matches the server.
   const tapped = useMemo(
-    () => changedIds.filter((id) => id in draft).map((id) => ({ studentId: id, status: entries[id].status, notes: entries[id].note, excuseReason: entries[id].reason || undefined })),
-    [changedIds, draft, entries],
+    () => changedIds.filter((id) => id in draft).map((id) => ({ studentId: id, status: entries[id].status, notes: entries[id].note, excuseReason: entries[id].reason || undefined, expectedVersion: expectedVersionOf(loaded?.get(id)) })),
+    [changedIds, draft, entries, loaded],
   )
   const tappedKey = JSON.stringify(tapped)
   const { keepDraft, dropDraft } = offline
@@ -309,8 +324,10 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
    * Starts a save. Rows still missing a reason stop it (the caller asks for
    * them); saved rows unmarked here open the clear confirm first.
    */
-  const requestSave = useCallback((): 'saved' | 'needsReason' | 'confirmClear' | 'nothing' => {
+  const requestSave = useCallback((keepMine = false): 'saved' | 'needsReason' | 'confirmClear' | 'nothing' => {
     if (readOnly || !rulesReady || !complete) return 'nothing'
+    // Over someone else's mark only when the teacher says so, with theirs in front of them.
+    if (conflicts.length > 0 && !keepMine) return 'nothing'
     if (needReasonIds.length > 0) return 'needsReason'
     const cleared = clearedOnServer(ids, entries, server)
     if (cleared.length > 0) {
@@ -320,7 +337,7 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     if (changedIds.length === 0) return 'nothing'
     saveMarks()
     return 'saved'
-  }, [readOnly, rulesReady, complete, needReasonIds, ids, entries, server, changedIds, saveMarks])
+  }, [readOnly, rulesReady, complete, conflicts, needReasonIds, ids, entries, server, changedIds, saveMarks])
 
   /** Clears the confirmed marks one by one, then saves the rest of the roll. */
   const clearAndSave = useCallback(
@@ -385,6 +402,8 @@ export function useRollCall({ section, schoolId, day, today, canTake, closed, de
     lostIds,
     dirty,
     conflicts,
+    /** Each of them as it is now on the server, beside what is marked here. */
+    conflictRows: conflicts.map((id) => ({ studentId: id, name: nameOf(id), theirs: entryFromServer(server.get(id)), mine: entries[id] })),
     counts,
     needReasonIds,
     nameOf,

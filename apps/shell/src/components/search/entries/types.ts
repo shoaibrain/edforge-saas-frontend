@@ -30,7 +30,7 @@ export interface SearchHit {
   words?: readonly string[]
 }
 
-type Gate = Pick<NavItem, 'permission' | 'tenantRoles' | 'visibleTo' | 'requiresActiveSchool' | 'requiresSchoolFeature'>
+type Gate = Pick<NavItem, 'permission' | 'tenantRoles' | 'visibleTo' | 'requiresActiveSchool' | 'requiresSchoolFeature' | 'requiresAcadFlag'>
 
 /** What a module registers. Every text is an i18n key, resolved in the person's language. */
 export interface EntryDef extends Gate {
