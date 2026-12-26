@@ -43,6 +43,10 @@ export interface LeaderTodayView {
   rows: LeaderRowView[]
   jobs: Array<{ key: string; label: string; icon: ReactNode; to: string }>
   needs: NeedRow[]
+  /** Children to check on, ahead of everything else. */
+  urgent?: NeedRow[]
+  /** Checks that couldn't be read, each said in its own line. */
+  unchecked?: { what: string; note?: string; retry: () => void }[]
   blocks: LeaderBlock[]
 }
 
@@ -59,10 +63,20 @@ export function LeaderToday({ view, parts, sideRef }: { view: LeaderTodayView; p
       {view.jobs.map((j) => <JobChip key={j.key} href={j.to} icon={j.icon}>{j.label}</JobChip>)}
     </nav>
   )
+  // Said beside the rows too: a list with one check unread is not the whole list.
+  const unchecked = view.unchecked?.length ? view.unchecked.map((u) => <ErrorState key={u.what} size="inline" title={`Couldn't check ${u.what}.${u.note ? ` ${u.note}` : ''}`} onRetry={u.retry} />) : undefined
+  const listed = !!view.urgent?.length
+  const urgent = (
+    <>
+      <OverviewNeeds beside={!phone} title="Children to check" rows={view.urgent ?? []} error={listed ? undefined : unchecked} />
+      {listed && unchecked}
+    </>
+  )
   const side = (
     <>
       {/* A mark at the head of the column: what is below it is read once this shows. */}
       <span ref={sideRef} aria-hidden="true" />
+      {!phone && urgent}
       {!phone && jobs}
       <OverviewNeeds beside title="Not on the clock" rows={view.needs} />
       {view.blocks.map((b) => (
@@ -102,6 +116,7 @@ export function LeaderToday({ view, parts, sideRef }: { view: LeaderTodayView; p
         <>
           <OverviewLead eyebrow={view.eyebrow} sentence={view.sentence} sentenceHref={view.sentence ? view.sentenceHref : undefined} figures={view.figures} />
           {view.unread && <ErrorState size="inline" title={view.unread.line} onRetry={view.unread.retry} />}
+          {phone && urgent}
           {phone && jobs}
           <DaySpine
             label="The school day, period by period"
