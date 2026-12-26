@@ -83,6 +83,9 @@ const inbox = vi.hoisted(() => ({ on: false }))
 vi.mock('../approvals/useDecisionsPanel', () => ({ DECISIONS_HREF: '#decisions', useDecisionsPanel: () => ({ on: inbox.on, open: false, money: true, close: () => {} }) }))
 vi.mock('../approvals/ApprovalsPanel', () => ({ ApprovalsPanel: () => null }))
 
+const followRead = vi.hoisted(() => ({ value: null as unknown }))
+vi.mock('../useFollowUp', () => ({ useFollowUp: (_s: string, _d: string, { canRead }: { canRead: boolean }) => (!canRead ? { state: 'off' } : followRead.value ?? { state: 'loading' }) }))
+
 import { LeaderPage } from '../LeaderPage'
 
 describe('LeaderPage (admin)', () => {
@@ -95,14 +98,9 @@ describe('LeaderPage (admin)', () => {
     school.yearFailed = false
   })
 
-  it.each(['admin', 'principal'] as const)('opens today’s absent students from the attendance sentence, for the %s', (persona) => {
+  it.each(['admin', 'principal', 'vice-principal'] as const)('opens today’s absent students from the attendance sentence, for the %s', (persona) => {
     render(<LeaderPage persona={persona} schoolId="s" href={(to) => `/${to}`} />)
     expect(screen.getByRole('link', { name: '412 of 438 students are in' })).toHaveAttribute('href', '/students?show=today')
-  })
-
-  it('keeps the attendance sentence plain for the vice principal, whose list has no such preset', () => {
-    render(<LeaderPage persona="vice-principal" schoolId="s" href={(to) => `/${to}`} />)
-    expect(screen.queryByRole('link', { name: '412 of 438 students are in' })).not.toBeInTheDocument()
   })
 
   it('draws the title, the lead, the figures, the day, the jobs, late invoices and the counter', () => {
@@ -252,6 +250,53 @@ describe('LeaderPage (principal)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     expect(awayRead.retry).toHaveBeenCalled()
     awayRead.failed = false
+  })
+})
+
+describe('LeaderPage (vice principal), Students to follow up', () => {
+  const vp = () => render(<LeaderPage persona="vice-principal" schoolId="s" href={(to) => `/${to}`} />)
+  const ready = (day: { absent: number; noWord: unknown[]; late: number }, certain = true) => ({ state: 'ready', day, certain, shown: [{ studentId: 'oe', name: 'Owen Edwards', grade: 'Kindergarten' }] })
+
+  it('says how many are out and unexplained, names who to call, and opens Absent today', () => {
+    followRead.value = ready({ absent: 24, noWord: new Array(17).fill({}), late: 6 })
+    vp()
+    expect(screen.getByText('24 are absent, 17 with no word from home.')).toBeInTheDocument()
+    expect(screen.getByText('Owen Edwards, Kindergarten')).toBeInTheDocument()
+    expect(screen.getByText('6 came in late')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /6 came in late/ })).toHaveAttribute('href', '/students?show=today')
+    const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(titles.indexOf('Students to follow up')).toBeLessThan(titles.indexOf('Staff away'))
+  })
+
+  it.each([
+    [{ state: 'none-marked' }, 'No class has taken attendance yet.'],
+    [ready({ absent: 0, noWord: [], late: 0 }), 'No one is absent or late today.'],
+    [{ state: 'failed', retry: () => {} }, "Couldn't load student attendance"],
+  ])('draws the quiet and failed states', (value, words) => {
+    followRead.value = value
+    vp()
+    expect(screen.getByText(new RegExp(words))).toBeInTheDocument()
+  })
+
+  it('says nobody is absent but some came late, once', () => {
+    followRead.value = ready({ absent: 0, noWord: [], late: 6 })
+    vp()
+    expect(screen.getByText('No one is absent. 6 came in late.')).toBeInTheDocument()
+    expect(screen.queryByText('6 came in late')).toBeNull()
+  })
+
+  it('says only what is recorded when leave requests are unread', () => {
+    followRead.value = ready({ absent: 24, noWord: new Array(17).fill({}), late: 6 }, false)
+    vp()
+    expect(screen.getByText('24 are absent, 17 with no reason recorded.')).toBeInTheDocument()
+    expect(screen.getByText('No reason recorded')).toBeInTheDocument()
+    expect(screen.queryByText(/word from home/i)).toBeNull()
+  })
+
+  it('is the vice principal’s alone', () => {
+    followRead.value = ready({ absent: 24, noWord: [], late: 6 })
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.queryByText('Students to follow up')).toBeNull()
   })
 })
 

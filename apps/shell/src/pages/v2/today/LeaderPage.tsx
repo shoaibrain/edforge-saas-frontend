@@ -27,6 +27,7 @@ import { allMarkedSentence, clock, leadFigures, leadSentence } from './model/wor
 import { useLeaderDay } from './useLeaderDay'
 import { useThisWeek, type ThisWeek } from './useThisWeek'
 import { WEEK_TITLE, calmWeek } from './model/this-week'
+import { useFollowUp, type FollowUp } from './useFollowUp'
 import { useStaffAway, type StaffAway } from './useStaffAway'
 import { STAFF_AWAY_TITLE } from './model/staff-away'
 import { useTermName } from './useTermName'
@@ -72,6 +73,30 @@ function openOf(a: NeedWords['action'], href: PlaceHref) {
 function footOf(f: { text?: string; label: string; to: string; aria: string } | undefined, href: PlaceHref) {
   const to = f && href(f.to)
   return f && to ? { text: f.text, label: f.label, to, aria: f.aria } : undefined
+}
+
+const FOLLOW_UP_TITLE = 'Students to follow up'
+
+/** The vice principal's calls to make: who is out with no word from home. */
+function followUpBlock(f: FollowUp, href: PlaceHref): LeaderTodayView['blocks'] {
+  const block = { key: 'follow-up', title: FOLLOW_UP_TITLE, rows: [] }
+  if (f.state === 'off') return []
+  if (f.state === 'loading') return [{ ...block, loading: true }]
+  if (f.state === 'failed') return [{ ...block, failed: { what: 'student attendance', retry: f.retry } }]
+  if (f.state === 'none-marked') return [{ ...block, quiet: { text: 'No class has taken attendance yet.' } }]
+  const { absent, noWord, late } = f.day
+  if (absent === 0 && late === 0) return [{ ...block, quiet: { text: 'No one is absent or late today.', done: true } }]
+  const out = `${absent} ${absent === 1 ? 'is' : 'are'} absent`
+  const students = href('students')
+  // Without the leave requests a family may have written, so only what the record says is claimed.
+  const unexplained = f.certain ? 'no word from home' : 'no reason recorded'
+  const explained = f.certain ? 'all with word from home' : 'all with a reason recorded'
+  return [{
+    ...block,
+    summary: absent === 0 ? `No one is absent. ${late} came in late.` : noWord.length === 0 ? `${out}, ${explained}.` : `${out}, ${noWord.length} with ${unexplained}.`,
+    rows: f.shown.map((s) => ({ key: s.studentId, round: true, lead: <Avatar name={s.name} personKind="student" />, title: s.grade ? `${s.name}, ${s.grade}` : s.name, sub: f.certain ? 'No word from home' : 'No reason recorded', subTone: 'warning' as const })),
+    foot: students ? { text: late > 0 && absent > 0 ? `${late} came in late` : undefined, label: 'See all', to: `${students}?show=today`, aria: 'See all students absent or late today' } : undefined,
+  }]
 }
 
 function staffBlock(away: StaffAway, href: PlaceHref): LeaderTodayView['blocks'] {
@@ -128,8 +153,8 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
     // Results with no page of their own yet are published from the panel.
     return placed(to, params) ?? late ?? (drawn ? '#' : to === 'exam' && inboxOn ? DECISIONS_HREF : null)
   }, [placed, findCover, messageParents, assignWriters, inboxOn])
-  // The attendance sentence opens today's absent students, with a guardian to call, for the admin and the principal.
-  const students = persona === 'vice-principal' ? null : placed('students')
+  // The attendance sentence opens today's absent students, with a guardian to call.
+  const students = placed('students')
   const absentToday = students && `${students}?show=today`
   const check = usePermissionCheck()
   const settings = useSettings()
@@ -175,6 +200,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   })
   const late = useLateBills(schoolId, { canRead: desked })
   const away = useStaffAway(schoolId, today, { canRead: canStaff && persona !== 'admin' && usable })
+  const followUp = useFollowUp(schoolId, today, { canRead: persona === 'vice-principal' && usable, yearId })
   const toWrite = useExamsToWrite(schoolId, today, { canRead: persona !== 'admin' && usable })
   const waiting = useWaitingDecisions(schoolId, { canRead: inboxOn && usable, refunds: persona === 'principal' && sees, money, today, timeZone: zone })
   // An admin's morning is quiet once everyone is marked: nothing is chased, and the side column looks ahead.
@@ -234,9 +260,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
           ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], failed: { what: 'payments', retry: () => void refetchTill() } }, ...(onDock ? weekBlock(ahead, href, false) : [])]
           : counting
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
-            : [...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
+            : [...followUpBlock(followUp, href), ...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
     }
-  }, [year.isLoading, yearFailed, askYear, yearId, toWrite, today, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
+  }, [year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
 
   return (
     <>
