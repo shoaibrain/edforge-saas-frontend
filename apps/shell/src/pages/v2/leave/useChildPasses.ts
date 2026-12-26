@@ -11,12 +11,11 @@ import { retryUnlessRoleRefused, roleRequest } from '../../../lib/portal-role'
 const path = (schoolId: string, studentId: string) => `/academics/schools/${schoolId}/residential/students/${studentId}`
 const key = (schoolId: string, studentId: string) => ['child-passes', schoolId, studentId]
 
-export function useChildPasses(schoolId: string, studentId: string) {
+export function useChildPasses(schoolId: string, studentId: string, enabled = true) {
   return useQuery({
     queryKey: key(schoolId, studentId),
     queryFn: () => apiGet<StudentRoom>(`${path(schoolId, studentId)}/room`, undefined, roleRequest('Parent')),
-    select: (read) => read.passes,
-    enabled: !!schoolId && !!studentId,
+    enabled: enabled && !!schoolId && !!studentId,
     retry: retryUnlessRoleRefused,
   })
 }

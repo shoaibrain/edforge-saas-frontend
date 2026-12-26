@@ -7,6 +7,8 @@
 import { useId, type ReactNode } from 'react'
 import { BookOpen, CircleCheck, CircleX, Clock, FileText, Wallet, type LucideIcon } from 'lucide-react'
 import { isSampleCapture, useFinanceFlag } from '@edforge/abac'
+import { readApiError } from '@edforge/api-client/errors'
+import { useFeatureSwitches } from '@edforge/api-client/features'
 import { Avatar, ErrorState, OfflineBanner, OverviewSection, Skeleton, SkeletonRow, buttonVariants, cn, focusRing } from '@edforge/ui'
 import { useFramePage } from '@edforge/config/dock-place'
 import { useStudentBus } from '@edforge/api-client/hooks'
@@ -26,6 +28,8 @@ import { PortalAccessError } from '../../portal-shared/PortalAccessError'
 import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { clockText } from '../clock-text'
 import { PageTitle } from '../PageTitle'
+import { useChildPasses } from '../leave/useChildPasses'
+import { rangeOf, waitingPass } from '../residence/pass-words'
 import { comingUpFor, dueSoonOf, examDayOf, markOf, owedOf, type Booking, type UpRow } from './model/parent-today'
 import { useFamilyDays, useMyChildren, useParentMeeting, type ChildOfMine } from './useParentToday'
 import { useSchoolClock } from './useSchoolClock'
@@ -127,6 +131,11 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
   const classwork = useStudentClasswork(sections.data?.map((s) => s.sectionId) ?? [], schoolId)
   const invoices = useAllStudentInvoices(schoolId, child.studentId)
   const payHere = useFinanceFlag('finFamilyPay')
+  const { isOn } = useFeatureSwitches()
+  const boards = useChildPasses(schoolId, child.studentId, isOn('acadResidential') && isOn('acadResidentialFamily'))
+  const ask = waitingPass(boards.data?.passes)
+  // A refused guardian is shown nothing at all; any other failure must not read as "nothing to answer".
+  const unchecked = boards.isError && readApiError(boards.error).status !== 403
   const money = familyMoney(settings, invoices.data?.items?.[0]?.currency)
 
   if (attendance.isError || invoices.error || invoices.isPartialError) {
@@ -152,7 +161,7 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
         <Avatar name={`${child.firstName} ${child.lastName}`} personId={child.studentId} personKind="student" size="lg" decorative className="h-14 w-14 text-lg" />
         <div className="min-w-24 flex-1">
           <h2 id={id} className="ef-display m-0 text-phone-title3 font-[650] leading-7" data-clarity-mask="true">{child.firstName}</h2>
-          {child.gradeLevel && <p className="m-0 text-sm leading-5.5 text-text-secondary">{w.classOf(child)}</p>}
+          {child.gradeLevel && <p className="m-0 text-sm leading-5.5 text-text-secondary">{[w.classOf(child), boards.data?.room?.residenceName].filter(Boolean).join(' · ')}</p>}
         </div>
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -177,6 +186,18 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
         )}
         {!owed && <Line icon={Wallet}>{t('familyToday.paidUp')}</Line>}
       </ul>
+      {ask && (
+        <div className="flex flex-col gap-2 border-t-[0.5px] border-separator pt-3.5">
+          <div>
+            <b className="block text-phone-body font-semibold leading-5.5">{t('childResidence.cardAsks')}</b>
+            <span className="block text-phone-footnote leading-5.5 text-state-warning-fg" data-clarity-mask="true">{t('childResidence.cardWaiting', { range: rangeOf(ask, w.timeZone) })}</span>
+          </div>
+          <a href={`/home?residence=${encodeURIComponent(child.studentId)}`} aria-label={t('childResidence.answerFor', { name: child.firstName })} className={cn(buttonVariants({ variant: 'filled', size: 'md' }), 'no-underline touch:text-base phone:h-12 phone:w-full phone:text-base')}>
+            {t('childResidence.answer')}
+          </a>
+        </div>
+      )}
+      {unchecked && <ErrorState size="inline" title={t('childResidence.cardError', { name: child.firstName })} onRetry={() => void boards.refetch()} />}
       {owed && (
         <div className="flex items-center gap-3 border-t-[0.5px] border-separator pt-3.5 phone:flex-col phone:items-stretch">
           <div className="min-w-0 flex-1">
@@ -189,7 +210,7 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
           </div>
           {(payHere || feesHref) && (
             // The drawn Pay has no sheet yet: it is on in the capture build alone, and the live button opens Fees.
-            <a href={payHere ? '#' : ofChild(feesHref!, child)} className={cn(buttonVariants({ variant: primary ? 'filled' : 'gray', size: 'md' }), 'no-underline touch:text-base phone:h-12 phone:w-full phone:text-base')}>
+            <a href={payHere ? '#' : ofChild(feesHref!, child)} className={cn(buttonVariants({ variant: primary && !ask ? 'filled' : 'gray', size: 'md' }), 'no-underline touch:text-base phone:h-12 phone:w-full phone:text-base')}>
               {payHere ? t('parentToday.payAmount', { amount: money(owed.amount) }) : t('familyToday.pay')}
             </a>
           )}

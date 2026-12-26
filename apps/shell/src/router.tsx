@@ -440,6 +440,7 @@ const authCallbackRoute = createRoute({
 // ============================================================================
 
 const ChildLeave = lazy(() => import('./pages/v2/leave/ChildLeave'))
+const ChildResidence = lazy(() => import('./pages/v2/residence/ChildResidence'))
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 
 const onboardingRoute = createRoute({
@@ -527,8 +528,16 @@ const homeRedirect = (user: Parameters<typeof v2Role>[0], schoolId: Parameters<t
 function HomeRoute() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const { leave } = homeRoute.useSearch()
+  const { leave, residence } = homeRoute.useSearch()
   const navigate = useNavigate()
+  // A parent answers a child's ask to go home here (today/child-residence).
+  if (residence !== undefined && v2FrameOn()) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <ChildResidence childId={residence} />
+      </Suspense>
+    )
+  }
   // A parent asks for a child's leave here (place today/ask-child-leave).
   if (leave !== undefined && v2FrameOn()) {
     return (
@@ -544,7 +553,10 @@ function HomeRoute() {
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  validateSearch: (search: Record<string, unknown>): { leave?: string } => (typeof search.leave === 'string' ? { leave: search.leave } : {}),
+  validateSearch: (search: Record<string, unknown>): { leave?: string; residence?: string } => ({
+    ...(typeof search.leave === 'string' && { leave: search.leave }),
+    ...(typeof search.residence === 'string' && { residence: search.residence }),
+  }),
   // Someone sent elsewhere never sees a Today page, so none is fetched for them.
   component: Object.assign(HomeRoute, {
     preload: async () => {

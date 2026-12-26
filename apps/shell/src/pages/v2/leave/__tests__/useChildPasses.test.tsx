@@ -15,10 +15,10 @@ const base = '/academics/schools/s1/residential/students/st1'
 const parent = expect.objectContaining({ meta: expect.objectContaining({ roleContext: 'Parent' }) })
 
 describe('a guardian and a child’s residence passes', () => {
-  it('reads the passes as the parent', async () => {
+  it('reads the child’s room and passes as the parent', async () => {
     api.get.mockResolvedValue({ room: null, passes: [{ leaveId: 'p1', status: 'requested', familyAgreement: 'waiting' }] })
     const { result } = renderHook(() => useChildPasses('s1', 'st1'), { wrapper })
-    await waitFor(() => expect(result.current.data).toHaveLength(1))
+    await waitFor(() => expect(result.current.data?.passes).toHaveLength(1))
     expect(api.get).toHaveBeenCalledWith(`${base}/room`, undefined, parent)
   })
 

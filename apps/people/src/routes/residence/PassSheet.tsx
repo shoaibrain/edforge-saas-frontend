@@ -5,11 +5,12 @@
 import { useState } from 'react'
 import type { ResidentialLeaveResponseDto } from '@aibrains/shared-types'
 import { toast } from 'sonner'
+import { readApiError } from '@edforge/api-client/errors'
 import { useDecidePass, useMarkPassOut, useMarkPassReturned, usePasses } from '@edforge/api-client/hooks'
 import { useSchoolSettings } from '@edforge/date-utils'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, RecordGroup, RecordRow, Sheet } from '@edforge/ui'
-import { nightsAway } from '../../lib/care-transport/passes'
+import { familyOf, nightsAway } from '../../lib/care-transport/passes'
 import { usePassWords } from './usePassWords'
 
 interface PassSheetProps {
@@ -22,9 +23,11 @@ interface PassSheetProps {
   room?: string
   student?: { firstName?: string; currentGradeLevel?: string; classSection?: string }
   onClose: () => void
+  /** The pass changed under the sheet: read it again. */
+  onStale: () => void
 }
 
-export function PassSheet({ schoolId, pass, decides, agrees, room, student, onClose }: PassSheetProps) {
+export function PassSheet({ schoolId, pass, decides, agrees, room, student, onClose, onStale }: PassSheetProps) {
   const { t } = useTranslation('people')
   const words = usePassWords(useSchoolSettings()?.timezone)
   const decide = useDecidePass(schoolId)
@@ -32,6 +35,9 @@ export function PassSheet({ schoolId, pass, decides, agrees, room, student, onCl
   const back = useMarkPassReturned(schoolId)
   const earlier = usePasses(schoolId, { status: 'all', studentId: pass.studentId })
   const [failed, setFailed] = useState(false)
+  const family = familyOf(pass)
+  // The server refuses a yes until a parent agrees; no is always open.
+  const waiting = family === 'waiting'
   const busy = decide.isPending || gone.isPending || back.isPending
   const name = student?.firstName ?? pass.studentName?.split(' ')[0] ?? ''
 
@@ -42,8 +48,10 @@ export function PassSheet({ schoolId, pass, decides, agrees, room, student, onCl
       await action()
       toast.success(done)
       onClose()
-    } catch {
-      setFailed(true)
+    } catch (error) {
+      // Answered elsewhere since the list was read: the refetch draws it, not a failed save.
+      if (readApiError(error).code === 'RESIDENTIAL_LEAVE_AWAITING_FAMILY') onStale()
+      else setFailed(true)
     }
   }
   const agree = run(() => decide.mutateAsync({ leaveId: pass.leaveId, decision: 'approve' }), t('passes.agreed', { name }))
@@ -57,10 +65,10 @@ export function PassSheet({ schoolId, pass, decides, agrees, room, student, onCl
 
   const actions = !decides ? null : pass.status === 'requested' ? agrees && (
     <div className="flex flex-col gap-2">
-      <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('passes.sayingYes', { name, when: words.when(pass.expectedReturn) })}</p>
+      <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]"><span id="pass-why">{waiting ? t('passes.onceAgreed', { name }) : t('passes.sayingYes', { name, when: words.when(pass.expectedReturn) })}</span></p>
       <div className="flex gap-2">
         <button type="button" className="ef-btn gray flex-1" onClick={() => void refuse()}>{t('passes.sayNo')}</button>
-        <button type="button" className="ef-btn filled flex-[2]" onClick={() => void agree()} aria-disabled={busy || undefined}>{failed ? t('passes.again') : t('passes.letGo', { name })}</button>
+        <button type="button" className="ef-btn filled flex-[2]" onClick={() => { if (!waiting) void agree() }} aria-disabled={busy || waiting || undefined} aria-describedby={waiting ? 'pass-why' : undefined}>{failed ? t('passes.again') : t('passes.letGo', { name })}</button>
       </div>
     </div>
   ) : pass.status === 'approved' ? (
@@ -99,6 +107,16 @@ export function PassSheet({ schoolId, pass, decides, agrees, room, student, onCl
           <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{words.span(pass.expectedOut, pass.expectedReturn)}</p>
           {pass.destination && <p className="m-0 mt-2.5 text-phone-footnote text-[rgb(var(--text-secondary))]">“{pass.reason}”</p>}
         </div>
+        {family && family !== 'declined' && (
+          <RecordGroup heading={t('passes.parent')} className="mb-0">
+            <RecordRow title={t(waiting ? 'passes.parentWaiting' : 'passes.parentAgreed')} />
+          </RecordGroup>
+        )}
+        {!pass.collectedBy && family && (
+          <RecordGroup heading={t('passes.collects')} className="mb-0">
+            <RecordRow title={t('passes.noCollector')} sub={t('passes.noCollectorSub', { name })} />
+          </RecordGroup>
+        )}
         {pass.collectedBy && (
           <RecordGroup heading={t('passes.collects')} className="mb-0">
             <RecordRow title={pass.collectedBy} />
