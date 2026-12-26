@@ -15,11 +15,12 @@ import { useOwnAccount, useResidenceRooms, useResidences, useResidencies, useSta
 import { useSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, PillSelect, SearchPill, Segmented, type PageHeroPrimary } from '@edforge/ui'
+import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, PillSelect, SearchPill, Segmented, useIsPhone, type PageHeroPrimary } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
 import { byFloor, countPlan, findRooms, gradeSpan, previewFrom, roomPlan, suitsWho, tapBed, type Bed, type Room } from '../../lib/care-transport/rooms'
 import { GiveBedSheet } from './GiveBedSheet'
+import { ResidenceFrame } from './ResidenceFrame'
 import { useHeadTakes } from './useHeadTakes'
 import RoomView from './room'
 import GiveBedView from './give'
@@ -42,6 +43,7 @@ function Rooms() {
   const admin = useIsTenantAdmin()
   const headTakes = useHeadTakes()
   const residences = useResidences(schoolId)
+  const navigate = useNavigate()
 
   // The server already narrows a residence head to their own residences.
   const open = useMemo(() => (residences.data ?? []).filter((r) => r.isActive), [residences.data])
@@ -50,13 +52,15 @@ function Rooms() {
   const personas = usePersonas({ warden: !!own })
   const access = rtAccess('rooms/rooms-beds', personas)
   const [picked, setPicked] = useState<string>()
-  const residence = open.find((r) => r.residenceId === picked) ?? own ?? open[0]
+  // A link from the overview names its residence, and the drawn page has no picker then.
+  const { residence: named } = useSearch({ strict: false }) as { residence?: string }
+  const linked = open.find((r) => r.residenceId === named)
+  const residence = open.find((r) => r.residenceId === picked) ?? linked ?? own ?? open[0]
   const title = t('rooms.title')
   const shell = (body: React.ReactNode, sub?: string, primary?: PageHeroPrimary) => (
-    <div className="flex w-full flex-col gap-4">
-      <PageHero variant="page" title={title} description={sub} descriptionBelow primary={primary} />
-      {body}
-    </div>
+    <ResidenceFrame title={title} sub={sub} head={<PageHero variant="page" title={title} description={sub} descriptionBelow primary={primary} />}>
+      <div className="flex flex-col gap-4">{body}</div>
+    </ResidenceFrame>
   )
 
   if (residences.state === 'loading' || account.state === 'loading') return shell(<LoadingState label={t('rooms.loading')} size="page" />)
@@ -72,7 +76,9 @@ function Rooms() {
       key={residence.residenceId}
       schoolId={schoolId}
       residence={residence}
-      others={open.length > 1 ? open : []}
+      others={open.length > 1 && !linked ? open : []}
+      // Drawn as a page reached from the overview; a residence head starts here.
+      back={own && !admin ? undefined : () => void navigate({ href: '/people/residence' })}
       onResidence={setPicked}
       canGive={canGive}
       opensRoom={rtAccess('rooms/room', personas) !== 'none'}
@@ -91,6 +97,7 @@ interface PlanProps {
   onResidence: (residenceId: string) => void
   canGive: boolean
   opensRoom: boolean
+  back?: () => void
   givenBy: 'rooms.officeGives' | 'rooms.headsGive'
   /** The capture of the sample school, which draws what no read answers yet. */
   sample: boolean
@@ -100,7 +107,7 @@ interface PlanProps {
 /** "June": a stay's end is named by its month. */
 const monthName = (day: string, language: string) => new Intl.DateTimeFormat(language, { month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
 
-function Plan({ schoolId, residence, others, onResidence, canGive, givenBy, opensRoom, sample, shell }: PlanProps) {
+function Plan({ schoolId, residence, others, onResidence, back, canGive, givenBy, opensRoom, sample, shell }: PlanProps) {
   const { residenceId, name } = residence
   const { t, i18n } = useTranslation('people')
   const navigate = useNavigate()
@@ -130,6 +137,7 @@ function Plan({ schoolId, residence, others, onResidence, canGive, givenBy, open
       ? {
           shape: 'list',
           kind: 'Room and bed',
+          back: back && { label: t('care.title'), onPress: back },
           jobs: give ? { 'Give a bed': { onPress: give, icon: BedDouble } } : {},
           find: { placeholder: t('rooms.findHint'), value: search, onChange: setSearch, matches: found.reduce((n, r) => n + r.beds.length, 0) },
         }
@@ -192,7 +200,7 @@ function Plan({ schoolId, residence, others, onResidence, canGive, givenBy, open
       </div>
       {shown.length === 0 && <EmptyState title={t('rooms.noMatch')} />}
       {byFloor(shown).map(({ floor: f, rooms: list }) => (
-        <Floor key={f} floor={f} rooms={list} fixed={search ? [] : fixedOn(f)} students={students} canGive={canGive && !later} onBed={open} onRoom={opensRoom ? openRoom : undefined} />
+        <Floor key={f} sample={sample} floor={f} rooms={list} fixed={search ? [] : fixedOn(f)} students={students} canGive={canGive && !later} onBed={open} onRoom={opensRoom ? openRoom : undefined} />
       ))}
       {!canGive && <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t(givenBy)}</p>}
       {giving && (
@@ -219,12 +227,12 @@ interface Fixed {
   line?: string
 }
 
-function Floor({ floor, rooms, fixed, students, canGive, onBed, onRoom }: { floor: string; rooms: Room[]; fixed: Fixed[]; students: Students; canGive: boolean; onBed: (room: Room, bed: Bed) => void; onRoom?: (room: Room) => void }) {
+function Floor({ sample, floor, rooms, fixed, students, canGive, onBed, onRoom }: { sample: boolean; floor: string; rooms: Room[]; fixed: Fixed[]; students: Students; canGive: boolean; onBed: (room: Room, bed: Bed) => void; onRoom?: (room: Room) => void }) {
   const { t } = useTranslation('people')
   const free = countPlan(rooms).free
   // What is not a bedroom stands on the plan too, so a floor splits as it is built.
   const places = [
-    ...rooms.map((room) => <RoomCard key={room.roomId} room={room} students={students} canGive={canGive} onBed={onBed} onRoom={onRoom} />),
+    ...rooms.map((room) => <RoomCard key={room.roomId} sample={sample} room={room} students={students} canGive={canGive} onBed={onBed} onRoom={onRoom} />),
     ...fixed.map((f) => (
       <div key={f.title} className="min-w-0 flex-1 bg-[rgb(var(--background-primary))] p-2.5 text-[rgb(var(--text-secondary))]">
         <b className="text-phone-subhead font-semibold">{f.title}</b>
@@ -246,7 +254,7 @@ function Floor({ floor, rooms, fixed, students, canGive, onBed, onRoom }: { floo
   return (
     <section aria-label={floor ? t('rooms.floor', { floor }) : t('rooms.allRooms')} className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="m-0 text-phone-subhead font-semibold text-[rgb(var(--text-primary))]">{floor ? t('rooms.floor', { floor }) : t('rooms.allRooms')}</h2>
+        <h2 className="ef-display m-0 mx-1 text-lg font-semibold leading-6.5 text-[rgb(var(--text-primary))]">{floor ? t('rooms.floor', { floor }) : t('rooms.allRooms')}</h2>
         <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">
           {t('rooms.range', { first: rooms[0].name, last: rooms[rooms.length - 1].name, free: free ? t('rooms.freeCount', { n: free }) : t('rooms.full') })}
         </span>
@@ -263,18 +271,20 @@ function Floor({ floor, rooms, fixed, students, canGive, onBed, onRoom }: { floo
   )
 }
 
-function RoomCard({ room, students, canGive, onBed, onRoom }: { room: Room; students: Students; canGive: boolean; onBed: (room: Room, bed: Bed) => void; onRoom?: (room: Room) => void }) {
+function RoomCard({ sample, room, students, canGive, onBed, onRoom }: { sample: boolean; room: Room; students: Students; canGive: boolean; onBed: (room: Room, bed: Bed) => void; onRoom?: (room: Room) => void }) {
   const { t } = useTranslation('people')
   const free = room.beds.filter((b) => b.state === 'free').length
   const span = gradeSpan(room)
   const who = suitsWho(room)
   const rule = span ? t(span[0] === span[1] ? `rooms.rule.${who}One` : `rooms.rule.${who}Many`, { from: span[0], to: span[1] }) : null
-  const suits = span ? t(span[0] === span[1] ? `rooms.suits.${who}One` : `rooms.suits.${who}Many`, { from: span[0], to: span[1] }) : null
+  const phone = useIsPhone()
+  // A phone's bed is too narrow for the sentence: it says the grades only.
+  const suits = span ? t(span[0] === span[1] ? (phone ? 'rooms.forGradeOne' : `rooms.suits.${who}One`) : phone ? 'rooms.forGradeMany' : `rooms.suits.${who}Many`, { from: span[0], to: span[1] }) : null
   return (
     <div className="min-w-0 flex-1 px-2 pt-2.5 pb-3 md:px-2.5">
       <div className="flex items-baseline justify-between gap-1.5">
         {onRoom ? (
-          <button type="button" onClick={() => onRoom(room)} aria-label={t('rooms.openRoom', { room: room.name })} className="border-0 bg-transparent p-0 font-sans text-phone-subhead font-semibold text-[rgb(var(--tint-ink))] underline-offset-3 hover:underline">{room.name}</button>
+          <a href={`/people/residence/rooms?room=${encodeURIComponent(room.roomId)}`} onClick={(e) => { e.preventDefault(); onRoom(room) }} aria-label={t('rooms.openRoom', { room: room.name })} className="text-phone-subhead font-semibold text-[rgb(var(--tint-ink))] no-underline underline-offset-3 hover:underline">{room.name}</a>
         ) : (
           <b className="text-phone-subhead font-semibold text-[rgb(var(--tint-ink))]">{room.name}</b>
         )}
@@ -283,7 +293,7 @@ function RoomCard({ room, students, canGive, onBed, onRoom }: { room: Room; stud
       {rule && <p className="m-0 text-xs leading-4 text-[rgb(var(--text-secondary))]">{rule}</p>}
       <div className="mt-2 grid grid-cols-2 gap-1 md:gap-1.5">
         {room.beds.map((bed) => (
-          <BedCell key={bed.bed} bed={bed} suits={suits} off={room.outOfUse} student={bed.studentId ? students.get(bed.studentId) : undefined} canGive={canGive} onPress={() => onBed(room, bed)} />
+          <BedCell key={bed.bed} sample={sample} bed={bed} suits={suits} off={room.outOfUse} student={bed.studentId ? students.get(bed.studentId) : undefined} canGive={canGive} onPress={() => onBed(room, bed)} />
         ))}
       </div>
     </div>
@@ -293,7 +303,7 @@ function RoomCard({ room, students, canGive, onBed, onRoom }: { room: Room; stud
 const CELL = 'relative flex min-h-23 flex-col items-center justify-start gap-0.5 rounded-[var(--radius-md)] px-0.5 pt-4 pb-1.5 text-center text-xs'
 const Pillow = () => <span aria-hidden="true" className="absolute top-1.5 h-1.5 w-6 rounded-full bg-[rgb(var(--text-primary)/0.14)]" />
 
-function BedCell({ bed, suits, off, student, canGive, onPress }: { bed: Bed; suits: string | null; off?: { reason: string; until?: string }; student?: { currentGradeLevel?: string; classSection?: string; firstName?: string }; canGive: boolean; onPress: () => void }) {
+function BedCell({ sample, bed, suits, off, student, canGive, onPress }: { sample: boolean; bed: Bed; suits: string | null; off?: { reason: string; until?: string }; student?: { currentGradeLevel?: string; classSection?: string; firstName?: string }; canGive: boolean; onPress: () => void }) {
   const { t, i18n } = useTranslation('people')
   const date = useSchoolDate()
   if (bed.state === 'out-of-use') {
@@ -311,7 +321,7 @@ function BedCell({ bed, suits, off, student, canGive, onPress }: { bed: Bed; sui
   if (bed.state === 'free') {
     const words = <><Pillow /><b className="inline-flex items-center gap-0.5 text-phone-footnote font-semibold text-[rgb(var(--tint-ink))]"><Plus className="size-3.5" aria-hidden="true" />{t('rooms.freeBed')}</b>{suits && <span className="text-[rgb(var(--tint-ink))]">{suits}</span>}</>
     return canGive ? (
-      <button type="button" onClick={onPress} aria-label={t('rooms.giveBed', { n: bed.bed })} className={`${CELL} justify-center border-2 border-[rgb(var(--text-tertiary))]`}>{words}</button>
+      <button type="button" onClick={onPress} aria-label={[t('rooms.freeLabel', { n: bed.bed }), suits, t('rooms.freeGive')].filter(Boolean).join('. ') + '.'} className={`${CELL} justify-center border-2 border-[rgb(var(--text-tertiary))]`}>{words}</button>
     ) : (
       <div className={`${CELL} justify-center border-2 border-[rgb(var(--text-tertiary))]`}>{words}</div>
     )
@@ -319,7 +329,11 @@ function BedCell({ bed, suits, off, student, canGive, onPress }: { bed: Bed; sui
   const grade = student?.currentGradeLevel ? t('rooms.grade', { grade: [student.currentGradeLevel, student.classSection].filter(Boolean).join(' ') }) : ''
   const leaving = bed.state === 'leaving' && bed.endsOn ? t('rooms.leaves', { month: monthName(bed.endsOn, i18n.language) }) : ''
   return (
-    <button type="button" onClick={onPress} data-clarity-mask="true" className={`${CELL} ${leaving ? 'border border-[rgb(var(--state-warning-fg))]' : 'hover:bg-[rgb(var(--background-tertiary))]'}`}>
+    <button
+      type="button"
+      onClick={onPress}
+      aria-label={[bed.studentName, grade, t('rooms.bedIn', { n: bed.bed }), leaving && (sample ? 'leaves after graduation' : leaving.charAt(0).toLocaleLowerCase(i18n.language) + leaving.slice(1))].filter(Boolean).join(', ')}
+      data-clarity-mask="true" className={`${CELL} ${leaving ? 'border border-[rgb(var(--state-warning-fg))]' : 'hover:bg-[rgb(var(--background-tertiary))]'}`}>
       <Pillow />
       <Avatar decorative name={bed.studentName} size="sm" />
       <b className="text-phone-footnote font-semibold text-[rgb(var(--text-primary))]">{student?.firstName ?? bed.studentName?.split(' ')[0]}</b>

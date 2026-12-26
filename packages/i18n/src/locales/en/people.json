@@ -2283,8 +2283,13 @@
     "outOfUseUntil": "Out of use · {{reason}}, till {{date}}",
     "outOfUseFor": "Out of use · {{reason}}",
     "stairs": "Stairs",
-    "openRoom": "Open room {{room}}",
-    "sheetRoom": "Room {{room}}"
+    "openRoom": "Room {{room}}",
+    "sheetRoom": "Room {{room}}",
+    "bedIn": "bed {{n}}",
+    "freeLabel": "Bed {{n}} free",
+    "freeGive": "Give it to a student",
+    "forGradeOne": "For Grade {{from}}",
+    "forGradeMany": "For Grade {{from}}–{{to}}"
   },
   "room": {
     "title": "Room {{room}}",

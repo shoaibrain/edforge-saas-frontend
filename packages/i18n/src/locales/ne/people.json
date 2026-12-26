@@ -2283,8 +2283,13 @@
     "outOfUseUntil": "प्रयोगमा छैन · {{reason}}, {{date}} सम्म",
     "outOfUseFor": "प्रयोगमा छैन · {{reason}}",
     "stairs": "भर्‍याङ",
-    "openRoom": "कोठा {{room}} खोल्नुहोस्",
-    "sheetRoom": "कोठा {{room}}"
+    "openRoom": "कोठा {{room}}",
+    "sheetRoom": "कोठा {{room}}",
+    "bedIn": "ओछ्यान {{n}}",
+    "freeLabel": "ओछ्यान {{n}} खाली",
+    "freeGive": "विद्यार्थीलाई दिनुहोस्",
+    "forGradeOne": "कक्षा {{from}} का लागि",
+    "forGradeMany": "कक्षा {{from}}–{{to}} का लागि"
   },
   "room": {
     "title": "कोठा {{room}}",

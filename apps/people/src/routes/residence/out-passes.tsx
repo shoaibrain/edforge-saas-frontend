@@ -15,11 +15,12 @@ import { useOwnAccount, usePasses, useResidences, useResidenceRooms } from '@edf
 import { useSchoolSettings } from '@edforge/date-utils'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, EmptyState, ErrorState, LoadingState, MobilePageFrame, NoAccess, PageHero, PillSelect, RecordColumns, StatusWord, cn, focusRing, useIsPhone } from '@edforge/ui'
+import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, PageHero, PillSelect, RecordColumns, StatusWord, cn, focusRing } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
 import { groupPasses } from '../../lib/care-transport/passes'
 import { PassSheet } from './PassSheet'
+import { ResidenceFrame } from './ResidenceFrame'
 import { useRoll } from './useRoll'
 import { useHeadTakes } from './useHeadTakes'
 import { usePassWords } from './usePassWords'
@@ -30,25 +31,11 @@ const ASKED_BY: Readonly<Record<string, string>> = {
   'Rosa Shepherd': 'Asked by her mother, Carolyn Shepherd · this morning',
 }
 
-/** A phone names the page in the shell's bar, the school under it; wider screens draw their own head. */
 function Frame({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
-  const phone = useIsPhone()
-  if (phone) {
-    return (
-      <MobilePageFrame chrome="root" title={title} titleDisplay="content" className="bg-transparent">
-        {/* The frame already pads the page; the root frame's own 16 px would double it. */}
-        <div className="-mx-4 flex flex-col">
-          {sub && <p className="mt-0 mb-4 text-phone-subhead leading-5.5 text-text-secondary">{sub}</p>}
-          {children}
-        </div>
-      </MobilePageFrame>
-    )
-  }
   return (
-    <div className="flex w-full flex-col gap-4">
-      <PageHero variant="page" title={title} description={sub} descriptionBelow />
+    <ResidenceFrame title={title} sub={sub} head={<PageHero variant="page" title={title} description={sub} descriptionBelow />}>
       <div className="flex flex-col">{children}</div>
-    </div>
+    </ResidenceFrame>
   )
 }
 
