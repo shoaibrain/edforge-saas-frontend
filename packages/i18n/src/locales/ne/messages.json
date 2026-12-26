@@ -149,6 +149,7 @@
   },
   "segmentUnread": "{{segment}}, {{count}} नपढिएका",
   "aboutClass": "{{name}} बारे · कक्षा {{grade}} {{section}}",
+  "aboutGradeUnread": "{{name}} बारे · कक्षा {{grade}} · सेक्सन लोड भएन",
   "aboutGrade": "{{name}} बारे · कक्षा {{grade}}",
   "noteJob": {
     "attendance": "{{name}} को हाजिरी हेर्नुहोस्",
