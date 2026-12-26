@@ -93,7 +93,7 @@ export function accountRow(a: StudentAccount): AccountRow {
   }
 }
 
-/** The loaded rows in the Grade asked for, and every grade among them. Search matches are ordered here, most owed first. */
+/** The loaded rows in the Grade asked for, and every grade among them. */
 export function loadedAccountsView(
   accounts: readonly StudentAccount[],
   grade: string | undefined,
