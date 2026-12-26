@@ -18,8 +18,6 @@ export interface DockJobAction {
   icon?: Glyph
   /** The design's phone button carries the glyph too (Messages' New conversation), so the phone's pill draws it. */
   phoneGlyph?: boolean
-  /** The screen's own frame draws this job though the contract has no word for it (the notice board's New notice). Never for a money job. */
-  drawn?: boolean
   /** @default true */
   enabled?: boolean
   /**

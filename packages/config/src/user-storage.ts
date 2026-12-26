@@ -33,12 +33,6 @@ export function saveQueueKey(who: StorageOwner): string {
   return `${SAVE_QUEUE_PREFIX}${who.tenantId}:${who.userId}`
 }
 
-/** A notice being written, per person and school: `ef-notice-draft:<userId>:<schoolId>` (localStorage), owner-stamped. */
-export const NOTICE_DRAFT_PREFIX = 'ef-notice-draft:'
-export function noticeDraftKey(userId: string, schoolId: string): string {
-  return `${NOTICE_DRAFT_PREFIX}${userId}:${schoolId}`
-}
-
 /** The onboarding run in progress, per tenant (sessionStorage). */
 export const ONBOARDING_SESSION_PREFIX = 'edforge-onboarding-'
 export function onboardingSessionKey(tenantId: string): string {
@@ -83,7 +77,6 @@ export const USER_SCOPED_KEY_PREFIXES: readonly string[] = [
   ATTENDANCE_DRAFT_PREFIX,
   MARK_DRAFT_PREFIX,
   SAVE_QUEUE_PREFIX,
-  NOTICE_DRAFT_PREFIX,
   ONBOARDING_SESSION_PREFIX, // also covers ONBOARDING_COMPLETED_PREFIX
   ONBOARDING_COMPLETED_PREFIX,
   PAYMENT_CALLBACK_PREFIX,
@@ -97,8 +90,8 @@ export function isUserScopedKey(key: string): boolean {
   return USER_SCOPED_KEY_PREFIXES.some((p) => key.startsWith(p))
 }
 
-/** Drafts of work not yet on the server: the roll calls, mark sheets, queued saves and a notice being written. */
-export const DRAFT_KEY_PREFIXES: readonly string[] = [ATTENDANCE_DRAFT_PREFIX, MARK_DRAFT_PREFIX, SAVE_QUEUE_PREFIX, NOTICE_DRAFT_PREFIX]
+/** Drafts of work not yet on the server: the roll calls, mark sheets and queued saves. */
+export const DRAFT_KEY_PREFIXES: readonly string[] = [ATTENDANCE_DRAFT_PREFIX, MARK_DRAFT_PREFIX, SAVE_QUEUE_PREFIX]
 
 function isDraftKey(key: string): boolean {
   return DRAFT_KEY_PREFIXES.some((p) => key.startsWith(p))
