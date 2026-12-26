@@ -1113,6 +1113,8 @@
         "ended": "Optional fee ended",
         "changed": "Optional fee changed",
         "added": "Optional fee added",
+        "notAdded": "The fee wasn't added. Try again.",
+        "stoppedNotAdded": "The old fee was stopped, but the new one wasn't added. Try adding it again.",
         "failed": "That change could not be saved. Try again.",
         "per": {
           "monthly": "/mo",
