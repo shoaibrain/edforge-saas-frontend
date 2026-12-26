@@ -73,6 +73,7 @@ import { MEETING_DAY, mayBook, mayCancel, meetingDays, meetingTimes, timeFor } f
 import { classroomComments, classroomGradebook, classroomPosts, classroomNoticeReaders } from '../fixtures/sample-school/stream'
 import { staffPapers } from '../fixtures/sample-school/papers'
 import { LESSONS, LEFT_ON, MONEY_IN_FEBRUARY, MONEY_TODAY, RECEIPT_NOT_SENT, STUDENT_DAY } from '../fixtures/sample-school/drawn'
+import { coverHandlers } from './sample-school-cover'
 import { accountOf, DRAWN_INVOICE, drawnAccount, EXPECTED_ACCOUNTS, expectedNotes, FAMILY_BILLS_PAID, FEES, invoiceDelivery, LATE_ACCOUNTS, LATE_INVOICES, OPEN_INVOICES, LATEST_PAPER, PAYMENTS_AUDIT, PAYMENTS_REVERSED, PAYMENTS_TODAY, REFUNDS_DONE } from '../fixtures/sample-school/money'
 import { boardList, boardReceipts } from '../fixtures/sample-school/notice-board'
 import { DRAWN_RECEIPTS, WAITING_RECEIPT, waitingRefund } from '../fixtures/sample-school/receipts'
@@ -153,6 +154,7 @@ const policy = (): AttendancePolicyResponseDto => ({ schoolId: SAMPLE.school.id,
  * switches (residence, library) join with its data: on without it, its pages would only fail.
  */
 export const SWITCHES_ON = {
+  acadCoverOffers: true,
   acadInquiries: true,
   acadStudentLeave: true,
   acadApprovalsInbox: true,
@@ -344,6 +346,7 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
     eventsOn(date).map(({ event, detail, proposed }, i) => ({ eventKey: `${event.eventType}.${date.replaceAll('-', '')}${String(i).padStart(2, '0')}.0`, ...event, ...detail, ...proposed, changeStamp: `${date}-${i}`, seenByMe: true }))
 
   return [
+    ...coverHandlers({ persona }),
     http.get('/api/messages/conversations', () => (reader || colleague ? HttpResponse.json({ items: talks.map((t) => t.conversation) }) : refused('FORBIDDEN'))),
     http.get('/api/messages/conversations/:id/messages', ({ params, request }) => {
       const talk = talks.find((t) => t.conversation.conversationId === params.id)
