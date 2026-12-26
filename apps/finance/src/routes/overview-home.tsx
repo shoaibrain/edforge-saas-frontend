@@ -63,6 +63,7 @@ export function OverviewHome() {
 }
 
 const OFFLINE = 'finance-offline'
+const SEND_HINT = 'finance-send-hint'
 const REPORTS = '/reports/collections'
 
 type Personas = FinancePersona[]
@@ -506,10 +507,11 @@ function SendReminders({ schoolId, studentIds, families, online }: { schoolId: s
   const [asking, setAsking] = useState(false)
   return (
     <>
-      <Button variant="filled" className="phone:text-base phone:leading-5.5" aria-disabled={!online || undefined} aria-describedby={online ? undefined : OFFLINE} onClick={() => online && setAsking(true)}>
+      <Button variant="filled" className="phone:text-base phone:leading-5.5" aria-disabled={!online || undefined} aria-describedby={online ? undefined : SEND_HINT} onClick={() => online && setAsking(true)}>
         <Send aria-hidden="true" />
         {k('sendReminders', { count: families })}
       </Button>
+      {!online && <span id={SEND_HINT} className="mt-2 block text-phone-footnote leading-4.5 text-text-secondary">{k('sendHint')}</span>}
       <ConfirmSheet
         open={asking}
         presentation="auto"

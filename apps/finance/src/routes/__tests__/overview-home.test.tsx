@@ -246,14 +246,16 @@ describe('Finance overview', () => {
     await screen.findByText('Received today · 2 payments, $900')
     h.online = false
     view.again()
-    expect(screen.getByRole('status')).toHaveTextContent(/^No internet\. Showing figures from .+\. Payments, billing and reminders need a connection\.$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^No internet\. Showing figures from .+\. You can’t make changes until you’re back online\.$/)
     expect(page()).toContain('$1,000 still to come in')
     expect(screen.queryByRole('link', { name: /Take payment/ })).toBeNull()
     for (const name of [/Take payment/, /Bill students/]) {
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true')
     }
     expect(screen.getByRole('button', { name: /Send .*reminder/ })).toHaveAttribute('aria-disabled', 'true')
-    expect(page()).not.toContain('back online')
+    expect(screen.getByRole('button', { name: /Send .*reminder/ })).toHaveAccessibleDescription('Sending needs a connection.')
+    // Nothing is kept to go later.
+    expect(page()).not.toMatch(/as soon as|sent when/)
   })
 
   it('states nothing when it opens offline with nothing kept', () => {
