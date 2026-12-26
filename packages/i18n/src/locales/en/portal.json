@@ -285,6 +285,14 @@
       "notYours": "Posts come from the class's teachers and school leaders."
     }
   },
+  "homework": {
+    "title": "Homework",
+    "dueOn": "Due {{date}}",
+    "earlier": "Earlier",
+    "failed": "Your homework couldn't load",
+    "none": "No homework set",
+    "noneHint": "Homework your teachers set shows here with the day it's due."
+  },
   "accountantToday": {
     "counter": "Counter",
     "find": "Find a student to take a payment",
