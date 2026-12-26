@@ -146,7 +146,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   const { on: inboxOn, open: deciding, money: sees, close } = useDecisionsPanel(schoolId)
   // A part with no page behind it is drawn only where its flag is on (the capture build), and leads nowhere there.
   const href = useCallback<PlaceHref>((to, params) => {
-    const drawn = (to === 'timetable/cover' && findCover) || (to === 'send-to-families/notice' && messageParents) || (to === 'exam' && assignWriters)
+    // The server's side of Cover a class isn't switched on, so no way into the sheet is offered until the flag is.
+    if (to === 'timetable/cover' && !findCover) return null
+    const drawn = to === 'timetable/cover' || (to === 'send-to-families/notice' && messageParents) || (to === 'exam' && assignWriters)
     // The By bill view isn't built yet, so the late invoices open on the Invoices list, narrowed to them.
     const late = to === 'accounts/by-bill#late' && placed('accounts') ? '/finance/invoices?late=true' : null
     if ((to === 'leave/leave' || to === 'approvals') && inboxOn) return DECISIONS_HREF
@@ -269,7 +271,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
       <PageTitle today title="Today" line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
       {/* The page draws its own offline line, so the shell draws none (AppShell `data-page-offline`). */}
       <div data-page-offline="" className="contents">
-        <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} className="mb-5" />
+        <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
       </div>
       <LeaderToday view={view} parts={PARTS} />
       {inboxOn && (

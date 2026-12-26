@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
+import { useAcadFlag } from '@edforge/abac'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { addIsoDays, useSchoolToday } from '@edforge/date-utils'
 import {
@@ -67,6 +68,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const weekStart = settings?.weekStartsOn === 'monday' ? 1 : 0
 
   const only = onlyView(role)
+  const findCover = useAcadFlag('acadTodayFindCover')
   const address = usePlaceInTime(opensOn(role, phone), today, phone ? 'schedule' : 'week')
   // On a phone a new event is written over the Schedule, whichever view it was opened from.
   const shown = only ?? (phone && address.add ? 'schedule' : undefined)
@@ -125,6 +127,7 @@ export function CalendarPage({ role }: { role: V2Role }) {
   const selected = picked ? (picked.at === at ? picked.id : undefined) : place.item
   const scene: Scene = {
     role,
+    findCover,
     phone,
     today,
     clock,

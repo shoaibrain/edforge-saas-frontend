@@ -7,6 +7,7 @@
  * `amount` on Take a payment).
  */
 import { parseMonthKey } from './calendar'
+import { PAYMENT_PRESETS, type PaymentPreset } from './payments-list'
 
 type Raw = Record<string, unknown>
 
@@ -110,40 +111,25 @@ export function validateBillsSearch(raw: Raw): BillsSearch {
   return { view: 'bills', preset: oneOf(raw.preset, BILL_PRESETS), year: str(raw.year), grade: str(raw.grade), month: month(raw.month), q: typed(raw.q), sel: str(raw.sel), filters: filterParam(raw.filters) }
 }
 
-export const PAYMENT_METHODS = ['cash', 'bank_transfer', 'cheque', 'online'] as const
-export const PAYMENT_FLAGS = ['twice', 'refunded', 'voided'] as const
-
 export interface PaymentsSearch {
-  year?: string
+  /** The preset, when it isn't the person's own first one. */
+  show?: PaymentPreset
+  /** The month of `show=month`, when a link names one; absent = this month. */
   month?: string
-  method?: (typeof PAYMENT_METHODS)[number]
-  grade?: string
+  /** The server's name for how it was paid. */
+  method?: string
+  /** Who took it. */
   by?: string
-  sort?: 'newest' | 'largest'
-  flag?: (typeof PAYMENT_FLAGS)[number]
   q?: string
+  /** The open row. */
   sel?: string
-  page?: number
-  size?: PageSize
-  /** The phone list's filters. */
-  filters?: string
 }
 
+/** A saved link's `month=all` opens every payment, and `month=2083-08` that month. */
 export function validatePaymentsSearch(raw: Raw): PaymentsSearch {
-  return {
-    year: str(raw.year),
-    month: month(raw.month),
-    method: oneOf(raw.method, PAYMENT_METHODS),
-    grade: str(raw.grade),
-    by: str(raw.by),
-    sort: oneOf(raw.sort, ['newest', 'largest'] as const),
-    flag: oneOf(raw.flag, PAYMENT_FLAGS),
-    q: typed(raw.q),
-    sel: str(raw.sel),
-    page: pageNo(raw.page),
-    size: pageSize(raw.size),
-    filters: filterParam(raw.filters),
-  }
+  const asked = month(raw.month)
+  const show = oneOf(raw.show, PAYMENT_PRESETS) ?? (asked === 'all' ? 'all' : asked ? 'month' : undefined)
+  return { show, month: show === 'month' && asked !== 'all' ? asked : undefined, method: str(raw.method), by: str(raw.by), q: typed(raw.q), sel: str(raw.sel) }
 }
 
 /**

@@ -7,13 +7,14 @@
 
 import type { Page } from '@playwright/test'
 import { expect } from './test'
+import { fixDate } from './fix-date'
 
 /** A school day under any school week: Monday, mid-morning in Kathmandu. */
 export const SCHOOL_DAY = '2026-12-07'
 
 /** Freeze the page's clock on SCHOOL_DAY. Call before page.goto. */
 export async function freezeSchoolDay(page: Page): Promise<void> {
-  await page.clock.setFixedTime(new Date(`${SCHOOL_DAY}T05:15:00Z`))
+  await fixDate(page, `${SCHOOL_DAY}T05:15:00Z`)
 }
 
 /**

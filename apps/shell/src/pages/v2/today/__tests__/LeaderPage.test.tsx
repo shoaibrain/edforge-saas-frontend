@@ -166,6 +166,11 @@ describe('LeaderPage (principal)', () => {
     flags.sample = false
   })
 
+  it('offers no Find a cover while it is switched off, even where the address is a real page', () => {
+    render(<LeaderPage persona="principal" schoolId="s" href={(to) => `/${to}`} />)
+    expect(screen.queryByRole('link', { name: 'Find a cover' })).not.toBeInTheDocument()
+  })
+
   it('draws Staff away in place of the counter, each row opening the person', () => {
     render(<LeaderPage persona="principal" schoolId="s" href={(to, p) => `/${to}${p?.staffId ? `/${p.staffId}` : ''}`} />)
     expect(screen.getByRole('heading', { name: 'Staff away' })).toBeInTheDocument()
