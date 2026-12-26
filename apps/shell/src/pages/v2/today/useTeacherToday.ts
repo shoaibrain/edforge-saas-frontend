@@ -25,7 +25,7 @@ interface Around {
   context: TeacherContext
 }
 
-export type TeacherToday = { state: 'loading' } | { state: 'no-school'; noClasses: boolean } | ({ state: 'failed'; retry: () => void } & Around) | ({ state: 'ready'; view: TeacherTodayView; noClasses: boolean } & Around)
+export type TeacherToday = { state: 'loading' } | { state: 'no-school'; noClasses: boolean } | ({ state: 'failed'; retry: () => void } & Around) | ({ state: 'ready'; view: TeacherTodayView; noClasses: boolean; unchecked?: () => void } & Around)
 
 function hhmm(iso: string, timeZone: string | undefined): string {
   return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
@@ -65,6 +65,10 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
   const year = useHomeAcademicYear(schoolId)
   const register = useSchoolDay(schoolId, year.data?.yearId, today, { canRead: open && !!year.data?.yearId })
   const expectedLoading = open && (year.isLoading || (!!year.data?.yearId && register.state === 'loading'))
+  // Unread, every unmarked class is listed, some of which may keep no register: said beside them.
+  const registerFailed = open && (year.isError || register.state === 'failed')
+  const { refetch: refetchYear } = year
+  const { refetch: refetchRegister } = register
   const expected = useMemo(() => {
     const sections = register.state === 'ready' ? register.data?.sectionCompletion?.sections : undefined
     return sections && new Map(sections.map((x) => [x.sectionId, x.expected ?? x.keepsDailyRegister]))
@@ -95,6 +99,7 @@ export function useTeacherToday(schoolId: string, today: string, now: string, ti
     }
     const around = { homeroom: home && view ? { sectionId: home.sectionId, view } : null, context }
     if (!timetable) return { state: 'failed', retry: () => { own.refetch(); void refetchBell() }, ...around }
-    return { state: 'ready', noClasses: teachesNone && periods.length === 0, view: teacherToday({ periods, bell: slots, attendance, now, lessons, coverUnavailable: timetable.coverUnavailable, timeless, expected, expectedLoading }), ...around }
-  }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons, timeless, attendance, expected, expectedLoading])
+    const unchecked = registerFailed ? () => { void refetchYear(); refetchRegister() } : undefined
+    return { state: 'ready', unchecked, noClasses: teachesNone && periods.length === 0, view: teacherToday({ periods, bell: slots, attendance, now, lessons, coverUnavailable: timetable.coverUnavailable, timeless, expected, expectedLoading }), ...around }
+  }, [own, bellLoading, bellData, refetchBell, classes.state, classes.data, home, marks.state, marks.data, roster.state, roster.data, leave.state, leave.data, today, timeZone, now, lessons, timeless, attendance, expected, expectedLoading, registerFailed, refetchYear, refetchRegister])
 }

@@ -112,6 +112,7 @@ export function TeacherPage({ schoolId, href }: { schoolId: string; href: PlaceH
           const to = href('take-attendance/roll#period', { sectionId: u.sectionId })
           return { key: u.key, tile: ROLL_TILE, title: u.title, sub: u.sub, action: to ? <OverviewPill href={to}>Take attendance</OverviewPill> : undefined, open: to ? { href: to, label: 'Take attendance' } : undefined }
         })} />
+        {read.unchecked && <ErrorState size="inline" title="Couldn't check which classes take attendance." onRetry={read.unchecked} />}
         {card && (
           <OverviewTask
             eyebrow={<><span aria-hidden="true" className={EYEBROW_TILE}><Presentation /></span>{card.eyebrow}</>}
