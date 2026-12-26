@@ -158,6 +158,13 @@ describe('Payments on the sample school', () => {
     expect(screen.queryByText('Expected today')).toBeNull()
   })
 
+  it("today's figure still comes from the server when the first page ends in unpaid rows, which the server lists first", async () => {
+    const waiting = { id: 'w-1', schoolId: SAMPLE.school.id, studentName: 'Nora Vance', status: 'pending', amount: 75, gateway: 'stripe', receiptNumber: null, paidAt: null, createdAt: '2027-01-12T17:00:00.000Z', refunds: [], metadata: {} }
+    server.use(http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [waiting], hasMore: false })))
+    open('admin')
+    expect(await seen(/^Today · 14 payments, \$/)).toBeTruthy()
+  })
+
   it('a link to another month lists that month under its name', async () => {
     const old = { id: 'old-1', schoolId: SAMPLE.school.id, studentName: 'Nora Vance', status: 'completed', amount: 75, gateway: 'cash', receiptNumber: 'R-0001', paidAt: '2026-11-12T17:00:00.000Z', createdAt: '2026-11-12T17:00:00.000Z', refunds: [] }
     open('admin', { show: 'month', month: '2026-11' })

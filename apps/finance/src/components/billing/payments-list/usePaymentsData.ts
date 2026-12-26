@@ -67,9 +67,16 @@ export function usePaymentsData(o: PaymentsWanted) {
 
   const list = useSchoolPaymentsInfinite(schoolId, undefined, { limit: PAGE })
   const listFailed = !!list.error && list.items.length === 0
-  /** The first page reaches back past today, so the rows already say how many came in today and how much. */
-  const daySettled = !list.isLoading && !listFailed && reachesPast(list.items, today, timeZone)
-  const daySummary = usePaymentsSummary(schoolId, day, { enabled: !list.isLoading && !daySettled })
+  /**
+   * The server orders by status, then time. So the first page says how many came in today and how much only when
+   * its last row is a completed payment older than today (no pending rows crowd it) and the month holds no refund
+   * (a refunded payment sits in another status's run of rows).
+   */
+  const rowsReachBack = !list.isLoading && !listFailed && list.items.at(-1)?.status === 'completed' && reachesPast(list.items, today, timeZone)
+  const monthRefunds = monthSummary.data && !monthSummary.data.truncated ? monthSummary.data.refunded.count + monthSummary.data.partiallyRefunded.count : undefined
+  const monthComing = !monthSummary.data && monthSummary.fetchStatus === 'fetching' && monthSummary.failureCount === 0
+  const daySettled = rowsReachBack && monthRefunds === 0
+  const daySummary = usePaymentsSummary(schoolId, day, { enabled: !list.isLoading && !daySettled && !(rowsReachBack && monthComing) })
   const askedSummary = usePaymentsSummary(schoolId, o.asked, { enabled: !!o.asked })
   const back = o.everything ? '' : o.asked && o.asked.from < month.from ? o.asked.from : month.from
   const reached = useReadBackTo(list, back, timeZone)
