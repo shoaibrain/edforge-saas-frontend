@@ -1595,6 +1595,7 @@
       "all_other": "{{count}} invoices"
     },
     "empty": {
+      "soFar": "None found yet. Load more to keep looking.",
       "month": "No invoices fall in {{month}}",
       "filters": "No invoices match these filters",
       "clear": "Clear filters"
@@ -3076,7 +3077,8 @@
       "filtered": "No account matches.",
       "clear": "Show every account",
       "noneLate": "No one is late.",
-      "latePartial": "Some invoices could not be read just now, so the late list is incomplete."
+      "latePartial": "Some invoices could not be read just now, so the late list is incomplete.",
+      "lateByAmountCut": "Ordered by amount, only the first 50 late accounts show. Order by days late to see them all."
     },
     "table": {
       "child": "Child",
@@ -4610,7 +4612,8 @@
     "leftOf": "Left to pay of {{amount}}",
     "paidInFull": "Paid in full, {{amount}}",
     "offline": "No internet.",
-    "offlineDetail": "You can’t make changes until you’re back online.",
+    "offlineDetail": "You can’t print, share or make changes until you’re back online.",
+    "offlineAsOf": "Figures as of {{time}}.",
     "undelivered": "The invoice email didn’t arrive.",
     "student": "Student",
     "happened": "What happened",
@@ -4665,7 +4668,8 @@
     "shareTitle": "Receipt {{number}} · {{name}}",
     "downloaded": "This device can't share files, so the receipt PDF was downloaded.",
     "offline": "No internet.",
-    "offlineDetail": "You can share and print this receipt. Refunds wait until you are back.",
+    "offlineDetail": "Sharing, printing and refunds need a connection.",
+    "offlineAsOf": "Figures as of {{time}}.",
     "undelivered": "The message for this receipt didn’t go",
     "undeliveredDetail": "It didn’t reach {{name}}. Share the receipt another way, or check the address.",
     "emailBounced": "{{name}}’s email address bounced it. Share the receipt another way, or check the address.",
@@ -4775,6 +4779,9 @@
     "billed": "Billed",
     "out": "Still out",
     "who": "Who is late",
-    "showing": "Showing {{shown}} of {{total}}, most still out first."
+    "showing": "Showing {{shown}} of {{total}}, most still out first.",
+    "year": "School year",
+    "stillOutFrom": "{{amount}} of this year’s bills is still out, all of it from {{from}} to {{to}}.",
+    "paidThrough": "{{from}} to {{to}} are paid in full."
   }
 }
