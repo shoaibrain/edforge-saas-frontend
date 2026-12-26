@@ -33,7 +33,8 @@ export const attendanceKindKeys = {
   out: (schoolId: Id, date: string) => ['attendance', 'out', schoolId, date] as const,
 }
 
-const touched = [['section-attendance'], ['attendance'], ['students'], ['sections', 'summary-read'], timetableKeys.all, ['home', 'attendance-overview']]
+/** Every read a saved or cleared mark changes. A save made outside these hooks reads them again too. */
+export const attendanceReads = [['section-attendance'], ['attendance'], ['students'], ['sections', 'summary-read'], timetableKeys.all, ['home', 'attendance-overview']]
 
 /** A class's attendance on one day. No row for a student means nobody marked them. */
 export function useSectionDay(schoolId: Id, sectionId: Id, date: string, { canRead }: Access = {}) {
@@ -134,10 +135,10 @@ const recordPath = (schoolId: Id, { date, sectionId, studentId }: AttendanceRef)
 
 /** Corrects one student's record, such as a reason that came in later. */
 export function useCorrectAttendance(schoolId: Id) {
-  return useKindWrite(({ date, sectionId, studentId, ...body }: UpdateSectionAttendanceDto & AttendanceRef) => apiPatch<SectionAttendanceResponseDto>(recordPath(schoolId, { date, sectionId, studentId }), body, asStaff), touched)
+  return useKindWrite(({ date, sectionId, studentId, ...body }: UpdateSectionAttendanceDto & AttendanceRef) => apiPatch<SectionAttendanceResponseDto>(recordPath(schoolId, { date, sectionId, studentId }), body, asStaff), attendanceReads)
 }
 
 /** Takes a record back, so the student is not marked. */
 export function useClearAttendance(schoolId: Id) {
-  return useKindWrite(({ expectedVersion, mutationId, ...ref }: AttendanceRef & { expectedVersion?: number; mutationId?: string }) => apiDelete<void>(recordPath(schoolId, ref), { params: given({ expectedVersion, mutationId }), ...asStaff }), touched)
+  return useKindWrite(({ expectedVersion, mutationId, ...ref }: AttendanceRef & { expectedVersion?: number; mutationId?: string }) => apiDelete<void>(recordPath(schoolId, ref), { params: given({ expectedVersion, mutationId }), ...asStaff }), attendanceReads)
 }

@@ -10,7 +10,7 @@ import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
 import { schoolToday, weekDays } from '@edforge/date-utils'
-import { getSchoolPayments, getStudentAccounts, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
+import { getStudentAccounts, paymentKeys, useLateBills, usePaymentsSummary } from '@edforge/finance-services'
 import { useQuery } from '@tanstack/react-query'
 import { ApprovalsPanel } from './approvals/ApprovalsPanel'
 import { DECISIONS_HREF, useDecisionsPanel } from './approvals/useDecisionsPanel'
@@ -21,6 +21,7 @@ import { useWholeMoney } from '../../../components/home/phone/hooks'
 import { useTouchWide } from '../../../hooks/useTouchWide'
 import { LeaderToday, type LeaderTodayView, type TodayParts } from './LeaderToday'
 import { COUNTER_TITLE, counterWords, latestAtCounter, paymentsTaken, takenPayments, examsToWriteNeed, lateBillsNeed, leaderEyebrow, leaderJobs, type JobGlyph, type NeedWords } from './model/leader-page'
+import { dayIn, takenSince } from './useReceiptsToday'
 import { useWaitingDecisions } from './useWaitingDecisions'
 import { useExamsToWrite } from './useExamsToWrite'
 import { allMarkedSentence, clock, leadFigures, leadSentence } from './model/words'
@@ -161,8 +162,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
   // The latest at the counter.
   // A card payment doesn't say whether it was Apple Pay, so the method is said only where the gateway names it.
   const latest = useQuery({
-    queryKey: ['today', 'latest-payments', schoolId, till?.completed.count, till?.partiallyRefunded.count],
-    queryFn: () => takenPayments(till!, (status) => getSchoolPayments(schoolId, { status, limit: 5 })),
+    queryKey: [...paymentKeys.all, 'today-latest', schoolId, today, till?.completed.count, till?.partiallyRefunded.count],
+    // All of today's: the server can't order payments saved with only their day among themselves.
+    queryFn: () => takenPayments(till!, async (status) => ({ items: await takenSince(schoolId, status, today, dayIn(zone)) })),
     enabled: desked && !!till,
     staleTime: 60_000,
   })
