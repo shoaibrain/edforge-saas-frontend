@@ -55,6 +55,11 @@ const show = (persona: StudentRecordData['persona'], page: Parameters<typeof Stu
   render(<StudentRecord student={record} data={data(persona)} page={page} actions={[]} canEdit={false} />)
 
 describe('student record', () => {
+  it('opens a record that has no grade, and says it is not known', () => {
+    show('teacher', null, { ...(student as object), currentGradeLevel: undefined } as never)
+    expect(screen.getByText(/school\.grade\.unknown/)).toBeInTheDocument()
+  })
+
   it('gives a teacher no fees row and says who reads health', () => {
     show('teacher', null)
     expect(screen.queryByText('studentRecord.fees')).not.toBeInTheDocument()
@@ -119,6 +124,13 @@ describe('student record', () => {
     expect(container.querySelector('a[href^="tel:"]')).toBeNull()
     reads.in = true
     reads.failed = false
+  })
+
+  it('never tells a family which adult is restricted', () => {
+    show('parent', 'family')
+    expect(screen.getByText('Dale Carter')).toBeInTheDocument()
+    expect(screen.queryByText(/studentRecord.contactRestricted/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/555-0101/)).not.toBeInTheDocument()
   })
 
   it('offers no Call for a guardian who must not be contacted', () => {

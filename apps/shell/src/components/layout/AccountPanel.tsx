@@ -16,7 +16,7 @@
  * The account circle that opens it never carries another action (R-28).
  */
 import { useMemo, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Languages, LogOut, Moon, School, Search, Settings, SquarePlus, Sun } from 'lucide-react'
+import { Camera, Check, ChevronLeft, ChevronRight, Languages, LogOut, Moon, School, Search, Settings, SquarePlus, Sun } from 'lucide-react'
 import { Avatar } from '@edforge/ui'
 import { PlainInput } from '@edforge/ui/forms'
 import { normalizePlatformLanguage, useTranslation, type SupportedLanguage } from '@edforge/i18n'
@@ -24,6 +24,7 @@ import { useAuthStore } from '../../stores/auth.store'
 import { DisplayView } from '../settings/display/DisplayView'
 import { displaySummary, useDisplayState } from '../settings/display/display-state'
 import { useCurrentUserAvatar } from '../../hooks/useCurrentUserAvatar'
+import { useStudentPhotoGate } from '../../hooks/useOwnPhotoUpload'
 import { useSaveLanguage } from '../../hooks/useLanguagePreference'
 import { useSchoolChoices } from '../../hooks/useSchoolChoices'
 import { useSettings } from '../../lib/shell-context'
@@ -45,7 +46,7 @@ export interface AccountPanelProps {
   view: AccountView
   onView: (view: AccountView) => void
   /** Goes to a page and closes the account; the container decides how (the sheet keeps the trip back, CA-6). */
-  go: (to: string) => void
+  go: (to: string, search?: Record<string, string>) => void
   close: () => void
 }
 
@@ -56,6 +57,7 @@ function AccountRows({ surface, touch, onView, go, close }: Omit<AccountPanelPro
   const avatarSrc = useCurrentUserAvatar()
   const display = useDisplayState()
   const { schools, activeSchool, activeSchoolId } = useSchoolChoices()
+  const ownPicture = useStudentPhotoGate() === 'allowed'
   const { way, install } = useInstallPrompt()
 
   if (!user) return null
@@ -80,6 +82,21 @@ function AccountRows({ surface, touch, onView, go, close }: Omit<AccountPanelPro
         <ChevronRight aria-hidden="true" className="am-go" />
       </a>
       <div className="am-rows">
+        {ownPicture && (
+          <a
+            className="am-row"
+            href="/settings?view=student-photos"
+            onClick={(e) => {
+              e.preventDefault()
+              go('/settings', { view: 'student-photos' })
+            }}
+          >
+            <Camera aria-hidden="true" />
+            <span className="am-l">{t('account.picture')}</span>
+            <span className="am-v">{t('account.pictureAdd')}</span>
+            <ChevronRight aria-hidden="true" className="am-go" />
+          </a>
+        )}
         {multi && activeSchool && (
           <button type="button" className="am-row" onClick={() => onView('schools')} data-account-row="school">
             <School aria-hidden="true" />
