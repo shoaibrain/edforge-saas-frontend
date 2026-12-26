@@ -24,6 +24,17 @@ describe('record kit', () => {
     expect(within(group).queryAllByRole('button')).toHaveLength(0)
   })
 
+  it('a group is a list of its rows, and a row left out leaves no empty item', () => {
+    render(
+      <RecordGroup heading="Work">
+        <RecordRow title="Teaches" />
+        {false}
+        <RecordRow title="Leave" />
+      </RecordGroup>,
+    )
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Teaches', 'Leave'])
+  })
+
   it('a modified click on a row link keeps the browser behaviour', () => {
     const onPress = vi.fn()
     render(<RecordRow title="Fees" href="/fees" onPress={onPress} />)
