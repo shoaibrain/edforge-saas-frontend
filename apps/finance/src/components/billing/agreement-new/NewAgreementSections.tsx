@@ -4,7 +4,7 @@
  * useNewAgreement state.
  */
 import { Link } from '@tanstack/react-router'
-import { AlertTriangle, Check } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import { Checkbox, DateInput, Field, Input, Textarea, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import type { FeeType } from '@edforge/types'
@@ -175,7 +175,7 @@ export function FeesSection({ m, money }: { m: NewAgreement; money: Money }) {
             <div
               key={ft}
               className={cn(
-                'relative rounded-xl border p-3',
+                'rounded-xl border p-3',
                 on ? 'border-[rgb(var(--state-warning-mark))] bg-[rgb(var(--state-warning-bg)/0.6)]' : 'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))]',
                 off && 'opacity-60',
               )}
@@ -186,8 +186,7 @@ export function FeesSection({ m, money }: { m: NewAgreement; money: Money }) {
                 checked={on}
                 aria-disabled={off}
                 onChange={() => { if (!off) toggle(ft) }}
-                label={<span className="after:absolute after:inset-0">{feeTypeLabel(t, ft)}</span>}
-                description={sub}
+                label={<>{feeTypeLabel(t, ft)}<span className="mt-0.5 block font-normal text-[rgb(var(--text-secondary))]">{sub}</span></>}
               />
             </div>
           )
