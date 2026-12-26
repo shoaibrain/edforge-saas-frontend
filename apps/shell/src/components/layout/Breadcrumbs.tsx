@@ -194,7 +194,7 @@ const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/finance
 const PAGELESS_ID_PATHS: RegExp[] = [/^\/finance\/payments\/[^/]+$/, /^\/finance\/configuration\/discount-rules\/[^/]+$/]
 
 /** Segments of a trail that have no page of their own. */
-const PAGELESS_PATHS: RegExp[] = [/^\/people\/transport\/routes$/]
+const PAGELESS_PATHS: RegExp[] = [/^\/people\/transport\/routes$/, /^\/parent-portal\/children$/]
 
 // ============================================================================
 // BREADCRUMB TYPES

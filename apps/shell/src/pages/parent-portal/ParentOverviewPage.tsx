@@ -5,12 +5,13 @@
  * in the next seven days.
  */
 import { useMemo } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { BookOpen, CircleCheck, CircleX, Clock, Wallet } from 'lucide-react'
+import { BookOpen, ChevronRight, CircleCheck, CircleX, Clock, Wallet } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { addIsoDays, billingPeriodName, formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforge/date-utils'
 import { useCurrency } from '@edforge/types/use-currency'
+import { useAcadFlag } from '@edforge/abac'
 import { Avatar, Button, GroupedList, ListRow, buttonVariants } from '@edforge/ui'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '../../stores/app.store'
@@ -49,6 +50,7 @@ function ChildCard({ child, schoolId, today, academicYearId }: { child: ChildPro
   const settings = useSettings()
   const { formatWhole: format } = useCurrency(settings)
   const navigate = useNavigate()
+  const childPage = useAcadFlag('acadChildPage')
   const n = (v: number) => localDigits(String(v), language)
   const attendance = usePortalStudentAttendance(child.studentId, schoolId, today, today)
   const sections = useStudentSections(child.studentId, schoolId, { academicYearId })
@@ -87,7 +89,7 @@ function ChildCard({ child, schoolId, today, academicYearId }: { child: ChildPro
 
   return (
     <section aria-labelledby={`kid-${child.studentId}`} className="flex flex-col gap-3.5 rounded-2xl bg-[rgb(var(--background-secondary))] p-5 shadow-sm">
-      <div className="flex items-center gap-3.5">
+      <div className="relative flex items-center gap-3.5">
         <Avatar name={`${child.firstName} ${child.lastName}`} personId={child.studentId} personKind="student" size="lg" decorative />
         <div className="min-w-0">
           <h2 id={`kid-${child.studentId}`} className="ef-display m-0 text-phone-title3 font-semibold leading-7 text-[rgb(var(--text-primary))]" data-clarity-mask="true">
@@ -96,6 +98,16 @@ function ChildCard({ child, schoolId, today, academicYearId }: { child: ChildPro
           {/* The frame says "Grade 6 B"; the family's child read carries the grade but not the class section (gap, listed in the PR). */}
           {child.gradeLevel && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('familyToday.grade', { grade: localDigits(child.gradeLevel, language) })}</p>}
         </div>
+        {childPage && (
+          <Link
+            to={'/parent-portal/children/$studentId' as never}
+            params={{ studentId: child.studentId } as never}
+            aria-labelledby={`kid-${child.studentId}`}
+            className="absolute inset-0 flex items-center justify-end rounded-lg text-[rgb(var(--text-secondary))]"
+          >
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </Link>
+        )}
       </div>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {mark && (

@@ -49,7 +49,7 @@ export default function ParentPortalLayout() {
   const { children, isLoading, error, refetch } = useParentChildren()
   // Family Today shows every child at once, and so does the v2 Fees page; the picker is for the one-child pages.
   const path = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') })
-  const onToday = path === '/parent-portal' || (path === '/parent-portal/fees' && v2FrameOn() && hasV2Page('family-fees', 'parent'))
+  const onToday = path === '/parent-portal' || path.startsWith('/parent-portal/children/') || (path === '/parent-portal/fees' && v2FrameOn() && hasV2Page('family-fees', 'parent'))
   // A link from a child's card on Today names the child it is about.
   const asked = useRouterState({ select: (s) => (s.location.search as { child?: unknown }).child })
   const [activeChildId, setActiveChildId] = useState<string | null>(typeof asked === 'string' ? asked : null)

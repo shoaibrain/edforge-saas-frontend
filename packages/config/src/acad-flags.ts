@@ -57,6 +57,9 @@ export const ACAD_UI_FLAGS = {
   acadTransportHandovers: 'internal',
   /** Students on the Leave page. A request opens in the staff sheet, which no design draws for a student yet. */
   acadStudentLeaveQueue: 'sample',
+  // A parent's page for one child, and the Today card link to it: off for real schools until the
+  // record-access release is live and design 2.0.16 is published.
+  acadChildPage: 'sample',
   /**
    * Asking for your own leave. The page sends for real, but the school's `acadStaffSelfLeave` must be on, the answer
    * reaches no notification yet, and a request can be taken back only from the toast.

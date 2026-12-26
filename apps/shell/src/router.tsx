@@ -104,6 +104,7 @@ const ParentPortalLayout = lazyRouteComponent(() => import('./pages/parent-porta
 const ParentOverviewPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentOverviewPage'))
 const ParentGradesPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentGradesPage'))
 const ParentAttendancePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentAttendancePage'))
+const ParentChildPage = lazyRouteComponent(() => import('./pages/parent-portal/ParentChildPage'))
 const ParentSchedulePage = lazyRouteComponent(() => import('./pages/parent-portal/ParentSchedulePage'))
 // Payment pages speak the payments namespace, fetched with the page (#711 PR-6).
 const FeePaymentPage = lazyRouteComponent(() => loadNamespaces('payments').then(() => import('./pages/parent-portal/FeePaymentPage')))
@@ -943,6 +944,13 @@ const parentPortalAttendanceRoute = createRoute({
   errorComponent: RouteErrorBoundary,
 })
 
+const parentPortalChildRoute = createRoute({
+  getParentRoute: () => parentPortalRoute,
+  path: '/children/$studentId',
+  component: ParentChildPage,
+  errorComponent: RouteErrorBoundary,
+})
+
 const parentPortalScheduleRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/schedule',
@@ -1070,6 +1078,7 @@ const routeTree = rootRoute.addChildren([
       parentPortalIndexRoute,
       parentPortalGradesRoute,
       parentPortalAttendanceRoute,
+      parentPortalChildRoute,
       parentPortalScheduleRoute,
       parentPortalFeesRoute,
     ]),
