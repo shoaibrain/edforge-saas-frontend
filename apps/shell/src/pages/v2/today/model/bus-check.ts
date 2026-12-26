@@ -32,7 +32,8 @@ export function busCheck(
 ): BusCheckItem[] {
   const bus = (routeId: string) => {
     const name = routeName(routeId)
-    return name ? `the ${name} bus` : 'a bus'
+    // A route already named "Bus 2" is not "the Bus 2 bus".
+    return !name ? 'a bus' : /\bbus\b/i.test(name) ? name : `the ${name} bus`
   }
   const left = (list: readonly TripCheckRead[], yesterday: boolean) => list.flatMap((c) => {
     const n = c.leftOnBoard.length
