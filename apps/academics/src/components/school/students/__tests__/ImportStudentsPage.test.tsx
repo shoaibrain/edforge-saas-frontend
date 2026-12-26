@@ -204,6 +204,29 @@ describe('ImportStudentsPage', () => {
     await waitFor(() => expect(bodies().at(-1)!.students).toHaveLength(1))
   })
 
+  it('adds both rows once told they are two children, and still holds one who may be on the school list', async () => {
+    const twin = { code: 'repeated_in_file', message: 'm', otherRow: 1 }
+    const answer = (extra: Row['reasons']) => async (_url: string, body: { background?: boolean }) =>
+      body.background ? { jobId: 'j1' } : result(true, [{ row: 1, outcome: 'new', reasons: [] }, { row: 2, outcome: 'new', reasons: [twin, ...extra] }])
+    const file = `${TEMPLATE}\nSujal,Shrestha,2014-12-19,M,6,,,,\nSujal,Shrestha,2014-12-19,M,6,,,9841000000,`
+    job = finished()
+    apiPost.mockImplementation(answer([]))
+    const first = render(page())
+    await drop(file)
+    await userEvent.click(await screen.findByRole('button', { name: 'They are two children' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Add 2/ }))
+    await waitFor(() => expect(bodies().filter((b) => b.background)).toHaveLength(1))
+    expect(bodies().at(-1)!.students).toHaveLength(2)
+
+    first.unmount()
+    apiPost.mockImplementation(answer([{ code: 'possible_duplicate', message: 'm', studentIds: ['p'] }]))
+    render(page())
+    await drop(file)
+    await userEvent.click(await screen.findByRole('button', { name: 'They are two children' }))
+    expect(await screen.findByRole('button', { name: /Add 1/ })).toBeInTheDocument()
+    expect(screen.getByText(/May already be here as S-267/)).toBeInTheDocument()
+  })
+
   it('does not start a second import while one is still running', async () => {
     render(page())
     await drop(FILE)

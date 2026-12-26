@@ -347,7 +347,9 @@ function ImportStudents() {
   const filled = checked.filter((r) => !(r.kind === 'skip' && r.notes[0]?.key === 'empty'))
   const ready = filled.filter((r) => (r.kind === 'new' || r.kind === 'update') && !out.has(r.row))
   const confirmed = new Set(choices?.same.filter((s) => s.keep === 'two').map((s) => s.second))
-  const doubles = ready.filter((r) => !confirmed.has(r.row) && r.notes.some((n) => MAY_BE_DOUBLE.has(n.key)))
+  /** "Two children" answers only the file's own repeat: a child who may be on the school's list is still held. */
+  const mayBeDouble = (r: CheckedRow) => r.notes.some((n) => MAY_BE_DOUBLE.has(n.key) && !(n.key === 'sameInFile' && confirmed.has(r.row)))
+  const doubles = ready.filter(mayBeDouble)
   const going = addDoubles ? ready : ready.filter((r) => !doubles.includes(r))
   const alreadyHere = filled.filter((r) => r.kind === 'skip').length
   const fixRows = filled.filter((r) => r.kind === 'fix' && !out.has(r.row))
@@ -654,7 +656,10 @@ function ImportStudents() {
       }
       if (ticket !== request.current) return
       const fresh = new Map(serverRows(all, result.rows, (id) => numbers.get(id)).map((r) => [r.row, r]))
-      const unseen = going.some((r) => !accepted.has(r.row) && fresh.get(r.row)?.notes.some((n) => MAY_BE_DOUBLE.has(n.key)))
+      const unseen = going.some((r) => {
+        const now = fresh.get(r.row)
+        return !accepted.has(r.row) && !!now && mayBeDouble(now)
+      })
       if (unseen) {
         setDry({ sent: all, result })
         setAddDoubles(false)
