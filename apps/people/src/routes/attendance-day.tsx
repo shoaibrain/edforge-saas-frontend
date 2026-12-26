@@ -310,10 +310,10 @@ function Day({ schoolId, date, today }: { schoolId: string; date: string; today:
         <>
           <p className="-mt-3 text-phone-subhead leading-5.5 text-[rgb(var(--text-secondary))]">{sub}</p>
           {enabled && (
-            <a href="/people/attendance?view=month" onClick={(e) => { e.preventDefault(); void openMonth() }} className="mb-1 flex min-h-11 items-center gap-0.5 self-start text-phone-subhead text-[rgb(var(--tint-ink))]">
+            <button type="button" onClick={() => void openMonth()} className="mb-1 flex min-h-11 items-center gap-0.5 self-start text-phone-subhead text-[rgb(var(--tint-ink))]">
               {t('attendanceMonth.thisMonth')}
               <ChevronRight className="h-4.5 w-4.5" aria-hidden="true" />
-            </a>
+            </button>
           )}
         </>
       ) : (

@@ -303,10 +303,11 @@ describe('Staff attendance this month', () => {
     expect(route.navigate).toHaveBeenCalledWith({ to: '/attendance', search: { view: 'month' } })
   })
 
-  it('on a phone, it is a link under the date', async () => {
+  // The design check opens the month by this button name (map.json).
+  it('on a phone, it is under the date', async () => {
     setPhone()
     renderUi()
-    await userEvent.click(await screen.findByRole('link', { name: 'This month' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'This month' }))
     expect(route.navigate).toHaveBeenCalledWith({ to: '/attendance', search: { view: 'month' } })
   })
 
