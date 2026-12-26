@@ -89,7 +89,8 @@ vi.mock('@edforge/i18n', () => ({
   }),
 }))
 
-vi.mock('@edforge/types/use-currency', () => ({
+vi.mock('@edforge/types/use-currency', async (importActual) => ({
+  ...(await importActual<object>()),
   useCurrency: () => ({ format: (n: number) => n.toFixed(2), formatCompact: (n: number) => String(n) }),
 }))
 
@@ -174,20 +175,20 @@ describe('StudentAccountPage', () => {
     expect(within(owed).getByText('studentAccount.owed.previousBalance')).toBeTruthy()
     expect(within(owed).queryByText('INV-0087')).toBeNull()
     expect(within(owed).queryByText('INV-0085')).toBeNull()
-    expect(within(owed).getByText('21500.00')).toBeTruthy()
+    expect(within(owed).getByText('19500.00')).toBeTruthy()
   })
 
-  it('shows this month’s ledger newest first, with the receipt and invoice linked', () => {
+  it('shows the last three months oldest first from the balance brought forward, with each paper linked', () => {
     render(<StudentAccountPage />)
-    expect(h.statementParams[0]).toEqual({ from: '2026-11-01', to: '2026-11-12' })
+    expect(h.statementParams[0]).toEqual({ from: '2026-08-01', to: '2026-11-12' })
     // Oldest first, ending on the balance.
-    const kinds = screen.getAllByText(/^studentAccount\.ledger\.kinds\./).map((el) => el.textContent)
-    expect(kinds[0]).toContain('studentAccount.ledger.kinds.invoice')
-    expect(kinds[1]).toContain('studentAccount.ledger.kinds.payment')
-    expect(screen.getByText('studentAccount.ledger.viewReceipt').closest('a')?.getAttribute('href')).toBe(
-      '/payments/pay-81/receipt',
-    )
-    expect(within(screen.getByText('studentAccount.ledger.viewReceipt').closest('tr')!).getByText('2000.00')).toBeTruthy()
+    const titles = screen.getAllByRole('row').slice(1).map((row) => row.cells[1]!.textContent)
+    expect(titles[0]).toBe('studentAccount.ledger.broughtForward')
+    expect(titles[1]).toContain('studentAccount.ledger.kinds.invoice')
+    expect(titles[2]).toContain('studentAccount.ledger.paidBy')
+    const receipt = screen.getByRole('link', { name: 'RCP-0081' })
+    expect(receipt.getAttribute('href')).toBe('/payments/pay-81/receipt')
+    expect(within(receipt.closest('tr')!).getByText('2,000')).toBeTruthy()
   })
 
   // 19:00 UTC: 13:00 in a Chicago browser, already 00:45 tomorrow at a Kathmandu
@@ -202,7 +203,7 @@ describe('StudentAccountPage', () => {
         vi.setSystemTime(new Date('2026-11-12T19:00:00Z'))
         h.timezone = 'Asia/Kathmandu'
         render(<StudentAccountPage />)
-        expect(h.statementParams[0]).toEqual({ from: '2026-11-01', to: '2026-11-13' })
+        expect(h.statementParams[0]).toEqual({ from: '2026-08-01', to: '2026-11-13' })
       } finally {
         process.env.TZ = original
       }

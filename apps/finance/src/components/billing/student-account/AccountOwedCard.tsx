@@ -50,15 +50,6 @@ export function AccountOwedCard({
         <h2 id="account-owed-title" className="text-sm font-semibold text-[rgb(var(--text-primary))]">
           {t('studentAccount.owed.title')}
         </h2>
-        {!loading && !failed && items.length > 0 && (
-          <span className="rounded-full bg-[rgb(var(--background-tertiary))] px-2 py-0.5 text-xs font-medium tabular-nums text-[rgb(var(--text-secondary))]">
-            {items.length}
-          </span>
-        )}
-        <span className="flex-1" />
-        {items.length > 1 && (
-          <span className="text-xs text-[rgb(var(--text-tertiary))]">{t('studentAccount.owed.order')}</span>
-        )}
       </div>
 
       {loading ? (
@@ -89,22 +80,19 @@ export function AccountOwedCard({
               </li>
             ))}
           </ul>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] px-4 py-3">
-            {items.length > STEP && (
+          {items.length > STEP && (
+            <div className="border-t border-[rgb(var(--border-primary))] px-4 py-3">
               <button
                 type="button"
                 onClick={() => setShown(shown >= items.length ? STEP : shown + STEP)}
-                className="text-sm font-semibold text-[rgb(var(--state-success-fg))] hover:underline"
+                className="text-sm font-semibold text-[rgb(var(--tint-ink))] hover:underline"
               >
                 {shown >= items.length
                   ? t('studentAccount.owed.showFewer')
                   : t('studentAccount.owed.showMore', { count: Math.min(STEP, items.length - shown) })}
               </button>
-            )}
-            <span className="flex-1" />
-            <span className="text-sm text-[rgb(var(--text-secondary))]">{t('studentAccount.owed.total')}</span>
-            <span className="text-base font-bold tabular-nums text-[rgb(var(--text-primary))]">{format(balance !== null && balance >= 0 ? balance : total)}</span>
-          </div>
+            </div>
+          )}
           {differs && balance !== null && (
             <p className="border-t border-[rgb(var(--border-primary))] px-4 py-2.5 text-xs text-[rgb(var(--text-tertiary))]">
               {t('studentAccount.owed.mismatch', { amount: format(total), balance: format(balance) })}

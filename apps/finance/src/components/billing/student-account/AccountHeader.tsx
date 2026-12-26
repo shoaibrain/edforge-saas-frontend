@@ -6,7 +6,7 @@
 
 import { carryName } from '@edforge/config/carried-name'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowUpRight, Link2, Pencil, Wallet } from 'lucide-react'
+import { ArrowUpRight, Link2, Pencil, Receipt, Wallet } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar, buttonVariants, cn } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
@@ -34,6 +34,8 @@ export interface AccountHeaderProps {
   payInMenu?: boolean
   settings: ResolvedSettings
   onSetDues?: () => void
+  /** The viewer bills students: billing this one is in the menu. */
+  canBill?: boolean
 }
 
 export function AccountHeader({
@@ -46,6 +48,7 @@ export function AccountHeader({
   payInMenu,
   settings,
   onSetDues,
+  canBill,
 }: AccountHeaderProps) {
   const { t, i18n } = useTranslation('payments')
 
@@ -62,6 +65,7 @@ export function AccountHeader({
   }
   const navigate = useNavigate()
   const menu: ActionsMenuItem[] = [
+    ...(canBill ? [{ label: t('accountPage.bill'), icon: <Receipt className="h-4 w-4" />, onClick: () => void navigate({ to: '/invoices/generate', search: { studentId }, state: carryName(name) }) }] : []),
     ...(payInMenu ? [{ label: t('accountPage.pay'), icon: <Wallet className="h-4 w-4" />, onClick: () => void navigate({ to: '/payments/record', search: { studentId }, state: carryName(name) }) }] : []),
     ...(onSetDues ? [{ label: t('accountPage.dues.menu'), icon: <Pencil className="h-4 w-4" />, onClick: onSetDues }] : []),
     { label: t('studentAccount.page.copyLink'), icon: <Link2 className="h-4 w-4" />, onClick: copyLink },
@@ -71,23 +75,20 @@ export function AccountHeader({
     <div className="flex flex-wrap items-center gap-4">
       <Avatar decorative name={name} size="lg" src={personPicture('student', studentId)} />
       <div className="min-w-64 flex-1">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
-          {gradeLevel && (
-            <span className="inline-grid h-6 min-w-8 place-items-center rounded-lg bg-[rgb(var(--area-academics-mark)/0.12)] px-2 text-xs font-semibold tabular-nums text-[rgb(var(--area-academics-ink))]">
-              {t('studentAccount.page.grade', { grade: gradeLevel })}
-            </span>
-          )}
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[rgb(var(--text-primary))]">{name}</h1>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-[rgb(var(--text-secondary))]">
-          <span>{t('studentAccount.page.kind')}</span>
-          {openedAt && (
+          {gradeLevel && (
             <>
+              <span>{t('studentAccount.page.grade', { grade: gradeLevel })}</span>
               <Dot />
-              <span>{t('studentAccount.page.opened', { date: formatSchoolDate(openedAt, 'medium', schoolDateOptions(settings, i18n.language)) })}</span>
             </>
           )}
-          <Dot />
+          {openedAt && (
+            <>
+              <span>{t('studentAccount.page.opened', { date: formatSchoolDate(openedAt, 'medium', schoolDateOptions(settings, i18n.language)) })}</span>
+              <Dot />
+            </>
+          )}
           <a
             href={`/academics/students/${studentId}`}
             onClick={appLinkClick(`/academics/students/${studentId}`)}
