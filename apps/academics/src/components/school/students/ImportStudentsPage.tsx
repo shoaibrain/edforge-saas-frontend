@@ -229,6 +229,7 @@ function ImportStudents() {
     const { code, message } = readApiError(err)
     return code === 'IMPORT_ENROLL_NEEDS_BACKGROUND' ? tr('enrollNeedsBackground') : message
   }
+  const notChecked = (err: unknown) => tr('checkFailed', { message: refusal(err) })
 
   /* ------------------------------------------------------------------ check */
 
@@ -253,7 +254,7 @@ function ImportStudents() {
       const result = await dryRun.mutateAsync({ students: sent.map((r) => importPayload(r, !!enroll)), schoolId, ...(enroll && { enrollInAcademicYearId: enroll }) })
       if (ticket === request.current) setDry({ sent, result })
     } catch (err) {
-      if (ticket === request.current) setCheckError(refusal(err))
+      if (ticket === request.current) setCheckError(notChecked(err))
     }
   }
 
@@ -608,7 +609,7 @@ function ImportStudents() {
         result = await dryRun.mutateAsync({ students: all.map((r) => importPayload(r, !!enroll)), schoolId, ...(enroll && { enrollInAcademicYearId: enroll }) })
       } catch (err) {
         if (ticket !== request.current) return
-        setCheckError(refusal(err))
+        setCheckError(notChecked(err))
         return setStep('check')
       }
       if (ticket !== request.current) return
@@ -772,7 +773,7 @@ function ImportStudents() {
           {mappingFailed && <ImportNotice tone="warning">{tr('mappingNotSaved', { message: mappingFailed })}</ImportNotice>}
           {checkError ? (
             <ImportNotice tone="warning" action={sheet && choices ? { label: tr('checkAgain'), onSelect: () => void check(sheet, choices) } : undefined}>
-              {tr('checkFailed', { message: checkError })}
+              {checkError}
             </ImportNotice>
           ) : checking ? (
             <LoadingState label={tr('checking', { count: sheet?.cells.length ?? 0 })} size="page">
