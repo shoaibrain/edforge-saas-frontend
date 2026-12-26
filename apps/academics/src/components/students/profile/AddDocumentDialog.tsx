@@ -8,7 +8,7 @@ import { useCallback, useState } from 'react'
 import { Upload } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Button, Field, Input, Modal, ModalFooter, Select } from '@edforge/ui'
+import { Button, Field, Input, Modal, ModalFooter, NativeSelect } from '@edforge/ui'
 import { FilePickButton, UploadList } from '../../common/UploadList'
 import { studentDocumentKeys } from '../../../hooks/useStudentDocuments'
 import { useUploadQueue, type QueuedUpload } from '../../../hooks/useUploadQueue'
@@ -21,9 +21,9 @@ type Translate = (key: string, values?: Record<string, unknown>) => string
 
 const NUMBERED: readonly StudentDocumentType[] = ['birth_certificate', 'transfer_certificate']
 
-export function AddDocumentDialog({ studentId, schoolId, t, onClose }: { studentId: string; schoolId: string; t: Translate; onClose: () => void }) {
+export function AddDocumentDialog({ studentId, schoolId, t, onClose, replaces }: { studentId: string; schoolId: string; t: Translate; onClose: () => void; replaces?: { documentId: string; documentType: string } }) {
   const qc = useQueryClient()
-  const [type, setType] = useState<StudentDocumentType>('birth_certificate')
+  const [type, setType] = useState<StudentDocumentType>((replaces?.documentType as StudentDocumentType | undefined) ?? 'birth_certificate')
   const [number, setNumber] = useState('')
   const [title, setTitle] = useState('')
   const describe = useCallback((err: unknown) => contentRefusal(err, t), [t])
@@ -52,7 +52,7 @@ export function AddDocumentDialog({ studentId, schoolId, t, onClose }: { student
       ...(NUMBERED.includes(type) && number.trim() && { issuerDocumentIdentificationCode: number.trim() }),
       ...(type === 'other' && title.trim() && { documentTitle: title.trim() }),
     }
-    const failed = await queue.run([entry], (file, onProgress) => uploadStudentDocument(studentId, schoolId, file, meta, onProgress))
+    const failed = await queue.run([entry], (file, onProgress) => uploadStudentDocument(studentId, schoolId, file, meta, onProgress, replaces?.documentId))
     if (failed > 0) return
     await qc.invalidateQueries({ queryKey: studentDocumentKeys.list(studentId, schoolId) })
     toast.success(t('school.students.documents.added', { type: t(`school.students.documents.type.${type}`) }))
@@ -60,15 +60,17 @@ export function AddDocumentDialog({ studentId, schoolId, t, onClose }: { student
   }
 
   return (
-    <Modal presentation="panel" open onClose={running ? () => undefined : onClose} title={t('school.students.documents.addTitle')} description={t('school.students.documents.addBody')} size="md">
+    <Modal presentation="panel" open onClose={running ? () => undefined : onClose} title={t(replaces ? 'school.students.documents.replaceTitle' : 'school.students.documents.addTitle')} description={t(replaces ? 'school.students.documents.replaceBody' : 'school.students.documents.addBody')} size="md">
       <div className="flex flex-col gap-4">
-        <Select
-          label={t('school.students.documents.kind')}
-          value={type}
-          onChange={(v) => v && changeType(v as StudentDocumentType)}
-          disabled={running}
-          options={STUDENT_DOCUMENT_TYPES.map((value) => ({ value, label: t(`school.students.documents.type.${value}`) }))}
-        />
+        {!replaces && (
+          <NativeSelect
+            label={t('school.students.documents.kind')}
+            value={type}
+            onChange={(v) => v && changeType(v as StudentDocumentType)}
+            disabled={running}
+            options={STUDENT_DOCUMENT_TYPES.map((value) => ({ value, label: t(`school.students.documents.type.${value}`) }))}
+          />
+        )}
         {NUMBERED.includes(type) && (
           <Field label={t('school.students.documents.number')} helperText={t('school.students.documents.numberHelp')}>
             <Input value={number} onChange={(e) => setNumber(e.target.value)} maxLength={60} disabled={running} />

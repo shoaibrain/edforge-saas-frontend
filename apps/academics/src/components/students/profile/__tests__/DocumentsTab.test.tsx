@@ -11,14 +11,19 @@ const apiGet = vi.fn()
 const apiPost = vi.fn()
 const apiDelete = vi.fn()
 let flags: Record<string, boolean> = {}
+const apiPut = vi.fn()
 vi.mock('../../../../lib/api', () => ({
   api: {},
   apiGet: (...a: unknown[]) => apiGet(...a),
   apiPost: (...a: unknown[]) => apiPost(...a),
   apiPatch: vi.fn(),
+  apiPut: (...a: unknown[]) => apiPut(...a),
   apiDelete: (...a: unknown[]) => apiDelete(...a),
 }))
-vi.mock('@edforge/abac', () => ({ useAcadFlag: (flag: string) => flags[flag] ?? false }))
+vi.mock('@edforge/abac', async () => {
+  const { createContext } = await import('react')
+  return { ABACContext: createContext({ user: { globalRole: 'TenantAdmin' } }), useAcadFlag: (flag: string) => flags[flag] ?? false }
+})
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() } }))
 
 const envelope = (status: number, data: Record<string, unknown>) =>
@@ -38,7 +43,7 @@ function renderTab(canEdit = true) {
 
 beforeEach(() => {
   flags = {}
-  for (const m of [apiGet, apiPost, apiDelete]) m.mockReset()
+  for (const m of [apiGet, apiPost, apiDelete, apiPut]) m.mockReset()
   FakeXhr.reset()
   vi.stubGlobal('XMLHttpRequest', FakeXhr)
 })
@@ -48,25 +53,24 @@ describe('DocumentsTab', () => {
   it('lists the documents from the server with a download link, and no writes while acadStudentDocuments is off', async () => {
     apiGet.mockResolvedValue({ items: [birth] })
     renderTab()
-    expect(await screen.findByText('Birth certificate')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: /^Birth certificate/ }))
     expect(apiGet).toHaveBeenCalledWith(`/academics/students/${STUDENT}/documents`, { schoolId: SCHOOL })
-    expect(screen.getByText('· No. BC-77')).toBeInTheDocument()
+    expect(screen.getByText(/No\. BC-77/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download birth.pdf' })).toHaveAttribute('href', 'https://storage.example/d1')
-    expect(screen.queryByRole('button', { name: /Add document/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Add a paper/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Remove birth.pdf' })).not.toBeInTheDocument()
   })
 
   it('shows the empty state', async () => {
     apiGet.mockResolvedValueOnce({ items: [] })
     renderTab()
-    expect(await screen.findByText('No documents yet')).toBeInTheDocument()
-    expect(screen.getByText('Documents the school adds appear here.')).toBeInTheDocument()
+    expect(await screen.findByText('Papers the school adds appear here.')).toBeInTheDocument()
   })
 
   it('says the list failed to load, with a retry', async () => {
     apiGet.mockRejectedValue(new Error('Network Error'))
     renderTab()
-    expect(await screen.findByText("Couldn't load the documents")).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't load the papers")).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 
@@ -74,8 +78,8 @@ describe('DocumentsTab', () => {
     flags = { acadStudentDocuments: true }
     apiGet.mockResolvedValue({ items: [birth] })
     renderTab(false)
-    await screen.findByText('Birth certificate')
-    expect(screen.queryByRole('button', { name: /Add document/ })).not.toBeInTheDocument()
+    await screen.findByRole('button', { name: /^Birth certificate/ })
+    expect(screen.queryByRole('button', { name: /Add a paper/ })).not.toBeInTheDocument()
   })
 
   it('uploads a document through the presigned flow with its number, when the flag is on', async () => {
@@ -86,7 +90,7 @@ describe('DocumentsTab', () => {
       .mockResolvedValueOnce({ ...birth, documentId: 'd2' })
     const user = userEvent.setup()
     renderTab()
-    await user.click(await screen.findByRole('button', { name: /Add document/ }))
+    await user.click(await screen.findByRole('button', { name: /Add a paper/ }))
     const dialog = screen.getByRole('dialog')
     await user.type(within(dialog).getByRole('textbox', { name: /Certificate number/ }), 'BC-88')
     await user.upload(within(dialog).getByLabelText('Choose file'), fileOf('birth.pdf', 'application/pdf', 2048))
@@ -107,7 +111,7 @@ describe('DocumentsTab', () => {
     apiPost.mockRejectedValueOnce(envelope(409, { code: 'STUDENT_DOCUMENTS_DISABLED', message: 'off', meta: { flag: 'acadStudentDocuments' } }))
     const user = userEvent.setup()
     renderTab()
-    await user.click(await screen.findByRole('button', { name: /Add document/ }))
+    await user.click(await screen.findByRole('button', { name: /Add a paper/ }))
     const dialog = screen.getByRole('dialog')
     await user.upload(within(dialog).getByLabelText('Choose file'), fileOf('birth.pdf', 'application/pdf'))
     await user.click(within(dialog).getByRole('button', { name: 'Upload' }))
@@ -121,10 +125,9 @@ describe('DocumentsTab', () => {
     apiGet.mockResolvedValue({ items: [] })
     const user = userEvent.setup({ applyAccept: false })
     renderTab()
-    await user.click(await screen.findByRole('button', { name: /Add document/ }))
+    await user.click(await screen.findByRole('button', { name: /Add a paper/ }))
     const dialog = screen.getByRole('dialog')
-    await user.click(within(dialog).getByRole('button', { name: /^Document/ }))
-    await user.click(await screen.findByRole('option', { name: 'Photo' }))
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: /^Document/ }), 'photo')
     await user.upload(within(dialog).getByLabelText('Choose file'), fileOf('scan.pdf', 'application/pdf'))
     expect(within(dialog).getByText(/This kind of file can't be added/)).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Upload' })).toBeDisabled()
@@ -136,9 +139,29 @@ describe('DocumentsTab', () => {
     apiDelete.mockRejectedValueOnce(envelope(404, { code: 'DOCUMENT_NOT_FOUND', message: 'gone', meta: { documentId: 'd1' } }))
     const user = userEvent.setup()
     renderTab()
+    await user.click(await screen.findByRole('button', { name: /^Birth certificate/ }))
     await user.click(await screen.findByRole('button', { name: 'Remove birth.pdf' }))
     await user.click(await screen.findByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(apiDelete).toHaveBeenCalledWith(`/academics/students/${STUDENT}/documents/d1?schoolId=${SCHOOL}`))
     expect(await screen.findByText('This document was removed meanwhile.')).toBeInTheDocument()
+  })
+
+  it('restores a removed paper, and holds one with a reason', async () => {
+    flags = { acadStudentDocuments: true }
+    apiGet.mockResolvedValue({ items: [birth] })
+    apiDelete.mockResolvedValue(undefined)
+    apiPost.mockResolvedValue(birth)
+    apiPut.mockResolvedValue({ ...birth, legalHold: true })
+    const user = userEvent.setup()
+    renderTab()
+    await user.click(await screen.findByRole('button', { name: /^Birth certificate/ }))
+    await user.click(await screen.findByRole('button', { name: 'Put on legal hold' }))
+    await user.type(screen.getByRole('textbox', { name: /Why it is being held/ }), 'Court order')
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Put on legal hold' }))
+    await waitFor(() => expect(apiPut).toHaveBeenCalledWith(`/academics/students/${STUDENT}/documents/d1/legal-hold?schoolId=${SCHOOL}`, { legalHold: true, reason: 'Court order' }))
+    await user.click(await screen.findByRole('button', { name: 'Remove birth.pdf' }))
+    await user.click(await screen.findByRole('button', { name: 'Remove' }))
+    await user.click(await screen.findByRole('button', { name: 'Restore' }))
+    await waitFor(() => expect(apiPost).toHaveBeenCalledWith(`/academics/students/${STUDENT}/documents/d1/restore?schoolId=${SCHOOL}`))
   })
 })
