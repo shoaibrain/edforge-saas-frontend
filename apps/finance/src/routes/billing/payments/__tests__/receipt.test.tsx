@@ -265,8 +265,8 @@ describe('what happened to the money', () => {
     expect(screen.getByRole('region', { name: 'receiptPage.history.title' }).textContent).toContain('receiptPage.history.refunded')
   })
 
-  it('is for the office only', () => {
-    h.personas = []
+  it.each([[[]], [['parent']]])('is for the office only, not %j', (personas) => {
+    h.personas = personas
     h.payment = refunded
     render(<FinanceReceiptPage />)
     expect(screen.queryByRole('region', { name: 'receiptPage.history.title' })).toBeNull()

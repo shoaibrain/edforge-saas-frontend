@@ -400,7 +400,7 @@ function ReceiptView({ schoolId, receipt, payment, readAt }: { schoolId: string;
         </Section>
       )}
 
-      {personas.length > 0 && (
+      {personas.some((p) => p !== 'parent') && (
         <WhatHappened
           schoolId={schoolId}
           payment={payment}

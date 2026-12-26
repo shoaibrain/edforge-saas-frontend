@@ -101,7 +101,7 @@ export function InvoiceRecord({ schoolId, invoice, payments, onRetryPayments, se
     ...sends.map((m, i) => {
       const who = m.people[0]?.name
       const word = m.state === 'failed' ? 'messageFailed' : m.state === 'delivered' ? 'messageDelivered' : 'messageSent'
-      return { key: m.messageId, at: m.sentAt, title: k(i === 0 ? word : `${word}Again`, { name: who ?? k('theFamily') }), sub: senders[m.sentBy] ? t('invoiceDetail.timeline.by', { name: senders[m.sentBy] }) : null, time: clock(m.sentAt), strong: false }
+      return { key: m.messageId, at: m.sentAt, title: k(i === 0 ? word : `${word}Again`, { name: who ?? k('theFamily') }), sub: senders[m.sentBy] && senders[m.sentBy] !== m.sentBy ? t('invoiceDetail.timeline.by', { name: senders[m.sentBy] }) : null, time: clock(m.sentAt), strong: false }
     }),
     ...(request
       ? [{ key: request.id, at: request.requestedAt, title: k('voidAsked'), sub: k('voidAskedSub', { asker, name: approver }), time: '', strong: true }]
