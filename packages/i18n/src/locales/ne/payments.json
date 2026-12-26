@@ -4996,6 +4996,11 @@
     "discounted": "{{amount}} off"
   },
   "collectionsPage": {
+    "all": "सबै {{count}}",
+    "thisYear": "यो वर्ष",
+    "subMonths": "{{year}} · {{from}} देखि {{to}} सम्मका बिल",
+    "lateStudents_one": "{{count}} जना ढिलो",
+    "lateStudents_other": "{{count}} जना ढिलो",
     "export": "निर्यात",
     "print": "प्रिन्ट",
     "asOf": "{{date}} सम्म",
@@ -5011,7 +5016,10 @@
     "failed": "The figures didn’t load.",
     "retry": "Try again",
     "noYear": "This school has no school year yet.",
-    "empty": "Nothing to report for this year yet. This fills in once students are billed.",
+    "empty": "यस वर्षको अहिलेसम्म कुनै विवरण छैन",
+    "emptyBody": "विद्यार्थीलाई बिल पठाएर भुक्तानी आउन थालेपछि विवरण देखिन्छ।",
+    "seeEarlier": "गत वर्ष हेर्नुहोस्",
+    "offlineSince": "इन्टरनेट छैन। यी अंक आज {{time}} का हुन्। इन्टरनेट आएपछि निर्यात गर्न सकिन्छ।",
     "partial": "एकैपटक पढ्न धेरै रेकर्ड छन्, त्यसैले यहाँ कुनै जम्मा देखाउन सकिँदैन।",
     "chart": "Still out by month billed",
     "stillOut": "{{amount}} of this year’s bills is still out.",
@@ -5025,7 +5033,13 @@
     "daysLate_other": "{{count}} days late",
     "noMonths": "The figures by month are not available here yet.",
     "how": "How it came in",
-    "cashShare": "Cash is {{pct}} in every १००.",
+    "cashShare": "Cash is {{pct}} in every १०० {{unit}}.",
+    "mostly": {
+      "cash": "धेरैजसो रकम नगदमा आउँछ।",
+      "bank_transfer": "धेरैजसो रकम बैंक ट्रान्सफरबाट आउँछ।",
+      "cheque": "धेरैजसो रकम चेकबाट आउँछ।",
+      "online": "धेरैजसो रकम अनलाइन वा कार्डबाट आउँछ।"
+    },
     "noMoney": "No money has come in yet.",
     "methods": {
       "cash": "Cash",

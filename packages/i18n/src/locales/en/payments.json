@@ -4996,6 +4996,11 @@
     "discounted": "{{amount}} off"
   },
   "collectionsPage": {
+    "all": "All {{count}}",
+    "thisYear": "This year",
+    "subMonths": "{{year}} · {{from}} to {{to}} bills",
+    "lateStudents_one": "{{count}} late",
+    "lateStudents_other": "{{count}} late",
     "export": "Export",
     "print": "Print",
     "asOf": "As of {{date}}",
@@ -5011,7 +5016,10 @@
     "failed": "The figures didn’t load.",
     "retry": "Try again",
     "noYear": "This school has no school year yet.",
-    "empty": "Nothing to report for this year yet. This fills in once students are billed.",
+    "empty": "Nothing to report for this year yet",
+    "emptyBody": "Reports fill in once students are billed and payments come in.",
+    "seeEarlier": "See last year",
+    "offlineSince": "No internet. These figures are from {{time}} today. Export waits until you are back.",
     "partial": "There are too many records to read at once, so no totals can be shown here.",
     "chart": "Still out by month billed",
     "stillOut": "{{amount}} of this year’s bills is still out.",
@@ -5025,7 +5033,13 @@
     "daysLate_other": "{{count}} days late",
     "noMonths": "The figures by month are not available here yet.",
     "how": "How it came in",
-    "cashShare": "Cash is {{pct}} in every 100.",
+    "cashShare": "Cash is {{pct}} in every 100 {{unit}}.",
+    "mostly": {
+      "cash": "Most of it arrives in cash.",
+      "bank_transfer": "Most of it arrives by bank transfer.",
+      "cheque": "Most of it arrives by cheque.",
+      "online": "Most of it arrives online or by card."
+    },
     "noMoney": "No money has come in yet.",
     "methods": {
       "cash": "Cash",
