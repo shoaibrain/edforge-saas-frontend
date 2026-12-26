@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { FamilyResidentialPass, StudentRoom } from '@edforge/api-client/hooks'
@@ -6,6 +6,7 @@ import type { FamilyResidentialPass, StudentRoom } from '@edforge/api-client/hoo
 const state = vi.hoisted(() => ({
   read: { data: undefined as unknown, isPending: false, isError: false, error: null as unknown, refetch: vi.fn() },
   send: vi.fn(),
+  close: vi.fn(),
 }))
 vi.mock('@edforge/i18n', async () => {
   const portal = (await import('../../../../../../../packages/i18n/src/locales/en/portal.json')).default
@@ -18,6 +19,7 @@ vi.mock('@edforge/i18n', async () => {
 vi.mock('../../leave/useChildPasses', () => ({
   useChildPasses: () => state.read,
   useAnswerChildPass: () => ({ mutateAsync: state.send, isPending: false }),
+  useCloseChildPass: () => ({ mutateAsync: state.close, isPending: false }),
 }))
 vi.mock('../../today/useParentToday', () => ({
   useMyChildren: () => ({ children: [{ studentId: 'a', firstName: 'Katherine', lastName: 'Miller' }], isLoading: false, error: null, refetch: () => {} }),
@@ -35,7 +37,12 @@ const show = (passes: FamilyResidentialPass[]) => {
   return render(<ChildResidence childId="a" />)
 }
 
-beforeEach(() => { state.send.mockReset().mockResolvedValue({}) })
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-02-10T16:00:00Z') })
+  state.send.mockReset().mockResolvedValue({})
+  state.close.mockReset().mockResolvedValue({})
+})
+afterEach(() => { vi.useRealTimers() })
 
 describe('a parent and a child’s ask to go home', () => {
   it('opens the ask with its times and both answers', () => {
@@ -64,6 +71,32 @@ describe('a parent and a child’s ask to go home', () => {
     show([{ ...ASK, familyAgreement: 'agreed' }])
     expect(screen.queryByRole('button', { name: 'Agree' })).not.toBeInTheDocument()
     expect(screen.getByText('A parent agreed. The residence head decides next.')).toBeInTheDocument()
+  })
+
+  it('offers no Agree once the leaving time has passed, only closing the request', async () => {
+    vi.setSystemTime(new Date('2027-02-24T00:00:00Z'))
+    show([ASK])
+    expect(screen.queryByRole('button', { name: 'Agree' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Close the request' }))
+    await waitFor(() => expect(state.close).toHaveBeenCalledWith('p'))
+    expect(state.send).not.toHaveBeenCalled()
+  })
+
+  it('keeps Close when closing fails', async () => {
+    vi.setSystemTime(new Date('2027-02-24T00:00:00Z'))
+    state.close.mockRejectedValue(new Error('down'))
+    show([ASK])
+    await userEvent.click(screen.getByRole('button', { name: 'Close the request' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('still open')
+    expect(screen.getByRole('button', { name: 'Close the request' })).toBeEnabled()
+  })
+
+  it.each(['RESIDENTIAL_LEAVE_NOT_WAITING', 'RESIDENTIAL_LEAVE_STATE', 'RESIDENTIAL_CHANGED'])('doesn’t call %s a failed send', async (code) => {
+    state.send.mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { code } } })
+    show([ASK])
+    await userEvent.click(screen.getByRole('button', { name: 'Agree' }))
+    await waitFor(() => expect(state.send).toHaveBeenCalled())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('tells a refused guardian nothing about a request', () => {

@@ -19,6 +19,9 @@ export function momentOf(at: string, language: string, timeZone: string | undefi
   }).format(date).replace(' at ', ', ')
 }
 
+/** The server still takes an answer after this; the page must not offer one. */
+export const lapsed = (pass: FamilyResidentialPass, now = Date.now()) => Date.parse(pass.expectedOut) <= now
+
 /** The pass a parent is asked to answer now: the student's own ask, still waiting. */
 export const waitingPass = (passes: readonly FamilyResidentialPass[] | undefined) =>
   passes?.find((p) => p.status === 'requested' && p.familyAgreement === 'waiting')

@@ -16,9 +16,12 @@ import { PortalRoleProvider } from '../../../lib/portal-role'
 import { useSettings } from '../../../lib/shell-context'
 import { useAppStore } from '../../../stores/app.store'
 import { PortalAccessError } from '../../portal-shared/PortalAccessError'
-import { useAnswerChildPass, useChildPasses } from '../leave/useChildPasses'
+import { useAnswerChildPass, useChildPasses, useCloseChildPass } from '../leave/useChildPasses'
 import { useMyChildren, type ChildOfMine } from '../today/useParentToday'
-import { momentOf, nightsOf, rangeOf, waitingPass } from './pass-words'
+import { lapsed, momentOf, nightsOf, rangeOf, waitingPass } from './pass-words'
+
+/** The request moved on under this parent: read it again and draw what it says. */
+const MOVED_ON = new Set(['RESIDENTIAL_LEAVE_NOT_WAITING', 'RESIDENTIAL_LEAVE_STATE', 'RESIDENTIAL_CHANGED'])
 
 /** What this parent just did, which the server never says later. */
 type Answer = { leaveId: string; said: 'agree' | 'decline' }
@@ -40,17 +43,18 @@ function AnswerSheet({ schoolId, child, pass, onClose, onAnswered }: { schoolId:
   const say = async (said: Answer['said']) => {
     if (!online || answer.isPending) return
     setFailed(false)
+    // The sheet may have stayed open past the leaving time; drawing again takes it away.
+    if (said === 'agree' && lapsed(pass)) return onClose()
     try {
       await answer.mutateAsync({ leaveId: pass.leaveId, decision: said })
       onAnswered({ leaveId: pass.leaveId, said })
       toast.success(t(said === 'agree' ? 'childResidence.agreedToast' : 'childResidence.declinedToast', { name }))
       onClose()
     } catch (error) {
-      // Someone answered first or the request closed: the page reads it again and draws that.
-      if (readApiError(error).code === 'RESIDENTIAL_LEAVE_NOT_WAITING') {
-        toast(t('childResidence.answeredFirst'))
-        onClose()
-      } else setFailed(true)
+      const { code } = readApiError(error)
+      // Moved on: the pass is read again, and the sheet stays only if it still waits.
+      if (!MOVED_ON.has(code ?? '')) setFailed(true)
+      else if (code === 'RESIDENTIAL_LEAVE_NOT_WAITING') toast(t('childResidence.answeredFirst'))
     }
   }
   const nights = nightsOf(pass, zone)
@@ -69,7 +73,7 @@ function AnswerSheet({ schoolId, child, pass, onClose, onAnswered }: { schoolId:
         <RecordGroup aria-label={t('childResidence.facts')} className="mb-0">
           <Fact icon={DoorOpen} title={t('childResidence.leaves', { when: momentOf(pass.expectedOut, i18n.language, zone) })} sub={pass.destination} />
           <Fact icon={House} title={t('childResidence.back', { when: momentOf(pass.expectedReturn, i18n.language, zone) })} />
-          <Fact icon={UserRoundCheck} title={t('childResidence.collects')} sub={t('childResidence.collectsSub')} />
+          <Fact icon={UserRoundCheck} title={t('childResidence.collects', { name })} sub={t('childResidence.collectsSub', { name })} />
         </RecordGroup>
       </div>
       <DrawerFooter>
@@ -89,6 +93,38 @@ function AnswerSheet({ schoolId, child, pass, onClose, onAnswered }: { schoolId:
         </div>
       </DrawerFooter>
     </Drawer>
+  )
+}
+
+/** Nobody answered before the leaving time: no Agree, and closing it lets the student ask again. */
+function TooLate({ schoolId, child, pass }: { schoolId: string; child: ChildOfMine; pass: FamilyResidentialPass }) {
+  const { t, i18n } = useTranslation('portal')
+  const zone = useSettings().timezone ?? undefined
+  const online = useOnlineStatus()
+  const close = useCloseChildPass(schoolId, child.studentId)
+  const [failed, setFailed] = useState(false)
+  const name = child.firstName
+
+  const shut = async () => {
+    if (!online || close.isPending) return
+    setFailed(false)
+    try {
+      await close.mutateAsync(pass.leaveId)
+    } catch (error) {
+      if (!MOVED_ON.has(readApiError(error).code ?? '')) setFailed(true)
+    }
+  }
+
+  return (
+    <section>
+      <h2 className="ef-display m-0 mx-1 mb-2 text-lg font-semibold">{t('childResidence.word.lapsed')}</h2>
+      <RecordGroup aria-label={t('childResidence.word.lapsed')} className="mb-0">
+        <RecordRow title={t('childResidence.asked', { name })} sub={t('childResidence.lapsedSub', { name, when: momentOf(pass.expectedOut, i18n.language, zone) })} />
+      </RecordGroup>
+      <Button variant="gray" size="lg" className="mt-3" disabled={!online || close.isPending} onClick={() => void shut()}>{t('childResidence.close')}</Button>
+      {failed ? <p role="alert" className="m-0 mx-1 mt-2 text-sm text-status-error">{t('childResidence.closeFailed', { name })}</p> : null}
+      <p className="m-0 mx-1 mt-2 text-sm text-text-secondary">{t('childResidence.closeFoot', { name })}</p>
+    </section>
   )
 }
 
@@ -128,6 +164,7 @@ function Body({ schoolId, child }: { schoolId: string; child: ChildOfMine }) {
 
   const { passes, room } = read.data
   const waiting = waitingPass(passes)
+  const late = !!waiting && lapsed(waiting)
   const coming = passes.filter((p) => p !== waiting && (p.status === 'requested' || p.status === 'approved' || p.status === 'out'))
   const past = passes.filter((p) => p !== waiting && !coming.includes(p))
   const section = (title: string, children: React.ReactNode, footer?: string) => (
@@ -145,14 +182,15 @@ function Body({ schoolId, child }: { schoolId: string; child: ChildOfMine }) {
     <>
       <div className="grid gap-6 lg:grid-cols-2" data-clarity-mask="true">
         <div className="flex min-w-0 flex-col gap-6">
-          {waiting && section(t('childResidence.waitingYou'), <RecordRow title={t('childResidence.asks', { name })} sub={rangeOf(waiting, zone)} onPress={() => setShut(undefined)} />)}
-          {coming.length > 0 && section(t('childResidence.coming'), rows(coming), coming.some((p) => p.status === 'approved') ? t('childResidence.collectsFoot') : undefined)}
+          {waiting && late && <TooLate schoolId={schoolId} child={child} pass={waiting} />}
+          {waiting && !late && section(t('childResidence.waitingYou'), <RecordRow title={t('childResidence.asks', { name })} sub={rangeOf(waiting, zone)} onPress={() => setShut(undefined)} />)}
+          {coming.length > 0 && section(t('childResidence.coming'), rows(coming), coming.some((p) => p.status === 'approved') ? t('childResidence.collectsFoot', { name }) : undefined)}
           {past.length > 0 && section(t('childResidence.earlier'), rows(past))}
           {passes.length === 0 && <EmptyState size="card" title={t('childResidence.noTrips')} description={t('childResidence.noTripsSub', { name })} />}
         </div>
         {room && section(t('childResidence.room'), <RecordRow title={t('childResidence.roomBed', { room: room.roomName, bed: room.bed })} sub={room.roommates.length ? t('childResidence.with', { names: new Intl.ListFormat('en-US', { type: 'conjunction' }).format(room.roommates.map((r) => r.firstName)) }) : undefined} />)}
       </div>
-      {waiting && shut !== waiting.leaveId && (
+      {waiting && !late && shut !== waiting.leaveId && (
         <AnswerSheet schoolId={schoolId} child={child} pass={waiting} onClose={() => setShut(waiting.leaveId)} onAnswered={setAnswered} />
       )}
     </>

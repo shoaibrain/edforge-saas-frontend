@@ -29,7 +29,7 @@ import { useSchoolZone } from '../../../hooks/useSchoolZone'
 import { clockText } from '../clock-text'
 import { PageTitle } from '../PageTitle'
 import { useChildPasses } from '../leave/useChildPasses'
-import { rangeOf, waitingPass } from '../residence/pass-words'
+import { lapsed, rangeOf, waitingPass } from '../residence/pass-words'
 import { comingUpFor, dueSoonOf, examDayOf, markOf, owedOf, type Booking, type UpRow } from './model/parent-today'
 import { useFamilyDays, useMyChildren, useParentMeeting, type ChildOfMine } from './useParentToday'
 import { useSchoolClock } from './useSchoolClock'
@@ -190,10 +190,10 @@ function ChildCard({ schoolId, child, days, term, feesHref, primary }: { schoolI
         <div className="flex flex-col gap-2 border-t-[0.5px] border-separator pt-3.5">
           <div>
             <b className="block text-phone-body font-semibold leading-5.5">{t('childResidence.cardAsks')}</b>
-            <span className="block text-phone-footnote leading-5.5 text-state-warning-fg" data-clarity-mask="true">{t('childResidence.cardWaiting', { range: rangeOf(ask, w.timeZone) })}</span>
+            <span className="block text-phone-footnote leading-5.5 text-state-warning-fg" data-clarity-mask="true">{t(lapsed(ask) ? 'childResidence.cardLapsed' : 'childResidence.cardWaiting', { range: rangeOf(ask, w.timeZone) })}</span>
           </div>
-          <a href={`/home?residence=${encodeURIComponent(child.studentId)}`} aria-label={t('childResidence.answerFor', { name: child.firstName })} className={cn(buttonVariants({ variant: 'filled', size: 'md' }), 'no-underline touch:text-base phone:h-12 phone:w-full phone:text-base')}>
-            {t('childResidence.answer')}
+          <a href={`/home?residence=${encodeURIComponent(child.studentId)}`} aria-label={t(lapsed(ask) ? 'childResidence.openFor' : 'childResidence.answerFor', { name: child.firstName })} className={cn(buttonVariants({ variant: 'filled', size: 'md' }), 'no-underline touch:text-base phone:h-12 phone:w-full phone:text-base')}>
+            {t(lapsed(ask) ? 'childResidence.open' : 'childResidence.answer')}
           </a>
         </div>
       )}

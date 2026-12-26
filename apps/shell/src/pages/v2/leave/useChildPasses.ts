@@ -20,6 +20,15 @@ export function useChildPasses(schoolId: string, studentId: string, enabled = tr
   })
 }
 
+/** Closes a request nobody answered, so the student can ask again. */
+export function useCloseChildPass(schoolId: string, studentId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (leaveId: string) => apiPost<FamilyResidentialPass>(`${path(schoolId, studentId)}/leave-requests/${leaveId}/withdraw`, {}, roleRequest('Parent')),
+    onSettled: () => client.invalidateQueries({ queryKey: key(schoolId, studentId) }),
+  })
+}
+
 export function useAnswerChildPass(schoolId: string, studentId: string) {
   const client = useQueryClient()
   return useMutation({
