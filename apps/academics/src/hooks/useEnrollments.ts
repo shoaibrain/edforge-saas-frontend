@@ -103,7 +103,7 @@ export function useMovements(schoolId: string, from: string, to: string, enabled
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, query.data?.pages.length])
   const items = useMemo<StudentMovement[]>(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data])
   return { items, counts: query.data?.pages[0]?.counts ?? null, isLoading: query.isLoading || !!hasNextPage, error: query.error }
 }

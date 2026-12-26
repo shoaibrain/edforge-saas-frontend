@@ -141,7 +141,7 @@ export function useAllSchoolSections(
   const { hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = query
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, query.data?.pages.length])
   const sections = useMemo(() => flattenSectionPages(query.data).filter((s) => s.isActive !== false), [query.data])
   return { sections, isLoading: query.isLoading || !!hasNextPage, isError: query.isError, paused: query.isPending && query.fetchStatus === 'paused', error: query.error, retry: () => void refetch() }
 }
