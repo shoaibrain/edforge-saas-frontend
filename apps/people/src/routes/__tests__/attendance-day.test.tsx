@@ -303,6 +303,14 @@ describe('Staff attendance this month', () => {
     expect(route.navigate).toHaveBeenCalledWith({ to: '/attendance', search: { view: 'month' } })
   })
 
+  // The design check opens the month by this button name (map.json).
+  it('on a phone, it is under the date', async () => {
+    setPhone()
+    renderUi()
+    await userEvent.click(await screen.findByRole('button', { name: 'This month' }))
+    expect(route.navigate).toHaveBeenCalledWith({ to: '/attendance', search: { view: 'month' } })
+  })
+
   it('lists each person, the most absent first, with the school days counted', async () => {
     month()
     const table = await screen.findByRole('grid', {}, { timeout: 5000 }).catch(() => screen.findByRole('table'))
