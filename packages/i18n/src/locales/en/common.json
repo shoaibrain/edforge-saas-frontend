@@ -233,7 +233,7 @@
     "pending": "Saved on this phone · sends when online",
     "offlineBanner": "You're offline. Attendance saves on this phone and sends when you're back.",
     "confirmMissingTitle": "Save with {{n}} missing?",
-    "confirmMissingBody": "Missing: {{names}}. The school is told once you save.",
+    "confirmMissingBody": "Missing: {{names}}. EdForge doesn't call anyone, so call the principal now.",
     "cancel": "Cancel",
     "addReasonTitle": "Add a reason (optional)",
     "addReason": "Add reason",
