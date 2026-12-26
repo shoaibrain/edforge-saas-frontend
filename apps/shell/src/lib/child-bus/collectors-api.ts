@@ -33,6 +33,14 @@ export const chooseCollector = (schoolId: string, studentId: string, collectorId
     parent,
   )
 
+/** The child is not riding these trips; the same mutationId sent again is the same notice. */
+export const sayNotRiding = (schoolId: string, studentId: string, directions: ('to_school' | 'from_school')[], dates: string[], mutationId: string) =>
+  apiPost<{ changeId: string }>(
+    `/academics/transport/students/${student(studentId)}/plan-changes`,
+    { schoolId, mutationId, kind: 'notRiding', directions, dates },
+    parent,
+  )
+
 export const cancelChange = (schoolId: string, studentId: string, changeId: string) =>
   apiDelete<void>(`/academics/transport/students/${student(studentId)}/plan-changes/${encodeURIComponent(changeId)}?schoolId=${encodeURIComponent(schoolId)}`, parent)
 

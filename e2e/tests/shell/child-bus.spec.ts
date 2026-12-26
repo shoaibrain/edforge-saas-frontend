@@ -85,3 +85,14 @@ test('on a phone the dock is Back to Today and Search, with no places @phone', a
   await expect(page.getByRole('link', { name: 'Fees' })).toHaveCount(0)
   await shot(page, `dock-${page.viewportSize()?.width}`)
 })
+
+test('@phone a parent says their child is not riding this afternoon', async ({ page }) => {
+  const { sent } = await mockChildBusApi(page, { collectors: true })
+  await page.goto('/home/bus/k-ethan')
+  await page.getByRole('button', { name: /^Not riding/ }).click({ timeout: 90_000 })
+  await expect(page.getByRole('heading', { name: 'Ethan isn’t riding' })).toBeVisible()
+  await shot(page, 'not-riding')
+  await page.getByRole('button', { name: 'Not riding this afternoon' }).click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0]).toMatchObject({ kind: 'notRiding', directions: ['from_school'], dates: ['2027-02-10'] })
+})

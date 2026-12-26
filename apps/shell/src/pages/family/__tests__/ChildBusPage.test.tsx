@@ -29,9 +29,11 @@ vi.mock('../../../hooks/useParentChildren', () => ({ useParentChildren: () => m.
 vi.mock('../../../lib/api', () => ({ apiGet: m.apiGet }))
 vi.mock('@edforge/api-client/hooks', () => ({ useStudentBus: (_s: string, id: string | undefined) => (id ? m.bus : { state: 'loading' }) }))
 
-const gate = vi.hoisted(() => ({ on: true, status: 'ready' }))
+const gate = vi.hoisted(() => ({ on: true, status: 'ready', switches: [] as string[] }))
+const api = vi.hoisted(() => ({ sayNotRiding: vi.fn(), cancelChange: vi.fn() }))
+vi.mock('../../../lib/child-bus/collectors-api', async (orig) => ({ ...(await orig<object>()), ...api }))
 vi.mock('@edforge/abac', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAcadFlag: () => gate.on }))
-vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: gate.status, isOn: () => false }) }))
+vi.mock('@edforge/api-client/features', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useFeatureSwitches: () => ({ status: gate.status, isOn: (s: string) => gate.switches.includes(s) }) }))
 
 import ChildBusPage from '../ChildBusPage'
 
@@ -73,6 +75,9 @@ beforeEach(() => {
   setDesktop()
   gate.on = true
   gate.status = 'ready'
+  gate.switches = []
+  api.sayNotRiding.mockReset().mockResolvedValue({ changeId: 'c1' })
+  api.cancelChange.mockReset().mockResolvedValue(undefined)
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -235,5 +240,63 @@ describe('with learned times and the crew from the server', () => {
     renderPage()
     expect(screen.queryByText(/About \d+ minutes/)).not.toBeInTheDocument()
     expect(screen.queryByText(/late/)).not.toBeInTheDocument()
+  })
+})
+
+describe('Not riding', () => {
+  beforeEach(() => {
+    gate.switches = ['acadTransportPlanChanges']
+  })
+  const person = () => userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+
+  it('is not offered while the school’s switch is off', () => {
+    gate.switches = []
+    renderPage()
+    expect(screen.queryByText('Not riding')).not.toBeInTheDocument()
+  })
+
+  it('sends this afternoon, today, as drawn, and reads the bus again', async () => {
+    const user = person()
+    const read = ready(busView())
+    m.bus = read
+    renderPage()
+    await user.click(screen.getByText('Not riding'))
+    expect(await screen.findByRole('heading', { name: 'Ethan isn’t riding' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Not riding this afternoon' }))
+    expect(api.sayNotRiding).toHaveBeenCalledWith(SCHOOL, 'k-ethan', ['from_school'], ['2027-02-10'], expect.any(String))
+    expect(read.refetch).toHaveBeenCalled()
+  })
+
+  it('sends both trips on the days picked', async () => {
+    const user = person()
+    renderPage()
+    await user.click(screen.getByText('Not riding'))
+    await user.click(await screen.findByRole('radio', { name: 'Both' }))
+    await user.click(screen.getByRole('radio', { name: 'Some days…' }))
+    expect(screen.getByRole('button', { name: 'Choose a day' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Tomorrow' }))
+    await user.click(screen.getByRole('button', { name: 'Fri, Feb 12' }))
+    await user.click(screen.getByRole('button', { name: 'Not riding on 2 days' }))
+    expect(api.sayNotRiding).toHaveBeenCalledWith(SCHOOL, 'k-ethan', ['to_school', 'from_school'], ['2027-02-11', '2027-02-12'], expect.any(String))
+  })
+
+  it('says a started trip can’t be changed, and keeps the same key for a retry', async () => {
+    api.sayNotRiding.mockRejectedValue(Object.assign(new Error('409'), { response: { status: 409, data: { code: 'TRANSPORT_TRIP_STARTED' } } }))
+    const user = person()
+    renderPage()
+    await user.click(screen.getByText('Not riding'))
+    await user.click(await screen.findByRole('button', { name: 'Not riding this afternoon' }))
+    expect(screen.getByText('This trip has started. Call the school office.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Not riding this afternoon' }))
+    expect(api.sayNotRiding.mock.calls[1]![4]).toBe(api.sayNotRiding.mock.calls[0]![4])
+  })
+
+  it('shows a notice already sent, and cancels it', async () => {
+    m.bus = ready(busView({ notRiding: [{ changeId: 'c9', direction: 'from_school', date: '2027-02-10', by: { name: 'Sam Carter', relation: 'father' } }] }))
+    const user = person()
+    renderPage()
+    expect(screen.getByText('Ethan isn’t riding: Today, afternoon.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancel, Ethan rides as usual' }))
+    expect(api.cancelChange).toHaveBeenCalledWith(SCHOOL, 'k-ethan', 'c9')
   })
 })
