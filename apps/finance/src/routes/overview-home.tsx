@@ -111,9 +111,9 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
             {title}
           </h1>
         )}
+        {/* The sidebar names the school on a computer and the shell's bar on a phone; a tablet names it here, when there is more than one. */}
+        {!phone && <PageSchoolLine className="hidden touch:flex" />}
         <p className="m-0 mt-0.5 text-sm leading-5 text-text-secondary touch:text-phone-subhead">{dayLine}</p>
-        {/* The sidebar names the school on a computer; a tablet names it here, when there is more than one. */}
-        <PageSchoolLine plain className={phone ? undefined : 'hidden touch:flex'} />
         {data.yearSummary.dataUpdatedAt > 0 && <p className={/* kit .f-hd p: 14px on a computer, the fresh line's 13px on a phone or tablet */ 'm-0 mt-0.5 text-sm leading-5 tabular-nums text-text-secondary touch:text-phone-footnote touch:leading-4.5'}>{k('asOf', { time: at(new Date(data.yearSummary.dataUpdatedAt).toISOString()) })}</p>}
       </div>
       {/* A computer has Reports here; a phone or tablet has it among the jobs. */}
@@ -218,7 +218,7 @@ function OverviewPage({ schoolId, data, personas }: { schoolId: string; data: Fi
             {k('closeDrawer')}
           </Button>
         ) : (
-          <a className={cn('inline-flex min-h-6 items-center text-sm font-medium leading-5.5 text-tint no-underline touch:min-h-6.5', focusRing)} href="/finance/payments" onClick={follow(job('/payments'))}>{k('seeToday')}</a>
+          <a className={cn('relative inline-flex min-h-5.5 items-center text-sm font-medium leading-5.5 text-tint no-underline after:absolute after:inset-x-0 after:-inset-y-px after:content-[""] touch:min-h-6.5', focusRing)} href="/finance/payments" onClick={follow(job('/payments'))}>{k('seeToday')}</a>
         )}
       </section>
     )
