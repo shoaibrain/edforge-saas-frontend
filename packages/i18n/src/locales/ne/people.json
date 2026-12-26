@@ -2858,6 +2858,7 @@
     "leadMarked_one": "{{count}} बच्चा अझै बसमै चढेको देखिन्छ।",
     "leadMarked_other": "{{count}} बच्चाहरू अझै बसमै चढेको देखिन्छ।",
     "marked": "{{name}} अझै {{bus}} मा चढेको देखिन्छ",
+    "markedMore_one": "{{name}} र अरू {{count}} जना अझै {{bus}} मा चढेको देखिन्छ",
     "markedMore": "{{name}} र अरू {{count}} जना अझै {{bus}} मा चढेको देखिन्छ",
     "aChild": "एक बच्चा",
     "atSchool": "विद्यालयमा",

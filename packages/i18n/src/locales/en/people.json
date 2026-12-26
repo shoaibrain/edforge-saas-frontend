@@ -2858,6 +2858,7 @@
     "leadMarked_one": "{{count}} child is still marked on board.",
     "leadMarked_other": "{{count}} children are still marked on board.",
     "marked": "{{name}} is still marked on {{bus}}",
+    "markedMore_one": "{{name}} and {{count}} more are still marked on {{bus}}",
     "markedMore": "{{name}} and {{count}} more are still marked on {{bus}}",
     "aChild": "A child",
     "atSchool": "At school",
