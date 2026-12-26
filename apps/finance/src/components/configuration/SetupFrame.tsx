@@ -18,19 +18,18 @@ const PARTS = [
 ] as const
 
 /**
- * `ownTitle`: the page draws its title as a visible h1 itself (e.g. in its
- * band's head row), so on wider screens the frame adds no hidden one.
  * `head` draws the drawn page head above the parts: the title, a line under it
- * and the page's own controls.
+ * and the page's own controls. `parts` false leaves the three parts out, for a
+ * year that has ended.
  */
-export function SetupFrame({ title, ownTitle = false, head, children }: { title: string; ownTitle?: boolean; head?: { line?: string; actions?: ReactNode }; children: ReactNode }) {
+export function SetupFrame({ title, head, parts = true, children }: { title: string; head?: { line?: ReactNode; actions?: ReactNode }; parts?: boolean; children: ReactNode }) {
   const { t } = useTranslation('payments')
   const navigate = useNavigate()
   const phone = useIsPhone()
   const back = useAccountBack({ label: t('setupFrame.back'), href: '/finance', onPress: () => void navigate({ to: '/' }) })
   // The list pages only: a new or edit form is a task of its own.
   const part = PARTS.find((p) => window.location.pathname.replace(/\/$/, '').endsWith(p.to))
-  const tabs = part ? (
+  const tabs = part && parts ? (
     <Tabs
       variant="segmented"
       aria-label={t('setupFrame.parts')}
@@ -54,7 +53,7 @@ export function SetupFrame({ title, ownTitle = false, head, children }: { title:
       {head ? (
         <PageHead title={title} sub={head.line} actions={head.actions} />
       ) : (
-        !ownTitle && <h1 className="sr-only">{title}</h1>
+        <h1 className="sr-only">{title}</h1>
       )}
       {tabs ? <div>{tabs}</div> : null}
       {children}
