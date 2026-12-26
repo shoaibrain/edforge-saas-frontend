@@ -29,6 +29,8 @@ export interface OverviewRow {
   href?: string
   onSelect?: () => void
   label?: string
+  /** What the row holds in place of all of the above: a request decided where it is read. */
+  body?: ReactNode
 }
 
 export interface OverviewSectionProps {
@@ -69,7 +71,9 @@ export function OverviewSection({ title, link, summary, rows, foot, error, child
         <>
           {rows && rows.length > 0 && (
             <div className="overflow-hidden rounded-2xl border-[0.5px] border-separator bg-background-secondary">
-              {rows.map((r, i) => (
+              {rows.map((r, i) => r.body ? (
+                <div key={r.key} className={cn('px-4 py-3', i > 0 && 'border-t-[0.5px] border-separator')}>{r.body}</div>
+              ) : (
                 <Go
                   key={r.key}
                   href={r.href}

@@ -16,23 +16,33 @@ const SHOWN = 2
 
 const namesOf = (names: readonly string[]) => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
-export function StudentAsks({ schoolId, today, all }: { schoolId: string; today: string; all: string }) {
-  const inbox = useApprovalsInbox(schoolId)
+/** The requests this person may decide, each drawn as its row on the decisions panel. */
+export function useStudentAsks(schoolId: string, today: string, canRead = true) {
+  const inbox = useApprovalsInbox(schoolId, { canRead })
   const client = useQueryClient()
   const online = useOnlineStatus()
   const { made, saveOf } = useDecisions()
 
-  const rows = (inbox.data?.items ?? []).flatMap((i): Row[] => {
+  const rows = (inbox.data?.items ?? []).flatMap((i): Array<Row & { child: string }> => {
     const row = i.studentLeave && i.approve ? rowOf(i, today) : null
-    return row ? [row] : []
+    return row && i.studentLeave ? [{ ...row, child: i.studentLeave.studentId }] : []
   })
   const sent = [...made.values()].filter((d) => d.row.group === 'students' && d.saveId && !saveOf(d.row.id)).length
   useEffect(() => {
     if (sent > 0) void client.invalidateQueries({ predicate: (q) => q.queryKey[0] === 'approvals-inbox' })
   }, [sent, client])
 
+  return {
+    rows,
+    waiting: rows.filter((r) => !made.get(r.id)?.holding && (!!saveOf(r.id) || !made.has(r.id))).length,
+    draw: (row: Row) => <Item row={row} schoolId={schoolId} decision={made.get(row.id)} save={saveOf(row.id)} online={online} href={() => null} formatMoney={String} />,
+  }
+}
+
+export function StudentAsks({ schoolId, today, all }: { schoolId: string; today: string; all: string }) {
+  const { rows, waiting: count, draw } = useStudentAsks(schoolId, today)
+
   const more = rows.slice(SHOWN)
-  const count = rows.filter((r) => !made.get(r.id)?.holding && (!!saveOf(r.id) || !made.has(r.id))).length
   return (
     <div data-clarity-mask="true">
       <b className="block text-phone-subhead font-semibold leading-5.25">{count === 1 ? '1 student leave request' : `${count} student leave requests`}</b>
@@ -42,7 +52,7 @@ export function StudentAsks({ schoolId, today, all }: { schoolId: string; today:
       <ul className="m-0 mt-2.5 list-none divide-y divide-[rgb(var(--separator))] border-y border-[rgb(var(--separator))] p-0">
         {rows.slice(0, SHOWN).map((row) => (
           <li key={row.id} className="py-3">
-            <Item row={row} schoolId={schoolId} decision={made.get(row.id)} save={saveOf(row.id)} online={online} href={() => null} formatMoney={String} />
+            {draw(row)}
           </li>
         ))}
       </ul>
