@@ -349,12 +349,7 @@
     "hint": "नाम खोज्नुहोस्",
     "title": "खोज",
     "examples": {
-      "name": "नाम",
-      "number": "विद्यार्थी नम्बर",
-      "teacher": "शिक्षक",
-      "invoice": "बिल नम्बर",
-      "job": "गर्ने काम",
-      "setting": "सेटिङ"
+      "name": "नाम"
     },
     "cancel": "रद्द",
     "none": "“{{query}}” नामको केही छैन।",
@@ -380,12 +375,8 @@
       "leave": "बिदा स्वीकृत",
       "attendance": "हाजिरी लिनुहोस्",
       "admit": "विद्यार्थी भर्ना",
-      "import": "विद्यार्थी आयात",
-      "classroom": "नयाँ कक्षा",
-      "exam": "परीक्षा बनाउनुहोस्",
       "payment": "भुक्तानी लिनुहोस्",
       "invoices": "बिल बनाउनुहोस्",
-      "event": "पात्रोमा थप्नुहोस्",
       "sendReceipts": "रसिद पठाउनुहोस्"
     },
     "module": {
@@ -428,24 +419,12 @@
       "invoice": "बिल"
     },
     "next": {
-      "takePayment": "भुक्तानी लिनुहोस्",
       "openSetting": "सेटिङ खोल्नुहोस्"
     },
     "say": {
-      "payForm": "{{name}} भरिएको भुक्तानी फारम खुल्छ।",
       "twoStep": "पासवर्डसँगै फोनको कोड पनि माग्छ। एडमिनका लागि सधैं खुला।"
     },
     "needs": {
-      "classesNotMarked_one": "{{n}} कक्षाको हाजिरी बाँकी",
-      "classesNotMarked_other": "{{n}} कक्षाको हाजिरी बाँकी",
-      "staffCantSignIn_one": "{{n}} कर्मचारी साइन इन गर्न सक्नुहुन्न",
-      "staffCantSignIn_other": "{{n}} कर्मचारी साइन इन गर्न सक्नुहुन्न",
-      "examsToPublish_one": "{{n}} परीक्षाको नतिजा प्रकाशन गर्न तयार",
-      "examsToPublish_other": "{{n}} परीक्षाको नतिजा प्रकाशन गर्न तयार",
-      "accountsOverdue30_one": "{{n}} खाता ३० दिनभन्दा ढिला",
-      "accountsOverdue30_other": "{{n}} खाता ३० दिनभन्दा ढिला",
-      "invoicesToIssue_one": "{{n}} बिल पठाउन बाँकी",
-      "invoicesToIssue_other": "{{n}} बिल पठाउन बाँकी",
       "leave_one": "{{count}} बिदा अनुरोध पर्खिरहेको छ",
       "leave_other": "{{count}} बिदा अनुरोध पर्खिरहेका छन्",
       "leaveWho": "{{staff}} कर्मचारी र {{students}} विद्यार्थी",
