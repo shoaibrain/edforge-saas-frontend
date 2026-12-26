@@ -128,7 +128,8 @@ function Form({ c, choices, staff, rooms }: { c: Classes; choices: GradeChoice[]
   const { phone, inHand } = useInHand()
   const save = useAddSection()
   const [picked, setPicked] = useState<{ grade?: string; letter?: string; seats?: string }>({})
-  const [teacherId, setTeacherId] = useState('')
+  // Null until the person chooses: until then the drawing's suggestion stands.
+  const [chosenTeacher, setTeacherId] = useState<string | null>(null)
   const [roomId, setRoomId] = useState('')
   const [saved, setSaved] = useState<Saved>()
 
@@ -157,6 +158,13 @@ function Form({ c, choices, staff, rooms }: { c: Classes; choices: GradeChoice[]
     .filter((s) => !s.employmentStatus || !ENDED_EMPLOYMENT.has(s.employmentStatus))
     .map((s) => ({ value: s.staffId, label: getStaffDisplayName(s) }))
     .sort((a, b) => a.label.localeCompare(b.label))
+  // Someone who already teaches and has no homeroom, nearest to this grade first.
+  const distance = (staffId: string) =>
+    Math.min(...c.data.rows.filter((r) => r.teacherId === staffId).map((r) => Math.abs(Number(r.grade) - Number(grade.grade)) || 0))
+  const suggested = teachers
+    .filter((o) => !c.rows.some((r) => r.teacherId === o.value) && c.data.rows.some((r) => r.teacherId === o.value))
+    .sort((a, b) => distance(a.value) - distance(b.value))[0]
+  const teacherId = chosenTeacher ?? suggested?.value ?? ''
   const teacher = teachers.find((o) => o.value === teacherId)
   const teacherHint = () => {
     if (!teacher) return t('classes.add.teacher.later')

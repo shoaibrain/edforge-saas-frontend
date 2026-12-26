@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { gradeSections } from '../../../../../lib/grade-sections'
 import { AddSectionPage } from '../AddSectionPage'
 
-const who = vi.hoisted(() => ({ adds: true }))
+const who = vi.hoisted(() => ({ adds: true, elenaTeaches: false }))
 const addClass = vi.hoisted(() => vi.fn())
 const navigate = vi.hoisted(() => vi.fn())
 
@@ -24,7 +24,7 @@ vi.mock('../../useClasses', () => ({
   useClasses: () => ({
     adds: who.adds,
     rows: [],
-    data: { schoolId: 'school-1', yearId: 'year-1', yearLabel: '2026–27', loading: false, error: false, retry: vi.fn(), rows, sections: gradeSections(rows, Number) },
+    data: { schoolId: 'school-1', yearId: 'year-1', yearLabel: '2026–27', loading: false, error: false, retry: vi.fn(), rows: who.elenaTeaches ? [...rows, { ...rows[1]!, id: 'sci6', grade: '6', subject: 'Science', teacherId: 't1' }] : rows, sections: gradeSections(rows, Number) },
     num: String,
     digits: (s: string) => s,
   }),
@@ -43,6 +43,7 @@ beforeAll(async () => {
 })
 beforeEach(() => {
   who.adds = true
+  who.elenaTeaches = false
   addClass.mockReset()
   navigate.mockReset()
 })
@@ -82,6 +83,16 @@ describe('Add a section', () => {
     fireEvent.click(commit())
     await waitFor(() => expect(addClass).toHaveBeenCalledTimes(2))
     expect(addClass.mock.calls[1]![0].requestId).toBe(addClass.mock.calls[0]![0].requestId)
+  })
+
+  it('suggests a teacher who has no homeroom, says why, and sends them', async () => {
+    who.elenaTeaches = true
+    addClass.mockResolvedValue({ gradeLevel: '7', sectionLetter: 'C', registerSectionId: 'new-1', sections: [], replayed: false })
+    page()
+    expect(screen.getByText('Teaches Grade 6 Science, no homeroom yet.')).toBeInTheDocument()
+    fireEvent.click(commit())
+    await waitFor(() => expect(addClass).toHaveBeenCalled())
+    expect(addClass.mock.calls[0]![0]).toMatchObject({ classTeacherId: 't1' })
   })
 
   it('is for the admin and the principal', () => {
