@@ -290,7 +290,8 @@ describe('a sheet built on another view\'s route (map.json search)', { timeout: 
         'academics-timetable-whole-school': { status: 'not built yet', kind: 'view', route: '/academics/timetable', persona: 'admin' },
       },
     }
-    const hits = reached(['apps/shell/src/pages/v2/timetable/cover/CoverTask.tsx'], shared) as Hit[]
+    const roles = () => ({ roles: ['admin'], units: { 'academics-timetable-cover': ['admin'], 'academics-timetable-whole-school': [] }, problems: [] })
+    const hits = reached(['apps/shell/src/pages/v2/timetable/cover/CoverTask.tsx'], shared, roles) as Hit[]
     expect(hits.map((h) => h.id)).toEqual(['academics-timetable-cover'])
     expect(hits.some((h) => h.unbuilt)).toBe(false)
   })
