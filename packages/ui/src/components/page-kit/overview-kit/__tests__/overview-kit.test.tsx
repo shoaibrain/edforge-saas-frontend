@@ -150,3 +150,12 @@ describe('OverviewTask', () => {
     expect(within(card).getAllByRole('link')).toHaveLength(1)
   })
 })
+
+describe('OverviewSection heading link', () => {
+  it('takes only its words when it has no address, so the heading keeps its line', () => {
+    render(<OverviewSection title="On duty tonight" link={{ label: 'Duty for the week', onSelect: vi.fn(), plain: true }} />)
+    const link = screen.getByRole('button', { name: 'Duty for the week' })
+    expect(link.className).not.toContain('w-full')
+    expect(link.querySelector('svg')).toBeNull()
+  })
+})

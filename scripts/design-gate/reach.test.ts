@@ -281,6 +281,21 @@ describe('a capture is held to the role the app shows its persona', () => {
   })
 })
 
+describe('a sheet built on another view\'s route (map.json search)', { timeout: 30_000 }, () => {
+  it('counts as that sheet only: the whole-school view, switched off in roles.ts, stays not built and is not held', () => {
+    const shared = {
+      personas: { admin: 'TenantAdmin' },
+      screens: {
+        'academics-timetable-cover': { status: 'mapped', kind: 'sheet', route: '/academics/timetable', persona: 'admin', search: 'view=cover&section=$coverSectionId&period=$coverPeriodId' },
+        'academics-timetable-whole-school': { status: 'not built yet', kind: 'view', route: '/academics/timetable', persona: 'admin' },
+      },
+    }
+    const hits = reached(['apps/shell/src/pages/v2/timetable/cover/CoverTask.tsx'], shared) as Hit[]
+    expect(hits.map((h) => h.id)).toEqual(['academics-timetable-cover'])
+    expect(hits.some((h) => h.unbuilt)).toBe(false)
+  })
+})
+
 describe('a capture that waits for a role', { timeout: 30_000 }, () => {
   const personas = { admin: 'TenantAdmin', librarian: 'Staff', staff: 'Staff', teacher: 'Teacher' }
   const capture = (persona: string, more: object = {}) => ({ status: 'not built yet', route: '/home', persona, waitsForRole: persona, devices: ['phone'], themes: ['light'], ...more })

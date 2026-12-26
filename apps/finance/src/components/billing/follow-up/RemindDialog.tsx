@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, useFocusTrap } from '@edforge/ui'
+import { Button, Textarea, useFocusTrap } from '@edforge/ui'
 import { reminderDraft, whatsappLink } from '../../../lib/follow-up'
 
 export interface RemindDialogProps {
@@ -110,12 +110,11 @@ export function RemindDialog({
           </div>
         </div>
 
-        <textarea
+        <Textarea resize="none"
           readOnly
           value={text}
           rows={6}
           aria-label={k('message')}
-          className="w-full resize-none rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-secondary))] p-3 text-sm text-[rgb(var(--text-primary))]"
         />
 
         {!href && <p className="text-sm text-[rgb(var(--text-secondary))]">{k('noPhone')}</p>}
