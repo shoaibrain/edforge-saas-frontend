@@ -137,7 +137,17 @@ const SWITCHED_ON_UAT: ReadonlySet<string> = new Set(['/home/bus/$studentId'])
  * Pages built but still on trial: in the menu only on the builds bundler/uat-build.ts marks,
  * and there only for a school with the page's own switch on (META `requiresAcadFlag`).
  */
-const TRIAL_ON_UAT: ReadonlySet<string> = new Set(['/people/residence', '/people/residence/rooms', '/people/residence/night-attendance'])
+const TRIAL_ON_UAT: ReadonlySet<string> = new Set([
+  '/people/residence',
+  '/people/residence/rooms',
+  '/people/residence/night-attendance',
+  '/people/transport',
+  '/people/transport/buses',
+  '/people/transport/drive',
+  '/people/transport/trip',
+  '/people/transport/routes/new',
+  '/people/transport/routes/$routeId',
+])
 
 /** A place's route on uat for a role, or null when it has no page there yet. `busPages`: acadBusPages is on for this school. */
 export function routeOnUat(placeId: string, role: V2Role, busPages = false, onTrial = import.meta.env.PUBLIC_UAT_PAGES === 'on'): string | null {
@@ -226,18 +236,20 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   care: { labelKey: 'care', icon: BedDouble, requiresActiveSchool: true, requiresAcadFlag: 'acadResidential' },
   rooms: { labelKey: 'rooms', icon: DoorOpen, requiresActiveSchool: true, requiresAcadFlag: 'acadResidential' },
   'night-attendance': { labelKey: 'night', icon: Moon, requiresActiveSchool: true, requiresAcadFlag: 'acadResidential' },
-  'drive-mode': { labelKey: 'drive', icon: Bus },
-  'helper-trip': { labelKey: 'trip', icon: Route },
+  'drive-mode': { labelKey: 'drive', icon: Bus, requiresAcadFlag: 'acadBusPages' },
+  'helper-trip': { labelKey: 'trip', icon: Route, requiresAcadFlag: 'acadBusPages' },
   timetable: { labelKey: 'timetable', icon: CalendarClock },
   inquiries: { labelKey: 'inquiries', icon: Inbox },
   'meeting-day': { labelKey: 'meetingDay', icon: Users },
   print: { labelKey: 'print', icon: Printer },
-  'trips-today': { labelKey: 'trips', icon: Route },
-  buses: { labelKey: 'buses', icon: Bus },
+  'trips-today': { labelKey: 'trips', icon: Route, requiresActiveSchool: true, requiresAcadFlag: 'acadBusPages' },
+  buses: { labelKey: 'buses', icon: Bus, requiresActiveSchool: true, requiresAcadFlag: 'acadBusPages' },
   'school-documents': { labelKey: 'documents', icon: Files },
 }
 
 export interface V2Place {
+  /** A choice's next option: drawn when this one's school switch is off. */
+  or?: V2Place
   /** The design's place id, or the module's id for a module's place in a role's dock. */
   id: string
   /** i18n key under `nav:phoneTabs`. */
@@ -268,11 +280,8 @@ const drawsEveryPlace = () => isSampleCapture(() => useAuthStore.getState().user
  */
 function placeOf(entry: NavEntry, role: V2Role, every: boolean): V2Place | null {
   if (entry.choice) {
-    for (const option of entry.choice) {
-      const place = placeOf(option, role, every)
-      if (place) return place
-    }
-    return null
+    const [first, next] = entry.choice.flatMap((option) => placeOf(option, role, every) ?? [])
+    return first ? { ...first, ...(next && { or: next }) } : null
   }
   const module = entry.module as V2Module | undefined
   const target = module ? entry.opens : entry.place
@@ -440,6 +449,8 @@ export interface V2Side {
   pages: string[]
   /** The lit entry: a place of the role's own, or a page of the open module; null lights none. */
   lit: string | null
+  /** By page, the one drawn when the school's switches hold that page off. */
+  or: Record<string, string>
 }
 
 /**
@@ -455,6 +466,7 @@ export function v2Side(pathname: string, role: V2Role): V2Side {
     below: own.last.map((p) => p.id),
     module,
     pages: m ? [...m.dock, ...m.more].map((p) => `${module}:${p.id}`) : [],
+    or: Object.fromEntries((m ? [...m.dock, ...m.more] : []).flatMap((p) => (p.or ? [[`${module}:${p.id}`, `${module}:${p.or.id}`]] : []))),
     lit: module && place ? `${module}:${place}` : place,
   }
 }
@@ -484,7 +496,7 @@ export function v2NavGroups(role: V2Role): NavItemGroup[] {
     const own = rolePlaces(role)
     const modules = own.dock.filter((p) => p.module).flatMap((p) => {
       const m = modulePlaces(p.module!, role)
-      return [...m.dock, ...m.more].map((x) => ({ ...x, id: `${p.module}:${x.id}` }))
+      return [...m.dock, ...m.more].flatMap((x) => (x.or ? [x, x.or] : [x])).map((x) => ({ ...x, id: `${p.module}:${x.id}` }))
     })
     groups = [{ id: `v2-${role}`, items: [...own.dock, ...own.more, ...own.last, ...modules].map(toNavItem) }]
     GROUPS.set(key, groups)
