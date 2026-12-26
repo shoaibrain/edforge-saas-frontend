@@ -46,6 +46,7 @@ describe('Residence overview', () => {
     expect(screen.getByRole('heading', { name: 'On duty tonight' })).toBeInTheDocument()
     expect(screen.queryByText(/health room/)).not.toBeInTheDocument()
     expect(screen.queryByText('Homework club')).not.toBeInTheDocument()
+    expect(screen.queryByText(/incident|Duty for the week|Now 8:10|after-school/)).not.toBeInTheDocument()
   })
 
   it('opens night attendance from a residence still to take, for its head', () => {

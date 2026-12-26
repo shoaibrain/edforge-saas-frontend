@@ -14,7 +14,7 @@ import { useNightAttendance, useOwnAccount, usePasses, useResidenceRooms, useRes
 import { useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useTranslation } from '@edforge/i18n'
-import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, OverviewSection, PageHero, RecordGroup, RecordRow, type PageHeroPrimary, useIsPhone } from '@edforge/ui'
+import { Avatar, EmptyState, ErrorState, LoadingState, NoAccess, OverviewSection, PageHero, RecordGroup, RecordRow, type PageHeroPrimary, useIsPhone, PageSchoolLine } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess, serverTakesIt } from '../../lib/care-transport/access'
 import { tonightOf, type Tonight } from '../../lib/care-transport/overview'
@@ -68,7 +68,7 @@ export default function ResidenceOverview() {
   const boarders = all.every(Boolean) ? all.reduce((n, r) => n + r.boarders, 0) : undefined
   const residenceCount = t('care.residences', { count: open.length })
   const sub = [sample ? `${residenceCount}, after-school care and homework club` : residenceCount, boarders !== undefined ? t('care.boarders', { count: boarders }) : null].filter(Boolean).join(' · ')
-  const page = (body: React.ReactNode, description?: string, primary?: PageHeroPrimary) => (
+  const page = (body: React.ReactNode, description?: React.ReactNode, primary?: PageHeroPrimary) => (
     <div className="flex w-full flex-col gap-4">
       <PageHero variant="page" title={title} description={description} descriptionBelow primary={primary} />
       {body}
@@ -84,7 +84,7 @@ export default function ResidenceOverview() {
 
   return page(
     <>
-      <Lead reports={all} />
+      <Lead reports={all} sample={sample} />
       {sample && (
         <>
           <p className="-mt-3 mb-0 text-phone-footnote text-text-secondary">As of 8:10 PM</p>
@@ -111,21 +111,25 @@ export default function ResidenceOverview() {
       <Out schoolId={schoolId} residences={open} />
       {access === 'read' && <p className="text-phone-footnote text-[rgb(var(--text-secondary))]">{t('care.readOnly')}</p>}
     </>,
-    sub,
+    // The drawn phone names the school under the title; wider, the head does.
+    phone ? <><PageSchoolLine />{sub}</> : sub,
     // The drawn phone keeps the module's places in the dock; a bed is given from Rooms there.
     give && !phone ? { label: t('rooms.give'), icon: <Plus aria-hidden />, onClick: give } : undefined,
   )
 }
 
 /** The answer, once every residence has said how its night attendance stands. */
-function Lead({ reports }: { reports: (Report | undefined)[] }) {
+function Lead({ reports, sample }: { reports: (Report | undefined)[]; sample: boolean }) {
   const { t, i18n } = useTranslation('people')
   if (reports.some((r) => !r?.tonight)) return null
   const known = reports as (Report & { tonight: Tonight })[]
   const missing = known.reduce((n, r) => n + r.tonight.missing, 0)
   const left = known.filter((r) => !r.tonight.done && r.boarders > 0).map((r) => r.name)
   const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(left)
-  const lead = missing ? t('care.missing', { count: missing }) : left.length ? t('care.toTake', { names: list }) : t('care.allIn')
+  // The drawn sentence also speaks for after-school care, which no read answers.
+  const lead = sample
+    ? 'Every girl is accounted for, and every after-school child went home. The boys’ attendance hasn’t started.'
+    : missing ? t('care.missing', { count: missing }) : left.length ? t('care.toTake', { names: list }) : t('care.allIn')
   return (
     <h2
       className={
@@ -170,14 +174,14 @@ function ResidenceRow({ schoolId, residence, takes, onReport, sample }: RowProps
     ? null
     : tonight.done
       ? [t('care.in', { count: tonight.in }), tonight.away ? t('care.away', { count: tonight.away }) : null, tonight.missing ? t('care.notFound', { count: tonight.missing }) : null].filter(Boolean).join(', ')
-      : t('care.notTaken')
+      : sample ? 'not started yet' : t('care.notTaken')
   return (
     <RecordRow
       lead={
         <When
           // No read says when attendance opened; the sample school's opened at 8:00.
-          time={tonight?.done && tonight.takenAt ? clockLabel(tonight.takenAt, i18n.language, timeZone) : sample && tonight ? '8:00' : undefined}
-          word={tonight ? (tonight.done ? t('care.done') : t('care.open')) : undefined}
+          time={tonight?.done && tonight.takenAt ? clockLabel(tonight.takenAt, i18n.language, timeZone).replace(/\s?[AP]M$/, '') : sample && tonight ? '8:00' : undefined}
+          word={tonight ? (tonight.done ? t('care.done') : sample ? 'opened' : t('care.open')) : undefined}
           open={!!tonight && !tonight.done}
         />
       }
