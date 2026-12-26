@@ -58,6 +58,6 @@ export function tripRows(
       }
     })
   // What needs a person comes first, then what is on the road.
-  const rank = (r: TripRow) => (r.marked.length ? 0 : r.trip ? 1 : 2)
+  const rank = (r: TripRow) => (r.trip?.help || r.marked.length ? 0 : r.trip ? 1 : 2)
   return rows.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, undefined, { numeric: true }))
 }

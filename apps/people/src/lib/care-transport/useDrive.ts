@@ -26,7 +26,7 @@ import {
   type DriveFix,
   type DriveRun,
 } from './drive-model'
-import { consentKey, getConsent, grantConsent, sendEmptyCheck, sendFixes } from './drive-api'
+import { consentKey, getConsent, grantConsent, sendEmptyCheck, sendFixes, sendHelp } from './drive-api'
 
 export type Place = 'unknown' | 'asking' | 'denied' | 'unavailable'
 export type Notice = 'not-driver' | 'running' | 'aide-needed' | 'start-failed' | 'offline' | null
@@ -263,6 +263,11 @@ export function useDrive(schoolId: string | null) {
   }, [endRun])
   const dismissCheck = useCallback(() => setCheck(null), [])
 
+  // The call to the school is the help itself; this only marks the trip, so a refusal stays quiet.
+  const askHelp = useCallback(() => {
+    if (run && schoolId) void sendHelp(schoolId, run.routeId, run.tripId).catch(() => undefined)
+  }, [run, schoolId])
+
   const keepSharing = useCallback(() => {
     setPlace('unknown')
     setSharedSince(Date.now())
@@ -285,6 +290,7 @@ export function useDrive(schoolId: string | null) {
     stale: sharedSince !== null && Date.now() - sharedSince >= FIRST_FIX_DUE_MS && (liveTrip?.stale ?? false),
     sharing,
     keepSharing,
+    askHelp,
     endedAt,
     place,
     notice,
