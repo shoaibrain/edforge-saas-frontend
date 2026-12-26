@@ -5,7 +5,7 @@
  */
 import { useCurrentUserProfile } from '../../../hooks/useCurrentUserAvatar'
 import { useCallback, useMemo, useRef, type ReactNode } from 'react'
-import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users, Bus } from 'lucide-react'
+import { Banknote, CalendarPlus, ClipboardCheck, FileText, MessageSquare, UserPlus, Users } from 'lucide-react'
 import { useAcadFlag, usePermissionCheck } from '@edforge/abac'
 import { Avatar, Figure, Skeleton, OfflineBanner, OverviewPill, buttonVariants, useIsPhone, useOnlineStatus } from '@edforge/ui'
 import { useAttendanceToday, useStaffToday, useStudentsEnrolled, figureValue, known } from '@edforge/api-client/hooks'
@@ -79,7 +79,6 @@ function footOf(f: { text?: string; label: string; to: string; aria: string } | 
   return f && to ? { text: f.text, label: f.label, to, aria: f.aria } : undefined
 }
 
-const BUS_TILE = <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-state-warning-bg text-state-warning-fg"><Bus aria-hidden="true" /></span>
 // The office's Trips page shows both a call for help and who is still on board.
 const BUS_PAGE = '/people/transport'
 
@@ -262,12 +261,6 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         }),
       ],
       rows: day.rows.map((r) => ({ ...r, items: r.items.map((it) => ({ ...it, action: withHref(it.action, href) })) })),
-      urgent: [
-        ...bus.items.map((b) => ({
-          key: b.key, tile: BUS_TILE, title: b.title, sub: b.sub, subTone: 'warning' as const,
-          ...(busPages && { action: <OverviewPill href={BUS_PAGE}>Open trips</OverviewPill>, open: { href: BUS_PAGE, label: 'Open trips' } }),
-        })),
-      ],
       unchecked: [
         ...(bus.retry ? [{ what: 'the buses', retry: bus.retry }] : []),
       ],
@@ -299,9 +292,9 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
         <OfflineBanner since={readAt.current ? clock(readAt.current) : undefined} limits className="mb-5" />
       </div>
       {/* A missing boarder stands above everything the day holds. */}
-      <NightCard night={night} className="mb-5" />
+      <NightCard night={night} buses={bus.items} busHref={busPages ? BUS_PAGE : undefined} className="mb-5" />
       {/* While the night alert shows, its button is the page's one filled button. */}
-      <LeaderToday view={view} parts={night.missing.length || night.notTaken.length ? QUIET_PARTS : PARTS} />
+      <LeaderToday view={view} parts={night.missing.length || night.notTaken.length || bus.items.length ? QUIET_PARTS : PARTS} />
       {inboxOn && (
         <ApprovalsPanel
           open={deciding}

@@ -93,8 +93,9 @@ vi.mock('../useNightCheck', () => ({
 }))
 // The card's own words and states are MissingBoarders.test.tsx's; here, that the page hands it the check.
 vi.mock('../../../../components/today/NightCard', () => ({
-  NightCard: ({ night }: { night: { missing: { students: { name?: string }[] }[]; retry?: () => void } }) => (
+  NightCard: ({ night, buses = [], busHref }: { night: { missing: { students: { name?: string }[] }[]; retry?: () => void }; buses?: { key: string; title: string }[]; busHref?: string }) => (
     <div>
+      {buses.map((b) => <p key={b.key}>{b.title}{busHref && <a href={busHref}>Open trips</a>}</p>)}
       {night.missing.flatMap((g) => g.students).map((s) => <h2 key={s.name}>{s.name} is missing</h2>)}
       {night.retry && <button type="button" onClick={night.retry}>Try again</button>}
     </div>

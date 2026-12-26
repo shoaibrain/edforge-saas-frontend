@@ -1,25 +1,26 @@
 /**
  * A boarder missing at night, first on Today for the residence head and the
- * school's leaders (design 2.0.17). It can't be dismissed, and a check that
- * can't be made says so, never that everyone is in.
+ * school's leaders, and the leaders' two bus alerts (design 2.0.17). They can't
+ * be dismissed, and a check that can't be made says so, never that everyone is in.
  */
 import { useId, type ReactNode } from 'react'
 import { CircleAlert, RefreshCw } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { Avatar, buttonVariants, cn, useOnlineStatus } from '@edforge/ui'
+import type { BusCheckItem } from '../../pages/v2/today/model/bus-check'
 import type { NightCheck } from '../../pages/v2/today/useNightCheck'
 
 const attendance = (residenceId: string, night: string) => `/people/residence/night-attendance?residence=${encodeURIComponent(residenceId)}&night=${night}`
 
 const button = (variant: 'filled' | 'tonal') => cn(buttonVariants({ variant }), 'h-auto min-h-10 justify-center py-1.5 text-center no-underline whitespace-normal touch:min-h-11')
 
-export function NightCard({ night, className }: { night: NightCheck; className?: string }) {
+export function NightCard({ night, buses = [], busHref, className }: { night: NightCheck; buses?: readonly BusCheckItem[]; busHref?: string; className?: string }) {
   const { t, i18n } = useTranslation('dashboard')
   const online = useOnlineStatus()
-  if (!night.on) return null
-  const unchecked = !online || !!night.retry || !night.settled
-  const { missing, notTaken } = night
-  if (!missing.length && !notTaken.length && !unchecked) return null
+  const unchecked = night.on && (!online || !!night.retry || !night.settled)
+  const missing = night.on ? night.missing : []
+  const notTaken = night.on ? night.notTaken : []
+  if (!missing.length && !notTaken.length && !buses.length && !unchecked) return null
 
   const day = (date: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(i18n.language, { ...options, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
   const which = (date: string) => (date === night.today ? 'Tonight' : date === night.lastNight ? 'LastNight' : 'Older')
@@ -64,12 +65,20 @@ export function NightCard({ night, className }: { night: NightCheck; className?:
           ))}
         </Card>
       )}
+      {buses.map((b, i) => (
+        <Card key={b.key} tone="danger" title={b.title}>
+          <Block flush>
+            <p className="m-0 mt-1 text-sm text-[rgb(var(--text-secondary))]">{b.sub}</p>
+            {busHref && <a className={button(!count && i === 0 ? 'filled' : 'tonal')} href={busHref}>Open trips</a>}
+          </Block>
+        </Card>
+      ))}
       {notTaken.map((r) => (
         <Card key={r.residenceId} tone="warning" title={t('todayPage.missingBoarders.noneTitle', { residence: r.residenceName })}>
           <Block flush>
             <p className="m-0 mt-1 text-sm text-[rgb(var(--text-secondary))]">{t('todayPage.missingBoarders.noneBody', { count: r.residents })}</p>
             <a
-              className={button(count || notTaken.length > 1 ? 'tonal' : 'filled')}
+              className={button(count || buses.length || notTaken.length > 1 ? 'tonal' : 'filled')}
               href={attendance(r.residenceId, night.lastNight)}
               {...(notTaken.length > 1 && { 'aria-label': `${open(night.lastNight)}, ${r.residenceName}` })}
             >
