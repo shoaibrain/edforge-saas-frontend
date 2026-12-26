@@ -109,12 +109,10 @@
   "fees": {
     "yearOnOneLine": "The year on one line",
     "invoices": "Invoices",
-    "paymentHistory": "Payment History",
     "categoryBreakdown": "By Category",
-    "noPayments": "No payments recorded yet.",
     "allFeesCurrent": "All fees are current",
     "daysUntilDue": "{{count}} days",
-    "receipt": "Receipt"
+    "daysUntilDue_one": "{{count}} day"
   },
   "home": {
     "greeting": "Hi, {{name}}.",
@@ -242,6 +240,9 @@
     "homework": "{{course}} · homework",
     "material": "{{course}} · material",
     "diary": "{{course}} · class diary",
+    "homeworkAlone": "Homework",
+    "materialAlone": "Material",
+    "diaryAlone": "Class diary",
     "due": "Due {{date}}",
     "someone": "Someone",
     "moreComments": "More comments",
@@ -253,7 +254,44 @@
     "back": "Back to Today",
     "childClass": "{{name}}'s class",
     "yourClass": "Your class",
-    "room": "Room {{room}}"
+    "room": "Room {{room}}",
+    "tell": "Tell {{name}} and their families something…",
+    "about": "About this class",
+    "students_one": "{{count}} student",
+    "students_other": "{{count}} students",
+    "classList": "Open the class list",
+    "teacher": "Class teacher",
+    "noTeacher": "No class teacher yet",
+    "classwork": "Classwork",
+    "stream": "Stream",
+    "post": {
+      "title": "New post in {{name}}",
+      "kind": "Kind of post",
+      "kinds": {
+        "homework": "Homework",
+        "notice": "Notice"
+      },
+      "message": "Message",
+      "empty": "Write what the class should know before you post.",
+      "due": "Due",
+      "who": {
+        "homework_one": "{{count}} student and their family see it in the class.",
+        "homework": "{{count}} students and their families see it in the class.",
+        "notice": "The students of {{name}} and their families see it in the class and on the notice board."
+      },
+      "send": "Post",
+      "retry": "Try again",
+      "failed": "Couldn't post it. Nothing was sent.",
+      "notYours": "Posts come from the class's teachers and school leaders."
+    }
+  },
+  "homework": {
+    "title": "Homework",
+    "dueOn": "Due {{date}}",
+    "earlier": "Earlier",
+    "failed": "Your homework couldn't load",
+    "none": "No homework set",
+    "noneHint": "Homework your teachers set shows here with the day it's due."
   },
   "accountantToday": {
     "counter": "Counter",
@@ -366,7 +404,7 @@
     "sub": "Afternoon bus · {{stop}}",
     "back": "{{name}}'s bus",
     "error": "{{name}}'s list couldn't load",
-    "offline": "No signal. This sends once you're back online.",
+    "offline": "No signal. Send this once you're back online.",
     "chosen": "{{adult}} collects {{name}} today.",
     "cancel": "Cancel, {{name}} rides as usual",
     "cancelFailed": "It couldn't be cancelled. Try again.",
@@ -427,5 +465,43 @@
       "unpaid": "unpaid",
       "other": "other leave"
     }
+  },
+  "studentToday": {
+    "allDay": "All day",
+    "loading": "Loading today…",
+    "yourDay": "Your day",
+    "timetableError": "Couldn't load your timetable. The rest of Today is up to date.",
+    "moreToday_one": "{{n}} more today",
+    "moreToday_other": "{{n}} more today",
+    "seeDay": "See the day",
+    "showLess": "Show less",
+    "seeAll": "See all",
+    "scores": "Latest scores",
+    "scoresError": "Couldn't load your marks. The rest of Today is up to date.",
+    "noScores": "No final marks yet. One shows here once your teacher publishes it.",
+    "thisYear": "This school year",
+    "comingUpError": "Couldn't load what's coming up. The rest of Today is up to date.",
+    "nothingDue": "Nothing is due this week.",
+    "recordError": "Couldn't load your record",
+    "inMinutes_one": "in {{n}} minute",
+    "inMinutes_other": "in {{n}} minutes",
+    "inHours_one": "in {{n}} hour",
+    "inHours_other": "in {{n}} hours",
+    "classesToday_one": "{{n}} class today.",
+    "classesToday_other": "{{n}} classes today.",
+    "timesUnread": "Times are hidden until your school's settings load.",
+    "next": "Next · {{when}}",
+    "moreAfter_one": "{{n}} more after this one",
+    "moreAfter_other": "{{n}} more after this one",
+    "dismissal": "Dismissal {{time}}",
+    "periodOf": "{{period}} of {{n}}.",
+    "nextAt": "Your next class is at {{time}}, {{when}}.",
+    "schoolEnds": "School ends at {{time}}.",
+    "classesDone_one": "{{n}} class today, {{done}} done.",
+    "classesDone_other": "{{n}} classes today, {{done}} done.",
+    "now": "Now",
+    "done": "Done",
+    "due_one": "{{n}} assignment is due",
+    "due_other": "{{n}} assignments are due"
   }
 }
