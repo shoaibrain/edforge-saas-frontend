@@ -325,7 +325,7 @@ export function useUpdateStudent() {
     StudentResponseDto,
     Error,
     /** `silent`: the caller reports the outcome itself (it saves more than the profile). */
-    { studentId: string; data: UpdateStudentDto; silent?: boolean }
+    { studentId: string; data: UpdateStudentDto & { expectedVersion?: number }; silent?: boolean }
   >({
     mutationFn: ({ studentId, data }) => updateStudent(studentId, data, schoolId ?? undefined),
     onSuccess: (data, variables) => {
