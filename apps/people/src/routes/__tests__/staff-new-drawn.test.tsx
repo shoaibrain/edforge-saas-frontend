@@ -92,6 +92,10 @@ describe('Add staff as drawn', () => {
     await user.click(screen.getByRole('radio', { name: 'Teacher' }))
     expect(screen.getByRole('button', { name: 'This is someone else' })).toBeInTheDocument()
     expect(screen.getByLabelText(/First name/)).toHaveValue('Ryan')
+    // Correcting the name after the job is picked takes the warning away, not the box being typed in.
+    await user.type(screen.getByLabelText(/Last name/), '{Backspace}')
+    expect(screen.getByLabelText(/Last name/)).toHaveValue('Doyl')
+    await user.type(screen.getByLabelText(/Last name/), 'e')
     await user.click(screen.getByRole('button', { name: 'This is someone else' }))
     await user.click(screen.getByRole('radio', { name: 'Teacher' }))
     expect(screen.queryByLabelText(/First name/)).not.toBeInTheDocument()

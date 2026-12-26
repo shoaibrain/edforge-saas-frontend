@@ -587,7 +587,7 @@ export function StaffFormPage({ mode, staff, from }: StaffFormProps) {
               <button type="button" className={cn('ml-auto text-sm font-semibold text-[rgb(var(--tint-ink))] md:ml-0', FOCUS)} aria-label={t('addStaff.who.changeLabel')} onClick={() => setWhoOpen(true)}>{t('addStaff.who.change')}</button>
             </section>
           ) : (
-          <section className={STEP} aria-labelledby="add-who">
+          <section className={STEP} aria-labelledby="add-who" onFocus={() => setMovedOn(false)}>
             <RuleHead n={next()} id="add-who" done={!!(form.firstName.trim() && form.lastSurname.trim())} title={t('addStaff.who.title')} />
             {nameFields}
             {drawn && startsField}
