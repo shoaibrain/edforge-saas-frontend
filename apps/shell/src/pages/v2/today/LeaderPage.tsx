@@ -282,7 +282,7 @@ export function LeaderPage({ persona, schoolId, href: placed }: { persona: 'admi
             ? [{ key: 'counter', title: COUNTER_TITLE, rows: [], loading: true }, ...(onDock ? weekBlock(ahead, href, false) : [])]
             : [...followUpBlock(followUp, href), ...staffBlock(away, href), ...weekBlock(ahead, href, calm)])],
     }
-  }, [night, bus, busPages, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
+  }, [night, bus, year.isLoading, yearFailed, askYear, yearId, toWrite, today, followUp, away, ahead, attendance, collected.isError, latest.data, oldest.data, zone, unread, persona, late.count, late.amount, money, till, tillFailed, refetchTill, now, enrolled, collected.data, staff.in, staff.onStaff, day, canMoney, canEditCalendar, href, quiet, onDock, absentToday, waiting, inboxOn])
 
   return (
     <>
