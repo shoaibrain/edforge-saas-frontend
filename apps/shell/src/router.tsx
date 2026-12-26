@@ -73,6 +73,7 @@ const VerifyPaperRoute = lazyRouteComponent(() => import('./components/public/ve
 const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
+const MissingBoarders = lazy(() => import('./components/today/MissingBoarders'))
 const ChildBusPage = lazyRouteComponent(() => import('./pages/family/ChildBusPage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
 /** A page that shows the words Settings keeps out of the first load. */
@@ -538,7 +539,15 @@ function HomeRoute() {
     )
   }
   const to = homeRedirect(user, schoolId)
-  return to ? <Navigate to={to} replace /> : <TodayPlace />
+  if (to) return <Navigate to={to} replace />
+  return (
+    <>
+      <Suspense fallback={null}>
+        <MissingBoarders />
+      </Suspense>
+      <TodayPlace />
+    </>
+  )
 }
 
 const homeRoute = createRoute({
