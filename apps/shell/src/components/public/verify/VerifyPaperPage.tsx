@@ -54,7 +54,7 @@ const HOLLOW = 'text-[rgb(var(--text-secondary))] shadow-[inset_0_0_0_2px_rgb(va
 
 function Verdict({ seal, title, note }: { seal: ReactNode; title: string; note: string }) {
   return (
-    <div className="mb-6 flex items-start gap-3.5">
+    <div className="vf-verdict">
       {seal}
       <div>
         <h1 className="ef-ltitle vf-title">{title}</h1>
@@ -89,7 +89,7 @@ export function VerifyPaperPage({ token }: { token: string }) {
   if (phase.kind === 'loading') {
     body = (
       <div aria-busy="true">
-        <div className="mb-6 flex items-start gap-3.5">
+        <div className="vf-verdict">
           <Skeleton className={`${SEAL} rounded-full`} />
           <span className="flex flex-1 flex-col gap-2 pt-1">
             <Skeleton className="h-7 w-3/5" />
@@ -136,11 +136,12 @@ export function VerifyPaperPage({ token }: { token: string }) {
           }
         />
         <figure
-          className="m-0 overflow-hidden rounded-[10px] shadow-[var(--paper-lift)] dark:shadow-[var(--paper-lift-night)] dark:[filter:var(--paper-night)]"
+          className="vf-paper m-0 overflow-hidden rounded-[10px] dark:[filter:var(--paper-night)]"
           style={PAPER_BODY}
           role="group"
           aria-label={t('verify.paperLabel', 'The paper, as the school issued it')}
         >
+          {/* No crest or colour comes with the check, and a made-up one would not match the paper being compared. */}
           <div className="px-4 py-3">
             <b className="block text-base">{phase.schoolName}</b>
           </div>
@@ -174,8 +175,8 @@ export function VerifyPaperPage({ token }: { token: string }) {
           </div>
         </figure>
         {withdrawn || runOut ? null : (
-          <section className="mt-6" aria-labelledby="vf-compare">
-            <h2 id="vf-compare" className="mb-2 text-base font-semibold">
+          <section className="vf-compare" aria-labelledby="vf-compare">
+            <h2 id="vf-compare">
               {t('verify.compareTitle', 'Compare with the paper in your hand')}
             </h2>
             <ol className="vf-lines m-0 flex list-decimal flex-col gap-1.5 pl-5 text-[rgb(var(--text-secondary))] [&_b]:font-semibold [&_b]:text-[rgb(var(--text-primary))]">
@@ -213,11 +214,7 @@ export function VerifyPaperPage({ token }: { token: string }) {
         <Verdict
           seal={
             <span className={`${SEAL} ${HOLLOW}`} aria-hidden="true">
-              {!nv && phase.kind === 'offline' ? (
-                <WifiOff className="size-7" strokeWidth={2.4} />
-              ) : (
-                <CircleHelp className="size-7" strokeWidth={2.4} />
-              )}
+              {nv ? <CircleHelp className="size-7" strokeWidth={2.4} /> : <WifiOff className="size-7" strokeWidth={2.4} />}
             </span>
           }
           title={nv ? t('verify.unverifiedTitle', 'This paper couldn’t be verified') : t('verify.unavailableTitle', 'The check didn’t run')}
@@ -229,7 +226,7 @@ export function VerifyPaperPage({ token }: { token: string }) {
                 : t('verify.unavailableNote', 'EdForge stopped before the check finished. This says nothing about the paper. Try again in a minute.')
           }
         />
-        <div className="flex flex-col items-start gap-2.5 rounded-[10px] border-[1.5px] border-dashed border-[rgb(var(--separator))] px-5 py-7">
+        <div className="vf-blank flex flex-col items-start gap-2.5 rounded-[10px] px-5 py-7">
           {nv ? (
             <>
               <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">
@@ -242,7 +239,7 @@ export function VerifyPaperPage({ token }: { token: string }) {
             </>
           ) : (
             <Button variant="filled" className="h-11" onClick={retry}>
-              <RotateCw aria-hidden="true" />
+              <RotateCw strokeWidth={1.75} aria-hidden="true" />
               {t('verify.retry', 'Check again')}
             </Button>
           )}
@@ -254,8 +251,8 @@ export function VerifyPaperPage({ token }: { token: string }) {
 
   return (
     <div className="min-h-dvh bg-[rgb(var(--background-primary))] text-[rgb(var(--text-primary))]" lang={language}>
-      <header className="px-4 pt-4 md:px-6 md:pt-5">
-        <span className="text-lg font-bold tracking-tight">EdForge</span>
+      <header className="vf-bar">
+        <span className="vf-wordmark">EdForge</span>
       </header>
       <main id="main-content" className="vf-col" aria-live="polite">
         {body}

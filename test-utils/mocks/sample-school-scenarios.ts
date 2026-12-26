@@ -128,6 +128,8 @@ const exams = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academi
 
 const failed = (what: string) => () => HttpResponse.json({ message: `${what} could not be read` }, { status: 500 })
 const forbidden = () => HttpResponse.json({ code: 'FORBIDDEN', message: 'Permission denied' }, { status: 403 })
+const paperCheck = (answer: Parameters<typeof http.get>[1]) => http.get('/api/tenants/verify/:token', answer)
+const checkedPaper = (status: 'valid' | 'revoked' | 'expired') => ({ status, schoolName: SAMPLE.school.name, documentType: 'leaving_letter', paperNumber: 'TC-2026-0042', holderName: 'Aidan S.' })
 
 /** One class's students and its marks. The class itself is still served in every state: each draws its name. */
 const roster = (answer: Parameters<typeof http.get>[1]) => http.get('/api/academics/sections/:sectionId/students', answer)
@@ -629,6 +631,13 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${LEAVE_SCHOOL}:done`]: [withdraw(() => new HttpResponse(null, { status: 204 }))],
 
   'pending-forms-compose:default': [http.get('/api/academics/forms/:formId', ({ params }) => (params.formId === DRAFT_FORM ? HttpResponse.json(draftForm()) : undefined))],
+  // A printed paper's check, by a visitor who is signed out.
+  'final-verify-paper:genuine': [paperCheck(() => HttpResponse.json(checkedPaper('valid')))],
+  'final-verify-paper:withdrawn': [paperCheck(() => HttpResponse.json(checkedPaper('revoked')))],
+  'final-verify-paper:run-out': [paperCheck(() => HttpResponse.json({ ...checkedPaper('expired'), documentType: 'student_id_card', paperNumber: 'ID-2025-0412', holderName: 'Ethan C.' }))],
+  'final-verify-paper:not-verified': [paperCheck(() => new HttpResponse(null, { status: 404 }))],
+  'final-verify-paper:try-again': [paperCheck(() => new HttpResponse(null, { status: 503 }))],
+  'final-verify-paper:loading': [paperCheck(held)],
   'final-inquiries-public-form:default': [
     http.get('/api/public-inquiries/:token', () => HttpResponse.json({ schoolName: SAMPLE.school.name, grades: ['1', '2', '3', '4', '5', '6', '7', '8'] })),
   ],

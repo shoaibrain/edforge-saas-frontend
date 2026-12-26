@@ -1,23 +1,46 @@
-/* The paper check's type and column, transcribed from the locked kit (.vf-mark, .vf-by):
+/* The paper check's frame and type, transcribed from the drawing (.obbar, .obmark, .vf-*):
    sizes the scale has no token for. */
+.vf-bar {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 24px;
+  border-bottom: 0.5px solid transparent;
+}
+.vf-wordmark {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 100;
+  font-weight: 650;
+  font-size: 19px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
 .vf-col {
   width: 100%;
-  max-width: 520px;
+  max-width: 552px;
   margin-inline: auto;
-  padding: 16px 16px 48px;
+  padding: 60px 16px 48px;
 }
-@media (min-width: 768px) {
-  .vf-col {
-    padding-top: 56px;
-  }
+.vf-verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 22px;
 }
 .vf-title {
+  margin-top: 2px;
   font-size: 30px;
   line-height: 34px;
 }
 .vf-note {
   font-size: 15px;
   line-height: 22px;
+}
+.vf-paper {
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 14%),
+    0 1px 2px rgb(0 0 0 / 8%),
+    0 8px 24px rgb(0 0 0 / 8%);
 }
 .vf-kind {
   font-family: var(--font-display);
@@ -34,11 +57,43 @@
   font-size: 15px;
   line-height: 20px;
 }
+.vf-compare {
+  margin-top: 22px;
+}
+.vf-compare h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
 .vf-lines {
   font-size: 14px;
   line-height: 21px;
 }
+.vf-blank {
+  border: 1.5px dashed rgb(var(--border-primary));
+}
+/* The drawing's button icon; the kit button sizes its own smaller. */
+.vf-blank button svg {
+  width: 20px;
+  height: 20px;
+}
+/* The drawing's phone and iPad label size. */
+@media (max-width: 1279px), (pointer: coarse) {
+  .vf-blank button {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+}
 @media (max-width: 767px) {
+  .vf-bar {
+    min-height: 52px;
+    padding: 6px 12px 6px 16px;
+  }
+  .vf-col {
+    padding: 16px 16px 32px;
+  }
   .vf-title {
     font-size: 26px;
     line-height: 30px;

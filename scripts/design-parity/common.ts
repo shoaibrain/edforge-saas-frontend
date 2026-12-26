@@ -199,7 +199,7 @@ export function screens(opts: { design?: boolean } = {}): Screen[] {
     const judged = personas.length ? (built(e.status) ? personas : []) : [...(built(e.status) ? [e.persona] : []), ...Object.entries(e.as ?? {}).filter(([, st]) => built(st)).map(([p]) => p)]
     for (const persona of judged) {
       const own = !personas.length && persona === e.persona
-      out.push({ ...e, id: own ? id : `${id}@${persona}`, devices, route: e.route ?? '/', persona: persona ?? 'admin', role: MAP.personas[persona ?? 'admin'] ?? 'TenantAdmin' })
+      out.push({ ...e, id: own ? id : `${id}@${persona}`, devices, route: e.route ?? '/', persona: persona ?? 'admin', role: browserRole(persona ?? 'admin') })
     }
   }
   return out
@@ -379,6 +379,9 @@ export async function settle(page: Page, expectText?: string): Promise<void> {
  * after this one, and every other request (another site, or the approved design served on this
  * machine) is refused.
  */
+/** A signed-out visitor has no role to seed: the capture starts signed in and mockSampleSchool takes the session away. */
+const browserRole = (persona: string): E2ERole => (persona === 'visitor' ? 'TenantAdmin' : (MAP.personas[persona] ?? 'TenantAdmin'))
+
 /** The design's persona ids that the sample school spells differently. */
 const SAMPLE_PERSONA: Record<string, string> = { vp: 'vice-principal' }
 
