@@ -101,6 +101,7 @@ vi.mock('../../../../hooks/useCurrentUserName', () => ({
 }))
 
 import { RecordPaymentDrawer } from '../RecordPaymentDrawer'
+import { holdPayment } from '../../../../lib/held-payment'
 
 let invoice = {
   id: 'inv-1',
@@ -502,5 +503,17 @@ describe('RecordPaymentDrawer keeps an unanswered request across closing', () =>
     await press(button(/^recordPayment\.drawer\.changeConfirm/))
     await reopen(setOpen)
     expect(amountField().disabled).toBe(false)
+  })
+})
+
+describe('RecordPaymentDrawer and a payment held at the counter', () => {
+  beforeEach(resetAll)
+
+  it('records nothing for a student whose counter payment is unanswered', async () => {
+    invoice = { ...invoice, studentId: 's1' }
+    holdPayment('school-1', { dto: { invoiceId: 'inv-9', gateway: 'cash', amount: 100 }, key: 'k', from: 'counter', students: ['s1'] })
+    renderDrawer()
+    expect(screen.getByRole('alert').textContent).toBe('heldPayment.atCounter')
+    expect(recordButton()?.disabled).toBe(true)
   })
 })
