@@ -6,7 +6,7 @@
  */
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from '@edforge/i18n'
-import { Button, GroupedList, ListRow } from '@edforge/ui'
+import { Button, GroupedList, MobileCardRow } from '@edforge/ui'
 import { useAccountStatement, useCurrentAcademicYear, useFamilySummary, useStudentFamily } from '@edforge/finance-services'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
 import { useSchoolToday } from '../../../hooks/useSchoolToday'
@@ -54,14 +54,15 @@ export function PhoneStatement({ schoolId, studentId, accountId, settings, money
                     : navigate({ to: '/payments/$paymentId/receipt', params: { paymentId: row.link!.id } }))
               : undefined
             return (
-              <ListRow
+              // Not ListRow: at large text this row drops the amounts under the name.
+              <MobileCardRow
                 key={row.key}
                 title={t(`studentAccount.ledger.kinds.${row.kind}`)}
-                subtitle={formatDateMedium(row.date, settings).primary}
-                value={
-                  <span data-clarity-mask="true" className="flex flex-col items-end tabular-nums">
+                meta={formatDateMedium(row.date, settings).primary}
+                trailing={
+                  <span data-clarity-mask="true" className="flex flex-col items-end text-sm font-normal tabular-nums">
                     <span className={row.amount < 0 ? 'text-[rgb(var(--state-success-fg))]' : 'text-[rgb(var(--text-primary))]'}>{`${row.amount < 0 ? '−' : '+'}${money(Math.abs(row.amount))}`}</span>
-                    {!statement.data?.truncated && <span className="text-xs">{t('studentAccount.ledger.balanceAfter', { amount: money(row.balance) })}</span>}
+                    {!statement.data?.truncated && <span className="text-xs text-[rgb(var(--text-secondary))]">{t('studentAccount.ledger.balanceAfter', { amount: money(row.balance) })}</span>}
                   </span>
                 }
                 onPress={open}

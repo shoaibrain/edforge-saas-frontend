@@ -5,7 +5,7 @@
  * a chevron and opens its page one level down. A row that only tells has no
  * chevron and does not react.
  */
-import { createContext, useContext, useId, type MouseEvent, type ReactNode } from 'react'
+import { Children, createContext, useContext, useId, type MouseEvent, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '../../../utils'
 
@@ -49,16 +49,23 @@ export function RecordGroup({ heading, 'aria-label': ariaLabel, footer, tone = '
           {heading}
         </h2>
       )}
-      <div
+      <ul
         className={cn(
-          'rounded-xl [&>:first-child]:rounded-t-xl [&>:last-child]:rounded-b-xl',
+          // Rows carry no hairline between them: the group is one surface and clips its corners.
+          'm-0 list-none overflow-hidden rounded-xl p-0',
           tone === 'now'
             ? 'bg-[color-mix(in_srgb,rgb(var(--state-warning-mark))_10%,rgb(var(--background-secondary)))]'
             : 'bg-background-secondary',
         )}
       >
-        <ToneContext.Provider value={tone}>{children}</ToneContext.Provider>
-      </div>
+        <ToneContext.Provider value={tone}>
+          {Children.toArray(children).map((row, i) => (
+            <li key={(row as { key?: string }).key ?? i}>
+              {row}
+            </li>
+          ))}
+        </ToneContext.Provider>
+      </ul>
       {footer && <p className="mx-4 mb-0 mt-1.5 text-xs leading-4 text-text-tertiary">{footer}</p>}
     </section>
   )
@@ -96,7 +103,7 @@ export interface RecordRowProps {
   className?: string
 }
 
-const ROW = 'flex min-h-14 w-full items-center gap-3 border-0 border-t-[0.5px] border-solid border-separator px-4 py-2 text-left text-inherit no-underline first:border-t-0'
+const ROW = 'flex min-h-14 w-full items-center gap-3 border-0 px-4 py-2 text-left text-inherit no-underline'
 
 export function RecordRow({ title, sub, subTone, lead, after, value, strongValue, job, href, onPress, light, className }: RecordRowProps) {
   const tone = useContext(ToneContext)
@@ -138,16 +145,19 @@ export function RecordRow({ title, sub, subTone, lead, after, value, strongValue
       {job && <RowJob job={job} />}
     </>
   )
-  if (!opens) return <div className={cn(ROW, 'cursor-default', className)}>{body}</div>
+  const fill = tone === 'now' ? 'bg-transparent' : 'bg-background-secondary'
+  if (!opens) return <div className={cn(ROW, fill, 'cursor-default', className)}>{body}</div>
   const cls = cn(
     ROW,
-    'cursor-pointer bg-transparent font-sans transition-colors duration-150',
+    fill,
+    'cursor-pointer font-sans transition-colors duration-150',
     'hover:bg-[color-mix(in_srgb,rgb(var(--background-tertiary))_50%,rgb(var(--background-secondary)))]',
     recordFocus,
-    'focus-visible:rounded-md!',
+    // Inside the row, so the group's clipped corners do not cut the ring.
+    'focus-visible:-outline-offset-2! focus-visible:rounded-md!',
     className,
   )
-  const chevron = <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" />
+  const chevron = <ChevronRight aria-hidden="true" className="h-5 w-5 flex-none text-text-tertiary" />
   if (href !== undefined) {
     const onClick = onPress
       ? (e: MouseEvent<HTMLAnchorElement>) => {

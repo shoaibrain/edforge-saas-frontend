@@ -54,6 +54,8 @@
   "importKit": {
     "stage": "चरण",
     "stepOf": "चरण {{n}} / {{total}}",
+    "stepsFinished": "सकियो",
+    "allSteps": "सबै {{total}} चरण",
     "stepDone": "सकियो",
     "steps": {
       "bring": "ल्याउनुहोस्",
@@ -66,6 +68,7 @@
     "rowsWord_one": "पङ्क्ति",
     "rowsWord_other": "पङ्क्ति",
     "tabsWord_one": "ट्याब",
+    "keptAsSent": "पठाएजस्तै राखिएको",
     "tabsWord_other": "ट्याब",
     "bring": {
       "chooseFile": "फाइल छान्नुहोस्",
@@ -105,7 +108,8 @@
       "leftOutIfAdd_one": "अहिले थपे {{n}} पङ्क्ति छुट्छ",
       "leftOutIfAdd_other": "अहिले थपे {{n}} पङ्क्ति छुट्छन्",
       "undoFor_one": "{{n}} दिनसम्म फिर्ता",
-      "undoFor_other": "{{n}} दिनसम्म फिर्ता"
+      "undoFor_other": "{{n}} दिनसम्म फिर्ता",
+      "nextCheck": "अब पङ्क्तिहरू जाँच्नुहोस्"
     }
   },
   "refresh": "ताजा गर्नुहोस्",
@@ -125,11 +129,13 @@
       "present": "{{students}} मध्ये {{present}}",
       "notMarked": "हाजिरी बाँकी",
       "roomPresent": "{{name}}: {{students}} मध्ये {{present}} उपस्थित",
+      "roomNotMarked_one": "{{name}}: हाजिरी लिन बाँकी, {{students}} विद्यार्थी",
       "roomNotMarked": "{{name}}: हाजिरी लिन बाँकी, {{students}} विद्यार्थी",
       "taken": "{{count}} मध्ये {{taken}} लिइयो",
       "keyTaken": "लिइयो",
       "keyAbsent": "{{n}} वा बढी अनुपस्थित",
       "order": "हाजिरी बाँकी कक्षा पहिले",
+      "roomTaken_one": "{{name}}: हाजिरी लिइयो, {{students}} विद्यार्थी",
       "roomTaken": "{{name}}: हाजिरी लिइयो, {{students}} विद्यार्थी"
     }
   },

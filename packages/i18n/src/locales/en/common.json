@@ -54,6 +54,8 @@
   "importKit": {
     "stage": "Stage",
     "stepOf": "step {{n}} of {{total}}",
+    "stepsFinished": "Finished",
+    "allSteps": "all {{total}} steps",
     "stepDone": "done",
     "steps": {
       "bring": "Bring",
@@ -66,6 +68,7 @@
     "rowsWord_one": "row",
     "rowsWord_other": "rows",
     "tabsWord_one": "tab",
+    "keptAsSent": "kept as sent",
     "tabsWord_other": "tabs",
     "bring": {
       "chooseFile": "Choose a file",
@@ -105,7 +108,8 @@
       "leftOutIfAdd_one": "{{n}} row left out if you add now",
       "leftOutIfAdd_other": "{{n}} rows left out if you add now",
       "undoFor_one": "Undo for {{n}} day",
-      "undoFor_other": "Undo for {{n}} days"
+      "undoFor_other": "Undo for {{n}} days",
+      "nextCheck": "Next: check the rows"
     }
   },
   "refresh": "Refresh",
@@ -125,11 +129,13 @@
       "present": "{{present}} of {{students}}",
       "notMarked": "Not marked",
       "roomPresent": "{{name}}: {{present}} of {{students}} present",
+      "roomNotMarked_one": "{{name}}: not marked yet, {{students}} student",
       "roomNotMarked": "{{name}}: not marked yet, {{students}} students",
       "taken": "{{taken}} of {{count}} taken",
       "keyTaken": "Taken",
       "keyAbsent": "{{n}} or more absent",
       "order": "Not-marked grades first",
+      "roomTaken_one": "{{name}}: taken, {{students}} student",
       "roomTaken": "{{name}}: taken, {{students}} students"
     }
   },
