@@ -22,7 +22,7 @@ describe('no frame, no code, for routes (G-3)', () => {
   it('reads the page a placePage route draws and its place', () => {
     const src = `const rootRoute = createRootRoute({ component: Layout })
 const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/home', component: placePage('today', HomePage) })`
-    expect(routeEntries('shell', src)).toEqual([{ route: '/home', component: 'HomePage', place: 'today', wrapper: 'placePage' }])
+    expect(routeEntries('shell', src)).toMatchObject([{ route: '/home', component: 'HomePage', place: 'today', wrapper: 'placePage' }])
     expect(unreadable('shell', src.replace("placePage('today', HomePage)", 'placePage(PLACE, HomePage)'))).toEqual([expect.stringMatching(/placePage takes a place name/)])
   })
 
@@ -36,7 +36,7 @@ const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/home', 
 const plainRoute = createRoute({ getParentRoute: () => rootRoute, path: '/today', component: TodayPlace })
 const otherRoute = createRoute({ getParentRoute: () => rootRoute, path: '/other', component: Object.assign(Other, {}) })`
     const today = { component: 'HomePage', place: 'today', wrapper: 'placePage' }
-    expect(routeEntries('shell', src)).toEqual([{ route: '/home', ...today }, { route: '/today', ...today }, { route: '/other', component: 'Other', place: null, wrapper: null }])
+    expect(routeEntries('shell', src)).toMatchObject([{ route: '/home', ...today }, { route: '/today', ...today }, { route: '/other', component: 'Other', place: null, wrapper: null }])
   })
 
   it('fails a new route with no approved place, the way #1385 added /drive', () => {

@@ -92,7 +92,7 @@ function placed(expr) {
   return { place: place && ts.isStringLiteralLike(place) ? place.text : null, before: before && ts.isIdentifier(before) ? before.text : null }
 }
 
-/** Each route one router file declares: its full path, the identifier its `component` names, and its place when placePage draws it. */
+/** Each route one router file declares: its full path, the identifier its `component` names, its place when placePage draws it, and `bind`, the text of what it draws and loads. */
 export function routeEntries(file, src) {
   return readRouter(file, src).entries
 }
@@ -182,6 +182,11 @@ function readRouter(file, src) {
           wrapper: isPlacePage(component) ? 'placePage' : null,
           parent: parent && ts.isArrowFunction(parent) && ts.isIdentifier(parent.body) ? parent.body.text : null,
           root: false,
+          bind: ['component', 'loader', 'beforeLoad', 'pendingComponent', 'errorComponent', 'notFoundComponent', 'validateSearch', 'loaderDeps']
+            .map((k) => [k, opts.properties.find((p) => p.name?.getText() === k)])
+            .filter(([, p]) => p)
+            .map(([k, p]) => `${k}: ${(ts.isPropertyAssignment(p) ? p.initializer.getText() : p.getText()).replace(/\s+/g, ' ')}`)
+            .join('; '),
         }
         all.push(route)
         if (ts.isVariableDeclaration(node.parent) && ts.isIdentifier(node.parent.name)) named.set(node.parent.name.text, route)
@@ -204,7 +209,7 @@ function readRouter(file, src) {
     const up = route.parent ? named.get(route.parent) : null
     return `${up ? full(up, depth + 1) : ''}/${route.path.replace(/^\/|\/$/g, '')}`.replace(/\/+/g, '/')
   }
-  const entries = all.filter((r) => !r.root && r.path).map((r) => ({ route: `${basepath}${full(r)}`.replace(/\/+/g, '/').replace(/(.)\/$/, '$1'), component: r.component, place: r.place, wrapper: r.wrapper }))
+  const entries = all.filter((r) => !r.root && r.path).map((r) => ({ route: `${basepath}${full(r)}`.replace(/\/+/g, '/').replace(/(.)\/$/, '$1'), component: r.component, place: r.place, wrapper: r.wrapper, bind: r.bind }))
   return { entries, unreadable: unread }
 }
 
