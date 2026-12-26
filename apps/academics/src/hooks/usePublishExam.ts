@@ -95,14 +95,21 @@ export async function runPublish(exam: ExamResponseDto, deps: PublishDeps, onPro
   }
   onProgress(done, total)
   let failed = false
+  let oneByOne = !deps.bulkPublish
   if (deps.bulkPublish) {
-    const res = await deps.bulkPublish(exam.examId, exam.schoolId)
-    done = total - res.failed.length
-    onProgress(done, total)
-    failed = res.failed.length > 0
+    try {
+      const res = await deps.bulkPublish(exam.examId, exam.schoolId)
+      done = total - res.failed.length
+      onProgress(done, total)
+      failed = res.failed.length > 0
+    } catch {
+      // A big exam can outlast the request limit with some cards already published: go card by card,
+      // which skips those and counts what families can really see.
+      oneByOne = true
+    }
   }
   await mapLimit(
-    deps.bulkPublish ? [] : cards.filter((c) => c.status !== 'published'),
+    oneByOne ? cards.filter((c) => c.status !== 'published') : [],
     4,
     async (card) => {
       if (failed) return
