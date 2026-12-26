@@ -32,6 +32,7 @@ import { FeesList } from '../../components/configuration/fees-page/FeesList'
 import { FeeQuickLook, type FeeAction } from '../../components/configuration/fees-page/FeeQuickLook'
 import { FeeActionDialog } from '../../components/configuration/fees-page/FeeActionDialog'
 import { FeeAssignmentsDrawer } from '../../components/configuration/fee-assignments/FeeAssignmentsDrawer'
+import { GradeFees } from '../../components/configuration/fees-page/GradeFees'
 import { FeesSheet } from '../../components/configuration/fees-page/FeesSheet'
 import { printFeeSchedule, sheetModel } from '../../components/configuration/fees-page/fee-sheet'
 import { buildFeesView, type FeeChip, type FeeFlag } from '../../components/configuration/fees-page/fees-view'
@@ -73,7 +74,8 @@ export default function FeeStructuresPage() {
 
   const [action, setAction] = useState<{ row: CatalogEntry; action: Exclude<FeeAction, 'edit' | 'price' | 'assign'> } | null>(null)
 
-  const ready = settingsReady && feesQuery.isSuccess && (!year || !usageQuery.isLoading)
+  // Until the school year is known, a sum would add every year's fees together.
+  const ready = settingsReady && feesQuery.isSuccess && yearsQuery.isSuccess && (!year || !usageQuery.isLoading)
   const money = (n: number) => (ready ? format(n, { decimals: Math.round(n * 100) % 100 === 0 ? 0 : 2 }) : '—')
   const short = (n: number) => (ready ? formatCompact(n) : '—')
 
@@ -109,18 +111,49 @@ export default function FeeStructuresPage() {
 
 
   if (!schoolId) return <div className="p-6 text-center text-sm text-[rgb(var(--text-tertiary))]">{t('studentAccount.selectSchool')}</div>
-  if (feesQuery.isError) {
+  if (feesQuery.isError || yearsQuery.isError) {
     return (
       <SetupFrame title={k('title')}>
         <InlineAlert variant="danger">
           <span className="flex flex-wrap items-center gap-3">
             {k('empty.error')}
-            <button type="button" className="font-semibold underline" onClick={() => void feesQuery.refetch()}>{k('empty.retry')}</button>
+            <button type="button" className="font-semibold underline" onClick={() => void Promise.all([feesQuery.refetch(), yearsQuery.refetch()])}>{k('empty.retry')}</button>
           </span>
         </InlineAlert>
       </SetupFrame>
     )
   }
+
+  const viewTabs = (
+    <Tabs
+      variant="segmented"
+      aria-label={k('toolbar.view')}
+      value={search.view ?? 'grade'}
+      onChange={(v) => set({ view: v === 'grade' ? undefined : (v as 'list' | 'sheet'), sel: undefined, grade: undefined })}
+      tabs={[{ id: 'grade', label: k('toolbar.byGrade') }, { id: 'list', label: k('toolbar.byFee') }, { id: 'sheet', label: k('toolbar.sheet') }]}
+    />
+  )
+  const quickLook = (row: CatalogEntry) => (
+    <FeeQuickLook
+                key={row.fee.id}
+                row={row}
+                schoolId={schoolId}
+                grades={gradeCodes}
+                calendar={calendar}
+                lang={lang}
+                money={money}
+                gradeLabel={gradeLabel}
+                onClose={() => set({ sel: undefined })}
+                returnFocus={() => focusRow(row.fee.id)}
+                onAction={(a) =>
+                  a === 'assign'
+                    ? set({ assign: row.fee.id })
+                    : a === 'edit' || a === 'price'
+                      ? void navigate({ to: a === 'edit' ? '/configuration/fee-structures/$feeId/edit' : '/configuration/fee-structures/$feeId/price', params: { feeId: row.fee.id } })
+                      : setAction({ row, action: a })
+                }
+              />
+  )
 
   const head = (
     <>
@@ -139,15 +172,26 @@ export default function FeeStructuresPage() {
         <span><h1 className="inline font-semibold text-[rgb(var(--text-primary))]">{k('title')}</h1>{year ? ` · ${k('year.for', { year: yearLabel })}` : ''}</span>
       )}
       <span className="flex-1" />
-      <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/configuration/fee-structures/new' })}>
+      {/* By grade has its own quiet Add a fee. */}
+      {search.view ? (
+        <button type="button" className={buttonVariants()} onClick={() => void navigate({ to: '/configuration/fee-structures/new' })}>
         <Plus className="h-4 w-4" aria-hidden="true" />
         {k('newFee')}
       </button>
+      ) : null}
     </>
   )
 
   return (
     <SetupFrame title={k('title')} ownTitle>
+      {!search.view ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {head}
+          <span className="flex-1" />
+          {viewTabs}
+        </div>
+      ) : (
+      <>
       <FeesBand
         view={view}
         search={search}
@@ -177,16 +221,34 @@ export default function FeeStructuresPage() {
           onChange={(v) => set({ grade: v || undefined, sel: undefined })}
         />
         <span className="flex-1" />
-        <Tabs
-          variant="segmented"
-          aria-label={k('toolbar.view')}
-          value={search.view ?? 'list'}
-          onChange={(v) => set({ view: v === 'sheet' ? 'sheet' : undefined, sel: undefined })}
-          tabs={[{ id: 'list', label: k('toolbar.byFee') }, { id: 'sheet', label: k('toolbar.sheet') }]}
-        />
+        {viewTabs}
       </div>
+      </>
+      )}
 
-      {search.view === 'sheet' ? (
+      {!search.view ? (
+        !ready ? (
+          <p role="status" className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.loading')}</p>
+        ) : view.all.length === 0 || gradeCodes.length === 0 ? (
+          <p className="px-1 text-sm text-[rgb(var(--text-secondary))]">{k('empty.none', { year: yearLabel })}</p>
+        ) : (
+          <div className={cn(selected && 'grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]')}>
+            <GradeFees
+              entries={view.all}
+              grades={gradeCodes}
+              grade={search.grade && gradeCodes.includes(search.grade) ? search.grade : gradeCodes[0]!}
+              selectedId={search.sel}
+              gradeLabel={gradeLabel}
+              money={money}
+              k={k}
+              onGrade={(grade) => set({ grade, sel: undefined })}
+              onOpen={(row) => set({ sel: row.fee.id })}
+              onAdd={() => void navigate({ to: '/configuration/fee-structures/new' })}
+            />
+            {selected && <div className="xl:sticky xl:top-4">{quickLook(selected)}</div>}
+          </div>
+        )
+      ) : search.view === 'sheet' ? (
         ready ? (
           <FeesSheet view={view} grades={gradeCodes} per={per} onPer={(p) => set({ per: p === 'year' ? undefined : p })} gradeLabel={gradeLabel} money={money} selectedGrade={search.grade} onPrint={printSheet} />
         ) : (
@@ -228,27 +290,7 @@ export default function FeeStructuresPage() {
             onClear={filtered ? () => set({ q: undefined, flag: undefined, grade: undefined, type: undefined, chip: 'all' }) : undefined}
           />
           {selected && (
-            <div className="xl:sticky xl:top-4">
-              <FeeQuickLook
-                key={selected.fee.id}
-                row={selected}
-                schoolId={schoolId}
-                grades={gradeCodes}
-                calendar={calendar}
-                lang={lang}
-                money={money}
-                gradeLabel={gradeLabel}
-                onClose={() => set({ sel: undefined })}
-                returnFocus={() => focusRow(selected.fee.id)}
-                onAction={(a) =>
-                  a === 'assign'
-                    ? set({ assign: selected.fee.id })
-                    : a === 'edit' || a === 'price'
-                      ? void navigate({ to: a === 'edit' ? '/configuration/fee-structures/$feeId/edit' : '/configuration/fee-structures/$feeId/price', params: { feeId: selected.fee.id } })
-                      : setAction({ row: selected, action: a })
-                }
-              />
-            </div>
+            <div className="xl:sticky xl:top-4">{quickLook(selected)}</div>
           )}
         </div>
       )}
