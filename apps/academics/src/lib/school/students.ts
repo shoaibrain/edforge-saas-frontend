@@ -34,6 +34,14 @@ export interface GuardianContactFields {
   contactRestricted?: boolean
   /** The reader's role may not see guardian contact details (guardian directory). */
   contactMasked?: boolean
+  /** Staff reads of one student: not marked here, but this person or number is "no contact" on another record. Read only. */
+  contactRestrictedElsewhere?: boolean
+}
+
+/** Warn before anyone uses this guardian's number. Takes any guardian DTO; an absent field is false. */
+export function markedElsewhere(g: object | null | undefined): boolean {
+  const seen = g as GuardianContactFields | null | undefined
+  return !!seen?.contactRestrictedElsewhere && !seen.contactRestricted
 }
 
 /**
@@ -41,9 +49,9 @@ export interface GuardianContactFields {
  * restricted guardian's contact (staff), `hidden` when the contact is masked
  * or was removed for this reader.
  */
-export function guardianContactMarker(g: GuardianContactFields): 'restricted' | 'hidden' | null {
+export function guardianContactMarker(g: GuardianContactFields): 'restricted' | 'hidden' | 'elsewhere' | null {
   if (g.contactMasked) return 'hidden'
-  if (!g.contactRestricted) return null
+  if (!g.contactRestricted) return g.contactRestrictedElsewhere ? 'elsewhere' : null
   return g.email || g.phone || g.alternatePhone ? 'restricted' : 'hidden'
 }
 

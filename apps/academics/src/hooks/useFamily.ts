@@ -138,7 +138,9 @@ export function useEveryFamily(schoolId: string, options: { enabled?: boolean; s
     () => (first.data ? [...first.data.items, ...((rest.data ?? []) as FamilyListResponseDto['items'])] : undefined),
     [first.data, rest.data],
   )
-  return { items, isLoading: first.isLoading || rest.isLoading, isError: first.isError || rest.isError, data: first.data }
+  // Every page asked for is in hand. A read paused offline is neither loading nor failed.
+  const complete = !!first.data && (!options.all || !cursor || !!rest.data)
+  return { items, complete, isLoading: first.isLoading || rest.isLoading, isError: first.isError || rest.isError, data: first.data }
 }
 
 // ============================================================================

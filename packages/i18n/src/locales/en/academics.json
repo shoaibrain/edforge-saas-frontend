@@ -188,6 +188,8 @@
     "askOffice": "Ask the office before calling",
     "contactRestricted": "Restricted",
     "contactRestrictedHint": "Contact restricted: don't share these details with other guardians.",
+    "contactElsewhere": "Check before calling",
+    "contactElsewhereHint": "This person or number is marked \"no contact\" on another record. Ask the office before using it.",
     "link": {
       "linked": "Portal linked",
       "invited": "Invited",
@@ -7232,6 +7234,7 @@
     "notShown": "Not shown to you",
     "askOffice": "Ask the office before calling",
     "contactRestricted": "Do not contact",
+    "contactElsewhere": "Check before calling: \"no contact\" on another record",
     "alsoHere": "Also at this school",
     "home": "Home",
     "manageGuardians": "Manage guardians",

@@ -16,7 +16,7 @@ const rosterArgs = vi.fn()
 let canViewAttendance = true
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }), usePermission: (_action: string, resource: string) => resource === 'scheduling' || canViewAttendance }))
 let familiesAllowed = true
-let familiesState = { isLoading: false, isError: false }
+let familiesState = { isLoading: false, isError: false, complete: true }
 let familyItems: Record<string, unknown>[] = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'], children: [{ studentId: 'a' }], guardians: [] }]
 const familiesArgs = vi.fn()
 vi.mock('../../../../hooks/useStudents', () => ({
@@ -140,14 +140,15 @@ describe('useStudentsData', () => {
   })
 
   it.each([
-    [{ isLoading: true, isError: false }, 'pending'],
-    [{ isLoading: false, isError: true }, 'failed'],
+    [{ isLoading: true, isError: false, complete: false }, 'pending'],
+    [{ isLoading: false, isError: false, complete: false }, 'pending'],
+    [{ isLoading: false, isError: true, complete: false }, 'failed'],
   ])('marks every row %o as %s, so it shows no number', (state, mark) => {
     familiesState = state
     const { result } = renderHook(() => useStudentsData('school-1'))
     expect(result.current.students.map((r) => (r as { familyMarks?: string }).familyMarks)).toEqual(result.current.students.map(() => mark))
     expect(result.current.students.length).toBeGreaterThan(0)
-    familiesState = { isLoading: false, isError: false }
+    familiesState = { isLoading: false, isError: false, complete: true }
   })
 
   it('shows families as off for a role the server refuses the family list', () => {

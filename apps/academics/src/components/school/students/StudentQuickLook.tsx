@@ -8,7 +8,7 @@ import { Phone } from 'lucide-react'
 import { Avatar, Button, QuickLookCard, SideAction, StatusWord } from '@edforge/ui'
 import { useStudent } from '../../../hooks/useStudents'
 import { useActiveSchoolId } from '../../../stores/app.store'
-import { callablePhone, guardianToShow, statusGroup } from '../../../lib/school/students'
+import { callablePhone, guardianToShow, markedElsewhere, statusGroup } from '../../../lib/school/students'
 import { maskPhone, personaSees, type StudentsPersona } from '../../../lib/school/students-list'
 import type { Absence } from '../../../lib/school/absent-today'
 import { useGuardianReach } from '../../../hooks/useGuardianReach'
@@ -97,6 +97,7 @@ export function StudentQuickLook({ row, persona, absence, t, formatNumber, class
                   </>
                 )}
                 {guardian && (guardian.contactRestricted || marked) && <GuardianContactMarker guardian={{ ...guardian, contactRestricted: true }} className="ml-1.5" />}
+                {guardian && !marked && markedElsewhere(guardian) && <GuardianContactMarker guardian={guardian} className="ml-1.5" />}
                 {may === 'unchecked' && <span className="block text-text-secondary">{t('studentRecord.askOffice')}</span>}
               </span>
               {call && (
