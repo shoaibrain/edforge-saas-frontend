@@ -8,7 +8,7 @@ export const PERIODS: readonly TimePeriod[] = ['day', 'week', 'month', 'term', '
 export const isView = (value: string | null): value is TimeView => value === 'schedule' || PERIODS.some((period) => period === value)
 
 /** The one view switched on for a role, where not all of them are yet. roles.ts `units` tells the design check the same. */
-export const onlyView = (role: V2Role): TimeView | undefined => (role === 'parent' || role === 'student' ? 'schedule' : undefined)
+export const onlyView = (_role: V2Role): TimeView | undefined => undefined
 
 const LEADERS: readonly V2Role[] = ['admin', 'principal', 'vice-principal']
 export const leads = (role: V2Role) => LEADERS.includes(role)
