@@ -74,7 +74,9 @@ test('at 200% text the issued and due dates of a bill do not print over each oth
   await page.screenshot({ path: '/tmp/large-text/invoice.png' })
 })
 
-test('with a keyboard, the bill row shows focus and takes it back after Back', async ({ page }) => {
+test('with a keyboard, the bill row shows focus and takes it back after Back', async ({ page, browserName }) => {
+  // Safari's Tab passes over links and buttons unless Option is held.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
   await page.route('**/academics/students?*', (route) =>
     route.fulfill({ json: { items: [{ studentId: 'stu-aarav', firstName: 'Ava', lastName: 'Hernandez', email: '', schoolId: 's' }] } }),
   )
@@ -82,7 +84,7 @@ test('with a keyboard, the bill row shows focus and takes it back after Back', a
   await page.goto('/parent-portal/fees')
   const row = page.getByRole('button', { name: /INV-2027-0002/ })
   await expect(row).toBeVisible()
-  for (let i = 0; i < 40 && !(await row.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
+  for (let i = 0; i < 40 && !(await row.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press(tab)
   await expect(row).toBeFocused()
   // The card clips what is drawn outside the row, so the ring has to sit inside it.
   expect(await row.evaluate((el) => parseFloat(getComputedStyle(el).outlineOffset))).toBeLessThan(0)
@@ -91,7 +93,7 @@ test('with a keyboard, the bill row shows focus and takes it back after Back', a
   await page.keyboard.press('Enter')
   await expect(page.locator('table')).toBeVisible()
   expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false)
-  await page.keyboard.press('Tab')
+  await page.keyboard.press(tab)
   await page.keyboard.press('Enter')
   await expect(row).toBeFocused()
 })
