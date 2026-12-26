@@ -2,7 +2,6 @@
  * The agenda pieces Week and Day share (#717 CK-03b, plan §0.8): which items
  * fall on a day, all-day before timed, and one day's row.
  */
-import { bsOf } from '@edforge/date-utils'
 import { cn } from '../../utils'
 import { EventChip } from './EventChip'
 import { type CalendarEvent, type CalendarKitText } from './kit'
@@ -22,7 +21,7 @@ export function itemsOn(events: readonly CalendarEvent[], day: string) {
 
 /** "Tuesday 16 Mangsir 2083". */
 export function longDay(iso: string, text: CalendarKitText): string {
-  const bs = bsOf(iso)
+  const bs = text.of(iso)
   const weekday = text.weekday(weekdayOf(iso), 'long')
   return bs ? `${weekday} ${text.n(bs.day)} ${text.month(bs.month)} ${text.n(bs.year)}` : iso
 }
@@ -46,7 +45,7 @@ export interface AgendaRowProps {
 }
 
 export function AgendaRow({ day, text, today, selected, off, allDay = [], timed, status, onSelectDay, onSelectEvent }: AgendaRowProps) {
-  const bs = bsOf(day)
+  const bs = text.of(day)
   const isToday = day === today
   const weekday = weekdayOf(day)
   // A closure band already says the day is closed.
@@ -68,7 +67,7 @@ export function AgendaRow({ day, text, today, selected, off, allDay = [], timed,
         className="flex min-h-11 w-12 shrink-0 flex-col items-center rounded-lg"
       >
         {/* Named by hidden text, not aria-label, so the short visible "20 SUN" never conflicts with the name. */}
-        <span className="sr-only">{`${longDay(day, text)} · ${text.adDay(day, true)}`}</span>
+        <span className="sr-only">{[longDay(day, text), text.adDay(day, true)].filter(Boolean).join(' · ')}</span>
         <span
           aria-hidden="true"
           className={cn(

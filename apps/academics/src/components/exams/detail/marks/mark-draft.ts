@@ -7,12 +7,26 @@
  * ignores one that is not its own (S1-10).
  */
 import { MARK_DRAFT_PREFIX as PREFIX, draftOwner, isOwnDraft, markDraftKey, type StorageOwner } from '@edforge/config/user-storage'
-import type { MarkEdit } from '../../../../lib/exams/marks'
+import type { MarkEdit, SavedScore } from '../../../../lib/exams/marks'
+
+/** A kept row: what was typed, and the version of the saved mark it was typed over (0 for none). */
+export type DraftEdit = MarkEdit & { over?: number }
+
+export function draftEdit({ over: _over, ...edit }: DraftEdit): MarkEdit {
+  return edit
+}
+
+/** What a restored row was filled from: the saved score, or an older one when it has moved since. */
+export function draftBase({ over }: DraftEdit, saved: SavedScore | undefined): SavedScore | undefined {
+  if (over === undefined || over === (saved?.version ?? 0)) return saved
+  if (over === 0) return undefined
+  return { ...(saved ?? { examScoreId: '', rawScore: 0 }), version: over } as SavedScore
+}
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
 interface Stored {
-  edits: Record<string, MarkEdit>
+  edits: Record<string, DraftEdit>
   at: number
   /** Who wrote it: another user's or tenant's draft is never read (S1-10). */
   owner: StorageOwner | null
@@ -22,7 +36,7 @@ export function draftKey(examId: string, examCourseId: string, grade: string): s
   return markDraftKey(examId, examCourseId, grade)
 }
 
-export function readDraft(key: string): Record<string, MarkEdit> {
+export function readDraft(key: string): Record<string, DraftEdit> {
   try {
     const raw = localStorage.getItem(key)
     if (!raw) return {}
@@ -39,7 +53,7 @@ export function readDraft(key: string): Record<string, MarkEdit> {
 }
 
 /** Keeps the given edits (or removes the draft when there are none). */
-export function writeDraft(key: string, edits: Record<string, MarkEdit>): void {
+export function writeDraft(key: string, edits: Record<string, DraftEdit>): void {
   try {
     if (Object.keys(edits).length === 0) localStorage.removeItem(key)
     else localStorage.setItem(key, JSON.stringify({ edits, at: Date.now(), owner: draftOwner() } satisfies Stored))

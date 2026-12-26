@@ -9,8 +9,6 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
 import { CalendarGrid, GroupedList, ListRow, MonthView, cn, focusRing, type CalendarEvent } from '@edforge/ui'
-import { bsMonthName, bsMonthMatrix, bsRange, getDaysInBSMonth } from '@edforge/date-utils'
-import { useTranslation } from '@edforge/i18n'
 import type { BsMonth, MonthData } from '../../lib/calendar/useCalendarRanges'
 import { usePageText, weekdayOf } from './text'
 import { dayMarks } from './marks'
@@ -31,7 +29,7 @@ export interface MonthPaneProps {
   onOpenYear?: () => void
 }
 
-/** The BS month `by` months away. */
+/** The month `by` months away. */
 const shiftMonth = ({ year, month }: BsMonth, by: number): BsMonth => {
   const index = year * 12 + (month - 1) + by
   return { year: Math.floor(index / 12), month: (index % 12) + 1 }
@@ -43,10 +41,9 @@ const covers = (e: CalendarEvent, day: string) => e.start <= day && (e.end && e.
 
 export default function MonthPane({ month, data, today, selected, daysOff, phone, loading, onSelectDay, onSelectEvent, onMonthChange, onOpenYear }: MonthPaneProps) {
   const text = usePageText()
-  const { i18n } = useTranslation('calendar')
   const events = data?.events ?? []
   const [folded, setFolded] = useState(false)
-  const matrix = useMemo(() => bsMonthMatrix(month.year, month.month, 0), [month.year, month.month])
+  const matrix = useMemo(() => text.months.matrix(month.year, month.month, 0), [text.months, month.year, month.month])
   const gridDays = useMemo(() => {
     if (!folded) return matrix.flat()
     return matrix.find((row) => row.some((c) => c.ad === selected)) ?? matrix[0] ?? []
@@ -86,11 +83,11 @@ export default function MonthPane({ month, data, today, selected, daysOff, phone
           ? text.t('month.dayOff')
           : text.t('day.nothing')
 
-  const range = bsRange(month.year, month.month)
-  const length = getDaysInBSMonth(month.year, month.month)
+  const range = text.months.range(month.year, month.month)
+  const length = text.months.days(month.year, month.month)
   const line = [
     range && text.adSpan(range.start, range.end),
-    length !== 30 && length !== 31 && text.t('monthLength', { count: length, n: text.n(length) }),
+    text.nepali && length !== 30 && length !== 31 && text.t('monthLength', { count: length, n: text.n(length) }),
     data?.schoolDays != null && text.t('schoolDays', { count: data.schoolDays, n: text.n(data.schoolDays) }),
   ]
     .filter(Boolean)
@@ -130,11 +127,11 @@ export default function MonthPane({ month, data, today, selected, daysOff, phone
       <CalendarGrid
         days={gridDays}
         density={folded ? 'week' : 'month'}
-        adBeneath
+        adBeneath={text.nepali}
         label={title}
         today={today}
         daysOff={daysOff}
-        edgeLabel={(c) => (!c.inMonth && c.bs.day === 1 ? bsMonthName(c.bs.month, i18n.language) : undefined)}
+        edgeLabel={(c) => (!c.inMonth && c.bs.day === 1 ? text.months.monthName(c.bs.month, text.lang) : undefined)}
         selection="single"
         value={selected}
         onChange={(day) => typeof day === 'string' && onSelectDay(day)}
@@ -149,13 +146,13 @@ export default function MonthPane({ month, data, today, selected, daysOff, phone
         {folded ? <ChevronDown aria-hidden="true" className="h-4 w-4" /> : <ChevronUp aria-hidden="true" className="h-4 w-4" />}
         {folded ? text.t('month.showMonth') : text.t('month.showWeek')}
       </button>
-      <GroupedList header={`${text.weekday(selected, 'long')} ${text.bsDay(selected, false)}`} headingLevel={2}>
+      <GroupedList header={`${text.weekday(selected, 'long')} ${text.day(selected, false)}`} headingLevel={2}>
         {onDay.length > 0 ? (
           onDay.map((e) => (
             <ListRow
               key={e.id}
               title={e.title}
-              subtitle={[text.t(`roles.${e.role}`), e.end && e.end !== e.start ? text.bsSpan(e.start, e.end) : null].filter(Boolean).join(' · ')}
+              subtitle={[text.t(`roles.${e.role}`), e.end && e.end !== e.start ? text.span(e.start, e.end) : null].filter(Boolean).join(' · ')}
               onPress={() => onSelectEvent(e)}
             />
           ))
@@ -166,7 +163,7 @@ export default function MonthPane({ month, data, today, selected, daysOff, phone
       {upcoming.length > 0 && (
         <GroupedList header={text.t('month.comingUp')} headingLevel={2}>
           {upcoming.map((e) => (
-            <ListRow key={e.id} title={e.title} subtitle={text.bsSpan(e.start, e.end)} onPress={() => onSelectEvent(e)} />
+            <ListRow key={e.id} title={e.title} subtitle={text.span(e.start, e.end)} onPress={() => onSelectEvent(e)} />
           ))}
         </GroupedList>
       )}

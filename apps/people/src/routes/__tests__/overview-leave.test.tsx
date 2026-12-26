@@ -348,3 +348,15 @@ describe('People › Leave on the list board (S8-08)', () => {
   })
 })
 
+describe('the working figure when the school leave cannot be read', () => {
+  it('counts nobody as working when no attendance is kept', async () => {
+    const base = api.apiGet.getMockImplementation()!
+    api.apiGet.mockImplementation(async (url: string, ...rest: unknown[]) => {
+      if (url === `/schools/${SCHOOL}/leave`) throw Object.assign(new Error('Forbidden'), { status: 403 })
+      return base(url, ...rest)
+    })
+    renderUi(<Overview />)
+    await waitFor(() => expect(screen.getByText('Not known')).toBeInTheDocument())
+    expect(document.body).not.toHaveTextContent(/Working today\s*\d/)
+  })
+})

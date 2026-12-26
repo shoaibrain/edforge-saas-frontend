@@ -1,5 +1,6 @@
 /** Calendar core (#717 CAL-0): pure BS month, school week and period-day maths. */
 export { bsMonthMatrix, type CalendarCell } from './month-matrix'
+export { schoolMonths, type SchoolMonths, type SchoolCalendarSystem } from './school-months'
 export { schoolWeek, type SchoolWeekDay } from './school-week'
 export { bsRange, rangeKey, type IsoRange } from './range'
 export { weekDays } from './week'

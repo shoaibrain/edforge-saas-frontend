@@ -20,7 +20,8 @@ import { useCurrentAcademicYear } from '../../hooks/useAcademicYear'
 import { ActiveText, ClassesText, DayWordCell, LastSeenText, StaffFace } from './staff-cells'
 
 export interface StaffLeaderFacts {
-  word: DayWord
+  /** Undefined when the day can't be read. */
+  word?: DayWord
   seen: LastSeen
 }
 
@@ -75,7 +76,7 @@ export function StaffQuickLook({
     ...(!leader && active ? [{ term: t('staffDir.look.active'), value: <ActiveText word={active} /> }] : []),
     ...(leader
       ? [
-          { term: t('staffDir.look.today'), value: <DayWordCell row={row} word={leader.word} /> },
+          ...(leader.word ? [{ term: t('staffDir.look.today'), value: <DayWordCell row={row} word={leader.word} /> }] : []),
           { term: t('staffDir.look.seen'), value: <LastSeenText seen={leader.seen} name={row.name} /> },
           {
             term: t('staffDir.look.leave'),
