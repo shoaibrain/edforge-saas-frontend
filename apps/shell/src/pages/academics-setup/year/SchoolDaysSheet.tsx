@@ -13,8 +13,7 @@ import { useTranslation } from '@edforge/i18n'
 import { readApiError } from '@edforge/api-client'
 import { schoolConfigurationKey } from '@edforge/api-client/school-reads'
 import { addIsoDays, formatSchoolDate, formatSchoolDateRange, localDigits, weekdayName } from '@edforge/date-utils'
-import { Button, Drawer, GroupedList, ListRow, cn } from '@edforge/ui'
-import { PlainInput } from '@edforge/ui/forms'
+import { Button, Drawer, GroupedList, Input, ListRow, cn } from '@edforge/ui'
 import { calendarKeys } from '@/hooks/useCalendar'
 import { tenantService } from '@/services/tenant.service'
 import type { Ledger, PlanCalendar, PlanTerm } from './plan'
@@ -166,7 +165,7 @@ function SchoolDaysForm({ schoolId, schoolName, days, coming, maxDaysAhead, toda
                 {t('year.days.starts')}
               </label>
               <span className="flex flex-col items-end">
-                <PlainInput
+                <Input
                   id="school-days-from"
                   type="date"
                   min={tomorrow}

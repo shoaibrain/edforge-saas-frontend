@@ -212,6 +212,7 @@ function WeekCard({ week, language, onChangeWeek }: PlannerProps) {
           </span>
         </div>
       )}
+      {week.coming && <p className="m-0 mt-2 text-xs text-[rgb(var(--text-secondary))]">{week.coming}</p>}
     </Card>
   )
 }
