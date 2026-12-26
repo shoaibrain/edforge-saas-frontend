@@ -1585,7 +1585,7 @@
         "half": "Half a day is for one school day. Pick one day."
       },
       "pickFirst": "Pick a leave and a day",
-      "goesTo": "Goes to <b>{{name}}</b>. You’ll see the answer here and in your notifications.",
+      "goesTo": "Goes to <b>{{name}}</b>. You’ll see the answer here.",
       "offline": "No internet. Ask when you’re back online.",
       "failed": "Didn’t send.",
       "failedRest": "Your ask is still here, and {{name}} hasn’t got it.",
