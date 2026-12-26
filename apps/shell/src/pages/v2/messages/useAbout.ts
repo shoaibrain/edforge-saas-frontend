@@ -1,9 +1,10 @@
 /** "About Penelope · Grade 8 B": whom a family conversation is about, for the ids the person may read. */
-import { useQueries } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { apiGet } from '@edforge/api-client'
 import type { Conversation } from '@edforge/api-client/hooks'
-import { useMyChildren } from '../today/useParentToday'
+import { useParentChildren } from '../../../hooks/useParentChildren'
+import { roleRequest } from '../../../lib/portal-role'
 import type { MessagesPersona } from './segments'
 
 interface Child {
@@ -36,7 +37,15 @@ async function classLetters(schoolId: string, gradeLevel: string, wanted: readon
 export function useAbout(schoolId: string, persona: MessagesPersona, conversations: readonly Conversation[]): (c: Conversation) => string | undefined {
   const { t } = useTranslation('messages')
   const parent = persona === 'parent'
-  const mine = useMyChildren(schoolId, parent)
+  const mine = useParentChildren()
+  // The class letter is behind a switch of its own: without it the line keeps the grade.
+  const mineLetters = useQuery({
+    queryKey: ['messages', 'about-class', schoolId, 'mine'],
+    queryFn: () => apiGet<ClassPage>('/academics/students', { schoolId, include: 'classSection', limit: 50 }, roleRequest('Parent')),
+    enabled: parent,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  }).data?.items
   const staff = persona !== 'parent' && persona !== 'student'
   const ids = staff ? [...new Set(conversations.flatMap((c) => (c.studentId ? [c.studentId] : [])))] : []
   const read = useQueries({
@@ -66,7 +75,7 @@ export function useAbout(schoolId: string, persona: MessagesPersona, conversatio
     let child: Child | undefined
     if (parent) {
       const found = mine.children.find((k) => k.studentId === c.studentId)
-      child = found && { firstName: found.firstName, grade: found.gradeLevel, section: found.section }
+      child = found && { firstName: found.firstName, grade: found.gradeLevel, section: mineLetters?.find((k) => k.studentId === c.studentId)?.classSection }
     } else {
       const found = read[ids.indexOf(c.studentId)]?.data
       child = found && { firstName: found.firstName, grade: found.currentGradeLevel, section: letters[c.studentId] }

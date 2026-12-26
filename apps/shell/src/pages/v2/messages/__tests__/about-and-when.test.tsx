@@ -7,7 +7,7 @@ import type { Conversation } from '@edforge/api-client/hooks'
 const get = vi.hoisted(() => vi.fn())
 vi.mock('@edforge/api-client', () => ({ apiGet: get }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string, v: Record<string, unknown>) => `${key}:${Object.values(v).join(' ')}` }) }))
-vi.mock('../../today/useParentToday', () => ({ useMyChildren: () => ({ children: [] }) }))
+vi.mock('../../../../hooks/useParentChildren', () => ({ useParentChildren: () => ({ children: [] }) }))
 
 import { useAbout } from '../useAbout'
 import { listTime } from '../when'
