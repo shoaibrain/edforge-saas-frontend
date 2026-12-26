@@ -53,8 +53,8 @@ export function v2Role(user: Pick<UserIdentity, 'globalRole' | 'assignments'> | 
   if (!user) return null
   if (user.globalRole === 'TenantAdmin') return 'admin'
   const school = schoolId ? user.assignments[schoolId] : undefined
-  // Bus crew get the helper's places once their bus is read. Driving needs rights the role doesn't carry.
-  if ((school as string) === 'TransportCrew') return assignedAt(schoolId).includes('helper') ? 'helper' : null
+  // Bus crew get the driver's or the helper's places once their bus is read.
+  if ((school as string) === 'TransportCrew') return assignedAt(schoolId).find((a) => a === 'driver' || a === 'helper') ?? null
   // A residence's warden, a bus's driver or helper: the school role is Staff, the design role the assignment.
   const held = school === 'Staff' ? assignedAt(schoolId)[0] : undefined
   if (held && ownDockIsDrawn(held)) return held

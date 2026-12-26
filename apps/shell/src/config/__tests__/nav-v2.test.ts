@@ -47,10 +47,10 @@ describe('v2Role', () => {
     expect(v2Role(user(role), 's1')).toBe(expected)
   })
 
-  it('a bus’s crew get the helper’s places once their bus says they help on it, and nothing before', () => {
+  it('a bus’s crew get the driver’s or helper’s places once their bus says which, and nothing before', () => {
     expect(v2Role(user('TransportCrew'), 's1')).toBeNull()
     setAssigned('s1', ['driver'])
-    expect(v2Role(user('TransportCrew'), 's1')).toBeNull()
+    expect(v2Role(user('TransportCrew'), 's1')).toBe('driver')
     setAssigned('s1', ['helper'])
     expect(v2Role(user('TransportCrew'), 's1')).toBe('helper')
     setAssigned(null, [])

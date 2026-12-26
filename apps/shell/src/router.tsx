@@ -861,6 +861,8 @@ const financeRoute = createRoute({
 
 // People is staff-only (PB-edforge-002 AC-4): mirrors the sidebar staff:view
 // permission so Parent and Student roles cannot load /people/* by URL.
+const CREW_PAGES = ['/people/transport/drive', '/people/transport/trip']
+
 function PeopleRemote() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
@@ -871,7 +873,7 @@ function PeopleRemote() {
     </Suspense>
   )
   // Bus crew hold no staff rights, only their own bus's trip, which the server binds to them.
-  if (pathname === '/people/transport/trip' && isTransportCrew(user, schoolId)) return module
+  if (CREW_PAGES.includes(pathname) && isTransportCrew(user, schoolId)) return module
   return (
     <RequirePermission action="view" resource="staff" fallback={<AccessFallback area="people" />}>
       {module}
