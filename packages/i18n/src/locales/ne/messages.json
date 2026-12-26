@@ -140,6 +140,7 @@
     "open": "सूचना पढ्नुहोस्"
   },
   "segmentUnread": "{{segment}}, {{count}} नपढिएका",
+  "aboutClass": "{{name}} बारे · कक्षा {{grade}} {{section}}",
   "aboutGrade": "{{name}} बारे · कक्षा {{grade}}",
   "noteJob": {
     "attendance": "{{name}} को हाजिरी हेर्नुहोस्",

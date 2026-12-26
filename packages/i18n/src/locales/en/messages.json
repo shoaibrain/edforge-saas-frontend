@@ -140,6 +140,7 @@
     "open": "Read the notice"
   },
   "segmentUnread": "{{segment}}, {{count}} unread",
+  "aboutClass": "About {{name}} · Grade {{grade}} {{section}}",
   "aboutGrade": "About {{name}} · Grade {{grade}}",
   "noteJob": {
     "attendance": "See {{name}}’s attendance",
