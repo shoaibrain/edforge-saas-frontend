@@ -37,6 +37,7 @@ import { RequirePermission } from './components/secure/RequirePermission'
 import { LoginPage } from './components/layout/LoginPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
+import { useRenewPush } from './lib/push-renew'
 import { useAppStore } from './stores/app.store'
 import { phonePersona, phoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
@@ -71,6 +72,7 @@ const PrivacyPage = lazyRouteComponent(() => import('./components/public/pages/P
 const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
+const ChildBusPage = lazyRouteComponent(() => import('./pages/family/ChildBusPage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
 /** A page that shows the words Settings keeps out of the first load. */
 const withSettingsWords = <T,>(load: () => Promise<T>) => () => loadSettingsWords().then(load)
@@ -209,6 +211,8 @@ function ProtectedLayout() {
   useSessionLifecycle()
   usePresenceHeartbeat(isAuthenticated)
   useSignInLanguage()
+  const userId = useAuthStore((s) => s.user?.id)
+  useRenewPush(isAuthenticated && !isAuthLoading && !isBootstrapping ? userId : undefined)
 
   // The persisted isAuthenticated:true passes beforeLoad at t0;
   // if the async Cognito check then fails, this is the recovery path.
@@ -521,6 +525,14 @@ const homeRoute = createRoute({
   path: '/home',
   validateSearch: (search: Record<string, unknown>): { leave?: string } => (typeof search.leave === 'string' ? { leave: search.leave } : {}),
   component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
+})
+
+const childBusRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/home/bus/$studentId',
+  component: ChildBusPage,
+  // "Someone else collects" is drawn as a sheet over this address.
+  validateSearch: (search: Record<string, unknown>): { collect?: boolean } => (search.collect ? { collect: true } : {}),
 })
 
 const schoolsRoute = createRoute({
@@ -969,7 +981,8 @@ const routeTree = rootRoute.addChildren([
   ]),
   protectedRoute.addChildren([
     homeRoute,
-      schoolsRoute,
+    childBusRoute,
+    schoolsRoute,
     ...devRoutes,
     settingsRoute.addChildren([
       settingsIndexRoute,
