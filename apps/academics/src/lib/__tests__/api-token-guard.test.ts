@@ -32,7 +32,7 @@ afterEach(() => {
 
 describe('the academics request interceptor', () => {
   it('sends the token and tenant to the API', async () => {
-    await api.get('/academics/sections/s1')
+    await api.get('/academics/sections/s1?schoolId=sch-1')
     expect(seen).toHaveLength(1)
     expect(new URL(seen[0].url).pathname).toBe('/api/academics/sections/s1')
     expect(seen[0].authorization).toBe(`Bearer ${TOKEN}`)
@@ -42,7 +42,7 @@ describe('the academics request interceptor', () => {
   it.each([
     ['an absolute URL on another origin', 'https://evil.test/x', {}],
     ['a protocol-relative URL', '//evil.test/x', {}],
-    ['a per-request baseURL', '/academics/sections/s1', { baseURL: 'https://evil.test' }],
+    ['a per-request baseURL', '/academics/sections/s1?schoolId=sch-1', { baseURL: 'https://evil.test' }],
     ['a path that climbs out of /api', '/../x', {}],
     ['an encoded climb out of /api', '/%2e%2e/x', {}],
     ['a backslash', '/x\\..\\..\\evil.test', {}],

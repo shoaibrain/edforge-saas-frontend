@@ -529,11 +529,11 @@ function Editor({ schoolId, role, form }: { schoolId: string; role: V2Role; form
         commit={
           closed || (published && !dirty)
             ? saved && (published || closed)
-              ? { label: answeredCount === undefined ? 'See the answers' : `See ${answeredCount} ${answeredCount === 1 ? 'answer' : 'answers'}`, icon: ArrowRight, onPress: toAnswers }
+              ? { label: answeredCount === undefined ? 'See the answers' : `See ${answeredCount} ${answeredCount === 1 ? 'answer' : 'answers'}`, icon: <ArrowRight className="h-4.5 w-4.5" aria-hidden="true" />, onPress: toAnswers }
               : undefined
             : {
                 label: published ? 'Save changes' : `Publish to ${families}`,
-                icon: published ? undefined : Send,
+                icon: published ? undefined : <Send className="h-4.5 w-4.5" aria-hidden="true" />,
                 onPress: () => void save(!published),
                 enabled: !blocked && !busy && failed !== 'changed',
               }

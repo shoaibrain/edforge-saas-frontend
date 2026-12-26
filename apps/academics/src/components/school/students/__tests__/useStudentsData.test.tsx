@@ -16,7 +16,8 @@ const rosterArgs = vi.fn()
 let canViewAttendance = true
 vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true }), usePermission: (_action: string, resource: string) => resource === 'scheduling' || canViewAttendance }))
 let familiesAllowed = true
-let familyItems: Record<string, unknown>[] = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
+let familiesState = { isLoading: false, isError: false }
+let familyItems: Record<string, unknown>[] = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'], children: [{ studentId: 'a' }], guardians: [] }]
 const familiesArgs = vi.fn()
 vi.mock('../../../../hooks/useStudents', () => ({
   useStudents: (args: unknown) => {
@@ -59,9 +60,9 @@ vi.mock('../../../../hooks/useSections', () => ({
 }))
 vi.mock('../../../../hooks/useFamily', () => ({
   useCanListFamilies: () => familiesAllowed,
-  useFamilies: (...a: unknown[]) => {
+  useEveryFamily: (...a: unknown[]) => {
     familiesArgs(...a)
-    return { data: { items: familyItems }, isError: false }
+    return { items: familyItems, data: { items: familyItems }, ...familiesState }
   },
 }))
 vi.mock('@tanstack/react-query', () => ({
@@ -138,6 +139,17 @@ describe('useStudentsData', () => {
     expect(marks && marks.present + marks.absent + marks.late).toBe(3)
   })
 
+  it.each([
+    [{ isLoading: true, isError: false }, 'pending'],
+    [{ isLoading: false, isError: true }, 'failed'],
+  ])('marks every row %o as %s, so it shows no number', (state, mark) => {
+    familiesState = state
+    const { result } = renderHook(() => useStudentsData('school-1'))
+    expect(result.current.students.map((r) => (r as { familyMarks?: string }).familyMarks)).toEqual(result.current.students.map(() => mark))
+    expect(result.current.students.length).toBeGreaterThan(0)
+    familiesState = { isLoading: false, isError: false }
+  })
+
   it('shows families as off for a role the server refuses the family list', () => {
     familiesAllowed = false
     const { result } = renderHook(() => useStudentsData('school-1'))
@@ -151,10 +163,10 @@ describe('useStudentsData', () => {
       { id: 'f2', name: 'Ansel family', primaryContact: { name: 'Aliman Ansel' }, memberStudentIds: [] },
     ]
     const { result } = renderHook(() => useStudentsData('school-1'))
-    expect(familiesArgs).toHaveBeenCalledWith('school-1', { limit: 200, includeMembers: true }, { enabled: true, staleTime: 5 * 60 * 1000 })
+    expect(familiesArgs).toHaveBeenCalledWith('school-1', { enabled: true, staleTime: 5 * 60 * 1000 })
     expect(result.current.families.map((f) => f.studentIds)).toEqual([['a', 'c'], []])
     expect(result.current.familyOf.get('c')).toEqual({ familyId: 'f1', name: 'Gurung family' })
-    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
+    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'], children: [{ studentId: 'a' }], guardians: [] }]
   })
 
   it('makes no read of its own for a family listed without member ids (S4-04)', () => {
@@ -162,6 +174,6 @@ describe('useStudentsData', () => {
     const { result } = renderHook(() => useStudentsData('school-1'))
     expect(result.current.families.map((f) => f.studentIds)).toEqual([[]])
     expect(result.current.familyOf.size).toBe(0)
-    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'] }]
+    familyItems = [{ id: 'f1', name: 'Gurung family', primaryContact: { name: 'Hari Gurung', phone: '9841000002' }, memberStudentIds: ['a'], children: [{ studentId: 'a' }], guardians: [] }]
   })
 })

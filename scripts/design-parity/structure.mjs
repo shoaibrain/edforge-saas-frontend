@@ -148,6 +148,9 @@ export const landmarks = (arg) => {
     return parts.join(' ')
   }
   const plain = (text) => text.toLowerCase().replace(/\d+([.,:]\d+)*/g, '#').replace(/[:,.;!?·•()]/g, ' ').replace(/\s+/g, ' ').trim()
+  // The Finance drawing writes the school's name as plain words; the app's line also opens the list of
+  // schools (SC-7), so it reads as the words the drawing has.
+  const SCHOOL_WORDS = '[data-page-school-line="plain"]'
   // What the eye reads in a control: no key cap, face or screen-reader-only text.
   const shown = (el) => {
     const parts = []
@@ -183,7 +186,7 @@ export const landmarks = (arg) => {
     return c.length >= 3 && (c[3] ?? 1) > 0.05 && height >= 28 && height <= 56
   }
   const fixed = wordRoots.flatMap((root) => all(root, 'h1, h2, h3, a, button, [role=button], [role=tab], [aria-pressed], th, [role=columnheader], [role=status], [role=alert]').filter((el) => !el.matches('a:not([role], [aria-pressed])') || buttonLink(el)))
-    .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest('nav, .dock, [data-dock], [role=navigation]'))
+    .filter((el, i, a) => a.indexOf(el) === i && !inRow(el) && !el.closest(`nav, .dock, [data-dock], [role=navigation], ${SCHOOL_WORDS}`))
     .map(word)
     .filter((w) => w && w !== '#')
 
@@ -210,6 +213,7 @@ export const landmarks = (arg) => {
   const cards = boxes.filter((el) => !boxes.some((o) => o !== el && o.contains(el))).length
 
   const roleOf = (el) => {
+    if (el.closest(SCHOOL_WORDS)) return 'text'
     const r = el.closest('h1, h2, h3, h4, h5, h6, button, [role=button], [role=tab], a, th, [role=columnheader], label, input, select, textarea')
     // The design draws a dock place as a button; it goes to a place, so it reads as the link the app uses.
     // Only the dock's places: every other button, in the dock too, stays a button.

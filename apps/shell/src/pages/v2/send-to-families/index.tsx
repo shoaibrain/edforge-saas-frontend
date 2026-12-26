@@ -12,5 +12,10 @@ import { units } from './roles'
 export default function SendToFamiliesPage(): ReactElement {
   const view: string | null = useRouterState({ select: (s) => new URLSearchParams(s.location.searchStr).get('view') })
   if (view === 'form') return units['pending-forms-compose'].length ? <FormCompose /> : <NotFound />
-  return view === null || view === 'notice' ? <NoticeCompose /> : <NotFound />
+  if (view !== null && view !== 'notice') return <NotFound />
+  return (
+    <div data-unit="final-notices-compose">
+      <NoticeCompose />
+    </div>
+  )
 }

@@ -32,7 +32,7 @@ test.describe('Academics exams list (S8-07)', () => {
       await mockExamsApi(page)
       await page.setViewportSize(viewport)
       await page.goto('/academics/exams')
-      const first = page.locator('tr[data-exam-row]').first()
+      const first = page.getByRole('region', { name: 'Exams', exact: true }).getByRole('link').first()
       await expect(first).toBeVisible()
       const box = await first.boundingBox()
       expect(box).not.toBeNull()

@@ -14,7 +14,8 @@ const create = vi.fn()
 const updateService = vi.fn()
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigate, useSearch: () => search }))
-vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => ({ create: true, edit: true }), useAcadFlag: () => false }))
+const rights = vi.hoisted(() => ({ manage: true }))
+vi.mock('@edforge/abac', () => ({ useResourcePermissions: () => rights, useAcadFlag: () => false }))
 vi.mock('../PromotionRules', () => ({ PromotionRules: () => null }))
 vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'school-1' }))
 vi.mock('../../../../hooks', () => ({ useCurrentAcademicYear: () => ({ data: { yearId: 'y' } }) }))
@@ -59,12 +60,22 @@ beforeEach(() => {
   search = {}
   standardOverride = null
   ;[navigate, update, create, updateService].forEach((f) => f.mockReset())
+  rights.manage = true
   navigate.mockImplementation((opts: { search?: unknown }) => {
     if (typeof opts.search === 'function') search = (opts.search as (p: Record<string, unknown>) => Record<string, unknown>)(search)
   })
 })
 
 describe('PoliciesTab', () => {
+  it('without the right, shows the policies and no way to change them, even from an editor address', () => {
+    rights.manage = false
+    search = { mode: 'new' }
+    wrap(<PoliciesTab />)
+    expect(screen.getAllByRole('article').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /New policy|Edit|Make default/ })).not.toBeInTheDocument()
+    expect(screen.getByText(/Only the school admin changes grade scales and promotion rules\./)).toBeInTheDocument()
+  })
+
   it('shows the default first, with its scale, weights and health line', () => {
     wrap(<PoliciesTab />)
     const cards = screen.getAllByRole('article')

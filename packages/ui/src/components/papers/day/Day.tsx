@@ -29,15 +29,17 @@ export interface SeatsProps {
   onPress?: (person: DayPerson) => void
   /** The board look: everyone grey until pressed, the pressed ringed. */
   board?: boolean
+  /** Smaller faces, for groups that stand side by side. */
+  tight?: boolean
   device?: DayDevice
 }
 
 /** People as faces in seats (kit EdDay.seats). */
-export function Seats({ people, label, kind = 'student', tap, pressed, onPress, board, device }: SeatsProps) {
+export function Seats({ people, label, kind = 'student', tap, pressed, onPress, board, tight, device }: SeatsProps) {
   const d = useDayDevice()
   const at = device ?? d
   return (
-    <div className={cn('ed-seats', board && 'board', at)} role="group" aria-label={label} data-clarity-mask="true">
+    <div className={cn('ed-seats', board && 'board', tight && 'tight', at)} role="group" aria-label={label} data-clarity-mask="true">
       {people.map((p) => {
         const id = p.personId ?? p.name
         const body = (

@@ -33,4 +33,19 @@ test.describe('Classrooms on a phone', () => {
     await expect(page.getByRole('tablist', { name: /classroom/i })).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
   })
+
+  test('a sentence in the attendance column stays in it, in Nepali at 320 px @phone', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.addInitScript(() => localStorage.setItem('edforge-language-choice', 'ne'))
+    await mockAcademicsApi(page)
+    await page.goto(`/academics/classrooms/${SECTION}`)
+    const value = page.locator('b.figure').filter({ hasText: 'हाजिरी' })
+    await expect(value).toBeVisible()
+    const spill = await value.evaluate((el) => {
+      const text = document.createRange()
+      text.selectNodeContents(el)
+      return text.getBoundingClientRect().right - el.parentElement!.parentElement!.getBoundingClientRect().right
+    })
+    expect(spill).toBeLessThanOrEqual(0)
+  })
 })

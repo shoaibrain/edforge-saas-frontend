@@ -103,7 +103,7 @@ export function shiftMonth(month: string, by: number): string {
 
 export function weekdayNames(locale: string): string[] {
   // Monday first. A Nepali header is the school's own short form, never a cut word.
-  return Array.from({ length: 7 }, (_, i) => weekdayName((i + 1) % 7, locale, 'narrow'))
+  return Array.from({ length: 7 }, (_, i) => weekdayName((i + 1) % 7, locale, 'short'))
 }
 
 export interface LostMark {

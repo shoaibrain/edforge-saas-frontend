@@ -19,6 +19,7 @@
  * first tightens, then folds its words, and never cuts one: `useDockFit`
  * measures the whole row on load and resize, never on scroll.
  */
+import { useAssigned } from '../../config/place-assignments'
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useNavigate, useRouter, useRouterState } from '@tanstack/react-router'
@@ -458,6 +459,7 @@ export function usePushedBack(chrome: PhoneChrome | null): TopBarBack | undefine
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, schoolId)
   // The head must not offer a way back over a place the v2 dock already shows.
+  useAssigned()
   const routeParent = v2FrameOn() && v2Role(user, schoolId) ? pushedParentV2(pathname) : pushedFor(pathname, persona)
   const parent = familyParent(routeParent, !!portalPersona(user, schoolId))
   const goBack = useGoBack(parent)
@@ -820,6 +822,7 @@ export function Dock({ device, onFinding }: {
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const persona = phonePersona(user, schoolId)
   // The v2 frame: every role's places from the design, Calendar in each (config/nav-v2).
+  useAssigned()
   const role = v2FrameOn() ? v2Role(user, schoolId) : null
   const groups = useSecureNavGroups(!role && persona ? dockNavGroups(persona) : NO_GROUPS)
   const allowed = useMemo(() => new Set(groups.flatMap((g) => g.items.map((item) => item.id))), [groups])
@@ -858,9 +861,10 @@ export function Dock({ device, onFinding }: {
   // A list's own search (DK-13): the circle opens its field in the dock. A list choosing rows has no circle.
   const find = selecting ? undefined : place?.find
   const hasFind = !!find
-  const [asked, setAsked] = useState(false)
-  const finding = asked && hasFind
-  useLayoutEffect(() => setAsked(false), [pathname, hasFind])
+  // A search already in the address (a reload, a shared link) opens its field, so the narrowed list says why.
+  const [asked, setAsked] = useState<false | 'tap' | 'address'>(false)
+  const finding = !!asked && hasFind
+  useLayoutEffect(() => setAsked(getDockPlace()?.find?.value ? 'address' : false), [pathname, hasFind])
   useLayoutEffect(() => {
     onFinding?.(finding)
     return () => onFinding?.(false)
@@ -919,7 +923,7 @@ export function Dock({ device, onFinding }: {
   if (model.level === 'hidden') return sheet
 
   // The page's handlers are read when used: a place that draws the same is swapped in without a redraw.
-  const listSearch = find ? { placeholder: find.placeholder, open: () => flushSync(() => setAsked(true)) } : null
+  const listSearch = find ? { placeholder: find.placeholder, open: () => flushSync(() => setAsked('tap')) } : null
   const stopFinding = () => {
     getDockPlace()?.find?.onChange('')
     flushSync(() => setAsked(false))
@@ -983,6 +987,7 @@ export function Dock({ device, onFinding }: {
       {finding && find && (
         <DockFind
           device={device}
+          focus={asked === 'tap'}
           onStop={stopFinding}
           find={{
             ...find,

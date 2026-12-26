@@ -20,6 +20,8 @@ export interface SaveBarProps {
   detail?: ReactNode
   /** What the button does, e.g. "Save changes". */
   action: string
+  /** The button's glyph, before its words. */
+  icon?: ReactNode
   /** The busy label, e.g. "Saving". */
   busyLabel?: string
   /** The failed save, said beside the button (FR-4): what didn't happen, then what that means, e.g. { what: "Couldn't add 7 C.", rest: 'Nothing was saved.' }. */
@@ -97,6 +99,7 @@ export function SaveBar({
   summary,
   detail,
   action,
+  icon,
   busyLabel = 'Saving',
   error = ERROR,
   retryLabel = 'Try again',
@@ -157,6 +160,7 @@ export function SaveBar({
         }}
       >
         {busy && <span className="ef-spin" aria-hidden />}
+        {!busy && state !== 'error' && icon}
         {label}
       </button>
     </div>

@@ -39,13 +39,16 @@ function useTyped(value: string, onChange: (value: string) => void) {
   return [text, type] as const
 }
 
-export function DockFind({ find, device, onStop }: { find: Find; device: 'phone' | 'ipad'; onStop: () => void }) {
+export function DockFind({ find, device, focus, onStop }: { find: Find; device: 'phone' | 'ipad'; focus: boolean; onStop: () => void }) {
   const { t, i18n } = useTranslation('nav')
   const [text, type] = useTyped(find.value, find.onChange)
   const input = useRef<HTMLInputElement>(null)
   const id = useId()
-  // Inside the tap that opened it (the dock flushes), so iOS raises the keyboard.
-  useLayoutEffect(() => input.current?.focus({ preventScroll: true }), [])
+  // Inside the tap that opened it (the dock flushes), so iOS raises the keyboard. A field opened by the
+  // address takes no focus: the person came to read the list.
+  useLayoutEffect(() => {
+    if (focus) input.current?.focus({ preventScroll: true })
+  }, [focus])
   const lift = useKeyboardInset()
   const query = text.trim()
   const { matches, wider } = find

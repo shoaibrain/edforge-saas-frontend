@@ -17,13 +17,18 @@ import { useAppStore } from '../stores/app.store'
 import { useAuthStore } from '../stores/auth.store'
 import { useStudentIdentity } from './useStudentIdentity'
 
-export function useOwnPhotoUploadAllowed(): boolean {
+export type StudentPhotoGate = 'loading' | 'allowed' | 'no'
+
+const isStudent = (user: ReturnType<typeof useAuthStore.getState>['user']) =>
+  !!user && user.globalRole !== 'TenantAdmin' && Object.keys(user.assignments ?? {}).some((id) => rolesAt(user, id).includes('Student'))
+
+/** The same rule for a student alone: 'no' for everyone else. */
+export function useStudentPhotoGate(): StudentPhotoGate {
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
   const today = useSchoolToday()
-  const student =
-    !!user && user.globalRole !== 'TenantAdmin' && Object.keys(user.assignments ?? {}).some((id) => rolesAt(user, id).includes('Student'))
-  const { studentProfile } = useStudentIdentity()
+  const student = isStudent(user)
+  const { studentProfile, isLoading } = useStudentIdentity()
   const config = useQuery({
     queryKey: schoolConfigurationKey(activeSchoolId),
     queryFn: () => tenantService.getSchoolConfiguration(activeSchoolId!),
@@ -31,12 +36,20 @@ export function useOwnPhotoUploadAllowed(): boolean {
     retry: false,
     staleTime: SCHOOL_READ_STALE_MS,
   })
-  if (!user) return false
-  if (!student) return true
+  if (!student) return 'no'
+  if (isLoading || config.isLoading) return 'loading'
   const features = (config.data as { features?: SchoolFeaturesDto } | undefined)?.features
-  return studentPhotoUploadAllowed({
+  const allowed = studentPhotoUploadAllowed({
     birthDate: typeof studentProfile?.dateOfBirth === 'string' ? studentProfile.dateOfBirth : undefined,
     schoolAllowsSelfPhotos: features?.studentSelfPhotoUpload,
     today,
   })
+  return allowed ? 'allowed' : 'no'
+}
+
+export function useOwnPhotoUploadAllowed(): boolean {
+  const user = useAuthStore((s) => s.user)
+  const gate = useStudentPhotoGate()
+  if (!user) return false
+  return !isStudent(user) || gate === 'allowed'
 }

@@ -39,7 +39,7 @@ export interface InvoicesListProps {
   onToggleAll: (ids: string[], on: boolean) => void
 }
 
-const TH = 'px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]'
+const TH = 'px-3 py-2.5 text-left text-xs font-semibold text-[rgb(var(--text-secondary))]'
 const TD = 'px-3 py-3 align-middle'
 /** Column widths by field id: the full table, then a tablet or Quick look (no Paid). */
 const WIDTH: Record<string, [wide: string, narrow: string]> = {
@@ -95,12 +95,12 @@ export function InvoicesList({ rows, fields, sorted, grouped, gradeLabel, money,
   const allOn = rows.every((r) => selected.has(r.id))
   const Arrow = sorted.dir === 'ascending' ? ArrowUp : ArrowDown
   return (
-    <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
-      <table className="w-full table-fixed">
+    <div className="@container overflow-x-auto rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
+      <table className="w-full table-fixed @max-[36rem]:table-auto @max-[36rem]:min-w-max">
         <colgroup>
           <col className="w-10" />
           {fields.map((f) => (
-            <col key={f.id} className={cn(WIDTH[f.id]?.[narrow ? 1 : 0], f.priority === 3 && TABLET_HIDDEN)} />
+            <col key={f.id} className={cn(WIDTH[f.id]?.[narrow ? 1 : 0], '@max-[36rem]:w-auto!', f.priority === 3 && TABLET_HIDDEN)} />
           ))}
         </colgroup>
         <thead className="bg-[rgb(var(--background-primary))]">

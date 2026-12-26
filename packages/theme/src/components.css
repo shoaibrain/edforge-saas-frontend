@@ -216,6 +216,10 @@
   color: rgb(var(--text-primary));
   overflow-wrap: break-word;
 }
+/* The money pages set it tighter (kit Finance .f-lt). */
+.ef-ltitle[data-tight] {
+  letter-spacing: -0.02em;
+}
 
 /* Saving (M-11): where there is a leading icon the spinner takes its place,
    so the label and the width stay. */
@@ -786,7 +790,7 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
   --sheet-radius: var(--radius-sheet);
   --sheet-max-h: 92dvh;
   --sheet-full-gap: 12px; /* breathing room above a full-height sheet */
-  --sheet-scrim-bg: rgb(var(--background-overlay) / .32);
+  --sheet-scrim-opacity: .32;
   --sheet-shadow: var(--shadow-modal);
 }
 
@@ -794,13 +798,21 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 [data-theme="dark"],
 [data-theme="dark-more-contrast"],
 .ef-look-dark {
-  --sheet-scrim-bg: rgb(var(--background-overlay) / .56);
+  --sheet-scrim-opacity: .56;
 }
 
 .ef-sheet-scrim {
   position: fixed;
   inset: 0;
-  background: var(--sheet-scrim-bg);
+}
+
+/* The dim is its own layer, so a swipe can fade the scrim over it. */
+.ef-sheet-scrim::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--background-overlay));
+  opacity: var(--sheet-scrim-opacity);
 }
 
 .ef-sheet {
@@ -986,6 +998,28 @@ html[lang='ne'] .ef-dock.dk-tight .ef-dock-name {
 }
 .ef-sheet-slide-shown {
   transform: translateY(0);
+}
+
+/* A task sheet that is a card in the middle from 768 px, as the drawn iPad and computer sheets:
+   the same head, body and close, no handle. Phones keep the bottom sheet. */
+@media (min-width: 768px) {
+  .ef-sheet.ef-sheet--card {
+    top: 0;
+    margin: auto;
+    width: 480px;
+    max-width: calc(100vw - 32px);
+    height: fit-content;
+    max-height: calc(100dvh - 60px);
+    border-radius: var(--radius-lg);
+  }
+  .ef-sheet--card .ef-sheet-handle {
+    display: none;
+  }
+  .ef-sheet.ef-sheet--card.ef-sheet-slide-hidden,
+  .ef-sheet.ef-sheet--card.ef-sheet-slide-gone {
+    transform: translateY(16px);
+    opacity: 0;
+  }
 }
 
 /* The desktop and iPad panel: the kit's K.panel (shell.css .panel, .panel-h, .xbtn, .panel-b, .panel-f).

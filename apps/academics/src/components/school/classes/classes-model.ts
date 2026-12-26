@@ -61,7 +61,11 @@ export function gradeRank(code: string): number {
 }
 
 export function nearlyFull(students: number, capacity: number | null): boolean {
-  return !!capacity && capacity > 0 && students / capacity >= 0.9
+  return !!capacity && capacity > 0 && students <= capacity && students / capacity >= 0.9
+}
+
+export function overCapacity(students: number, capacity: number | null): boolean {
+  return !!capacity && capacity > 0 && students > capacity
 }
 
 const NE_LETTERS = 'कखगघङचछजझञ'

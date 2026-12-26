@@ -81,6 +81,14 @@
       "academics-classes-add-section",
       "academics-classes-list",
       "academics-classes-rollcall"
+      ]
+    },
+    {
+    "pr": 1820,
+    "head": "c54f26f1a84c8fcd510b2502042fe9b801a69155",
+    "verdict": "PR-1820-c54f26f.md",
+    "pages": [
+      "finance-payments-refund"
     ]
   },
   {

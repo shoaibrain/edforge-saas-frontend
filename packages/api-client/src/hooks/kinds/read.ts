@@ -5,6 +5,7 @@
 import { useCallback, useMemo } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryKey, type UseMutationResult } from '@tanstack/react-query'
 import { readApiError, retryTransient } from '../../errors'
+import { useReadPastEmpty } from '../../read-past-empty'
 import { featureSwitchesKey, featureSwitchesQuery, switchIsOn, type FeatureKey } from '../../features'
 import type { RoleContext } from '../../index'
 
@@ -139,8 +140,10 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
     retry,
   })
   const { data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = query
+  const reading = useReadPastEmpty(query)
   return useMemo(() => {
-    const state = stateOf(gate, isFetchNextPageError ? null : error, data !== undefined, awaitsRelease)
+    const read = stateOf(gate, isFetchNextPageError ? null : error, data !== undefined, awaitsRelease)
+    const state = read === 'ready' && reading && !data?.pages.some((page) => page.items?.length) ? 'loading' : read
     const pages = state === 'ready' && data ? data.pages : []
     return {
       state,
@@ -157,7 +160,7 @@ export function useKindPages<Row>({ queryKey, fetch, ready, feature, canRead = t
       error,
       refetch: gate === 'failed' ? askSwitches : () => void refetch(),
     }
-  }, [data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, gate, askSwitches, awaitsRelease])
+  }, [data, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, gate, askSwitches, awaitsRelease, reading])
 }
 
 /** Request params without the ones nobody set. */

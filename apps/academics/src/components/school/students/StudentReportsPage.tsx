@@ -8,10 +8,11 @@
  * in it; test records that are enrolled are, so making it waits until they
  * are removed or the user ticks to count them.
  */
+import { schoolDayOf } from '@edforge/date-utils'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, ClipboardList, Contact, Download, FileSpreadsheet, Repeat } from 'lucide-react'
-import { Button, Checkbox, DateInput, Select, cn } from '@edforge/ui'
+import { ArrowLeft, ClipboardList, Contact, Download, Repeat } from 'lucide-react'
+import { Button, Checkbox, DateInput, NativeSelect, cn } from '@edforge/ui'
 import { useTenantContext } from '@edforge/forms'
 import { useResourcePermissions } from '@edforge/abac'
 import { getSchoolContext } from '@edforge/config/school-context-channel'
@@ -60,7 +61,7 @@ function Pill({ status, t }: { status: ReportingSnapshot['status']; t: Translate
 }
 
 function H2({ id, children }: { id: string; children: ReactNode }) {
-  return <h2 id={id} className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-tertiary))]">{children}</h2>
+  return <h2 id={id} className="text-sm font-semibold text-[rgb(var(--text-secondary))]">{children}</h2>
 }
 
 export function StudentReportsPage() {
@@ -97,7 +98,7 @@ export function StudentReportsPage() {
         {t('school.students.add.back')}
       </Link>
       <div className="mt-3 flex flex-wrap items-end gap-4">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 grow basis-64">
           <h1 className="text-2xl font-extrabold text-[rgb(var(--text-primary))]">{t('school.students.report.title')}</h1>
           <p className="mt-1 text-sm text-[rgb(var(--text-secondary))]">{t(official ? 'school.students.report.subtitle' : 'school.students.report.subtitleLists')}</p>
         </div>
@@ -136,7 +137,7 @@ export function StudentReportsPage() {
                   <span className="min-w-0 flex-1">
                     <b className="font-semibold text-[rgb(var(--text-primary))]">{t(`school.students.report.${s.templateId === 'IEMIS_NPL_CEHRD_FLASH_I' ? 'census' : 'outcomes'}.title`, { year: s.academicYearBs === yearBs ? yearText : s.academicYearBs })}</b>
                     {s.superseded && <span className="text-[rgb(var(--text-tertiary))]"> {t('school.students.report.earlier')}</span>}
-                    <span className="text-[rgb(var(--text-secondary))]"> · {t('school.students.report.rows', { count: s.rowCount ?? 0 })} · {t('school.students.report.madeOn', { date: longDate((s.generatedAt ?? s.createdAt).slice(0, 10), calendarSystem) })}</span>
+                    <span className="text-[rgb(var(--text-secondary))]"> · {t('school.students.report.rows', { count: s.rowCount ?? 0 })} · {t('school.students.report.madeOn', { date: longDate(schoolDayOf(s.generatedAt ?? s.createdAt) ?? '', calendarSystem) })}</span>
                   </span>
                   <Pill status={s.status} t={t} />
                 </li>
@@ -201,9 +202,6 @@ function ReturnCard({
   return (
     <article aria-labelledby={`rep-${kind}-h`} className="flex flex-col gap-3 rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))] p-5">
       <header className="flex items-start gap-3">
-        <span className={cn('grid h-10 w-10 flex-none place-items-center rounded-xl text-[rgb(var(--on-tint))]', kind === 'census' ? 'bg-[rgb(var(--tint))]' : 'bg-[rgb(var(--tint))]')} aria-hidden="true">
-          <FileSpreadsheet className="h-5 w-5" />
-        </span>
         <div className="min-w-0 flex-1">
           <h3 id={`rep-${kind}-h`} className="text-base font-bold text-[rgb(var(--text-primary))]">{t(`school.students.report.${kind}.title`, { year: yearText })}</h3>
           <p className="mt-0.5 text-sm text-[rgb(var(--text-secondary))]">{t(`school.students.report.${kind}.body`)}</p>
@@ -242,7 +240,7 @@ function ReturnCard({
             ? t('school.students.report.making')
             : status === 'failed'
               ? t('school.students.report.failedLine', { error: (latest as ReportingSnapshot).errorSummary ?? '' })
-              : t('school.students.report.lastMade', { date: longDate((latest.generatedAt ?? latest.createdAt).slice(0, 10), calendarSystem), count: latest.rowCount ?? 0, status: t(`school.students.report.status.${status}`) })}
+              : t('school.students.report.lastMade', { date: longDate(schoolDayOf(latest.generatedAt ?? latest.createdAt) ?? '', calendarSystem), count: latest.rowCount ?? 0, status: t(`school.students.report.status.${status}`) })}
         </p>
       )}
 
@@ -378,7 +376,7 @@ function EverydayLists({ schoolId, yearStart, calendarSystem, t }: { schoolId: s
 
       {open === 'class' && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[rgb(var(--background-secondary))] px-4 py-3" role="region" aria-label={t('school.students.report.class.title')}>
-          <Select value={by} onChange={(v) => v && setBy(v as 'grade' | 'classroom')} aria-label={t('school.students.report.groupBy')} className="w-48" options={[{ value: 'grade', label: t('school.students.report.byGrade') }, { value: 'classroom', label: t('school.students.report.byClassroom') }]} />
+          <NativeSelect value={by} onChange={(v) => v && setBy(v as 'grade' | 'classroom')} aria-label={t('school.students.report.groupBy')} className="w-48" options={[{ value: 'grade', label: t('school.students.report.byGrade') }, { value: 'classroom', label: t('school.students.report.byClassroom') }]} />
           <span className="flex-1 text-sm text-[rgb(var(--text-secondary))]">{t('school.students.report.class.count', { count: data.students.filter((s) => s.status === 'active' || s.status === 'suspended').length })}</span>
           <Button onClick={makeClassList} disabled={data.loading || (byClassroom && rooms.loading)}>
             <Download className="h-4 w-4" aria-hidden="true" />

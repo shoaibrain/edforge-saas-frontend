@@ -61,7 +61,7 @@ export function billItems(bills: readonly Bill[], today: string): CalendarItem[]
       const due = bill.dueDate.slice(0, 10)
       const late = Math.round((Date.parse(today) - Date.parse(due)) / DAY)
       const amount = formatCurrency(bill.amountDue, bill.currency, { decimals: hasFraction(bill.amountDue) ? 2 : 0 })
-      const about = { id: `bill:${bill.id}`, kind: 'fees', who: bill.invoiceNumber, whose: child }
+      const about = { id: `bill:${bill.id}`, kind: 'fees', who: bill.invoiceNumber }
       const title = `${child}’s ${billed(bill)}`
       return late > 0
         ? { ...about, title: `${title} is ${late} ${late === 1 ? 'day' : 'days'} late`, short: `${child}: ${amount} late`, start: today, status: { word: amount, tone: 'warning' } }

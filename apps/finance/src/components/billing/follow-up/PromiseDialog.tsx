@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { Button, DateInput, useFocusTrap } from '@edforge/ui'
+import { Button, DateInput, Input, Textarea, useFocusTrap } from '@edforge/ui'
 import { PROMISE_MAX_DAYS, promiseDateRange, promiseDateValid } from '../../../lib/follow-up'
 
 export interface PromiseDialogProps {
@@ -82,14 +82,13 @@ export function PromiseDialog({ studentName, owed, today, calendarSystem, money,
           <label htmlFor="promise-amount" className="block text-sm text-[rgb(var(--text-primary))]">
             {k('amount')}
           </label>
-          <input
+          <Input
             id="promise-amount"
             type="number"
             inputMode="decimal"
             min={0}
             value={amountText}
             onChange={(ev) => setAmountText(ev.target.value)}
-            className="h-11 w-full rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-3 text-sm text-[rgb(var(--text-primary))]"
           />
           {!amountOk && (
             <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">
@@ -114,13 +113,12 @@ export function PromiseDialog({ studentName, owed, today, calendarSystem, money,
           <label htmlFor="promise-note" className="block text-sm text-[rgb(var(--text-primary))]">
             {k('note')}
           </label>
-          <textarea
+          <Textarea resize="none"
             id="promise-note"
             value={note}
             maxLength={300}
             rows={3}
             onChange={(ev) => setNote(ev.target.value)}
-            className="w-full resize-none rounded-lg border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] p-3 text-sm text-[rgb(var(--text-primary))]"
           />
         </div>
 

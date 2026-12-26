@@ -267,6 +267,9 @@ describe('Finance overview (S10-02)', () => {
   it('Agreements, Credit notes and Fees billed twice are links, then Set up', () => {
     render(<Overview />)
     const also = screen.getByRole('list', { name: 'overviewPage.hero.links.also' })
+    expect(within(also).getByRole('link', { name: /links\.accounts/ })).toHaveAttribute('href', '/finance/accounts')
+    expect(within(also).getByRole('link', { name: /links\.invoices/ })).toHaveAttribute('href', '/finance/invoices')
+    expect(within(also).getByRole('link', { name: /links\.payments/ })).toHaveAttribute('href', '/finance/payments')
     expect(within(also).getByRole('link', { name: /links\.agreements/ })).toHaveAttribute('href', '/finance/agreements')
     expect(within(also).getByRole('link', { name: /links\.agreements/ })).toHaveTextContent('2')
     expect(within(also).getByRole('link', { name: /links\.creditNotes/ })).toHaveAttribute('href', '/finance/credit-notes')

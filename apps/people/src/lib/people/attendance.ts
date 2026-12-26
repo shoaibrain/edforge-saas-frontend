@@ -8,6 +8,16 @@ import type { LeaveRequestResponseDto, StaffAttendanceDayDto, StaffAttendanceEnt
 import { covers, isHalfDay, isTaken } from './leave'
 import type { PersonRow } from './roster'
 
+/** The school's clock at `at`, HH:MM, as staff attendance keeps check-in times. A zone the browser doesn't know reads as the device's. */
+export function clockIn(timeZone: string | undefined, at: Date = new Date()): string {
+  const read = (zone: string | undefined) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }).format(at)
+  try {
+    return read(timeZone)
+  } catch {
+    return read(undefined)
+  }
+}
+
 export const ATTENDANCE_STATUSES: StaffAttendanceStatus[] = ['present', 'late', 'half_day', 'absent', 'on_leave']
 
 /** Exceptions stand out: late is a warning, absent a danger; present, half day and leave stay neutral. */

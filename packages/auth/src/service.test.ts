@@ -7,10 +7,13 @@ const amplify = vi.hoisted(() => ({
   verifyTOTPSetup: vi.fn(),
   updateMFAPreference: vi.fn(),
   fetchMFAPreference: vi.fn(),
+  fetchAuthSession: vi.fn(),
 }))
 vi.mock('aws-amplify/auth', () => amplify)
+const hub = vi.hoisted(() => ({ listen: vi.fn() }))
+vi.mock('aws-amplify/utils', () => ({ Hub: hub }))
 
-import { confirmTotpCode, confirmTotpSetup, disableTotp, getMfaPreference, logout, mfaCodeErrorOf, startTotpSetup } from './service'
+import { confirmTotpCode, confirmTotpSetup, checkSession, disableTotp, getMfaPreference, logout, mfaCodeErrorOf, startTotpSetup, subscribeToAuthChanges } from './service'
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -20,6 +23,36 @@ describe('logout', () => {
     await logout()
     expect(amplify.signOut).toHaveBeenCalledTimes(1)
     expect(amplify.signOut.mock.calls[0][0]?.global).not.toBe(true)
+  })
+})
+
+const named = (name: string) => Object.assign(new Error(name), { name })
+
+describe('a session that cannot be renewed', () => {
+  it.each(['NetworkError', 'InternalErrorException', 'TooManyRequestsException'])('%s keeps it: Cognito was out of reach', async (name) => {
+    amplify.fetchAuthSession.mockRejectedValue(named(name))
+    await expect(checkSession()).resolves.toBe('unreachable')
+  })
+
+  it('a refused or missing token is not out of reach', async () => {
+    amplify.fetchAuthSession.mockRejectedValueOnce(named('TokenRevokedException')).mockResolvedValueOnce({})
+    await expect(checkSession()).resolves.toBe('signed-out')
+    await expect(checkSession()).resolves.toBe('signed-out')
+  })
+
+  it('a token that renews is valid', async () => {
+    amplify.fetchAuthSession.mockResolvedValue({ tokens: { idToken: 'id' } })
+    await expect(checkSession()).resolves.toBe('valid')
+  })
+
+  it('tells the app a failed renewal ends the session only when it is over', () => {
+    const callback = vi.fn()
+    subscribeToAuthChanges(callback)
+    const emit = (name: string) => hub.listen.mock.calls[0][1]({ payload: { event: 'tokenRefresh_failure', data: { error: named(name) } } })
+    emit('NetworkError')
+    expect(callback.mock.calls).toEqual([['tokenRefresh_unreachable']])
+    emit('NotAuthorizedException')
+    expect(callback).toHaveBeenCalledWith('tokenRefresh_failure')
   })
 })
 

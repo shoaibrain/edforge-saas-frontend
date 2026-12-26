@@ -66,6 +66,6 @@ export const voidedPayment = (): Payment => ({ ...PAID_RECEIPT.payment, status: 
 
 /** The refund that waits on Blake's receipt, asked by the cashier the day before. */
 export const waitingRefund = () => ({
-  id: relatedId(WAITING_RECEIPT.payment.id, 'c3000000'), schoolId: SCHOOL, paymentId: WAITING_RECEIPT.payment.id, invoiceId: WAITING_RECEIPT.payment.invoiceId, amount: WAITING_RECEIPT.payment.amount,
-  currency, reason: 'Bus fee paid twice', status: 'pending_approval' as const, requestedBy: cashier().userId, createdAt: at('2027-02-09', '15:20'), updatedAt: at('2027-02-09', '15:20'),
+  id: relatedId(WAITING_RECEIPT.payment.id, 'c3000000'), schoolId: SCHOOL, paymentId: WAITING_RECEIPT.payment.id, invoiceId: WAITING_RECEIPT.payment.invoiceId, studentId: WAITING_RECEIPT.payment.studentId, amount: WAITING_RECEIPT.payment.amount,
+  currency, reason: 'Bus fee paid twice', status: 'pending_approval' as const, requestedBy: cashier().userId, requestedAt: at('2027-02-09', '15:20'), createdAt: at('2027-02-09', '15:20'), updatedAt: at('2027-02-09', '15:20'),
 })

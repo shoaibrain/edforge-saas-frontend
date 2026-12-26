@@ -5,7 +5,7 @@
  * Uses proper layout routes with Outlet for nested routing.
  */
 
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useState, useCallback, useEffect } from 'react'
 import {
   createRootRoute,
   createRoute,
@@ -14,7 +14,7 @@ import {
   Outlet,
   Navigate,
   redirect,
-  useNavigate,
+  useNavigate, useRouter,
   useRouterState,
   type AnyRoute,
 } from '@tanstack/react-router'
@@ -37,11 +37,13 @@ import { RequirePermission } from './components/secure/RequirePermission'
 import { LoginPage } from './components/layout/LoginPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
+import { useRenewPush } from './lib/push-renew'
 import { useAppStore } from './stores/app.store'
 import { phonePersona, phoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
 import { loadNamespaces, loadSettingsWords, useLocaleEffect } from '@edforge/i18n'
 import { useOnboardingRequired } from './hooks/useOnboardingRequired'
+import { useInAppLinks } from './hooks/useInAppLinks'
 import { useSessionLifecycle } from './hooks/useSessionLifecycle'
 import { usePresenceHeartbeat } from './hooks/usePresence'
 import { LOADING_DELAY_MS, useBreakpoint } from '@edforge/ui'
@@ -67,9 +69,11 @@ const AppShell = lazy(() => import('./components/layout/AppShell').then((m) => (
 const ForgotPasswordPage = lazyRouteComponent(() => import('./components/layout/ForgotPasswordPage'), 'ForgotPasswordPage')
 const PublicLayout = lazyRouteComponent(() => import('./components/public/PublicLayout'), 'PublicLayout')
 const PrivacyPage = lazyRouteComponent(() => import('./components/public/pages/PrivacyPage'))
+const VerifyPaperRoute = lazyRouteComponent(() => import('./components/public/verify/VerifyPaperRoute'))
 const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
+const ChildBusPage = lazyRouteComponent(() => import('./pages/family/ChildBusPage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
 /** A page that shows the words Settings keeps out of the first load. */
 const withSettingsWords = <T,>(load: () => Promise<T>) => () => loadSettingsWords().then(load)
@@ -201,11 +205,15 @@ function ProtectedLayout() {
   const isAuthLoading = useAuthStore((s) => s.isLoading)
   const { onboardingRequired, isLoading: onboardingLoading } = useOnboardingRequired()
   const navigate = useNavigate()
+  const router = useRouter()
+  useInAppLinks(useCallback((href: string) => router.history.push(href), [router]))
 
   // Register + heartbeat the caller's session (SR.1/SR.3) while authenticated.
   useSessionLifecycle()
   usePresenceHeartbeat(isAuthenticated)
   useSignInLanguage()
+  const userId = useAuthStore((s) => s.user?.id)
+  useRenewPush(isAuthenticated && !isAuthLoading && !isBootstrapping ? userId : undefined)
 
   // The persisted isAuthenticated:true passes beforeLoad at t0;
   // if the async Cognito check then fails, this is the recovery path.
@@ -403,6 +411,23 @@ const securityLandingRoute = createRoute({
   component: SecurityLandingPage,
 })
 
+// A printed paper's QR code opens this: public, outside every layout.
+const verifyPaperRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/verify/$token',
+  component: VerifyPaperRoute,
+  errorComponent: PublicErrorBoundary,
+})
+
+// A school's public inquiry link: outside the app frame, no sign-in.
+const publicInquiryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  // The approved route (`/inquire/$schoolSlug`); what stands there is the school's link token.
+  path: '/inquire/$token',
+  component: lazyRouteComponent(() => import('./pages/inquiry/InquiryPage')),
+  errorComponent: PublicErrorBoundary,
+})
+
 // Keep the /auth/callback route as a fallback
 const authCallbackRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -414,6 +439,7 @@ const authCallbackRoute = createRoute({
 // ONBOARDING ROUTE — child of rootRoute (no AppShell wrapper)
 // ============================================================================
 
+const ChildLeave = lazy(() => import('./pages/v2/leave/ChildLeave'))
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 
 const onboardingRoute = createRoute({
@@ -495,17 +521,44 @@ const protectedRoute = createRoute({
 const TodayPlace = placePage('today', HomePage)
 
 // A parent's Today is another page on uat (config/nav-v2), so /home sends them there.
+const homeRedirect = (user: Parameters<typeof v2Role>[0], schoolId: Parameters<typeof v2Role>[1]) =>
+  todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+
 function HomeRoute() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const to = todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+  const { leave } = homeRoute.useSearch()
+  const navigate = useNavigate()
+  // A parent asks for a child's leave here (place today/ask-child-leave).
+  if (leave !== undefined && v2FrameOn()) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <ChildLeave childId={leave || undefined} onChild={(id) => void navigate({ to: '/home', search: { leave: id }, replace: true })} />
+      </Suspense>
+    )
+  }
+  const to = homeRedirect(user, schoolId)
   return to ? <Navigate to={to} replace /> : <TodayPlace />
 }
 
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
+  validateSearch: (search: Record<string, unknown>): { leave?: string } => (typeof search.leave === 'string' ? { leave: search.leave } : {}),
+  // Someone sent elsewhere never sees a Today page, so none is fetched for them.
+  component: Object.assign(HomeRoute, {
+    preload: async () => {
+      if (!homeRedirect(useAuthStore.getState().user, useAppStore.getState().activeSchoolId)) await TodayPlace.preload?.()
+    },
+  }),
+})
+
+const childBusRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/home/bus/$studentId',
+  component: ChildBusPage,
+  // "Someone else collects" is drawn as a sheet over this address.
+  validateSearch: (search: Record<string, unknown>): { collect?: boolean } => (search.collect ? { collect: true } : {}),
 })
 
 const schoolsRoute = createRoute({
@@ -548,6 +601,7 @@ const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/',
   component: () => null, // SettingsPage renders the phone list or opens Your profile
+  validateSearch: (search: Record<string, unknown>): { view?: 'student-photos' | 'transport-rules' } => (search.view === 'student-photos' ? { view: 'student-photos' } : {}),
 })
 
 const settingsAccountRoute = createRoute({
@@ -683,6 +737,13 @@ const academicsDayRoute = createRoute({
   component: SchoolDayPage,
   validateSearch: validateDaySearch,
 })
+// The design's Timetable place (pages/v2/timetable).
+const timetablePlaceRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/timetable',
+  component: placePage('timetable', NotFound),
+})
+
 const academicsTimetableRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/setup/timetable',
@@ -717,6 +778,13 @@ const academicsRoute = createRoute({
   component: AcademicsRemote,
 })
 
+// Today's absence notes is a shell page on the v2 design; roles without it keep the academics module's answer.
+const absenceNotesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/absence-notes',
+  component: placePage('absence-notes', AcademicsRemote),
+})
+
 // One classroom, one address: staff get the academics app, a family gets its own view of the class.
 const academicsClassroomRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -740,16 +808,16 @@ const calendarRoute = createRoute({
 })
 
 // Who answered and the notice board (design place who-answered); /messages/sent/all is the board with nothing chosen.
-const WhoAnsweredBefore = lazy(() => import('./pages/v2/who-answered'))
+// No page until roles.ts lists a role.
 const messagesSentRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/messages/sent',
-  component: placePage('who-answered', WhoAnsweredBefore),
+  component: placePage('who-answered', NotFound),
 })
 const messagesSentOneRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/messages/sent/$sendId',
-  component: placePage('who-answered', WhoAnsweredBefore),
+  component: placePage('who-answered', NotFound),
 })
 
 // Messages (design v2): every role writes and reads here.
@@ -771,6 +839,15 @@ const sendToFamiliesRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/messages/send',
   component: placePage('send-to-families', SendToFamiliesBefore),
+})
+
+// The design's address for a parent's Fees. A role with no v2 page goes to the old one's address.
+const OldFees = () => <Navigate to="/parent-portal/fees" replace />
+const feesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/fees',
+  component: placePage('family-fees', OldFees),
+  errorComponent: RouteErrorBoundary,
 })
 
 // Finance is staff-only (FIN-1.11): the sidebar already hides it from other
@@ -898,7 +975,7 @@ const parentPortalScheduleRoute = createRoute({
 const parentPortalFeesRoute = createRoute({
   getParentRoute: () => parentPortalRoute,
   path: '/fees',
-  component: FeePaymentPage,
+  component: placePage('family-fees', FeePaymentPage),
   errorComponent: RouteErrorBoundary,
 })
 
@@ -958,7 +1035,9 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   forgotPasswordRoute,
   authCallbackRoute,
+  verifyPaperRoute,
   onboardingRoute,
+  publicInquiryRoute,
   publicRoute.addChildren([
     privacyRoute,
     termsRoute,
@@ -966,6 +1045,7 @@ const routeTree = rootRoute.addChildren([
   ]),
   protectedRoute.addChildren([
     homeRoute,
+    childBusRoute,
     schoolsRoute,
     ...devRoutes,
     settingsRoute.addChildren([
@@ -988,16 +1068,19 @@ const routeTree = rootRoute.addChildren([
     academicsClassesRoute,
     academicsDayRoute,
     academicsTimetableRoute,
+    timetablePlaceRoute,
     academicsRoomsRoute,
     academicsSetupRoute,
     academicsYearRoute,
     academicsClassroomRoute,
+    absenceNotesRoute,
     academicsRoute,
     calendarRoute,
     messagesSentRoute,
     messagesSentOneRoute,
     messagesRoute,
     sendToFamiliesRoute,
+    feesRoute,
     financeRoute,
     ...shellLegacyRoutes,
     peopleRoute,

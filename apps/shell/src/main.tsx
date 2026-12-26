@@ -1,3 +1,3 @@
-// Async boundary: Module Federation must initialise the share scope before any
-// shared module (react, @edforge/*) is evaluated, since none of them are eager.
-import('./bootstrap')
+// A static import: the files a start needs are then named in index.html, where the service worker
+// finds them to keep for an offline start.
+import './bootstrap'

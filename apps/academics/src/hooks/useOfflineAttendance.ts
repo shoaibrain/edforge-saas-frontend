@@ -29,6 +29,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { isTransientError, readApiError } from '@edforge/api-client'
+import { isUnansweredWrite } from '@edforge/api-client/errors'
 import { notifyWaitingSaves, type WaitingSaveReason } from '@edforge/config/waiting-saves'
 import type { AttendanceStatus } from '../services/academics.service'
 import { newMutationId, sortOutcomes, hasProblems, type BulkSaveResult, type SortedOutcomes } from '../lib/attendance-outcomes'
@@ -43,7 +44,7 @@ import {
 } from '@edforge/config/user-storage'
 import { recordBulkSectionAttendance } from '../services/academics.service'
 
-export type SaveStatus = 'idle' | 'saved' | 'saving' | 'offline' | 'error'
+export type SaveStatus = 'idle' | 'saved' | 'saving' | 'offline' | 'unanswered' | 'error'
 
 interface AttendanceEntry {
   studentId: string
@@ -370,7 +371,8 @@ export function useOfflineAttendance({
         setSaveStatus('error')
         return
       }
-      setSaveStatus(isOnline ? 'error' : 'offline')
+      // The send got no answer: it may be on the server, and the timer sends it again.
+      setSaveStatus(!isOnline ? 'offline' : isUnansweredWrite(error) ? 'unanswered' : 'error')
     } finally {
       inFlightRef.current = false
     }

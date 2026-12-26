@@ -10,7 +10,7 @@
  * side it is still the page at /people/attendance, back to People.
  */
 import type { StaffAttendanceStatus } from '@aibrains/shared-types'
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronDown, Lock } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -38,6 +38,7 @@ import {
 } from '../../lib/people'
 import { usePush } from './push'
 import { useSaveStaffDay } from '../../hooks/useSaveStaffDay'
+import { useRegisterLines } from '../../hooks/useRegisterLines'
 
 const CHOICES: Array<Exclude<StaffAttendanceStatus, 'on_leave'>> = ['present', 'late', 'half_day', 'absent']
 
@@ -67,16 +68,14 @@ export function PhoneAttendance() {
   const savedDay = att.data?.days.find((d) => d.date === date)
   const { save: saveDay, saving } = useSaveStaffDay(schoolId, date, savedDay, att.refetch)
   const base = useMemo(() => buildRegister(roster.rows, leave.data?.items ?? [], savedDay, date), [roster.rows, leave.data, savedDay, date])
-  const [lines, setLines] = useState<RegisterLine[]>(base)
+  const { lines, change, saved } = useRegisterLines(base, `${schoolId}:${date}`)
   const [lateFor, setLateFor] = useState<RegisterLine | null>(null)
   const [lateTime, setLateTime] = useState('')
   const [notesOpen, setNotesOpen] = useState(false)
   const [daysOpen, setDaysOpen] = useState(false)
   const timeId = useId()
-  useEffect(() => setLines(base), [base])
   const n = (v: number) => localDigits(v, i18n.language)
 
-  const change = (id: string, patch: Partial<RegisterLine>) => setLines((prev) => prev.map((l) => (l.row.id === id ? { ...l, ...patch } : l)))
   const counts = registerCounts(lines)
   const absentNoLeave = lines.filter((l) => l.status === 'absent' && !l.leave)
   const openDays = useMemo(() => month.days.filter((d) => d <= today && schoolDays.includes(weekdayOf(d))).reverse(), [month.days, today, schoolDays])
@@ -89,6 +88,7 @@ export function PhoneAttendance() {
 
   const save = async () => {
     if ((await saveDay(lines)) !== 'saved') return
+    saved()
     setNotesOpen(false)
     // The task is done: back to the day list, which now shows the day as saved.
     if (marking) void navigate({ to: '/attendance', search: dayList })
@@ -166,42 +166,44 @@ export function PhoneAttendance() {
       {lines.length === 0 ? (
         <EmptyState size="card" title={t('staffList.empty.none')} />
       ) : (
-        <GroupedList aria-label={t('attendance.register')} footer={t('attendance.phone.footer')}>
-          {lines.map((l) => (
-            <MobileCardRow
-              key={l.row.id}
-              leading={
-                <span className="relative block">
-                  <StaffAvatar decorative name={l.row.name || '?'} size="md" className="ring-0" staffId={l.row.id} photoUrl={l.row.staff.photoUrl} />
-                  {l.status === 'absent' && !l.leave && <i aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 block h-3.5 w-3.5 rounded-full border-2 border-[rgb(var(--background-secondary))] bg-[rgb(var(--state-danger-mark))]" />}
-                </span>
-              }
-              title={l.row.name}
-              meta={meta(l)}
-              control={
-                lockedByLeave(l) ? (
-                  <span className="inline-flex items-center gap-1.5 text-base text-[rgb(var(--text-secondary))]">
-                    <Lock className="h-4 w-4" aria-hidden="true" />
-                    {t('attendance.phone.leave')}
+        <fieldset disabled={saving} className="contents">
+          <GroupedList aria-label={t('attendance.register')} footer={t('attendance.phone.footer')}>
+            {lines.map((l) => (
+              <MobileCardRow
+                key={l.row.id}
+                leading={
+                  <span className="relative block">
+                    <StaffAvatar decorative name={l.row.name || '?'} size="md" className="ring-0" staffId={l.row.id} photoUrl={l.row.staff.photoUrl} />
+                    {l.status === 'absent' && !l.leave && <i aria-hidden="true" className="absolute -bottom-0.5 -right-0.5 block h-3.5 w-3.5 rounded-full border-2 border-[rgb(var(--background-secondary))] bg-[rgb(var(--state-danger-mark))]" />}
                   </span>
-                ) : (
-                  <StatusChoice
-                    aria-label={t('attendance.for', { name: l.row.name })}
-                    value={l.status === 'on_leave' ? null : l.status}
-                    options={options}
-                    onChange={(s) => {
-                      if (s === 'late') {
-                        setLateTime(l.checkIn ?? '')
-                        setLateFor(l)
-                      }
-                      change(l.row.id, { status: s, ...(s !== 'late' && s !== 'present' && { checkIn: undefined }) })
-                    }}
-                  />
-                )
-              }
-            />
-          ))}
-        </GroupedList>
+                }
+                title={l.row.name}
+                meta={meta(l)}
+                control={
+                  lockedByLeave(l) ? (
+                    <span className="inline-flex items-center gap-1.5 text-base text-[rgb(var(--text-secondary))]">
+                      <Lock className="h-4 w-4" aria-hidden="true" />
+                      {t('attendance.phone.leave')}
+                    </span>
+                  ) : (
+                    <StatusChoice
+                      aria-label={t('attendance.for', { name: l.row.name })}
+                      value={l.status === 'on_leave' ? null : l.status}
+                      options={options}
+                      onChange={(s) => {
+                        if (s === 'late') {
+                          setLateTime(l.checkIn ?? '')
+                          setLateFor(l)
+                        }
+                        change(l.row.id, { status: s, ...(s !== 'late' && s !== 'present' && { checkIn: undefined }) })
+                      }}
+                    />
+                  )
+                }
+              />
+            ))}
+          </GroupedList>
+        </fieldset>
       )}
 
       <Sheet
@@ -232,7 +234,7 @@ export function PhoneAttendance() {
         <div className="flex flex-col gap-4">
           {absentNoLeave.map((l) => (
             <Field key={l.row.id} label={l.row.name} controlId={`note-${l.row.id}`}>
-              <Textarea id={`note-${l.row.id}`} value={l.note ?? ''} onChange={(e) => change(l.row.id, { note: e.target.value })} rows={2} maxLength={200} className="text-base" placeholder={t('attendance.phone.notePh')} />
+              <Textarea id={`note-${l.row.id}`} value={l.note ?? ''} onChange={(e) => change(l.row.id, { note: e.target.value })} rows={2} disabled={saving} maxLength={200} className="text-base" placeholder={t('attendance.phone.notePh')} />
             </Field>
           ))}
         </div>

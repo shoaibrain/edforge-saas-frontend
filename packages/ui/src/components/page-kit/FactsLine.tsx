@@ -28,7 +28,8 @@ export interface FactsLineDisclosure {
 export interface FactsLineProps {
   items: ReadonlyArray<FactsLineItem>
   label: string
-  variant?: 'facts' | 'summary'
+  /** `sentence` runs the facts as one wrapping line with "·" between them (canvas `p.facts`). */
+  variant?: 'facts' | 'summary' | 'sentence'
   /** Summary line only. */
   disclosure?: FactsLineDisclosure
   className?: string
@@ -61,6 +62,18 @@ export function FactsLine({ items, label, variant = 'facts', disclosure, classNa
           </button>
         )}
       </div>
+    )
+  }
+  if (variant === 'sentence') {
+    return (
+      <ul aria-label={label} className={cn('m-0 list-none p-0 text-sm text-[rgb(var(--text-secondary))]', className)}>
+        {items.map((f, i) => (
+          <li key={i} className="inline">
+            {i > 0 && <span aria-hidden="true"> · </span>}
+            {f.value !== undefined && <b className="font-semibold tabular-nums text-[rgb(var(--text-primary))]">{f.value}</b>} {f.label}
+          </li>
+        ))}
+      </ul>
     )
   }
   return (

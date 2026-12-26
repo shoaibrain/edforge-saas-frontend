@@ -31,13 +31,17 @@ function subscribe(listener: () => void): () => void {
   return () => store().listeners.delete(listener)
 }
 
-/** A page puts this right under its h1, before the line that says more. */
-export function PageSchoolLine({ className }: { className?: string }) {
+/**
+ * A page puts this right under its h1, before the line that says more. A page
+ * drawn with the name alone after that line (kit Finance `.f-school`) puts it
+ * there and passes `plain`; on a phone the bar then leaves its own line out.
+ */
+export function PageSchoolLine({ className, plain = false }: { className?: string; plain?: boolean }) {
   const offer = useCallback((element: HTMLDivElement) => {
     set([...store().places, element])
     return () => set(store().places.filter((place) => place !== element))
   }, [])
-  return <div ref={offer} data-page-school-line="" className={cn('flex flex-col empty:hidden', className)} />
+  return <div ref={offer} data-page-school-line={plain ? 'plain' : ''} className={cn('flex flex-col empty:hidden', className)} />
 }
 
 /** For the shell: the places pages offer now. */

@@ -10,7 +10,7 @@
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { isCode, isRefusal, readApiError } from '@edforge/api-client'
-import { readDomainCode } from '@edforge/api-client/errors'
+import { isUnansweredWrite, readDomainCode } from '@edforge/api-client/errors'
 import { tenantService, type CreateGradingPeriodDto, type UpdateGradingPeriodDto } from '@/services/tenant.service'
 import { calendarKeys } from '@/hooks/useCalendar'
 import { REFUSAL_SHOWN } from '@/hooks/useWriteErrorToast'
@@ -92,7 +92,8 @@ function updateTermBody(draft: TermDraft, term: PlanTerm): UpdateGradingPeriodDt
 }
 
 /** A refused, conflicting or failed write, in words for the panel: the server's own message for a 409. */
-export function writeErrorKey(err: unknown): { key: 'refused' | 'conflict' | 'stale' | 'failed'; message?: string } {
+export function writeErrorKey(err: unknown): { key: 'refused' | 'conflict' | 'stale' | 'unanswered' | 'failed'; message?: string } {
+  if (isUnansweredWrite(err)) return { key: 'unanswered' }
   if (isRefusal(err)) return { key: 'refused' }
   if (readDomainCode(err) === 'BLOCK_VERSION_CONFLICT') return { key: 'stale' }
   const info = readApiError(err)

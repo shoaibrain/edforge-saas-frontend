@@ -4,7 +4,8 @@
  * parents the widget layout. The roles are e2e's E2E_ROLES.
  */
 import { render, screen, cleanup } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { initI18n } from '@edforge/i18n'
 import type { SchoolRole, UserIdentity } from '@edforge/types'
 import { E2E_ROLES } from '../../../../../e2e/fixtures/role-data.mjs'
 import { useAuthStore } from '../../stores/auth.store'
@@ -12,9 +13,12 @@ import { useAppStore } from '../../stores/app.store'
 import HomePage from '../HomePage'
 
 const layout = vi.hoisted(() => ({ value: 'desktop' as 'phone' | 'tablet' | 'desktop' }))
+const profile = vi.hoisted(() => ({ failed: false, retry: vi.fn() }))
 
 vi.mock('@edforge/ui', async (importOriginal) => ({ ...(await importOriginal<object>()), useBreakpoint: () => layout.value }))
-vi.mock('../../lib/shell-context', () => ({ useOptionalShell: () => null }))
+vi.mock('../../lib/shell-context', () => ({
+  useOptionalShell: () => (profile.failed ? { profileLoadFailed: true, retryProfileLoad: profile.retry } : null),
+}))
 vi.mock('../../components/today/TodayPage', () => ({
   TodayPage: () => <div data-home="today" />,
 }))
@@ -68,6 +72,9 @@ const EXPECTED: Record<string, { kind: 'today' | 'student' | 'portal' }> = {
 
 describe('HomePage: a Home for every role', () => {
   const saved = { auth: useAuthStore.getState(), app: useAppStore.getState() }
+  beforeAll(async () => {
+    await initI18n().changeLanguage('en')
+  })
   beforeEach(() => {
     layout.value = 'desktop'
   })
@@ -90,6 +97,18 @@ describe('HomePage: a Home for every role', () => {
       expect(got.kind).toBe(want.kind)
       cleanup()
     }
+  })
+
+  it('a teacher or parent whose school roles never loaded is told so, not shown an empty Home', () => {
+    profile.failed = true
+    useAuthStore.setState({ user: { id: 'u1', tenantId: 't1', globalRole: 'StandardUser', name: '', email: '', assignments: {} } as unknown as UserIdentity })
+    useAppStore.setState({ activeSchoolId: SCHOOL })
+    expect(home().kind).toBeNull()
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
+    cleanup()
+    signIn('TenantAdmin')
+    expect(home().kind).toBe('today')
+    profile.failed = false
   })
 
   it('an admin with no school yet gets Today, not an old dashboard', () => {

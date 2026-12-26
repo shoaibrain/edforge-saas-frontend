@@ -61,7 +61,7 @@ export interface AcademicsToday {
     classrooms: { taken: number; total: number } | null
   }
   /** Students below the threshold, term to date; null while unknown or not the reader's. */
-  atRisk: { count: number; thisTerm: boolean } | null
+  atRisk: { count: number; thisTerm: boolean } | { failed: true; retry: () => void } | null
   /** Exams ready to publish and their draft cards (null until every one is counted). */
   exams: { ready: number; cards: { count: number; capped: boolean } | null } | null
   /** Students enrolled this year. */
@@ -126,7 +126,8 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
   const counts = rooms && rooms.length > 0 ? scaleCounts(rooms) : null
 
   const termBegun = (periods.data ?? []).some((p) => p.startDate && p.startDate.slice(0, 10) <= today)
-  const atRiskKnown = canAttendance && !!yearId && !alerts.isLoading && !periods.isPending
+  // A count only from a list that was read: a failed or waiting read is not zero students.
+  const atRiskAsked = canAttendance && !!yearId && !periods.isPending
 
   const settling = !!schoolId && (year.isLoading || (canAttendance && !!yearId && (overview.isLoading || openRooms.isLoading)) || dashboard.isLoading)
 
@@ -156,7 +157,13 @@ export function useAcademicsToday(schoolId: string): AcademicsToday {
       students: noSchool ? null : students,
       classrooms: !noSchool && counts ? { taken: counts.taken, total: counts.classrooms } : null,
     },
-    atRisk: atRiskKnown ? { count: alerts.totalAtRiskCount ?? alerts.students.filter((s) => s.attendanceRate != null && s.attendanceRate < LOW_ATTENDANCE_THRESHOLD).length, thisTerm: termBegun } : null,
+    atRisk: !atRiskAsked
+      ? null
+      : alerts.isRead
+        ? { count: alerts.totalAtRiskCount ?? alerts.students.filter((s) => s.attendanceRate != null && s.attendanceRate < LOW_ATTENDANCE_THRESHOLD).length, thisTerm: termBegun }
+        : alerts.isError
+          ? { failed: true, retry: alerts.retry }
+          : null,
     exams: exams && examRead.data ? { ready: buckets.readyIds.length, cards: buckets.cards } : null,
     students: canStudents ? dashboard.totalEnrolled : null,
     grades,

@@ -7,6 +7,7 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
+import { readApiError } from '@edforge/api-client/errors'
 import { useStudentAgreementSummary } from '@edforge/finance-services'
 import type { StudentAgreementSummaryItem } from '@edforge/types'
 import type { ResolvedSettings } from '@edforge/config/resolved-settings'
@@ -114,8 +115,27 @@ export function AccountAgreementCard({
   settings: ResolvedSettings
   format: (amount: number) => string
 }) {
-  const { data } = useStudentAgreementSummary(schoolId, studentId)
-  const items = data?.items ?? []
+  const { t } = useTranslation('payments')
+  const query = useStudentAgreementSummary(schoolId, studentId)
+  // A read that failed, or never ran offline, must not read as "no agreement".
+  const unread = query.data === undefined && (query.isError || query.fetchStatus === 'paused')
+  const status = query.isError ? readApiError(query.error).status : undefined
+  if (unread && status !== 403 && status !== 404) {
+    return (
+      <section
+        aria-label={t('studentAccount.agreement.title')}
+        className="rounded-xl border border-[rgb(var(--border-primary))] bg-[rgb(var(--background-primary))] px-4 py-3"
+      >
+        <p role="alert" className="text-sm text-[rgb(var(--state-danger-fg))]">
+          {t('studentAccount.agreementHistory.failed')}{' '}
+          <button type="button" className="font-semibold underline" onClick={() => void query.refetch()}>
+            {t('studentAccount.agreementHistory.retry')}
+          </button>
+        </p>
+      </section>
+    )
+  }
+  const items = query.data?.items ?? []
   if (items.length === 0) return null
   return (
     <>

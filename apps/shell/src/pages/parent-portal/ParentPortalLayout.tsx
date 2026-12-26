@@ -6,9 +6,11 @@
  * and makes every academics call below it act in the Parent role.
  */
 
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useRef, useState, useEffect } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { useParentChildren, type ChildProfile } from '../../hooks/useParentChildren'
+import { v2FrameOn } from '../../config/nav-v2'
+import { hasV2Page } from '../../config/nav-v2-pages'
 import { Skeleton, Button, EmptyState } from '@edforge/ui'
 import { useTranslation } from '@edforge/i18n'
 import { ChevronDown, Users } from 'lucide-react'
@@ -16,6 +18,7 @@ import { RouteErrorBoundary } from '../../components/layout/ErrorBoundary'
 import { PortalRoleProvider } from '../../lib/portal-role'
 import { PortalAccessError } from '../portal-shared/PortalAccessError'
 import '../../styles/family-portal.css'
+import '../../styles/family-portal-narrow.css'
 import { useFontStylesheets } from '../../lib/font-stylesheets'
 
 // ============================================================================
@@ -44,8 +47,9 @@ export default function ParentPortalLayout() {
   useFontStylesheets('geist', 'fraunces')
   const { t } = useTranslation('portal')
   const { children, isLoading, error, refetch } = useParentChildren()
-  // Family Today shows every child at once; the picker is for the one-child pages.
-  const onToday = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') === '/parent-portal' })
+  // Family Today shows every child at once, and so does the v2 Fees page; the picker is for the one-child pages.
+  const path = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') })
+  const onToday = path === '/parent-portal' || (path === '/parent-portal/fees' && v2FrameOn() && hasV2Page('family-fees', 'parent'))
   // A link from a child's card on Today names the child it is about.
   const asked = useRouterState({ select: (s) => (s.location.search as { child?: unknown }).child })
   const [activeChildId, setActiveChildId] = useState<string | null>(typeof asked === 'string' ? asked : null)
@@ -125,14 +129,25 @@ function ChildSelector({
   onSelect: (id: string) => void
 }) {
   const [isOpen, setIsOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
   const active = children.find((c) => c.studentId === activeChildId)
 
   return (
     <div className="px-6 pt-4 pb-0">
-      <div className="relative">
+      <div
+        className="relative"
+        onKeyDown={(e) => {
+          if (e.key !== 'Escape' || !isOpen) return
+          setIsOpen(false)
+          toggle.current?.focus()
+        }}
+      >
         <button
+          ref={toggle}
+          type="button"
+          aria-expanded={isOpen}
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[rgb(var(--background-secondary))] border border-[rgb(var(--border-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors text-sm"
+          className="flex max-w-full flex-wrap items-center gap-x-2 px-3 py-2 text-left rounded-lg bg-[rgb(var(--background-secondary))] border border-[rgb(var(--border-primary))] hover:bg-[rgb(var(--background-tertiary))] transition-colors text-sm"
         >
           <span className="font-medium text-[rgb(var(--text-primary))]">
             {active ? `${active.firstName} ${active.lastName}` : 'Select child'}
@@ -148,10 +163,12 @@ function ChildSelector({
         {isOpen && (
           <>
             <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)} />
-            <div className="absolute top-full left-0 mt-1 z-20 bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-lg shadow-lg min-w-60">
+            <div className="absolute top-full left-0 mt-1 z-20 bg-[rgb(var(--background-primary))] border border-[rgb(var(--border-primary))] rounded-lg shadow-lg min-w-[min(15rem,100%)] max-w-full">
               {children.map((child) => (
                 <button
                   key={child.studentId}
+                  type="button"
+                  aria-current={child.studentId === activeChildId || undefined}
                   onClick={() => {
                     onSelect(child.studentId)
                     setIsOpen(false)

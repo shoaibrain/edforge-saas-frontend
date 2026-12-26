@@ -24,7 +24,7 @@ import { getSchoolContext } from '@edforge/config/school-context-channel'
 import { adMonthName, DAY_NAMES_EN, DAY_NAMES_NE } from './calendar/names'
 import { nepaliClock } from './calendar/period-day'
 
-export type SchoolDateStyle = 'long' | 'medium' | 'monthDay' | 'weekday' | 'numeric'
+export type SchoolDateStyle = 'long' | 'medium' | 'monthDay' | 'monthDayLong' | 'weekday' | 'numeric'
 
 export interface SchoolDateOptions {
   /** 'bikram_sambat' or 'gregorian'. Defaults to the workspace calendar. */
@@ -159,6 +159,7 @@ function adText(day: string, style: SchoolDateStyle, ne: boolean, dateFormat: st
 function enText(day: string, style: SchoolDateStyle): string {
   const options: Intl.DateTimeFormatOptions =
     style === 'monthDay' ? { month: 'short', day: 'numeric' }
+      : style === 'monthDayLong' ? { month: 'long', day: 'numeric' }
       : style === 'medium' ? { year: 'numeric', month: 'short', day: 'numeric' }
         : { year: 'numeric', month: 'long', day: 'numeric' }
   return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(utcMidnight(day))
@@ -219,14 +220,14 @@ function bsText(bs: { year: number; month: number; day: number }, day: string, s
     return digits(`${bs.year}/${String(bs.month).padStart(2, '0')}/${String(bs.day).padStart(2, '0')}`, ne)
   }
   const month = getBsMonthNames(ne ? 'ne' : 'en')[bs.month - 1]
-  const text = digits(style === 'monthDay' ? `${bs.day} ${month}` : `${bs.day} ${month} ${bs.year}`, ne)
+  const text = digits(style === 'monthDay' || style === 'monthDayLong' ? `${bs.day} ${month}` : `${bs.day} ${month} ${bs.year}`, ne)
   return style === 'weekday' ? `${weekdayName(day, ne)}, ${text}` : text
 }
 
 /** The Gregorian date shown after a Bikram Sambat one: "Nov 24" beside a day, "Nov 24, 2026" beside a full date. */
 function secondaryStyle(style: SchoolDateStyle): SchoolDateStyle {
   if (style === 'numeric') return 'numeric'
-  return style === 'monthDay' || style === 'weekday' ? 'monthDay' : 'medium'
+  return style === 'monthDay' || style === 'monthDayLong' || style === 'weekday' ? 'monthDay' : 'medium'
 }
 
 /**

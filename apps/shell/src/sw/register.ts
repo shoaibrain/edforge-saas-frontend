@@ -13,8 +13,10 @@ import { OPEN_NOTICE } from './push'
 import { cachesToPurgeOnSignOut } from './strategy'
 
 export const UPDATE_TOAST_ID = 'edforge-sw-update'
+/** How often a reopened app looks for a release: hourly at most, for one small file. */
+export const UPDATE_CHECK_MS = 60 * 60 * 1000
 
-type Registration = Pick<ServiceWorkerRegistration, 'waiting' | 'installing' | 'addEventListener'>
+type Registration = Pick<ServiceWorkerRegistration, 'waiting' | 'installing' | 'addEventListener' | 'update'>
 interface Container {
   controller: ServiceWorker | null
   register(url: string, opts?: RegistrationOptions): Promise<Registration>
@@ -94,6 +96,13 @@ export async function registerServiceWorker({
       next?.addEventListener('statechange', () => {
         if (next.state === 'installed' && sw.controller) onUpdate()
       })
+    })
+    // An installed app is reopened for days without loading a page, so the browser never looks by itself.
+    let checked = Date.now()
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || Date.now() - checked < UPDATE_CHECK_MS) return
+      checked = Date.now()
+      void reg.update().catch(() => undefined)
     })
     return reg
   } catch (err) {

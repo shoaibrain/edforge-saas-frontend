@@ -212,7 +212,12 @@ function readRouter(file, src) {
 export const shape = (route) => route.replace(/\$[A-Za-z_]\w*/g, '$').replace(/(.)\/$/, '$1')
 
 export function approvedRoutes(places) {
-  return new Set((places.places ?? []).filter((p) => p.status === 'approved' && p.route).map((p) => shape(p.route)))
+  const pages = (places.places ?? []).filter((p) => p.status === 'approved' && p.route).map((p) => p.route)
+  // A view can name its own address (the shared kits have no status of their own, only their views).
+  const views = [...(places.places ?? []), ...(places.kits ?? [])]
+    .filter((p) => (p.status ?? 'approved') === 'approved')
+    .flatMap((p) => (p.views ?? []).filter((v) => v.status === 'approved' && v.route).map((v) => v.route))
+  return new Set([...pages, ...views].map((route) => shape(route.split('?')[0])))
 }
 
 export const routeHash = (route) => createHash('sha256').update(shape(route)).digest('hex')

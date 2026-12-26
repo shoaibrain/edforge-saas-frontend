@@ -21,6 +21,8 @@ import { at } from './day'
 const SCHOOL = SAMPLE.school.id
 const TODAY = SAMPLE.now.date
 const SINCE = SAMPLE.year.startDate
+/** A Grade 12 stay has its end set: the night before the year's leaving day. */
+const LAST_NIGHT = '2027-06-11'
 const stamp = { createdAt: at(SINCE, '08:00'), updatedAt: at(SINCE, '08:00') }
 const id = (kind: string, n: number) => relatedId(SCHOOL, `${kind}${String(n).padStart(6, '0')}`)
 
@@ -68,7 +70,7 @@ function house(h: (typeof HOUSES)[number]) {
         if (!sleeper) return { bed }
         const s = studentNamed(sleeper)
         const residencyId = id('e3', h.n * 1000 + r * 10 + b)
-        stays.push({ residencyId, schoolId: SCHOOL, studentId: s.id, residenceId, roomId, bed, startDate: SINCE, status: 'active', ...stamp })
+        stays.push({ residencyId, schoolId: SCHOOL, studentId: s.id, residenceId, roomId, bed, startDate: SINCE, status: 'active', ...(s.gradeLevel === '12' && { endDate: LAST_NIGHT }), ...stamp })
         return { bed, residencyId, studentId: s.id, studentName: name(s) }
       }),
     }

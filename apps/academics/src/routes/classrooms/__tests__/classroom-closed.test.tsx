@@ -117,7 +117,7 @@ describe('a closed classroom on the classroom page', () => {
     renderPage()
     expect(screen.queryByText('Closed on day 2026-11-20')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Reopen classroom' })).not.toBeInTheDocument()
-    expect(screen.getByText('People tab editable')).toBeInTheDocument()
+    expect(await screen.findByText('People tab editable')).toBeInTheDocument()
     expect(await menuItems()).toEqual(['Edit classroom', 'Roster PDF', 'Delete'])
   })
 

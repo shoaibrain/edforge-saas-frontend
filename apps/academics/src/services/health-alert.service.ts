@@ -9,6 +9,13 @@ export interface HealthAlertItem {
   updatedByName?: string
 }
 
+/** Every alert this reader may see at the school. An answer without the list is a failed read, never an empty one. */
+export async function listHealthAlerts(schoolId: string): Promise<HealthAlertItem[]> {
+  const res = await apiGet<{ items: HealthAlertItem[] }>(`/academics/schools/${schoolId}/health-alerts`)
+  if (!Array.isArray(res?.items)) throw new Error('health alerts: no list in the answer')
+  return res.items
+}
+
 /** GET /academics/schools/:schoolId/health-alerts?studentId= */
 export async function getHealthAlert(schoolId: string, studentId: string): Promise<HealthAlertItem | null> {
   const res = await apiGet<{ items: HealthAlertItem[] }>(`/academics/schools/${schoolId}/health-alerts`, { studentId })

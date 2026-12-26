@@ -17,6 +17,8 @@ import { useParentPortal } from './ParentPortalLayout'
 import { useStudentSections } from '../../hooks/useStudentSections'
 import { usePortalBellSchedule, type BellSchedulePeriod } from '../../hooks/usePortalBellSchedule'
 import { NoActiveChild } from '../portal-shared/NoActiveChild'
+import { PortalLoadFailed } from '../portal-shared/PortalLoadFailed'
+import '../../styles/parent-schedule.css'
 import { PortalPickupInfo } from '../portal-shared/PortalPickupInfo'
 import { PortalWeekTimetable } from '../portal-shared/PortalWeekTimetable'
 import { PortalDatedWeek } from '../portal-shared/PortalDatedWeek'
@@ -70,9 +72,9 @@ function ParentScheduleContent({
   schoolName?: string
   academicYearId?: string
 }) {
-  const { data: sections, isLoading: sectionsLoading } =
+  const { data: sections, isLoading: sectionsLoading, isError: sectionsError, refetch: refetchSections } =
     useStudentSections(studentId, schoolId, { academicYearId })
-  const { data: bellSchedules, isLoading: bellLoading } =
+  const { data: bellSchedules, isLoading: bellLoading, isError: bellError, refetch: refetchBells } =
     usePortalBellSchedule(schoolId)
 
   const loading = sectionsLoading || bellLoading
@@ -167,23 +169,28 @@ function ParentScheduleContent({
 
   const hasTimetableContent = timetableSlots.length > 0 && timetableBlocks.length > 0
 
+  if ((sectionsError && !sections) || (bellError && !bellSchedules)) {
+    return (
+      <div className="fp-content">
+        <h1 className="fp-page-title mb-10">
+          {childName}&apos;s <em>week.</em>
+        </h1>
+        <div className="mt-10">
+          <PortalLoadFailed onRetry={() => { void refetchSections(); void refetchBells() }} />
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="fp-content">
       {/* Header */}
       <div className="flex items-start justify-between mb-8">
-        <div style={{ maxWidth: 540 }}>
+        <div className="fp-week-head">
           <h1 className="fp-page-title mb-4">
             {childName}&apos;s <em>week.</em>
           </h1>
-          <p
-            style={{
-              color: 'var(--fp-ink-2)',
-              fontSize: 13,
-              lineHeight: 1.5,
-              opacity: 0.9,
-              fontFamily: 'var(--fp-font-sans)',
-            }}
-          >
+          <p className="fp-week-lede">
             {summaryLine}
           </p>
         </div>
@@ -195,31 +202,17 @@ function ParentScheduleContent({
 
       {/* Week Title & Print Action */}
       <div className="flex items-center justify-between mb-6">
-        <h2 style={{ fontFamily: 'var(--fp-font-display)', fontSize: 24, fontWeight: 500, color: 'var(--fp-ink)' }}>
+        <h2 className="fp-week-title">
           This week{' '}
           {schoolName && (
-            <em style={{ fontStyle: 'italic', color: 'var(--fp-ink-3)', fontWeight: 400 }}>
-              at {schoolName}
-            </em>
+            <em>at {schoolName}</em>
           )}
         </h2>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={() => window.print()}
-            style={{
-              padding: '8px 16px',
-              background: 'var(--fp-paper)',
-              border: '1px solid var(--fp-hairline)',
-              borderRadius: 99,
-              fontSize: 11,
-              fontFamily: 'var(--fp-font-sans)',
-              fontWeight: 500,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              cursor: 'pointer',
-            }}
+            className="fp-print-button"
           >
             <Printer size={14} /> Print
           </button>
@@ -236,19 +229,8 @@ function ParentScheduleContent({
             weekStartDate={weekStartDate}
           />
         ) : (
-          <div
-            style={{
-              minHeight: 240,
-              padding: 32,
-              background: 'var(--fp-paper-2)',
-              borderRadius: 'var(--fp-r-xl)',
-              border: '1px solid var(--fp-hairline)',
-              display: 'grid',
-              placeItems: 'center',
-              textAlign: 'center',
-            }}
-          >
-            <span style={{ color: 'var(--fp-ink-3)', fontSize: 14 }}>
+          <div className="fp-week-empty">
+            <span>
               {loading
                 ? 'Loading schedule...'
                 : `No timetable published yet for ${childName}. Classes will appear here once scheduled by the school.`}
@@ -260,8 +242,8 @@ function ParentScheduleContent({
       {/* Enrolled Courses */}
       <div className="mt-16">
         <div className="flex justify-between items-end mb-6">
-          <h2 style={{ fontFamily: 'var(--fp-font-display)', fontSize: 26, fontWeight: 400 }}>
-            Courses <em style={{ fontStyle: 'italic', fontWeight: 300, color: 'var(--fp-ink-3)' }}>&amp; teachers</em>
+          <h2 className="fp-courses-title">
+            Courses <em>&amp; teachers</em>
           </h2>
         </div>
 
@@ -286,16 +268,7 @@ function ParentScheduleContent({
             })}
           </div>
         ) : (
-          <div
-            style={{
-              padding: 24,
-              background: 'var(--fp-paper-2)',
-              borderRadius: 'var(--fp-r-xl)',
-              border: '1px solid var(--fp-hairline)',
-              color: 'var(--fp-ink-3)',
-              fontSize: 14,
-            }}
-          >
+          <div className="fp-courses-empty">
             {loading
               ? 'Loading courses...'
               : `No courses are assigned to ${childName} for the current term yet.`}

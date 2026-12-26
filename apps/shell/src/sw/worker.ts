@@ -132,7 +132,7 @@ export function startWorker(scope: WorkerScope, { build, kill = false }: WorkerO
     const decision = decide({ url: req.url, method: req.method, mode: req.mode, authorized: req.headers.has('Authorization') }, scope.location.origin)
     if (decision === 'network') return
     if (decision === 'navigate') event.respondWith(navigate(scope, req, precache))
-    else if (decision === 'static') event.respondWith(cacheFirst(scope, req, runtime))
+    else if (decision === 'static') event.respondWith(cacheFirst(scope, req, runtime, precache))
     else event.respondWith(fromPrecache(scope, req, precache))
   })
 }
@@ -146,9 +146,10 @@ async function navigate(scope: WorkerScope, req: Request, precache: string): Pro
   }
 }
 
-async function cacheFirst(scope: WorkerScope, req: Request, runtime: string): Promise<Response> {
+async function cacheFirst(scope: WorkerScope, req: Request, runtime: string, precache: string): Promise<Response> {
   const cache = await scope.caches.open(runtime)
-  const hit = await cache.match(req)
+  // The entry chunks are hashed files too, but install keeps them in the precache.
+  const hit = (await cache.match(req)) ?? (await (await scope.caches.open(precache)).match(req))
   if (hit) return hit
   const res = await scope.fetch(req)
   if (isCacheable(res)) await cache.put(req, res.clone())

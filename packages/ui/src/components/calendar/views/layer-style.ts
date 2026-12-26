@@ -22,4 +22,4 @@ export const NEUTRAL_BADGE = 'bg-[color-mix(in_srgb,rgb(var(--text-secondary))_2
 
 /** Absence is hatched, never a colour. */
 export const HATCH =
-  'bg-background-secondary bg-[image:repeating-linear-gradient(135deg,color-mix(in_srgb,rgb(var(--text-secondary))_24%,transparent)_0_1.5px,transparent_1.5px_6px)] shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,rgb(var(--text-secondary))_40%,transparent)] dark:bg-[image:repeating-linear-gradient(135deg,color-mix(in_srgb,rgb(var(--text-secondary))_16%,transparent)_0_1.5px,transparent_1.5px_6px)]'
+  'bg-background-secondary bg-[image:repeating-linear-gradient(135deg,color-mix(in_srgb,rgb(var(--text-secondary))_24%,transparent)_0_1.5px,transparent_1.5px_6px),none] shadow-[inset_0_0_0_0.5px_color-mix(in_srgb,rgb(var(--text-secondary))_40%,transparent)] dark:bg-[image:repeating-linear-gradient(135deg,color-mix(in_srgb,rgb(var(--text-secondary))_16%,transparent)_0_1.5px,transparent_1.5px_6px),none]'

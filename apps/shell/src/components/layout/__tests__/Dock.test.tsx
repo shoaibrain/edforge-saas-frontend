@@ -242,7 +242,7 @@ describe('Search (DK-13)', () => {
     cleanup()
     chrome.release()
     chrome = null
-    at('/finance/payments/record')
+    at('/finance/counter')
     renderDock()
     expect(document.querySelector('[data-dock]')).toBeNull()
     expect(dockOwnsSearch()).toBe(false)
@@ -566,7 +566,7 @@ describe('The account sheet is there on every level (#760)', () => {
     ['Level 1', '/home', {}],
     ['Level 2', '/academics', {}],
     ['pushed', '/academics/setup/day', {}],
-    ['hidden', '/finance/payments/record', {}],
+    ['hidden', '/finance/counter', {}],
   ])('%s keeps one sheet mounted, so a set-up row or "‹ Account" can open it', (_level, path, search) => {
     at(path, ADMIN, { search })
     renderDock()
@@ -594,7 +594,7 @@ describe('The account sheet is there on every level (#760)', () => {
 describe('Hidden', () => {
   it.each([
     ['/academics/classrooms/cls-1', { mode: 'attendance' }],
-    ['/finance/payments/record', {}],
+    ['/finance/counter', {}],
   ])('the task screen %s has no dock', (path, search) => {
     at(path, ADMIN, { search })
     renderDock()
@@ -967,6 +967,19 @@ describe('A v2 list or record lays its own pieces in the dock (DK-16, kit contex
       expect(row()).not.toHaveAttribute('inert')
       expect(screen.getByRole('button', { name: 'Name, ID or parent' })).toHaveFocus()
       expect(onFinding).toHaveBeenLastCalledWith(false)
+    })
+
+    it('a search already in the address opens the field with its words, unfocused; Cancel clears it', () => {
+      const onChange = vi.fn()
+      v2('/academics/students', PRINCIPAL)
+      says(students({ value: 'Sull', matches: 2, onChange }))
+      renderDock()
+      expect(field()).toHaveValue('Sull')
+      expect(field()).not.toHaveFocus()
+      expect(card()).toHaveTextContent('2 matches in this list')
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel search' }))
+      expect(onChange).toHaveBeenLastCalledWith('')
+      expect(field()).not.toBeInTheDocument()
     })
 
     it('says how many match, and offers the whole school with the words typed', () => {

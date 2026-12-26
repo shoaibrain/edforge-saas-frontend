@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import type { V2PageSource } from '../../../config/nav-v2-pages'
 
-const state = vi.hoisted(() => ({ user: null as Record<string, unknown> | null, v2: true }))
-vi.mock('../../../stores/auth.store', () => ({ useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: state.user }) }))
-vi.mock('../../../stores/app.store', () => ({ useAppStore: (selector: (s: unknown) => unknown) => selector({ activeSchoolId: 'school-1' }) }))
+const state = vi.hoisted(() => ({ user: null as Record<string, unknown> | null, v2: true, school: 'school-1' as string | null }))
+vi.mock('../../../stores/auth.store', () => ({ useAuthStore: Object.assign((selector: (s: unknown) => unknown) => selector({ user: state.user }), { getState: () => ({ user: state.user }) }) }))
+vi.mock('../../../stores/app.store', () => ({ useAppStore: Object.assign((selector: (s: unknown) => unknown) => selector({ activeSchoolId: state.school }), { getState: () => ({ activeSchoolId: state.school }) }) }))
 vi.mock('../../../config/nav-v2', async (actual) => ({ ...(await actual<object>()), v2FrameOn: () => state.v2 }))
 
 import { placePage } from '../PlacePage'
@@ -45,7 +45,30 @@ describe('placePage: a place route renders its v2 page for the roles it is built
     expect(screen.getByText("today's page")).toBeInTheDocument()
   })
 
-  it("keeps the route component's preload", () => {
-    expect(placePage('today', Before, SOURCE).preload).toBe(Before.preload)
+  describe('preload fetches only the page that will show', () => {
+    const load = vi.fn(async () => ({ default: () => <p>the v2 Today</p> }))
+    const Today = placePage('today', Before, { roles: { today: ['teacher'] }, loaders: { today: load } })
+    const preload = async (user: typeof TEACHER | typeof PARENT, v2: boolean, school: string | null = 'school-1') => {
+      Object.assign(state, { user, v2, school })
+      load.mockClear()
+      Before.preload.mockClear()
+      await Today.preload?.()
+      state.school = 'school-1'
+      return { v2Page: load.mock.calls.length, oldPage: Before.preload.mock.calls.length }
+    }
+
+    it('the v2 page alone for a role that gets it', async () => {
+      expect(await preload(TEACHER, true)).toEqual({ v2Page: 1, oldPage: 0 })
+    })
+
+    it('the old page alone for a role without a v2 page, or with v2Frame off', async () => {
+      expect(await preload(PARENT, true)).toEqual({ v2Page: 0, oldPage: 1 })
+      expect(await preload(TEACHER, false)).toEqual({ v2Page: 0, oldPage: 1 })
+    })
+
+    it('neither while the school, or the job at it, is not known yet', async () => {
+      expect(await preload(TEACHER, true, null)).toEqual({ v2Page: 0, oldPage: 0 })
+      expect(await preload({ ...TEACHER, assignments: {} } as unknown as typeof TEACHER, true)).toEqual({ v2Page: 0, oldPage: 0 })
+    })
   })
 })

@@ -74,6 +74,18 @@ describe('RouteErrorBoundary (S1-13)', () => {
     expect(await screen.findByText('Students')).toBeInTheDocument()
   })
 
+  it('offline, a page file that will not load is a lost connection, not a new version', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    thrown = Object.assign(new Error('Loading chunk 12 failed.'), { name: 'ChunkLoadError' })
+    renderThrowingRoute()
+    expect(await screen.findByRole('heading', { name: "This page couldn't open" })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Check your connection')
+    expect(screen.queryByText('A new version of EdForge is ready')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(window.location.reload).toHaveBeenCalled()
+    online.mockRestore()
+  })
+
   it('logs the error name, route id and build id, and no user data', async () => {
     thrown = Object.assign(new TypeError(PERSONAL), { config: { data: '{"phone":"9841000002"}' } })
     renderThrowingRoute()

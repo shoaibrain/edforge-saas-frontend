@@ -7,7 +7,7 @@
  * the archetype. BS conversion is the shared converter; there is no second one.
  */
 import { getBsMonthNames } from '@aibrains/shared-types'
-import { adMonthName, adMonthShort, bsMonthName, bsOf, formatSchoolDate, localDigits } from '@edforge/date-utils'
+import { adMonthName, adMonthShort, bsMonthName, bsOf, formatSchoolDate, localDigits, schoolDayOf } from '@edforge/date-utils'
 
 export type CalendarKind = 'bs' | 'ad'
 
@@ -23,9 +23,14 @@ export function calendarKind(calendarSystem: string | null | undefined): Calenda
   return calendarSystem === 'bikram_sambat' ? 'bs' : 'ad'
 }
 
-/** The calendar month an ISO date (YYYY-MM-DD, or a datetime's date part) falls in. */
+/** A date as written; a stored moment as the day it was in the school's time zone, never cut at UTC. */
+function dayOf(value: string): string {
+  return schoolDayOf(value) ?? value
+}
+
+/** The calendar month a date, or a stored moment in the school's zone, falls in. */
 export function monthOf(isoDate: string, kind: CalendarKind): CalendarMonth {
-  const day = isoDate.slice(0, 10)
+  const day = dayOf(isoDate)
   if (kind === 'bs') {
     const bs = bsOf(day)
     if (bs) return { year: bs.year, month: bs.month }
@@ -77,7 +82,7 @@ export function sameMonth(a: CalendarMonth, b: CalendarMonth): boolean {
 
 /** A day as the school reads it: "10 Mangsir 2083" on BS, "November 24, 2026" otherwise; Nepali digits in Nepali. */
 export function dayLabel(isoDate: string, kind: CalendarKind, locale: 'en' | 'ne' = 'en'): string {
-  const day = isoDate.slice(0, 10)
+  const day = dayOf(isoDate)
   const bs = kind === 'bs' ? bsOf(day) : null
   if (bs) return localDigits(`${bs.day} ${monthName({ year: bs.year, month: bs.month }, 'bs', locale)} ${bs.year}`, locale)
   const at = new Date(`${day}T00:00:00Z`)
@@ -88,8 +93,9 @@ export function dayLabel(isoDate: string, kind: CalendarKind, locale: 'en' | 'ne
 
 /** The Gregorian day in short, for the line under a BS date: "Nov 24". */
 export function adShort(isoDate: string, locale: 'en' | 'ne' = 'en'): string {
-  const at = new Date(`${isoDate.slice(0, 10)}T00:00:00Z`)
+  const day = dayOf(isoDate)
+  const at = new Date(`${day}T00:00:00Z`)
   if (Number.isNaN(at.getTime())) return ''
-  if (locale === 'ne') return formatSchoolDate(isoDate.slice(0, 10), 'monthDay', { calendar: 'gregorian', language: locale })
+  if (locale === 'ne') return formatSchoolDate(day, 'monthDay', { calendar: 'gregorian', language: locale })
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(at)
 }

@@ -40,8 +40,8 @@
 
 /* The sheet's title sits a little further from the back circle in this view, and its scrim is lighter so a change shows live behind it. */
 .am-sh.am-disp { gap: 10px; }
-html:has(.am-dview) { --sheet-scrim-bg: rgb(var(--background-overlay) / .12); }
-html:is(.dark, [data-theme^="dark"]):has(.am-dview) { --sheet-scrim-bg: rgb(var(--background-overlay) / .24); }
+html:has(.am-dview) { --sheet-scrim-opacity: .12; }
+html:is(.dark, [data-theme^="dark"]):has(.am-dview) { --sheet-scrim-opacity: .24; }
 html:has(.am-dview) [data-account-scrim] { opacity: .12; }
 html:is(.dark, [data-theme^="dark"]):has(.am-dview) [data-account-scrim] { opacity: .24; }
 .am-dview .am-rows { margin-top: 2px; }

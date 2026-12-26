@@ -19,6 +19,7 @@
  * under the line, and the module of the role's dock whose page you are on open
  * in place with its pages.
  */
+import { useAssigned } from '../../config/place-assignments'
 import { Fragment, useMemo, type ComponentProps, type ReactNode } from 'react'
 import { useLinkProps, useRouterState } from '@tanstack/react-router'
 import { Home } from 'lucide-react'
@@ -37,6 +38,7 @@ import { roleLineOf } from '../../lib/shell-people'
 import { AccountMenu } from './AccountMenu'
 import { SidebarSchoolHead } from './SchoolSwitcher'
 import './sidebar.css'
+import { navTarget } from '@/lib/nav-target'
 
 function PlaceIcon({ item, on }: { item: NavItem; on: boolean }) {
   if (item.glyph && hasPlaceGlyph(item.glyph)) return <PlaceGlyph id={item.glyph} on={on} />
@@ -61,7 +63,7 @@ function Named({ folded, label, children }: { folded: boolean; label: string; ch
  * selected; here only `on` says which row is the page.
  */
 function SideLink({ to, on, ...rest }: Omit<ComponentProps<'a'>, 'href'> & { to: string; on: boolean }) {
-  const { 'aria-current': _routerCurrent, 'data-status': _routerStatus, className: _routerClass, ...link } = useLinkProps({ to }) as ComponentProps<'a'> & { 'data-status'?: string }
+  const { 'aria-current': _routerCurrent, 'data-status': _routerStatus, className: _routerClass, ...link } = useLinkProps(navTarget(to) as never) as ComponentProps<'a'> & { 'data-status'?: string }
   return <a {...link} {...rest} aria-current={on ? 'page' : undefined} />
 }
 
@@ -130,6 +132,7 @@ function You() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
   const avatarSrc = useCurrentUserAvatar()
+  useAssigned()
   if (!user) return null
   const name = user.displayName || user.name
   const role = roleLineOf(user, schoolId, undefined, t)
@@ -182,6 +185,7 @@ function useV2Side(): { side: V2Side; items: ReadonlyMap<string, NavItem>; needs
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
+  useAssigned()
   const role = v2FrameOn() ? v2Role(user, schoolId) : null
   const groups = useSecureNavGroups(role ? v2NavGroups(role) : NONE)
   const items = useMemo(() => new Map(groups.flatMap((g) => g.items).map((item) => [item.id, item])), [groups])

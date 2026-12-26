@@ -37,10 +37,13 @@ export interface Drawer {
 
 const ORDER: readonly Method[] = ['cash', 'card', 'online', 'cheque', 'bank']
 
+/** A payment saved with only its day has no clock time to show. */
+export const hasTime = (stamp: string | null | undefined): stamp is string => !!stamp?.includes('T')
+
 export function drawerOf(taken: readonly PaymentFacts[]): Drawer {
   return {
     by: ORDER.map((method) => ({ method, count: taken.filter((p) => methodOf(p.gateway) === method).length })).filter((b) => b.count > 0),
-    since: taken.reduce<string | undefined>((first, p) => (p.paidAt && (!first || p.paidAt < first) ? p.paidAt : first), undefined),
+    since: taken.reduce<string | undefined>((first, p) => (hasTime(p.paidAt) && (!first || p.paidAt < first) ? p.paidAt : first), undefined),
   }
 }
 

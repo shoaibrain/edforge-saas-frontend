@@ -15,6 +15,13 @@ vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(.
 vi.mock('../../../../hooks', () => ({
   useUpdateStudent: () => ({ mutateAsync: mutateAsyncSpy, isPending: false }),
 }))
+// The guardians are read again before a save.
+const readStudent = vi.fn()
+vi.mock('../../../../services/academics.service', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getStudent: (...a: unknown[]) => readStudent(...a),
+}))
+vi.mock('../../../../stores/app.store', () => ({ useActiveSchoolId: () => 'sch-1' }))
 vi.mock('@edforge/forms', () => ({
   useTenantContext: () => ({ archetype: 'PABSON', country: 'NPL' }),
 }))
@@ -35,6 +42,7 @@ const student = { studentId: 's-1', fullName: 'Test Student', guardians: [] } as
 
 describe('AddGuardianModal', () => {
   beforeEach(() => {
+    readStudent.mockReset().mockResolvedValue(student)
     cleanup()
     mutateAsyncSpy.mockClear()
     toastSuccess.mockClear()
@@ -86,5 +94,18 @@ describe('AddGuardianModal', () => {
     const omitted = { studentId: 's-1', fullName: 'Test Student', withheldFields: ['guardians'] } as unknown as StudentProfileResponseDto
     const { container } = render(<AddGuardianModal open onClose={() => {}} student={omitted} />)
     expect(container.querySelector('form')).toBeNull()
+  })
+
+  it('adds to the guardians as they are now, not as the page opened', async () => {
+    const sita = { guardianId: 'g-9', firstName: 'Sita', lastName: 'Thapa' }
+    readStudent.mockResolvedValue({ ...student, guardians: [sita] })
+    const { container } = render(<AddGuardianModal open onClose={() => {}} student={student} />)
+    const field = (name: string) => container.querySelector(`input[name="${name}"]`) as HTMLInputElement
+    fireEvent.change(field('firstName'), { target: { value: 'Bimala' } })
+    fireEvent.change(field('lastName'), { target: { value: 'Thapa' } })
+    fireEvent.change(field('phone'), { target: { value: '9800000001' } })
+    fireEvent.submit(container.querySelector('form')!)
+    await waitFor(() => expect(mutateAsyncSpy).toHaveBeenCalled())
+    expect(mutateAsyncSpy.mock.calls[0][0].data.guardians).toEqual([sita, expect.objectContaining({ firstName: 'Bimala' })])
   })
 })

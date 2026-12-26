@@ -285,7 +285,7 @@ function Segment({ metric }: { metric: StatMetric }) {
             ) : null}
           </span>
         ) : null}
-        <span className="truncate text-2xs font-semibold uppercase tracking-wider text-[rgb(var(--text-tertiary))]">
+        <span className="min-w-0 text-xs font-semibold text-[rgb(var(--text-tertiary))]">
           {metric.shortLabel ? (
             <>
               <span className="phone:hidden">{metric.label}</span>

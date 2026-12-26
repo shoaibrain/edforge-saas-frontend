@@ -1,16 +1,16 @@
 /**
- * People › Leave (/people/leave?whose&month&view&dept&rec&who&day): who is away,
+ * People › Leave (/people/leave?whose&month&view&dept&rec&who&day&req): who is away,
  * when, and what is still asked.
  *
  * Staff: what waits for an answer and who is away today, beside the month (a
  * phone reads the month by week, under the list). The principal and an
- * organization admin decide and record leave; a vice principal reads. A row
- * opens the person's own leave, where a request is answered. The school's
+ * organization admin decide and record leave; a vice principal reads. A request
+ * that waits opens beside the board; any other row opens the person's own leave. The school's
  * leave is read once around today, and once more for a month outside that
  * (`useBoardLeave`). The students' leave is `StudentLeave`, the viewer's own
  * is `MyLeave`; `useWhoseLeave` says who is offered which.
  */
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
@@ -20,18 +20,17 @@ import { EmptyLine, ErrorState, InlineAlert, MobilePageFrame, NoAccess, OfflineL
 import { useActiveSchoolId } from '../stores/app.store'
 import { usePeopleRoster, useSchoolDays } from '../hooks/usePeopleData'
 import { useBoardLeave } from '../hooks/useBoardLeave'
-import { useRecordLeave } from '../hooks/useLeaveDecisions'
 import { useStaffRights } from '../hooks/useStaffRights'
 import { useWhoseLeave } from '../hooks/useWhoseLeave'
 import { MANY_WAITING, awayRows, calendarKindOf, departmentsOf, inDepartment, leaveEnd, leaveRows, leaveStart, leaveSummary, monthLabel, monthName, schoolMonthOf, waitingRows, type LeaveRow, type LeaveSearch } from '../lib/people'
 import { LeaveFrame, type WhoseChoice } from '../components/leave/LeaveFrame'
+import { DecideLeave } from '../components/leave/DecideLeave'
 import { AwayToday, WaitingList } from '../components/leave/LeaveLists'
 import { LeaveGrid, LeaveMonth } from '../components/leave/LeaveMonth'
 import { useLeaveWords } from '../components/leave/leave-words'
 import { MyLeave } from '../components/leave/MyLeave'
 import { StudentLeave } from '../components/leave/StudentLeave'
-import { RecordLeave, type RecordLeaveInput } from '../components/leave/RecordLeave'
-import { PhoneRecordLeave } from './phone/PhoneRecordLeave'
+import { RecordLeave } from '../components/leave/RecordLeave'
 
 const QUIET_BUTTON = 'ef-btn bg-[rgb(var(--background-tertiary))] text-[rgb(var(--text-primary))] touch:text-base touch:leading-5.5'
 
@@ -53,24 +52,21 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   const schoolDays = useSchoolDays(schoolId)
   const read = useBoardLeave(schoolId, month, today, true)
   const roster = usePeopleRoster(schoolId, { leave: true })
-  const recorder = useRecordLeave()
-  const { forget } = recorder
   const recording = !!search.rec && canDecideLeave
-  useEffect(() => {
-    if (!recording) forget()
-  }, [recording, forget])
+  const [answered, setAnswered] = useState<string>()
 
   const set = (patch: Partial<LeaveSearch>) => void navigate({ to: '/leave', search: (prev: Record<string, unknown>) => ({ ...prev, ...patch }), replace: true })
-  const record = () => set({ rec: true, who: undefined, day: undefined })
+  const record = () => set({ rec: true, who: undefined, day: undefined, req: undefined })
   const closeRecord = () => set({ rec: undefined, who: undefined, day: undefined })
-  const save = async (input: RecordLeaveInput) => {
-    if (await recorder.submit(input, true)) closeRecord()
-  }
 
   const { leaves, closures } = read
   const rows = useMemo(() => leaveRows({ leaves, today, schoolDays, closures }), [leaves, today, schoolDays, closures])
   const waiting = waitingRows(rows)
   const away = awayRows(rows)
+  const request = recording ? undefined : waiting.find((r) => r.leave.leaveId === search.req)
+  // Just answered: marked, and Record leave quiet, until the list comes back without it.
+  const settling = !recording && !request ? waiting.find((r) => r.leave.leaveId === answered)?.leave.leaveId : undefined
+  const daysKnown = (r: LeaveRow) => read.closuresKnown(leaveStart(r.leave), leaveEnd(r.leave))
   const sums = leaveSummary(rows, month)
   const many = waiting.length > MANY_WAITING
   const people = useMemo(() => new Map(roster.rows.map((r) => [r.id, r])), [roster.rows])
@@ -89,8 +85,8 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
   // The page asks for something else first (try again, or save the form), so recording steps down (P-2).
   const asks = failed || recording
   // Offline the form still opens; its save waits (RecordLeave).
-  // On an iPad the dock carries Record leave, except under an error, where the header does.
-  const offDock = device === 'ipad' && failed
+  // On an iPad the dock carries Record leave, except under an error or just after an answer, where the header does.
+  const offDock = device === 'ipad' && (failed || !!settling)
   useDockPlace({ shape: 'list', kind: 'Leave', asks, jobs: canDecideLeave && !offDock ? { 'Record leave': { label: t('leaveBoard.record.open'), onPress: record, icon: Plus } } : {} })
 
   const sub =
@@ -103,7 +99,7 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
         ]
           .filter(Boolean)
           .join(' · ')
-  const monthProps = { month, today, rows: rows.filter(inDept), schoolDays, closures, closuresKnown: read.closuresKnown(month.from, month.to), counted: many }
+  const monthProps = { month, today, rows: rows.filter(inDept), schoolDays, closures, closuresKnown: read.closuresKnown(month.from, month.to), counted: many, open: request?.leave.leaveId ?? settling }
   const board = <LeaveMonth {...monthProps} departments={departments} dept={dept} view={search.view} set={set} photoOf={photoOf} />
 
   const body = () => {
@@ -118,11 +114,11 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
     }
     const notes = (
       <>
-        {!online && read.asOf && <OfflineLine offline savesHere={false} note={t('leaveBoard.offline')} className="mb-3" asOf={formatSchoolTime(new Date(read.asOf), { language: i18n.language })} />}
+        {!online && !recording && !request && read.asOf && <OfflineLine offline savesHere={false} note={t('leaveBoard.offline')} className="mb-3" asOf={formatSchoolTime(new Date(read.asOf), { language: i18n.language })} />}
         {read.truncated && <InlineAlert variant="warning" className="mb-5">{t('leaveBoard.truncated')}</InlineAlert>}
       </>
     )
-    if (nothing && !recording) {
+    if (nothing) {
       return (
         <>
           {notes}
@@ -133,34 +129,53 @@ function StaffLeave({ whose }: { whose: WhoseChoice }) {
     }
     const list = (
       <>
-        <WaitingList rows={waiting} decides={canDecideLeave} daysKnown={(r) => read.closuresKnown(leaveStart(r.leave), leaveEnd(r.leave))} photoOf={photoOf} />
+        <WaitingList rows={waiting} decides={canDecideLeave} daysKnown={daysKnown} photoOf={photoOf} answered={settling} />
         {phone ? board : <AwayToday rows={away} photoOf={photoOf} />}
       </>
     )
     return (
       <>
         {notes}
-        <QueueSplit
-          list={list}
-          board={
-            recording ? (
-              <RecordLeave key={search.who ?? ''} people={roster.rows} busy={recorder.busy} defaultDay={search.day} defaultStaffId={search.who} onClose={closeRecord} onSave={(input) => void save(input)} />
-            ) : (
-              board
-            )
-          }
-        />
+        <QueueSplit list={list} board={board} />
       </>
     )
   }
 
-  const action = canDecideLeave && !phone && (device === 'desktop' || offDock) && !recording && (
-    <button type="button" className={cn('mt-3', asks ? QUIET_BUTTON : 'ef-btn filled')} onClick={record}>
+  const paneled = recording || !!request
+  const action = canDecideLeave && !phone && (device === 'desktop' || offDock || paneled) && (
+    <button type="button" className={cn('mt-3', asks || recording ? QUIET_BUTTON : request || settling ? 'ef-btn plain touch:text-base touch:leading-5.5' : 'ef-btn filled')} onClick={record}>
       <Plus aria-hidden="true" />
       {t('leaveBoard.record.open')}
     </button>
   )
-  return <LeaveFrame sub={sub} action={action} whose={whose}>{body()}</LeaveFrame>
+  return (
+    <LeaveFrame sub={sub} action={action} whose={whose}>
+      {body()}
+      {paneled && !online && <span data-page-offline="" hidden />}
+      {recording && schoolId && <RecordLeave key={search.who ?? ''} schoolId={schoolId} people={roster.rows} loading={!roster.ready} defaultDay={search.day} defaultStaffId={search.who} onClose={closeRecord} />}
+      {request && schoolId && (
+        <DecideLeave
+          key={request.leave.leaveId}
+          schoolId={schoolId}
+          row={request}
+          rows={rows}
+          people={people}
+          schoolDays={schoolDays}
+          closures={closures}
+          daysKnown={daysKnown(request)}
+          decides={canDecideLeave}
+          onClose={() => {
+            setAnswered(undefined)
+            set({ req: undefined })
+          }}
+          onAnswered={() => {
+            setAnswered(request.leave.leaveId)
+            set({ req: undefined })
+          }}
+        />
+      )}
+    </LeaveFrame>
+  )
 }
 
 export default function LeavePage() {
@@ -188,5 +203,5 @@ export default function LeavePage() {
   }
   if (value === 'mine') return <MyLeave schoolId={schoolId} whose={whose} />
   if (value === 'students') return <StudentLeave schoolId={schoolId} whose={whose} />
-  return phone && search.rec ? <PhoneRecordLeave /> : <StaffLeave whose={whose} />
+  return <StaffLeave whose={whose} />
 }
