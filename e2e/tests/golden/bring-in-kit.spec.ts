@@ -172,7 +172,8 @@ test.describe("bring in kit golden, controls lead to the drawn states (RULINGS 2
       page.getByText("4 rows left out if you add now · Undo for 7 days"),
     ).toBeVisible();
     await page.getByRole("button", { name: "Leave all 3 out" }).click();
-    await expect(page.getByText("3 questions, then 0 rows")).toBeVisible();
+    await expect(page.getByText("3 questions", { exact: true })).toBeVisible();
+    await expect(page.getByText(/then 0 rows/)).toHaveCount(0);
     await expect(
       page.getByText("4 rows left out if you add now · Undo for 7 days"),
     ).toBeVisible();
