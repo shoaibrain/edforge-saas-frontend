@@ -277,10 +277,10 @@ export function PayStep({ c }: { c: Counter }) {
   )
 
   const who = (
-    <div className="flex items-center gap-3.5">
+    <div className="flex flex-wrap items-center gap-3.5">
       <Avatar name={name} src={personPicture('student', c.student?.studentId)} size="lg" decorative />
-      <div className="min-w-0 flex-1" data-clarity-mask="true">
-        <b className="block truncate text-lg leading-6.5 font-semibold">{name}</b>
+      <div className="min-w-min grow basis-0" data-clarity-mask="true">
+        <b className="block text-lg leading-6.5 font-semibold">{name}</b>
         <span className="block text-sm text-[rgb(var(--text-secondary))]">
           {[(c.student as { currentGradeLevel?: string } | undefined)?.currentGradeLevel, contact ? t('takePayment.payer.contact', { name: contact }) : null, c.contactPhone].filter(Boolean).join(' · ')}
         </span>
