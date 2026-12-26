@@ -2,9 +2,10 @@
  * Who may do, ask for or approve each money action in Finance (design 2.0,
  * modules/finance.md section 1, rulings R-9, 20:30 and 20:56 of 23 Dec, RULINGS-build).
  *
- * Only the school's principal approves anything that lowers what a family owes
- * or reverses a payment. The admin and the accountant ask. The vice principal
- * reads Finance and acts on no money, reminders included (RULINGS-build 4 and d).
+ * The school's principal approves anything that lowers what a family owes or
+ * reverses a payment, and the tenant admin acts alone like the principal (owner
+ * rule, 24 Dec). The accountant asks. The vice principal reads Finance and acts
+ * on no money, reminders included (RULINGS-build 4 and d).
  *
  * The server does not enforce all of this yet (edforge #2357, Q86 on #2200):
  * every `ask` and `approve` stays off in the pages until `APPROVALS_LIVE`.
@@ -58,13 +59,13 @@ const TABLE: Record<MoneyAction, Record<FinancePersona, MoneyRight>> = {
   // R-9: the principal and the vice principal take payments at the counter, not from the record.
   'take-payment-from-family-record': STAFF_ROW('do', 'do', 'none', 'none'),
   'void-payment-same-day': STAFF_ROW('do', 'do', 'do', 'none'),
-  'void-payment-after-close': STAFF_ROW('ask', 'ask', 'approve', 'none'),
-  refund: STAFF_ROW('ask', 'ask', 'approve-or-do', 'none'),
-  'credit-note': STAFF_ROW('ask', 'ask', 'approve-or-do', 'none'),
-  'void-invoice': STAFF_ROW('ask', 'ask', 'approve', 'none'),
-  'fix-billed-twice': STAFF_ROW('ask', 'ask', 'approve', 'none'),
+  'void-payment-after-close': STAFF_ROW('approve', 'ask', 'approve', 'none'),
+  refund: STAFF_ROW('approve-or-do', 'ask', 'approve-or-do', 'none'),
+  'credit-note': STAFF_ROW('approve-or-do', 'ask', 'approve-or-do', 'none'),
+  'void-invoice': STAFF_ROW('approve', 'ask', 'approve', 'none'),
+  'fix-billed-twice': STAFF_ROW('approve', 'ask', 'approve', 'none'),
   // 20:56 ruling: the vice principal is off Set up a payment plan, read view included.
-  'payment-plan': STAFF_ROW('ask', 'ask', 'approve-or-do', 'none'),
+  'payment-plan': STAFF_ROW('approve-or-do', 'ask', 'approve-or-do', 'none'),
   // R-9: the vice principal does not bill students.
   'bill-students': STAFF_ROW('do', 'do', 'do', 'none'),
   'remind-from-accounts': STAFF_ROW('do', 'do', 'do', 'none'),

@@ -22,8 +22,8 @@ describe('rights hooks read the signed-in user at the active school', () => {
     const accountant = renderHook(() => useKindRights('invoice', 'owes'), { wrapper: wrap(person({ 's-1': 'Accountant' })) }).result.current
     expect(accountant).toEqual({ canCreate: true, job: { actions: ['take-payment', 'remind'] }, more: ['print-invoice', 'propose-credit-note', 'ask-to-void'] })
   })
-  it('useIsMoneyApprover: a TenantAdmin is not the principal', () => {
-    expect(renderHook(() => useIsMoneyApprover(), { wrapper: wrap(person({}, 'TenantAdmin')) }).result.current).toBe(false)
+  it('useIsMoneyApprover: a TenantAdmin approves, as the principal does', () => {
+    expect(renderHook(() => useIsMoneyApprover(), { wrapper: wrap(person({}, 'TenantAdmin')) }).result.current).toBe(true)
     expect(renderHook(() => useIsMoneyApprover(), { wrapper: wrap(person({ 's-1': 'Principal' })) }).result.current).toBe(true)
   })
 })

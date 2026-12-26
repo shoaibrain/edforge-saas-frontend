@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
   asks: false,
   principals: false,
   checking: false,
-  personas: ['admin'] as string[],
+  personas: ['accountant'] as string[],
   payments: undefined as unknown,
   invoice: {
     id: 'inv-7',
@@ -94,7 +94,7 @@ afterEach(() => {
   h.asks = false
   h.principals = false
   h.checking = false
-  h.personas = ['admin']
+  h.personas = ['accountant']
 })
 
 function openCancel() {
