@@ -58,6 +58,7 @@
   "you": "You",
   "forOffice": "for the office",
   "groupSub": "{{count}} people · {{names}} and you",
+  "groupSub_one": "{{count}} person · {{names}} and you",
   "today": "Today",
   "yesterday": "Yesterday",
   "back": "Back",

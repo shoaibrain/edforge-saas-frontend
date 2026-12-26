@@ -58,6 +58,7 @@
   "you": "तपाईं",
   "forOffice": "कार्यालयको तर्फबाट",
   "groupSub": "{{count}} जना · {{names}} र तपाईं",
+  "groupSub_one": "{{count}} जना · {{names}} र तपाईं",
   "today": "आज",
   "yesterday": "हिजो",
   "back": "पछाडि",
