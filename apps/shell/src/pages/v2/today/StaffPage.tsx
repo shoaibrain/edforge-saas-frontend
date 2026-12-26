@@ -11,7 +11,7 @@ import { formatSchoolDate, localDigits, schoolToday, weekdayName } from '@edforg
 import { useTranslation } from '@edforge/i18n'
 import { useSettings } from '../../../lib/shell-context'
 import { useAuthStore } from '../../../stores/auth.store'
-import { longDay } from '../long-day'
+import { useHomeGreeting } from '../../../hooks/useHomeGreeting'
 import { PageTitle } from '../PageTitle'
 import { clock } from './model/words'
 import { useStaffToday } from './useStaffToday'
@@ -34,6 +34,7 @@ function Loading({ label }: { label: string }) {
 }
 
 export function StaffPage({ schoolId, href }: { schoolId: string; href: Href }) {
+  const { date: todayLine } = useHomeGreeting()
   useFramePage()
   const { t, i18n } = useTranslation('portal')
   const language = i18n.language
@@ -76,7 +77,7 @@ export function StaffPage({ schoolId, href }: { schoolId: string; href: Href }) 
 
   return (
     <>
-      <PageTitle title={t('familyToday.title')} line={term ? <>{longDay(today)} <span className="text-text-tertiary">· {term}</span></> : longDay(today)} />
+      <PageTitle title={t('familyToday.title')} line={term ? <>{todayLine} <span className="text-text-tertiary">· {term}</span></> : todayLine} />
       <div data-page-offline="" className="contents">
         <OfflineBanner className="mb-5" />
       </div>
