@@ -38,7 +38,8 @@ describe('a read with no connection', () => {
     expect(queryClient.getDefaultOptions().queries?.refetchOnReconnect).toBe(true)
   })
 
-  it('leaves writes waiting for the connection', () => {
-    expect(queryClient.getDefaultOptions().mutations).toBeUndefined()
+  // A held save would be sent by itself later; a save goes out when pressed, or fails then.
+  it('sends a write when it is pressed, without holding it', () => {
+    expect(queryClient.getDefaultOptions().mutations?.networkMode).toBe('always')
   })
 })
