@@ -31,7 +31,7 @@
     "style/boxed-card": 11,
     "style/colour-literal": 198,
     "style/decorative-gradient": 10,
-    "style/equal-tile-grid": 1,
+    "style/equal-tile-grid": 0,
     "style/icon-in-tile-head": 14,
     "style/looping-skeleton": 44,
     "style/row-icon-tile": 0,
