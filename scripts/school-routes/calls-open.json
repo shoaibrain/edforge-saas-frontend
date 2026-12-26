@@ -1,0 +1,37 @@
+{
+  "missing": {
+    "DELETE apps/academics/src/services/academics.service.ts /academics/exams/·/courses/·": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/result-cards/·": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/students/import/iemis/jobs/·": 1,
+    "GET apps/people/src/hooks/usePeopleData.ts /academics/sections": 1,
+    "GET apps/people/src/routes/staff/detail.tsx /academics/sections": 1,
+    "PATCH apps/academics/src/services/academics.service.ts /academics/exams/·/courses/·": 1,
+    "PATCH apps/academics/src/services/academics.service.ts /academics/students/·/descriptors": 1,
+    "POST apps/academics/src/services/academics.service.ts /academics/sections/check": 1
+  },
+  "unjudged": {
+    "DELETE apps/academics/src/services/academics.service.ts ·": 1,
+    "DELETE apps/academics/src/services/academics.service.ts /academics/grades/assessments/·?·": 1,
+    "DELETE apps/academics/src/services/academics.service.ts /academics/section-attendance/·/·/·?·": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/attendance/student/·": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/attendance/student/·/summary": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/attendance/summary": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/courses": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/exams": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/exams/·/scores": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/result-cards": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/sections": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/students": 2,
+    "GET apps/academics/src/services/academics.service.ts /academics/students/·": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/students/·/grades": 1,
+    "GET apps/academics/src/services/academics.service.ts /academics/students/·/profile": 1,
+    "GET apps/shell/src/services/audit.service.ts /finance/audit/bulk-export": 1,
+    "GET apps/shell/src/services/home.service.ts /academics/sections": 1,
+    "GET apps/shell/src/services/record-names.service.ts /academics/students/·": 1,
+    "GET packages/finance-services/src/services/finance-audit.service.ts /finance/audit/bulk-export": 1,
+    "PATCH apps/academics/src/services/academics.service.ts ·": 2,
+    "PATCH apps/academics/src/services/academics.service.ts /academics/result-cards/·/conduct?enrollmentId=·": 1,
+    "PATCH apps/academics/src/services/academics.service.ts /academics/result-cards/·/publish?enrollmentId=·": 1,
+    "PATCH apps/academics/src/services/academics.service.ts /academics/result-cards/·/remark?enrollmentId=·": 1
+  }
+}
