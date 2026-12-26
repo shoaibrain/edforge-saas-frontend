@@ -135,7 +135,7 @@ export function useAllStudents(
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = roster
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage && !roster.isFetchNextPageError) void fetchNextPage()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, roster.isFetchNextPageError])
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, roster.isFetchNextPageError, roster.data?.pages.length])
   const students = useMemo(() => flattenStudentPages(roster.data) as StudentResponseDto[], [roster.data])
   const loading = !enabled || roster.isLoading || (!!hasNextPage && !roster.isError)
   return { students, total: getTotalFromPages(roster.data) ?? null, loading, today, error: roster.error, retry: () => void roster.refetch() }

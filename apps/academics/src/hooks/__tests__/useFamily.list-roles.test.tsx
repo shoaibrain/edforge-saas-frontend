@@ -44,3 +44,14 @@ describe('useFamilies', () => {
     expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/families', expect.anything(), { signal: expect.any(AbortSignal) })
   })
 })
+
+describe('useFamilies past one page', () => {
+  it('reads every page when it asks for the whole list, so a school with more than 200 families shows them all', async () => {
+    apiGet.mockImplementation((_path: string, query: { cursor?: string }) =>
+      Promise.resolve(query.cursor ? { items: [{ id: 'f2' }], hasMore: false } : { items: [{ id: 'f1' }], hasMore: true, lastEvaluatedKey: 'next' }))
+    const { result } = renderAs('Accountant')
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data?.items.map((f) => f.id)).toEqual(['f1', 'f2'])
+    expect(result.current.data?.hasMore).toBe(false)
+  })
+})
