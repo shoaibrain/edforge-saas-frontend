@@ -2409,6 +2409,7 @@
         "teacherOfRecord": "मुख्य शिक्षक",
         "teacherPlaceholder": "शिक्षक छान्नुहोस्",
         "leftTeacher": "छोडेका {{name}}",
+        "unlistedTeacher": "कर्मचारी सूचीमा नभएको शिक्षक",
         "noStaff": "अहिलेसम्म कुनै कर्मचारी छैन।",
         "addStaff": "कर्मचारी थप्नुहोस्",
         "teacherOfRecordHelp": "यो कक्षाकोठाको हाजिरी लिन्छन् र अंकमा हस्ताक्षर गर्छन्।",

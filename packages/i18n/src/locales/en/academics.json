@@ -2409,6 +2409,7 @@
         "teacherOfRecord": "Teacher of record",
         "teacherPlaceholder": "Choose a teacher",
         "leftTeacher": "Left {{name}}",
+        "unlistedTeacher": "A teacher not on the staff list",
         "noStaff": "No staff yet.",
         "addStaff": "Add staff",
         "teacherOfRecordHelp": "Takes attendance and signs marks for this classroom.",
