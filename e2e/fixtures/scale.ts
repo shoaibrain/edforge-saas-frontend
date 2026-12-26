@@ -318,6 +318,11 @@ export async function mockSchoolAtScale(
     const slot = (i: number, start: string, end: string, periodType = 'instructional') => ({ periodId: `period-${i}`, schoolId: SCHOOL_ID, classPeriodName: periodType === 'lunch' ? 'Lunch' : `Period ${i}`, startTime: start, endTime: end, periodType, sortOrder: i })
     return r.fulfill(json({ items: [slot(1, '10:00', '10:45'), slot(2, '10:45', '11:30'), slot(3, '11:30', '12:15'), slot(4, '12:15', '13:00', 'lunch'), slot(5, '13:00', '13:45'), slot(6, '13:45', '14:30'), slot(7, '14:30', '15:15')] }))
   }))
+  // The day's bell, as the Calendar reads it: the school's periods.
+  await page.route(api(`/schools/${SCHOOL_ID}/shift-profile`), get((r) => {
+    const ring = (i: number, startTime: string, endTime: string) => ({ classPeriodId: `period-${i}`, name: `Period ${i}`, startTime, endTime, periodType: 'instructional', isAcademic: true, order: i })
+    return r.fulfill(json({ date: today(), classification: 'regular', isInstructionalDay: true, dayOfWeek: 'monday', reason: 'default bell', bell: { bellScheduleId: 'bell-e2e', name: 'Regular day', dayType: 'regular', source: 'effective_default', periods: [ring(1, '10:00', '10:45'), ring(2, '10:45', '11:30')] } }))
+  }))
   await page.route(api(`/schools/${SCHOOL_ID}/branding`), get((r) => r.fulfill(json({ branding: { formalName: 'EdForge E2E Secondary School Pvt. Ltd.', panNumber: '601234567', colorPalette: { primary: '#0F766E', accent: '#B45309' } }, urls: {} }))))
   await page.route(api('/schools/*/academic-years/**'), get((r) => {
     const path = new URL(r.request().url()).pathname
@@ -544,8 +549,11 @@ export async function mockSchoolAtScale(
       days.push(d.getUTCDay() === 6 ? { date: d.toISOString().slice(0, 10), isInstructionalDay: false, reason: 'weekend' } : { date: d.toISOString().slice(0, 10), isInstructionalDay: true })
     }
     // With include=blocks the range's calendar blocks come along (none seeded, as /calendar-blocks below).
-    const blocks = (params.get('include') ?? '').split(',').includes('blocks') ? { blocks: [] } : {}
-    return r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, calendarSystem: 'bikram_sambat', schoolWeek: [0, 1, 2, 3, 4, 5], startDate: from, endDate: to, instructionalDays: days.filter((d) => d.isInstructionalDay).length, months: [], days, ...blocks }))
+    const include = (params.get('include') ?? '').split(',')
+    const blocks = include.includes('blocks') ? { blocks: [] } : {}
+    // One exam this week, so the Calendar reads as a school that has added its dates.
+    const exams = include.includes('exams') ? { exams: [{ examId: 'exam-e2e', examName: 'Unit test week', startDate: today(), endDate: today() }] } : {}
+    return r.fulfill(json({ schoolId: SCHOOL_ID, academicYearId: AY_ID, calendarSystem: 'bikram_sambat', schoolWeek: [0, 1, 2, 3, 4, 5], startDate: from, endDate: to, instructionalDays: days.filter((d) => d.isInstructionalDay).length, months: [], days, ...blocks, ...exams }))
   }))
   await page.route(api('/academics/attendance/policy'), get((r) =>
     r.fulfill(json({ schoolId: SCHOOL_ID, effectiveMode: 'daily_presence', modeSource: 'archetype', countingPolicy: { attendingCategories: ['present', 'late'] } })),
