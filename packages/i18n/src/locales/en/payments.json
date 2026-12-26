@@ -193,7 +193,7 @@
     "cashDescription": "Pay at the school office",
     "bankTransfer": "Bank Transfer",
     "bankTransferDescription": "Transfer to school bank account",
-    "cheque": "Cheque",
+    "cheque": "Check",
     "chequeDescription": "Pay by cheque at the school office",
     "testMode": "Test Mode",
     "productionMode": "Production",
@@ -1020,7 +1020,7 @@
       "stripe": "Stripe",
       "cash": "Cash",
       "bank_transfer": "Bank Transfer",
-      "cheque": "Cheque"
+      "cheque": "Check"
     },
     "descriptions": {
       "esewa": "Nepal's leading digital wallet for online payments",
@@ -1030,7 +1030,7 @@
       "stripe": "Global payment processing for cards and wallets",
       "cash": "Manual cash payments",
       "bank_transfer": "Direct bank transfer payments",
-      "cheque": "Payment by cheque"
+      "cheque": "Payment by check"
     },
     "credentials": {
       "merchantCode": "Merchant Code",
@@ -1842,7 +1842,7 @@
       "all": "All",
       "cash": "Cash",
       "bank_transfer": "Bank transfer",
-      "cheque": "Cheque",
+      "cheque": "Check",
       "online": "Online"
     },
     "status": {
@@ -3658,7 +3658,7 @@
     "methods": {
       "cash": "Cash",
       "bank_transfer": "Bank",
-      "cheque": "Cheque",
+      "cheque": "Check",
       "online": "eSewa, Khalti and cards"
     },
     "audit": {
@@ -4425,7 +4425,7 @@
     "payments": {
       "cash": "Cash",
       "bank": "Bank",
-      "cheque": "Cheque",
+      "cheque": "Check",
       "online": "Online"
     },
     "invoices": {
@@ -4554,7 +4554,7 @@
       "fonepay": "Fonepay QR",
       "connectips": "connectIPS",
       "bank": "Bank transfer",
-      "cheque": "Cheque",
+      "cheque": "Check",
       "card": "Card"
     },
     "notLate": "Not late",
@@ -4574,8 +4574,8 @@
       "partRefunded": "Part refunded",
       "failed": "Failed",
       "checking": "Being checked",
-      "chequeNotCleared": "Cheque not cleared",
-      "bounced": "Cheque bounced"
+      "chequeNotCleared": "Check not cleared",
+      "bounced": "Check bounced"
     },
     "refund": {
       "waiting": "Waiting"
@@ -4758,6 +4758,97 @@
     "includesTax": "includes {{amount}} tax",
     "stampVoid": "Void"
   },
+  "financeHome": {
+    "title": "Finance",
+    "today": "Today",
+    "asOf": "As of {{time}}",
+    "loading": "Loading Finance",
+    "needsYou": "Needs you",
+    "lateFees": "Late fees",
+    "lateTitle_one": "{{count}} family is more than {{days}} days late",
+    "lateTitle_other": "{{count}} families are more than {{days}} days late",
+    "lateLine": "{{amount}} between them. A reminder lists what each student owes.",
+    "lateLineOthers": "{{amount}} between them. The accountant or principal sends the reminders.",
+    "seeLate": "See who is late",
+    "offline": "No internet.",
+    "offlineSince": "Showing figures from {{time}}. You can’t make changes until you’re back online.",
+    "offlineNothing": "This page needs a connection.",
+    "sendNeedsConnection": "No internet. Sending reminders needs a connection.",
+    "sendHint": "Sending needs a connection.",
+    "sendReminders_one": "Send {{count}} reminder",
+    "sendReminders_other": "Send {{count}} reminders",
+    "confirmTitle_one": "Remind {{count}} family?",
+    "confirmTitle_other": "Remind {{count}} families?",
+    "confirmBody_one": "A message about {{count}} student goes to the family with what is owed.",
+    "confirmBody_other": "A message about each of {{count}} students goes to the family with what is owed.",
+    "sendFailed": "The reminders were not all sent. Try again; nothing is sent twice.",
+    "sent_one": "{{count}} reminder sent",
+    "sent_other": "{{count}} reminders sent",
+    "notSent_one": "{{count}} was not sent. Open the account to see why.",
+    "notSent_other": "{{count}} were not sent. Open the accounts to see why.",
+    "collectedTerm": "Collected {{amount}} of {{billed}} this {{term}}",
+    "collectedYear": "Collected {{amount}} of {{billed}} this year",
+    "collectedBar": "Collected",
+    "jobs": "Usual jobs",
+    "takePayment": "Take payment",
+    "billStudents": "Bill students",
+    "counter": "At the counter today",
+    "inPayments_one": "In {{count}} payment",
+    "inPayments_other": "In {{count}} payments",
+    "inCash": "{{amount}} cash to count",
+    "since": "since {{time}}",
+    "closeDrawer": "Close my drawer",
+    "seeToday": "See today’s payments",
+    "callFirst": "Families to call first",
+    "all_one": "All {{count}}",
+    "all_other": "All {{count}}",
+    "for": "for {{name}}",
+    "daysLate_one": "{{count}} day late",
+    "daysLate_other": "{{count}} days late",
+    "call": "Call {{name}}",
+    "reports": "Reports",
+    "monthByMonth": "Month by month is in Reports",
+    "longestFirst": "Longest late first.",
+    "lateFailed": "The late families didn’t load",
+    "termFailed": "This term’s figures didn’t load",
+    "feesFailed": "The fee plans didn’t load",
+    "totalFailed": "Today’s total didn’t load",
+    "figuresFailed": "This term’s figures didn’t load",
+    "figuresSafe": "Payments and invoices are safe. Only this summary is missing.",
+    "tryAgain": "Try again",
+    "paymentsFailed": "Today’s payments didn’t load",
+    "stillToCome": "{{amount}} still to come in",
+    "age": {
+      "notDue": "Not due yet",
+      "late30": "1–30 days late",
+      "late60": "31–60 days late",
+      "over60": "Over 60 days late"
+    },
+    "previousDues": "Previous dues of {{amount}} are owed as well.",
+    "receivedToday": "Received today",
+    "receivedTotal_one": "Received today · {{count}} payment, {{amount}}",
+    "receivedTotal_other": "Received today · {{count}} payments, {{amount}}",
+    "seeAll": "See all",
+    "setUp": {
+      "eyebrow": "Getting started",
+      "title": "Set up your fees",
+      "line": "Add what each grade pays: tuition, the residence, transport, activities. Then bill everyone at once and take payments at the counter. About 10 minutes.",
+      "lineOthers": "Your accountant or principal adds the fees. Once they do, this page shows what has come in and who is late.",
+      "action": "Set up fees",
+      "charge": {
+        "title": "What you charge",
+        "line": "Tuition, the residence, transport and the rest, per grade"
+      },
+      "pay": {
+        "title": "How families pay",
+        "line": "Check, card, bank transfer or cash"
+      },
+      "bill": {
+        "title": "Bill students",
+        "line": "The whole school at once, with a preview"
+      }
+    }
+  },
   "counterPage": {
     "receiptDay": "The receipt shows this day.",
     "receiptDayCash": "The receipt shows this day, and the cash counts for {{date}}.",
@@ -4936,7 +5027,7 @@
     "methods": {
       "cash": "Cash",
       "bank_transfer": "Bank transfer",
-      "cheque": "Cheque",
+      "cheque": "Check",
       "online": "Online and cards"
     },
     "classes": "Classes with the most still out",
@@ -4949,6 +5040,9 @@
     "out": "Still out",
     "who": "Who is late",
     "showing": "Showing {{shown}} of {{total}}, most still out first.",
+    "exportReport": "This report",
+    "exportAudit": "Audit log",
+    "exportWaits": "The figures for this fee are still loading.",
     "year": "School year",
     "stillOutFrom": "{{amount}} of this year’s bills is still out, all of it from {{from}} to {{to}}.",
     "paidThrough": "{{from}} to {{to}} are paid in full."
