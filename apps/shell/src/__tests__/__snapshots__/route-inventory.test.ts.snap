@@ -94,6 +94,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /finance/reports/collections
 /forgot-password
 /home
+/home/bus/$studentId
 /login
 /messages
 /onboarding
@@ -117,6 +118,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /people/staff/$staffId
 /people/staff/$staffId/edit
 /people/staff/new
+/people/transport/drive
 /privacy
 /schools
 /security
