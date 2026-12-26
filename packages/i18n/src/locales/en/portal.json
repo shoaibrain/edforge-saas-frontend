@@ -467,6 +467,14 @@
     "already": "{{adult}} was already chosen by another adult.",
     "when": "Today only",
     "ends": "Ends after the afternoon trip",
+    "subAt": "Afternoon bus · {{stop}}, about {{time}}",
+    "previewNamed": "What {{helper}} sees at {{stop}}",
+    "previewLineNamed": "{{helper}} can hand {{name}} only to a face on this card.",
+    "faces": "Who can collect",
+    "todayFace": "today",
+    "notSent": "not sent",
+    "asUsual": "Today: the family, as usual",
+    "sendAt": "{{adult}} collects {{name}} at {{stop}} today",
     "sending": "Sending…"
   },
   "staffToday": {
