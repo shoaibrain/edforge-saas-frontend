@@ -47,6 +47,7 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /academics/standards  → /academics/curriculum?tab=standards
 /academics/students
 /academics/students/$studentId
+/academics/students/$studentId
 /academics/students/$studentId/leave
 /academics/students/enrollment
 /academics/students/import
@@ -95,8 +96,10 @@ exports[`route inventory > snapshots every full path the app serves, marking red
 /finance/payments/record  → /finance/counter
 /finance/reports/collections
 /forgot-password
+/health-room/$noteId
 /home
 /home/bus/$studentId
+/incidents/$noteId
 /inquire/$token
 /login
 /messages
