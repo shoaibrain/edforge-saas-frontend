@@ -176,10 +176,10 @@ export function Item({ row, schoolId, decision, save, online, href, formatMoney 
   const to = row.link ? href(row.link.to, row.link.params) : null
   return (
     <div>
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3">
         {row.person ? <Avatar name={row.person.name} personKind={row.person.kind} />
           : <span className={`${tile} ${row.group === 'results' ? 'bg-area-academics-soft text-area-academics-ink' : 'bg-area-finance-soft text-area-finance-ink'}`} aria-hidden="true">{row.group === 'results' ? <FileText className="h-5 w-5" /> : <Wallet className="h-5 w-5" />}</span>}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-40 wrap-break-word">
           <p className="text-sm font-semibold">{title}</p>
           {row.sub && <p className="text-sm text-text-secondary">{row.sub}</p>}
         </div>
@@ -205,7 +205,7 @@ export function Item({ row, schoolId, decision, save, online, href, formatMoney 
           </div>
         </form>
       ) : (
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-wrap gap-2">
           {row.approve && named && (
             <Button variant="gray" onClick={() => row.approve && decide(schoolId, row, 'approve', row.approve.send, row.approve.done)}><Check aria-hidden="true" />{row.approve.label}</Button>
           )}
