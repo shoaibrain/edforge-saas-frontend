@@ -137,7 +137,17 @@ const SWITCHED_ON_UAT: ReadonlySet<string> = new Set(['/home/bus/$studentId'])
  * Pages built but still on trial: in the menu only on the builds bundler/uat-build.ts marks,
  * and there only for a school with the page's own switch on (META `requiresAcadFlag`).
  */
-const TRIAL_ON_UAT: ReadonlySet<string> = new Set(['/people/residence', '/people/residence/rooms', '/people/residence/night-attendance'])
+const TRIAL_ON_UAT: ReadonlySet<string> = new Set([
+  '/people/residence',
+  '/people/residence/rooms',
+  '/people/residence/night-attendance',
+  '/people/transport',
+  '/people/transport/buses',
+  '/people/transport/drive',
+  '/people/transport/trip',
+  '/people/transport/routes/new',
+  '/people/transport/routes/$routeId',
+])
 
 /** A place's route on uat for a role, or null when it has no page there yet. `busPages`: acadBusPages is on for this school. */
 export function routeOnUat(placeId: string, role: V2Role, busPages = false, onTrial = import.meta.env.PUBLIC_UAT_PAGES === 'on'): string | null {
@@ -226,14 +236,14 @@ const META: Readonly<Record<string, PlaceMeta>> = {
   care: { labelKey: 'care', icon: BedDouble, requiresActiveSchool: true, requiresAcadFlag: 'acadResidential' },
   rooms: { labelKey: 'rooms', icon: DoorOpen, requiresActiveSchool: true, requiresAcadFlag: 'acadResidential' },
   'night-attendance': { labelKey: 'night', icon: Moon, requiresActiveSchool: true, requiresAcadFlag: 'acadResidential' },
-  'drive-mode': { labelKey: 'drive', icon: Bus },
-  'helper-trip': { labelKey: 'trip', icon: Route },
+  'drive-mode': { labelKey: 'drive', icon: Bus, requiresAcadFlag: 'acadBusPages' },
+  'helper-trip': { labelKey: 'trip', icon: Route, requiresAcadFlag: 'acadBusPages' },
   timetable: { labelKey: 'timetable', icon: CalendarClock },
   inquiries: { labelKey: 'inquiries', icon: Inbox },
   'meeting-day': { labelKey: 'meetingDay', icon: Users },
   print: { labelKey: 'print', icon: Printer },
-  'trips-today': { labelKey: 'trips', icon: Route },
-  buses: { labelKey: 'buses', icon: Bus },
+  'trips-today': { labelKey: 'trips', icon: Route, requiresActiveSchool: true, requiresAcadFlag: 'acadBusPages' },
+  buses: { labelKey: 'buses', icon: Bus, requiresActiveSchool: true, requiresAcadFlag: 'acadBusPages' },
   'school-documents': { labelKey: 'documents', icon: Files },
 }
 

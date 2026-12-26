@@ -240,3 +240,23 @@ describe('pages on trial', () => {
     expect(routeOnUat('sick-bay', 'admin', false, true)).toBeNull()
   })
 })
+
+describe('bus pages on trial', () => {
+  it('opens the office, driver and helper pages only on a build marked for uat, behind acadBusPages', () => {
+    for (const [place, role] of [['trips-today', 'admin'], ['buses', 'admin'], ['drive-mode', 'driver'], ['helper-trip', 'helper']] as const) {
+      expect(routeOnUat(place, role, false, false)).toBeNull()
+      expect(routeOnUat(place, role, false, true)).toMatch(/^\/people\/transport/)
+    }
+  })
+
+  it('every bus place waits for the switch', async () => {
+    vi.stubEnv('PUBLIC_UAT_PAGES', 'on')
+    vi.resetModules()
+    const nav = await import('../nav-v2')
+    const places = [...nav.modulePlaces('people', 'admin').dock, ...nav.modulePlaces('people', 'admin').more, ...nav.rolePlaces('driver').dock, ...nav.rolePlaces('helper').dock]
+    const bus = places.filter((p) => p.href.startsWith('/people/transport'))
+    expect(bus.map((p) => p.id)).toEqual(expect.arrayContaining(['buses', 'drive-mode', 'helper-trip']))
+    expect(bus.filter((p) => p.requiresAcadFlag !== 'acadBusPages')).toEqual([])
+    vi.unstubAllEnvs()
+  })
+})

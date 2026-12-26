@@ -29,6 +29,7 @@ function useNavItemVisible(): (item: NavItem) => boolean {
 
   const transportRulesOn = useAcadFlag('acadTransportRules')
   const residentialOn = useFeatureSwitches().isOn('acadResidential')
+  const busPagesOn = useAcadFlag('acadBusPages')
 
   return useCallback(
     (item: NavItem) => {
@@ -50,11 +51,12 @@ function useNavItemVisible(): (item: NavItem) => boolean {
 
       if (item.requiresAcadFlag === 'acadTransportRules' && !transportRulesOn) return false
       if (item.requiresAcadFlag === 'acadResidential' && !residentialOn) return false
+      if (item.requiresAcadFlag === 'acadBusPages' && !busPagesOn) return false
 
       // Check school context requirement
       return !(item.requiresActiveSchool && !activeSchoolId)
     },
-    [user, activeSchoolId, checkPermission, schoolConfig, transportRulesOn, residentialOn]
+    [user, activeSchoolId, checkPermission, schoolConfig, transportRulesOn, residentialOn, busPagesOn]
   )
 }
 
