@@ -17,7 +17,7 @@ import { apiGet } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useBuses, useLiveTrips, useRouteRiders, useRoutes, useStaffList, useStudentList } from '@edforge/api-client/hooks'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
-import { EmptyState, ErrorState, LiveNotice, LiveSkeleton, NoAccess, Seats } from '@edforge/ui'
+import { EmptyState, ErrorState, LiveNotice, LiveSkeleton, NoAccess, Seats, useIsPhone } from '@edforge/ui'
 import type { TransportRouteResponseDto, TripViewDto } from '@aibrains/shared-types'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
@@ -26,6 +26,7 @@ import { useScanQueue } from '../../lib/care-transport/useScanQueue'
 import type { TripCheck } from '../../lib/care-transport/trips-model'
 import { clock } from './parts'
 import { GoHome } from '../../components/care-transport/GoHome'
+import { PhoneRoot } from '../../components/care-transport/PhoneRoot'
 
 const card = 'rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] p-4'
 const quiet = 'text-[rgb(var(--text-secondary))]'
@@ -61,6 +62,9 @@ type Rider = {
 type Left = number | 'loading' | 'failed'
 
 interface BayProps {
+  /** Whether the live trips have answered. */
+  liveState: string
+  retry: () => void
   schoolId: string
   route: TransportRouteResponseDto
   trip: TripViewDto | undefined
@@ -74,7 +78,7 @@ interface BayProps {
   aide?: string
 }
 
-function Bay({ schoolId, route, trip, today, names, seen, onLeft, bus, aide }: BayProps) {
+function Bay({ liveState, retry, schoolId, route, trip, today, names, seen, onLeft, bus, aide }: BayProps) {
   const { t } = useTranslation('people')
   const { read, riders, excused } = useAfternoonRiders(schoolId, route.routeId, today)
   const queue = useScanQueue(schoolId, route.routeId, trip?.tripId)
@@ -112,7 +116,15 @@ function Bay({ schoolId, route, trip, today, names, seen, onLeft, bus, aide }: B
         {read.state === 'ready' && due.length > 0 && <small className={`font-normal ${quiet}`}>{t('gate.count', { on: on.size, total: due.length })}</small>}
       </h2>
       <p className={`m-0 mt-1 text-sm ${quiet}`}>{[leaves && t('gate.leaves', { time: clock(leaves) }), aide && t('trips.helps', { name: aide })].filter(Boolean).join(' · ')}</p>
-      {!trip && <p className={`m-0 mt-1 text-sm ${quiet}`}>{t('gate.noTrip')}</p>}
+      {!trip && liveState === 'ready' && <p className={`m-0 mt-1 text-sm ${quiet}`}>{t('gate.noTrip')}</p>}
+      {liveState === 'failed' && (
+        <p className={`m-0 mt-1 text-sm ${quiet}`}>
+          {t('gate.liveUnknown')}{' '}
+          <button type="button" className="ef-btn plain touch" onClick={retry}>
+            {t('papers.retry')}
+          </button>
+        </p>
+      )}
       {collected.map((c) => (
         <p key={c.id} className={`m-0 mt-1 text-sm ${quiet}`} data-clarity-mask="true">
           {t('gate.collects', { child: nameOf(c.id), adult: c.adult })}
@@ -127,6 +139,7 @@ function Bay({ schoolId, route, trip, today, names, seen, onLeft, bus, aide }: B
             label={t('gate.faces', { bus: route.name })}
             tap={!!trip}
             board
+            tight
             people={due.map((r) => ({ personId: r.studentId, name: nameOf(r.studentId) }))}
             pressed={on}
             onPress={(p) => press(p.personId!)}
@@ -156,7 +169,8 @@ function GatePage() {
   const schoolId = useActiveSchoolId()
   const personas = usePersonas()
   const allowed = rtAccess('trips-today/gate', personas) !== 'none'
-  useFramePage()
+  useFramePage({ wide: true })
+  const phone = useIsPhone()
   const navigate = useNavigate()
   useDockPlace({ shape: 'record', kind: 'Route', back: { label: t('trips.title'), onPress: () => void navigate({ to: '/transport' as never }) } })
   const routes = useRoutes(schoolId, { canRead: allowed })
@@ -181,7 +195,7 @@ function GatePage() {
   const [leftBy, setLeftBy] = useState<Record<string, Left>>({})
   const onLeft = useCallback((routeId: string, left: Left) => setLeftBy((all) => (all[routeId] === left ? all : { ...all, [routeId]: left })), [])
 
-  const title = <h1 className="m-0">{t('gate.title')}</h1>
+  const title = phone ? null : <h1 className="m-0">{t('gate.title')}</h1>
   const active = (routes.data?.items ?? []).filter((r) => r.isActive)
 
   if (!schoolId) return null
@@ -215,9 +229,12 @@ function GatePage() {
   const counts = active.map((r) => leftBy[r.routeId] ?? 'loading')
   const known = counts.every((n) => typeof n === 'number')
   const left = counts.reduce<number>((n, c) => n + (typeof c === 'number' ? c : 0), 0)
-  const headline = known ? (left ? t('gate.left', { count: left }) : t('gate.allOn')) : counts.includes('failed') ? t('gate.unknown') : undefined
+  // No count is claimed until the trips and who is already on have answered too.
+  const failed = counts.includes('failed') || live.state === 'failed' || checks.isError
+  const headline = failed ? t('gate.unknown') : known && live.state === 'ready' && !checks.isLoading ? (left ? t('gate.left', { count: left }) : t('gate.allOn')) : undefined
   const date = new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'short', day: 'numeric', timeZone }).format(new Date())
   return (
+    <PhoneRoot title={t('gate.title')}>
     <div>
       <header className="mb-4">
         {title}
@@ -225,12 +242,14 @@ function GatePage() {
       </header>
       {headline && <h2 className="ef-display m-0 mb-4 text-2xl font-semibold leading-8 phone:text-lg phone:leading-6">{headline}</h2>}
       {saved.unsent > 0 && saved.offline && <LiveNotice>{t('gate.offline', { count: saved.unsent })}</LiveNotice>}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
         {active.map((route) => {
           const trip = live.data?.items.find((x) => x.routeId === route.routeId && x.direction === 'from_school')
           const bus = buses.data?.items.find((b) => b.vehicleId === route.vehicleId)
           return (
             <Bay
+              liveState={live.state}
+              retry={live.refetch}
               bus={bus?.label}
               aide={staff.rows.find((s) => s.staffId === (route.aideStaffId ?? bus?.aideStaffId))?.firstName}
               key={route.routeId}
@@ -256,6 +275,7 @@ function GatePage() {
       </div>
       <p className={`m-0 mt-4 text-sm ${quiet}`}>{t('gate.hint')}</p>
     </div>
+    </PhoneRoot>
   )
 }
 

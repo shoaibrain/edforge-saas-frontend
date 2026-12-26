@@ -193,6 +193,9 @@ const NO_TRAIL: RegExp[] = [/^\/finance\/payments\/[^/]+\/receipt$/, /^\/finance
  */
 const PAGELESS_ID_PATHS: RegExp[] = [/^\/finance\/payments\/[^/]+$/, /^\/finance\/configuration\/discount-rules\/[^/]+$/]
 
+/** Segments of a trail that have no page of their own. */
+const PAGELESS_PATHS: RegExp[] = [/^\/people\/transport\/routes$/]
+
 // ============================================================================
 // BREADCRUMB TYPES
 // ============================================================================
@@ -374,6 +377,7 @@ export function Breadcrumbs() {
       const isDynamic = isDynamicSegment(segment) || !!paramKey
       const isNonNavigable = NON_NAVIGABLE_SEGMENTS.has(segment)
       if (isDynamic && !isCurrentPage && PAGELESS_ID_PATHS.some(re => re.test(path))) return []
+      if (!isCurrentPage && PAGELESS_PATHS.some(re => re.test(path))) return []
       const matchingRoute = matches.find(m => m.pathname === path)
 
       let label: string

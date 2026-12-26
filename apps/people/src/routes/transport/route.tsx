@@ -15,13 +15,14 @@ import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useBuses, useLiveTrips, useRoute, useRouteRiders, useStudentList } from '@edforge/api-client/hooks'
 import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
-import { Avatar, EmptyState, ErrorState, LiveSkeleton, NoAccess, Segmented } from '@edforge/ui'
+import { Avatar, EmptyState, ErrorState, LiveSkeleton, NoAccess, Segmented, useIsPhone } from '@edforge/ui'
 import { useStaffDetail } from '../../hooks/useStaff'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
 import { routeStops, ridersThisWay, type Direction } from '../../lib/care-transport/route'
 import { clock, Plate } from './parts'
 import { GoHome } from '../../components/care-transport/GoHome'
+import { PhoneRoot } from '../../components/care-transport/PhoneRoot'
 
 const group = 'm-0 list-none rounded-xl bg-background-secondary px-4'
 const line = 'flex gap-3 border-0 border-t-[0.5px] border-solid border-separator py-3 first:border-t-0'
@@ -66,6 +67,7 @@ function RoutePage() {
   const allowed = rtAccess('trips-today/overview', personas) !== 'none'
   useFramePage({ wide: true })
   useDockPlace({ shape: 'record', kind: 'Route', moreLook: 'record' })
+  const phone = useIsPhone()
   const { routeId } = useParams({ strict: false }) as { routeId?: string }
   const [direction, setDirection] = useState<Direction>('morning')
   const route = useRoute(schoolId, routeId, { canRead: allowed })
@@ -74,6 +76,12 @@ function RoutePage() {
   const live = useLiveTrips(schoolId, { canRead: allowed })
   const names = useNames(schoolId, allowed)
 
+  // The shell's trail names the route rather than "Details".
+  const routeName = route.data?.name
+  useEffect(() => {
+    if (routeId && routeName) window.dispatchEvent(new CustomEvent('edforge:crumb', { detail: { segment: routeId, label: routeName } }))
+  }, [routeId, routeName])
+
   if (!schoolId) return null
   if (!allowed || route.state === 'off' || route.state === 'refused') return <NoAccess page={t('route.page')} title={t('route.noAccess')} who={t('buses.noAccessWho')} />
   if (route.state === 'loading') return <LiveSkeleton />
@@ -81,6 +89,7 @@ function RoutePage() {
 
   const r = route.data
   const bus = buses.data?.items.find((b) => b.vehicleId === r.vehicleId)
+  const name = bus ? `${bus.label} · ${r.name}` : r.name
   const all = riders.data?.items ?? []
   const known = riders.state === 'ready'
   const lines = routeStops(r.stops, all, direction)
@@ -202,9 +211,10 @@ function RoutePage() {
   )
 
   return (
+    <PhoneRoot title={name}>
     <div className="w-full">
       <header className="mb-4">
-        <h1 className="m-0">{bus ? `${bus.label} · ${r.name}` : r.name}</h1>
+        {!phone && <h1 className="m-0">{name}</h1>}
         <p className="m-0 mt-1 text-phone-subhead leading-5.5 text-text-secondary">
           {[t('route.stops', { count: r.stops.length }), t('route.riders', { count: r.riderCount }), bus ? t('buses.seats', { count: bus.seats }) : t('route.noBus')].join(' · ')}
         </p>
@@ -218,6 +228,7 @@ function RoutePage() {
         </div>
       </div>
     </div>
+    </PhoneRoot>
   )
 }
 

@@ -17,7 +17,7 @@ import { apiGet } from '@edforge/api-client'
 import { useFeatureSwitches } from '@edforge/api-client/features'
 import { useBuses, useLiveTrips, useRouteRiders, useRoutes, useStaffList, useStudentRecord } from '@edforge/api-client/hooks'
 import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/dock-place'
-import { EmptyState, ErrorState, LiveSection, LiveSkeleton, LiveTrack, NoAccess } from '@edforge/ui'
+import { EmptyState, ErrorState, LiveSection, LiveSkeleton, LiveTrack, NoAccess, useIsPhone } from '@edforge/ui'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
 import { schoolDay } from '../../lib/care-transport/helper-model'
@@ -26,6 +26,7 @@ import { duePaper } from '../../lib/care-transport/papers'
 import BusPapers, { type PapersRead } from './BusPapers'
 import { clock as timetable, usePaperWords } from './parts'
 import { GoHome } from '../../components/care-transport/GoHome'
+import { PhoneRoot } from '../../components/care-transport/PhoneRoot'
 
 const card = 'rounded-[var(--radius-lg)] bg-[rgb(var(--background-secondary))] px-4'
 const quiet = 'text-[rgb(var(--text-secondary))]'
@@ -71,20 +72,21 @@ function MarkedRow({ schoolId, bus, check, ended }: { schoolId: string; bus: str
 }
 
 interface Changes {
+  state: string
   notRiding: number
   collected: number
 }
 
 /** Reads one route's riders and hands up what the families changed for this afternoon. */
 function AfternoonChanges({ schoolId, routeId, today, onRead }: { schoolId: string; routeId: string; today: string; onRead: (id: string, changes: Changes) => void }) {
-  const { data } = useRouteRiders(schoolId, routeId)
+  const { data, state } = useRouteRiders(schoolId, routeId)
   useEffect(() => {
-    if (!data) return
     onRead(routeId, {
-      notRiding: data.items.filter((r) => r.notRiding?.some((n) => n.date === today && n.direction === 'from_school')).length,
-      collected: data.items.filter((r) => r.otherCollector?.some((o) => o.date === today)).length,
+      state,
+      notRiding: data?.items.filter((r) => r.notRiding?.some((n) => n.date === today && n.direction === 'from_school')).length ?? 0,
+      collected: data?.items.filter((r) => r.otherCollector?.some((o) => o.date === today)).length ?? 0,
     })
-  }, [routeId, data, today, onRead])
+  }, [routeId, data, state, today, onRead])
   return null
 }
 
@@ -98,12 +100,15 @@ function TripsPage() {
   const personas = usePersonas()
   const allowed = rtAccess('trips-today/overview', personas) !== 'none'
   useFramePage({ wide: true })
+  const phone = useIsPhone()
   const navigate = useNavigate()
   const inDock = useDockOwnsSearch()
   const office = rtAccess('add-route/add', personas) === 'act'
   const addRoute = () => void navigate({ to: '/transport/routes/new' as never })
-  useDockPlace({ shape: 'list', kind: 'Route', jobs: office ? { 'Add a route': { onPress: addRoute, label: t('addRoute.title'), icon: Plus } } : {} })
   const routes = useRoutes(schoolId, { canRead: allowed })
+  // A phone's dock offers Add only before the first route; after that it holds the places.
+  const offer = office && !(phone && routes.data?.items.some((r) => r.isActive))
+  useDockPlace({ shape: 'list', kind: 'Route', jobs: offer ? { 'Add a route': { onPress: addRoute, label: t('addRoute.title'), icon: Plus } } : {} })
   const buses = useBuses(schoolId, { canRead: allowed })
   const live = useLiveTrips(schoolId, { canRead: allowed })
   const staff = useStaffList(schoolId, { limit: 200 }, { canRead: allowed })
@@ -113,7 +118,7 @@ function TripsPage() {
   const [papers, setPapers] = useState<Record<string, PapersRead>>({})
   const onPapers = useCallback((id: string, read: PapersRead) => setPapers((all) => ({ ...all, [id]: read })), [])
   const [changes, setChanges] = useState<Record<string, Changes>>({})
-  const onChanges = useCallback((id: string, next: Changes) => setChanges((all) => (all[id]?.notRiding === next.notRiding && all[id]?.collected === next.collected ? all : { ...all, [id]: next })), [])
+  const onChanges = useCallback((id: string, next: Changes) => setChanges((all) => (all[id]?.state === next.state && all[id]?.notRiding === next.notRiding && all[id]?.collected === next.collected ? all : { ...all, [id]: next })), [])
 
   const timeZone = useSchoolSettings()?.timezone || undefined
   const clock = useMemo(() => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit', timeZone }), [i18n.language, timeZone])
@@ -153,6 +158,16 @@ function TripsPage() {
   const afternoon = running.some((r) => r.trip?.direction === 'from_school')
   const starts = routeList.flatMap((r) => r.stops.map((s) => s.dropTime)).filter(Boolean).sort()[0]
   const changed = Object.values(changes).reduce((all, c) => ({ notRiding: all.notRiding + c.notRiding, collected: all.collected + c.collected }), { notRiding: 0, collected: 0 })
+  const changesRead = routeList.map((r) => changes[r.routeId]?.state)
+  const changesLine = changesRead.includes('failed')
+    ? t('trips.changesUnknown')
+    : changesRead.every((s) => s === 'ready')
+      ? [changed.notRiding ? t('trips.notRidingCount', { count: changed.notRiding }) : '', changed.collected ? t('trips.collectedCount', { count: changed.collected }) : ''].filter(Boolean).join(' · ') || t('trips.noChanges')
+      : t('trips.changesChecking')
+  const unread = office ? vehicles.filter((b) => papers[b.vehicleId]?.state === 'failed') : []
+  // Nothing is said about who is out until the live trips have answered.
+  const liveKnown = live.state === 'ready'
+  const liveFailed = live.state === 'failed'
   const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(new Date()))
   const title = t(hour < 12 ? 'trips.titleMorning' : 'trips.titleAfternoon')
 
@@ -160,7 +175,7 @@ function TripsPage() {
   const head = (sub?: string) => (
     <header className="mb-4 flex flex-wrap items-start gap-3 phone:flex-col phone:gap-1">
       <div className="min-w-0 flex-1">
-        <h1 className="m-0">{title}</h1>
+        {!phone && <h1 className="m-0">{title}</h1>}
         {sub && <p className={`m-0 mt-1 text-phone-subhead leading-5.5 ${quiet}`}>{sub}</p>}
       </div>
       {allowed && (
@@ -198,10 +213,10 @@ function TripsPage() {
   }
   if (!rows.length) {
     return (
-      <div>
+      <PhoneRoot title={title}>
         {head()}
         <EmptyState size="card" icon={<Bus aria-hidden="true" />} title={t('trips.empty')} description={t('trips.emptyLine')} className="max-w-160" />
-      </div>
+      </PhoneRoot>
     )
   }
 
@@ -213,7 +228,9 @@ function TripsPage() {
       return t(r.trip.lateMinutes === undefined ? 'trips.onRoad' : 'trips.onTime')
     }
     if (r.last?.direction === 'to_school') return r.last.endedAt ? t('trips.atSchoolAt', { time: at(r.last.endedAt) }) : t('trips.atSchool')
-    return r.last ? t('trips.done') : t('trips.noTrip')
+    if (r.last) return t('trips.done')
+    if (liveFailed) return t('trips.notKnown')
+    return liveKnown ? t('trips.noTrip') : ''
   }
   const ended = (check: TripCheck) => {
     const trip = t(check.direction === 'from_school' ? 'trips.afternoon' : 'trips.morning')
@@ -243,11 +260,15 @@ function TripsPage() {
         ? t('trips.leadSeveralLate', { count: late.length })
         : running.length
           ? t('trips.leadRunning', { count: running.length })
-          : t('trips.leadQuiet')
+          : liveKnown
+            ? t('trips.leadQuiet')
+            : liveFailed
+              ? t('trips.liveUnknown')
+              : ''
   const riders = routeList.reduce((n, r) => n + r.riderCount, 0)
   const dateLine = new Intl.DateTimeFormat(i18n.language, { weekday: 'long', month: 'short', day: 'numeric', timeZone }).format(new Date())
 
-  const needs = (marked.length > 0 || due.length > 0) && (
+  const needs = (marked.length > 0 || due.length > 0 || unread.length > 0) && (
     <LiveSection title={t('trips.needs')}>
       <ul className={`${card} m-0 list-none`} role="list">
         {marked.map(({ bus, check }) => (
@@ -266,11 +287,23 @@ function TripsPage() {
             </span>
           </li>
         ))}
+        {unread.map((bus) => (
+          <li key={bus.vehicleId} className={row}>
+            <FileText aria-hidden="true" className={`mt-0.5 h-5 w-5 flex-none ${quiet}`} />
+            <span className="min-w-0">
+              <b className="block text-base">{t('trips.papersUnread', { bus: bus.label })}</b>
+              <button type="button" className="ef-btn plain touch -ms-3" onClick={papers[bus.vehicleId]!.refetch}>
+                {t('papers.retry')}
+              </button>
+            </span>
+          </li>
+        ))}
       </ul>
     </LiveSection>
   )
 
   return (
+    <PhoneRoot title={title}>
     <div className="w-full">
       {office && vehicles.map((b) => <BusPapers key={b.vehicleId} schoolId={schoolId} vehicleId={b.vehicleId} today={day} onRead={onPapers} />)}
       {!afternoon && routeList.map((r) => <AfternoonChanges key={r.routeId} schoolId={schoolId} routeId={r.routeId} today={day} onRead={onChanges} />)}
@@ -278,6 +311,11 @@ function TripsPage() {
       <div className="grid items-start gap-x-6 [grid-template-columns:3fr_2fr] phone:block">
         <div className="min-w-0">
           <h2 className="ef-display m-0 mb-2 text-2xl font-semibold leading-8 phone:text-lg phone:leading-6">{lead}</h2>
+          {liveFailed && (
+            <button type="button" className="ef-btn plain touch -ms-3" onClick={live.refetch}>
+              {t('papers.retry')}
+            </button>
+          )}
           {live.data && <p className={`m-0 mb-4 text-xs ${quiet}`}>{t('trips.asOf', { time: at(new Date().toISOString()) })}</p>}
         </div>
         <div className="min-w-0">{needs}</div>
@@ -327,7 +365,7 @@ function TripsPage() {
                 <span className="min-w-0 flex-1">
                   <b className="block text-base">{t('trips.startAt', { time: timetable(starts) })}</b>
                   <span className={`block text-sm ${quiet}`}>
-                    {[changed.notRiding ? t('trips.notRidingCount', { count: changed.notRiding }) : '', changed.collected ? t('trips.collectedCount', { count: changed.collected }) : ''].filter(Boolean).join(' · ') || t('trips.noChanges')}
+                    {changesLine}
                   </span>
                 </span>
                 {gate && <ChevronRight aria-hidden="true" className="h-4.5 w-4.5 flex-none text-text-tertiary" />}
@@ -337,6 +375,7 @@ function TripsPage() {
         </section>
       )}
     </div>
+    </PhoneRoot>
   )
 }
 

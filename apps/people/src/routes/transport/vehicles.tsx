@@ -17,6 +17,7 @@ import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/d
 import { Avatar, EmptyState, LiveNotice, useIsPhone } from '@edforge/ui'
 import type { TransportRouteResponseDto, TransportVehicleResponseDto } from '@aibrains/shared-types'
 import { duePaper, type PaperLine } from '../../lib/care-transport/papers'
+import { PhoneRoot } from '../../components/care-transport/PhoneRoot'
 import { Plate, toneText, usePaperWords } from './parts'
 import PaperSheet from './PaperSheet'
 import AddBus from './AddBus'
@@ -47,7 +48,14 @@ export default function Vehicles({ schoolId, buses, routes, manage }: Props) {
   const onRead = useCallback((id: string, read: PapersRead) => setReads((all) => ({ ...all, [id]: read })), [])
 
   const add = manage ? () => setAdding(true) : undefined
-  useDockPlace({ shape: 'list', kind: 'Bus', jobs: add ? { 'Add a bus': { onPress: add, label: t('buses.add'), icon: Plus } } : {} })
+  // A phone's dock offers Add only on an empty list; with buses it holds Back and Search.
+  const offer = add && !(phone && buses.length)
+  useDockPlace({
+    shape: 'list',
+    kind: 'Bus',
+    jobs: offer ? { 'Add a bus': { onPress: add, label: t('buses.add'), icon: Plus } } : {},
+    back: { label: t('trips.title'), onPress: () => void navigate({ to: '/transport' as never }) },
+  })
 
   const dueOf = (b: TransportVehicleResponseDto) => duePaper(reads[b.vehicleId]?.lines ?? [])
   const items = [...buses].sort((a, b) => (dueOf(a)?.days ?? Infinity) - (dueOf(b)?.days ?? Infinity) || a.label.localeCompare(b.label, undefined, { numeric: true }))
@@ -68,13 +76,14 @@ export default function Vehicles({ schoolId, buses, routes, manage }: Props) {
     (reads[b.vehicleId]?.lines ?? []).filter((l) => l.doc?.expiresOn).sort((a, c) => (a.days ?? 0) - (c.days ?? 0))[0]
 
   return (
+    <PhoneRoot title={t('buses.title')}>
     <div className="w-full">
       {items.map((b) => (
         <BusPapers key={b.vehicleId} schoolId={schoolId} vehicleId={b.vehicleId} today={today} onRead={onRead} />
       ))}
       <header className="mb-4 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h1 className="m-0">{t('buses.title')}</h1>
+          {!phone && <h1 className="m-0">{t('buses.title')}</h1>}
           {items.length > 0 && (
             <p className="m-0 mt-1 text-phone-subhead leading-5.5 text-text-secondary">
               {[t('buses.sub', { count: items.length }), thisWeek ? t('papers.weekCount', { count: thisWeek }) : dueCount ? t('papers.dueCount', { count: dueCount }) : ''].filter(Boolean).join(' · ')}
@@ -202,5 +211,6 @@ export default function Vehicles({ schoolId, buses, routes, manage }: Props) {
         />
       )}
     </div>
+    </PhoneRoot>
   )
 }

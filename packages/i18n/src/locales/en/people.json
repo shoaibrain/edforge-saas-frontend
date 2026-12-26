@@ -2253,6 +2253,11 @@
     "isNotHere": "{{name}} isn't here"
   },
   "trips": {
+    "liveUnknown": "Couldn't check where the buses are.",
+    "notKnown": "Not known",
+    "changesChecking": "Checking for changes from families",
+    "changesUnknown": "Couldn't check for changes from families",
+    "papersUnread": "{{bus}}’s papers couldn't load",
     "title": "Trips today",
     "noAccess": "Trips aren't yours to open",
     "noAccessWho": "The transport office and school leaders can open them.",
@@ -2308,6 +2313,7 @@
     "noChanges": "No changes from families so far"
   },
   "gate": {
+    "liveUnknown": "Couldn't check whether this afternoon's trip has started.",
     "title": "Afternoon boarding",
     "noAccess": "Gate boarding isn't yours to open",
     "noAccessWho": "The transport office can open it.",
@@ -2373,14 +2379,14 @@
     "onRoad": "On the road since {{time}}",
     "late_one": "{{count}} minute late",
     "late_other": "{{count}} minutes late",
-    "leaves_one": "Leaves at {{time}} with {{count}} rider",
-    "leaves_other": "Leaves at {{time}} with {{count}} riders",
+    "leaves_one": "Due {{time}} with {{count}} rider",
+    "leaves_other": "Due {{time}} with {{count}} riders",
     "aide": "Bus aide",
     "routeLink": "{{route}} route",
     "more": "More for {{bus}}",
     "bothWays": "Mornings and afternoons",
-    "leavesSchool_one": "Leaves school at {{time}} with {{count}} rider",
-    "leavesSchool_other": "Leaves school at {{time}} with {{count}} riders"
+    "leavesSchool_one": "Due out of school {{time}} with {{count}} rider",
+    "leavesSchool_other": "Due out of school {{time}} with {{count}} riders"
   },
   "route": {
     "morningOnly": "Morning",

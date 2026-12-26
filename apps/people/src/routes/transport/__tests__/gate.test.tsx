@@ -9,14 +9,14 @@ import { AsPersona } from '../../../__tests__/as-persona'
 
 const SCHOOL = 'school-hill'
 const api = vi.hoisted(() => ({ apiGet: vi.fn(), apiPost: vi.fn() }))
-const gate = vi.hoisted(() => ({ on: true, trips: [] as unknown[], riders: 'ready' }))
+const gate = vi.hoisted(() => ({ on: true, trips: [] as unknown[], riders: 'ready', live: 'ready' }))
 vi.mock('../../../components/care-transport/GoHome', () => ({ GoHome: () => <p>went to /home</p> }))
 vi.mock('@edforge/api-client', async (orig) => ({ ...(await orig<Record<string, unknown>>()), apiGet: api.apiGet, apiPost: api.apiPost }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useBuses: () => ({ data: { items: [] } }),
   useStaffList: () => ({ rows: [] }),
   useRoutes: () => ({ state: 'ready', data: { items: [{ routeId: 'r2', name: 'Mill Creek', isActive: true, stops: [] }] }, refetch: vi.fn() }),
-  useLiveTrips: () => ({ data: { items: gate.trips } }),
+  useLiveTrips: () => ({ state: gate.live, data: gate.live === 'ready' ? { items: gate.trips } : undefined, refetch: vi.fn() }),
   useStudentList: () => ({ rows: [{ studentId: 'a', firstName: 'Theo', lastName: 'Hunt' }, { studentId: 'b', firstName: 'Lily', lastName: 'Cole' }], hasMore: false, loadingMore: false, loadMore: vi.fn() }),
   useRouteRiders: () => ({
     state: gate.riders,
@@ -48,6 +48,7 @@ beforeEach(() => {
   localStorage.clear()
   gate.on = true
   gate.riders = 'ready'
+  gate.live = 'ready'
   gate.trips = [{ routeId: 'r2', tripId: 't9', direction: 'from_school' }]
   api.apiGet.mockReset().mockResolvedValue({ items: [] })
   api.apiPost.mockReset().mockResolvedValue({ results: [] })
@@ -56,7 +57,7 @@ beforeEach(() => {
 describe('Gate boarding', () => {
   it('taps a child on and back off, and lists who is not riding', async () => {
     open()
-    expect(screen.getByText('1 child still to board.')).toBeInTheDocument()
+    expect(await screen.findByText('1 child still to board.')).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Not by bus today' })).getByText('Lily Cole · Mother said not riding')).toBeInTheDocument()
     const face = screen.getByRole('button', { name: 'Theo Hunt' })
     await userEvent.click(face)
@@ -74,6 +75,14 @@ describe('Gate boarding', () => {
     expect(screen.queryByText('No one is waiting to board.')).not.toBeInTheDocument()
     expect(screen.queryByText('Everyone on a route is riding.')).not.toBeInTheDocument()
     expect(!!screen.queryByText(/Not every bus could be read/)).toBe(state === 'failed')
+  })
+
+  it.each(['failed', 'loading'])('does not say it is waiting for the driver while the live trips are %s', (state) => {
+    gate.live = state
+    open()
+    expect(screen.queryByText(/Waiting for the driver/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/still to board/)).not.toBeInTheDocument()
+    expect(!!screen.queryByText(/Couldn't check whether/)).toBe(state === 'failed')
   })
 
   it('waits for the driver before anyone can be tapped', () => {

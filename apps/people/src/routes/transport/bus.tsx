@@ -13,12 +13,13 @@ import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate, useSchoolToday } from '@edforge/date-utils'
 import { useSchoolDocuments, useUpdateBus } from '@edforge/api-client/hooks'
 import { useDockOwnsBack, useDockPlace } from '@edforge/config/dock-place'
-import { Avatar, LiveNotice, RecordColumns, RecordGroup, RecordMore, RecordRow } from '@edforge/ui'
+import { Avatar, LiveNotice, RecordColumns, RecordGroup, RecordMore, RecordRow, useIsPhone } from '@edforge/ui'
 import type { TransportRouteResponseDto, TransportVehicleResponseDto, TripViewDto } from '@aibrains/shared-types'
 import { duePaper, paperLines, type PaperLine } from '../../lib/care-transport/papers'
 import { useStaffDetail } from '../../hooks/useStaff'
 import { clock, usePaperWords } from './parts'
 import PaperSheet from './PaperSheet'
+import { PhoneRoot } from '../../components/care-transport/PhoneRoot'
 
 function CrewRow({ staffId, role }: { staffId: string; role: string }) {
   const { data } = useStaffDetail(staffId)
@@ -53,6 +54,7 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
   const words = usePaperWords()
   const navigate = useNavigate()
   const inDock = useDockOwnsBack()
+  const phone = useIsPhone()
   const update = useUpdateBus(schoolId, bus.vehicleId)
   const papers = useSchoolDocuments(schoolId, { vehicleId: bus.vehicleId })
   const [asking, setAsking] = useState(false)
@@ -149,6 +151,7 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
   )
 
   return (
+    <PhoneRoot title={bus.label}>
     <div className="w-full">
       <header className="mb-4 flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
@@ -157,7 +160,7 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
               {t('buses.title')}
             </button>
           )}
-          <h1 className="m-0">{bus.label}</h1>
+          {!phone && <h1 className="m-0">{bus.label}</h1>}
           <p className="m-0 mt-1 text-phone-subhead leading-5.5 text-text-secondary">
             <span data-clarity-mask="true">{bus.registrationNumber}</span>
             {route && (
@@ -211,5 +214,6 @@ export default function BusCard({ schoolId, bus, route, trip, liveKnown, manage,
         />
       )}
     </div>
+    </PhoneRoot>
   )
 }

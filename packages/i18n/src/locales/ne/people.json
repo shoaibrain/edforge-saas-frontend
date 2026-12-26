@@ -2253,6 +2253,11 @@
     "isNotHere": "{{name}} यहाँ छैनन्"
   },
   "trips": {
+    "liveUnknown": "बसहरू कहाँ छन् जाँच्न सकिएन।",
+    "notKnown": "थाहा छैन",
+    "changesChecking": "परिवारका परिवर्तन जाँच्दै",
+    "changesUnknown": "परिवारका परिवर्तन जाँच्न सकिएन",
+    "papersUnread": "{{bus}} का कागजात लोड हुन सकेनन्",
     "title": "आजका यात्राहरू",
     "noAccess": "यात्राहरू तपाईंले खोल्न मिल्दैन",
     "noAccessWho": "यातायात कार्यालय र विद्यालयका प्रमुखहरूले खोल्न सक्छन्।",
@@ -2308,6 +2313,7 @@
     "noChanges": "परिवारबाट अहिलेसम्म परिवर्तन छैन"
   },
   "gate": {
+    "liveUnknown": "आज दिउँसोको यात्रा सुरु भयो कि भएन जाँच्न सकिएन।",
     "title": "दिउँसोको बस चढाइ",
     "noAccess": "गेट बोर्डिङ तपाईंले खोल्न मिल्दैन",
     "noAccessWho": "यातायात कार्यालयले खोल्न सक्छ।",
@@ -2373,14 +2379,14 @@
     "onRoad": "{{time}} देखि बाटोमा",
     "late_one": "{{count}} मिनेट ढिलो",
     "late_other": "{{count}} मिनेट ढिलो",
-    "leaves_one": "{{time}} मा {{count}} सवार लिएर छुट्छ",
-    "leaves_other": "{{time}} मा {{count}} सवार लिएर छुट्छ",
+    "leaves_one": "तालिका: {{time}}, {{count}} सवार",
+    "leaves_other": "तालिका: {{time}}, {{count}} सवार",
     "aide": "बस सहयोगी",
     "routeLink": "{{route}} रुट",
     "more": "{{bus}} का थप विकल्प",
     "bothWays": "बिहान र दिउँसो",
-    "leavesSchool_one": "{{time}} मा विद्यालयबाट छुट्छ, {{count}} विद्यार्थी",
-    "leavesSchool_other": "{{time}} मा विद्यालयबाट छुट्छ, {{count}} विद्यार्थी"
+    "leavesSchool_one": "विद्यालयबाट तालिका: {{time}}, {{count}} विद्यार्थी",
+    "leavesSchool_other": "विद्यालयबाट तालिका: {{time}}, {{count}} विद्यार्थी"
   },
   "route": {
     "morningOnly": "बिहान",
