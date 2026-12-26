@@ -12,7 +12,6 @@ import { useNavigate } from '@tanstack/react-router'
 import { Bus, ChevronDown, ChevronRight, ChevronUp, Plus } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useSchoolDate, useSchoolToday } from '@edforge/date-utils'
-import { useStaffList } from '@edforge/api-client/hooks'
 import { useDockOwnsSearch, useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { Avatar, EmptyState, LiveNotice, useIsPhone } from '@edforge/ui'
 import type { TransportRouteResponseDto, TransportVehicleResponseDto } from '@aibrains/shared-types'
@@ -22,6 +21,7 @@ import { Plate, toneText, usePaperWords } from './parts'
 import PaperSheet from './PaperSheet'
 import AddBus from './AddBus'
 import BusPapers, { type PapersRead } from './BusPapers'
+import { useAllStaff } from '../../hooks/useAllStaff'
 
 interface Props {
   schoolId: string
@@ -39,7 +39,7 @@ export default function Vehicles({ schoolId, buses, routes, manage }: Props) {
   const inDock = useDockOwnsSearch()
   const phone = useIsPhone()
   useFramePage({ wide: true })
-  const staff = useStaffList(schoolId, { limit: 200 }, { canRead: true })
+  const staff = useAllStaff(schoolId, { canRead: true })
   const [adding, setAdding] = useState(false)
   const [reads, setReads] = useState<Record<string, PapersRead>>({})
   const [chosen, setChosen] = useState<string | null | undefined>()

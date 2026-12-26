@@ -14,10 +14,11 @@ import { ArrowDown, ArrowUp, MapPin, Trash2 } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useAcadFlag, usePersonas } from '@edforge/abac'
 import { useFeatureSwitches } from '@edforge/api-client/features'
-import { useBuses, useCreateRoute, useStaffList } from '@edforge/api-client/hooks'
+import { useBuses, useCreateRoute } from '@edforge/api-client/hooks'
 import { useDockPlace } from '@edforge/config/dock-place'
 import { LiveSkeleton, NativeSelect, NoAccess, PageHead, Segmented, TaskCommit, TaskHint, TaskLayout, TaskPage, TaskStep, useBreakpoint, useConfirm, useIsPhone, useMediaQuery, useTaskFrame } from '@edforge/ui'
 import { Field, Input } from '@edforge/ui/forms'
+import { useAllStaff } from '../../hooks/useAllStaff'
 import { useActiveSchoolId } from '../../stores/app.store'
 import { rtAccess } from '../../lib/care-transport/access'
 import { clock } from './parts'
@@ -49,7 +50,7 @@ function AddRoutePage() {
   const { isOn } = useFeatureSwitches()
   const aides = isOn('acadBusAides')
   const buses = useBuses(schoolId, { canRead: allowed })
-  const staff = useStaffList(schoolId, { limit: 200 }, { canRead: allowed })
+  const staff = useAllStaff(schoolId, { canRead: allowed })
   const create = useCreateRoute(schoolId)
   const [name, setName] = useState('')
   const [stops, setStops] = useState<Stop[]>([blank(1)])
