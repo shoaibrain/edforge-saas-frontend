@@ -42,6 +42,7 @@ import {
   UserCheck,
   FileSignature,
 } from 'lucide-react'
+import { v2FrameOn } from './nav-v2'
 import type { PlaceGlyphId } from '@edforge/ui'
 import type { Action, Resource } from '@edforge/abac'
 import { opensLeave } from '@/lib/opens-leave'
@@ -302,27 +303,25 @@ const settingsModule: ModuleConfig = {
     {
       id: 'you',
       label: 'You',
+      // A person's own pages need no settings right.
       items: [
         {
           id: 'my-account',
           label: 'Your profile',
           icon: CircleUser,
           href: '/settings/account',
-          permission: { action: 'view', resource: 'settings' },
         },
         {
           id: 'preferences',
           label: 'Preferences',
           icon: SlidersHorizontal,
           href: '/settings/preferences',
-          permission: { action: 'view', resource: 'settings' },
         },
         {
           id: 'security',
           label: 'Sign-in & security',
           icon: KeyRound,
           href: '/settings/security',
-          permission: { action: 'view', resource: 'settings' },
         },
       ],
     },
@@ -337,6 +336,16 @@ const settingsModule: ModuleConfig = {
           href: '/settings/school',
           permission: { action: 'view', resource: 'settings:school' },
           requiresActiveSchool: true,
+        },
+        {
+          // The new frame's Academics places carry no Setup, so it is reached from Settings there.
+          id: 'school-setup',
+          label: 'School setup',
+          icon: ListChecks,
+          href: '/academics/setup',
+          permission: { action: 'edit', resource: 'scheduling' },
+          requiresActiveSchool: true,
+          visibleTo: () => v2FrameOn(),
         },
       ],
     },
