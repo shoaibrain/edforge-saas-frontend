@@ -356,6 +356,20 @@ export const WEEK_EVENTS: readonly DrawnEvent[] = [
   { day: '2027-02-12', from: '15:30', to: '16:15', what: 'Clubs: art, chess and coding', where: 'Rooms 3, 5 and the lab', type: 'school_program', expected: 96 },
 ]
 
+/**
+ * Cover a class (academics-timetable-cover): Grade 6 A Art in Period 2 waits for Paige Lawson, who
+ * hasn't signed in; attendance was taken in Period 1. The teachers free that period, in the order the
+ * sheet draws them: who knows the class first.
+ */
+export const COVER_WAITING = { classKey: '6A', subject: 'Art', period: 2, teacher: 'Paige Lawson', attendanceTakenIn: 'Period 1' } as const
+export const COVER_FREE = [
+  { name: 'Elena Cooper', knows: 'section', teaches: 'Grade 6 A Science', subject: 'Science', freeUntil: '11:00' },
+  { name: 'Kyle Lindgren', knows: 'grade', teaches: 'Grade 6 Music', subject: 'Music', freeUntil: '11:00' },
+  { name: 'Gary Park', knows: null, teaches: null, subject: 'History', freeUntil: '12:15' },
+] as const
+/** asked and covered: the leader asked, or Elena Cooper took it, at 10:48 AM. */
+export const COVER_AT = '10:48'
+
 /** The receipts a parent's Fees lists (finance/parent/fees), the latest first: the Carters' three paid bills. */
 export const FAMILY_PAID: ReadonlyArray<{ student: string; month: 'Nov' | 'Dec' | 'Jan'; amount: number; by: 'card' | 'bank'; paidOn: string; receipt: string }> = [
   { student: 'Anna Carter', month: 'Jan', amount: 3600, by: 'card', paidOn: '2027-01-28', receipt: 'R-1129' },

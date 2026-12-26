@@ -8,6 +8,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { initI18n } from '@edforge/i18n'
 
 const getFollowUps = vi.hoisted(() => vi.fn())
+vi.mock('@edforge/finance-services', () => ({ useChildReach: (_school: string, id: string) => () => reach.value[id] ?? 'allowed' }))
+const reach = vi.hoisted(() => ({ value: {} as Record<string, string> }))
 vi.mock('../../../services/home.service', () => ({ FOLLOW_UPS_PAGE: 100, getFollowUps }))
 vi.mock('../../../lib/shell-context', () => ({ useSettings: () => ({ timezone: 'Asia/Kathmandu', locale: 'en-US' }) }))
 
@@ -29,7 +31,10 @@ function show(phone = false) {
 beforeAll(async () => {
   await initI18n().changeLanguage('en')
 })
-beforeEach(() => getFollowUps.mockReset())
+beforeEach(() => {
+  getFollowUps.mockReset()
+  reach.value = {}
+})
 
 describe('Students to follow up', () => {
   it('reads nothing until asked, then lists each student with the guardian to call', async () => {
@@ -55,6 +60,18 @@ describe('Students to follow up', () => {
     expect(within(rows[1]!).getByText('No guardian on file')).toBeInTheDocument()
     expect(within(rows[2]!).getByText('Ram Thapa (Father)')).toBeInTheDocument()
     expect(within(rows[2]!).getByText('No phone number')).toBeInTheDocument()
+  })
+
+  it('offers no number where a brother or sister is marked, or can\'t be checked', async () => {
+    reach.value = { a: 'restricted', b: 'unchecked' }
+    const contact = { name: 'Gita Rai', relationship: 'Mother', phone: '+977 980-1234567', source: 'contact' }
+    getFollowUps.mockResolvedValue({ items: [rec('a', 'Asha Rai', 'absent', { guardianContact: contact }), rec('b', 'Bina Rai', 'absent', { guardianContact: contact })], hasMore: false })
+    show()
+    fireEvent.click(screen.getByRole('button', { name: 'Show who' }))
+    expect(await screen.findByText('Do not contact')).toBeInTheDocument()
+    expect(screen.getByText('Ask the office before calling')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Call/ })).toBeNull()
+    expect(screen.queryByText('+977 980-1234567')).toBeNull()
   })
 
   it('says when there are more than the first page', async () => {
