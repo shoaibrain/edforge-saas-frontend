@@ -1,0 +1,149 @@
+{
+  "title": "Messages",
+  "segmentsLabel": "Who the messages are with",
+  "segment": {
+    "school": "School",
+    "teachers": "Teachers",
+    "office": "Office",
+    "families": "Families",
+    "colleagues": "Colleagues"
+  },
+  "empty": {
+    "school": {
+      "title": "Nothing from the school yet",
+      "body": "Notes about attendance, buses, fees and school days arrive here as they happen."
+    },
+    "teachers": {
+      "title": "No messages with teachers yet",
+      "body": "A teacher can write to you about your child. You can answer here."
+    },
+    "office": {
+      "title": "No messages with the office yet",
+      "body": "Families write to the school office from the app. Replies go as the office."
+    },
+    "families": {
+      "title": "No messages with families yet",
+      "body": "Families of the students you teach can write to you here, one child at a time."
+    },
+    "colleagues": {
+      "title": "Talk to colleagues here",
+      "body": "Message one colleague, or start a group for a grade, a committee or a day."
+    }
+  },
+  "off": {
+    "school": {
+      "title": "Messages from the school are not on yet",
+      "body": "They appear here once the school turns them on."
+    },
+    "talk": {
+      "title": "Conversations are not on yet",
+      "body": "They appear here once the school turns them on."
+    }
+  },
+  "failed": "Couldn't load messages",
+  "threadFailed": "Couldn't load this conversation",
+  "notHere": "That conversation isn't here",
+  "allRead": "All read",
+  "offlineNote": "messages can't be sent until you're back online",
+  "offlineSend": "No internet. Messages can't be sent until you're back online.",
+  "asOf": "As of {{time}}",
+  "find": "Find a conversation or a person",
+  "older": "Older conversations",
+  "earlier": "Earlier messages",
+  "unreadRow": "{{title}}, not read",
+  "theSchool": "The school",
+  "noContact": "This guardian is marked no contact. Check with a leader before you reply.",
+  "someone": "Someone",
+  "office": "School office",
+  "you": "You",
+  "forOffice": "for the office",
+  "groupSub": "{{count}} people · {{names}} and you",
+  "groupSub_one": "{{count}} person · {{names}} and you",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "back": "Back",
+  "readOnly": "This conversation is read only.",
+  "fromSchool": "From {{school}} · {{at}}",
+  "oneWay": "Messages from the school are one-way.",
+  "openConversation": "Open the conversation",
+  "new": "New",
+  "oneWayOffice": "Messages from the school are one-way. To ask about one, write to the office.",
+  "writeOffice": "Write to the office",
+  "about": "About",
+  "oneEach": "One conversation for each child",
+  "aboutChild": "About {{name}}",
+  "aboutWhich": "About which child",
+  "noneYet": "No messages yet",
+  "writeAbout": "Write to the office about {{name}}",
+  "officeAbout": "the office about {{name}}",
+  "whoReads": "Office staff and the school’s leaders read this, not teachers. Replies come from the school office.",
+  "sendToOffice": "Send to the office",
+  "rowFailed": "Didn’t send",
+  "rowDraft": "Draft: {{text}}",
+  "notSent": "It didn’t send.",
+  "tryAgain": "Try again",
+  "childrenFailed": "Couldn’t load your children",
+  "noChildren": "No child is linked to your account at this school",
+  "supervisedName": "Supervised: conversations between families, students and teachers, read only",
+  "supervised": "Supervised",
+  "supervisedEmpty": {
+    "title": "No conversations to read yet",
+    "body": "When teachers and families or students write to each other, their conversations appear here, read only."
+  },
+  "supervisedSummary": "Teachers with families and students · read only · as of {{time}}",
+  "supervisedSummaryShort": "Read only",
+  "findSupervised": "Find a teacher, family or student",
+  "with": "With {{name}}",
+  "between": "{{a}} and {{b}}",
+  "pick": "Choose a conversation",
+  "recorded": "Read only. The school records that you opened this conversation, and when.",
+  "supervisedFoot": "You can read this conversation. Only {{a}} and {{b}} write in it.",
+  "newConversation": "New conversation",
+  "findPerson": "Find a person",
+  "groupName": "Group name",
+  "firstMessage": "First message",
+  "startGroup": "Start the group with {{count}}",
+  "messageOne": "Message {{name}}",
+  "send": "Send",
+  "notice": {
+    "title": "Notices",
+    "kind": "Notice",
+    "fromSchool": "From the school",
+    "asks": "Asks you to acknowledge",
+    "acknowledged": "Acknowledged",
+    "off": {
+      "title": "Your school shares its notices another way",
+      "body": "Notes from the school still arrive in Messages."
+    },
+    "empty": {
+      "title": "No notices in the last 90 days",
+      "body": "When the school posts a notice for you, it arrives here and in Messages. Some ask you to tell the school you’ve read them."
+    },
+    "notHere": "This notice isn’t here",
+    "crest": "{{school}} logo",
+    "for": {
+      "school": "For everyone at {{school}}",
+      "staff": "For all staff",
+      "families": "For families at {{school}}"
+    },
+    "pleaseAcknowledge": "Please acknowledge",
+    "noAck": "Read · this notice doesn’t ask for acknowledgement.",
+    "ask": {
+      "Parent": "The school asks families to acknowledge this notice.",
+      "Student": "The school asks you to acknowledge this notice.",
+      "Staff": "The office asks all staff to acknowledge this notice."
+    },
+    "tell": "Tell the school I’ve read it",
+    "done": "Acknowledged at {{time}}. The school can see this.",
+    "waiting": "You’re offline. Keep this page open and it reaches the school when you’re back online.",
+    "ackFailed": "That didn’t send. Try again.",
+    "open": "Read the notice"
+  },
+  "segmentUnread": "{{segment}}, {{count}} unread",
+  "aboutGrade": "About {{name}} · Grade {{grade}}",
+  "noteJob": {
+    "attendance": "See {{name}}’s attendance",
+    "fees": "See the fees",
+    "child": "your child"
+  }
+}

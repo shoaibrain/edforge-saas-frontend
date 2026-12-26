@@ -28,6 +28,7 @@ import { ModuleLoading } from './components/layout/ModuleLoading'
 import { AppStartLoader, isAppStarting, settleAppStart } from './components/layout/AppStartLoader'
 import { NotFound } from './components/layout/NotFound'
 import { placePage } from './components/layout/PlacePage'
+import { coverParams } from './pages/v2/timetable/cover/href'
 import { todayRedirect, v2FrameOn, v2Role } from './config/nav-v2'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { RoutePending } from './components/RoutePending'
@@ -37,6 +38,7 @@ import { RequirePermission } from './components/secure/RequirePermission'
 import { LoginPage } from './components/layout/LoginPage'
 import { useThemeStore } from './stores/theme.store'
 import { useAuthStore } from './stores/auth.store'
+import { useRenewPush } from './lib/push-renew'
 import { useAppStore } from './stores/app.store'
 import { phonePersona, phoneRedirect } from './lib/phone-persona'
 import { isAuthenticated } from '@edforge/auth'
@@ -71,6 +73,7 @@ const PrivacyPage = lazyRouteComponent(() => import('./components/public/pages/P
 const TermsPage = lazyRouteComponent(() => import('./components/public/pages/TermsPage'))
 const SecurityLandingPage = lazyRouteComponent(() => import('./components/public/pages/SecurityPage'))
 const HomePage = lazyRouteComponent(() => import('./pages/HomePage'))
+const ChildBusPage = lazyRouteComponent(() => import('./pages/family/ChildBusPage'))
 const SchoolsPage = lazyRouteComponent(() => import('./pages/SchoolsPage'))
 /** A page that shows the words Settings keeps out of the first load. */
 const withSettingsWords = <T,>(load: () => Promise<T>) => () => loadSettingsWords().then(load)
@@ -210,6 +213,8 @@ function ProtectedLayout() {
   useSessionLifecycle()
   usePresenceHeartbeat(isAuthenticated)
   useSignInLanguage()
+  const userId = useAuthStore((s) => s.user?.id)
+  useRenewPush(isAuthenticated && !isAuthLoading && !isBootstrapping ? userId : undefined)
 
   // The persisted isAuthenticated:true passes beforeLoad at t0;
   // if the async Cognito check then fails, this is the recovery path.
@@ -407,6 +412,15 @@ const securityLandingRoute = createRoute({
   component: SecurityLandingPage,
 })
 
+// A school's public inquiry link: outside the app frame, no sign-in.
+const publicInquiryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  // The approved route (`/inquire/$schoolSlug`); what stands there is the school's link token.
+  path: '/inquire/$token',
+  component: lazyRouteComponent(() => import('./pages/inquiry/InquiryPage')),
+  errorComponent: PublicErrorBoundary,
+})
+
 // Keep the /auth/callback route as a fallback
 const authCallbackRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -499,17 +513,33 @@ const protectedRoute = createRoute({
 const TodayPlace = placePage('today', HomePage)
 
 // A parent's Today is another page on uat (config/nav-v2), so /home sends them there.
+const homeRedirect = (user: Parameters<typeof v2Role>[0], schoolId: Parameters<typeof v2Role>[1]) =>
+  todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+
 function HomeRoute() {
   const user = useAuthStore((s) => s.user)
   const schoolId = useAppStore((s) => s.activeSchoolId)
-  const to = todayRedirect(v2FrameOn() ? v2Role(user, schoolId) : null)
+  const to = homeRedirect(user, schoolId)
   return to ? <Navigate to={to} replace /> : <TodayPlace />
 }
 
 const homeRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/home',
-  component: Object.assign(HomeRoute, { preload: TodayPlace.preload }),
+  // Someone sent elsewhere never sees a Today page, so none is fetched for them.
+  component: Object.assign(HomeRoute, {
+    preload: async () => {
+      if (!homeRedirect(useAuthStore.getState().user, useAppStore.getState().activeSchoolId)) await TodayPlace.preload?.()
+    },
+  }),
+})
+
+const childBusRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/home/bus/$studentId',
+  component: ChildBusPage,
+  // "Someone else collects" is drawn as a sheet over this address.
+  validateSearch: (search: Record<string, unknown>): { collect?: boolean } => (search.collect ? { collect: true } : {}),
 })
 
 const schoolsRoute = createRoute({
@@ -552,7 +582,7 @@ const settingsIndexRoute = createRoute({
   getParentRoute: () => settingsRoute,
   path: '/',
   component: () => null, // SettingsPage renders the phone list or opens Your profile
-  validateSearch: (search: Record<string, unknown>): { view?: 'student-photos' } => (search.view === 'student-photos' ? { view: 'student-photos' } : {}),
+  validateSearch: (search: Record<string, unknown>): { view?: 'student-photos' | 'transport-rules' } => (search.view === 'student-photos' ? { view: 'student-photos' } : {}),
 })
 
 const settingsAccountRoute = createRoute({
@@ -701,6 +731,12 @@ const academicsTimetableRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { date?: string } =>
     typeof search.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.date) ? { date: search.date } : {},
 })
+// The design's Timetable place (pages/v2/timetable): its Cover a class sheet, ?view=cover.
+const timetablePlaceRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/timetable',
+  component: placePage('timetable', NotFound, undefined, (search) => coverParams(search) !== null),
+})
 const academicsYearRoute = createRoute({
   getParentRoute: () => protectedRoute,
   path: '/academics/setup/year',
@@ -728,6 +764,13 @@ const academicsRoute = createRoute({
   component: AcademicsRemote,
 })
 
+// Today's absence notes is a shell page on the v2 design; roles without it keep the academics module's answer.
+const absenceNotesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/academics/absence-notes',
+  component: placePage('absence-notes', AcademicsRemote),
+})
+
 // One classroom, one address: staff get the academics app, a family gets its own view of the class.
 const academicsClassroomRoute = createRoute({
   getParentRoute: () => protectedRoute,
@@ -748,6 +791,18 @@ const calendarRoute = createRoute({
   path: '/calendar',
   component: placePage('calendar', CalendarRoute),
   validateSearch: validateCalendarSearch,
+})
+
+// Messages (design v2): every role writes and reads here.
+const messagesRoute = createRoute({
+  getParentRoute: () => protectedRoute,
+  path: '/messages',
+  component: placePage('messages', NotFound),
+  validateSearch: (search: Record<string, unknown>): { view?: string; c?: string; about?: string } => ({
+    ...(typeof search.view === 'string' ? { view: search.view } : {}),
+    ...(typeof search.c === 'string' ? { c: search.c } : {}),
+    ...(typeof search.about === 'string' ? { about: search.about } : {}),
+  }),
 })
 
 // The design's address for a parent's Fees. A role with no v2 page goes to the old one's address.
@@ -945,6 +1000,7 @@ const routeTree = rootRoute.addChildren([
   forgotPasswordRoute,
   authCallbackRoute,
   onboardingRoute,
+  publicInquiryRoute,
   publicRoute.addChildren([
     privacyRoute,
     termsRoute,
@@ -952,7 +1008,8 @@ const routeTree = rootRoute.addChildren([
   ]),
   protectedRoute.addChildren([
     homeRoute,
-      schoolsRoute,
+    childBusRoute,
+    schoolsRoute,
     ...devRoutes,
     settingsRoute.addChildren([
       settingsIndexRoute,
@@ -975,12 +1032,15 @@ const routeTree = rootRoute.addChildren([
     academicsClassesRoute,
     academicsDayRoute,
     academicsTimetableRoute,
+    timetablePlaceRoute,
     academicsRoomsRoute,
     academicsSetupRoute,
     academicsYearRoute,
     academicsClassroomRoute,
+    absenceNotesRoute,
     academicsRoute,
     calendarRoute,
+    messagesRoute,
     feesRoute,
     financeRoute,
     ...shellLegacyRoutes,

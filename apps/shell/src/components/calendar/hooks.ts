@@ -190,7 +190,8 @@ export function useSchoolLessons(date: string, now: number, on: boolean): Readin
 export function useWallClasses(lessons: readonly SchoolLesson[], date: string, on: boolean): WallClass[] {
   const { activeSchoolId } = useShell()
   const { data } = useSectionsSummary(activeSchoolId, { date }, { canRead: on })
-  const { grades } = useSchoolGradeChips(activeSchoolId)
+  // The school's record is read for its grades, so only once the wall is drawn.
+  const { grades } = useSchoolGradeChips(on ? activeSchoolId : null)
   return useMemo(() => wallClasses(lessons, new Map(data?.items.flatMap(({ sectionId, gradeLevel }) => (gradeLevel ? [[sectionId, gradeLevel] as const] : []))), grades.map((grade) => grade.code)), [lessons, data, grades])
 }
 

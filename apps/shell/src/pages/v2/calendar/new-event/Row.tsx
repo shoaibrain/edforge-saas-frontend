@@ -9,7 +9,7 @@ export function Group({ children }: { children: ReactNode }) {
 }
 
 /** `id` names the control the words belong to; `named` makes the row a group that says them. */
-export function Row({ name, id, named, children }: { name: string; id?: string; named?: boolean; children: ReactNode }) {
+export function Row({ name, id, named, sub, children }: { name: string; id?: string; named?: boolean; sub?: string; children: ReactNode }) {
   const className = 'min-w-0 flex-1 text-base leading-5.5'
   return (
     <div {...(named && { role: 'group', 'aria-label': name })} className="flex min-h-12 items-center gap-3 border-t-[0.5px] border-separator px-3.5 first:border-t-0">
@@ -20,7 +20,14 @@ export function Row({ name, id, named, children }: { name: string; id?: string; 
       ) : (
         <span className={className}>{name}</span>
       )}
-      {children}
+      {sub ? (
+        <span className="flex min-w-0 flex-col items-end pb-1.5">
+          {children}
+          <span className="-mt-2.5 text-right text-xs text-text-secondary">{sub}</span>
+        </span>
+      ) : (
+        children
+      )}
     </div>
   )
 }

@@ -50,6 +50,11 @@ export const ACAD_UI_FLAGS = {
   acadPhoneReads: 'internal',
   acadScoreSheets: 'internal',
   acadSectionsSetup: 'internal',
+  // Add a section in one save (edforge#2661); waits for the server switch.
+  acadAddClass: 'internal',
+  // Transport rules settings (edforge#2666) and the recorded handovers its walk-home rule needs.
+  acadTransportRules: 'internal',
+  acadTransportHandovers: 'internal',
   /** Students on the Leave page. A request opens in the staff sheet, which no design draws for a student yet. */
   acadStudentLeaveQueue: 'sample',
   /**
@@ -72,6 +77,8 @@ export const ACAD_UI_FLAGS = {
   // The v2 Take attendance page: drawn only for the captures until design 2.0.4 is pinned and its
   // waiting states pass; the classroom's attendance step stays for everyone until then.
   acadTakeAttendancePage: 'sample',
+  // The v2 bus pages (Drive mode, My child's bus): the internal test school only, until the school-wide release.
+  acadBusPages: 'internal',
 } as const satisfies Record<string, AcadFlagState>
 
 export type AcadFlag = keyof typeof ACAD_UI_FLAGS
@@ -116,7 +123,7 @@ export const NO_SERVER_SWITCH: readonly AcadFlag[] = [
 ]
 
 /** Flags whose part sends through another switch's feature. Every other flag's switch has the flag's own name. */
-const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages', acadLeaveAsk: 'acadStaffSelfLeave' }
+const SWITCH_NAMED: Partial<Record<AcadFlag, string>> = { acadStaffReminders: 'acadStaffMessages', acadLeaveAsk: 'acadStaffSelfLeave', acadBusPages: 'acadTransport' }
 
 /** The server switch an 'internal' flag waits for, or null where the backend has none. A new flag waits for one. */
 export function serverSwitchFor(flag: AcadFlag): string | null {

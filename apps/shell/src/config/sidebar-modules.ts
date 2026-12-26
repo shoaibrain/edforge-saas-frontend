@@ -15,6 +15,8 @@
 
 import type { FeatureKey } from '@edforge/api-client/features'
 import {
+  Bus,
+  Camera,
   GraduationCap,
   GalleryVerticalEnd,
   Users,
@@ -89,6 +91,8 @@ export interface NavItem {
 
   // Shown only while this server switch is on
   requiresFeature?: FeatureKey
+  // Shown only while this frontend flag is on for the school
+  requiresAcadFlag?: 'acadTransportRules'
 
   // Badge for notifications/counts
   badge?: number | string
@@ -349,6 +353,25 @@ const settingsModule: ModuleConfig = {
           requiresActiveSchool: true,
           requiresFeature: 'acadSchoolAccessChoices',
           visibleTo: canSeeActivity,
+        },
+        {
+          id: 'student-photos',
+          label: 'Student photos',
+          icon: Camera,
+          href: '/settings?view=student-photos',
+          permission: { action: 'view', resource: 'settings' },
+          visibleTo: canSeeActivity,
+          requiresActiveSchool: true,
+        },
+        {
+          id: 'transport-rules',
+          label: 'Transport rules',
+          icon: Bus,
+          href: '/settings?view=transport-rules',
+          permission: { action: 'view', resource: 'settings' },
+          visibleTo: canSeeActivity,
+          requiresActiveSchool: true,
+          requiresAcadFlag: 'acadTransportRules',
         },
         {
           // The new frame's Academics places carry no Setup, so it is reached from Settings there.
