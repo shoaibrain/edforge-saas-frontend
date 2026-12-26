@@ -173,7 +173,9 @@ function AdmitTask({ schoolId }: { schoolId: string }) {
   }, [])
   const next = !family ? 1 : !child ? 2 : !placed ? 3 : 0
   const current = opened ?? typing ?? next
-  const state = (n: number): 'current' | 'done' | 'todo' => (n === current ? 'current' : current === 0 || n < current ? 'done' : 'todo')
+  // While one is held, the step it hands over to opens below it, so the next field is already there.
+  const below = opened === null && typing !== null && next > typing ? next : 0
+  const state = (n: number): 'current' | 'done' | 'todo' => (n === current || n === below ? 'current' : current === 0 || n < current ? 'done' : 'todo')
 
   // One tap answers a step: the family is linked or set apart, a section is chosen.
   useEffect(() => {

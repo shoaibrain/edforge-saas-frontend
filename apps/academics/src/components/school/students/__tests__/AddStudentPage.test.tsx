@@ -168,8 +168,8 @@ describe('Admit a student', () => {
     const mother = screen.getByLabelText("Mother's name")
     await user.type(mother, 'Sita Sharma')
     expect(mother).toHaveValue('Sita Sharma')
-    await user.click(screen.getByRole('button', { name: 'Child' }))
-    expect(screen.getByLabelText('Given name')).toBeInTheDocument()
+    // The next step is already open below, so its field can be gone to directly.
+    await user.click(screen.getByLabelText('Given name'))
     expect(screen.queryByLabelText("Mother's name")).not.toBeInTheDocument()
   })
 
@@ -190,7 +190,7 @@ describe('Admit a student', () => {
     await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/families/search', expect.anything()))
     const mother = screen.getByLabelText("Mother's name")
     await user.type(mother, 'Sita Sharma')
-    fireEvent.mouseDown(screen.getByRole('button', { name: 'Child' }))
+    fireEvent.mouseDown(screen.getByRole('button', { name: 'Class and section' }))
     fireEvent.blur(mother)
     expect(screen.getByLabelText("Mother's name")).toBeInTheDocument()
   })
