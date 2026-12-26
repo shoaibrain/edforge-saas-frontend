@@ -8,6 +8,7 @@
  * in it; test records that are enrolled are, so making it waits until they
  * are removed or the user ticks to count them.
  */
+import { schoolDayOf } from '@edforge/date-utils'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, ClipboardList, Contact, Download, Repeat } from 'lucide-react'
@@ -136,7 +137,7 @@ export function StudentReportsPage() {
                   <span className="min-w-0 flex-1">
                     <b className="font-semibold text-[rgb(var(--text-primary))]">{t(`school.students.report.${s.templateId === 'IEMIS_NPL_CEHRD_FLASH_I' ? 'census' : 'outcomes'}.title`, { year: s.academicYearBs === yearBs ? yearText : s.academicYearBs })}</b>
                     {s.superseded && <span className="text-[rgb(var(--text-tertiary))]"> {t('school.students.report.earlier')}</span>}
-                    <span className="text-[rgb(var(--text-secondary))]"> · {t('school.students.report.rows', { count: s.rowCount ?? 0 })} · {t('school.students.report.madeOn', { date: longDate((s.generatedAt ?? s.createdAt).slice(0, 10), calendarSystem) })}</span>
+                    <span className="text-[rgb(var(--text-secondary))]"> · {t('school.students.report.rows', { count: s.rowCount ?? 0 })} · {t('school.students.report.madeOn', { date: longDate(schoolDayOf(s.generatedAt ?? s.createdAt) ?? '', calendarSystem) })}</span>
                   </span>
                   <Pill status={s.status} t={t} />
                 </li>
@@ -239,7 +240,7 @@ function ReturnCard({
             ? t('school.students.report.making')
             : status === 'failed'
               ? t('school.students.report.failedLine', { error: (latest as ReportingSnapshot).errorSummary ?? '' })
-              : t('school.students.report.lastMade', { date: longDate((latest.generatedAt ?? latest.createdAt).slice(0, 10), calendarSystem), count: latest.rowCount ?? 0, status: t(`school.students.report.status.${status}`) })}
+              : t('school.students.report.lastMade', { date: longDate(schoolDayOf(latest.generatedAt ?? latest.createdAt) ?? '', calendarSystem), count: latest.rowCount ?? 0, status: t(`school.students.report.status.${status}`) })}
         </p>
       )}
 

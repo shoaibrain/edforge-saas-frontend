@@ -5,6 +5,7 @@
  * so this hook only reads and hands over. A read that fails leaves its items
  * off the page; it never turns into "nothing needs you".
  */
+import { schoolDayOf } from '@edforge/date-utils'
 import { useMemo } from 'react'
 import { useBusAideGaps, useLeaveForToday, useNoticesNotRead, useRangeEvents, useSchoolDay, useSchoolTimetable, useSectionsSummary, useStaffAttendance, type DayEvent, type DayEventProposed, type ReadState } from '@edforge/api-client/hooks'
 import { useFeature } from '@edforge/api-client/features'
@@ -89,7 +90,7 @@ export function useLeaderDay(schoolId: string, today: string, now: string, { can
     if (timetable.data.coverUnavailable) items.push(...coverUnreadItems(periods, now))
     if (ok(away.state) && away.data) items.push(...coverItems(periods, away.data.items, today, now))
     if (decidesLeave && ok(waiting.state) && waiting.data) {
-      const pending = waiting.data.items.map((l) => ({ ...l, requestedOn: l.createdAt?.slice(0, 10) }))
+      const pending = waiting.data.items.map((l) => ({ ...l, requestedOn: schoolDayOf(l.createdAt) ?? undefined }))
       const it = leaveItem(pending, today)
       if (it) items.push(it)
     }

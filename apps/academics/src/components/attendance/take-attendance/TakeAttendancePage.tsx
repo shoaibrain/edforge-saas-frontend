@@ -27,7 +27,7 @@ import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { publishPhoneChrome } from '@edforge/config/phone-chrome'
 import { Lock, PenLine, RefreshCw, UserCheck, Users, WifiOff, X } from 'lucide-react'
 import { readApiError } from '@edforge/api-client/errors'
-import { periodClockLabel, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
+import { schoolDayOf, periodClockLabel, useSchoolSettings, useSchoolToday } from '@edforge/date-utils'
 import { Button, EmptyState, LoadingState, Modal, NoAccess, ErrorState, PageHero, cn, useIsPhone, useMediaQuery, useShellTaskBarShown, useTaskFrame, PageSchoolLine, type AttendanceMarkChange } from '@edforge/ui'
 import { RollCall } from '@edforge/ui/components/attendance/RollCall'
 import { useSection } from '../../../hooks/useSections'
@@ -97,7 +97,7 @@ export function TakeAttendancePage() {
     )
   }
   const data = section.data as SectionWave1
-  const closedOn = data.status === 'closed' ? (data.endDate ?? data.closedAt)?.slice(0, 10) : undefined
+  const closedOn = data.status === 'closed' ? (schoolDayOf(data.endDate ?? data.closedAt) ?? undefined) : undefined
   const last = closedOn && closedOn < today ? closedOn : today
   // The router keeps the address's own words beside the parsed ones: a made-up day is refused here too.
   const day = search.day && isDay(search.day) && search.day < last ? search.day : last
