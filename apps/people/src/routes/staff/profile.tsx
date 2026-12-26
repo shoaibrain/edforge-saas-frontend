@@ -10,7 +10,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
 import { CalendarDays, Mail, MessageCircle, Pencil, Phone, Printer, Smartphone } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
-import { DAY_NAMES_EN, DAY_NAMES_NE, addIsoDays, formatSchoolTime, localDigits, periodClockLabel, useSchoolDate } from '@edforge/date-utils'
+import { DAY_NAMES_EN, DAY_NAMES_NE, addIsoDays, formatSchoolTime, localDigits, periodClockLabel, schoolDayOf, useSchoolDate } from '@edforge/date-utils'
 import { useDockPlace, useFramePage, type DockMoreItem } from '@edforge/config/dock-place'
 import { navigateApp } from '@edforge/config/school-context-channel'
 import { rowPhotoPath, useApiImage } from '@edforge/api-client/photos'
@@ -153,8 +153,9 @@ export default function StaffProfilePage() {
   const days = (v: number) => t('staffProfile.days', { count: v, n: n(v) })
   const schoolDays = (v: number) => t('staffProfile.schoolDays', { count: v, n: n(v) })
   const asked = (l: LeaveRequestResponseDto) => {
-    const ago = daysFrom(l.createdAt.slice(0, 10), date.today)
-    return ago <= 0 ? t('staffProfile.asked.today') : ago === 1 ? t('staffProfile.asked.yesterday') : t('staffProfile.asked.on', { date: md(l.createdAt) })
+    const day = schoolDayOf(l.createdAt) ?? l.createdAt
+    const ago = daysFrom(day, date.today)
+    return ago <= 0 ? t('staffProfile.asked.today') : ago === 1 ? t('staffProfile.asked.yesterday') : t('staffProfile.asked.on', { date: md(day) })
   }
   const pronoun = { context: gender, first }
 
