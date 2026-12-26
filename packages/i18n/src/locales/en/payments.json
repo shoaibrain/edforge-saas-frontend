@@ -2934,6 +2934,7 @@
     }
   },
   "accountsFamily": {
+    "noneLate": "Nobody is {{days}}+ days late. Showing everyone who owes.",
     "footFollowUp": "Those to follow up first.",
     "byFollowUp": "Follow-up order",
     "footPromised": "Promises from families with a bill past due.",
