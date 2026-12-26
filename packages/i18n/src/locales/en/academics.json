@@ -3392,7 +3392,8 @@
       "noTeacher": "Not assigned",
       "takeAttendance": "Take attendance",
       "enterMarks": "Enter marks"
-    }
+    },
+    "examsLink": "Exams"
   },
   "family": {
     "title": "Family",

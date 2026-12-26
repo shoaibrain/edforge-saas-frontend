@@ -3392,7 +3392,8 @@
       "noTeacher": "तोकिएको छैन",
       "takeAttendance": "हाजिरी लिनुहोस्",
       "enterMarks": "अङ्क भर्नुहोस्"
-    }
+    },
+    "examsLink": "परीक्षाहरू"
   },
   "family": {
     "title": "परिवार",
