@@ -2,8 +2,8 @@
 
 What changed for schools:
 
-- Saving a student or a guardian that someone else changed meanwhile now says so and keeps what was typed, instead of writing over the newer record.
+- Saving a student, a guardian or demographics that someone else changed meanwhile now says so and keeps what was typed, instead of writing over the newer record.
 
 Behind a flag: nothing new.
 
-Known gaps: the demographics sheet does not send a version yet.
+Known gaps: none known.

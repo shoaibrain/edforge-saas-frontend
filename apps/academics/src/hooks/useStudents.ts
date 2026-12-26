@@ -373,9 +373,9 @@ export function useUpdateStudentDescriptors() {
   return useMutation<
     StudentResponseDto,
     Error,
-    { studentId: string; data: StudentDescriptorPatchInput }
+    { studentId: string; data: StudentDescriptorPatchInput; expectedVersion?: number }
   >({
-    mutationFn: ({ studentId, data }) => updateStudentDescriptors(studentId, data, schoolId ?? ''),
+    mutationFn: ({ studentId, data, expectedVersion }) => updateStudentDescriptors(studentId, data, schoolId ?? '', expectedVersion),
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: studentKeys.lists() })
       queryClient.setQueryData(studentKeys.detail(variables.studentId), data)
@@ -384,7 +384,15 @@ export function useUpdateStudentDescriptors() {
       })
       if (!reportNotSaved(data)) toast.success('Demographics updated')
     },
-    onError: (error) => {
+    onError: (error, variables) => {
+      if (isVersionConflict(error)) {
+        void onVersionConflict(
+          queryClient,
+          [studentKeys.detail(variables.studentId), studentKeys.profile(variables.studentId)],
+          i18n.t('common:conflict.reloaded'),
+        )
+        return
+      }
       const parsed = parseApiError(error)
       showErrorToast(parsed.message, error)
     },

@@ -582,8 +582,10 @@ export async function updateStudentDescriptors(
   studentId: string,
   data: StudentDescriptorPatchInput,
   schoolId: string,
+  expectedVersion?: number,
 ): Promise<StudentResponseDto> {
-  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors?schoolId=${encodeURIComponent(schoolId)}`, data)
+  const version = expectedVersion === undefined ? '' : `&expectedVersion=${expectedVersion}`
+  return apiPatch<StudentResponseDto>(`/academics/students/${studentId}/descriptors?schoolId=${encodeURIComponent(schoolId)}${version}`, data)
 }
 
 /**
