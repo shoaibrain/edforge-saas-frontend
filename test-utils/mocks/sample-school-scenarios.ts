@@ -21,6 +21,7 @@ import { timetableHandlers, winterPaperHandlers } from './sample-school-timetabl
 import { SWITCHES_ON, cashTodayOf, moneyDashboard, paymentsSummaryOf, scoresAsked, switchesOn, configuration } from './sample-school'
 import { LESSONS, MONEY_BIG } from '../fixtures/sample-school/drawn'
 import { DRAWN_INVOICE, drawnAccount, invoiceDelivery, paidInvoice, paidInvoicePayment, voidedInvoice, EXPECTED_ACCOUNTS, PAYMENTS_TODAY, askedVoid, expectedNotes } from '../fixtures/sample-school/money'
+import { sampleTalks } from '../fixtures/sample-school/messages'
 import { coverHandlers, drawnOffer } from './sample-school-cover'
 import { sampleAbsences } from '../fixtures/sample-school/absence-notes'
 import { DRAFT_FORM, draftForm } from '../fixtures/sample-school/form-draft'
@@ -510,6 +511,28 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+/** Photos and files in the parent's conversation with Ethan's teacher: the trip form and the bus stop, checked and ready to open. */
+const FILES_STOP = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="360" height="200"%3E%3Crect width="360" height="200" fill="%23b7c9b0"/%3E%3C/svg%3E'
+export const SAMPLE_FILES = [
+  { attachmentId: 'f0000001-0000-4000-8000-000000000001', fileName: 'Museum trip form.pdf', fileType: 'application/pdf' as const, fileSize: 212 * 1024 },
+  { attachmentId: 'f0000001-0000-4000-8000-000000000002', fileName: 'Bus stop at the gate.jpg', fileType: 'image/jpeg' as const, fileSize: 840 * 1024 },
+]
+function filesScenario(state: string): HttpHandler[] {
+  const talks = sampleTalks('parent')
+  const talk = talks.find((x) => x.conversation.lastMessagePreview.startsWith('Here is where the bus'))!
+  const items = talk.messages.items.map((m, i) => (i === 1 ? m : { ...m, attachments: [SAMPLE_FILES[i === 0 ? 0 : 1]!] }))
+  return [
+    http.get('/api/tenants/my/settings', () => HttpResponse.json({ regional: workspaceSettingsDto().regional, featureSwitches: { ...SWITCHES_ON, acadConversations: true, acadMessageAttachments: true, acadSystemMessages: true } })),
+    http.get('/api/messages/conversations/:id/messages', ({ params }) => HttpResponse.json(params.id === talk.conversation.conversationId ? { ...talk.messages, items } : talks.find((x) => x.conversation.conversationId === params.id)!.messages)),
+    http.get('/api/messages/conversations/:id/attachments/:file', ({ params }) => {
+      const file = SAMPLE_FILES.find((f) => f.attachmentId === params.file)
+      if (state === 'gone' && file?.fileType === 'application/pdf') return HttpResponse.json({ code: 'ATTACHMENT_NOT_FOUND' }, { status: 404 })
+      return HttpResponse.json({ ...(file ?? SAMPLE_FILES[0]), attachmentId: params.file, scan: state === 'rejected' ? 'rejected' : state === 'scanning' ? 'pending' : 'clean', downloadUrl: file?.fileType === 'image/jpeg' ? FILES_STOP : 'https://files.example.test/form.pdf' })
+    }),
+    http.post('/api/messages/conversations/:id/attachments', () => HttpResponse.json({ attachmentId: 'f0000001-0000-4000-8000-000000000009', uploadUrl: 'https://uploads.example.test/put', uploadExpiresIn: 900 })),
+    http.put('https://uploads.example.test/put', () => new HttpResponse(null, { status: 200 })),
+  ]
+}
 /** Weekend passes after 6 PM: the one due back at 5 is late. Two places are worded as the screen draws them. */
 const DRAWN_PLACES: Readonly<Record<string, string>> = { 'Ridgeton Center': 'Dentist in Ridgeton Center', Ridgeton: 'Ridgeton, with her aunt' }
 const passesAfterSix = http.get('/api/academics/schools/:schoolId/residential-leaves', () =>
@@ -607,6 +630,7 @@ const RULES_SCENARIOS: Record<string, readonly HttpHandler[]> = {
 }
 
 export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> = {
+  ...Object.fromEntries(['default', 'gone', 'scanning', 'rejected'].map((state) => [`final-conversations-attachments:${state}@parent`, filesScenario(state)])),
   'academics-classes-add-section:default': ADD_SECTION,
   ...Object.fromEntries(['default', 'offline'].map((st) => [`finance-reports-collections:${st}`, [collectionsDashboard(false)]])),
   'finance-reports-collections:big': [collectionsDashboard(true)],
