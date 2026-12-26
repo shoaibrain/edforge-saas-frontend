@@ -39,4 +39,13 @@ describe('the calendar', () => {
     const days = [{ date: '2027-02-11', events: [{ eventType: 'school_event', description: 'Grade 12 leavers’ photo', gradeLevelScope: ['12'] }] }]
     expect(comingUpFor({ days, kids: [{ id: 'e', name: 'Ethan', gradeLevel: '8' }], today: TODAY, now: '10:48', until: '2027-02-16', meeting: null }).rows).toEqual([])
   })
+
+  it('shows a whole-school event when nothing else is coming, rather than an empty calendar', () => {
+    const club = { eventType: 'school_event', description: 'Science club' }
+    const photo = { eventType: 'school_event', description: 'Grade 8 photo', gradeLevelScope: ['8'] }
+    const kids = [{ id: 'e', name: 'Ethan', gradeLevel: '8' }]
+    const up = (events: (typeof club)[]) => comingUpFor({ days: [{ date: '2027-02-11', events }], kids, today: TODAY, now: '10:48', until: '2027-02-16' })
+    expect(up([club, { eventType: 'instructional_day', description: 'School day' }])).toMatchObject({ rows: [{ title: 'Science club' }], inWeek: 1 })
+    expect(up([club, photo]).rows.map((r) => r.title)).toEqual(['Grade 8 photo'])
+  })
 })
