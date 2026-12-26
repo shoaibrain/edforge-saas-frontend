@@ -221,7 +221,10 @@ export function Sidebar({ folded = false }: SidebarProps) {
   if (v2) {
     const { side, items, needs } = v2
     const inModule = (id: string) => (side.module ? id.slice(side.module.length + 1) : id)
-    const pages: NavItemGroup[] = [{ id: 'v2-pages', items: side.pages.flatMap((id) => (items.has(id) ? [{ ...items.get(id)!, id: inModule(id) }] : [])) }]
+    const pages: NavItemGroup[] = [{ id: 'v2-pages', items: side.pages.flatMap((page) => {
+      const id = items.has(page) ? page : side.or[page]
+      return id && items.has(id) ? [{ ...items.get(id)!, id: inModule(id) }] : []
+    }) }]
     // A page with no drawing keeps the sections under Settings: nothing else lists them on a computer.
     const settings = side.lit === 'settings' && nav.moduleId === 'settings' && !DRAWN_WITHOUT_SECTIONS.has(nav.activeId ?? '')
     const v2Row = (id: string) => {

@@ -7,6 +7,7 @@
 import { schoolDayOf } from '@edforge/date-utils'
 import { figureValue, type Figure } from '@edforge/api-client/hooks'
 import type { Payment } from '@edforge/types'
+import { newestFirst } from './accountant-today'
 import { clock, plural } from './words'
 
 /** Only the morning's eyebrow is drawn; after noon the lead goes without one (gap filed). */
@@ -142,7 +143,7 @@ export async function takenPayments(
 export function latestAtCounter(payments: readonly Payment[] | undefined, today: string, timeZone: string | undefined, timeless = false): CounterPayment[] {
   const hhmm = (iso: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso))
   return [...(payments ?? [])]
-    .sort((a, b) => Date.parse(b.paidAt ?? '') - Date.parse(a.paidAt ?? ''))
+    .sort(newestFirst)
     .flatMap((p) => (p.studentName && p.paidAt && TAKEN.has(p.status) && schoolDayOf(p.paidAt, timeZone) === today ? [{ paymentId: p.id, who: p.studentName, method: METHOD[p.gateway ?? ''] ?? '', at: timeless || !p.paidAt.includes('T') ? '' : hhmm(p.paidAt), amount: p.amount }] : []))
     .slice(0, 2)
 }
