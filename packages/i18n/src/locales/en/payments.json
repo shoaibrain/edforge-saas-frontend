@@ -1621,6 +1621,8 @@
     "outsideBsRange": "BS: outside the supported calendar range"
   },
   "invoicesMonth": {
+    "termsFailed": "The terms could not be read, so the term filter is empty.",
+    "retryTerms": "Try again",
     "phone": {
       "back": "Finance",
       "backToday": "Today",

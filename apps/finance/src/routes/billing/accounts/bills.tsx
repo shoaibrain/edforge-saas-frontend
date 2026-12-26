@@ -300,6 +300,14 @@ function Bills({ schoolId }: { schoolId: string }) {
     <>
       {actions.dialogs}
       {partial && <InlineAlert variant="warning">{t('invoicesMonth.error.body')}</InlineAlert>}
+      {termsQuery.error && (
+        <InlineAlert variant="warning">
+          <span className="flex flex-wrap items-center gap-3">
+            {t('invoicesMonth.termsFailed')}
+            <button type="button" className="font-semibold underline" onClick={() => void termsQuery.refetch()}>{t('invoicesMonth.retryTerms')}</button>
+          </span>
+        </InlineAlert>
+      )}
       {agreement && (
         <InlineAlert variant="info">
           <span className="flex flex-wrap items-center gap-3">
