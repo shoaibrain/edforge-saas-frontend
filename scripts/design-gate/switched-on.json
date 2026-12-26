@@ -1,4 +1,5 @@
 [
   { "page": "shell-today-today", "checker": "Verify calendar, data and design checks", "pr": 2277, "verdict": "PR-2277-820b486.md", "from": "2026-12-26", "until": "2027-01-01" },
-  { "page": "shell-today-student", "checker": "Verify calendar, data and design checks", "pr": 2428, "verdict": "PR-2428-21a1528.md", "from": "2026-12-26", "until": "2027-01-01" }
+  { "page": "shell-today-student", "checker": "Verify calendar, data and design checks", "pr": 2428, "verdict": "PR-2428-21a1528.md", "from": "2026-12-26", "until": "2027-01-01" },
+  { "page": "pending-messages-segments", "checker": "Verify calendar, data and design checks", "pr": 2428, "verdict": "PR-2428-44f3ef3.md", "from": "2026-12-26", "until": "2027-01-01" }
 ]
