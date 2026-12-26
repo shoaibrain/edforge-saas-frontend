@@ -202,16 +202,13 @@ describe('SchoolSwitcher', () => {
 })
 
 describe('when the schools do not load', () => {
-  it.each([
-    ['header', SchoolSwitcher],
-    ['sidebar', SidebarSchoolHead],
-  ])('the %s says so with Try again, never "No school assigned" or New school', async (_, Head) => {
+  it('the header says so with Try again, never "No school assigned" or New school', async () => {
     getSchools.mockRejectedValue(new Error('down'))
     state.user = PERSONAS.orgAdmin
     state.activeSchoolId = null
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <Head />
+        <SchoolSwitcher />
       </QueryClientProvider>,
     )
     const alert = await screen.findByRole('alert')

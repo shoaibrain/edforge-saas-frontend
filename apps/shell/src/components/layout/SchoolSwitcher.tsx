@@ -373,7 +373,7 @@ export function SchoolSwitcher({ compact = false }: { compact?: boolean }) {
 export function SidebarSchoolHead() {
   const { t, i18n } = useTranslation('nav')
   const { t: tSettings } = useTranslation('settings')
-  const { user, schools, schoolsKnown, activeSchool, isTenantAdmin, isLoading, loadFailed, retry, isTransitioning, roleLabel } = useSchoolChoices()
+  const { user, schools, schoolsKnown, activeSchool, isTenantAdmin, isLoading, isTransitioning, roleLabel } = useSchoolChoices()
   const { hasHub, onHub } = useHubChoice()
   if (!user) return null
 
@@ -385,19 +385,6 @@ export function SidebarSchoolHead() {
         <span aria-hidden="true" className="sh-tx">
           <span className="block h-3 w-24 rounded bg-[rgb(var(--background-tertiary))]" />
         </span>
-      </div>
-    )
-  }
-
-  if (loadFailed) {
-    return (
-      <div role="alert">
-        <button type="button" className="school-h" onClick={retry}>
-          <span className="sh-tx">
-            <b>{t('schoolSwitcher.loadFailed')}</b>
-            <small>{t('schoolSwitcher.retry')}</small>
-          </span>
-        </button>
       </div>
     )
   }
