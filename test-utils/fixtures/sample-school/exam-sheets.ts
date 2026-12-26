@@ -63,6 +63,17 @@ export const sheetSectionId = (classKey: string, subject: Subject) => {
   return lesson ? lessonSectionDto(lesson).sectionId : relatedId(classByKey(classKey).id, `bf${String(SUBJECTS.indexOf(subject)).padStart(6, '0')}`)
 }
 
+/** The class list of a sheet whose classroom the school's timetable doesn't draw. */
+export function sheetRoster(sectionId: string) {
+  for (const c of SAMPLE.classes)
+    for (const subject of SUBJECTS)
+      if (sheetSectionId(c.key, subject) === sectionId) {
+        const students = studentsOf(classByKey(c.key)).map((s) => ({ studentId: s.id, studentName: `${s.firstName} ${s.lastName}`, studentNumber: s.studentNumber }))
+        return { sectionId, students, totalCount: students.length }
+      }
+  return undefined
+}
+
 /**
  * Check scores' register, a row a class and a column a subject in the order above: C checked,
  * I sent for checking, M being scored, X not started.
