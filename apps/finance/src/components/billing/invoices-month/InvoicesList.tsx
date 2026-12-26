@@ -23,7 +23,8 @@ export interface InvoicesListProps {
   /** The ListSpec's columns for this width and Quick look. */
   fields: readonly FieldSpec<Invoice>[]
   /** The sorted column and its direction. */
-  sorted: { id: string; dir: 'ascending' | 'descending' }
+  /** Undefined while not every row is loaded: no column claims an order. */
+  sorted?: { id: string; dir: 'ascending' | 'descending' }
   grouped: boolean
   gradeLabel: (code: string | undefined) => string
   money: (amount: number) => string
@@ -93,7 +94,7 @@ export function InvoicesList({ rows, fields, sorted, grouped, gradeLabel, money,
   }
 
   const allOn = rows.every((r) => selected.has(r.id))
-  const Arrow = sorted.dir === 'ascending' ? ArrowUp : ArrowDown
+  const Arrow = sorted?.dir === 'ascending' ? ArrowUp : ArrowDown
   return (
     <div className="overflow-hidden rounded-2xl border border-[rgb(var(--border-primary)/0.3)] bg-[rgb(var(--background-secondary))]">
       <table className="w-full table-fixed">
@@ -115,9 +116,9 @@ export function InvoicesList({ rows, fields, sorted, grouped, gradeLabel, money,
               />
             </th>
             {fields.map((f) => (
-              <th key={f.id} scope="col" aria-sort={f.id === sorted.id ? sorted.dir : undefined} className={cn(TH, f.column?.align === 'end' && 'text-right', f.priority === 3 && TABLET_HIDDEN)}>
+              <th key={f.id} scope="col" aria-sort={f.id === sorted?.id ? sorted?.dir : undefined} className={cn(TH, f.column?.align === 'end' && 'text-right', f.priority === 3 && TABLET_HIDDEN)}>
                 {f.label}
-                {f.id === sorted.id && <Arrow className="ml-1 inline h-3 w-3 align-[-1px]" aria-hidden="true" />}
+                {f.id === sorted?.id && <Arrow className="ml-1 inline h-3 w-3 align-[-1px]" aria-hidden="true" />}
               </th>
             ))}
           </tr>
