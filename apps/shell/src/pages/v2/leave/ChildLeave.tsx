@@ -11,10 +11,13 @@ import { useDockPlace, useFramePage } from '@edforge/config/dock-place'
 import { useAskStudentLeave, useDecideStudentLeave, useStudentLeave } from '@edforge/api-client/hooks'
 import type { StudentLeaveResponseDto } from '@aibrains/shared-types'
 import { formatSchoolDate, schoolToday } from '@edforge/date-utils'
+import { formatGradeLabel } from '@edforge/types'
 import { loadNamespaces } from '@edforge/i18n'
 import { useAppStore } from '../../../stores/app.store'
 import { useActiveSchool, useSettings } from '../../../lib/shell-context'
 import { useParentChildren, type ChildProfile } from '../../../hooks/useParentChildren'
+import { PortalAccessError } from '../../portal-shared/PortalAccessError'
+import { useTerms } from '../today/useTermName'
 import { LeaveCalendar, useSchoolDays } from './LeaveCalendar'
 
 void loadNamespaces('messages')
@@ -43,9 +46,16 @@ export default function ChildLeave({ childId, onChild }: { childId: string | und
   if (!schoolId || (!family.isLoading && !family.isParent)) return <NoAccess page={t('leave.title')} />
   const kid = family.children.find((k) => k.studentId === childId) ?? family.children[0]
 
+  if (!family.isLoading && family.error) return <PortalAccessError error={family.error} portal="parent" onRetry={family.refetch} />
+  if (!family.isLoading && !kid) return <ErrorState size="page" title={t('noChildren')} />
+  const grade = kid?.gradeLevel && (/^\d+$/.test(kid.gradeLevel) ? t('leave.grade', { grade: kid.gradeLevel }) : formatGradeLabel(kid.gradeLevel))
+  const section = typeof kid?.section === 'string' ? kid.section : ''
+
+  // Every line here can carry a child's name, so the page is masked for session replay whole.
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-3">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-3" data-clarity-mask="true">
       <h1 className="ef-display m-0 text-3xl leading-9 font-[650]">{kid ? t('leave.titleOf', { name: kid.firstName }) : t('leave.title')}</h1>
+      {grade && <p className={cn('m-0 -mt-2 text-base', quiet)}>{section ? `${grade} ${section}` : grade}</p>}
       {family.children.length > 1 && (
         <div role="radiogroup" aria-label={t('aboutWhich')} className="flex flex-wrap gap-2">
           {family.children.map((k) => (
@@ -83,6 +93,7 @@ function Leaves({ schoolId, kid, school }: { schoolId: string; kid: ChildProfile
   const { t } = useTranslation('messages')
   const read = useStudentLeave(schoolId, kid.studentId, { role: 'Parent' })
   const days = useDays()
+  const terms = useTerms(schoolId)
   const [sheetFor, setSheetFor] = useState<'ask' | string | null>(null)
 
   if (read.state === 'off') return <p className={cn('m-0', quiet)}>{t('leave.off', { school, name: kid.firstName })}</p>
@@ -90,6 +101,9 @@ function Leaves({ schoolId, kid, school }: { schoolId: string; kid: ChildProfile
   if (read.state !== 'ready' || !read.data) return <ErrorState size="card" title={t('failed')} onRetry={read.refetch} />
 
   const items = [...read.data.items].sort((a, b) => b.fromDate.localeCompare(a.fromDate))
+  const term = terms.data?.find((x) => x.startDate <= days.today && days.today <= x.endDate)
+  // Only leave that is over: one still running has not used all its days yet.
+  const away = term ? items.filter((l) => l.status === 'approved' && l.fromDate >= term.startDate && l.toDate < days.today).reduce((sum, l) => sum + l.days, 0) : 0
   const opened = items.find((l) => l.leaveId === sheetFor)
   const ask = (
     <Button variant={items.length ? 'plain' : 'filled'} className="self-start" onClick={() => setSheetFor('ask')}>
@@ -119,6 +133,7 @@ function Leaves({ schoolId, kid, school }: { schoolId: string; kid: ChildProfile
 
   return (
     <>
+      {away > 0 && <p className={cn('m-0 text-base', quiet)}>{t('leave.away', { count: away })}</p>}
       {items.length === 0 ? (
         <EmptyState size="card" title={t('leave.none', { name: kid.firstName })} description={t('leave.noneBody', { name: kid.firstName })} />
       ) : (
@@ -129,9 +144,13 @@ function Leaves({ schoolId, kid, school }: { schoolId: string; kid: ChildProfile
       )}
       {ask}
       <Drawer open={sheetFor === 'ask'} onClose={() => setSheetFor(null)} title={t('leave.ask')}>
-        {sheetFor === 'ask' && <Ask schoolId={schoolId} kid={kid} onDone={() => setSheetFor(null)} />}
+        {sheetFor === 'ask' && (
+          <div data-clarity-mask="true">
+            <Ask schoolId={schoolId} kid={kid} onDone={() => setSheetFor(null)} />
+          </div>
+        )}
       </Drawer>
-      <Drawer open={!!opened} onClose={() => setSheetFor(null)} title={t('leave.titleOf', { name: kid.firstName })}>
+      <Drawer open={!!opened} onClose={() => setSheetFor(null)} title={<span data-clarity-mask="true">{t('leave.titleOf', { name: kid.firstName })}</span>}>
         {opened && <Opened schoolId={schoolId} kid={kid} leave={opened} />}
       </Drawer>
     </>
@@ -145,7 +164,7 @@ function Opened({ schoolId, kid, leave }: { schoolId: string; kid: ChildProfile;
   const decide = useDecideStudentLeave(schoolId, 'Parent')
   const { confirm, sheet } = useConfirm()
   const cancel = async () => {
-    const ok = await confirm({ tier: 2, title: t('leave.cancelTitle', { name: kid.firstName }), body: t('leave.cancelBody', { days: days.range(leave.fromDate, leave.toDate) }), confirmLabel: t('leave.cancel'), cancelLabel: t('leave.keep') })
+    const ok = await confirm({ tier: 2, title: t('leave.cancelTitle'), body: t('leave.cancelBody', { days: days.range(leave.fromDate, leave.toDate) }), confirmLabel: t('leave.cancel'), cancelLabel: t('leave.keep') })
     if (ok) decide.mutate({ studentId: kid.studentId, leaveId: leave.leaveId, action: 'cancel', version: leave.version })
   }
   return (

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Hooks from '@edforge/api-client/hooks'
 
-const state = vi.hoisted(() => ({ roles: [] as string[], asked: vi.fn(), items: [] as unknown[] }))
+const state = vi.hoisted(() => ({ roles: [] as string[], asked: vi.fn(), items: [] as unknown[], family: {} as Record<string, unknown> }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
   const real = await orig<typeof Hooks>()
@@ -15,7 +15,8 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     useDecideStudentLeave: (_s: string, role: string) => (state.roles.push(role), { mutate: vi.fn(), isError: false }),
   }
 })
-vi.mock('../../../../hooks/useParentChildren', () => ({ useParentChildren: () => ({ children: [{ studentId: 's1', firstName: 'Ethan', lastName: 'Carter' }], isParent: true, isLoading: false }) }))
+vi.mock('../../../../hooks/useParentChildren', () => ({ useParentChildren: () => ({ children: [{ studentId: 's1', firstName: 'Ethan', lastName: 'Carter', gradeLevel: '8', section: 'B' }], isParent: true, isLoading: false, refetch: vi.fn(), ...state.family }) }))
+vi.mock('../../today/useTermName', () => ({ useTerms: () => ({ data: [{ startDate: '2000-01-01', endDate: '2999-12-31', name: 'Term' }] }) }))
 vi.mock('../../../../stores/app.store', () => ({ useAppStore: (pick: (s: unknown) => unknown) => pick({ activeSchoolId: 'sc' }) }))
 vi.mock('../../../../lib/shell-context', () => ({ useActiveSchool: () => ({ activeSchool: { name: 'Alder Ridge School' } }), useSettings: () => ({ timezone: 'America/Denver' }) }))
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: vi.fn(), useFramePage: vi.fn() }))
@@ -30,6 +31,7 @@ describe('ChildLeave', () => {
   beforeEach(() => {
     state.roles = []
     state.items = []
+    state.family = {}
     state.asked.mockReset()
   })
   afterEach(cleanup)
@@ -44,6 +46,23 @@ describe('ChildLeave', () => {
     send()
     expect(state.asked.mock.calls[0]![0]).toMatchObject({ category: 'sick', reason: 'Fever since last night.' })
     expect(new Set(state.roles)).toEqual(new Set(['Parent']))
+  })
+
+  it('says so when the children cannot be read, or none is linked, instead of loading for ever', () => {
+    state.family = { children: [], error: new Error('down') }
+    render(<ChildLeave childId={undefined} onChild={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /try again|access\.retry/i })).toBeTruthy()
+    cleanup()
+    state.family = { children: [] }
+    render(<ChildLeave childId={undefined} onChild={vi.fn()} />)
+    expect(screen.getByText(/no child is linked|noChildren/i)).toBeTruthy()
+  })
+
+  it('masks the child’s name and counts the days of approved leave that is over', () => {
+    state.items = [{ leaveId: 'l0', studentId: 's1', fromDate: '2020-02-02', toDate: '2020-02-02', days: 1, category: 'sick', status: 'approved', version: 2 }]
+    render(<ChildLeave childId="s1" onChild={vi.fn()} />)
+    expect(screen.getByRole('heading', { level: 1 }).closest('[data-clarity-mask="true"]')).toBeTruthy()
+    expect(screen.getByText(/away 1 school day|leave\.away/i)).toBeTruthy()
   })
 
   it('offers to cancel a leave that is still ahead', () => {
