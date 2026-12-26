@@ -246,7 +246,6 @@
         "portal": "Portal",
         "pickup": "Pickup"
       },
-      "changedTitle": "This guardian has changed",
       "gone": "This guardian has been removed by someone else. Nothing was saved.",
       "notSaved": "Couldn’t save. Nothing was changed."
     },

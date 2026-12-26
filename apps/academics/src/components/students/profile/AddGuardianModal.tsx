@@ -20,7 +20,7 @@ import { useTenantContext } from '@edforge/forms'
 import { phoneFormatForArchetype } from '@aibrains/shared-types'
 import { useUpdateStudent } from '../../../hooks'
 import { useActiveSchoolId } from '../../../stores/app.store'
-import { saveGuardians } from '../../../lib/school/save-guardians'
+import { guardiansNow } from '../../../lib/school/guardians-now'
 import { leftOutOf } from '../../../lib/school/not-saved'
 import { parseApiError } from '../../../services/academics.service'
 import { useAcademicsI18n } from '../../../lib/i18n'
@@ -140,13 +140,14 @@ export function AddGuardianModal({
     }
 
     try {
-      let reply: object | undefined
-      await saveGuardians(
-        student.studentId,
-        schoolId,
-        (latest) => [...latest.guardians, newGuardian],
-        async (body) => (reply = await updateMutation.mutateAsync({ studentId: student.studentId, data: body, silent: true })),
-      )
+      const existingGuardians = await guardiansNow(student.studentId, schoolId)
+      const reply = await updateMutation.mutateAsync({
+        studentId: student.studentId,
+        data: {
+          guardians: [...existingGuardians, newGuardian],
+        },
+        silent: true,
+      })
       // The hook has already said what was left out.
       if (leftOutOf(reply).length === 0) toast.success(t('studentProfile.guardian.added'))
       onClose()
