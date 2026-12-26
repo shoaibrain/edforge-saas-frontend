@@ -142,27 +142,28 @@ export function usePublishExam(exam: ExamResponseDto | undefined, injected?: Pub
   const run = useCallback(async (opts: PublishOptions = {}): Promise<PublishResult> => {
     if (!exam) return { ok: false, done: 0, total: 0 }
     setState((s) => ({ ...s, running: true, failed: false, missingRemarks: null, missingMarks: null }))
+    let result: PublishResult = { ok: false, done: 0, total: 0 }
+    let outcome: Partial<PublishState> = { failed: true }
     try {
-      const r = await runPublish(exam, deps, (done, total) => setState((s) => ({ ...s, done, total })), opts)
-      const askingRemarks = r.missingRemarks !== undefined
-      const askingMarks = r.missingMarks !== undefined
-      setState({
-        running: false,
-        done: r.done,
-        total: r.total,
-        failed: !r.ok && !askingRemarks && !askingMarks,
-        finished: r.ok,
-        missingRemarks: askingRemarks ? (r.missingRemarks ?? 0) : null,
-        missingMarks: askingMarks ? (r.missingMarks ?? 0) : null,
-      })
-      return r
+      result = await runPublish(exam, deps, (done, total) => setState((s) => ({ ...s, done, total })), opts)
+      const askingRemarks = result.missingRemarks !== undefined
+      const askingMarks = result.missingMarks !== undefined
+      outcome = {
+        done: result.done,
+        total: result.total,
+        failed: !result.ok && !askingRemarks && !askingMarks,
+        finished: result.ok,
+        missingRemarks: askingRemarks ? (result.missingRemarks ?? 0) : null,
+        missingMarks: askingMarks ? (result.missingMarks ?? 0) : null,
+      }
     } catch {
-      setState((s) => ({ ...s, running: false, failed: true }))
-      return { ok: false, done: 0, total: 0 }
-    } finally {
-      await queryClient.invalidateQueries({ queryKey: examKeys.all })
-      await queryClient.invalidateQueries({ queryKey: resultCardKeys.all })
+      // The sheet shows how far the run got.
     }
+    // Stay busy until the page shows the new state, so Publish can't be pressed again.
+    await queryClient.invalidateQueries({ queryKey: examKeys.all })
+    await queryClient.invalidateQueries({ queryKey: resultCardKeys.all })
+    setState((s) => ({ ...s, ...outcome, running: false }))
+    return result
   }, [exam, deps, queryClient])
   const reset = useCallback(() => setState(IDLE), [])
   return { ...state, run, reset }
