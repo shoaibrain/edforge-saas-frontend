@@ -184,7 +184,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
           <table className="w-full border-collapse text-phone-footnote leading-4.5 tabular-nums">
             <thead>
               <tr>
-                <th scope="col" className={headClass}><span className="sr-only">{k('colRow')}</span></th>
+                <td className={headClass}><span className="sr-only">{k('colRow')}</span></td>
                 <th scope="col" className={headClass}>{read.heads.name ?? k('colName')}</th>
                 {read.heads.number && <th scope="col" className={headClass}>{read.heads.number}</th>}
                 {parts.map((p) => (
@@ -196,7 +196,7 @@ export function BringScores({ sectionId, exam: askedExam }: { sectionId: string;
               {read.rows.map((r) => (
                 <tr key={r.line}>
                   <td className={`${cellClass} w-7 bg-[rgb(var(--background-tertiary))] text-end ${secondary}`}>{r.line}</td>
-                  <th scope="row" data-hit={marked.has(`${r.line}:name`) || undefined} className={`${cellClass} ${hit} text-start font-normal`}>{r.name || r.number}</th>
+                  <td role="rowheader" data-hit={marked.has(`${r.line}:name`) || undefined} className={`${cellClass} ${hit} text-start`}>{r.name || r.number}</td>
                   {read.heads.number && <td data-hit={marked.has(`${r.line}:number`) || undefined} className={`${cellClass} ${hit}`}>{r.number}</td>}
                   {parts.map((p) => (
                     <td key={p.code} data-hit={marked.has(`${r.line}:${p.code}`) || undefined} className={`${cellClass} ${hit}`}>{typedOf({ components: r.values, text: r.values[p.code] }, p.code)}</td>
