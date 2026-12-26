@@ -4,7 +4,7 @@
  * classes still without a room. A room opens its inspector.
  */
 import { Plus } from 'lucide-react'
-import { Button, ErrorState, InlineAlert, PageHero, SegmentedControl, cn, focusRing } from '@edforge/ui'
+import { Button, ErrorState, InlineAlert, PageHero, SegmentedControl, cn, focusRing, type MobilePageBack } from '@edforge/ui'
 import { SettingsSkeleton } from '@/components/settings/SettingsShared'
 import { SetupSteps } from '@/components/scheduling/SetupSteps'
 import type { SetupStepState } from '@/components/scheduling/setup-steps'
@@ -29,12 +29,17 @@ export interface RoomsViewProps {
 
 const CARD = 'flex min-h-32 flex-col gap-2 rounded-[14px] bg-[rgb(var(--background-secondary))] p-3 text-left shadow-sm ring-1 ring-[rgb(var(--border-primary)/0.22)]'
 
-export function DeskRooms({ data, state, caption, filter, onFilter, canEdit, canCreate, canDelete, stepState, onOpen, onDelete }: RoomsViewProps) {
+export function DeskRooms({ data, state, caption, filter, onFilter, canEdit, canCreate, canDelete, stepState, onOpen, onDelete, back }: RoomsViewProps & { back?: MobilePageBack }) {
   const { k, n } = useRoomsText()
   const groups = groupRooms(data.rows, filter)
   const shown = groups.reduce((sum, group) => sum + group.rooms.length, 0)
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-3.5 px-4 pb-9 pt-4 sm:px-7">
+      {back && (
+        <button type="button" className="ef-tlink self-start" onClick={back.onPress}>
+          {back.label}
+        </button>
+      )}
       <SetupSteps active="rooms" status={stepState ? { rooms: stepState } : {}} />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <PageHero variant="page" title={k('title')} description={caption || undefined} className="pb-0 md:pb-0" />

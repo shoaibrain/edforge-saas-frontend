@@ -8,7 +8,7 @@
 // The ledger window is read against the school's today and stops at the
 // year's end, so the clock is pinned inside the e2e year (SCHOOL_DAY).
 
-import type { Route } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import { invoice, mockFinanceApi, pinSchoolDay, SCHOOL_DAY, SCHOOL_ID } from '../../fixtures/finance'
 
@@ -52,6 +52,18 @@ function json(body: unknown) {
   return { status: 200, contentType: 'application/json', body: JSON.stringify(body) }
 }
 
+async function mockAccounts(page: Page) {
+  await page.route('**/api/finance/schools/*/student-accounts**', (route: Route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/summary')) return route.fulfill(json(SUMMARY))
+    if (path.endsWith('/statement/pdf')) {
+      return route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF' })
+    }
+    if (path.endsWith('/statement')) return route.fulfill(json(STATEMENT))
+    return route.fulfill(json({ items: [ACCOUNT], hasMore: false }))
+  })
+}
+
 test.describe('Student account page (Accountant)', () => {
   test.use({ role: 'Accountant' })
 
@@ -60,15 +72,7 @@ test.describe('Student account page (Accountant)', () => {
     test.setTimeout(60_000)
     await pinSchoolDay(page)
     await mockFinanceApi(page, { invoices: [invoice()] })
-    await page.route('**/api/finance/schools/*/student-accounts**', (route: Route) => {
-      const path = new URL(route.request().url()).pathname
-      if (path.endsWith('/summary')) return route.fulfill(json(SUMMARY))
-      if (path.endsWith('/statement/pdf')) {
-        return route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF' })
-      }
-      if (path.endsWith('/statement')) return route.fulfill(json(STATEMENT))
-      return route.fulfill(json({ items: [ACCOUNT], hasMore: false }))
-    })
+    await mockAccounts(page)
   })
 
   test('a row opens the account, which shows what is owed and the ledger @smoke', async ({ page }) => {
@@ -139,6 +143,33 @@ test.describe('Student account page (Accountant)', () => {
     await page.goto('/finance/accounts/stu-aarav')
     await expect(page.getByText('Payment received')).toBeVisible()
     await expect(page.getByTestId('ledger-breakdown')).toHaveCount(0)
+  })
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+    test('at 200% text a bill keeps its title and due date whole, with the amount under them', async ({ page }) => {
+      await mockFinanceApi(page, { invoices: [invoice({ status: 'overdue', dueDate: '2025-10-01', totalAmount: 110664, amountDue: 110664 })] })
+      // mockFinanceApi answers accounts with none, so ours go back on top.
+      await mockAccounts(page)
+      await page.goto('/finance/accounts/stu-aarav')
+      const title = page.getByText('Tuition Fee')
+      await expect(title).toBeVisible()
+      await page.addStyleTag({ content: 'html { font-size: 200% !important }' })
+
+      const due = page.getByText(/^Due .* late$/)
+      await due.scrollIntoViewIfNeeded()
+      expect(await due.evaluate((el) => el.parentElement!.scrollHeight <= el.parentElement!.clientHeight + 1 && el.parentElement!.scrollWidth <= el.parentElement!.clientWidth + 1)).toBe(true)
+      const amount = page.getByRole('listitem').filter({ hasText: 'Tuition Fee' }).getByText(/^NPR [\d,]+$/)
+      const dueBox = (await due.boundingBox())!
+      const amountBox = (await amount.boundingBox())!
+      expect(amountBox.y).toBeGreaterThanOrEqual(dueBox.y + dueBox.height - 1)
+      const kind = (await page.getByText('Payment received').boundingBox())!
+      const after = (await page.getByText(/^Balance after/).first().boundingBox())!
+      expect(after.y >= kind.y + kind.height - 1 || after.x >= kind.x + kind.width - 1).toBe(true)
+      await page.setViewportSize({ width: 390, height: 2000 })
+      await page.screenshot({ path: test.info().outputPath('g7.png') })
+    })
   })
 
   test.describe('in a Chicago browser', () => {

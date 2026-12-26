@@ -83,6 +83,7 @@ const type = (v: string) => fireEvent.change(screen.getByLabelText('Amount recei
 const take = () => screen.getByRole('button', { name: /^Take \$/ }) as HTMLButtonElement
 
 beforeEach(() => {
+  sessionStorage.clear()
   h.record.mockReset().mockResolvedValue({ id: 'pay-1', amount: 300, receiptNumber: 'R-1' })
   h.personas = ['accountant']
   h.search = { studentId: 'stu-1' }
@@ -193,19 +194,40 @@ describe('taking the money', () => {
   })
 })
 
-describe('one Cancel on a phone', () => {
+describe('a payment whose answer was lost, after leaving the counter', () => {
+  it('takes nothing more until the same request is sent again', async () => {
+    h.record.mockRejectedValueOnce({ response: { status: 504 } })
+    const first = show()
+    type('300')
+    fireEvent.click(take())
+    await screen.findByRole('button', { name: 'Check if it was recorded' })
+    first.unmount()
+
+    show()
+    type('300')
+    expect(take().disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Send the same payment again' }))
+    await waitFor(() => expect(h.record).toHaveBeenCalledTimes(2))
+    expect(h.record.mock.calls[1]![0]).toEqual(h.record.mock.calls[0]![0])
+    await waitFor(() => expect(sessionStorage.length).toBe(0))
+  })
+})
+
+describe('the way out on a phone', () => {
   afterEach(() => Object.assign(frame, { phone: false, shellBar: false }))
 
-  it('leaves the page’s Cancel out while the task bar holds one', () => {
+  // The task bar names the task and holds no button (DK-16), so the page's foot always has Cancel.
+  it('is in the foot while the task bar shows', () => {
     Object.assign(frame, { phone: true, shellBar: true })
     show()
-    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(1)
   })
 
-  it('keeps it where there is no task bar', () => {
-    Object.assign(frame, { phone: true, shellBar: false })
+  it('is there on the first step too', () => {
+    Object.assign(frame, { phone: true, shellBar: true })
+    h.search = {}
     show()
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(1)
   })
 })
 
