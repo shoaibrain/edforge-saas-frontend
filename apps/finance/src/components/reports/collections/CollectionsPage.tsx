@@ -10,7 +10,7 @@ import { ChartColumn, Check, Download, FileClock, Printer } from 'lucide-react'
 import { useTranslation } from '@edforge/i18n'
 import { useFinanceFlag } from '@edforge/abac'
 import { isoDateInTimeZone } from '@edforge/date-utils'
-import { Button, cn, EmptyState, focusRing, focusRingInset, InlineAlert, MoreMenu, OfflineBanner, PillSelect, Skeleton, useIsPhone, useMediaQuery, useOnlineStatus, usePageActions } from '@edforge/ui'
+import { Button, cn, EmptyState, focusRing, focusRingInset, InlineAlert, MoreMenu, OfflineBanner, PageSchoolLine, PillSelect, Skeleton, useIsPhone, useMediaQuery, useOnlineStatus, usePageActions } from '@edforge/ui'
 import { useAcademicYears, useDashboardSummary, useGradingPeriods } from '@edforge/finance-services'
 import { useAppStore } from '../../../stores/app.store'
 import { useFinanceSettings, useFinanceSettingsReady } from '../../../layouts/FinanceLayout'
@@ -89,16 +89,17 @@ export function CollectionsPage() {
   const today = isoDateInTimeZone(settings.timezone, new Date())
   const terms = (periods.data ?? []).filter((p) => p.startDate.slice(0, 10) <= today)
   const current = terms.length > 1 ? terms.find((p) => today <= p.endDate.slice(0, 10)) : undefined
-  const term = chosenTerm === null ? (!phone && canNarrow(all.data as CollectionsSummary | undefined) ? current : undefined) : terms.find((p) => idOf(p) === chosenTerm)
+  // A phone has no filters, so a choice made at a wider width doesn't narrow it.
+  const term = phone ? undefined : chosenTerm === null ? (canNarrow(all.data as CollectionsSummary | undefined) ? current : undefined) : terms.find((p) => idOf(p) === chosenTerm)
   const chosenId = term && idOf(term)
   const range = term ? { from: term.startDate.slice(0, 10), to: term.endDate.slice(0, 10) } : {}
   const preset = chosenFee === null && !phone && canNarrow(all.data as CollectionsSummary | undefined) ? 'tuition' : ''
-  const wanted = chosenFee ?? preset
+  const wanted = phone ? '' : (chosenFee ?? preset)
   // The fee and term filters narrow only the class table; the rest of the page stays on the whole year.
   const narrowed = useDashboardSummary(schoolId, { ...base, ...range, ...(wanted ? { feeType: wanted } : {}) } as typeof base, { enabled: !!year && (!!wanted || !!term) })
   // The preset is dropped, not reported, when its answer is not narrowed to it.
   const echoed = (narrowed.data as CollectionsSummary | undefined)?.bySectionFeeType === preset
-  const feeType = chosenFee ?? (preset && (echoed || (!narrowed.data && !narrowed.isError)) ? preset : '')
+  const feeType = phone ? '' : chosenFee ?? (preset && (echoed || (!narrowed.data && !narrowed.isError)) ? preset : '')
   const narrowing = !!feeType || !!term
 
   const [auditOpen, setAuditOpen] = useState(false)
@@ -138,20 +139,31 @@ export function CollectionsPage() {
     <header className={cn('flex flex-wrap items-start justify-between gap-3', phone ? 'mb-3' : 'pt-2 pb-5 touch:pt-0 touch:pb-3.5')}>
       <div className="min-w-0 flex-1">
         <h1 className={/* allow-arbitrary-spacing: the page title, kit .f-lt and .f-hd h1 (30/36) */ 'ef-display m-0 text-[30px] leading-9 tracking-[-0.01em] touch:mt-1 touch:tracking-[-0.02em]'}>{c('title')}</h1>
+        {/* The sidebar names the school on a computer; a phone or tablet names it here, when there is more than one. */}
+        <PageSchoolLine className={phone ? undefined : 'hidden touch:flex'} />
         {subLine && <p className={cn(SUB, 'm-0 mt-0.5 touch:text-phone-subhead')}>{subLine}</p>}
-        {schoolName && <p className={cn(SUB, 'm-0', !phone && 'hidden touch:block', 'touch:text-phone-subhead touch:leading-[1.55]')}>{schoolName}</p>}
         {!!all.dataUpdatedAt && !bare && <p className={cn(SUB, 'm-0 tabular-nums touch:text-phone-footnote touch:leading-4.5')}>{c('asOf', { date: asOfTime })}</p>}
       </div>
-      <div className="flex flex-wrap items-center gap-2 touch:hidden">
-        {yearChoice}
-        {actions}
-      </div>
-      {/* A phone or tablet keeps the year in the page, a tablet with the Export menu beside it. */}
-      {touch && (
-        <div className="flex flex-wrap items-center gap-2">
-          {years.length > 1 && !bare && yearChoice}
-          {!phone && menu}
+      {phone ? (
+        /* A phone saves the report in one tap, beside the year. It has no Print. */
+        <div className="flex w-full flex-wrap items-center gap-2">
+          {!bare && yearChoice}
+          {actions}
         </div>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2 touch:hidden">
+            {yearChoice}
+            {actions}
+          </div>
+          {/* A tablet keeps the year in the page with the Export menu beside it; Print is in its top bar. */}
+          {touch && (
+            <div className="flex flex-wrap items-center gap-2">
+              {years.length > 1 && !bare && yearChoice}
+              {menu}
+            </div>
+          )}
+        </>
       )}
     </header>
   )
@@ -273,8 +285,8 @@ export function CollectionsPage() {
   const download = () => downloadCsv(collectionsCsv(blocks), `collections-${isoDateInTimeZone(settings.timezone, new Date())}.csv`)
   // A fee still being read, or one that failed, must not go on paper as if it were the whole table.
   const settled = !narrowing || (!!narrowed.data && !narrowed.isError && !tablePartial)
-  const barActions = [
-    ...(touch && !phone ? [] : [{ label: c('export'), icon: Download, kind: 'circle' as const, onPress: download, enabled: settled && online }]),
+  const barActions = phone ? [] : [
+    ...(touch ? [] : [{ label: c('export'), icon: Download, kind: 'circle' as const, onPress: download, enabled: settled && online }]),
     { label: c('print'), icon: Printer, kind: 'circle' as const, onPress: () => window.print(), enabled: settled && online },
   ]
   const exportMenu = (
@@ -295,12 +307,14 @@ export function CollectionsPage() {
           {c('export')}
         </Button>
       ) : (
-        exportMenu
+        <>
+          {exportMenu}
+          <Button variant="plain" className="leading-5.5" onClick={() => window.print()} disabled={!settled || !online}>
+            <Printer aria-hidden="true" className="mr-1.5 h-4 w-4" />
+            {c('print')}
+          </Button>
+        </>
       )}
-      <Button variant="plain" className="leading-5.5" onClick={() => window.print()} disabled={!settled || !online}>
-        <Printer aria-hidden="true" className="mr-1.5 h-4 w-4" />
-        {c('print')}
-      </Button>
     </div>
   )
 
@@ -485,7 +499,6 @@ export function CollectionsPage() {
               </button>
             )}
           </div>
-          {filters}
           {tableBody}
         </section>
       ) : (
