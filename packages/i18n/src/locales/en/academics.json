@@ -1169,7 +1169,7 @@
         "coming": "Coming up",
         "done": "Done",
         "need": {
-          "live": "Marks close today",
+          "live": "Ends today",
           "liveOverdue": "Ended {{date}}, marks still open",
           "failed": "Results did not build",
           "ready": "Ready to publish",
@@ -1184,7 +1184,7 @@
         "papers": "Papers",
         "outOf": "out of {{value}}",
         "steps": "Exam steps, now {{status}}",
-        "endsToday": "Marks close today",
+        "endsToday": "Ends today",
         "ended": "Ended {{date}}",
         "missing_one": "{{value}} paper still has marks missing.",
         "missing_other": "{{value}} papers still have marks missing.",
