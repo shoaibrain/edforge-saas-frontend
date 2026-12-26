@@ -106,7 +106,8 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const onLate = view.chip !== 'all' && (!searching || all.isLoading)
   const list = onLate ? late : all
   const families = useAccountFamilies(schoolId, { enabled: byFamily })
-  const summary = useStudentAccountSummary(schoolId, enrolledOnly ? { enrollment: 'active' } : undefined).data
+  const summaryRead = useStudentAccountSummary(schoolId, enrolledOnly ? { enrollment: 'active' } : undefined)
+  const summary = summaryRead.data
   const year = (useAcademicYears(schoolId).data ?? []).find((y) => y.isCurrent)
   const yearSummary = useDashboardSummary(schoolId, { academicYear: year?.name }, { enabled: !!year?.name })
   const owed = yearSummary.data ? owedSummary(yearSummary.data) : null
@@ -116,8 +117,11 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const inPreset = (r: AccountRow, chip: 'late' | 'promised') => (chip === 'late' ? (r.daysLate ?? 0) >= lateFrom : r.account.promise?.state === 'pending')
   const loaded = useMemo(() => loadedAccountsView(all.items, view.grade, compareGrades, { ranked: searching }), [all.items, view.grade, searching])
   const rows = onLate ? lateRows.filter((r) => inPreset(r, view.chip as 'late' | 'promised')) : loaded.rows
+  // Pages come most days late first: once a loaded row falls short of the preset, no later page holds one that does not.
+  const pastPreset = view.chip === 'late' && lateParams.sort === 'daysLate' && lateRows.some((r) => !inPreset(r, 'late'))
   const grades = useMemo(() => [...new Set([...all.items, ...late.items].flatMap((a) => (a.gradeLevel ? [a.gradeLevel] : [])))].sort(compareGrades), [all.items, late.items])
-  // A page can hold nobody late enough for the preset while later pages do. Only the contract list comes in pages; the ranked read is whole.
+  // A page of the contract list, in follow-up order, can hold nobody late enough for the preset while later pages do.
+  // Without the contract the pages come most days late first, so the first one already answers that.
   const readOn = contract && onLate && rows.length === 0 && late.hasMore && !late.isLoading && !late.isFetchingNextPage && !late.error
   const loadMoreLate = late.loadMore
   useEffect(() => {
@@ -129,6 +133,14 @@ function Accounts({ schoolId }: { schoolId: string }) {
     ...(summary && !summary.truncated ? { '': summary.totalAccounts } : {}),
     ...(lateKnown ? { late: lateRows.filter((r) => inPreset(r, 'late')).length, promised: lateRows.filter((r) => inPreset(r, 'promised')).length } : {}),
   }
+
+  // The opening preset is a shortcut to who to chase. When nobody is that late, the page opens on who owes instead.
+  const opening = raw.chip === undefined && view.chip === 'late' && !view.grade && !query
+  const firstPageTells = lateParams.sort === 'daysLate' && !late.isLoading && !late.partial && !late.error
+  const noneThatLate = (lateKnown || firstPageTells) && !view.grade && !lateRows.some((r) => inPreset(r, 'late'))
+  const paidUp = !!summary && !summary.truncated && summary.accountsWithBalance === 0
+  const openingEmpty = opening && noneThatLate
+  const fallingBack = openingEmpty && !summaryRead.isLoading && !paidUp
 
   const sheet = accountsSheet({ t, money, day, gradeLabel, accountant, lateFrom, grades, contract, ranked: onLate, phone })
   const go = (next: ListSearch) =>
@@ -148,6 +160,9 @@ function Accounts({ schoolId }: { schoolId: string }) {
     sheet,
   )
   const [tableView, keepView] = useTableView('finance.accounts', undefined)
+  useEffect(() => {
+    if (fallingBack) void navigate({ to: '/accounts', search: (prev: Record<string, unknown>): Record<string, unknown> => ({ ...prev, chip: 'all', show: 'owes' }), replace: true })
+  }, [fallingBack, navigate])
 
   const selected = raw.sel ? rows.find((r) => r.account.studentId === raw.sel) : undefined
   const close = () => {
@@ -163,7 +178,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
   const notes = useCreateCollectionNote(schoolId)
 
   const failed = !!list.error && list.items.length === 0
-  const state: ListStateKind | null = failed ? 'error' : !settingsReady || (list.isLoading && list.items.length === 0) || readOn ? 'loading' : rows.length === 0 ? (url.narrowed || view.chip !== 'all' ? 'filtered' : 'empty') : null
+  const state: ListStateKind | null = failed ? 'error' : !settingsReady || (list.isLoading && list.items.length === 0) || readOn || (openingEmpty && !paidUp) ? 'loading' : rows.length === 0 ? (!openingEmpty && (url.narrowed || view.chip !== 'all') ? 'filtered' : 'empty') : null
 
   // Every row of the view, once every page is loaded: an export of a part would read as the whole.
   const exportRows = () => {
@@ -177,7 +192,8 @@ function Accounts({ schoolId }: { schoolId: string }) {
     a.click()
     URL.revokeObjectURL(href)
   }
-  const canExport = !state && !list.hasMore && !(onLate && lateCut)
+  const moreRows = list.hasMore && !(onLate && pastPreset)
+  const canExport = !state && !moreRows && !(onLate && lateCut)
 
   useDockPlace({
     shape: 'list',
@@ -212,13 +228,15 @@ function Accounts({ schoolId }: { schoolId: string }) {
 
   const subtitle = summary && !summary.truncated && owedNow !== null ? k('subtitle', { count: summary.accountsWithBalance, amount: money(owedNow) }) : undefined
   const filteredNote = view.grade && !contract && all.hasMore && !onLate ? l('phone.filteredLoadedNoTotal', { loaded: all.items.length }) : undefined
+  const noneLateNote = view.chip === 'all' && view.show === 'owes' && noneThatLate ? k('noneLate', { days: lateFrom }) : undefined
   const note =
-    filteredNote || (!phone && narrowedBy.length > 0) ? (
+    noneLateNote || filteredNote || (!phone && narrowedBy.length > 0) ? (
       <span className="flex flex-wrap items-center gap-2">
+        {noneLateNote}
         {filteredNote}
         {!phone && narrowedBy.length > 0 && (
           <>
-            {narrowedBy.join(' · ')}
+            {!noneLateNote && narrowedBy.join(' · ')}
             <button type="button" className="font-semibold text-tint hover:underline" onClick={() => go({ show: undefined, status: undefined, order: undefined })}>
               {l('empty.clear')}
             </button>
@@ -267,7 +285,7 @@ function Accounts({ schoolId }: { schoolId: string }) {
         note={note}
         more={phone ? undefined : more}
         foot={onLate ? k(view.chip === 'promised' ? 'footPromised' : contract && view.order !== 'amount' ? 'footFollowUp' : 'foot') : undefined}
-        onEndReached={list.hasMore ? () => list.loadMore() : undefined}
+        onEndReached={moreRows ? () => list.loadMore() : undefined}
       />
     </TableBeside>
   )

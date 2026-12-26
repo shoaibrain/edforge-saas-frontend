@@ -56,6 +56,22 @@ function paged<T>(route: Route, rows: readonly T[], fallbackLimit = 20, extra: R
  * for any rest. Playwright's glob `?` matches any character, so a glob like
  * `sections?**` would also catch `/sections/grade-mismatches`; this does not.
  */
+/** What the server answers for `late=true`: the accounts with a past-due bill, most days late first. */
+function lateAccounts(accounts: typeof PARITY_ACCOUNTS, today: string) {
+  return accounts
+    .map((account) => {
+      const due = PARITY_INVOICES.filter((i) => i.studentId === account.studentId && i.amountDue > 0 && i.dueDate < today)
+      const oldest = due.map((i) => i.dueDate).sort()[0]
+      return {
+        ...account,
+        overdueAmount: due.reduce((sum, i) => sum + i.amountDue, 0),
+        daysLate: oldest ? Math.round((Date.parse(today) - Date.parse(oldest)) / 86_400_000) : 0,
+      }
+    })
+    .filter((account) => account.daysLate > 0)
+    .sort((a, b) => b.daysLate - a.daysLate)
+}
+
 function api(pattern: string): (url: URL) => boolean {
   const rest = pattern.endsWith('/**')
   const body = (rest ? pattern.slice(0, -3) : pattern).replace(/\*/g, '[^/]+')
@@ -602,8 +618,10 @@ export async function mockSchoolAtScale(
     r.fulfill(json({ switchOn: false, methods: { cash: true, cheque: true, bank_transfer: true }, version: 0 })),
   ))
   await page.route(api('/finance/schools/*/student-accounts'), get((r) => {
-    const search = (new URL(r.request().url()).searchParams.get('search') ?? '').toLowerCase()
-    return paged(r, search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS, PARITY.financePageLimit)
+    const params = new URL(r.request().url()).searchParams
+    const search = (params.get('search') ?? '').toLowerCase()
+    const accounts = search ? PARITY_ACCOUNTS.filter((a) => a.studentName.toLowerCase().includes(search)) : PARITY_ACCOUNTS
+    return paged(r, params.get('late') === 'true' ? lateAccounts(accounts, today()) : accounts, PARITY.financePageLimit)
   }))
   // totalOutstanding is every account's balance — this year's invoices, previous dues and earlier years'
   // open invoices — as the live server sends it, so a surface that shows it as "owed" fails figure parity.
