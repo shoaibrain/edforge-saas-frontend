@@ -22,10 +22,6 @@ export interface ChildProfile {
   [key: string]: unknown
 }
 
-interface StudentsResponse {
-  items: ChildProfile[]
-}
-
 export function useParentChildren() {
   const user = useAuthStore((s) => s.user)
   const activeSchoolId = useAppStore((s) => s.activeSchoolId)
@@ -34,10 +30,10 @@ export function useParentChildren() {
     !!activeSchoolId &&
     (user?.assignments?.[activeSchoolId] === 'Parent' || !!user?.schoolRoles?.[activeSchoolId]?.includes('Parent'))
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, isPaused, error, refetch } = useQuery({
     queryKey: ['parent-children', activeSchoolId],
     queryFn: async () => {
-      const response = await apiGet<StudentsResponse>(
+      const response = await apiGet<{ items: ChildProfile[] }>(
         '/academics/students',
         { schoolId: activeSchoolId, limit: 50 },
         roleRequest('Parent'),
@@ -52,7 +48,8 @@ export function useParentChildren() {
   return {
     children: data ?? [],
     isParent,
-    isLoading,
+    // Offline with nothing read, the query waits: "no children" isn't known yet.
+    isLoading: isLoading || (isPaused && data === undefined),
     error,
     refetch,
   }

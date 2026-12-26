@@ -13,12 +13,13 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@tanstack/react-query', async (orig) => ({
   ...(await orig<object>()),
+  useQueryClient: () => ({ refetchQueries: vi.fn() }),
   useQueries: ({ combine }: { combine: (r: object[]) => unknown }) =>
     combine([{ data: [{ sectionId: 'c1', sectionName: 'Grade 8 B', courseName: 'Homeroom', teacherName: 'Claire Greene' }], isLoading: false, isError: false, refetch: vi.fn() }]),
 }))
 vi.mock('@edforge/academics/class-stream', () => ({ ClassStream: () => null }))
 vi.mock('@edforge/config/dock-place', () => ({ useDockPlace: (p: unknown) => { docked.place = p as typeof docked.place } }))
-vi.mock('@edforge/api-client/features', () => ({ useFeatureSwitches: () => ({ status: 'ready', isOn: () => true }) }))
+vi.mock('@edforge/api-client/features', () => ({ featureSwitchesQuery: () => ({ queryKey: ['switches'] }), useFeatureSwitches: () => ({ status: 'ready', isOn: () => true }) }))
 vi.mock('@edforge/api-client/hooks', () => ({
   useRecipients: (_s: string, o: { canRead?: boolean }) => {
     state.asked.push(o)
