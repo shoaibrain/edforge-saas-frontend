@@ -172,27 +172,24 @@ export function FeesSection({ m, money }: { m: NewAgreement; money: Money }) {
                   ? n('fees.rate', { amount: money(rate.amounts[0]), every: t(`agreement.wizard.frequency.${rate.frequency}`) })
                   : n('fees.from', { amount: money(rate.amounts[0]) })
           return (
-            <button
+            <div
               key={ft}
-              type="button"
-              role="checkbox"
-              aria-checked={on}
-              aria-disabled={off}
-              onClick={() => { if (!off) toggle(ft) }}
               className={cn(
-                'flex flex-col gap-1 rounded-xl border p-3 text-left text-sm text-[rgb(var(--text-secondary))]',
+                'relative rounded-xl border p-3',
                 on ? 'border-[rgb(var(--state-warning-mark))] bg-[rgb(var(--state-warning-bg)/0.6)]' : 'border-[rgb(var(--border-secondary))] bg-[rgb(var(--background-primary))]',
-                off && 'cursor-not-allowed opacity-60',
+                off && 'opacity-60',
               )}
             >
-              <b className="flex items-center justify-between gap-2 text-[rgb(var(--text-primary))]">
-                {feeTypeLabel(t, ft)}
-                <span className={cn('flex h-4 w-4 flex-none items-center justify-center rounded border', on ? 'border-[rgb(var(--state-warning-fg))] bg-[rgb(var(--state-warning-fg))] text-[rgb(var(--background-primary))]' : 'border-[rgb(var(--border-primary))]')} aria-hidden="true">
-                  {on && <Check className="h-3 w-3" />}
-                </span>
-              </b>
-              <span>{sub}</span>
-            </button>
+              <Checkbox
+                id={`new-agreement-fee-${ft}`}
+                size="sm"
+                checked={on}
+                aria-disabled={off}
+                onChange={() => { if (!off) toggle(ft) }}
+                label={<span className="after:absolute after:inset-0">{feeTypeLabel(t, ft)}</span>}
+                description={sub}
+              />
+            </div>
           )
         })}
       </div>
