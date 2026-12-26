@@ -995,10 +995,12 @@ export function sampleSchoolHandlers({ persona, drawn = false, now = SAMPLE.now.
         return HttpResponse.json({ items: account ? [account] : [], hasMore: false })
       }
       const sort = url.searchParams.get('sort')
-      if (sort !== 'daysLate' && sort !== 'overdueAmount') return undefined
+      // The list with follow-up (edforge#1768) asks for the late ones by follow-up or amount. Here follow-up is days late.
+      const lateView = url.searchParams.get('late') === 'true' && (sort === 'followUp' || sort === 'owed')
+      if (sort !== 'daysLate' && sort !== 'overdueAmount' && !lateView) return undefined
       // Three families said they would pay today: their accounts carry that promise.
       const late = LATE_ACCOUNTS.map((a) => EXPECTED_ACCOUNTS.find((e) => e.studentId === a.studentId) ?? a)
-      const rows = sort === 'daysLate' ? late : late.sort((a, b) => b.overdueAmount! - a.overdueAmount!)
+      const rows = sort === 'daysLate' || sort === 'followUp' ? late : late.sort((a, b) => b.overdueAmount! - a.overdueAmount!)
       return HttpResponse.json({ items: rows.slice(0, Number(url.searchParams.get('limit') ?? 20)), hasMore: false })
     }),
   ]
