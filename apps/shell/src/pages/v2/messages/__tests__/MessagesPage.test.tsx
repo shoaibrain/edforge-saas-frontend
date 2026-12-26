@@ -16,7 +16,7 @@ const notice = vi.hoisted(() => ({
   updatedAt: '2027-02-10T14:00:00Z',
   version: 1,
 }))
-const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string>, talksError: undefined as unknown, sent: [] as unknown[], sentFailed: false }))
+const state = vi.hoisted(() => ({ role: 'parent', search: {} as Record<string, string>, talksError: undefined as unknown, sent: [] as unknown[], sentFailed: false, system: undefined as unknown[] | undefined }))
 const calls = vi.hoisted(() => ({ reads: [] as string[], writes: [] as string[], sent: vi.fn(), acked: vi.fn(), started: vi.fn(), noteRead: vi.fn(), navigate: vi.fn() }))
 
 vi.mock('@edforge/api-client/hooks', async (orig) => {
@@ -46,7 +46,7 @@ vi.mock('@edforge/api-client/hooks', async (orig) => {
     },
     useSchoolMessages: (_s: string, o: { role: string }) => {
       calls.reads.push(`school:${o.role}`)
-      return pages([{ sendId: 'n1', category: 'attendance', title: 'Anna was marked absent', body: 'Period 1, today.', deliveredAt: '2027-02-10T15:00:00Z' }])
+      return pages(state.system ?? [{ sendId: 'n1', category: 'attendance', title: 'Anna was marked absent', body: 'Period 1, today.', deliveredAt: '2027-02-10T15:00:00Z' }])
     },
     useConversationMessages: (_s: string, id: string | null, o: { role: string }) => {
       if (id) calls.reads.push(`thread:${o.role}`)
@@ -135,6 +135,7 @@ beforeEach(() => {
   state.search = {}
   state.sent = []
   state.sentFailed = false
+  state.system = undefined
   calls.reads.length = 0
   calls.writes.length = 0
   forgetAllUnsent()
@@ -342,5 +343,22 @@ describe('Messages', () => {
     render(<MessagesPage />)
     expect(await screen.findByRole('button', { name: /retry|try/i })).toBeTruthy()
     expect(screen.queryByText('Nothing from the school yet')).toBeNull()
+  })
+
+  it.each(['admin', 'principal', 'warden', 'nurse'])('shows a %s an alert that reached only their system inbox', async (persona) => {
+    state.role = persona
+    state.search = { view: 'school' }
+    state.system = [{ sendId: 'u1', category: 'attendance', title: alert.subject, body: alert.body, link: '/people/residence/night-attendance', deliveredAt: alert.sentAt }]
+    render(<MessagesPage />)
+    expect((await screen.findAllByText(alert.subject)).length).toBeGreaterThan(0)
+    expect((await screen.findByRole('link', { name: 'Open night attendance' })).getAttribute('href')).toBe('/people/residence/night-attendance')
+  })
+
+  it('gives an admin no extra segment when nothing was sent to them', async () => {
+    state.role = 'admin'
+    state.system = []
+    render(<MessagesPage />)
+    await settled()
+    expect(screen.queryByRole('tab', { name: /school/i })).toBeNull()
   })
 })
