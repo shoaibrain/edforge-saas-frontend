@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -24,6 +24,7 @@ const apiGet = vi.fn()
 const apiPost = vi.fn()
 let flags: Record<string, boolean> = {}
 let canCreateStudent = true
+let classesFailed = false
 
 vi.mock('@edforge/finance-services', () => ({ useFeeStructures: () => ({ data: [] }) }))
 vi.mock('@tanstack/react-router', () => ({
@@ -52,9 +53,9 @@ vi.mock('../../../../hooks/useSchool', () => ({
 }))
 vi.mock('../../../../hooks/useSections', () => ({
   useAllSchoolSections: () => ({
-    sections: [{ sectionId: 's4a', gradeLevel: '4', sectionNumber: 'A', keepsDailyRegister: true, primaryTeacherName: 'Angelina Turner', currentEnrollment: 17, maxEnrollment: 20 }],
+    sections: classesFailed ? [] : [{ sectionId: 's4a', gradeLevel: '4', sectionNumber: 'A', keepsDailyRegister: true, primaryTeacherName: 'Angelina Turner', currentEnrollment: 17, maxEnrollment: 20 }],
     isLoading: false,
-    isError: false,
+    isError: classesFailed,
     retry: vi.fn(),
   }),
   useSectionRoster: () => ({ data: undefined }),
@@ -84,7 +85,7 @@ vi.mock('../../../../hooks/useFamily', () => ({
   useAddFamilyMember: () => ({ mutateAsync: addMember }),
 }))
 vi.mock('../useStudentsData', () => ({
-  useStudentsData: () => ({ students: [sibling], familyOf: new Map(), familiesOn: true, today: '2026-11-18', loading: { roster: false, families: false } }),
+  useStudentsData: () => ({ students: [sibling], familyOf: new Map(), classroomsOf: new Map(), familiesOn: true, today: '2026-11-18', loading: { roster: false, families: false } }),
 }))
 
 const envelope = (status: number, data: Record<string, unknown>) =>
@@ -106,6 +107,7 @@ beforeEach(() => {
   search = {}
   flags = {}
   canCreateStudent = true
+  classesFailed = false
   for (const m of [navigate, createStudent, createEnrollment, admitStudent, checkDuplicate, addMember, createFamily, linkContact, apiGet, apiPost]) m.mockReset()
   vi.mocked(toast.error).mockReset()
   checkDuplicate.mockImplementation((_p, o: { onSuccess: (r: unknown) => void }) => o.onSuccess({ matches: [] }))
@@ -171,6 +173,16 @@ describe('Admit a student', () => {
     expect(screen.queryByLabelText("Mother's name")).not.toBeInTheDocument()
   })
 
+  it('moves on when the typed field is left for blank page, even a focusable one', async () => {
+    const user = userEvent.setup()
+    render(<main tabIndex={-1}><p>Blank page</p><QueryClientProvider client={new QueryClient()}><AddStudentPage /></QueryClientProvider></main>)
+    await user.type(screen.getByLabelText("Parent's mobile"), '9841111111')
+    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/families/search', expect.anything()))
+    await user.type(screen.getByLabelText("Mother's name"), 'Sita Sharma')
+    await user.click(screen.getByText('Blank page'))
+    await waitFor(() => expect(screen.queryByLabelText("Mother's name")).not.toBeInTheDocument())
+  })
+
   it('stays open for a tap on a control that takes no focus, as on iPhone', async () => {
     const user = userEvent.setup()
     show()
@@ -183,14 +195,32 @@ describe('Admit a student', () => {
     expect(screen.getByLabelText("Mother's name")).toBeInTheDocument()
   })
 
-  it('moves on when the typed field is left for blank page, even a focusable one', async () => {
+  it('says on the phone, where the list is hidden, that a transfer still owes school records', async () => {
+    flags = { acadStudentDocuments: true }
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     const user = userEvent.setup()
-    render(<main tabIndex={-1}><p>Blank page</p><QueryClientProvider client={new QueryClient()}><AddStudentPage /></QueryClientProvider></main>)
-    await user.type(screen.getByLabelText("Parent's mobile"), '9841111111')
-    await waitFor(() => expect(apiGet).toHaveBeenCalledWith('/academics/schools/school-1/families/search', expect.anything()))
-    await user.type(screen.getByLabelText("Mother's name"), 'Sita Sharma')
-    await user.click(screen.getByText('Blank page'))
-    await waitFor(() => expect(screen.queryByLabelText("Mother's name")).not.toBeInTheDocument())
+    show()
+    await ready(user)
+    await open(user, 'Child')
+    await user.click(screen.getByRole('radio', { name: /From another school/ }))
+    await user.click(admit())
+    expect(await screen.findByRole('heading', { name: 'Asha Sharma is in Grade 4 A' })).toBeInTheDocument()
+    expect(screen.getByText(/The school records from the last school are owed\./)).toBeInTheDocument()
+    vi.unstubAllGlobals()
+  })
+
+  it('says which health note is too long for the record, and keeps Admit locked until it is shortened', async () => {
+    const user = userEvent.setup()
+    show()
+    await ready(user)
+    await open(user, 'Health')
+    await user.type(screen.getByLabelText('Allergies'), 'peanut '.repeat(16))
+    expect(screen.getByRole('alert')).toHaveTextContent('over 100 characters')
+    expect(screen.getByText('Shorten the health notes to admit')).toBeInTheDocument()
+    expect(admit()).toBeDisabled()
+    await user.clear(screen.getByLabelText('Allergies'))
+    await user.type(screen.getByLabelText('Allergies'), 'Peanuts, penicillin')
+    expect(admit()).toBeEnabled()
   })
 
   it('keeps Admit locked, with the reason beside it, until the family, the child and a section are answered', async () => {
@@ -208,7 +238,36 @@ describe('Admit a student', () => {
     expect(body.enrollment).toMatchObject({ gradeLevel: '4', enrollmentType: 'new' })
     expect(body).not.toHaveProperty('family')
     expect(apiPost).toHaveBeenCalledWith('/academics/sections/s4a/students?schoolId=school-1', { studentId: 'new-1' })
-    expect(await screen.findByRole('heading', { name: 'Asha Sharma is in 4 A' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Asha Sharma is in Grade 4 A' })).toBeInTheDocument()
+    // The finished card keeps its back: who to call if it is found.
+    expect((await screen.findAllByText('Sita Sharma, mother')).length).toBeGreaterThan(0)
+  })
+
+  it('admits nobody past classes that could not be read, and says so in the step', async () => {
+    classesFailed = true
+    const user = userEvent.setup()
+    show()
+    await newFamily(user)
+    await child(user)
+    await open(user, 'Class and section')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Grade' }), '4')
+    expect(screen.getByRole('alert')).toHaveTextContent("Seats in Grade 4 couldn't be checked.")
+    expect(screen.getByText('Next: choose a section')).toBeInTheDocument()
+    expect(admit()).toBeDisabled()
+  })
+
+  it('names a family name that was passed over, under its field and beside Admit', async () => {
+    const user = userEvent.setup()
+    show()
+    await newFamily(user)
+    await open(user, 'Child')
+    await user.type(screen.getByLabelText('Given name'), 'Asha')
+    await user.clear(screen.getByLabelText('Family name'))
+    await user.type(screen.getByTestId('date'), '2017-05-01')
+    expect(screen.getByText('Add the family name as it is on the birth certificate.')).toBeInTheDocument()
+    // The footer waits for the family search, which starts 400ms after the number is typed.
+    expect(await screen.findByText('Add the family name to admit')).toBeInTheDocument()
+    expect(admit()).toBeDisabled()
   })
 
   it('finds the family by the number, links the sibling only when told to, and shares one fee family', async () => {
@@ -349,4 +408,29 @@ describe('Admit a student', () => {
       expect(FakeXhr.sent).toHaveLength(0)
     })
   })
+
+  it('says what the admission set up, prints the card, and claims a link only when the sibling joined', async () => {
+    const print = vi.fn()
+    vi.stubGlobal('print', print)
+    apiGet.mockImplementation((url: string) => Promise.resolve(url.endsWith('/families/search') ? phoneHit : {}))
+    admitStudent.mockResolvedValue({ studentId: 'new-1', studentNumber: 'S-099', enrollmentId: 'e1', familyId: 'fam-1', outcome: 'admitted' })
+    const user = userEvent.setup()
+    show()
+    await user.type(screen.getByLabelText("Parent's mobile"), '9705550112')
+    await user.click(await screen.findByRole('button', { name: "Link as Ethan's sibling" }))
+    await child(user)
+    await section(user)
+    expect(screen.getByText('Grade 4 A · Angelina Turner, homeroom teacher · 18 of 20 after this')).toBeInTheDocument()
+    await waitFor(() => expect(admit()).toBeEnabled())
+    addMember.mockRejectedValue(new Error('refused'))
+    await user.click(admit())
+    expect(await screen.findByRole('heading', { name: 'Asha Sharma is in Grade 4 A' })).toBeInTheDocument()
+    expect(screen.getByText("In tomorrow's attendance · 4 A")).toBeInTheDocument()
+    expect(screen.queryByText('Linked with Ethan Carter')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Print ID card' }))
+    expect(print).toHaveBeenCalled()
+    expect(document.querySelector('body > .sp-print-only')).not.toBeNull()
+    vi.unstubAllGlobals()
+  })
+
 })

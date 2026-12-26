@@ -65,7 +65,11 @@
 .sp-hint { margin: 0; font-size: 13px; line-height: 18px; color: rgb(var(--text-secondary)); }
 
 /* Printed at its real size: ID-1, 85.6 x 54 mm. The component sets --sp-print-zoom from its preview width. */
+/* A paper alone on the sheet: a page portals it to the body and prints ("Print ID card"). */
+.sp-print-only { display: none; }
 @media print {
+  body:has(> .sp-print-only) > :not(.sp-print-only) { display: none !important; }
+  .sp-print-only { display: block; }
   .sp-pair { gap: 4mm; }
   .sp-card { zoom: var(--sp-print-zoom, 1); box-shadow: none; outline: .2mm solid var(--sp-rule-soft); break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .sp-hint { display: none; }

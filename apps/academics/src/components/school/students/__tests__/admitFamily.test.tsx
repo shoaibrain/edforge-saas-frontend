@@ -138,7 +138,7 @@ describe('a page opened from a sibling’s record', () => {
     let form!: AdmitForm
     function Step() {
       form = useAdmitDraft({ schoolId: 's', today: '2026-12-25', yearId: 'y', familiesOn: false, t: (k) => k, siblingId: 'sib' })
-      return <FamilyStep form={form} match={{ parent: 'Kim Reed', relationship: 'mother', restricted: false, child: { studentId: 'a', firstName: 'Ava', lastName: 'Reed' } }} failed={false} />
+      return <FamilyStep form={form} match={{ parent: 'Kim Reed', relationship: 'mother', restricted: false, children: 1, child: { studentId: 'a', firstName: 'Ava', lastName: 'Reed' } }} failed={false} />
     }
     render(<Step />, { wrapper })
     await waitFor(() => expect(form.parents).toBe('read'))
@@ -168,7 +168,7 @@ describe('the parents of a linked brother or sister', () => {
     let form!: AdmitForm
     function Step() {
       form = useForm()
-      return <FamilyStep form={form} match={{ parent: 'Dana Carter', relationship: 'mother', restricted: false, child: { studentId: 'sib', firstName: 'Ethan', lastName: 'Carter' } }} failed={false} />
+      return <FamilyStep form={form} match={{ parent: 'Dana Carter', relationship: 'mother', restricted: false, children: 1, child: { studentId: 'sib', firstName: 'Ethan', lastName: 'Carter' } }} failed={false} />
     }
     render(<Step />, { wrapper })
     link(() => form)

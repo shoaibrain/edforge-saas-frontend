@@ -161,6 +161,8 @@ export interface AdmissionCheck {
 
 export interface CheckContext {
   today: string
+  /** The day ages are counted on: the first day of the term. */
+  ageDay?: string
   yearStart?: string
   yearEnd?: string
   duplicates: readonly ServerDuplicate[]
@@ -183,7 +185,7 @@ export function admissionChecks(d: AdmissionDraft, ctx: CheckContext): Admission
   const named = d.firstName.trim().length >= 2 && d.lastName.trim().length >= 2 && !!d.dateOfBirth && !!d.gender
   const dup = openDuplicates(ctx.duplicates, d)
   const unresolved = !ctx.finishing && dup.current.length + dup.left.length > 0
-  const age = ageOn(d.dateOfBirth || undefined, ctx.today)
+  const age = ageOn(d.dateOfBirth || undefined, ctx.ageDay ?? ctx.today)
   const fits = d.gradeLevel ? ageFits(age, d.gradeLevel) : null
   const guardianOk = hasGuardianWithPhone(d) && primaryChosen(d)
   const father = !!d.fatherName.trim()

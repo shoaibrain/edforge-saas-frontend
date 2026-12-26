@@ -18,11 +18,15 @@ export interface TaskOutcomeAction {
     "aria-hidden"?: boolean | "true" | "false";
   }>;
   onPress: () => void;
+  /** On a grey fill, where the drawing sets the second step apart. */
+  gray?: boolean;
   /** The one filled next step. On a phone and a tablet it rides in the task foot (TaskCommit finished), so it is left out here. */
   filled?: boolean;
 }
 
 export interface TaskOutcomeProps {
+  /** A face or a mark above the title. */
+  lead?: ReactNode;
   title: ReactNode;
   /** What happened, in numbers, and what needs a hand. */
   detail: ReactNode;
@@ -30,13 +34,20 @@ export interface TaskOutcomeProps {
   actions?: readonly TaskOutcomeAction[];
   /** Where they went, beside the outcome from 768px. */
   side?: ReactNode;
+  /** The side is the larger column: a paper shown front and back beside each other. */
+  wideSide?: boolean;
+  /** What it set up, under the next steps. */
+  children?: ReactNode;
 }
 
 export function TaskOutcome({
+  lead,
   title,
   detail,
   actions,
   side,
+  wideSide,
+  children,
 }: TaskOutcomeProps) {
   const bp = useBreakpoint();
   const touch = useMediaQuery(TOUCH);
@@ -50,6 +61,9 @@ export function TaskOutcome({
         side && "md:m-0 md:text-left",
       )}
     >
+      {lead && (
+        <div className={cn("mb-4 flex justify-center", side && "md:justify-start")}>{lead}</div>
+      )}
       <h2 className="m-0 font-display text-2xl leading-7.5 font-[650] [font-variation-settings:'wdth'_88] text-[rgb(var(--text-primary))]">
         {title}
       </h2>
@@ -69,16 +83,25 @@ export function TaskOutcome({
               label={a.label}
               icon={a.icon}
               filled={a.filled}
+              gray={a.gray}
               onPress={a.onPress}
             />
           ))}
         </div>
       ) : null}
+      {children}
     </div>
   );
   if (!side) return done;
   return (
-    <div className="md:mt-6 md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-start md:gap-6">
+    <div
+      className={cn(
+        "md:grid md:items-start md:gap-6",
+        wideSide
+          ? "md:mt-8 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+          : "md:mt-6 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
+      )}
+    >
       <div className="min-w-0">{done}</div>
       <div className="hidden min-w-0 md:block">{side}</div>
     </div>

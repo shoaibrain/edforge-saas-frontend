@@ -15,7 +15,7 @@
  *   no foot, the outcome's own buttons carry on.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { CircleAlert, X } from "lucide-react";
+import { CircleAlert, Loader2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn, focusRingInset } from "../../../utils";
 import { useBreakpoint } from "../../../hooks/useBreakpoint";
@@ -26,11 +26,11 @@ export interface TaskCommitAction {
   label: string;
   /** A shorter name for a phone, where the foot has less room ("Draft"). */
   shortLabel?: string;
+  /** Drawn before the filled button's label; not while it saves or has failed. */
+  icon?: ReactNode;
   onPress: () => void;
   /** @default true */
   enabled?: boolean;
-  /** Before the label on the filled button, where the page's drawing has one. */
-  icon?: ReactNode;
 }
 
 export interface TaskCommitProps {
@@ -132,6 +132,7 @@ export function TaskCommit({
       className={cn(
         "ef-press inline-flex items-center justify-center gap-2 font-semibold",
         "bg-[rgb(var(--tint))] text-[rgb(var(--on-tint))] disabled:cursor-not-allowed disabled:opacity-45",
+        busy && "disabled:opacity-100",
         focusRingInset,
         phone || tablet
           ? "min-h-13.5 min-w-0 flex-1 basis-0 rounded-full px-3.5 py-1 text-phone-body leading-5"
@@ -139,7 +140,7 @@ export function TaskCommit({
         tablet && "min-w-70 flex-initial basis-auto",
       )}
     >
-      {!busy && !failed && commit.icon}
+      {busy ? <Loader2 className="h-4 w-4 flex-none motion-safe:animate-spin" aria-hidden="true" /> : !failed && commit.icon}
       {busy ??
         (failed
           ? t("tryAgain", { defaultValue: "Try again" })

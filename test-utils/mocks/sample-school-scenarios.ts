@@ -510,6 +510,13 @@ const homeEmpty = [
   http.get('/api/finance/schools/:schoolId/payments', () => HttpResponse.json({ items: [], hasMore: false })),
 ]
 
+const ADMIT = 'academics-students-admit'
+const admissions = (answer: Parameters<typeof http.post>[1]) => http.post(`${A}/schools/:schoolId/years/:yearId/admissions`, answer)
+const seated = http.post(`${A}/sections/:sectionId/students`, () => HttpResponse.json({}))
+const admittedId = () => studentNamed('Ethan Carter').id.replace(/.$/, '9')
+/** The new child read back to share the sibling's guardians: none of their own yet, so nothing is written. */
+const admittedRecord = http.get(`${A}/students/:studentId`, ({ params }) => (params.studentId === admittedId() ? HttpResponse.json({ studentId: admittedId(), guardians: [] }) : undefined))
+
 /** Weekend passes after 6 PM: the one due back at 5 is late. Two places are worded as the screen draws them. */
 const DRAWN_PLACES: Readonly<Record<string, string>> = { 'Ridgeton Center': 'Dentist in Ridgeton Center', Ridgeton: 'Ridgeton, with her aunt' }
 const passesAfterSix = http.get('/api/academics/schools/:schoolId/residential-leaves', () =>
@@ -692,6 +699,12 @@ export const sampleScenarios: Readonly<Record<string, readonly HttpHandler[]>> =
   [`${ABSENCE}:error`]: [http.get(`${A}/attendance`, ({ request }) => (new URL(request.url).searchParams.get('status')?.includes('absent') ? failed('Attendance')() : undefined)), ...absentMorning],
   [`${TEXT_QUEUE}:empty`]: [http.get('/api/messages/whatsapp/queue', () => HttpResponse.json({ items: [], pending: 0 }))],
   [`${TEXT_QUEUE}:error`]: [http.get('/api/messages/whatsapp/queue', failed('The text queue'))],
+  ...Object.fromEntries(['default', 'start', 'family', 'invalid', 'no-access', 'health', 'health-filled', 'health-error'].map((st) => [`${ADMIT}:${st}`, []])),
+  [`${ADMIT}:error`]: [http.get(`${A}/sections`, failed('The sections'))],
+  [`${ADMIT}:loading`]: [http.get(`${A}/schools/:schoolId/families`, held)],
+  [`${ADMIT}:saving`]: [admissions(held)],
+  [`${ADMIT}:save-error`]: [admissions(failed('The admission'))],
+  [`${ADMIT}:done`]: [admissions(() => HttpResponse.json({ studentId: admittedId(), studentNumber: '2026-0439', familyId: studentNamed('Ethan Carter').familyId })), seated, admittedRecord],
   // A student leaves: the record still reading, and the one write the page makes.
   [`${LEAVE_SCHOOL}:off`]: [],
   [`${LEAVE_SCHOOL}:offline`]: [],

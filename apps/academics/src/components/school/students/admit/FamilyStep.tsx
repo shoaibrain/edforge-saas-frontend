@@ -7,17 +7,19 @@ import { Link } from '@tanstack/react-router'
 import { Link2 } from 'lucide-react'
 import { Avatar, Button, Checkbox, Input, Segmented } from '@edforge/ui'
 import { useAcademicsI18n } from '../../../../lib/i18n'
+import type { SectionResponseDto } from '@aibrains/shared-types'
 import { gradeName } from '../../curriculum/labels'
 import type { AdmitForm } from './useAdmitDraft'
 import { Field, Grid } from './fields'
 import { digits, type PhoneMatch } from './usePhoneMatch'
 
-export function FamilyStep({ form, match, failed }: { form: AdmitForm; match: PhoneMatch | null; failed: boolean }) {
+export function FamilyStep({ form, match, failed, classOf }: { form: AdmitForm; match: PhoneMatch | null; failed: boolean; classOf?: (studentId: string, grade?: string) => SectionResponseDto | undefined }) {
   const { t } = useAcademicsI18n()
   const { draft, set, unlink, phone, typeNumber, linked, setLinked, owner, setOwner } = form
   const first = draft.firstName.trim() || t('school.students.admit.theChild')
   // Opened from a sibling's record, a number that points at another child is not put to the office as a question.
   const named = match && linked !== 'different' && (!form.openedWithSibling || match.child.studentId === draft.siblingId)
+  const matchClass = match ? classOf?.(match.child.studentId, match.child.gradeLevel) : undefined
   const siblingName = form.siblingData?.firstName ?? ''
   const carried = linked === 'linked' && !!draft.siblingId && form.parents === 'read'
   /** A parent who comes with the family is read from their record, not typed over. */
@@ -29,22 +31,22 @@ export function FamilyStep({ form, match, failed }: { form: AdmitForm; match: Ph
       </Field>
 
       {named && match && (
-        <div className="rounded-[var(--radius-lg)] bg-[rgb(var(--background-tertiary))] p-4" data-admit-match="">
+        <div className="rounded-[var(--radius-lg)] border border-[rgb(var(--separator))] bg-[rgb(var(--background-primary))] p-4" data-admit-match="">
           <div className="flex items-center gap-3">
             <Avatar personKind="staff" name={match.parent} size="md" />
             <div className="min-w-0 flex-1">
               <b className="block text-sm text-[rgb(var(--text-primary))]">{t('school.students.admit.numberIs', { name: match.parent })}</b>
-              <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">
-                {t('school.students.admit.numberOf', { relationship: t(`school.students.relationship.${match.relationship}`), child: `${match.child.firstName} ${match.child.lastName}`, grade: match.child.gradeLevel ? gradeName(match.child.gradeLevel, t) : '' })}
+              <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
+                {t('school.students.admit.numberOf', { relationship: t(`school.students.relationship.${match.relationship}`), child: `${match.child.firstName} ${match.child.lastName}`, grade: match.child.gradeLevel ? [gradeName(match.child.gradeLevel, t), matchClass?.sectionNumber].filter(Boolean).join(' ') : '' })}
               </span>
-              {match.restricted && <span className="block text-phone-footnote font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.report.contactRestricted')}</span>}
+              {match.restricted && <span className="block text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.report.contactRestricted')}</span>}
             </div>
           </div>
           {linked === 'linked' ? (
-            form.parents === 'read' && <p className="mt-3 mb-0 text-phone-footnote font-semibold text-[rgb(var(--text-primary))]">{t('school.students.admit.linked', { child: match.child.firstName })}</p>
+            form.parents === 'read' && <p className="mt-3 mb-0 text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--text-primary))]">{t('school.students.admit.linked', { child: match.child.firstName })}</p>
           ) : (
             <>
-              <p className="mt-3 mb-2 text-phone-footnote text-[rgb(var(--text-primary))]">{t('school.students.admit.sibling', { child: first, sibling: match.child.firstName })}</p>
+              <p className="mt-3 mb-2 text-phone-footnote leading-4.5 text-[rgb(var(--text-primary))]">{t('school.students.admit.sibling', { child: first, sibling: match.child.firstName })}</p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="gray" onClick={() => { setLinked('linked'); set({ siblingId: match.child.studentId, familyMode: 'join' }) }}>
                   <Link2 className="h-4 w-4" aria-hidden="true" />
@@ -52,18 +54,18 @@ export function FamilyStep({ form, match, failed }: { form: AdmitForm; match: Ph
                 </Button>
                 <Button variant="plain" onClick={() => { setLinked('different'); unlink() }}>{t('school.students.admit.different')}</Button>
               </div>
-              <p className="mt-2 mb-0 text-phone-caption text-[rgb(var(--text-secondary))]">{t('school.students.admit.linkHint')}</p>
+              <p className="mt-2 mb-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('school.students.admit.linkHint')}</p>
             </>
           )}
         </div>
       )}
 
       {linked === 'linked' && form.parents === 'reading' && (
-        <p role="status" className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">{t('school.students.admit.parentsReading')}</p>
+        <p role="status" className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{t('school.students.admit.parentsReading')}</p>
       )}
 
       {linked === 'linked' && form.parents === 'failed' && (
-        <div role="alert" className="flex flex-col gap-2 rounded-[var(--radius-lg)] bg-[rgb(var(--state-warning-bg))] p-4 text-phone-footnote text-[rgb(var(--state-warning-fg))]">
+        <div role="alert" className="flex flex-col gap-2 rounded-[var(--radius-lg)] bg-[rgb(var(--state-warning-bg))] p-4 text-phone-footnote leading-4.5 text-[rgb(var(--state-warning-fg))]">
           <span>{t('school.students.admit.parentsFailed')}</span>
           <span className="flex flex-wrap gap-2">
             <Button variant="gray" size="sm" onClick={form.readParentsAgain}>{t('school.students.admit.tryAgain')}</Button>
@@ -93,7 +95,7 @@ export function FamilyStep({ form, match, failed }: { form: AdmitForm; match: Ph
       )}
 
       {!match && digits(phone).length < 7 && (
-        <p className="m-0 text-phone-footnote text-[rgb(var(--text-secondary))]">
+        <p className="m-0 text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">
           {t('school.students.admit.many')}{' '}
           <Link to="/students/import" className="text-[rgb(var(--tint))] underline">{t('school.students.admit.importList')}</Link>
         </p>
@@ -119,8 +121,8 @@ function CarriedGuardians({ form }: { form: AdmitForm }) {
               label={
                 <span className="flex flex-col">
                   <b className="text-sm font-semibold text-[rgb(var(--text-primary))]">{name}</b>
-                  <span className="text-phone-footnote text-[rgb(var(--text-secondary))]">{facts.filter(Boolean).join(' · ')}</span>
-                  {g.contactRestricted && <span className="text-phone-footnote font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.report.contactRestricted')}</span>}
+                  <span className="text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{facts.filter(Boolean).join(' · ')}</span>
+                  {g.contactRestricted && <span className="text-phone-footnote leading-4.5 font-semibold text-[rgb(var(--state-warning-fg))]">{t('school.students.report.contactRestricted')}</span>}
                 </span>
               }
             />

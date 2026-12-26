@@ -42,7 +42,7 @@ export function PapersStep({ docs, transfer, onPick }: { docs: readonly QueuedUp
             <FileText className="h-5 w-5 flex-none text-[rgb(var(--text-secondary))]" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               <b className="block text-sm">{t(`school.students.admit.paper.${type}`)}</b>
-              <span className="block text-phone-footnote text-[rgb(var(--text-secondary))]">{chosen ? chosen.file.name : t('school.students.admit.notAdded')}</span>
+              <span className="block text-phone-footnote leading-4.5 text-[rgb(var(--text-secondary))]">{chosen ? chosen.file.name : t('school.students.admit.notAdded')}</span>
             </span>
             <Button variant="plain" size="sm" onClick={() => document.getElementById(`admit-file-${type}`)?.click()}>
               {t(chosen ? 'school.students.admit.replace' : 'school.students.admit.addFile')}
@@ -61,19 +61,25 @@ const BLOOD = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
  * Health, kept from the earlier admit page: no other page can add an allergy
  * yet, and a child must not arrive on the first day without it.
  */
+/** The server takes each comma-separated item up to 100 characters and refuses the whole admission past that. */
+export const tooLong = (list: string) => list.split(',').some((x) => x.trim().length > 100)
+
 export function HealthStep({ form }: { form: AdmitForm }) {
   const { t } = useAcademicsI18n()
   const { draft, set } = form
   return (
-    <>
+    <div className="grid gap-3.5 md:grid-cols-2">
+      <p className="text-phone-footnote leading-4.5 text-[rgb(var(--foreground-secondary))] md:col-span-2">{t('school.students.admit.healthWait')}</p>
       {(['allergies', 'conditions', 'medicines'] as const).map((k) => (
-        <Field key={k} label={t(`school.students.add.${k}`)} htmlFor={`admit-${k}`} hint={t('school.students.add.commaHint')}>
-          <Input id={`admit-${k}`} value={draft[k]} onChange={(e) => set({ [k]: e.target.value })} />
-        </Field>
+        <div key={k} className={k === 'allergies' ? 'md:col-span-2' : undefined}>
+          <Field label={t(`school.students.add.${k}`)} htmlFor={`admit-${k}`} hint={t('school.students.add.commaHint')} error={tooLong(draft[k]) ? t('school.students.admit.healthTooLong') : undefined}>
+            <Input id={`admit-${k}`} value={draft[k]} onChange={(e) => set({ [k]: e.target.value })} aria-invalid={tooLong(draft[k]) || undefined} />
+          </Field>
+        </div>
       ))}
       <Field label={t('school.students.add.blood')}>
         <NativeSelect value={draft.bloodType} onChange={(v) => set({ bloodType: v ?? '' })} clearable placeholder={t('school.students.admit.choose')} aria-label={t('school.students.add.blood')} options={BLOOD.map((b) => ({ value: b, label: b }))} />
       </Field>
-    </>
+    </div>
   )
 }
