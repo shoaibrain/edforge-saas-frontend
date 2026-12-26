@@ -98,13 +98,14 @@ describe('the page', () => {
     expect(screen.getByText('Most of it arrives by bank transfer. Cash is 14 in every 100 dollars.')).toBeTruthy()
   })
 
-  it('does not narrow the class table on a phone unasked, and offers the filters there', () => {
+  it('shows the whole year’s classes on a phone, with no filters', () => {
     h.phone = true
     h.terms = [{ termId: 't1', name: 'Term 1', startDate: '2000-01-01', endDate: '2000-03-01' }, { termId: 't2', name: 'Term 2', startDate: '2000-03-02', endDate: '2999-01-01' }]
     h.summary = { ...SUMMARY, notDueByFee: [], bySection: [{ gradeLevel: '9', section: 'A', totalInvoiced: 600, outstanding: 100 }] }
     render(<CollectionsPage />)
-    expect(screen.getByRole('button', { name: /^Fee:/ }).textContent).toContain('Every fee')
-    expect(screen.getByRole('button', { name: 'Term 2' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByRole('button', { name: /^Fee:/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Term 2' })).toBeNull()
+    expect(document.querySelector('[data-row-id="9|A"]')).not.toBeNull()
   })
 
   it('shows no figure when the read fails', () => {

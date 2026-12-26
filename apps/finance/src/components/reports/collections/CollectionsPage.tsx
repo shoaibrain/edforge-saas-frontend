@@ -470,7 +470,6 @@ export function CollectionsPage() {
               </button>
             )}
           </div>
-          {filters}
           {tableBody}
         </section>
       ) : (
