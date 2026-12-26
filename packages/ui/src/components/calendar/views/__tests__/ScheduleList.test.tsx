@@ -22,7 +22,7 @@ const bell: BellPeriod[] = [{ id: 'p1', name: 'Period 1', start: 570, end: 615 }
 const kinds = createKindRegistry()
 const formatTime = (m: number) => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${m >= 720 ? 'PM' : 'AM'}`
 const item = (id: string, kind: string, start: string, more: Partial<CalendarItem> = {}): CalendarItem => ({ id, kind, title: id, start, ...more })
-const base = { items: [], kinds, today: '2027-02-10', bell, bellDate: '2027-02-10', formatTime }
+const base = { items: [], kinds, today: '2027-02-10', bells: { '2027-02-10': bell }, formatTime }
 const list = (props: Partial<ScheduleListProps> = {}) => render(<ScheduleList {...base} days={week().slice(3)} {...props} />)
 
 /** happy-dom has no layout, so a test says what is on screen. */
