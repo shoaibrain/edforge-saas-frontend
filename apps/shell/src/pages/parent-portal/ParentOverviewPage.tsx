@@ -109,7 +109,7 @@ function ChildCard({ child, schoolId, today, academicYearId, day }: { child: Chi
           {child.gradeLevel && <p className="m-0 text-sm text-[rgb(var(--text-secondary))]">{t('familyToday.grade', { grade: localDigits(child.gradeLevel, language) })}</p>}
         </div>
       </div>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <ul className="m-0 flex list-none flex-col gap-2 p-0 empty:hidden">
         {mark && (
           <li className="flex items-center gap-2.5 text-phone-subhead leading-5 text-[rgb(var(--text-primary))]">
             <mark.icon className="h-4.5 w-4.5 flex-none text-[rgb(var(--text-secondary))]" aria-hidden="true" />
