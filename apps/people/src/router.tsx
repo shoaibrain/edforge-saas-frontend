@@ -30,6 +30,11 @@ const HealthRoomPage = lazyRouteComponent(() => import(/* webpackChunkName: "peo
 const RoomsPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence/rooms'))
 const NightPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-care" */ './routes/residence/night'))
 const DrivePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/drive'))
+const TripsPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/office'))
+const AddRoutePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/add-route'))
+const RoutePage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/route'))
+const BusesPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/buses'))
+const HelperTripPage = lazyRouteComponent(() => import(/* webpackChunkName: "people-transport" */ './routes/transport/trip'))
 
 // ============================================================================
 // ROOT ROUTE
@@ -132,6 +137,42 @@ const driveRoute = createRoute({
     component: DrivePage,
 })
 
+// Today's trip: the bus helper's page
+const helperRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport/trip',
+    component: HelperTripPage,
+})
+
+// Trips today: the transport office's view
+const tripsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport',
+    component: TripsPage,
+})
+
+// Add a route
+const addRouteRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport/routes/new',
+    component: AddRoutePage,
+})
+
+// One route: its stops and riders
+const routeDetailRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport/routes/$routeId',
+    component: RoutePage,
+})
+
+// Buses, and one bus as `?bus=`
+const busesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/transport/buses',
+    component: BusesPage,
+    validateSearch: (search: Record<string, unknown>): { bus?: string } => (typeof search.bus === 'string' ? { bus: search.bus } : {}),
+})
+
 const routeTree = rootRoute.addChildren([
     indexRoute,
     staffRoute,
@@ -145,6 +186,11 @@ const routeTree = rootRoute.addChildren([
     leaveRoute,
     attendanceRoute,
     driveRoute,
+    helperRoute,
+    tripsRoute,
+    busesRoute,
+    routeDetailRoute,
+    addRouteRoute,
 ])
 
 export const router = createRemoteRouter({
