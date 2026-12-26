@@ -20,6 +20,8 @@ export interface SettingsPageProps {
   /** The region is still loading (aria-busy). */
   busy?: boolean;
   className?: string;
+  /** The page draws its sections in columns, across the full width (design .cols2). */
+  wide?: boolean;
 }
 
 export function SettingsPage({
@@ -28,6 +30,7 @@ export function SettingsPage({
   children,
   busy,
   className,
+  wide,
 }: SettingsPageProps) {
   const bp = useBreakpoint();
   const touch = useMediaQuery(TOUCH);
@@ -41,7 +44,7 @@ export function SettingsPage({
     <div data-settings-page="" className={cn(pad, className)}>
       {head}
       {banner}
-      <div className="max-w-170" aria-busy={busy || undefined}>
+      <div className={wide ? undefined : "max-w-170"} aria-busy={busy || undefined}>
         {children}
       </div>
     </div>

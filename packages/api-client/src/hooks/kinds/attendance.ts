@@ -31,9 +31,11 @@ export const attendanceKindKeys = {
   due: (schoolId: Id, mine: boolean) => ['attendance', 'backlog', schoolId, mine] as const,
   followUps: (schoolId: Id, days?: number) => ['attendance', 'follow-ups', schoolId, days ?? null] as const,
   out: (schoolId: Id, date: string) => ['attendance', 'out', schoolId, date] as const,
+  outAndLate: (schoolId: Id, date: string) => ['attendance', 'out-and-late', schoolId, date] as const,
 }
 
-const touched = [['section-attendance'], ['attendance'], ['students'], ['sections', 'summary-read'], timetableKeys.all, ['home', 'attendance-overview']]
+/** Every read a saved or cleared mark changes. A save made outside these hooks reads them again too. */
+export const attendanceReads = [['section-attendance'], ['attendance'], ['students'], ['sections', 'summary-read'], timetableKeys.all, ['home', 'attendance-overview']]
 
 /** A class's attendance on one day. No row for a student means nobody marked them. */
 export function useSectionDay(schoolId: Id, sectionId: Id, date: string, { canRead }: Access = {}) {
@@ -82,6 +84,27 @@ export function useSchoolAbsences(schoolId: Id, date: string, { canRead }: Acces
       return { items, readAt: Date.now() }
     },
     ready: !!schoolId && !!date, canRead, staleTime: 0,
+  })
+}
+
+/**
+ * Who is out or came late on one day across the school. No guardian contact is
+ * asked for, so no family's phone number leaves the server.
+ */
+export function useSchoolOutAndLate(schoolId: Id, date: string, { canRead }: Access = {}) {
+  return useKindRead({
+    queryKey: attendanceKindKeys.outAndLate(schoolId, date),
+    fetch: async () => {
+      const items: AttendanceListItemDto[] = []
+      let cursor: string | undefined
+      do {
+        const page = await apiGet<AttendanceListResponseDto>(DAY, { schoolId, date, status: 'absent,excused,late,tardy', limit: 200, ...(cursor && { cursor }) }, asStaff)
+        items.push(...page.items)
+        cursor = page.hasMore ? page.lastEvaluatedKey : undefined
+      } while (cursor)
+      return items
+    },
+    ready: !!schoolId && !!date, canRead,
   })
 }
 
@@ -134,10 +157,10 @@ const recordPath = (schoolId: Id, { date, sectionId, studentId }: AttendanceRef)
 
 /** Corrects one student's record, such as a reason that came in later. */
 export function useCorrectAttendance(schoolId: Id) {
-  return useKindWrite(({ date, sectionId, studentId, ...body }: UpdateSectionAttendanceDto & AttendanceRef) => apiPatch<SectionAttendanceResponseDto>(recordPath(schoolId, { date, sectionId, studentId }), body, asStaff), touched)
+  return useKindWrite(({ date, sectionId, studentId, ...body }: UpdateSectionAttendanceDto & AttendanceRef) => apiPatch<SectionAttendanceResponseDto>(recordPath(schoolId, { date, sectionId, studentId }), body, asStaff), attendanceReads)
 }
 
 /** Takes a record back, so the student is not marked. */
 export function useClearAttendance(schoolId: Id) {
-  return useKindWrite(({ expectedVersion, mutationId, ...ref }: AttendanceRef & { expectedVersion?: number; mutationId?: string }) => apiDelete<void>(recordPath(schoolId, ref), { params: given({ expectedVersion, mutationId }), ...asStaff }), touched)
+  return useKindWrite(({ expectedVersion, mutationId, ...ref }: AttendanceRef & { expectedVersion?: number; mutationId?: string }) => apiDelete<void>(recordPath(schoolId, ref), { params: given({ expectedVersion, mutationId }), ...asStaff }), attendanceReads)
 }
