@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { viewProblem } from '../design-parity/off-view.mjs'
-import { offUnits, onUnits, placeContract, reached, roleProblems, runtimeRole, unfollowed, waitingCaptures, waitProblem } from './reach.mjs'
+import { offUnits, onUnits, placeContract, reached, roleProblems, runtimeRole, unfollowed, waitingCaptures, waitProblem, rebound } from './reach.mjs'
 
 /** A map with two built captures and one not built yet, on real routes, so the test doesn't follow map.json's build progress. */
 const map = {
@@ -356,5 +356,24 @@ describe('a switched-off view that shares its address with a page that is on', (
   it('fails when the v2 page does not say what it drew, or only says it out of sight', () => {
     for (const marks of [[], ['shell-today-counts']]) expect(viewProblem(drew(...marks))).toContain('draws this view, not the old page')
     expect(viewProblem({ ...view, marks: ['shell-today-today'], shown: [] })).toContain('draws this view, not the old page')
+  })
+})
+
+describe('a route pointed at another page', { timeout: 30_000 }, () => {
+  const router = 'apps/shell/src/router.tsx'
+  const read = (r: string) => readFileSync(r, 'utf8')
+
+  it('holds that page, though the router is no page file', () => {
+    const now = read(router)
+    const swapped = now.replace("path: '/schools',\n  component: SchoolsPage,", "path: '/schools',\n  component: HomePage,")
+    expect(swapped).not.toBe(now)
+    const moved = rebound((r: string) => (r === router ? swapped : read(r)))
+    expect([...moved].map((m) => m.split('\u0000')[0])).toEqual(['/schools'])
+    const map = { personas: {}, screens: { today: { route: '/schools', status: 'not built yet', persona: 'admin' } } }
+    expect(reached([router], map, undefined, [], moved)).toMatchObject([{ id: 'today', unbuilt: true }])
+  })
+
+  it('finds nothing when no route changed', () => {
+    expect(rebound(read).size).toBe(0)
   })
 })
